@@ -1,0 +1,36 @@
+{
+  "steps": [
+    {
+      "label": "done",
+      "html": [],
+      "calls": [
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p2",
+            {
+              "force": true
+            }
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "pty": [
+          "s1",
+          "s2",
+          "s3"
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

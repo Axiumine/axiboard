@@ -1,0 +1,69 @@
+# Axiboard
+
+Run and manage your coding-agent sessions (Claude Code, Codex, OpenCode) across every project.
+
+Downloads: **[the latest release](https://github.com/Axiumine/axiboard/releases/latest)** (macOS, Windows, Linux).
+
+Axiboard is a desktop app (macOS, Windows, Linux). Its companion, Axiboard Mobile (Android, iOS), is a separate paid app that is not available yet.
+
+What Axiboard gives you:
+
+- **Projects** with their plans, todos, tracks and sessions in one place.
+- **Sessions that survive a restart**: terminals run in herdr-core, so quitting the app leaves them running and the next start picks them up again.
+- **Git built in**: a full Git Graph with its actions, staging of hunks and lines, comparing 2–4 commits step by step, worktrees, pull requests and GitHub Actions.
+- **Files**: an explorer for the project and its attached folders, project-wide search and replace, and an editor. `Ctrl` + mouse wheel (`Cmd` too on macOS) over the text or a Markdown preview makes it larger or smaller.
+- **A Task Manager** with the RAM each session uses, and disk space by project.
+- **Themes for the whole app**, on the computer and the phone: one Theme setting, with the app's own look, Visual Studio Code themes and Ghostty, light and high contrast ones included; side bar, editors, diffs and terminals follow. The accent color is yours to pick with the app's own look. Their sources and licences are in [shared/THEME-LICENSES.md](shared/THEME-LICENSES.md).
+- **Your fonts**, on the computer: an Interface Font (Inter, as in WebStorm, or the system's, as in VS Code) and a Code Font (JetBrains Mono, Fira Code, Source Code Pro, Inconsolata, or VS Code's Menlo and Consolas) for everything but the terminals. The app carries the open ones, under the SIL Open Font License.
+- **Sessions that start sessions**: Claude Code, Codex and OpenCode sessions get tools to start other sessions in your projects, wait for them, read them, stop them and message them, as a squad; **New squad…** starts a lead, developers and a reviewer on one goal. On by default and turned off per folder; [what it does, its limits and its risks](docs/guide.md#sessions-that-start-sessions).
+- **A command catalog in every terminal**: the slash commands, skills, custom commands, MCP servers, flags and keys of Claude Code, Codex and OpenCode, searchable, with what each one takes, to insert or run in the session; on the phone too, in the chat and in the terminal, where typing `/` suggests them.
+- **The Node Knowledge tab**: the project's repositories as code graphs, with codebase-memory-mcp.
+- **The Preload tab**: a `local.sh` for the project and for each attached folder, sourced before every session.
+- **Your phone as a second seat** (with Axiboard Mobile, not available yet): see which session needs you, answer it, start new ones, review diffs, stage and commit. The phone talks to your computer over your local network or Tailscale, encrypted end to end, with no cloud relay. Cloudflare or ngrok tunnels are optional.
+
+Everything the app does, and how to work on it: [docs/guide.md](docs/guide.md).
+
+## Repository
+
+```
+src/        the Electron app: main, workers, preload, common, renderer (React), built into out/
+shared/     modules the phone app uses too (@axiboard/shared)
+test/       node:test suite; testing/ has its helpers and the golden harness
+scripts/    build, packaging and maintenance scripts
+templates/  the built-in project templates
+docs/       the guide
+```
+
+## Build and run
+
+The version is the one of `package.json`, tagged `vX.Y.Z` when it is released. A version tag builds the app for macOS, Windows and Linux on GitHub Actions, into a draft release. Locally:
+
+```bash
+npm ci
+npm run electron-dev     # a development instance with its own data folder (~/.axiboard-dev)
+npm test                 # node:test, then vitest
+npm run typecheck
+npm run build:mac        # or build:win, build:linux; macOS builds are ad-hoc signed, not notarized
+```
+
+The app keeps its data in `~/.axiboard` and its projects in `~/Axiboard`.
+
+The Mac and Linux builds carry herdr-core (`scripts/after-pack-herdr.js`), which keeps sessions running when the app quits and lets a new version pick them up; a build that cannot fetch it stops rather than ship without it. Every build, Windows too, also carries the GitHub CLI (`scripts/after-pack-gh.js`) for the Git tab's Pull Requests and Actions views: a `gh` installed on the computer comes first, and the one in the app is used when there is none. A Mac build makes a dmg for Apple silicon (`-arm64`) and one for Intel (`-x64`): on an Apple silicon Mac install the arm64 one, as the Intel one runs under Rosetta, slower.
+
+When Axiboard Mobile is available: turn on **Mobile app access** in the app, choose **Add a device** and scan the QR code with Axiboard Mobile to pair. The app listens on port 47200 by default, only while the switch is on.
+
+## Verify a download
+
+Every file of a release carries a signed build provenance (SLSA, Sigstore). Check a file you downloaded with the GitHub CLI: `gh attestation verify <file> --repo Axiumine/axiboard`.
+
+## Axiboard Mobile
+
+Axiboard Mobile, the companion app for Android and iOS, is a separate, paid product, and it is not available yet. It is closed source and not part of this repository, which holds the desktop app. The desktop app works without it; with it you will follow and drive your sessions from your phone.
+
+## Contributing
+
+A contribution needs the [Contributor License Agreement](CLA.md) accepted first. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+GNU General Public License, version 3. See [LICENSE](LICENSE). It covers this repository; Axiboard Mobile is not part of it and has its own licence. Every build carries the licences of the software it includes: in the app, Settings › About & licenses.

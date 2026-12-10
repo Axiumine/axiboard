@@ -1,0 +1,107 @@
+{
+  "steps": [
+    {
+      "step": "asking fails: a warning, the start ends with nothing",
+      "launch": {
+        "resolved": "undefined"
+      },
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\"></div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "sessionWindowRun",
+          "args": [
+            "launchNewSession",
+            [
+              {
+                "projectPath": "/demo/app",
+                "name": "App"
+              },
+              null,
+              {
+                "focus": false
+              }
+            ]
+          ]
+        }
+      ],
+      "log": [],
+      "warnings": [
+        "warn: [session window] Could not ask the main window for launchNewSession: Error: ipc down"
+      ],
+      "errors": [],
+      "body": "session-window",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {}
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "a call that throws is the same",
+      "launch": {
+        "resolved": "undefined"
+      },
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [
+        {
+          "method": "sessionWindowRun",
+          "args": [
+            "launchNewSession",
+            [
+              {
+                "projectPath": "/demo/app",
+                "name": "App"
+              },
+              null,
+              {
+                "focus": false
+              }
+            ]
+          ]
+        }
+      ],
+      "log": [],
+      "warnings": [
+        "warn: [session window] Could not ask the main window for launchNewSession: Error: sync failure"
+      ],
+      "errors": [],
+      "body": "session-window",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    }
+  ]
+}

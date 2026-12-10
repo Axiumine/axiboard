@@ -1,0 +1,81 @@
+{
+  "ok": {
+    "html": [
+      "<div class=\"gg-dialog-hint\">Wrote .axiboard-git-graph.json to the repository root.</div>"
+    ],
+    "calls": [
+      [
+        "gitGraphApi",
+        "exportGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop"
+        ]
+      ]
+    ]
+  },
+  "error": {
+    "html": [
+      "<div class=\"gg-dialog-error\">No &lt;permission&gt;</div>"
+    ],
+    "calls": [
+      [
+        "gitGraphApi",
+        "exportGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop"
+        ]
+      ]
+    ]
+  },
+  "notAvailable": {
+    "html": [
+      "<div class=\"gg-dialog-error\">Exporting the repository configuration is not available in this build yet.</div>"
+    ],
+    "calls": [
+      [
+        "gitGraphApi",
+        "exportGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop"
+        ]
+      ]
+    ]
+  },
+  "null": {
+    "html": [
+      "<div class=\"gg-dialog-error\">Exporting the repository configuration is not available in this build yet.</div>"
+    ],
+    "calls": [
+      [
+        "gitGraphApi",
+        "exportGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop"
+        ]
+      ]
+    ]
+  },
+  "noRepo": {
+    "html": [
+      ""
+    ],
+    "calls": []
+  },
+  "noDrawer": {
+    "html": null,
+    "calls": [
+      [
+        "gitGraphApi",
+        "exportGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop"
+        ]
+      ]
+    ]
+  }
+}

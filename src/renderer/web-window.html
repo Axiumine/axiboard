@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pull request</title>
+  <!-- The app's colours, as variables the sheets draw from (scripts/css-vars). -->
+  <link rel="stylesheet" href="palette.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="web-page.css">
+  <link rel="stylesheet" href="app-font.css">
+  <!-- The app theme, accent and fonts (src/renderer/theme): its own rules after the app's sheets, then, before the first paint, the theme. -->
+  <link rel="stylesheet" href="app-theme.css">
+  <script src="theme-boot.js"></script>
+</head>
+<!-- A pull request's page on GitHub in a window of its own (main.js openWebWindow):
+     the page in React (islands-web-window.js, src/renderer/views/web), with the window's pin. -->
+<body class="web-window">
+  <div id="web-window"></div>
+  <script type="module" src="./islands/web-window.tsx"></script>
+</body>
+</html>

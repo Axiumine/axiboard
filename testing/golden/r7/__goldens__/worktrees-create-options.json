@@ -1,0 +1,70 @@
+{
+  "options": [
+    "<option selected=\"\" value=\"\">Empty</option>\n<option value=\"a&quot;b\">A &lt;b&gt; &amp; \"c\"</option>\n<option disabled=\"\" value=\"x\">Disabled</option>\n<option value=\"y\">Why</option>",
+    "<option value=\"\">Empty</option>\n<option selected=\"\" value=\"a&quot;b\">A &lt;b&gt; &amp; \"c\"</option>\n<option disabled=\"\" value=\"x\">Disabled</option>\n<option value=\"y\">Why</option>",
+    "<option value=\"\">Empty</option>\n<option value=\"a&quot;b\">A &lt;b&gt; &amp; \"c\"</option>\n<option disabled=\"\" selected=\"\" value=\"x\">Disabled</option>\n<option value=\"y\">Why</option>",
+    "<option value=\"\">Empty</option>\n<option value=\"a&quot;b\">A &lt;b&gt; &amp; \"c\"</option>\n<option disabled=\"\" value=\"x\">Disabled</option>\n<option value=\"y\">Why</option>"
+  ],
+  "starts": [
+    [
+      [
+        "",
+        "HEAD of the main worktree (main)"
+      ],
+      [
+        "main",
+        "main"
+      ],
+      [
+        "feat/cart",
+        "feat/cart"
+      ],
+      [
+        "fix \"login\"",
+        "fix \"login\""
+      ],
+      [
+        "origin/feat/remote-only",
+        "origin/feat/remote-only"
+      ],
+      [
+        "upstream/dev",
+        "upstream/dev"
+      ]
+    ],
+    [
+      [
+        "",
+        "HEAD of the main worktree"
+      ]
+    ],
+    [
+      [
+        "",
+        "HEAD of the main worktree"
+      ]
+    ],
+    [
+      [
+        "",
+        "HEAD of the main worktree"
+      ]
+    ],
+    [
+      [
+        "",
+        "HEAD of the main worktree (trunk)"
+      ]
+    ],
+    [
+      [
+        "",
+        "HEAD of the main worktree"
+      ],
+      [
+        "only-local",
+        "only-local"
+      ]
+    ]
+  ]
+}

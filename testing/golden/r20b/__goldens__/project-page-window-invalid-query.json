@@ -1,0 +1,118 @@
+{
+  "steps": [
+    {
+      "step": "what PROJECT_WINDOW makes of a query that is not what main sends",
+      "html": [
+        "<div id=\"main\">",
+        "  <div id=\"placeholder\">",
+        "    <p>Select a session from the sidebar to begin.</p>",
+        "  </div>",
+        "  <div id=\"project-viewer\" style=\"display: none\"></div>",
+        "  <div id=\"jsonl-viewer\" style=\"display: none\"></div>",
+        "  <div id=\"terminal-area\">",
+        "    <div id=\"terminal-header\" style=\"display: none\">",
+        "      <span id=\"terminal-header-id\"></span>",
+        "    </div>",
+        "    <div id=\"terminals\">",
+        "      <div class=\"terminal-container\" data-session-id=\"s1\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s2\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s3\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s4\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s6\"></div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "reads": [
+        {
+          "label": "compare is not JSON",
+          "projectWindow": {
+            "projectId": "p1",
+            "tab": "git",
+            "compare": null,
+            "file": null
+          },
+          "bodyClass": "project-window"
+        },
+        {
+          "label": "compare lacks hashes",
+          "projectWindow": {
+            "projectId": "p1",
+            "tab": "git",
+            "compare": null,
+            "file": null
+          },
+          "bodyClass": "project-window"
+        },
+        {
+          "label": "compare has a repo that is not text",
+          "projectWindow": {
+            "projectId": "p1",
+            "tab": "git",
+            "compare": null,
+            "file": null
+          },
+          "bodyClass": "project-window"
+        },
+        {
+          "label": "file has an empty path",
+          "projectWindow": {
+            "projectId": "p1",
+            "tab": "git",
+            "compare": null,
+            "file": null
+          },
+          "bodyClass": "project-window"
+        },
+        {
+          "label": "file lacks the repo",
+          "projectWindow": {
+            "projectId": "p1",
+            "tab": "git",
+            "compare": null,
+            "file": null
+          },
+          "bodyClass": "project-window"
+        },
+        {
+          "label": "compare is JSON null",
+          "projectWindow": {
+            "projectId": "p1",
+            "tab": "overview",
+            "compare": null,
+            "file": null
+          },
+          "bodyClass": "project-window"
+        },
+        {
+          "label": "no project id",
+          "projectWindow": null,
+          "bodyClass": ""
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

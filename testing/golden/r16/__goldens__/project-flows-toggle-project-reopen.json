@@ -1,0 +1,33 @@
+{
+  "steps": [
+    {
+      "label": "done",
+      "html": [],
+      "calls": [
+        {
+          "method": "updateProject",
+          "args": [
+            "p1",
+            {
+              "status": "active"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

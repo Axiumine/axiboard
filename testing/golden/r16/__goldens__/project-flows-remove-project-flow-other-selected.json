@@ -1,0 +1,36 @@
+{
+  "steps": [
+    {
+      "label": "removed",
+      "html": [],
+      "calls": [
+        {
+          "method": "deleteProject",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "selected": "p2",
+        "navigation": [
+          "p2"
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

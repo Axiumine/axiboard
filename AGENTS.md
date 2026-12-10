@@ -1,0 +1,99 @@
+# Axiboard
+
+A desktop app for running and managing coding-agent sessions (Claude Code, Codex, OpenCode) across projects. Electron, in TypeScript, its UI in React.
+
+```
+src/       the app: main/, workers/, preload/, common/, renderer/, built into out/ by npm run bundle
+shared/    modules the phone app uses too (@axiboard/shared): the desktop imports them directly
+test/      node:test suite
+testing/   test helpers, the golden harness (testing/golden), the generated classic copies (testing/classic)
+scripts/   build, packaging and maintenance scripts
+templates/ the built-in project templates
+docs/      guide.md: what the app does, and how to work on it
+```
+
+The phone app, Axiboard Mobile, is a separate project that uses `shared/`.
+
+- `dev` is the default branch, where all work is committed (see Branches). A release tags `vX.Y.Z` on `main` only; the version is the one of `package.json` (and `package-lock.json`).
+
+## Branches
+
+`dev` -> `staging` -> `main`.
+
+- All development lands on `dev`. A feature branch starts from `dev`, and every pull request goes into `dev`, merged with "Squash and merge".
+- `staging` and `main` change only through promotions, and only when the owner explicitly says "promote to staging" or "promote to main". Never promote on your own, and never open a feature pull request into `staging` or `main`. GitHub cannot stop the same identity from promoting, so this rule is the guard.
+- A promotion is a pull request `dev` -> `staging`, then one `staging` -> `main`, merged with "Create a merge commit". Never squash or rebase a promotion: the branches would drift apart. `docs/promotion.md` has the steps.
+- Checks: `fast` and `dependency-review` on every pull request into `dev`; `integration` on every push to `dev`; `candidate` on every push to `staging`; CodeQL everywhere; `branch-origin` on every pull request into `staging` and `main`. A promotion inherits the checks that ran on the push to its source branch: never re-run the fast suite on it.
+- CI runs on the organisation's private runners (`runs-on: [self-hosted, Linux, X64]`), on a GitHub-hosted runner only where that is strictly required, and the `runs-on` says why in a comment: a pull request from a fork (code from outside never runs on our machines), the macOS and Windows release builds, the Linux one (it needs the glibc 2.34 of Ubuntu 24.04), the last job of the release (it cannot be tried without a tag) and Scorecard. The runners carry no Node: `actions/setup-node` installs Node 24 into their tool cache.
+- Tests run with `TZ=UTC` and an English locale, whatever the computer is set to (`testing/test-locale.mjs`, used by `testing/run-node-tests.mjs` and `vitest.config.mts`).
+- Every action of a workflow is pinned to a commit, with its version in a comment (`uses: owner/action@<sha> # vX.Y.Z`); Dependabot raises the pin. `SECURITY.md` says how to report a vulnerability (GitHub private vulnerability reporting).
+- Every commit on `dev`, `staging` and `main` must be signed and verified (a rule of their rulesets). A squash or merge made on GitHub is signed by GitHub; a commit made here is signed by `commit.gpgsign` (an SSH key of the committer, registered on GitHub). Never turn it off for a commit.
+- The last job of `release.yml` attests the build provenance of every release file (`actions/attest`: SLSA, Sigstore); do not publish a release made by hand.
+- A change that a user or a packager would notice gets a line under `## [Unreleased]` in `CHANGELOG.md` (Keep a Changelog: Added, Changed, Deprecated, Removed, Fixed, Security), in the pull request that makes it. A release moves those lines under its version and date.
+- Tags `vX.Y.Z` only on `main` (`release.yml` stops any other). Production installs and README install lines follow `main` or a release tag.
+
+## Rules
+
+- This repository is public. Never commit tailnet addresses, hostnames, tokens, pairing codes, real project names, paths of a real machine or other personal data, in code, tests or docs.
+- The logic of the app is proven and covered by its tests: move it and connect it differently, but keep its behaviour unless a change asks for it, and keep `test` passing.
+- `shared/` is the phone app's too: change it here only. The pre-push hook (`.githooks/pre-push`, set up by `npm install`) checks the phone app against a change of `shared/` when it is present. Keep the remote API (`src/main/remote-api.ts`, `shared/src/remote/`) and the protocol version checked in the `hello` handshake (`shared/src/remote-protocol.ts`, `PROTOCOL_VERSION`) in step with the phone app: an installed phone must keep working with a newer desktop.
+- `testing/classic/*.js` (except `pages.js`) are generated from `shared/src` by `testing/build-classic.mjs` for the tests that still run the shared modules as classic scripts; they are not committed. `npm test`, vitest and `npm run typecheck` make them first.
+- Every first-party `.ts`, `.tsx`, `.js`, `.mjs`, `.mts` and `.cjs` file in `src`, `shared/src`, `scripts`, `test` and `testing` starts with `// SPDX-License-Identifier: GPL-3.0-only` and `// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni` (after a `#!` line, if any). A new file gets them too: `test/license-headers.test.js` checks it. Generated files, `test/fixtures`, CSS and HTML do not carry them.
+- Commit messages follow `.githooks/commit-msg`: `<type>(<scope>): <subject>` with type `feat|fix|chore|docs|refactor|ci` and the scope optional, or `🤖 <type>(<scope>): <subject>` for a commit an agent makes; the whole message at most 150 characters; no AI attribution trailer or credit line in it (the hook lists the banned words). Merge and revert commits skip the format. Never `--no-verify`.
+- Some names are data or protocol values that other programs or the phone read: the `~/.axiboard` data folder and `AXIBOARD_DATA_DIR`, the `~/Axiboard` projects folder, `axiboard.db`, the `'axiboard'` worktree kind, `usage.axiboard`, the `<!-- axiboard:managed -->` block in project files, the `# axiboard:managed start` … `# axiboard:managed end` block of a folder's `.cbmignore`, `.axiboard-git-graph.json`, the `axiboard` MCP server and its `AXIBOARD_MCP_TOKEN` variables, the `AXIBOARD_*` variables of a session, and the `axiboard://` pairing links. Change one only on purpose, with what reads it.
+- Run the app against a data folder of its own, never the real one: `npm run electron-dev` (it sets `AXIBOARD_DATA_DIR=~/.axiboard-dev`, which also keeps it apart from an installed Axiboard, and moves the phone access to port 47210).
+- Every Mac and Linux build carries herdr-core, which keeps sessions running when the app quits (`scripts/after-pack-herdr.js`, pinned in `HC_VERSION`). A herdr-core installed on the computer still comes first; the one in the app is the fallback.
+- Every build, Windows too, carries the GitHub CLI for the Git tab's Pull Requests and Actions views (`scripts/after-pack-gh.js`, pinned in `GH_VERSION`, with its licence as `bin/gh.LICENSE`). A gh installed on the computer still comes first (`pull-requests.ts`, `locateGh`); the one in the app is the fallback, and it reads the same login.
+- Every build carries the licences of what is in it, in `resources/licenses` (`scripts/after-pack-licenses.js`; Settings › About & licenses shows them), or it stops. `LICENSE` is the product's licence (GPL-3.0-only): keep its copyright notices and the MIT notice at its end as they are. `npm run bundle` writes the third-party notices and the SBOM (`scripts/third-party-notices.js`), and stops on a licence that is not accepted there or a package without its text. Code or icons copied from another project go in `scripts/third-party-extra.js`, with their licence.
+- The Node Knowledge tab runs codebase-memory-mcp (CBM), which is not in the build: the app uses the one installed on the computer (the agents' own, `src/main/cbm-locator.ts`), because every active CBM process must be one build over one cache (never set `CBM_CACHE_DIR` in tests). When there is none, it downloads the release pinned in `CBM_VERSION`. Check https://github.com/DeusData/codebase-memory-mcp/releases/latest before a release and update `CBM_VERSION` (and `MIN_VERSION` when the app needs the new one) in a commit of its own. `AXIBOARD_TEST_CBM=1 node testing/run-node-tests.mjs test/knowledge-real.test.js` runs the service against the real one. A file is in one graph: the project folder and every attached folder are graphs of their own, and a folder inside another with a graph of its own is left out of the graph around it through that block of its `.cbmignore` (`knowledge.ts`, `reconcileExclusions`). The app's own CBM session starts in the home folder, which CBM never indexes (with `auto_index` on, CBM reads the folder a session starts in).
+- Whenever you work on this repository, and before every release, check both pinned programs: https://releases.herdr.dev/core/latest.json for herdr-core and https://github.com/cli/cli/releases/latest (or `gh release view --repo cli/cli`) for gh. Every build also says when one is newer, as a warning in GitHub Actions. Update each in a commit of its own, apart from the work it comes with: `HC_VERSION` (then check that the new app picks up the sessions an older herdr-core kept running before you release it) or `GH_VERSION` (then run `npm test` and a build that packs it).
+
+## The code
+
+```
+src/main      main process (index.ts boots it; app-paths.ts finds every page, preload, worker and the agents' guard in out/)
+src/workers   worker threads (index-sessions, read-transcripts, scan-projects, search-files)
+src/preload   the preload of every window: window.api
+src/common    modules main and the renderer both load (ipc/, project-icon, schedule-time...)
+src/renderer  the UI: <page>.html, islands/ (one entry per page), app/ (shell, nav, keymap, mount.tsx),
+              views/<area>/, ui/ (dialogs, menus, popovers, overlay helpers), state/, theme/,
+              terminal/ (xterm), editor/ (CodeMirror), pptx-preview/, legacy/ (CSS and images only)
+```
+
+`npm run bundle` builds `out/`: main, workers and preload with esbuild (`scripts/build-main.mjs`), the pages with Vite (`vite.config.mts`, run by `scripts/build-renderer.mjs`, which also builds `theme-boot.js` and `project-icon.js`), the PPTX preview as an esbuild IIFE (`bundle:pptx`), then the third-party notices. `src/renderer/README.md` describes the renderer area by area.
+
+TypeScript:
+
+- Everything in `src` and `shared/src` is TypeScript, `strict` (`tsconfig.base.json`, one config per part: `tsconfig.json` for main and workers, `tsconfig.common.json`, `tsconfig.preload.json`, `tsconfig.renderer.json`, `tsconfig.scripts.json`, and `shared/tsconfig.json`). JavaScript stays only where tools load it as such: `agent-guard.js`, the build scripts in `scripts`, the test helpers in `testing` and the tests in `test` (`allowJs` is on in `tsconfig.scripts.json` only). Never bring a converted file back as `.js`.
+- Relative imports only (no path aliases), `import type` for types (`verbatimModuleSyntax`), no syntax that emits code (`erasableSyntaxOnly`: no enums, no namespaces). A lazy `require()` stays lazy, and a Node built-in that tests replace is read at call time.
+- A shared module keeps one rule: its exports are a single `export { a, b as c };` statement, and a module it needs is imported as `import * as Name from './name'` or `import { a } from './name'` (`testing/build-classic.mjs` relies on it). It uses nothing from Node or the DOM: the phone runs it too.
+
+React (the renderer):
+
+- Every view is a live React root: `mountIsland` (`src/renderer/app/mount.tsx`), with `sync: true` where a caller reads the DOM right after. Never `innerHTML`, never DOM built by hand, never `renderToStaticMarkup` into the page.
+- Imperative code only hosts what React cannot render: xterm, CodeMirror, `<webview>` and iframes, each wrapped in a component. Terminals are placed with `<TerminalSlot>` and the `TerminalRegistry` (`src/renderer/terminal/`), never by moving their nodes.
+- Subscribe to `window.api.on*` through `useIpcEvent` (`src/renderer/state/useIpcEvent.ts`). Keyboard shortcuts go through the KeymapService (`src/renderer/app/keymap/keymap.ts`). Menus, popovers and dialogs open through the overlay helpers (`src/renderer/ui/overlay-target.ts`), so they land in the window the user is in when the sidebar is detached.
+- Keep the CSS class names, ids and attributes the stylesheets and tests use; colours come from the palette's CSS variables (`src/renderer/legacy/palette.css`, the `--axc-*` ones generated by `scripts/css-vars/`).
+- Imports, not globals: no module under `src/renderer` puts a function or a value on `window` by name or reads one by name (`test/renderer-no-page-globals.test.js` keeps it so). `window` holds only the preload's `api`, `__ax`, the head script's theme objects (`AppTheme`, `AppThemes`, `AccentColor`, `AppFont`) and the detached sidebar's `sidebarBridge`; the editor, marked and DOMPurify are reached through `src/renderer/app/page-vendors.ts`. Tests that still drive a page by global names get them from `testing/page-names/`.
+- `window.__ax` (`src/renderer/state/bridge.ts`) is for development and end-to-end tests only: the run-desktop skill and the boot check read the main window's state through `__ax.dev` (`src/renderer/app/dev-bridge.ts`); the app's modules never talk to each other through it.
+- Decisions: there is no fallback to an old UI. Escape reaches every open dialog, each through its own listener: the KeymapService's Escape stack (`pushEscapeLayer`) is not in use.
+
+Tests: `node:test` with tsx for `test/**/*.test.js` (`testing/run-node-tests.mjs`; modules are found through `testing/paths.js`), vitest with jsdom for `src/renderer/**/*.test.tsx` (`vitest.config.mts`). A React view that replaced an older one is pinned by the golden harness (`testing/golden/`, see its README): the same normalized HTML and the same `window.api` calls for the same input.
+
+## Commands
+
+```bash
+npm ci               # the packages (Node 24, 24.23.0 or newer: scripts/check-node.mjs stops any other), and the hooks (core.hooksPath = .githooks)
+npm test             # the node:test suite (with tsx), then vitest
+npm run typecheck    # tsc over each tsconfig, shared/ included
+npm run bundle       # builds out/
+npm run electron-dev # builds, then runs the app with ~/.axiboard-dev
+```
+
+One node:test file: `node testing/run-node-tests.mjs test/<name>.test.js`; one vitest file: `npx vitest run <path>`. In zsh, quote a glob that may match nothing, or the runner gets no file and runs everything.
+
+The app runs from `out/`. `agent-guard.js` stays at the root of the app forever: the hooks of sessions that outlive an update call that path. `btw-hook.js` stays there too: the hook that saves /btw answers, which Settings › Claude Code adds to the user's `~/.claude/settings.json`, calls it.
+
+Releases: a `vX.Y.Z` tag that matches `package.json` builds macOS, Windows and Linux on GitHub Actions into a draft release (`.github/workflows/release.yml`).
+
+Run the tests and the typecheck before declaring a task done.

@@ -1,0 +1,623 @@
+[
+  [
+    {
+      "fields": {
+        "head": "shop"
+      }
+    },
+    {
+      "fields": {
+        "label": "New worktree…",
+        "icon": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"><path d=\"M12 5v14\"/><path d=\"M5 12h14\"/></svg>"
+      },
+      "click": [
+        [
+          "wtCreateDialog",
+          {
+            "id": "p1",
+            "folders": [
+              {
+                "path": "/home/demo/projects/shop"
+              },
+              {
+                "path": "/home/demo/links/shop-feat"
+              },
+              {
+                "path": "/home/demo/projects/shop.worktrees/locked"
+              },
+              {
+                "path": "/home/demo/projects/api"
+              }
+            ]
+          },
+          {
+            "id": "/home/demo/projects/shop/.git",
+            "name": "shop",
+            "mainPath": "/home/demo/projects/shop",
+            "attachedFolders": [
+              "/home/demo/projects/shop"
+            ],
+            "worktrees": [
+              {
+                "exists": true,
+                "attached": true,
+                "kind": "main",
+                "path": "/home/demo/projects/shop",
+                "branch": "main",
+                "isMain": true,
+                "dirty": false
+              },
+              {
+                "exists": true,
+                "attached": true,
+                "kind": "classic",
+                "path": "/home/demo/projects/shop.worktrees/feat-cart",
+                "attachedPath": "/home/demo/links/shop-feat",
+                "branch": "feat/cart",
+                "dirty": true
+              },
+              {
+                "exists": true,
+                "attached": false,
+                "kind": "classic",
+                "path": "/home/demo/projects/shop.worktrees/review-9",
+                "branch": "review-9",
+                "dirty": false
+              },
+              {
+                "exists": true,
+                "attached": true,
+                "kind": "classic",
+                "path": "/home/demo/projects/shop.worktrees/locked",
+                "branch": "locked-one",
+                "locked": true
+              },
+              {
+                "exists": false,
+                "attached": false,
+                "kind": "classic",
+                "path": "/home/demo/projects/shop.worktrees/gone",
+                "branch": "old/gone",
+                "prunableReason": "gone"
+              },
+              {
+                "exists": true,
+                "attached": false,
+                "kind": "codex",
+                "path": "/home/demo/.codex/worktrees/ab12/shop",
+                "branch": null,
+                "head": "abcdef1234567890",
+                "detached": true
+              },
+              {
+                "exists": true,
+                "attached": false,
+                "kind": "other",
+                "path": "/home/demo/projects/shop.git",
+                "bare": true,
+                "branch": null
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "fields": {
+        "label": "Remove merged…",
+        "icon": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"18\" cy=\"18\" r=\"3\"/><circle cx=\"6\" cy=\"6\" r=\"3\"/><path d=\"M6 21V9a9 9 0 0 0 9 9\"/></svg>"
+      },
+      "click": [
+        [
+          "wtMergedDialog",
+          {
+            "id": "p1",
+            "folders": [
+              {
+                "path": "/home/demo/projects/shop"
+              },
+              {
+                "path": "/home/demo/links/shop-feat"
+              },
+              {
+                "path": "/home/demo/projects/shop.worktrees/locked"
+              },
+              {
+                "path": "/home/demo/projects/api"
+              }
+            ]
+          },
+          {
+            "id": "/home/demo/projects/shop/.git",
+            "name": "shop",
+            "mainPath": "/home/demo/projects/shop",
+            "attachedFolders": [
+              "/home/demo/projects/shop"
+            ],
+            "worktrees": [
+              {
+                "exists": true,
+                "attached": true,
+                "kind": "main",
+                "path": "/home/demo/projects/shop",
+                "branch": "main",
+                "isMain": true,
+                "dirty": false
+              },
+              {
+                "exists": true,
+                "attached": true,
+                "kind": "classic",
+                "path": "/home/demo/projects/shop.worktrees/feat-cart",
+                "attachedPath": "/home/demo/links/shop-feat",
+                "branch": "feat/cart",
+                "dirty": true
+              },
+              {
+                "exists": true,
+                "attached": false,
+                "kind": "classic",
+                "path": "/home/demo/projects/shop.worktrees/review-9",
+                "branch": "review-9",
+                "dirty": false
+              },
+              {
+                "exists": true,
+                "attached": true,
+                "kind": "classic",
+                "path": "/home/demo/projects/shop.worktrees/locked",
+                "branch": "locked-one",
+                "locked": true
+              },
+              {
+                "exists": false,
+                "attached": false,
+                "kind": "classic",
+                "path": "/home/demo/projects/shop.worktrees/gone",
+                "branch": "old/gone",
+                "prunableReason": "gone"
+              },
+              {
+                "exists": true,
+                "attached": false,
+                "kind": "codex",
+                "path": "/home/demo/.codex/worktrees/ab12/shop",
+                "branch": null,
+                "head": "abcdef1234567890",
+                "detached": true
+              },
+              {
+                "exists": true,
+                "attached": false,
+                "kind": "other",
+                "path": "/home/demo/projects/shop.git",
+                "bare": true,
+                "branch": null
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "fields": {
+        "label": "Prune…",
+        "icon": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M20 4 8.1 15.9\"/><path d=\"M14.5 14.5 20 20\"/><path d=\"M8.1 8.1 12 12\"/></svg>"
+      },
+      "click": [
+        [
+          "wtPruneDialog",
+          {
+            "id": "p1",
+            "folders": [
+              {
+                "path": "/home/demo/projects/shop"
+              },
+              {
+                "path": "/home/demo/links/shop-feat"
+              },
+              {
+                "path": "/home/demo/projects/shop.worktrees/locked"
+              },
+              {
+                "path": "/home/demo/projects/api"
+              }
+            ]
+          },
+          {
+            "id": "/home/demo/projects/shop/.git",
+            "name": "shop",
+            "mainPath": "/home/demo/projects/shop",
+            "attachedFolders": [
+              "/home/demo/projects/shop"
+            ],
+            "worktrees": [
+              {
+                "exists": true,
+                "attached": true,
+                "kind": "main",
+                "path": "/home/demo/projects/shop",
+                "branch": "main",
+                "isMain": true,
+                "dirty": false
+              },
+              {
+                "exists": true,
+                "attached": true,
+                "kind": "classic",
+                "path": "/home/demo/projects/shop.worktrees/feat-cart",
+                "attachedPath": "/home/demo/links/shop-feat",
+                "branch": "feat/cart",
+                "dirty": true
+              },
+              {
+                "exists": true,
+                "attached": false,
+                "kind": "classic",
+                "path": "/home/demo/projects/shop.worktrees/review-9",
+                "branch": "review-9",
+                "dirty": false
+              },
+              {
+                "exists": true,
+                "attached": true,
+                "kind": "classic",
+                "path": "/home/demo/projects/shop.worktrees/locked",
+                "branch": "locked-one",
+                "locked": true
+              },
+              {
+                "exists": false,
+                "attached": false,
+                "kind": "classic",
+                "path": "/home/demo/projects/shop.worktrees/gone",
+                "branch": "old/gone",
+                "prunableReason": "gone"
+              },
+              {
+                "exists": true,
+                "attached": false,
+                "kind": "codex",
+                "path": "/home/demo/.codex/worktrees/ab12/shop",
+                "branch": null,
+                "head": "abcdef1234567890",
+                "detached": true
+              },
+              {
+                "exists": true,
+                "attached": false,
+                "kind": "other",
+                "path": "/home/demo/projects/shop.git",
+                "bare": true,
+                "branch": null
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "fields": {
+        "label": "Repair all",
+        "icon": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4Z\"/></svg>"
+      },
+      "click": [
+        [
+          "wtRepair",
+          {
+            "id": "p1",
+            "folders": [
+              {
+                "path": "/home/demo/projects/shop"
+              },
+              {
+                "path": "/home/demo/links/shop-feat"
+              },
+              {
+                "path": "/home/demo/projects/shop.worktrees/locked"
+              },
+              {
+                "path": "/home/demo/projects/api"
+              }
+            ]
+          },
+          {
+            "id": "/home/demo/projects/shop/.git",
+            "name": "shop",
+            "mainPath": "/home/demo/projects/shop",
+            "attachedFolders": [
+              "/home/demo/projects/shop"
+            ],
+            "worktrees": [
+              {
+                "exists": true,
+                "attached": true,
+                "kind": "main",
+                "path": "/home/demo/projects/shop",
+                "branch": "main",
+                "isMain": true,
+                "dirty": false
+              },
+              {
+                "exists": true,
+                "attached": true,
+                "kind": "classic",
+                "path": "/home/demo/projects/shop.worktrees/feat-cart",
+                "attachedPath": "/home/demo/links/shop-feat",
+                "branch": "feat/cart",
+                "dirty": true
+              },
+              {
+                "exists": true,
+                "attached": false,
+                "kind": "classic",
+                "path": "/home/demo/projects/shop.worktrees/review-9",
+                "branch": "review-9",
+                "dirty": false
+              },
+              {
+                "exists": true,
+                "attached": true,
+                "kind": "classic",
+                "path": "/home/demo/projects/shop.worktrees/locked",
+                "branch": "locked-one",
+                "locked": true
+              },
+              {
+                "exists": false,
+                "attached": false,
+                "kind": "classic",
+                "path": "/home/demo/projects/shop.worktrees/gone",
+                "branch": "old/gone",
+                "prunableReason": "gone"
+              },
+              {
+                "exists": true,
+                "attached": false,
+                "kind": "codex",
+                "path": "/home/demo/.codex/worktrees/ab12/shop",
+                "branch": null,
+                "head": "abcdef1234567890",
+                "detached": true
+              },
+              {
+                "exists": true,
+                "attached": false,
+                "kind": "other",
+                "path": "/home/demo/projects/shop.git",
+                "bare": true,
+                "branch": null
+              }
+            ]
+          },
+          []
+        ]
+      ]
+    },
+    {
+      "fields": {
+        "label": "Repair a moved folder…",
+        "icon": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4Z\"/></svg>"
+      },
+      "click": [
+        [
+          "wtRepairMoved",
+          {
+            "id": "p1",
+            "folders": [
+              {
+                "path": "/home/demo/projects/shop"
+              },
+              {
+                "path": "/home/demo/links/shop-feat"
+              },
+              {
+                "path": "/home/demo/projects/shop.worktrees/locked"
+              },
+              {
+                "path": "/home/demo/projects/api"
+              }
+            ]
+          },
+          {
+            "id": "/home/demo/projects/shop/.git",
+            "name": "shop",
+            "mainPath": "/home/demo/projects/shop",
+            "attachedFolders": [
+              "/home/demo/projects/shop"
+            ],
+            "worktrees": [
+              {
+                "exists": true,
+                "attached": true,
+                "kind": "main",
+                "path": "/home/demo/projects/shop",
+                "branch": "main",
+                "isMain": true,
+                "dirty": false
+              },
+              {
+                "exists": true,
+                "attached": true,
+                "kind": "classic",
+                "path": "/home/demo/projects/shop.worktrees/feat-cart",
+                "attachedPath": "/home/demo/links/shop-feat",
+                "branch": "feat/cart",
+                "dirty": true
+              },
+              {
+                "exists": true,
+                "attached": false,
+                "kind": "classic",
+                "path": "/home/demo/projects/shop.worktrees/review-9",
+                "branch": "review-9",
+                "dirty": false
+              },
+              {
+                "exists": true,
+                "attached": true,
+                "kind": "classic",
+                "path": "/home/demo/projects/shop.worktrees/locked",
+                "branch": "locked-one",
+                "locked": true
+              },
+              {
+                "exists": false,
+                "attached": false,
+                "kind": "classic",
+                "path": "/home/demo/projects/shop.worktrees/gone",
+                "branch": "old/gone",
+                "prunableReason": "gone"
+              },
+              {
+                "exists": true,
+                "attached": false,
+                "kind": "codex",
+                "path": "/home/demo/.codex/worktrees/ab12/shop",
+                "branch": null,
+                "head": "abcdef1234567890",
+                "detached": true
+              },
+              {
+                "exists": true,
+                "attached": false,
+                "kind": "other",
+                "path": "/home/demo/projects/shop.git",
+                "bare": true,
+                "branch": null
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "label": "Open in Finder",
+        "icon": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" data-action-icon=\"folderOpen\"><path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/></svg>"
+      },
+      "click": [
+        [
+          "wtOpenFolder",
+          {
+            "id": "p1",
+            "folders": [
+              {
+                "path": "/home/demo/projects/shop"
+              },
+              {
+                "path": "/home/demo/links/shop-feat"
+              },
+              {
+                "path": "/home/demo/projects/shop.worktrees/locked"
+              },
+              {
+                "path": "/home/demo/projects/api"
+              }
+            ]
+          },
+          "/home/demo/projects/shop"
+        ]
+      ]
+    },
+    {
+      "fields": {
+        "label": "Copy path",
+        "icon": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15V5a2 2 0 0 1 2-2h10\"/></svg>"
+      },
+      "click": [
+        [
+          "wtCopyPath",
+          {
+            "id": "p1",
+            "folders": [
+              {
+                "path": "/home/demo/projects/shop"
+              },
+              {
+                "path": "/home/demo/links/shop-feat"
+              },
+              {
+                "path": "/home/demo/projects/shop.worktrees/locked"
+              },
+              {
+                "path": "/home/demo/projects/api"
+              }
+            ]
+          },
+          "/home/demo/projects/shop"
+        ]
+      ]
+    }
+  ],
+  [
+    {
+      "fields": {
+        "head": "lib"
+      }
+    },
+    {
+      "fields": {
+        "label": "Open in Finder",
+        "icon": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" data-action-icon=\"folderOpen\"><path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/></svg>"
+      },
+      "click": [
+        [
+          "wtOpenFolder",
+          {
+            "id": "p1",
+            "folders": [
+              {
+                "path": "/home/demo/projects/shop"
+              },
+              {
+                "path": "/home/demo/links/shop-feat"
+              },
+              {
+                "path": "/home/demo/projects/shop.worktrees/locked"
+              },
+              {
+                "path": "/home/demo/projects/api"
+              }
+            ]
+          },
+          "/home/demo/projects/lib.git"
+        ]
+      ]
+    },
+    {
+      "fields": {
+        "label": "Copy path",
+        "icon": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15V5a2 2 0 0 1 2-2h10\"/></svg>"
+      },
+      "click": [
+        [
+          "wtCopyPath",
+          {
+            "id": "p1",
+            "folders": [
+              {
+                "path": "/home/demo/projects/shop"
+              },
+              {
+                "path": "/home/demo/links/shop-feat"
+              },
+              {
+                "path": "/home/demo/projects/shop.worktrees/locked"
+              },
+              {
+                "path": "/home/demo/projects/api"
+              }
+            ]
+          },
+          "/home/demo/projects/lib.git"
+        ]
+      ]
+    }
+  ]
+]

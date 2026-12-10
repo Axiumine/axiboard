@@ -1,0 +1,180 @@
+{
+  "steps": [
+    {
+      "label": "nothing running",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": []
+      }
+    },
+    {
+      "label": "one session",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Stop all",
+            "hint": "1 session",
+            "icon": "svg:b7469768",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "sessions and tasks",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Stop all",
+            "hint": "2 sessions, 1 task",
+            "icon": "svg:b7469768",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "everything",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Stop all",
+            "hint": "1 session, 2 tasks, 1 working",
+            "icon": "svg:b7469768",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "only busy",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Stop all",
+            "hint": "2 working",
+            "icon": "svg:b7469768",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "click Stop all",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "stopAllInProject",
+          "args": [
+            "<project p1>"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "a tab row",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "item": [
+          {
+            "label": "Node Knowledge",
+            "icon": "svg:9ed5d9c5",
+            "click": "fn",
+            "side": {
+              "title": "Open Node Knowledge in a window of its own",
+              "always": true,
+              "icon": "svg:7bd137d8",
+              "click": "fn"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "its clicks",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "setProjectTab",
+          "args": [
+            "p1",
+            "knowledge"
+          ]
+        },
+        {
+          "name": "rememberProjectOverview",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "name": "saveProjectsUi",
+          "args": []
+        },
+        {
+          "name": "showRememberedProjectView",
+          "args": []
+        },
+        {
+          "name": "noteScreen",
+          "args": []
+        },
+        {
+          "name": "openProjectTabWindow",
+          "args": [
+            "<project p1>",
+            "knowledge"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

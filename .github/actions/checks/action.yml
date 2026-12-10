@@ -1,0 +1,36 @@
+name: Checks
+description: One version in package.json and package-lock.json, the typecheck and the tests, on the runner's own Node.
+runs:
+  using: composite
+  steps:
+    # Our private runners carry no Node: this installs Node 24 into the runner's tool cache once, and the next steps need it.
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+        # The runner's tool cache may hold an older 24.x: take the newest.
+        check-latest: true
+        cache: npm
+        cache-dependency-path: package-lock.json
+
+    - name: The Node of package.json (engines.node)
+      shell: bash
+      run: node scripts/check-node.mjs
+
+    - name: package.json and package-lock.json carry one version
+      shell: bash
+      run: |
+        version=$(node -p 'require("./package.json").version')
+        lock=$(node -p 'require("./package-lock.json").version')
+        if [ "$lock" != "$version" ]; then
+          echo "::error::package.json carries $version and package-lock.json $lock."
+          exit 1
+        fi
+
+    # The install fetches Electron and rebuilds better-sqlite3 for it: the
+    # database tests run under Electron as Node.
+    - shell: bash
+      run: npm ci
+    - shell: bash
+      run: npm run typecheck
+    - shell: bash
+      run: npm test

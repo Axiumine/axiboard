@@ -1,0 +1,70 @@
+{
+  "steps": [
+    {
+      "label": "open",
+      "html": [
+        "<div class=\"add-project-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog\" role=\"dialog\">",
+        "    <h3>Remove the worktree gone?</h3>",
+        "    <div class=\"wt-dialog-body\">",
+        "      <div class=\"add-project-hint mono wt-dialog-path\" title=\"/work/demo/shop.worktrees/gone\">/work/demo/shop.worktrees/gone</div>",
+        "      <div class=\"add-project-hint\">The folder is already gone: this drops git's record of it.</div>",
+        "    </div>",
+        "    <div class=\"wt-dialog-error\" hidden=\"\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn wt-danger\" type=\"button\">Remove worktree</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogOpen": true,
+      "focus": "add-project-cancel-btn",
+      "overlays": 1
+    },
+    {
+      "label": "done",
+      "html": null,
+      "calls": [
+        {
+          "method": "removeWorktree",
+          "args": [
+            "p1",
+            "/work/demo/shop.worktrees/gone",
+            {
+              "unlock": false,
+              "force": false,
+              "deleteBranch": false
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "notice": {
+            "kind": "ok",
+            "text": "Removed gone"
+          }
+        },
+        {
+          "reload": true
+        }
+      ],
+      "dialogOpen": false,
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogOpen": false,
+      "overlays": 0
+    }
+  ],
+  "result": {
+    "ok": true
+  }
+}

@@ -1,0 +1,94 @@
+[
+  {
+    "step": "loading",
+    "html": [
+      "<div class=\"ws-item ws-item--empty\">Looking at the project's folders…</div>"
+    ],
+    "detectDisabled": false,
+    "calls": [
+      [
+        "getLanguageServers"
+      ]
+    ]
+  },
+  {
+    "step": "drawn",
+    "html": [
+      "<div class=\"ws-lsp-row ws-row\" data-server=\"go\">",
+      "  <div class=\"ws-row-k\">",
+      "    <b>Go</b>",
+      "    <span>",
+      "      Found here: .go 3, .mod 1 ·",
+      "      <span class=\"ws-lsp-note\" title=\"It runs the project's own code when it starts (build scripts, project tools)\">runs project code</span>",
+      "    </span>",
+      "  </div>",
+      "  <div class=\"ws-row-v\">",
+      "    <span class=\"mono ws-lsp-cmd\" title=\"/usr/bin/gopls\">gopls</span>",
+      "    <label class=\"ws-check ws-check--switch\" title=\"On for this project\">",
+      "      <input checked=\"\" class=\"ws-lsp-toggle ws-switch-input\" data-server=\"go\" type=\"checkbox\" @checked=\"true\">",
+      "      <span class=\"ws-switch\"></span>",
+      "    </label>",
+      "  </div>",
+      "</div>",
+      "<div class=\"ws-lsp-row ws-row\" data-server=\"ts\">",
+      "  <div class=\"ws-row-k\">",
+      "    <b>Type&lt;Script&gt;</b>",
+      "    <span>",
+      "      typescript, javascript ·",
+      "      <span class=\"ws-lsp-note\" title=\"It can take a lot of memory and time on a big project\">heavy</span>",
+      "    </span>",
+      "  </div>",
+      "  <div class=\"ws-row-v\">",
+      "    <span class=\"ws-lsp-missing\">Not installed</span>",
+      "    <button class=\"ws-ghost ws-ghost--sm ws-lsp-copy\" data-install=\"go install example.test/gopls@latest\" title=\"go install example.test/gopls@latest\" type=\"button\">Copy install command</button>",
+      "    <label class=\"ws-check ws-check--switch\" title=\"On for this project\">",
+      "      <input checked=\"\" class=\"ws-lsp-toggle ws-switch-input\" data-server=\"ts\" type=\"checkbox\" @checked=\"true\">",
+      "      <span class=\"ws-switch\"></span>",
+      "    </label>",
+      "  </div>",
+      "</div>",
+      "<details class=\"ws-lsp-others\">",
+      "  <summary>Other languages (2)</summary>",
+      "  <div class=\"ws-lsp-row ws-row\" data-server=\"rust\">",
+      "    <div class=\"ws-row-k\">",
+      "      <b>Rust</b>",
+      "      <span>",
+      "        rust ·",
+      "        <span class=\"ws-lsp-note\" title=\"It runs the project's own code when it starts (build scripts, project tools)\">runs project code</span>",
+      "        ·",
+      "        <span class=\"ws-lsp-note\" title=\"It can take a lot of memory and time on a big project\">heavy</span>",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"ws-row-v\">",
+      "      <span class=\"ws-lsp-missing\">Not installed</span>",
+      "      <button class=\"ws-ghost ws-ghost--sm ws-lsp-copy\" data-install=\"go install example.test/gopls@latest\" title=\"go install example.test/gopls@latest\" type=\"button\">Copy install command</button>",
+      "      <label class=\"ws-check ws-check--switch\" title=\"Off for this project\">",
+      "        <input class=\"ws-lsp-toggle ws-switch-input\" data-server=\"rust\" type=\"checkbox\" @checked=\"false\">",
+      "        <span class=\"ws-switch\"></span>",
+      "      </label>",
+      "    </div>",
+      "  </div>",
+      "  <div class=\"ws-lsp-row ws-row\" data-server=\"py\">",
+      "    <div class=\"ws-row-k\">",
+      "      <b>Python</b>",
+      "      <span>python</span>",
+      "    </div>",
+      "    <div class=\"ws-row-v\">",
+      "      <span class=\"mono ws-lsp-cmd\" title=\"/opt/py\">pyright</span>",
+      "      <label class=\"ws-check ws-check--switch\" title=\"Off for this project\">",
+      "        <input class=\"ws-lsp-toggle ws-switch-input\" data-server=\"py\" type=\"checkbox\" @checked=\"false\">",
+      "        <span class=\"ws-switch\"></span>",
+      "      </label>",
+      "    </div>",
+      "  </div>",
+      "</details>"
+    ],
+    "detectDisabled": false,
+    "calls": [
+      [
+        "lspProjectServers",
+        "p1"
+      ]
+    ]
+  }
+]

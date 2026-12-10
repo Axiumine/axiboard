@@ -1,0 +1,352 @@
+{
+  "steps": [
+    {
+      "label": "coverage",
+      "tab": "knowledge",
+      "bodyClass": "ws-body git-workspace-body kn-body",
+      "html": [
+        "<div class=\"git-workspace-body kn-body ws-body\" id=\"ws-body\">",
+        "  <div class=\"git-workspace-subnav kn-subnav\">",
+        "    <div class=\"tabs-scroll\">",
+        "      <div aria-label=\"Node Knowledge view\" class=\"git-workspace-nav kn-nav\" role=\"tablist\">",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"overview\" role=\"tab\" type=\"button\">Overview</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"search\" role=\"tab\" type=\"button\">Search</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"trace\" role=\"tab\" type=\"button\">Trace</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"impact\" role=\"tab\" type=\"button\">Impact</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"query\" role=\"tab\" type=\"button\">Query</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"adr\" role=\"tab\" type=\"button\">ADR</button>",
+        "        <button aria-selected=\"true\" class=\"active git-workspace-nav-btn\" data-kn-view=\"coverage\" role=\"tab\" type=\"button\">Coverage</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"compare\" role=\"tab\" type=\"button\">Compare</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"lens\" role=\"tab\" type=\"button\">Lens</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"settings\" role=\"tab\" type=\"button\">Settings</button>",
+        "      </div>",
+        "      <button aria-label=\"Scroll the tabs left\" class=\"tabs-arrow tabs-arrow--left\" tabindex=\"-1\" title=\"Scroll the tabs left\" type=\"button\">",
+        "        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "          <path d=\"m15 6-6 6 6 6\"></path>",
+        "        </svg>",
+        "      </button>",
+        "      <button aria-label=\"Scroll the tabs right\" class=\"tabs-arrow tabs-arrow--right\" tabindex=\"-1\" title=\"Scroll the tabs right\" type=\"button\">",
+        "        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "          <path d=\"m9 6 6 6-6 6\"></path>",
+        "        </svg>",
+        "      </button>",
+        "    </div>",
+        "    <div class=\"kn-subnav-side\">",
+        "      <select aria-label=\"Folder\" class=\"kn-folder-select ws-select\" @value=\"/work/demo-app\">",
+        "        <option value=\"/work/demo\">Project folder</option>",
+        "        <option selected=\"\" value=\"/work/demo-app\">demo-app</option>",
+        "        <option value=\"/work/demo-api\">demo-api</option>",
+        "        <option value=\"/work/demo-app.worktrees/feature-cart\">feature-cart · worktree</option>",
+        "      </select>",
+        "      <span class=\"kn-subnav-meta\">1,200 nodes · 3,600 links · 5 min ago</span>",
+        "      <button class=\"ws-ghost ws-ghost--sm\" data-kn-act=\"reindex\" title=\"Read the folder again (only what changed)\" type=\"button\">",
+        "        <svg aria-hidden=\"true\" fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "          <path d=\"M20 7v5h-5\"></path>",
+        "          <path d=\"M4 17v-5h5\"></path>",
+        "          <path d=\"M6.1 7a7 7 0 0 1 11.6-2L20 8M4 16l2.3 3A7 7 0 0 0 17.9 17\"></path>",
+        "        </svg>",
+        "        <span>Refresh</span>",
+        "      </button>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"git-workspace-view kn-view\" id=\"kn-view\" role=\"tabpanel\">",
+        "    <div class=\"kn-page\">",
+        "      <div class=\"kn-section-title\">Check files</div>",
+        "      <form class=\"kn-search-bar\" data-kn-form=\"\">",
+        "        <input aria-label=\"Paths\" class=\"kn-search-input mono ws-input\" data-kn-field=\"paths\" placeholder=\"files or folders (ending in /), separated by commas, e.g. src/app.ts, src/routes/\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "        <button class=\"ws-btn\" type=\"submit\">",
+        "          <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "            <path d=\"M20 6 9 17l-5-5\"></path>",
+        "          </svg>",
+        "          <span>Check</span>",
+        "        </button>",
+        "      </form>",
+        "      <div class=\"kn-section-title\">What the graph is missing</div>",
+        "      <div class=\"ws-card\" data-kn-inner=\"\">",
+        "        <div class=\"ws-card-h\">",
+        "          <span class=\"ws-card-title\">Other graphs inside this folder</span>",
+        "          <span class=\"ws-card-meta\">1</span>",
+        "        </div>",
+        "        <div class=\"muted ws-card-text\">codebase-memory-mcp made these when an agent's session started in a subfolder. Their files are in this folder's graph already, so they only repeat it.</div>",
+        "        <div class=\"kn-gap-list kn-results\">",
+        "          <div class=\"kn-result kn-result--static\">",
+        "            <span class=\"kn-result-name mono\">src</span>",
+        "            <span class=\"kn-result-meta mono\">work-demo-app-src</span>",
+        "            <button class=\"ws-link-danger\" data-kn-inner-delete=\"0\" type=\"button\">Delete</button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"ws-card\" data-kn-modules=\"\">",
+        "        <div class=\"ws-card-h\">",
+        "          <span class=\"ws-card-title\">Repositories inside</span>",
+        "          <span class=\"ws-card-meta\">3+</span>",
+        "        </div>",
+        "        <div class=\"muted ws-card-text\">Submodules and repositories cloned inside this folder. Their code is in this graph, in a graph of their own (a folder of the project), or in none when this folder's rules leave them out: attach one of those to read it.</div>",
+        "        <div class=\"kn-gap-list kn-results\">",
+        "          <div class=\"kn-module kn-module--out kn-result kn-result--static\">",
+        "            <span class=\"kn-result-name mono\" title=\"/work/demo-app/vendor/lib\">vendor/lib</span>",
+        "            <span class=\"kn-label kn-label--muted\">submodule</span>",
+        "            <span class=\"kn-error-text kn-result-meta\">in no graph: this folder's rules leave it out</span>",
+        "            <button class=\"ws-ghost ws-ghost--sm\" data-kn-module-attach=\"0\" title=\"Attach it to the project: it gets a graph of its own\" type=\"button\">",
+        "              <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "                <path d=\"M12 5v14\"></path>",
+        "                <path d=\"M5 12h14\"></path>",
+        "              </svg>",
+        "              <span>Attach</span>",
+        "            </button>",
+        "          </div>",
+        "          <div class=\"kn-module kn-module--in kn-result kn-result--static\">",
+        "            <span class=\"kn-result-name mono\" title=\"/work/demo-app/vendor/other\">vendor/other</span>",
+        "            <span class=\"kn-label kn-label--muted\">repository</span>",
+        "            <span class=\"kn-result-meta\">in this graph · 2 gaps flagged</span>",
+        "          </div>",
+        "          <div class=\"kn-module kn-module--own kn-result kn-result--static\">",
+        "            <span class=\"kn-result-name mono\" title=\"/work/demo-app/tools/own\">tools/own</span>",
+        "            <span class=\"kn-label kn-label--muted\">checkout of another repository</span>",
+        "            <span class=\"kn-result-meta\">a graph of its own · work-own</span>",
+        "          </div>",
+        "        </div>",
+        "        <div class=\"muted ws-card-text\">The search stopped early (a very large folder): repositories deeper down may be missing from the list.</div>",
+        "      </div>",
+        "      <details class=\"kn-outline\">",
+        "        <summary>How to read these lists</summary>",
+        "        <div class=\"ws-help\">A gap is recorded when the parser stops; a clean index is not proof.</div>",
+        "      </details>",
+        "      <div class=\"ws-card\" data-kn-gap-card=\"Read in part\">",
+        "        <div class=\"ws-card-h\">",
+        "          <span class=\"ws-card-title\">Read in part</span>",
+        "          <span class=\"ws-card-meta\">2 files</span>",
+        "        </div>",
+        "        <div class=\"muted ws-card-text\">These files are in the graph, but codebase-memory-mcp's parser could not read the lines shown: what is on them may be missing from the graph. Read those lines in the file. This is a limit of the parser, not a cut made by Axiboard.</div>",
+        "        <div class=\"kn-gap-list kn-results\">",
+        "          <button class=\"kn-result\" data-kn-gap=\"Read in part\" data-kn-i=\"0\" type=\"button\">",
+        "            <span class=\"kn-result-name mono\">src/gen/big.ts</span>",
+        "            <span class=\"kn-result-meta\">lines 12-40</span>",
+        "          </button>",
+        "          <button class=\"kn-result\" data-kn-gap=\"Read in part\" data-kn-i=\"1\" type=\"button\">",
+        "            <span class=\"kn-result-name mono\">src/b.ts</span>",
+        "            <span class=\"kn-result-meta\">lines 3-5,9-10</span>",
+        "          </button>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"ws-card\" data-kn-gap-card=\"Could not read\">",
+        "        <div class=\"ws-card-h\">",
+        "          <span class=\"ws-card-title\">Could not read</span>",
+        "          <span class=\"ws-card-meta\">1 file</span>",
+        "        </div>",
+        "        <div class=\"muted ws-card-text\">The parser could not use these files: none of their code is in the graph. Read them directly.</div>",
+        "        <div class=\"kn-gap-list kn-results\">",
+        "          <button class=\"kn-result\" data-kn-gap=\"Could not read\" data-kn-i=\"0\" type=\"button\">",
+        "            <span class=\"kn-result-name mono\">assets/blob.bin</span>",
+        "            <span class=\"kn-label kn-label--muted\">binary</span>",
+        "          </button>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"ws-card\" data-kn-gap-card=\"Skipped\">",
+        "        <div class=\"ws-card-h\">",
+        "          <span class=\"ws-card-title\">Skipped</span>",
+        "          <span class=\"ws-card-meta\">1 file</span>",
+        "        </div>",
+        "        <div class=\"kn-gap-list kn-results\">",
+        "          <button class=\"kn-result\" data-kn-gap=\"Skipped\" data-kn-i=\"0\" type=\"button\">",
+        "            <span class=\"kn-result-name mono\">src/huge.ts</span>",
+        "            <span class=\"kn-label kn-label--muted\">too large</span>",
+        "          </button>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"ws-card\" data-kn-left-out=\"\">",
+        "        <div class=\"ws-card-h\">",
+        "          <span class=\"ws-card-title\">Left out on purpose</span>",
+        "          <span class=\"ws-card-meta\">3 files · 3 folders</span>",
+        "          <span class=\"kn-spacer\"></span>",
+        "          <button class=\"ws-ghost ws-ghost--sm\" data-kn-act=\"ignore\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "              <path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z\"></path>",
+        "              <path d=\"M14 2v6h6\"></path>",
+        "            </svg>",
+        "            <span>Ignore rules</span>",
+        "          </button>",
+        "        </div>",
+        "        <div class=\"muted ws-card-text\">The same rule leaves a folder out wherever it is: the folders are counted by name.</div>",
+        "        <div class=\"kn-chips\">",
+        "          <span class=\"kn-chip\" title=\"node_modules is left out in 2 places: (top), a\">",
+        "            <span class=\"mono\">node_modules</span>",
+        "            <b>2</b>",
+        "          </span>",
+        "          <span class=\"kn-chip\" title=\".claude is left out in 1 place: (top)\">",
+        "            <span class=\"mono\">.claude</span>",
+        "            <b>1</b>",
+        "          </span>",
+        "        </div>",
+        "        <div class=\"kn-chips\" title=\"Why, for the files listed\">",
+        "          <span class=\"kn-chip\">",
+        "            <span>ignored</span>",
+        "            <b>2</b>",
+        "          </span>",
+        "          <span class=\"kn-chip\">",
+        "            <span>ignore rule</span>",
+        "            <b>1</b>",
+        "          </span>",
+        "        </div>",
+        "        <details class=\"kn-gap-details kn-outline\">",
+        "          <summary>The folders</summary>",
+        "          <div class=\"mono muted ws-card-text\">node_modules · a/node_modules · .claude</div>",
+        "        </details>",
+        "        <details class=\"kn-gap-details kn-outline\">",
+        "          <summary>The files</summary>",
+        "          <div class=\"kn-gap-list kn-results\">",
+        "            <div class=\"kn-result kn-result--static\">",
+        "              <span class=\"kn-result-name mono\">node_modules/x/index.js</span>",
+        "              <span class=\"kn-label kn-label--muted\">ignored</span>",
+        "            </div>",
+        "            <div class=\"kn-result kn-result--static\">",
+        "              <span class=\"kn-result-name mono\">dist/app.js</span>",
+        "              <span class=\"kn-label kn-label--muted\">ignored</span>",
+        "            </div>",
+        "            <div class=\"kn-result kn-result--static\">",
+        "              <span class=\"kn-result-name mono\">notes.tmp</span>",
+        "              <span class=\"kn-label kn-label--muted\">ignore rule</span>",
+        "            </div>",
+        "          </div>",
+        "        </details>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [
+        {
+          "method": "getKnowledgeStatus",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "knowledgeQuery",
+          "args": [
+            "p1",
+            "/work/demo-app",
+            "get_architecture",
+            {
+              "aspects": [
+                "overview"
+              ]
+            }
+          ]
+        },
+        {
+          "method": "knowledgeQuery",
+          "args": [
+            "p1",
+            "/work/demo-app",
+            "get_graph_schema",
+            {
+              "limit": 100
+            }
+          ]
+        },
+        {
+          "method": "knowledgeQuery",
+          "args": [
+            "p1",
+            "/work/demo-app",
+            "index_status",
+            {
+              "verbose": true,
+              "diagnostics": "full"
+            }
+          ]
+        },
+        {
+          "method": "knowledgeModules",
+          "args": [
+            "p1",
+            "/work/demo-app"
+          ]
+        }
+      ],
+      "effects": [],
+      "alerts": [],
+      "focus": null
+    },
+    {
+      "label": "gap-opened",
+      "tab": "files",
+      "bodyClass": "ws-body",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\"></div>"
+      ],
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "showProjectTab": "files",
+          "filesRoot": "/work/demo-app",
+          "selected": "src/b.ts"
+        },
+        {
+          "selectRange": [
+            3,
+            0,
+            0
+          ]
+        }
+      ],
+      "alerts": [],
+      "focus": null
+    },
+    {
+      "label": "unreadable-opened",
+      "tab": "files",
+      "bodyClass": "ws-body",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\"></div>"
+      ],
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "showProjectTab": "files",
+          "filesRoot": "/work/demo-app",
+          "selected": "assets/blob.bin"
+        }
+      ],
+      "alerts": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "tab": "files",
+      "bodyClass": "ws-body",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\"></div>"
+      ],
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [],
+      "effects": [],
+      "alerts": [],
+      "focus": null
+    }
+  ]
+}

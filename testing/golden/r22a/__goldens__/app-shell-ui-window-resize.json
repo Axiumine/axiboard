@@ -1,0 +1,195 @@
+{
+  "steps": [
+    {
+      "step": "the window resized: the shown terminal refits",
+      "terminalHeaderHtml": [
+        "<div id=\"terminal-header\">",
+        "  <div id=\"terminal-header-info\">",
+        "    <span id=\"terminal-header-name\">Fix the login bug</span>",
+        "    <span id=\"terminal-header-pty-title\" style=\"display: none\"></span>",
+        "    <span id=\"terminal-header-id\">a1</span>",
+        "    <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
+        "  </div>",
+        "  <div id=\"terminal-header-controls\">",
+        "    <span class=\"running\" id=\"terminal-header-status\" title=\"\">Running</span>",
+        "    <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
+        "    <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" style=\"display: none\" title=\"Commands (⌘⇧K)\" type=\"button\"></button>",
+        "    <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⌘⇧P)\" type=\"button\"></button>",
+        "    <button aria-label=\"Browse project files\" aria-pressed=\"false\" id=\"project-files-btn\" title=\"Browse project files\"></button>",
+        "    <span class=\"enabled mcp-toggle\" style=\"display: none\" title=\"IDE Emulation is active. Go to Global Settings to disable.\">IDE Emulation</span>",
+        "    <button aria-label=\"Split\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\"></button>",
+        "    <button aria-label=\"Open in new window\" id=\"terminal-popout-btn\" title=\"Open in new window\" type=\"button\"></button>",
+        "    <button id=\"terminal-stop-btn\" title=\"Stop process\"></button>",
+        "    <button aria-label=\"More\" id=\"terminal-more-btn\" title=\"More\" type=\"button\"></button>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "openTerminal",
+          "args": [
+            "a1",
+            "/work/alpha",
+            false,
+            {
+              "runtime": "claude"
+            }
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "listDrafts",
+          "args": []
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
+          ]
+        }
+      ],
+      "terminal": [
+        "term#1 created",
+        "term#1 focus",
+        "term#2 created",
+        "term#2 write \" \"",
+        "term#2 disposed"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": "a1",
+        "activeTab": "projects",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [
+          "a1"
+        ],
+        "openSessions": [
+          "a1"
+        ],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:1"
+        ],
+        "cachedProjectTree": [],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": {
+        "local": {
+          "activeSessionId": "a1",
+          "lastTab": "projects",
+          "sessionNotices": {
+            "ready": [],
+            "attention": []
+          }
+        },
+        "session": {
+          "activeSessionId": "a1",
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 5
+    }
+  ]
+}

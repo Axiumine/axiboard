@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The page globals of views/new-project/island.ts (legacy projects-view.js: showNewProjectDialog and slugifyClient), for
+// the tests that drive a page by them (testing/page-names/README.md).
+import { showNewProjectDialog } from '../../../../src/renderer/views/new-project/NewProjectDialog';
+import { slugifyClient } from '../../../../src/renderer/views/new-project/new-project-controller';
+
+export function installNewProjectDialog(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+  target.showNewProjectDialog = showNewProjectDialog;
+  target.slugifyClient = slugifyClient;
+}

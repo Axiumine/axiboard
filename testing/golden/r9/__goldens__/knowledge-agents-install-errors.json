@@ -1,0 +1,114 @@
+{
+  "steps": [
+    {
+      "label": "preview-error-alert",
+      "tab": "overview",
+      "bodyClass": null,
+      "html": [
+        ""
+      ],
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [
+        {
+          "method": "knowledgeInstallAgents",
+          "args": [
+            {
+              "dryRun": true
+            }
+          ]
+        }
+      ],
+      "effects": [],
+      "alerts": [
+        {
+          "type": "alert",
+          "message": "The installer is missing"
+        }
+      ],
+      "focus": null
+    },
+    {
+      "label": "install-error",
+      "tab": "overview",
+      "bodyClass": null,
+      "html": [
+        ""
+      ],
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        "<div class=\"gg-dialog\">",
+        "  <p class=\"kn-dialog-text\">codebase-memory-mcp's installer registers its MCP server with every coding agent it finds on this computer, and adds its skill, its hooks (context only: they never block a tool) and its graph agents. This is what it would change:</p>",
+        "  <pre class=\"kn-install-preview kn-source\">Nothing to change.</pre>",
+        "  <p class=\"kn-dialog-text\">Without it, Axiboard still gives this project's Claude and Codex sessions the server, on their own command line.</p>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "knowledgeInstallAgents",
+          "args": [
+            {
+              "dryRun": true
+            }
+          ]
+        },
+        {
+          "method": "knowledgeInstallAgents",
+          "args": [
+            {
+              "dryRun": false
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "dialog": {
+            "title": "Set up codebase-memory-mcp for your agents",
+            "primaryLabel": "Install",
+            "primaryDanger": false,
+            "focusSelector": null,
+            "bodyHtml": [
+              "<p class=\"kn-dialog-text\">codebase-memory-mcp's installer registers its MCP server with every coding agent it finds on this computer, and adds its skill, its hooks (context only: they never block a tool) and its graph agents. This is what it would change:</p>",
+              "<pre class=\"kn-install-preview kn-source\">Nothing to change.</pre>",
+              "<p class=\"kn-dialog-text\">Without it, Axiboard still gives this project's Claude and Codex sessions the server, on their own command line.</p>"
+            ]
+          }
+        },
+        {
+          "dialogError": "The agent config is read-only\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxtail of the output"
+        }
+      ],
+      "alerts": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "tab": "overview",
+      "bodyClass": null,
+      "html": [
+        ""
+      ],
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        "<div class=\"gg-dialog\">",
+        "  <p class=\"kn-dialog-text\">codebase-memory-mcp's installer registers its MCP server with every coding agent it finds on this computer, and adds its skill, its hooks (context only: they never block a tool) and its graph agents. This is what it would change:</p>",
+        "  <pre class=\"kn-install-preview kn-source\">Nothing to change.</pre>",
+        "  <p class=\"kn-dialog-text\">Without it, Axiboard still gives this project's Claude and Codex sessions the server, on their own command line.</p>",
+        "</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "alerts": [],
+      "focus": null
+    }
+  ]
+}

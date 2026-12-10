@@ -1,0 +1,199 @@
+{
+  "steps": [
+    {
+      "label": "open",
+      "html": [
+        "<div class=\"add-project-overlay np-overlay\">",
+        "  <div class=\"add-project-dialog np-dialog\">",
+        "    <div class=\"np-form\">",
+        "      <h3>New project</h3>",
+        "      <label class=\"new-project-label\" for=\"np-name\">Name</label>",
+        "      <div class=\"folder-input-row\">",
+        "        <input autocomplete=\"off\" id=\"np-name\" placeholder=\"Website redesign\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "      <div class=\"np-row-head\">",
+        "        <label class=\"new-project-label\">Works in</label>",
+        "        <button class=\"np-link\" id=\"np-add-folder\" type=\"button\">",
+        "          <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "            <path d=\"M12 5v14\"></path>",
+        "            <path d=\"M5 12h14\"></path>",
+        "          </svg>",
+        "          <span>Add folder</span>",
+        "        </button>",
+        "      </div>",
+        "      <div class=\"np-folders\" id=\"np-folders\">",
+        "        <div class=\"np-folder\" data-path=\"/work/demo/shop\">",
+        "          <span class=\"is-worktree np-folder-icon\">",
+        "            <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "              <path d=\"M6 3v12\"></path>",
+        "              <circle cx=\"18\" cy=\"6\" r=\"3\"></circle>",
+        "              <circle cx=\"6\" cy=\"18\" r=\"3\"></circle>",
+        "              <path d=\"M18 9a9 9 0 0 1-9 9\"></path>",
+        "            </svg>",
+        "          </span>",
+        "          <span class=\"np-folder-name\">shop</span>",
+        "          <span class=\"mono np-folder-path\" title=\"/work/demo/shop\">worktree · repos/shop · project</span>",
+        "          <button class=\"np-x\" title=\"Remove\" type=\"button\">×</button>",
+        "        </div>",
+        "        <div class=\"np-folder\" data-path=\"/work/demo/api\">",
+        "          <span class=\"np-folder-icon\">",
+        "            <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "              <path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"></path>",
+        "            </svg>",
+        "          </span>",
+        "          <span class=\"np-folder-name\">api</span>",
+        "          <span class=\"mono np-folder-path\" title=\"/work/demo/api\">in place · on develop · demo/api</span>",
+        "          <button class=\"np-x\" title=\"Remove\" type=\"button\">×</button>",
+        "        </div>",
+        "        <div class=\"np-folder\" data-path=\"/work/demo/docs\">",
+        "          <span class=\"is-worktree np-folder-icon\">",
+        "            <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "              <path d=\"M6 3v12\"></path>",
+        "              <circle cx=\"18\" cy=\"6\" r=\"3\"></circle>",
+        "              <circle cx=\"6\" cy=\"18\" r=\"3\"></circle>",
+        "              <path d=\"M18 9a9 9 0 0 1-9 9\"></path>",
+        "            </svg>",
+        "          </span>",
+        "          <span class=\"np-folder-name\">docs</span>",
+        "          <span class=\"mono np-folder-path\" title=\"/work/demo/docs\">worktree · repos/docs · project</span>",
+        "          <button class=\"np-x\" title=\"Remove\" type=\"button\">×</button>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"np-branch-line\" id=\"np-branch-line\">",
+        "        Worktrees use branch",
+        "        <b class=\"mono\">project</b>",
+        "        ·",
+        "        <button class=\"np-link\" id=\"np-branch-change\" type=\"button\">Change</button>",
+        "      </div>",
+        "      <div class=\"np-branch\" id=\"np-branch\" style=\"display: none\">",
+        "        <label class=\"new-project-label\" for=\"np-branch-name\">Worktree branch</label>",
+        "        <div class=\"np-inline\">",
+        "          <input class=\"mono np-input\" id=\"np-branch-name\" placeholder=\"project\" spellcheck=\"false\" title=\"One branch name for every worktree\" type=\"text\" @value=\"\">",
+        "          <label class=\"ws-check\">",
+        "            <input checked=\"\" id=\"np-shared-branch\" type=\"checkbox\" @checked=\"true\">",
+        "            Same branch in every repo",
+        "          </label>",
+        "        </div>",
+        "        <div class=\"np-help\" id=\"np-branch-help\">One branch name, checked out in every worktree.</div>",
+        "      </div>",
+        "      <div class=\"add-project-error\" id=\"np-error\"></div>",
+        "      <div class=\"add-project-actions\">",
+        "        <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>",
+        "        <button class=\"add-project-add-btn\" title=\"\" type=\"button\">Create project</button>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"np-preview\" id=\"np-preview\">",
+        "      <div class=\"np-preview-title\">What you get</div>",
+        "      <div class=\"mono np-tree\">",
+        "        <span class=\"np-tree-root\">demo/Axiboard/project/</span>",
+        "        <span class=\"np-tree-item\">",
+        "          CLAUDE.md",
+        "          <em>· the brief, read by every session</em>",
+        "        </span>",
+        "        <span class=\"np-tree-item\">",
+        "          AGENTS.md",
+        "          <em>· the same brief, for Codex</em>",
+        "        </span>",
+        "        <span class=\"np-tree-item\">",
+        "          plan.md",
+        "          <em>· todos.md · when a session needs them</em>",
+        "        </span>",
+        "        <span class=\"np-tree-dir np-tree-item\">repos/</span>",
+        "        <span class=\"np-tree-sub\">",
+        "          <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "            <path d=\"M6 3v12\"></path>",
+        "            <circle cx=\"18\" cy=\"6\" r=\"3\"></circle>",
+        "            <circle cx=\"6\" cy=\"18\" r=\"3\"></circle>",
+        "            <path d=\"M18 9a9 9 0 0 1-9 9\"></path>",
+        "          </svg>",
+        "          shop",
+        "          <em>· branch project</em>",
+        "        </span>",
+        "        <span class=\"np-tree-sub\">",
+        "          <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "            <path d=\"M6 3v12\"></path>",
+        "            <circle cx=\"18\" cy=\"6\" r=\"3\"></circle>",
+        "            <circle cx=\"6\" cy=\"18\" r=\"3\"></circle>",
+        "            <path d=\"M18 9a9 9 0 0 1-9 9\"></path>",
+        "          </svg>",
+        "          docs",
+        "          <em>· branch project</em>",
+        "        </span>",
+        "      </div>",
+        "      <div class=\"np-preview-sec\">",
+        "        <span class=\"np-preview-label\">Also works in place</span>",
+        "        <span class=\"mono np-preview-row\" title=\"/work/demo/api\">",
+        "          <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "            <path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"></path>",
+        "          </svg>",
+        "          <span>demo/api</span>",
+        "        </span>",
+        "      </div>",
+        "      <div class=\"np-preview-foot\">Sessions start in the project folder and can read every folder listed here.</div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getProjectsRoot",
+          "args": []
+        },
+        {
+          "method": "findFolderRepositories",
+          "args": [
+            "/work/demo/shop"
+          ]
+        },
+        {
+          "method": "getFolderGitStatus",
+          "args": [
+            "/work/demo/shop"
+          ]
+        },
+        {
+          "method": "listEnvFiles",
+          "args": [
+            "/work/demo/shop"
+          ]
+        },
+        {
+          "method": "getFolderGitStatus",
+          "args": [
+            "/work/demo/api"
+          ]
+        },
+        {
+          "method": "listEnvFiles",
+          "args": [
+            "/work/demo/api"
+          ]
+        },
+        {
+          "method": "getFolderGitStatus",
+          "args": [
+            "/work/demo/docs"
+          ]
+        },
+        {
+          "method": "listEnvFiles",
+          "args": [
+            "/work/demo/docs"
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": [],
+      "selectedProject": "p-old",
+      "focus": "np-name",
+      "overlays": 1
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 1
+    }
+  ]
+}

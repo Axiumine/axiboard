@@ -1,0 +1,91 @@
+{
+  "steps": [
+    {
+      "step": "sessionsViewChoicesOn",
+      "none": 0,
+      "status": 1,
+      "pinned": 1,
+      "clis": 1,
+      "period": 1,
+      "place": 1,
+      "closed": 1,
+      "all": 6,
+      "html": [
+        "<div id=\"sessions-bar\">",
+        "  <div aria-label=\"Show the sessions as\" class=\"ax-seg\" role=\"group\">",
+        "    <button data-mode=\"chat\" title=\"The conversation of the session in focus, as a chat\" type=\"button\">Chat</button>",
+        "    <button data-mode=\"terminal\" title=\"The terminal of the session in focus, with the sessions split beside it\" type=\"button\">Terminal</button>",
+        "    <button data-mode=\"cards\" title=\"Every session of the project as a card, as in the Session Overview\" type=\"button\">Cards</button>",
+        "  </div>",
+        "  <div class=\"ax-split-tools ax-tools\">",
+        "    <button class=\"ax-add ax-btn\" title=\"Put another open session of the project beside the one in focus\" type=\"button\">+ Add to split</button>",
+        "  </div>",
+        "  <div class=\"ax-cards-tools ax-tools\">",
+        "    <select aria-label=\"Sort by\" class=\"ax-sort session-filter-select\" title=\"Sort the cards\" @value=\"activity\">",
+        "      <option value=\"activity\">Recent activity</option>",
+        "      <option value=\"priority\">Running &amp; pinned first</option>",
+        "      <option value=\"created\">Created</option>",
+        "      <option value=\"name\">Name</option>",
+        "      <option value=\"status\">Status</option>",
+        "      <option value=\"place\">Folder</option>",
+        "    </select>",
+        "    <button aria-label=\"Reverse order\" aria-pressed=\"false\" class=\"ax-dir ax-icon-btn\" title=\"Reverse order\" type=\"button\">↑↓</button>",
+        "    <button aria-expanded=\"false\" aria-haspopup=\"dialog\" class=\"ax-btn ax-view\" title=\"Search, filters, groups and layout of the cards\" type=\"button\">",
+        "      Filter &amp; view",
+        "      <span class=\"ax-badge\" hidden=\"\"></span>",
+        "    </button>",
+        "    <button class=\"ax-btn ax-resort\" title=\"Put the cards in the chosen order\" type=\"button\">Re-sort</button>",
+        "  </div>",
+        "  <span class=\"ax-spacer\"></span>",
+        "  <div aria-label=\"The session in focus\" class=\"ax-session-tools\"></div>",
+        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\"></button>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    }
+  ]
+}

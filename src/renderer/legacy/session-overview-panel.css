@@ -1,0 +1,208 @@
+/* The Sessions tab's controls of the Session Overview
+   (session-overview-panel.js): a column of sections in the sidebar, in place of
+   the session list. The combos reuse .session-filter-select (style.css). */
+
+#overview-panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 2px 20px 16px;
+  font-size: 12px;
+  color: var(--axc-plain-a0a0b4);
+}
+#overview-panel[hidden],
+#overview-panel [hidden] { display: none !important; }
+
+.ovp-actions { display: flex; flex-direction: column; gap: 8px; }
+.ovp-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ovp-actions .ovp-row .ovp-btn { flex: 1 1 auto; min-width: 0; padding: 0 8px; }
+
+.ovp-btn {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--axc-border-ffffff14);
+  border-radius: 6px;
+  background: var(--axc-plain-ffffff08);
+  color: var(--axc-plain-b0b0c4);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.ovp-btn:hover { background: var(--axc-plain-ffffff12); border-color: var(--axc-border-ffffff1f); color: var(--axc-plain-e6e6f4); }
+.ovp-section { display: flex; flex-direction: column; gap: 8px; }
+/* The combos grow along a row (style.css); in the column they keep their height. */
+.ovp-section > .session-filter-select { flex: 0 0 auto; }
+.ovp-title {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--axc-plain-6a6a80);
+}
+
+/* ---- Search ---- */
+.ovp-search-field { position: relative; }
+.ovp-search-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 28px 7px 10px;
+  background: var(--axc-plain-ffffff0a);
+  border: 1px solid var(--axc-border-ffffff0f);
+  border-radius: 8px;
+  color: var(--axc-plain-c0c0d0);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.ovp-search-input::placeholder { color: var(--axc-plain-5a5a70); }
+.ovp-search-input:focus {
+  background: var(--axc-plain-ffffff0f);
+  border-color: rgb(from var(--accent) r g b / 0.4);
+  box-shadow: 0 0 0 3px rgb(from var(--accent) r g b / 0.08);
+}
+.ovp-search-clear {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0 6px;
+  border: none;
+  background: none;
+  color: var(--axc-plain-7a7a90);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ovp-search-clear:hover { color: var(--axc-plain-b0b0c4); }
+.ovp-messages-row .ovp-check { flex: 1 1 auto; }
+.ovp-messages-row .ovp-which { flex: 0 0 72px; }
+.ovp-messages-row .ovp-n { flex: 0 0 48px; }
+
+.ovp-results { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--axc-plain-7a7a90); }
+.ovp-results-count { flex: 1; min-width: 0; }
+.ovp-small-btn {
+  padding: 3px 8px;
+  border: 1px solid var(--axc-border-ffffff14);
+  border-radius: 6px;
+  background: none;
+  color: var(--axc-plain-9090a8);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ovp-small-btn:hover { color: var(--axc-plain-d0d0e8); background: var(--axc-plain-ffffff0d); }
+.ovp-stop { color: var(--axc-plain-e05070); border-color: var(--axc-border-e050704d); }
+.ovp-stop:hover { color: var(--axc-plain-e05070); background: var(--axc-plain-e050701a); }
+
+/* ---- Boxes, fields, numbers ---- */
+.ovp-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--axc-plain-a0a0b4);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+.ovp-check input { margin: 0; accent-color: var(--accent); cursor: pointer; }
+.ovp-check.disabled { opacity: 0.45; cursor: default; }
+.ovp-check.disabled input { cursor: default; }
+
+.ovp-field {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--axc-plain-8a8aa0);
+}
+.ovp-field.disabled { opacity: 0.45; }
+.ovp-field .session-filter-select { width: 100%; }
+.ovp-clis { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+
+.ovp-number {
+  box-sizing: border-box;
+  width: 100%;
+  height: 26px;
+  padding: 0 4px 0 8px;
+  background: var(--axc-plain-ffffff0a);
+  border: 1px solid var(--axc-border-ffffff0f);
+  border-radius: 6px;
+  color: var(--axc-plain-c0c0d0);
+  font: inherit;
+  font-size: 11px;
+  outline: none;
+}
+.ovp-number:focus { border-color: rgb(from var(--accent) r g b / 0.5); }
+.ovp-field .ovp-number { width: 64px; }
+
+.ovp-slider { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ovp-slider input { flex: 1; min-width: 0; margin: 0; accent-color: var(--accent); }
+.ovp-slider input:disabled { cursor: default; }
+.ovp-slider output { flex: 0 0 52px; text-align: right; font-variant-numeric: tabular-nums; color: var(--axc-plain-a0a0b4); }
+
+.ovp-link {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: color-mix(in srgb, var(--accent) 60%, var(--axc-plain-ffffff));
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.ovp-link:hover:not(:disabled) { text-decoration: underline; }
+.ovp-link:disabled { color: var(--axc-plain-5a5a70); cursor: default; }
+
+/* ---- Sort direction, and the two-way choices of Group ---- */
+.ovp-icon-btn {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 26px;
+  border: 1px solid var(--axc-border-ffffff14);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--axc-plain-9090a8);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.ovp-icon-btn:hover { background: var(--axc-plain-ffffff0d); color: var(--axc-plain-d0d0e8); }
+.ovp-icon-btn.active {
+  background: rgb(from var(--accent) r g b / 0.12);
+  border-color: rgb(from var(--accent) r g b / 0.35);
+  color: var(--accent);
+}
+
+.ovp-seg {
+  display: flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--axc-border-ffffff0f);
+  border-radius: 7px;
+  background: var(--axc-plain-ffffff05);
+}
+.ovp-seg button {
+  flex: 1 1 0;
+  height: 22px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--axc-plain-8a8aa0);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.ovp-seg button:hover { color: var(--axc-plain-d0d0e8); }
+.ovp-seg button.active { background: rgb(from var(--accent) r g b / 0.16); color: color-mix(in srgb, var(--accent) 43%, var(--axc-plain-ffffff)); }

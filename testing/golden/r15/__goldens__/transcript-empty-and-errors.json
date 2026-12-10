@@ -1,0 +1,320 @@
+{
+  "steps": [
+    {
+      "label": "no entries",
+      "html": [
+        "<div id=\"jsonl-viewer\" style=\"display: flex\">",
+        "  <div id=\"jsonl-viewer-header\">",
+        "    <span id=\"jsonl-viewer-title\">Retry the sync job</span>",
+        "    <span id=\"jsonl-viewer-session-id\">s1</span>",
+        "  </div>",
+        "  <div id=\"jsonl-viewer-body\">",
+        "    <div class=\"plans-empty\">No messages found in this session.</div>",
+        "  </div>",
+        "  <div hidden=\"\" id=\"stopped-session\">",
+        "    <div hidden=\"\" id=\"load-earlier\">",
+        "      <span aria-hidden=\"true\" hidden=\"\" id=\"load-earlier-bubble\"></span>",
+        "      <button id=\"load-earlier-btn\" title=\"Click to load them. Hold and slide up to load more at once (or use the up and down arrow keys).\" type=\"button\">",
+        "        <svg aria-hidden=\"true\" fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.4\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "          <path d=\"M12 19V5\"></path>",
+        "          <path d=\"M5 12l7-7 7 7\"></path>",
+        "        </svg>",
+        "        <span aria-live=\"polite\" id=\"load-earlier-label\"></span>",
+        "      </button>",
+        "    </div>",
+        "    <span id=\"stopped-state\"></span>",
+        "    <span id=\"stopped-error\" role=\"alert\"></span>",
+        "    <button class=\"ws-btn ws-btn--primary\" id=\"stopped-resume\" type=\"button\">Resume</button>",
+        "    <button class=\"ws-btn\" id=\"stopped-options\" type=\"button\">Resume with options…</button>",
+        "    <button class=\"ws-btn\" id=\"stopped-fork\" type=\"button\">Fork</button>",
+        "  </div>",
+        "</div>"
+      ],
+      "overlays": null,
+      "calls": [
+        {
+          "method": "readSessionJsonl",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "log": [
+        [
+          "leaveTaskLogView"
+        ],
+        [
+          "setActiveSession",
+          "s1"
+        ],
+        [
+          "hideAllViewers"
+        ],
+        [
+          "onMessagesShown",
+          "s1"
+        ]
+      ],
+      "highlights": {},
+      "viewer": "flex",
+      "scrollTop": 100,
+      "focus": null,
+      "console": [],
+      "extra": null
+    },
+    {
+      "label": "nothing to show",
+      "html": [
+        "<div id=\"jsonl-viewer\" style=\"display: flex\">",
+        "  <div id=\"jsonl-viewer-header\">",
+        "    <span id=\"jsonl-viewer-title\">Retry the sync job</span>",
+        "    <span id=\"jsonl-viewer-session-id\">s1</span>",
+        "  </div>",
+        "  <div id=\"jsonl-viewer-body\">",
+        "    <div class=\"plans-empty\">No messages found in this session.</div>",
+        "  </div>",
+        "  <div hidden=\"\" id=\"stopped-session\">",
+        "    <div hidden=\"\" id=\"load-earlier\">",
+        "      <span aria-hidden=\"true\" hidden=\"\" id=\"load-earlier-bubble\"></span>",
+        "      <button id=\"load-earlier-btn\" title=\"Click to load them. Hold and slide up to load more at once (or use the up and down arrow keys).\" type=\"button\">",
+        "        <svg aria-hidden=\"true\" fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.4\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "          <path d=\"M12 19V5\"></path>",
+        "          <path d=\"M5 12l7-7 7 7\"></path>",
+        "        </svg>",
+        "        <span aria-live=\"polite\" id=\"load-earlier-label\"></span>",
+        "      </button>",
+        "    </div>",
+        "    <span id=\"stopped-state\"></span>",
+        "    <span id=\"stopped-error\" role=\"alert\"></span>",
+        "    <button class=\"ws-btn ws-btn--primary\" id=\"stopped-resume\" type=\"button\">Resume</button>",
+        "    <button class=\"ws-btn\" id=\"stopped-options\" type=\"button\">Resume with options…</button>",
+        "    <button class=\"ws-btn\" id=\"stopped-fork\" type=\"button\">Fork</button>",
+        "  </div>",
+        "</div>"
+      ],
+      "overlays": null,
+      "calls": [
+        {
+          "method": "readSessionJsonl",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "log": [
+        [
+          "leaveTaskLogView"
+        ],
+        [
+          "setActiveSession",
+          "s1"
+        ],
+        [
+          "hideAllViewers"
+        ],
+        [
+          "onMessagesShown",
+          "s1"
+        ]
+      ],
+      "highlights": {},
+      "viewer": "flex",
+      "scrollTop": 100,
+      "focus": null,
+      "console": [],
+      "extra": null
+    },
+    {
+      "label": "no entries key",
+      "html": [
+        "<div id=\"jsonl-viewer\" style=\"display: flex\">",
+        "  <div id=\"jsonl-viewer-header\">",
+        "    <span id=\"jsonl-viewer-title\">Retry the sync job</span>",
+        "    <span id=\"jsonl-viewer-session-id\">s1</span>",
+        "  </div>",
+        "  <div id=\"jsonl-viewer-body\">",
+        "    <div class=\"plans-empty\">No messages found in this session.</div>",
+        "  </div>",
+        "  <div hidden=\"\" id=\"stopped-session\">",
+        "    <div hidden=\"\" id=\"load-earlier\">",
+        "      <span aria-hidden=\"true\" hidden=\"\" id=\"load-earlier-bubble\"></span>",
+        "      <button id=\"load-earlier-btn\" title=\"Click to load them. Hold and slide up to load more at once (or use the up and down arrow keys).\" type=\"button\">",
+        "        <svg aria-hidden=\"true\" fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.4\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "          <path d=\"M12 19V5\"></path>",
+        "          <path d=\"M5 12l7-7 7 7\"></path>",
+        "        </svg>",
+        "        <span aria-live=\"polite\" id=\"load-earlier-label\"></span>",
+        "      </button>",
+        "    </div>",
+        "    <span id=\"stopped-state\"></span>",
+        "    <span id=\"stopped-error\" role=\"alert\"></span>",
+        "    <button class=\"ws-btn ws-btn--primary\" id=\"stopped-resume\" type=\"button\">Resume</button>",
+        "    <button class=\"ws-btn\" id=\"stopped-options\" type=\"button\">Resume with options…</button>",
+        "    <button class=\"ws-btn\" id=\"stopped-fork\" type=\"button\">Fork</button>",
+        "  </div>",
+        "</div>"
+      ],
+      "overlays": null,
+      "calls": [
+        {
+          "method": "readSessionJsonl",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "log": [
+        [
+          "leaveTaskLogView"
+        ],
+        [
+          "setActiveSession",
+          "s1"
+        ],
+        [
+          "hideAllViewers"
+        ],
+        [
+          "onMessagesShown",
+          "s1"
+        ]
+      ],
+      "highlights": {},
+      "viewer": "flex",
+      "scrollTop": 100,
+      "focus": null,
+      "console": [],
+      "extra": null
+    },
+    {
+      "label": "error",
+      "html": [
+        "<div id=\"jsonl-viewer\" style=\"display: flex\">",
+        "  <div id=\"jsonl-viewer-header\">",
+        "    <span id=\"jsonl-viewer-title\">Retry the sync job</span>",
+        "    <span id=\"jsonl-viewer-session-id\">s1</span>",
+        "  </div>",
+        "  <div id=\"jsonl-viewer-body\">",
+        "    <div class=\"plans-empty\">Error loading messages: Cannot read &lt;this&gt;</div>",
+        "  </div>",
+        "  <div hidden=\"\" id=\"stopped-session\">",
+        "    <div hidden=\"\" id=\"load-earlier\">",
+        "      <span aria-hidden=\"true\" hidden=\"\" id=\"load-earlier-bubble\"></span>",
+        "      <button id=\"load-earlier-btn\" title=\"Click to load them. Hold and slide up to load more at once (or use the up and down arrow keys).\" type=\"button\">",
+        "        <svg aria-hidden=\"true\" fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.4\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "          <path d=\"M12 19V5\"></path>",
+        "          <path d=\"M5 12l7-7 7 7\"></path>",
+        "        </svg>",
+        "        <span aria-live=\"polite\" id=\"load-earlier-label\"></span>",
+        "      </button>",
+        "    </div>",
+        "    <span id=\"stopped-state\"></span>",
+        "    <span id=\"stopped-error\" role=\"alert\"></span>",
+        "    <button class=\"ws-btn ws-btn--primary\" id=\"stopped-resume\" type=\"button\">Resume</button>",
+        "    <button class=\"ws-btn\" id=\"stopped-options\" type=\"button\">Resume with options…</button>",
+        "    <button class=\"ws-btn\" id=\"stopped-fork\" type=\"button\">Fork</button>",
+        "  </div>",
+        "</div>"
+      ],
+      "overlays": null,
+      "calls": [
+        {
+          "method": "readSessionJsonl",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "log": [
+        [
+          "leaveTaskLogView"
+        ],
+        [
+          "setActiveSession",
+          "s1"
+        ],
+        [
+          "hideAllViewers"
+        ],
+        [
+          "onMessagesShown",
+          "s1"
+        ]
+      ],
+      "highlights": {},
+      "viewer": "flex",
+      "scrollTop": 100,
+      "focus": null,
+      "console": [],
+      "extra": null
+    },
+    {
+      "label": "thrown",
+      "html": [
+        "<div id=\"jsonl-viewer\" style=\"display: flex\">",
+        "  <div id=\"jsonl-viewer-header\">",
+        "    <span id=\"jsonl-viewer-title\">Second one</span>",
+        "    <span id=\"jsonl-viewer-session-id\">s2</span>",
+        "  </div>",
+        "  <div id=\"jsonl-viewer-body\">",
+        "    <div class=\"plans-empty\">Error loading messages: IPC failed</div>",
+        "  </div>",
+        "  <div hidden=\"\" id=\"stopped-session\">",
+        "    <div hidden=\"\" id=\"load-earlier\">",
+        "      <span aria-hidden=\"true\" hidden=\"\" id=\"load-earlier-bubble\"></span>",
+        "      <button id=\"load-earlier-btn\" title=\"Click to load them. Hold and slide up to load more at once (or use the up and down arrow keys).\" type=\"button\">",
+        "        <svg aria-hidden=\"true\" fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.4\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "          <path d=\"M12 19V5\"></path>",
+        "          <path d=\"M5 12l7-7 7 7\"></path>",
+        "        </svg>",
+        "        <span aria-live=\"polite\" id=\"load-earlier-label\"></span>",
+        "      </button>",
+        "    </div>",
+        "    <span id=\"stopped-state\"></span>",
+        "    <span id=\"stopped-error\" role=\"alert\"></span>",
+        "    <button class=\"ws-btn ws-btn--primary\" id=\"stopped-resume\" type=\"button\">Resume</button>",
+        "    <button class=\"ws-btn\" id=\"stopped-options\" type=\"button\">Resume with options…</button>",
+        "    <button class=\"ws-btn\" id=\"stopped-fork\" type=\"button\">Fork</button>",
+        "  </div>",
+        "</div>"
+      ],
+      "overlays": null,
+      "calls": [
+        {
+          "method": "readSessionJsonl",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "log": [
+        [
+          "leaveTaskLogView"
+        ],
+        [
+          "setActiveSession",
+          "s2"
+        ],
+        [
+          "hideAllViewers"
+        ],
+        [
+          "onMessagesShown",
+          "s2"
+        ]
+      ],
+      "highlights": {},
+      "viewer": "flex",
+      "scrollTop": 100,
+      "focus": null,
+      "console": [],
+      "extra": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "log": [],
+      "console": []
+    }
+  ]
+}

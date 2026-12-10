@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { defineConfig } from 'vitest/config';
+import { fileURLToPath } from 'node:url';
+import { buildClassic } from './testing/build-classic.mjs';
+import { TEST_ENV } from './testing/test-locale.mjs';
+
+// The classic copies of the shared modules some tests run (testing/build-classic.mjs).
+buildClassic();
+
+// The workers start after this, so they inherit the language and the time zone (testing/test-locale.mjs).
+Object.assign(process.env, TEST_ENV);
+
+/** R23g: xterm and its add-ons as stand-ins over a test's window globals (testing/xterm-globals.js says why). */
+const xterm = (file: string): string => fileURLToPath(new URL(`./testing/xterm/${file}`, import.meta.url));
+
+/**
+ * R23g part c: every import of the registry of the page's editor and vendors (src/renderer/app/page-vendors.ts) is the
+ * one bound to the test's window (testing/page-names/app/page-vendors-window.ts says why).
+ */
+const pageVendors = fileURLToPath(new URL('./testing/page-names/app/page-vendors-window.ts', import.meta.url));
+
+// The React renderer's tests. The node:test suite in test/ runs separately
+// (testing/run-node-tests.mjs).
+export default defineConfig({
+  resolve: {
+    alias: [
+      { find: /^(\.{1,2}\/)+(app\/)?page-vendors$/, replacement: pageVendors },
+      { find: '@xterm/xterm', replacement: xterm('xterm.js') },
+      { find: '@xterm/addon-fit', replacement: xterm('addon-fit.js') },
+      { find: '@xterm/addon-web-links', replacement: xterm('addon-web-links.js') },
+      { find: '@xterm/addon-search', replacement: xterm('addon-search.js') },
+      { find: '@xterm/addon-unicode-graphemes', replacement: xterm('addon-unicode-graphemes.js') },
+      { find: '@xterm/addon-webgl', replacement: xterm('addon-webgl.js') },
+    ],
+  },
+  test: {
+    include: ['src/renderer/**/*.test.tsx'],
+    environment: 'jsdom',
+    setupFiles: ['src/renderer/test-setup.ts'],
+  },
+});

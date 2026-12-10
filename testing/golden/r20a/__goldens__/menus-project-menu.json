@@ -1,0 +1,1163 @@
+{
+  "steps": [
+    {
+      "label": "menu of a project at work",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Open overview",
+            "icon": "svg:a0cce73b",
+            "click": "fn"
+          },
+          {
+            "label": "New session",
+            "icon": "svg:28c3ba9f",
+            "submenu": [
+              {
+                "label": "Claude",
+                "icon": "svg:7ea47bcd",
+                "click": "fn"
+              },
+              {
+                "label": "Codex",
+                "icon": "svg:07f49e23",
+                "click": "fn"
+              },
+              {
+                "label": "OpenCode",
+                "icon": "svg:bc543a5b",
+                "click": "fn"
+              },
+              {
+                "label": "Terminal",
+                "hint": "",
+                "icon": "svg:f739f819",
+                "click": "fn"
+              },
+              {
+                "label": "Terminal",
+                "hint": "in shop.worktrees/feat",
+                "icon": "svg:f739f819",
+                "click": "fn"
+              },
+              {
+                "sep": true
+              },
+              {
+                "label": "Claude, configure…",
+                "muted": true,
+                "click": "fn"
+              },
+              {
+                "label": "Codex, configure…",
+                "muted": true,
+                "click": "fn"
+              },
+              {
+                "label": "OpenCode, configure…",
+                "muted": true,
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "label": "New track…",
+            "icon": "svg:f16acd16",
+            "click": "fn"
+          },
+          {
+            "label": "New squad…",
+            "icon": "svg:b5812c53",
+            "click": "fn"
+          },
+          {
+            "label": "Note",
+            "icon": "svg:ca3e3e6f",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Rename…",
+            "icon": "svg:43e6d258",
+            "click": "fn"
+          },
+          {
+            "label": "Attach folder…",
+            "icon": "svg:132cc6e4",
+            "click": "fn"
+          },
+          {
+            "label": "New scheduled task…",
+            "icon": "svg:a42d9361",
+            "click": "fn"
+          },
+          {
+            "label": "Files",
+            "icon": "svg:7f7cf3fa",
+            "click": "fn",
+            "side": {
+              "title": "Open Files in a window of its own",
+              "always": true,
+              "icon": "svg:7bd137d8",
+              "click": "fn"
+            }
+          },
+          {
+            "label": "Git",
+            "icon": "svg:8dfa4dd7",
+            "click": "fn",
+            "side": {
+              "title": "Open Git in a window of its own",
+              "always": true,
+              "icon": "svg:7bd137d8",
+              "click": "fn"
+            }
+          },
+          {
+            "label": "Settings",
+            "icon": "svg:d82baab2",
+            "click": "fn",
+            "side": {
+              "title": "Open Settings in a window of its own",
+              "always": true,
+              "icon": "svg:7bd137d8",
+              "click": "fn"
+            }
+          },
+          {
+            "label": "Open project folder",
+            "icon": "svg:96bc3a2b",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Unstar project",
+            "icon": "svg:4e35df8b",
+            "click": "fn"
+          },
+          {
+            "label": "Snooze",
+            "submenu": [
+              {
+                "label": "Later today",
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "label": "Stop all",
+            "hint": "2 sessions, 1 task, 1 working",
+            "icon": "svg:b7469768",
+            "click": "fn"
+          },
+          {
+            "label": "Mark as done",
+            "icon": "svg:cf1ec97b",
+            "click": "fn"
+          },
+          {
+            "label": "Remove project…",
+            "danger": true,
+            "icon": "svg:d4de20b8",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "from the project page",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "New session",
+            "icon": "svg:28c3ba9f",
+            "submenu": [
+              {
+                "label": "Claude",
+                "icon": "svg:7ea47bcd",
+                "click": "fn"
+              },
+              {
+                "label": "Codex",
+                "icon": "svg:07f49e23",
+                "click": "fn"
+              },
+              {
+                "label": "OpenCode",
+                "icon": "svg:bc543a5b",
+                "click": "fn"
+              },
+              {
+                "label": "Terminal",
+                "hint": "",
+                "icon": "svg:f739f819",
+                "click": "fn"
+              },
+              {
+                "label": "Terminal",
+                "hint": "in shop.worktrees/feat",
+                "icon": "svg:f739f819",
+                "click": "fn"
+              },
+              {
+                "sep": true
+              },
+              {
+                "label": "Claude, configure…",
+                "muted": true,
+                "click": "fn"
+              },
+              {
+                "label": "Codex, configure…",
+                "muted": true,
+                "click": "fn"
+              },
+              {
+                "label": "OpenCode, configure…",
+                "muted": true,
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "label": "New track…",
+            "icon": "svg:f16acd16",
+            "click": "fn"
+          },
+          {
+            "label": "New squad…",
+            "icon": "svg:b5812c53",
+            "click": "fn"
+          },
+          {
+            "label": "Note",
+            "icon": "svg:ca3e3e6f",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Rename…",
+            "icon": "svg:43e6d258",
+            "click": "fn"
+          },
+          {
+            "label": "Attach folder…",
+            "icon": "svg:132cc6e4",
+            "click": "fn"
+          },
+          {
+            "label": "New scheduled task…",
+            "icon": "svg:a42d9361",
+            "click": "fn"
+          },
+          {
+            "label": "Files",
+            "icon": "svg:7f7cf3fa",
+            "click": "fn",
+            "side": {
+              "title": "Open Files in a window of its own",
+              "always": true,
+              "icon": "svg:7bd137d8",
+              "click": "fn"
+            }
+          },
+          {
+            "label": "Git",
+            "icon": "svg:8dfa4dd7",
+            "click": "fn",
+            "side": {
+              "title": "Open Git in a window of its own",
+              "always": true,
+              "icon": "svg:7bd137d8",
+              "click": "fn"
+            }
+          },
+          {
+            "label": "Settings",
+            "icon": "svg:d82baab2",
+            "click": "fn",
+            "side": {
+              "title": "Open Settings in a window of its own",
+              "always": true,
+              "icon": "svg:7bd137d8",
+              "click": "fn"
+            }
+          },
+          {
+            "label": "Open project folder",
+            "icon": "svg:96bc3a2b",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Unstar project",
+            "icon": "svg:4e35df8b",
+            "click": "fn"
+          },
+          {
+            "label": "Snooze",
+            "submenu": [
+              {
+                "label": "Later today",
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "label": "Stop all",
+            "hint": "2 sessions, 1 task, 1 working",
+            "icon": "svg:b7469768",
+            "click": "fn"
+          },
+          {
+            "label": "Mark as done",
+            "icon": "svg:cf1ec97b",
+            "click": "fn"
+          },
+          {
+            "label": "Remove project…",
+            "danger": true,
+            "icon": "svg:d4de20b8",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "a snoozed and finished project",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Open overview",
+            "icon": "svg:a0cce73b",
+            "click": "fn"
+          },
+          {
+            "label": "New session",
+            "icon": "svg:28c3ba9f",
+            "submenu": [
+              {
+                "label": "Claude",
+                "icon": "svg:7ea47bcd",
+                "click": "fn"
+              },
+              {
+                "label": "Codex",
+                "icon": "svg:07f49e23",
+                "click": "fn"
+              },
+              {
+                "label": "OpenCode",
+                "icon": "svg:bc543a5b",
+                "click": "fn"
+              },
+              {
+                "label": "Terminal",
+                "hint": "",
+                "icon": "svg:f739f819",
+                "click": "fn"
+              },
+              {
+                "sep": true
+              },
+              {
+                "label": "Claude, configure…",
+                "muted": true,
+                "click": "fn"
+              },
+              {
+                "label": "Codex, configure…",
+                "muted": true,
+                "click": "fn"
+              },
+              {
+                "label": "OpenCode, configure…",
+                "muted": true,
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "label": "New track…",
+            "icon": "svg:f16acd16",
+            "click": "fn"
+          },
+          {
+            "label": "New squad…",
+            "icon": "svg:b5812c53",
+            "click": "fn"
+          },
+          {
+            "label": "Note",
+            "icon": "svg:ca3e3e6f",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Rename…",
+            "icon": "svg:43e6d258",
+            "click": "fn"
+          },
+          {
+            "label": "Attach folder…",
+            "icon": "svg:132cc6e4",
+            "click": "fn"
+          },
+          {
+            "label": "New scheduled task…",
+            "icon": "svg:a42d9361",
+            "click": "fn"
+          },
+          {
+            "label": "Files",
+            "icon": "svg:7f7cf3fa",
+            "click": "fn",
+            "side": {
+              "title": "Open Files in a window of its own",
+              "always": true,
+              "icon": "svg:7bd137d8",
+              "click": "fn"
+            }
+          },
+          {
+            "label": "Git",
+            "icon": "svg:8dfa4dd7",
+            "click": "fn",
+            "side": {
+              "title": "Open Git in a window of its own",
+              "always": true,
+              "icon": "svg:7bd137d8",
+              "click": "fn"
+            }
+          },
+          {
+            "label": "Settings",
+            "icon": "svg:d82baab2",
+            "click": "fn",
+            "side": {
+              "title": "Open Settings in a window of its own",
+              "always": true,
+              "icon": "svg:7bd137d8",
+              "click": "fn"
+            }
+          },
+          {
+            "label": "Open project folder",
+            "icon": "svg:96bc3a2b",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Star project",
+            "icon": "svg:e3b1882e",
+            "click": "fn"
+          },
+          {
+            "label": "Wake now",
+            "click": "fn"
+          },
+          {
+            "label": "Reopen project",
+            "icon": "svg:cf1ec97b",
+            "click": "fn"
+          },
+          {
+            "label": "Remove project…",
+            "danger": true,
+            "icon": "svg:d4de20b8",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "a snoozed one",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Open overview",
+            "icon": "svg:a0cce73b",
+            "click": "fn"
+          },
+          {
+            "label": "New session",
+            "icon": "svg:28c3ba9f",
+            "submenu": [
+              {
+                "label": "Claude",
+                "icon": "svg:7ea47bcd",
+                "click": "fn"
+              },
+              {
+                "label": "Codex",
+                "icon": "svg:07f49e23",
+                "click": "fn"
+              },
+              {
+                "label": "OpenCode",
+                "icon": "svg:bc543a5b",
+                "click": "fn"
+              },
+              {
+                "label": "Terminal",
+                "hint": "",
+                "icon": "svg:f739f819",
+                "click": "fn"
+              },
+              {
+                "sep": true
+              },
+              {
+                "label": "Claude, configure…",
+                "muted": true,
+                "click": "fn"
+              },
+              {
+                "label": "Codex, configure…",
+                "muted": true,
+                "click": "fn"
+              },
+              {
+                "label": "OpenCode, configure…",
+                "muted": true,
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "label": "New track…",
+            "icon": "svg:f16acd16",
+            "click": "fn"
+          },
+          {
+            "label": "New squad…",
+            "icon": "svg:b5812c53",
+            "click": "fn"
+          },
+          {
+            "label": "Note",
+            "icon": "svg:ca3e3e6f",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Rename…",
+            "icon": "svg:43e6d258",
+            "click": "fn"
+          },
+          {
+            "label": "Attach folder…",
+            "icon": "svg:132cc6e4",
+            "click": "fn"
+          },
+          {
+            "label": "New scheduled task…",
+            "icon": "svg:a42d9361",
+            "click": "fn"
+          },
+          {
+            "label": "Files",
+            "icon": "svg:7f7cf3fa",
+            "click": "fn",
+            "side": {
+              "title": "Open Files in a window of its own",
+              "always": true,
+              "icon": "svg:7bd137d8",
+              "click": "fn"
+            }
+          },
+          {
+            "label": "Git",
+            "icon": "svg:8dfa4dd7",
+            "click": "fn",
+            "side": {
+              "title": "Open Git in a window of its own",
+              "always": true,
+              "icon": "svg:7bd137d8",
+              "click": "fn"
+            }
+          },
+          {
+            "label": "Settings",
+            "icon": "svg:d82baab2",
+            "click": "fn",
+            "side": {
+              "title": "Open Settings in a window of its own",
+              "always": true,
+              "icon": "svg:7bd137d8",
+              "click": "fn"
+            }
+          },
+          {
+            "label": "Open project folder",
+            "icon": "svg:96bc3a2b",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Star project",
+            "icon": "svg:e3b1882e",
+            "click": "fn"
+          },
+          {
+            "label": "Wake now",
+            "click": "fn"
+          },
+          {
+            "label": "Mark as done",
+            "icon": "svg:cf1ec97b",
+            "click": "fn"
+          },
+          {
+            "label": "Remove project…",
+            "danger": true,
+            "icon": "svg:d4de20b8",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "click: Open overview",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "setProjectTab",
+          "args": [
+            "p1",
+            "overview"
+          ]
+        },
+        {
+          "name": "rememberProjectOverview",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "name": "saveProjectsUi",
+          "args": []
+        },
+        {
+          "name": "showRememberedProjectView",
+          "args": []
+        },
+        {
+          "name": "noteScreen",
+          "args": []
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: New track…",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "promptNewTrack",
+          "args": [
+            "<project p1>"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: New squad…",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "showSquadDialog",
+          "args": [
+            "<project p1>"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Note",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "openProjectNote",
+          "args": [
+            "<project p1>"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Rename…",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "renameProjectFlow",
+          "args": [
+            "<project p1>"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Attach folder…",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "browseFolder",
+          "args": [
+            "/work/demo/shop.worktrees/feat"
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": []
+    },
+    {
+      "label": "click: New scheduled task…",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "showScheduleDialog",
+          "args": [
+            {
+              "projectId": "p1",
+              "trackId": null,
+              "project": "<project p1>"
+            }
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Files",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "setProjectTab",
+          "args": [
+            "p1",
+            "files"
+          ]
+        },
+        {
+          "name": "rememberProjectOverview",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "name": "saveProjectsUi",
+          "args": []
+        },
+        {
+          "name": "showRememberedProjectView",
+          "args": []
+        },
+        {
+          "name": "noteScreen",
+          "args": []
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Git",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "setProjectTab",
+          "args": [
+            "p1",
+            "git"
+          ]
+        },
+        {
+          "name": "rememberProjectOverview",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "name": "saveProjectsUi",
+          "args": []
+        },
+        {
+          "name": "showRememberedProjectView",
+          "args": []
+        },
+        {
+          "name": "noteScreen",
+          "args": []
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Settings",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "setProjectTab",
+          "args": [
+            "p1",
+            "settings"
+          ]
+        },
+        {
+          "name": "rememberProjectOverview",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "name": "saveProjectsUi",
+          "args": []
+        },
+        {
+          "name": "showRememberedProjectView",
+          "args": []
+        },
+        {
+          "name": "noteScreen",
+          "args": []
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Open project folder",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "openPath",
+          "args": [
+            "/work/demo/shop"
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": []
+    },
+    {
+      "label": "click: Unstar project",
+      "html": [
+        "<div id=\"projects-content\">\n  <div class=\"proj-toolbar\" id=\"proj-toolbar\">\n    <button class=\"proj-new-btn\" id=\"proj-new-btn\" type=\"button\">\n      <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n        <path d=\"M12 5v14\"></path>\n        <path d=\"M5 12h14\"></path>\n      </svg>\n      <span>New project</span>\n    </button>\n  </div>\n  <div class=\"proj-section\" id=\"proj-sec-starred\">Starred</div>\n  <div class=\"proj-row\" data-order-group=\"starred\" data-order-id=\"p2\" data-project-id=\"p2\" draggable=\"true\" id=\"proj-p2\" title=\"/work/demo/web\">\n    <button aria-controls=\"proj-drawer-p2\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">W</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Web</span>\n        <button aria-label=\"Unstar Web\" aria-pressed=\"true\" class=\"proj-star starred\" title=\"Unstar project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"true\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks — · Sessions 2 · needs input\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          —\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">needs input</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Web\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"attention proj-dot\"></span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-section\" id=\"proj-sec-active\">Active</div>\n  <div class=\"proj-row\" data-project-id=\"p3\" id=\"proj-p3\" title=\"/work/demo/blog\">\n    <button aria-controls=\"proj-drawer-p3\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">B</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Blog</span>\n        <button aria-label=\"Star Blog\" aria-pressed=\"false\" class=\"proj-star\" title=\"Star project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"false\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks 1 · Sessions 16 · 1m ago\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          1\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          16\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">1m ago</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Blog\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"proj-dot running\"></span>\n        <span class=\"proj-count\">1</span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-row selected\" data-project-id=\"p1\" id=\"proj-p1\" title=\"/work/demo/shop\">\n    <button aria-controls=\"proj-drawer-p1\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">S</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Shop &lt;demo&gt;</span>\n        <button aria-label=\"Star Shop &lt;demo>\" aria-pressed=\"false\" class=\"proj-star\" title=\"Star project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"false\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks 2 · Sessions 4 · 5m ago\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          4\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">5m ago</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Shop &lt;demo>\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"proj-dot running\"></span>\n        <span class=\"proj-count\">1</span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-section proj-section--toggle\" id=\"proj-sec-snoozed\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>Snoozed · 1</span>\n  </div>\n  <div class=\"proj-section proj-section--toggle\" id=\"proj-sec-done\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>Done · 1</span>\n  </div>\n  <div aria-expanded=\"false\" class=\"proj-section proj-section--other proj-section--toggle\" id=\"proj-sec-other\" role=\"button\" title=\"Sessions that belong to no project, by folder\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>No project · 16</span>\n  </div>\n</div>"
+      ],
+      "calls": [
+        {
+          "method": "updateProject",
+          "args": [
+            "p1",
+            {
+              "starred": false
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "name": "loadProjectFiles",
+          "args": [
+            "p1",
+            {
+              "names": [
+                "plan-tracker.md",
+                "todos.md"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "loadProjectFiles",
+          "args": [
+            "p2",
+            {
+              "names": [
+                "plan-tracker.md",
+                "todos.md"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "loadProjectFiles",
+          "args": [
+            "p3",
+            {
+              "names": [
+                "plan-tracker.md",
+                "todos.md"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "loadProjectFiles",
+          "args": [
+            "p4",
+            {
+              "names": [
+                "plan-tracker.md",
+                "todos.md"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "loadProjectFiles",
+          "args": [
+            "p5",
+            {
+              "names": [
+                "plan-tracker.md",
+                "todos.md"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "armProjectWakeTimer",
+          "args": [
+            [
+              "<project p1>",
+              "<project p2>",
+              "<project p3>",
+              "<project p4>",
+              "<project p5>"
+            ]
+          ]
+        },
+        {
+          "name": "loadProjects",
+          "args": []
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Stop all",
+      "html": [
+        "<div id=\"projects-content\">\n  <div class=\"proj-toolbar\" id=\"proj-toolbar\">\n    <button class=\"proj-new-btn\" id=\"proj-new-btn\" type=\"button\">\n      <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n        <path d=\"M12 5v14\"></path>\n        <path d=\"M5 12h14\"></path>\n      </svg>\n      <span>New project</span>\n    </button>\n  </div>\n  <div class=\"proj-section\" id=\"proj-sec-starred\">Starred</div>\n  <div class=\"proj-row\" data-order-group=\"starred\" data-order-id=\"p2\" data-project-id=\"p2\" draggable=\"true\" id=\"proj-p2\" title=\"/work/demo/web\">\n    <button aria-controls=\"proj-drawer-p2\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">W</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Web</span>\n        <button aria-label=\"Unstar Web\" aria-pressed=\"true\" class=\"proj-star starred\" title=\"Unstar project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"true\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks — · Sessions 2 · needs input\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          —\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">needs input</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Web\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"attention proj-dot\"></span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-section\" id=\"proj-sec-active\">Active</div>\n  <div class=\"proj-row\" data-project-id=\"p3\" id=\"proj-p3\" title=\"/work/demo/blog\">\n    <button aria-controls=\"proj-drawer-p3\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">B</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Blog</span>\n        <button aria-label=\"Star Blog\" aria-pressed=\"false\" class=\"proj-star\" title=\"Star project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"false\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks 1 · Sessions 16 · 1m ago\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          1\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          16\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">1m ago</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Blog\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"proj-dot running\"></span>\n        <span class=\"proj-count\">1</span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-row selected\" data-project-id=\"p1\" id=\"proj-p1\" title=\"/work/demo/shop\">\n    <button aria-controls=\"proj-drawer-p1\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">S</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Shop &lt;demo&gt;</span>\n        <button aria-label=\"Star Shop &lt;demo>\" aria-pressed=\"false\" class=\"proj-star\" title=\"Star project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"false\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks 2 · Sessions 4 · 5m ago\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          4\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">5m ago</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Shop &lt;demo>\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"proj-dot running\"></span>\n        <span class=\"proj-count\">1</span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-section proj-section--toggle\" id=\"proj-sec-snoozed\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>Snoozed · 1</span>\n  </div>\n  <div class=\"proj-section proj-section--toggle\" id=\"proj-sec-done\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>Done · 1</span>\n  </div>\n  <div aria-expanded=\"false\" class=\"proj-section proj-section--other proj-section--toggle\" id=\"proj-sec-other\" role=\"button\" title=\"Sessions that belong to no project, by folder\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>No project · 16</span>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "stopAllInProject",
+          "args": [
+            "<project p1>"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Mark as done",
+      "html": [
+        "<div id=\"projects-content\">\n  <div class=\"proj-toolbar\" id=\"proj-toolbar\">\n    <button class=\"proj-new-btn\" id=\"proj-new-btn\" type=\"button\">\n      <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n        <path d=\"M12 5v14\"></path>\n        <path d=\"M5 12h14\"></path>\n      </svg>\n      <span>New project</span>\n    </button>\n  </div>\n  <div class=\"proj-section\" id=\"proj-sec-starred\">Starred</div>\n  <div class=\"proj-row\" data-order-group=\"starred\" data-order-id=\"p2\" data-project-id=\"p2\" draggable=\"true\" id=\"proj-p2\" title=\"/work/demo/web\">\n    <button aria-controls=\"proj-drawer-p2\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">W</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Web</span>\n        <button aria-label=\"Unstar Web\" aria-pressed=\"true\" class=\"proj-star starred\" title=\"Unstar project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"true\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks — · Sessions 2 · needs input\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          —\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">needs input</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Web\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"attention proj-dot\"></span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-section\" id=\"proj-sec-active\">Active</div>\n  <div class=\"proj-row\" data-project-id=\"p3\" id=\"proj-p3\" title=\"/work/demo/blog\">\n    <button aria-controls=\"proj-drawer-p3\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">B</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Blog</span>\n        <button aria-label=\"Star Blog\" aria-pressed=\"false\" class=\"proj-star\" title=\"Star project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"false\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks 1 · Sessions 16 · 1m ago\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          1\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          16\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">1m ago</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Blog\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"proj-dot running\"></span>\n        <span class=\"proj-count\">1</span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-row selected\" data-project-id=\"p1\" id=\"proj-p1\" title=\"/work/demo/shop\">\n    <button aria-controls=\"proj-drawer-p1\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">S</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Shop &lt;demo&gt;</span>\n        <button aria-label=\"Star Shop &lt;demo>\" aria-pressed=\"false\" class=\"proj-star\" title=\"Star project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"false\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks 2 · Sessions 4 · 5m ago\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          4\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">5m ago</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Shop &lt;demo>\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"proj-dot running\"></span>\n        <span class=\"proj-count\">1</span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-section proj-section--toggle\" id=\"proj-sec-snoozed\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>Snoozed · 1</span>\n  </div>\n  <div class=\"proj-section proj-section--toggle\" id=\"proj-sec-done\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>Done · 1</span>\n  </div>\n  <div aria-expanded=\"false\" class=\"proj-section proj-section--other proj-section--toggle\" id=\"proj-sec-other\" role=\"button\" title=\"Sessions that belong to no project, by folder\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>No project · 16</span>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "toggleProjectDone",
+          "args": [
+            "<project p1>"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Remove project…",
+      "html": [
+        "<div id=\"projects-content\">\n  <div class=\"proj-toolbar\" id=\"proj-toolbar\">\n    <button class=\"proj-new-btn\" id=\"proj-new-btn\" type=\"button\">\n      <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n        <path d=\"M12 5v14\"></path>\n        <path d=\"M5 12h14\"></path>\n      </svg>\n      <span>New project</span>\n    </button>\n  </div>\n  <div class=\"proj-section\" id=\"proj-sec-starred\">Starred</div>\n  <div class=\"proj-row\" data-order-group=\"starred\" data-order-id=\"p2\" data-project-id=\"p2\" draggable=\"true\" id=\"proj-p2\" title=\"/work/demo/web\">\n    <button aria-controls=\"proj-drawer-p2\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">W</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Web</span>\n        <button aria-label=\"Unstar Web\" aria-pressed=\"true\" class=\"proj-star starred\" title=\"Unstar project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"true\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks — · Sessions 2 · needs input\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          —\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">needs input</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Web\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"attention proj-dot\"></span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-section\" id=\"proj-sec-active\">Active</div>\n  <div class=\"proj-row\" data-project-id=\"p3\" id=\"proj-p3\" title=\"/work/demo/blog\">\n    <button aria-controls=\"proj-drawer-p3\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">B</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Blog</span>\n        <button aria-label=\"Star Blog\" aria-pressed=\"false\" class=\"proj-star\" title=\"Star project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"false\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks 1 · Sessions 16 · 1m ago\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          1\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          16\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">1m ago</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Blog\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"proj-dot running\"></span>\n        <span class=\"proj-count\">1</span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-row selected\" data-project-id=\"p1\" id=\"proj-p1\" title=\"/work/demo/shop\">\n    <button aria-controls=\"proj-drawer-p1\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">S</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Shop &lt;demo&gt;</span>\n        <button aria-label=\"Star Shop &lt;demo>\" aria-pressed=\"false\" class=\"proj-star\" title=\"Star project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"false\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks 2 · Sessions 4 · 5m ago\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          4\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">5m ago</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Shop &lt;demo>\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"proj-dot running\"></span>\n        <span class=\"proj-count\">1</span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-section proj-section--toggle\" id=\"proj-sec-snoozed\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>Snoozed · 1</span>\n  </div>\n  <div class=\"proj-section proj-section--toggle\" id=\"proj-sec-done\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>Done · 1</span>\n  </div>\n  <div aria-expanded=\"false\" class=\"proj-section proj-section--other proj-section--toggle\" id=\"proj-sec-other\" role=\"button\" title=\"Sessions that belong to no project, by folder\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>No project · 16</span>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "removeProjectFlow",
+          "args": [
+            "<project p1>"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: New session > Claude",
+      "html": [
+        "<div id=\"projects-content\">\n  <div class=\"proj-toolbar\" id=\"proj-toolbar\">\n    <button class=\"proj-new-btn\" id=\"proj-new-btn\" type=\"button\">\n      <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n        <path d=\"M12 5v14\"></path>\n        <path d=\"M5 12h14\"></path>\n      </svg>\n      <span>New project</span>\n    </button>\n  </div>\n  <div class=\"proj-section\" id=\"proj-sec-starred\">Starred</div>\n  <div class=\"proj-row\" data-order-group=\"starred\" data-order-id=\"p2\" data-project-id=\"p2\" draggable=\"true\" id=\"proj-p2\" title=\"/work/demo/web\">\n    <button aria-controls=\"proj-drawer-p2\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">W</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Web</span>\n        <button aria-label=\"Unstar Web\" aria-pressed=\"true\" class=\"proj-star starred\" title=\"Unstar project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"true\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks — · Sessions 2 · needs input\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          —\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">needs input</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Web\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"attention proj-dot\"></span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-section\" id=\"proj-sec-active\">Active</div>\n  <div class=\"proj-row\" data-project-id=\"p3\" id=\"proj-p3\" title=\"/work/demo/blog\">\n    <button aria-controls=\"proj-drawer-p3\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">B</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Blog</span>\n        <button aria-label=\"Star Blog\" aria-pressed=\"false\" class=\"proj-star\" title=\"Star project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"false\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks 1 · Sessions 16 · 1m ago\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          1\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          16\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">1m ago</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Blog\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"proj-dot running\"></span>\n        <span class=\"proj-count\">1</span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-row selected\" data-project-id=\"p1\" id=\"proj-p1\" title=\"/work/demo/shop\">\n    <button aria-controls=\"proj-drawer-p1\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">S</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Shop &lt;demo&gt;</span>\n        <button aria-label=\"Star Shop &lt;demo>\" aria-pressed=\"false\" class=\"proj-star\" title=\"Star project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"false\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks 2 · Sessions 4 · 5m ago\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          4\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">5m ago</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Shop &lt;demo>\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"proj-dot running\"></span>\n        <span class=\"proj-count\">1</span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-section proj-section--toggle\" id=\"proj-sec-snoozed\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>Snoozed · 1</span>\n  </div>\n  <div class=\"proj-section proj-section--toggle\" id=\"proj-sec-done\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>Done · 1</span>\n  </div>\n  <div aria-expanded=\"false\" class=\"proj-section proj-section--other proj-section--toggle\" id=\"proj-sec-other\" role=\"button\" title=\"Sessions that belong to no project, by folder\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>No project · 16</span>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "resolveDefaultSessionOptions",
+          "args": [
+            {
+              "projectPath": "/work/demo/shop",
+              "projectId": "p1",
+              "trackId": null,
+              "projectName": "Shop <demo>"
+            }
+          ]
+        },
+        {
+          "name": "launchNewSession",
+          "args": [
+            {
+              "projectPath": "/work/demo/shop",
+              "projectId": "p1",
+              "trackId": null,
+              "projectName": "Shop <demo>"
+            },
+            {
+              "model": "demo",
+              "runtime": "claude"
+            }
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: New session > Terminal",
+      "html": [
+        "<div id=\"projects-content\">\n  <div class=\"proj-toolbar\" id=\"proj-toolbar\">\n    <button class=\"proj-new-btn\" id=\"proj-new-btn\" type=\"button\">\n      <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n        <path d=\"M12 5v14\"></path>\n        <path d=\"M5 12h14\"></path>\n      </svg>\n      <span>New project</span>\n    </button>\n  </div>\n  <div class=\"proj-section\" id=\"proj-sec-starred\">Starred</div>\n  <div class=\"proj-row\" data-order-group=\"starred\" data-order-id=\"p2\" data-project-id=\"p2\" draggable=\"true\" id=\"proj-p2\" title=\"/work/demo/web\">\n    <button aria-controls=\"proj-drawer-p2\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">W</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Web</span>\n        <button aria-label=\"Unstar Web\" aria-pressed=\"true\" class=\"proj-star starred\" title=\"Unstar project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"true\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks — · Sessions 2 · needs input\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          —\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">needs input</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Web\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"attention proj-dot\"></span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-section\" id=\"proj-sec-active\">Active</div>\n  <div class=\"proj-row\" data-project-id=\"p3\" id=\"proj-p3\" title=\"/work/demo/blog\">\n    <button aria-controls=\"proj-drawer-p3\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">B</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Blog</span>\n        <button aria-label=\"Star Blog\" aria-pressed=\"false\" class=\"proj-star\" title=\"Star project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"false\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks 1 · Sessions 16 · 1m ago\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          1\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          16\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">1m ago</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Blog\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"proj-dot running\"></span>\n        <span class=\"proj-count\">1</span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-row selected\" data-project-id=\"p1\" id=\"proj-p1\" title=\"/work/demo/shop\">\n    <button aria-controls=\"proj-drawer-p1\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">S</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Shop &lt;demo&gt;</span>\n        <button aria-label=\"Star Shop &lt;demo>\" aria-pressed=\"false\" class=\"proj-star\" title=\"Star project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"false\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks 2 · Sessions 4 · 5m ago\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          4\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">5m ago</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Shop &lt;demo>\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"proj-dot running\"></span>\n        <span class=\"proj-count\">1</span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-section proj-section--toggle\" id=\"proj-sec-snoozed\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>Snoozed · 1</span>\n  </div>\n  <div class=\"proj-section proj-section--toggle\" id=\"proj-sec-done\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>Done · 1</span>\n  </div>\n  <div aria-expanded=\"false\" class=\"proj-section proj-section--other proj-section--toggle\" id=\"proj-sec-other\" role=\"button\" title=\"Sessions that belong to no project, by folder\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>No project · 16</span>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "launchTerminalSession",
+          "args": [
+            {
+              "projectPath": "/work/demo/shop",
+              "projectId": "p1",
+              "trackId": null,
+              "projectName": "Shop <demo>"
+            }
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: New session > Codex, configure…",
+      "html": [
+        "<div id=\"projects-content\">\n  <div class=\"proj-toolbar\" id=\"proj-toolbar\">\n    <button class=\"proj-new-btn\" id=\"proj-new-btn\" type=\"button\">\n      <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n        <path d=\"M12 5v14\"></path>\n        <path d=\"M5 12h14\"></path>\n      </svg>\n      <span>New project</span>\n    </button>\n  </div>\n  <div class=\"proj-section\" id=\"proj-sec-starred\">Starred</div>\n  <div class=\"proj-row\" data-order-group=\"starred\" data-order-id=\"p2\" data-project-id=\"p2\" draggable=\"true\" id=\"proj-p2\" title=\"/work/demo/web\">\n    <button aria-controls=\"proj-drawer-p2\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">W</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Web</span>\n        <button aria-label=\"Unstar Web\" aria-pressed=\"true\" class=\"proj-star starred\" title=\"Unstar project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"true\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks — · Sessions 2 · needs input\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          —\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">needs input</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Web\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"attention proj-dot\"></span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-section\" id=\"proj-sec-active\">Active</div>\n  <div class=\"proj-row\" data-project-id=\"p3\" id=\"proj-p3\" title=\"/work/demo/blog\">\n    <button aria-controls=\"proj-drawer-p3\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">B</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Blog</span>\n        <button aria-label=\"Star Blog\" aria-pressed=\"false\" class=\"proj-star\" title=\"Star project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"false\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks 1 · Sessions 16 · 1m ago\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          1\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          16\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">1m ago</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Blog\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"proj-dot running\"></span>\n        <span class=\"proj-count\">1</span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-row selected\" data-project-id=\"p1\" id=\"proj-p1\" title=\"/work/demo/shop\">\n    <button aria-controls=\"proj-drawer-p1\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">S</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Shop &lt;demo&gt;</span>\n        <button aria-label=\"Star Shop &lt;demo>\" aria-pressed=\"false\" class=\"proj-star\" title=\"Star project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"false\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks 2 · Sessions 4 · 5m ago\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          4\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">5m ago</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Shop &lt;demo>\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"proj-dot running\"></span>\n        <span class=\"proj-count\">1</span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-section proj-section--toggle\" id=\"proj-sec-snoozed\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>Snoozed · 1</span>\n  </div>\n  <div class=\"proj-section proj-section--toggle\" id=\"proj-sec-done\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>Done · 1</span>\n  </div>\n  <div aria-expanded=\"false\" class=\"proj-section proj-section--other proj-section--toggle\" id=\"proj-sec-other\" role=\"button\" title=\"Sessions that belong to no project, by folder\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>No project · 16</span>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "showNewSessionDialog",
+          "args": [
+            {
+              "projectPath": "/work/demo/shop",
+              "projectId": "p1",
+              "trackId": null,
+              "projectName": "Shop <demo>"
+            },
+            "codex"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "the button at the right of the Git row opens it in a window of its own",
+      "html": [
+        "<div id=\"projects-content\">\n  <div class=\"proj-toolbar\" id=\"proj-toolbar\">\n    <button class=\"proj-new-btn\" id=\"proj-new-btn\" type=\"button\">\n      <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n        <path d=\"M12 5v14\"></path>\n        <path d=\"M5 12h14\"></path>\n      </svg>\n      <span>New project</span>\n    </button>\n  </div>\n  <div class=\"proj-section\" id=\"proj-sec-starred\">Starred</div>\n  <div class=\"proj-row\" data-order-group=\"starred\" data-order-id=\"p2\" data-project-id=\"p2\" draggable=\"true\" id=\"proj-p2\" title=\"/work/demo/web\">\n    <button aria-controls=\"proj-drawer-p2\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">W</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Web</span>\n        <button aria-label=\"Unstar Web\" aria-pressed=\"true\" class=\"proj-star starred\" title=\"Unstar project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"true\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks — · Sessions 2 · needs input\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          —\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">needs input</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Web\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"attention proj-dot\"></span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-section\" id=\"proj-sec-active\">Active</div>\n  <div class=\"proj-row\" data-project-id=\"p3\" id=\"proj-p3\" title=\"/work/demo/blog\">\n    <button aria-controls=\"proj-drawer-p3\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">B</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Blog</span>\n        <button aria-label=\"Star Blog\" aria-pressed=\"false\" class=\"proj-star\" title=\"Star project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"false\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks 1 · Sessions 16 · 1m ago\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          1\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          16\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">1m ago</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Blog\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"proj-dot running\"></span>\n        <span class=\"proj-count\">1</span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-row selected\" data-project-id=\"p1\" id=\"proj-p1\" title=\"/work/demo/shop\">\n    <button aria-controls=\"proj-drawer-p1\" aria-expanded=\"false\" aria-label=\"Show sessions\" class=\"proj-expand\" title=\"Show sessions\" type=\"button\">\n      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">\n        <path d=\"m9 6 6 6-6 6\"></path>\n      </svg>\n    </button>\n    <button class=\"proj-mark-btn\" data-size=\"28\" title=\"Change icon\" type=\"button\">S</button>\n    <span class=\"proj-text\">\n      <span class=\"proj-name-line\">\n        <span class=\"proj-name\">Shop &lt;demo&gt;</span>\n        <button aria-label=\"Star Shop &lt;demo>\" aria-pressed=\"false\" class=\"proj-star\" title=\"Star project\" type=\"button\">\n          <svg class=\"star\" data-filled=\"false\" height=\"12\" width=\"12\"></svg>\n        </button>\n      </span>\n      <span aria-label=\"Plan 1/2 · Todos 1/2 · Tracks 2 · Sessions 4 · 5m ago\" class=\"proj-sub\">\n        <span class=\"proj-stat\" data-stat=\"plan\">\n          <span class=\"proj-stat-label\">Plan</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"todos\">\n          <span class=\"proj-stat-label\">Todos</span>\n          1/2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"tracks\">\n          <span class=\"proj-stat-label\">Tracks</span>\n          2\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat\" data-stat=\"sessions\">\n          <span class=\"proj-stat-label\">Sessions</span>\n          4\n        </span>\n        <span class=\"proj-stat-sep\">·</span>\n        <span class=\"proj-stat-tail\">5m ago</span>\n      </span>\n    </span>\n    <span class=\"has-status proj-side\">\n      <button aria-label=\"New session in Shop &lt;demo>\" class=\"proj-new\" title=\"New session in the project\" type=\"button\">\n        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n          <path d=\"M12 5v14\"></path>\n          <path d=\"M5 12h14\"></path>\n        </svg>\n      </button>\n      <span class=\"proj-status\">\n        <span aria-label=\"0 tasks running\" class=\"proj-task-indicator\" role=\"img\" style=\"display: none\" title=\"0 tasks running\">\n          <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">\n            <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>\n          </svg>\n          <span class=\"proj-task-running-count\"></span>\n        </span>\n        <span class=\"proj-dot running\"></span>\n        <span class=\"proj-count\">1</span>\n      </span>\n    </span>\n  </div>\n  <div class=\"proj-section proj-section--toggle\" id=\"proj-sec-snoozed\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>Snoozed · 1</span>\n  </div>\n  <div class=\"proj-section proj-section--toggle\" id=\"proj-sec-done\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>Done · 1</span>\n  </div>\n  <div aria-expanded=\"false\" class=\"proj-section proj-section--other proj-section--toggle\" id=\"proj-sec-other\" role=\"button\" title=\"Sessions that belong to no project, by folder\">\n    <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"9\">\n      <path d=\"m9 6 6 6-6 6\"></path>\n    </svg>\n    <span>No project · 16</span>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "openProjectTabWindow",
+          "args": [
+            "<project p1>",
+            "git"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

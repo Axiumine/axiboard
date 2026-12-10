@@ -1,0 +1,57 @@
+{
+  "steps": [
+    {
+      "step": "open",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Reset File to this Revision</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <p class=\"gg-dialog-warning\">Reset \"src/&lt;a&gt;.ts\" in the working tree to its content at abc123d? Uncommitted changes to this file will be lost.</p>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary gg-dialog-primary-danger\" type=\"button\">Reset File</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": null,
+      "listeners": 1
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-primary\"}",
+      "html": [
+        ""
+      ],
+      "focus": null,
+      "listeners": 0,
+      "outcome": {
+        "status": "resolved",
+        "value": {
+          "ok": true
+        }
+      }
+    }
+  ],
+  "calls": [
+    {
+      "projectId": "proj-1",
+      "folderPath": "/work/repo",
+      "actionId": "resetFileToRevision",
+      "params": {
+        "commit": "abc123def",
+        "relPath": "src/<a>.ts"
+      }
+    }
+  ],
+  "refreshes": 1,
+  "log": [],
+  "outcome": {
+    "status": "resolved",
+    "value": {
+      "ok": true
+    }
+  }
+}

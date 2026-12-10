@@ -1,0 +1,163 @@
+{
+  "steps": [
+    {
+      "step": "attached: confirm and alert",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "resizes": 0,
+      "dialogs": [
+        {
+          "in": "main",
+          "type": "confirm",
+          "message": "attached: sure?"
+        },
+        {
+          "in": "main",
+          "type": "alert",
+          "message": "attached: done"
+        }
+      ]
+    },
+    {
+      "step": "detached, last press in main: confirm and alert",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "getSidebarWindowOnTop",
+          "args": []
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "closeContextMenu()",
+        "closeTaskPopover()",
+        "closeSessionsViewPopover()",
+        "hideSessionHoverPreview()"
+      ],
+      "dialogs": [
+        {
+          "in": "main",
+          "type": "confirm",
+          "message": "detached, last press in main: sure?"
+        },
+        {
+          "in": "main",
+          "type": "alert",
+          "message": "detached, last press in main: done"
+        }
+      ],
+      "opens": [
+        {
+          "url": "about:blank",
+          "target": "axiboard-sidebar"
+        }
+      ]
+    },
+    {
+      "step": "detached, last press in the sidebar window: confirm and alert",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "dialogs": [
+        {
+          "in": "child",
+          "type": "confirm",
+          "message": "detached, last press in the sidebar window: sure?"
+        },
+        {
+          "in": "child",
+          "type": "alert",
+          "message": "detached, last press in the sidebar window: done"
+        }
+      ]
+    },
+    {
+      "step": "after the redock: confirm and alert",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "main",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": true
+      },
+      "storage": null,
+      "calls": [
+        {
+          "method": "closeSidebarWindow",
+          "args": []
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "closeContextMenu()",
+        "closeTaskPopover()",
+        "closeSessionsViewPopover()",
+        "hideSessionHoverPreview()"
+      ],
+      "dialogs": [
+        {
+          "in": "main",
+          "type": "confirm",
+          "message": "after the redock: sure?"
+        },
+        {
+          "in": "main",
+          "type": "alert",
+          "message": "after the redock: done"
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,149 @@
+{
+  "steps": [
+    {
+      "label": "open",
+      "html": [
+        "<div id=\"host\">",
+        "  <div class=\"settings-field\" data-config-field=\"dangerouslySkipPermissions\">",
+        "    <div class=\"settings-field-info\">",
+        "      <span class=\"settings-label\">Auto-approve Permissions</span>",
+        "      <div class=\"settings-description\">Approves every permission that is not explicitly denied (--auto)</div>",
+        "    </div>",
+        "    <div class=\"settings-field-control\">",
+        "      <label class=\"settings-toggle\">",
+        "        <input aria-label=\"Auto-approve Permissions\" data-config-input=\"\" type=\"checkbox\" @checked=\"false\">",
+        "        <span class=\"settings-toggle-slider\"></span>",
+        "      </label>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"settings-field\" data-config-field=\"opencodeModel\">",
+        "    <div class=\"settings-field-info\">",
+        "      <span class=\"settings-label\">Model</span>",
+        "      <div class=\"settings-description\">Blank uses OpenCode's default. provider/model, as OpenCode lists it</div>",
+        "    </div>",
+        "    <div class=\"settings-field-control\">",
+        "      <input aria-label=\"Model\" class=\"settings-input\" data-config-input=\"\" placeholder=\"default\" type=\"text\" value=\"demo/model\" @value=\"demo/model\">",
+        "    </div>",
+        "  </div>",
+        "  <button class=\"session-config-more-toggle\" type=\"button\">",
+        "    <span class=\"session-config-more-label\">More options</span>",
+        "    <span class=\"session-config-more-names\">Effort, Pre-launch Command</span>",
+        "  </button>",
+        "  <div class=\"session-config-more\" hidden=\"\">",
+        "    <div class=\"settings-field\" data-config-field=\"opencodeEffort\">",
+        "      <div class=\"settings-field-info\">",
+        "        <span class=\"settings-label\">Effort</span>",
+        "        <div class=\"settings-description\">One of the model's variants. Blank uses OpenCode's default</div>",
+        "      </div>",
+        "      <div class=\"settings-field-control\">",
+        "        <input aria-label=\"Effort\" class=\"settings-input\" data-config-input=\"\" placeholder=\"default\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"settings-field settings-field-wide\" data-config-field=\"preLaunchCmd\">",
+        "      <div class=\"settings-field-info\">",
+        "        <span class=\"settings-label\">Pre-launch Command</span>",
+        "        <div class=\"settings-description\">Prepended to the CLI command</div>",
+        "      </div>",
+        "      <div class=\"settings-field-control\">",
+        "        <input aria-label=\"Pre-launch Command\" class=\"settings-input\" data-config-input=\"\" placeholder=\"e.g. aws-vault exec profile --\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "forms": [
+        {
+          "overrides": {},
+          "options": {
+            "dangerouslySkipPermissions": false,
+            "opencodeModel": "demo/model",
+            "opencodeEffort": "",
+            "preLaunchCmd": ""
+          }
+        }
+      ],
+      "changes": [],
+      "mountErrors": [],
+      "calls": []
+    },
+    {
+      "label": "typed",
+      "html": [
+        "<div id=\"host\">",
+        "  <div class=\"settings-field\" data-config-field=\"dangerouslySkipPermissions\">",
+        "    <div class=\"settings-field-info\">",
+        "      <span class=\"settings-label\">Auto-approve Permissions</span>",
+        "      <div class=\"settings-description\">Approves every permission that is not explicitly denied (--auto)</div>",
+        "    </div>",
+        "    <div class=\"settings-field-control\">",
+        "      <label class=\"settings-toggle\">",
+        "        <input aria-label=\"Auto-approve Permissions\" data-config-input=\"\" type=\"checkbox\" @checked=\"true\">",
+        "        <span class=\"settings-toggle-slider\"></span>",
+        "      </label>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"settings-field\" data-config-field=\"opencodeModel\">",
+        "    <div class=\"settings-field-info\">",
+        "      <span class=\"settings-label\">Model</span>",
+        "      <div class=\"settings-description\">Blank uses OpenCode's default. provider/model, as OpenCode lists it</div>",
+        "    </div>",
+        "    <div class=\"settings-field-control\">",
+        "      <input aria-label=\"Model\" class=\"settings-input\" data-config-input=\"\" placeholder=\"default\" type=\"text\" value=\"demo/model\" @value=\"demo/model\">",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"session-config-more\">",
+        "    <div class=\"settings-field\" data-config-field=\"opencodeEffort\">",
+        "      <div class=\"settings-field-info\">",
+        "        <span class=\"settings-label\">Effort</span>",
+        "        <div class=\"settings-description\">One of the model's variants. Blank uses OpenCode's default</div>",
+        "      </div>",
+        "      <div class=\"settings-field-control\">",
+        "        <input aria-label=\"Effort\" class=\"settings-input\" data-config-input=\"\" placeholder=\"default\" type=\"text\" value=\"\" @value=\"high\">",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"settings-field settings-field-wide\" data-config-field=\"preLaunchCmd\">",
+        "      <div class=\"settings-field-info\">",
+        "        <span class=\"settings-label\">Pre-launch Command</span>",
+        "        <div class=\"settings-description\">Prepended to the CLI command</div>",
+        "      </div>",
+        "      <div class=\"settings-field-control\">",
+        "        <input aria-label=\"Pre-launch Command\" class=\"settings-input\" data-config-input=\"\" placeholder=\"e.g. aws-vault exec profile --\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "forms": [
+        {
+          "overrides": {
+            "dangerouslySkipPermissions": true,
+            "opencodeEffort": "high"
+          },
+          "options": {
+            "dangerouslySkipPermissions": true,
+            "opencodeModel": "demo/model",
+            "opencodeEffort": "high",
+            "preLaunchCmd": ""
+          }
+        }
+      ],
+      "changes": [
+        {
+          "form": 1,
+          "saved": {
+            "dangerouslySkipPermissions": true
+          }
+        },
+        {
+          "form": 1,
+          "saved": {
+            "dangerouslySkipPermissions": true,
+            "opencodeEffort": "high"
+          }
+        }
+      ],
+      "mountErrors": [],
+      "calls": []
+    }
+  ]
+}

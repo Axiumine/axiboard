@@ -1,0 +1,20 @@
+{
+  "loaded": {
+    "html": [
+      ""
+    ],
+    "text": "No session to show commands for.",
+    "bodyClass": "commands-window",
+    "title": "Commands",
+    "focus": null,
+    "storage": {},
+    "calls": [
+      {
+        "method": "onCommandCatalogUpdated",
+        "args": [
+          "[fn]"
+        ]
+      }
+    ]
+  }
+}

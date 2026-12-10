@@ -1,0 +1,130 @@
+{
+  "steps": [
+    {
+      "label": "before the plans are known",
+      "html": [
+        "<div id=\"plans-content\"></div>"
+      ],
+      "controlsHtml": [
+        "<div id=\"plans-filters\" style=\"display: none\">",
+        "  <select aria-label=\"Group plans by\" class=\"session-filter-select\" id=\"plans-group-select\" title=\"Group the plans by\" @value=\"project\">",
+        "    <option value=\"none\">No groups</option>",
+        "    <option value=\"project\">By project</option>",
+        "    <option value=\"folder\">By folder</option>",
+        "    <option value=\"date\">By date</option>",
+        "  </select>",
+        "  <button aria-expanded=\"false\" aria-haspopup=\"menu\" aria-label=\"Filter plans\" class=\"is-on session-filter-select\" id=\"plans-filter-btn\" title=\"Filtered by Project: gone · Folder: /work/demo/blog\" type=\"button\">Filters · 2</button>",
+        "  <select aria-label=\"Sort plans by\" class=\"session-filter-select\" id=\"plans-sort-select\" title=\"Sort the plans by\" @value=\"modified\">",
+        "    <option value=\"modified\">Last edited</option>",
+        "    <option value=\"oldest\">Oldest first</option>",
+        "    <option value=\"created\">Created</option>",
+        "    <option value=\"title\">Title A–Z</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "viewers": {
+        "plan-viewer": "none",
+        "placeholder": "block",
+        "terminal-area": "block",
+        "stats-viewer": "block",
+        "memory-viewer": "block",
+        "settings-viewer": "block",
+        "process-viewer": "block",
+        "jsonl-viewer": "block"
+      },
+      "storage": {
+        "plans.group": null,
+        "plans.sort": null,
+        "plans.filter.project": "gone",
+        "plans.filter.folder": "/work/demo/blog",
+        "plans.filter.date": null,
+        "plans.filter.session": null
+      },
+      "activePlan": [
+        "",
+        "",
+        ""
+      ],
+      "effects": [],
+      "calls": [],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "the missing project is dropped, the folder stays",
+      "html": [
+        "<div id=\"plans-content\">",
+        "  <div class=\"plan-group project-group\">",
+        "    <div class=\"project-header\">",
+        "      <span class=\"arrow\">▼</span>",
+        "      <span class=\"project-name\">Blog</span>",
+        "      <span class=\"memory-file-count\">1</span>",
+        "    </div>",
+        "    <div class=\"project-sessions\">",
+        "      <div class=\"plan-item session-item\" data-filename=\"blog.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">Blog outline</div>",
+        "            <div class=\"session-id\">blog.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/demo/blog\">3d ago · demo/blog</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "controlsHtml": [
+        "<div id=\"plans-filters\" style=\"display: none\">",
+        "  <select aria-label=\"Group plans by\" class=\"session-filter-select\" id=\"plans-group-select\" title=\"Group the plans by\" @value=\"project\">",
+        "    <option value=\"none\">No groups</option>",
+        "    <option value=\"project\">By project</option>",
+        "    <option value=\"folder\">By folder</option>",
+        "    <option value=\"date\">By date</option>",
+        "  </select>",
+        "  <button aria-expanded=\"false\" aria-haspopup=\"menu\" aria-label=\"Filter plans\" class=\"is-on session-filter-select\" id=\"plans-filter-btn\" title=\"Filtered by Folder: demo/blog\" type=\"button\">Filters · 1</button>",
+        "  <select aria-label=\"Sort plans by\" class=\"session-filter-select\" id=\"plans-sort-select\" title=\"Sort the plans by\" @value=\"modified\">",
+        "    <option value=\"modified\">Last edited</option>",
+        "    <option value=\"oldest\">Oldest first</option>",
+        "    <option value=\"created\">Created</option>",
+        "    <option value=\"title\">Title A–Z</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "viewers": {
+        "plan-viewer": "none",
+        "placeholder": "block",
+        "terminal-area": "block",
+        "stats-viewer": "block",
+        "memory-viewer": "block",
+        "settings-viewer": "block",
+        "process-viewer": "block",
+        "jsonl-viewer": "block"
+      },
+      "storage": {
+        "plans.group": "project",
+        "plans.sort": "modified",
+        "plans.filter.project": "all",
+        "plans.filter.folder": "/work/demo/blog",
+        "plans.filter.date": "all",
+        "plans.filter.session": "all"
+      },
+      "activePlan": [
+        "",
+        "",
+        ""
+      ],
+      "effects": [],
+      "calls": [
+        {
+          "method": "getPlans",
+          "args": []
+        }
+      ],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    }
+  ]
+}

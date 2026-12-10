@@ -1,0 +1,65 @@
+{
+  "steps": [
+    {
+      "label": "nothing-running",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "open",
+      "html": [
+        "<div class=\"add-project-overlay\">\n  <div aria-labelledby=\"stop-running-title\" aria-modal=\"true\" class=\"add-project-dialog ws-prompt\" role=\"dialog\">\n    <h3 id=\"stop-running-title\">Stop 1 running session in Shop &lt;demo&gt;?</h3>\n    <div class=\"add-project-hint\"></div>\n    <div class=\"done-running-list mono np-tree\">\n      <span class=\"np-tree-item\">One</span>\n    </div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n      <button class=\"add-project-add-btn\" type=\"button\">Stop all</button>\n    </div>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": "add-project-cancel-btn"
+    },
+    {
+      "label": "cancelled",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "stopped",
+      "html": [],
+      "calls": [
+        {
+          "method": "stopSession",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "pollActiveSessions": true
+        },
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "pty": [
+          "s2",
+          "s3"
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+[
+  {
+    "note": "open tab at the right end",
+    "html": [
+      "<div class=\"tabs-scroll\">",
+      "  <div class=\"more-left ws-tabs\" data-bar=\"250\">",
+      "    <button class=\"ws-tab\">Tab 0</button>",
+      "    <button class=\"ws-tab\">Tab 1</button>",
+      "    <button class=\"ws-tab\">Tab 2</button>",
+      "    <button class=\"ws-tab\">Tab 3</button>",
+      "    <button class=\"ws-tab\">Tab 4</button>",
+      "    <button class=\"active ws-tab\">Tab 5</button>",
+      "  </div>",
+      "  <button aria-label=\"Scroll the tabs left\" class=\"tabs-arrow tabs-arrow--left\" tabindex=\"-1\" title=\"Scroll the tabs left\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "      <path d=\"m15 6-6 6 6 6\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-label=\"Scroll the tabs right\" class=\"tabs-arrow tabs-arrow--right\" tabindex=\"-1\" title=\"Scroll the tabs right\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "      <path d=\"m9 6 6 6-6 6\"></path>",
+      "    </svg>",
+      "  </button>",
+      "</div>"
+    ],
+    "scrollLeft": 350,
+    "classes": "ws-tabs more-left",
+    "observers": [
+      {
+        "observed": 7,
+        "disconnected": false
+      }
+    ]
+  },
+  {
+    "note": "scrolled back to the start",
+    "scrollLeft": 0,
+    "classes": "ws-tabs more-right",
+    "observers": [
+      {
+        "observed": 7,
+        "disconnected": false
+      }
+    ]
+  },
+  {
+    "note": "in the middle",
+    "scrollLeft": 120,
+    "classes": "ws-tabs more-right more-left",
+    "observers": [
+      {
+        "observed": 7,
+        "disconnected": false
+      }
+    ]
+  },
+  {
+    "note": "kept scroll, open tab at the left",
+    "scrollLeft": 0,
+    "classes": "ws-tabs more-right",
+    "observers": [
+      {
+        "observed": 7,
+        "disconnected": true
+      },
+      {
+        "observed": 7,
+        "disconnected": false
+      }
+    ]
+  },
+  {
+    "note": "open tab in a group",
+    "scrollLeft": 178,
+    "classes": "ws-tabs more-left more-right",
+    "observers": [
+      {
+        "observed": 7,
+        "disconnected": true
+      },
+      {
+        "observed": 7,
+        "disconnected": true
+      },
+      {
+        "observed": 7,
+        "disconnected": false
+      }
+    ]
+  },
+  {
+    "note": "a bar that fits",
+    "scrollLeft": 0,
+    "classes": "ws-tabs",
+    "observers": [
+      {
+        "observed": 7,
+        "disconnected": true
+      },
+      {
+        "observed": 7,
+        "disconnected": true
+      },
+      {
+        "observed": 7,
+        "disconnected": true
+      },
+      {
+        "observed": 7,
+        "disconnected": false
+      }
+    ]
+  }
+]

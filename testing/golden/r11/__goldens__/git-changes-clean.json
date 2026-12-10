@@ -1,0 +1,64 @@
+{
+  "loaded": {
+    "html": [
+      "<div class=\"git-tab-body git-workspace-view\" id=\"r11-git-root\">",
+      "  <div class=\"git-tab-shell\">",
+      "    <div class=\"git-tab-pathline\">",
+      "      <span class=\"git-tab-path mono\">/work/shop</span>",
+      "    </div>",
+      "    <section class=\"git-summary\">",
+      "      <div class=\"git-summary-top\">",
+      "        <span class=\"git-branch\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M6 3v12\"></path>",
+      "            <circle cx=\"18\" cy=\"6\" r=\"3\"></circle>",
+      "            <circle cx=\"6\" cy=\"18\" r=\"3\"></circle>",
+      "            <path d=\"M18 9a9 9 0 0 1-9 9\"></path>",
+      "          </svg>",
+      "          <span>main</span>",
+      "        </span>",
+      "        <span class=\"clean git-clean-state\">Clean</span>",
+      "      </div>",
+      "      <div class=\"git-summary-meta\">",
+      "        <span>Up to date</span>",
+      "      </div>",
+      "      <div class=\"git-latest\">",
+      "        <span class=\"git-kicker\">Latest commit</span>",
+      "        <span class=\"git-latest-subject\">Add the &lt;cart&gt; page</span>",
+      "        <span class=\"git-latest-meta\">",
+      "          <span class=\"mono\">abc1234</span>",
+      "          · Ada · 1h ago",
+      "        </span>",
+      "      </div>",
+      "    </section>",
+      "    <section class=\"git-section\">",
+      "      <div class=\"git-section-heading\">",
+      "        <span>Changes</span>",
+      "        <span class=\"git-heading-right\">",
+      "          <button aria-busy=\"false\" aria-label=\"Refresh\" class=\"git-refresh-btn\" title=\"Refresh\" type=\"button\">",
+      "            <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "              <path d=\"M20 7v5h-5\"></path>",
+      "              <path d=\"M4 17v-5h5\"></path>",
+      "              <path d=\"M6.1 7a7 7 0 0 1 11.6-2L20 8M4 16l2.3 3A7 7 0 0 0 17.9 17\"></path>",
+      "            </svg>",
+      "          </button>",
+      "          <span class=\"git-section-meta\">Working tree clean</span>",
+      "        </span>",
+      "      </div>",
+      "      <div class=\"git-empty-row\">There are no staged, unstaged, or untracked files.</div>",
+      "    </section>",
+      "  </div>",
+      "</div>"
+    ],
+    "dialog": "",
+    "toast": "",
+    "calls": [
+      {
+        "method": "getProjectGitInfo",
+        "args": [
+          "p1"
+        ]
+      }
+    ]
+  }
+}

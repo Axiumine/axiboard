@@ -1,0 +1,235 @@
+{
+  "steps": [
+    {
+      "step": "another window shows S1: a shadow (mute, popped-out, gpu hold) under its placeholder, in the container",
+      "disabled": true,
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"popped-out terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    <div class=\"session-popout-placeholder\">",
+        "      <span class=\"session-popout-text\">In its own window</span>",
+        "      <div class=\"session-popout-actions\">",
+        "        <button class=\"session-popout-back tile-resume-btn\" type=\"button\">Bring back</button>",
+        "        <button class=\"session-popout-show tile-resume-btn\" type=\"button\">Show window</button>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": true,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [
+            "popped-out"
+          ],
+          "placeholder": true,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "told again: still one placeholder, still one hold",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "drag events on the placeholder do not reach anything above it",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "the same events on the container itself do",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [
+        "reached #terminals: dragenter",
+        "reached #terminals: drop"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "Show window: focuses the window; the click goes no further",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [
+        {
+          "method": "focusSessionWindow",
+          "args": [
+            "S1"
+          ]
+        }
+      ],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "Bring back: closes the window (answer true: nothing more); the click goes no further",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [
+        {
+          "method": "closeSessionWindow",
+          "args": [
+            "S1"
+          ]
+        }
+      ],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "a click on the text is not stopped",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [
+        "reached #terminals: click"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "the buttons read the session's id when clicked, not when built",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [
+        {
+          "method": "focusSessionWindow",
+          "args": [
+            "S1b"
+          ]
+        }
+      ],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    }
+  ]
+}

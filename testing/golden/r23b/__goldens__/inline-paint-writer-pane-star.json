@@ -1,0 +1,212 @@
+{
+  "default": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "dark-modern": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "light-modern": [
+    "button.pane-pin.pinned | style=color: rgb(138, 103, 0);",
+    "button.pane-pin.pinned | style=color: rgb(174, 71, 128);",
+    "button.pane-pin.pinned | style=color: rgb(0, 116, 159);"
+  ],
+  "dark-plus": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "light-plus": [
+    "button.pane-pin.pinned | style=color: rgb(131, 96, 0);",
+    "button.pane-pin.pinned | style=color: rgb(167, 64, 122);",
+    "button.pane-pin.pinned | style=color: rgb(0, 109, 150);"
+  ],
+  "dark-vs": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "light-vs": [
+    "button.pane-pin.pinned | style=color: rgb(131, 96, 0);",
+    "button.pane-pin.pinned | style=color: rgb(167, 64, 122);",
+    "button.pane-pin.pinned | style=color: rgb(0, 109, 150);"
+  ],
+  "hc-black": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "hc-light": [
+    "button.pane-pin.pinned | style=color: rgb(141, 104, 0);",
+    "button.pane-pin.pinned | style=color: rgb(176, 73, 130);",
+    "button.pane-pin.pinned | style=color: rgb(0, 118, 161);"
+  ],
+  "abyss": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "kimbie-dark": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "monokai": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "monokai-dimmed": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "quietlight": [
+    "button.pane-pin.pinned | style=color: rgb(131, 96, 0);",
+    "button.pane-pin.pinned | style=color: rgb(167, 64, 122);",
+    "button.pane-pin.pinned | style=color: rgb(0, 109, 150);"
+  ],
+  "red": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "solarized-dark": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "solarized-light": [
+    "button.pane-pin.pinned | style=color: rgb(137, 101, 0);",
+    "button.pane-pin.pinned | style=color: rgb(172, 70, 127);",
+    "button.pane-pin.pinned | style=color: rgb(0, 115, 156);"
+  ],
+  "tomorrow-night-blue": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "one-dark-pro": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "dracula": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "github-dark": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "github-dark-dimmed": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "github-light": [
+    "button.pane-pin.pinned | style=color: rgb(136, 101, 0);",
+    "button.pane-pin.pinned | style=color: rgb(172, 69, 126);",
+    "button.pane-pin.pinned | style=color: rgb(0, 114, 156);"
+  ],
+  "catppuccin-mocha": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "catppuccin-macchiato": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "catppuccin-frappe": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(245, 135, 192);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "catppuccin-latte": [
+    "button.pane-pin.pinned | style=color: rgb(130, 96, 0);",
+    "button.pane-pin.pinned | style=color: rgb(166, 64, 121);",
+    "button.pane-pin.pinned | style=color: rgb(0, 109, 150);"
+  ],
+  "tokyo-night": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "tokyo-night-storm": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "tokyo-night-light": [
+    "button.pane-pin.pinned | style=color: rgb(111, 82, 0);",
+    "button.pane-pin.pinned | style=color: rgb(148, 47, 106);",
+    "button.pane-pin.pinned | style=color: rgb(0, 93, 128);"
+  ],
+  "nord": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(245, 135, 192);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "gruvbox-dark": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "gruvbox-light": [
+    "button.pane-pin.pinned | style=color: rgb(128, 94, 0);",
+    "button.pane-pin.pinned | style=color: rgb(164, 62, 120);",
+    "button.pane-pin.pinned | style=color: rgb(0, 107, 147);"
+  ],
+  "night-owl": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "light-owl": [
+    "button.pane-pin.pinned | style=color: rgb(136, 101, 0);",
+    "button.pane-pin.pinned | style=color: rgb(172, 69, 126);",
+    "button.pane-pin.pinned | style=color: rgb(0, 114, 156);"
+  ],
+  "ayu-dark": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "ayu-mirage": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "ayu-light": [
+    "button.pane-pin.pinned | style=color: rgb(137, 101, 0);",
+    "button.pane-pin.pinned | style=color: rgb(172, 70, 127);",
+    "button.pane-pin.pinned | style=color: rgb(0, 115, 157);"
+  ],
+  "rose-pine": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "rose-pine-dawn": [
+    "button.pane-pin.pinned | style=color: rgb(133, 98, 0);",
+    "button.pane-pin.pinned | style=color: rgb(169, 66, 124);",
+    "button.pane-pin.pinned | style=color: rgb(0, 112, 153);"
+  ],
+  "synthwave-84": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(236, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ],
+  "ghostty": [
+    "button.pane-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.pane-pin.pinned | style=color: rgb(237, 127, 184);",
+    "button.pane-pin.pinned | style=color: rgb(92, 191, 240);"
+  ]
+}

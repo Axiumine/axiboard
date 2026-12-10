@@ -1,0 +1,75 @@
+{
+  "steps": [
+    {
+      "label": "renamed",
+      "html": [],
+      "calls": [
+        {
+          "method": "updateTrack",
+          "args": [
+            "t1",
+            {
+              "name": "Ship"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "prompt": {
+            "title": "Rename track",
+            "label": "Name",
+            "value": "Build",
+            "confirm": "Rename"
+          }
+        },
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "same",
+      "html": [],
+      "calls": [],
+      "effects": [
+        {
+          "prompt": {
+            "title": "Rename track",
+            "label": "Name",
+            "value": "Build",
+            "confirm": "Rename"
+          }
+        }
+      ],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "cancelled",
+      "html": [],
+      "calls": [],
+      "effects": [
+        {
+          "prompt": {
+            "title": "Rename track",
+            "label": "Name",
+            "value": "Build",
+            "confirm": "Rename"
+          }
+        }
+      ],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

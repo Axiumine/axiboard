@@ -1,0 +1,88 @@
+{
+  "steps": [
+    {
+      "step": "open",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Merge into current branch</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field gg-field-checkbox\">",
+        "        <label>",
+        "          <input checked=\"\" id=\"gg-merge-noff\" type=\"checkbox\" @checked=\"true\">",
+        "          Create a new commit even if fast-forward is possible",
+        "        </label>",
+        "      </div>",
+        "      <div class=\"gg-field gg-field-checkbox\">",
+        "        <label>",
+        "          <input id=\"gg-merge-squash\" type=\"checkbox\" @checked=\"false\">",
+        "          Squash Commits",
+        "        </label>",
+        "      </div>",
+        "      <div class=\"gg-field gg-field-checkbox\">",
+        "        <label>",
+        "          <input id=\"gg-merge-nocommit\" type=\"checkbox\" @checked=\"false\">",
+        "          No Commit",
+        "        </label>",
+        "      </div>",
+        "      <div class=\"gg-merge-squashformat\" hidden=\"\">",
+        "        <div class=\"gg-field\">",
+        "          <label class=\"gg-field-label\" for=\"gg-merge-squashformat\">Squash Message Format</label>",
+        "          <select class=\"gg-field-input\" id=\"gg-merge-squashformat\" @value=\"default\">",
+        "            <option selected=\"\" value=\"default\">Default</option>",
+        "            <option value=\"git-squash-msg\">Git SQUASH_MSG</option>",
+        "          </select>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Merge</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-merge-noff",
+      "listeners": 1
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-primary\"}",
+      "html": [
+        ""
+      ],
+      "focus": null,
+      "listeners": 0,
+      "outcome": {
+        "status": "resolved",
+        "value": {
+          "ok": true
+        }
+      }
+    }
+  ],
+  "calls": [
+    {
+      "projectId": "proj-1",
+      "folderPath": "/work/repo",
+      "actionId": "merge",
+      "params": {
+        "ref": "abc123",
+        "refType": "(undefined)",
+        "remote": "(undefined)",
+        "noFastForward": true,
+        "squash": false,
+        "noCommit": false,
+        "squashMessageFormat": "default"
+      }
+    }
+  ],
+  "refreshes": 1,
+  "log": [],
+  "outcome": {
+    "status": "resolved",
+    "value": {
+      "ok": true
+    }
+  }
+}

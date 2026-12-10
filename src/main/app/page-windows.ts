@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// Pages in a window of their own: the Task Manager and Stats, and the small
+// window every page of its own opens in, with its place, its size and its pin
+// remembered per kind. Moved from main.js unchanged; main.js's state is read
+// through `get` when a window opens.
+
+import type { BrowserWindow, Screen, Shell } from 'electron';
+
+/** What a kind of page window is. */
+export interface PageWindowSpec {
+  title: string;
+  width: number;
+  height: number;
+  minWidth: number;
+  minHeight: number;
+  onTop: boolean;
+  webview?: boolean;
+}
+
+/** A kind's saved place, size and pin, or one window's own place. */
+interface WindowSettings {
+  x?: number | null;
+  y?: number | null;
+  width?: number;
+  height?: number;
+  onTop?: boolean;
+}
+
+interface GlobalSettings {
+  toolWindows?: Record<string, WindowSettings>;
+  taskManagerWindow?: WindowSettings;
+}
+
+interface Bounds {
+  width: number;
+  height: number;
+  x?: number;
+  y?: number;
+}
+
+export interface PageWindowsDeps {
+  getSetting(key: string): unknown;
+  setSetting(key: string, value: unknown): void;
+  appPaths: { page(name: string): string; preload(): string; asset(...parts: string[]): string };
+  rememberOpenWindows(): void;
+  BrowserWindow: typeof BrowserWindow;
+  windowTheme: { options(background?: string): object; track(win: BrowserWindow, background?: string): void };
+  shell: Pick<Shell, 'openExternal'>;
+  screen: Pick<Screen, 'getAllDisplays'>;
+}
+
+// --- Pages in a window of their own: the Task Manager and Stats ---
+// From the button in their tab's tooltip: a small window that can stay above
+// the others, so the numbers stay in sight while working. Each remembers its
+// place and size, and whether it stays on top (the Task Manager does at
+// first). They close with the main window.
+export const TOOL_WINDOWS: Record<string, PageWindowSpec & { page: string }> = {
+  'task-manager': { page: 'task-manager.html', title: 'Task Manager', width: 640, height: 560, minWidth: 380, minHeight: 280, onTop: true },
+  stats: { page: 'stats.html', title: 'Stats', width: 760, height: 720, minWidth: 420, minHeight: 320, onTop: false },
+};
+
+export function createPageWindows(get: () => PageWindowsDeps) {
+  const toolWindows = new Map<string, BrowserWindow>(); // kind → BrowserWindow
+
+  function toolWindowSettings(kind: string): WindowSettings {
+    const { getSetting } = get();
+    const global = (getSetting('global') || {}) as GlobalSettings;
+    // 1.6.1 kept the Task Manager's window under its own key.
+    return global.toolWindows?.[kind] || (kind === 'task-manager' ? global.taskManagerWindow : null) || {};
+  }
+
+  function saveToolWindowSettings(kind: string, patch: WindowSettings): void {
+    const { getSetting, setSetting } = get();
+    const global = (getSetting('global') || {}) as GlobalSettings;
+    global.toolWindows = { ...(global.toolWindows || {}), [kind]: { ...toolWindowSettings(kind), ...patch } };
+    setSetting('global', global);
+  }
+
+  function openToolWindow(kind: string, { bounds, inactive = false }: { bounds?: WindowSettings | null; inactive?: boolean } = {}): void {
+    const { appPaths, rememberOpenWindows } = get();
+    const spec = TOOL_WINDOWS[kind];
+    if (!spec) return;
+    const open = toolWindows.get(kind);
+    if (open && !open.isDestroyed()) {
+      bringForward(open);
+      return;
+    }
+    const win = createPageWindow(kind, spec, { bounds, inactive });
+    toolWindows.set(kind, win);
+    win.loadFile(appPaths.page(spec.page));
+    win.on('closed', () => {
+      if (toolWindows.get(kind) === win) toolWindows.delete(kind);
+      rememberOpenWindows();
+    });
+    rememberOpenWindows();
+  }
+
+  function bringForward(win: BrowserWindow): void {
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+  }
+
+  /**
+   * A small window for a page of its own, `kind` naming where its place and
+   * size are remembered. `offset` moves it down and right from that place, so
+   * a second window of the same kind does not hide the first.
+   */
+  function createPageWindow(kind: string, spec: PageWindowSpec, { offset = 0, bounds: place = null, inactive = false }: { offset?: number; bounds?: WindowSettings | null; inactive?: boolean } = {}): BrowserWindow {
+    const { BrowserWindow, windowTheme, appPaths, shell } = get();
+    // `place`: where this very window was (opened again at a start), rather
+    // than where its kind last was.
+    if (place) offset = 0;
+    const { saved, bounds } = pageWindowPlace(kind, spec, { offset, place });
+    const win = new BrowserWindow({
+      ...bounds,
+      minWidth: spec.minWidth,
+      minHeight: spec.minHeight,
+      title: spec.title,
+      ...windowTheme.options('#111118'),
+      show: false,
+      icon: appPaths.asset('build', 'icon.png'),
+      webPreferences: {
+        preload: appPaths.preload(),
+        nodeIntegration: false,
+        nodeIntegrationInSubFrames: false,
+        contextIsolation: true,
+        // Only the pages that show a pull request's page on GitHub (web-page.js).
+        webviewTag: !!spec.webview,
+      },
+    });
+    windowTheme.track(win, '#111118');
+    if (saved.onTop ?? spec.onTop) win.setAlwaysOnTop(true, 'floating');
+    // Opened again at a start, it does not take the focus from the main window.
+    win.once('ready-to-show', () => (inactive ? win.showInactive() : win.show()));
+    win.webContents.setWindowOpenHandler(({ url }) => {
+      if (/^https?:\/\//i.test(url)) shell.openExternal(url).catch(() => {});
+      return { action: 'deny' };
+    });
+    win.webContents.on('will-navigate', (event) => event.preventDefault());
+
+    keepPageWindowBounds(win, kind);
+    return win;
+  }
+
+  /** Where a window of `kind` opens: its saved settings and the bounds that follow from them. */
+  function pageWindowPlace(kind: string, spec: PageWindowSpec, { offset = 0, place = null }: { offset?: number; place?: WindowSettings | null } = {}): { saved: WindowSettings; bounds: Bounds } {
+    const { screen } = get();
+    const saved = { ...toolWindowSettings(kind), ...(place || {}) };
+    const bounds: Bounds = { width: saved.width || spec.width, height: saved.height || spec.height };
+    const onScreen = saved.x != null && saved.y != null && screen.getAllDisplays().some(d => {
+      const b = d.workArea;
+      // Both are there (onScreen's first test), read inside the callback.
+      return saved.x! >= b.x - 100 && saved.x! < b.x + b.width && saved.y! >= b.y - 50 && saved.y! < b.y + b.height;
+    });
+    if (onScreen) Object.assign(bounds, { x: (saved.x as number) + offset, y: (saved.y as number) + offset });
+    return { saved, bounds };
+  }
+
+  /** Remember the place and size of a window of `kind` from now on. */
+  function keepPageWindowBounds(win: BrowserWindow, kind: string): void {
+    let boundsTimer: ReturnType<typeof setTimeout> | undefined;
+    const saveBounds = () => {
+      clearTimeout(boundsTimer);
+      boundsTimer = setTimeout(() => {
+        if (win.isDestroyed() || win.isMinimized()) return;
+        const b = win.getBounds();
+        saveToolWindowSettings(kind, { x: b.x, y: b.y, width: b.width, height: b.height });
+      }, 500);
+    };
+    win.on('resize', saveBounds);
+    win.on('move', saveBounds);
+    win.on('closed', () => clearTimeout(boundsTimer));
+  }
+
+  return {
+    toolWindows, toolWindowSettings, saveToolWindowSettings, openToolWindow, bringForward, createPageWindow, pageWindowPlace, keepPageWindowBounds,
+  };
+}

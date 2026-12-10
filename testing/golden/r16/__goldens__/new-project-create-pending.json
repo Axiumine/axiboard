@@ -1,0 +1,180 @@
+{
+  "steps": [
+    {
+      "label": "creating worktrees",
+      "html": [
+        "<div class=\"add-project-overlay np-overlay\">",
+        "  <div class=\"add-project-dialog np-dialog\">",
+        "    <div class=\"np-form\">",
+        "      <h3>New project</h3>",
+        "      <label class=\"new-project-label\" for=\"np-name\">Name</label>",
+        "      <div class=\"folder-input-row\">",
+        "        <input autocomplete=\"off\" id=\"np-name\" placeholder=\"Website redesign\" spellcheck=\"false\" type=\"text\" value=\"Slow\" @value=\"Slow\">",
+        "      </div>",
+        "      <div class=\"np-row-head\">",
+        "        <label class=\"new-project-label\">Works in</label>",
+        "        <button class=\"np-link\" id=\"np-add-folder\" type=\"button\">",
+        "          <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "            <path d=\"M12 5v14\"></path>",
+        "            <path d=\"M5 12h14\"></path>",
+        "          </svg>",
+        "          <span>Add folder</span>",
+        "        </button>",
+        "      </div>",
+        "      <div class=\"np-folders\" id=\"np-folders\">",
+        "        <div class=\"np-folder\" data-path=\"/work/demo/shop\">",
+        "          <span class=\"is-worktree np-folder-icon\">",
+        "            <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "              <path d=\"M6 3v12\"></path>",
+        "              <circle cx=\"18\" cy=\"6\" r=\"3\"></circle>",
+        "              <circle cx=\"6\" cy=\"18\" r=\"3\"></circle>",
+        "              <path d=\"M18 9a9 9 0 0 1-9 9\"></path>",
+        "            </svg>",
+        "          </span>",
+        "          <span class=\"np-folder-name\">shop</span>",
+        "          <span class=\"mono np-folder-path\" title=\"/work/demo/shop\">worktree · repos/shop · slow</span>",
+        "          <button class=\"np-x\" title=\"Remove\" type=\"button\">×</button>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"np-branch-line\" id=\"np-branch-line\">",
+        "        Worktrees use branch",
+        "        <b class=\"mono\">slow</b>",
+        "        ·",
+        "        <button class=\"np-link\" id=\"np-branch-change\" type=\"button\">Change</button>",
+        "      </div>",
+        "      <div class=\"np-branch\" id=\"np-branch\" style=\"display: none\">",
+        "        <label class=\"new-project-label\" for=\"np-branch-name\">Worktree branch</label>",
+        "        <div class=\"np-inline\">",
+        "          <input class=\"mono np-input\" id=\"np-branch-name\" placeholder=\"slow\" spellcheck=\"false\" title=\"One branch name for every worktree\" type=\"text\" @value=\"\">",
+        "          <label class=\"ws-check\">",
+        "            <input checked=\"\" id=\"np-shared-branch\" type=\"checkbox\" @checked=\"true\">",
+        "            Same branch in every repo",
+        "          </label>",
+        "        </div>",
+        "        <div class=\"np-help\" id=\"np-branch-help\">One branch name, checked out in every worktree.</div>",
+        "      </div>",
+        "      <div class=\"add-project-error\" id=\"np-error\" style=\"display: none\"></div>",
+        "      <div class=\"add-project-actions\">",
+        "        <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>",
+        "        <button class=\"add-project-add-btn\" disabled=\"\" title=\"\" type=\"button\">Creating worktrees…</button>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"np-preview\" id=\"np-preview\">",
+        "      <div class=\"np-preview-title\">What you get</div>",
+        "      <div class=\"mono np-tree\">",
+        "        <span class=\"np-tree-root\">demo/Axiboard/slow/</span>",
+        "        <span class=\"np-tree-item\">",
+        "          CLAUDE.md",
+        "          <em>· the brief, read by every session</em>",
+        "        </span>",
+        "        <span class=\"np-tree-item\">",
+        "          AGENTS.md",
+        "          <em>· the same brief, for Codex</em>",
+        "        </span>",
+        "        <span class=\"np-tree-item\">",
+        "          plan.md",
+        "          <em>· todos.md · when a session needs them</em>",
+        "        </span>",
+        "        <span class=\"np-tree-dir np-tree-item\">repos/</span>",
+        "        <span class=\"np-tree-sub\">",
+        "          <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "            <path d=\"M6 3v12\"></path>",
+        "            <circle cx=\"18\" cy=\"6\" r=\"3\"></circle>",
+        "            <circle cx=\"6\" cy=\"18\" r=\"3\"></circle>",
+        "            <path d=\"M18 9a9 9 0 0 1-9 9\"></path>",
+        "          </svg>",
+        "          shop",
+        "          <em>· branch slow</em>",
+        "        </span>",
+        "      </div>",
+        "      <div class=\"np-preview-foot\">Sessions start in the project folder and can read every folder listed here.</div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getProjectsRoot",
+          "args": []
+        },
+        {
+          "method": "findFolderRepositories",
+          "args": [
+            "/work/demo/shop"
+          ]
+        },
+        {
+          "method": "getFolderGitStatus",
+          "args": [
+            "/work/demo/shop"
+          ]
+        },
+        {
+          "method": "listEnvFiles",
+          "args": [
+            "/work/demo/shop"
+          ]
+        },
+        {
+          "method": "createProject",
+          "args": [
+            {
+              "name": "Slow",
+              "folders": [
+                {
+                  "path": "/work/demo/shop",
+                  "mode": "worktree",
+                  "branch": "",
+                  "copyEnv": []
+                }
+              ],
+              "sharedBranch": true,
+              "branchName": ""
+            }
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": [],
+      "selectedProject": "p-old",
+      "focus": "np-name",
+      "overlays": 1
+    },
+    {
+      "label": "created",
+      "html": null,
+      "calls": [],
+      "effects": [
+        {
+          "setProjectTab": [
+            "p-slow",
+            "overview"
+          ]
+        },
+        {
+          "saveProjectsUi": true
+        },
+        {
+          "loadProjects": "start"
+        },
+        {
+          "loadProjects": "done"
+        },
+        {
+          "projectsTabClicked": true
+        }
+      ],
+      "dialogs": [],
+      "selectedProject": "p-slow",
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

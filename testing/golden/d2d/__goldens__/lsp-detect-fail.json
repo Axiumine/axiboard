@@ -1,0 +1,22 @@
+[
+  {
+    "step": "failed",
+    "html": [
+      "<div class=\"ws-item ws-item--empty\">no folders</div>"
+    ],
+    "detectDisabled": false,
+    "calls": [
+      [
+        "getLanguageServers"
+      ],
+      [
+        "lspProjectServers",
+        "p1"
+      ],
+      [
+        "lspDetect",
+        "p1"
+      ]
+    ]
+  }
+]

@@ -1,0 +1,111 @@
+{
+  "steps": [
+    {
+      "label": "a linked file opens in a window of its own",
+      "html": [
+        "<div aria-label=\"Demo shop · Note\" class=\"note-float\" role=\"dialog\" style=\"height: 440px; left: 520px; top: 288px; width: 480px\">\n  <div class=\"note-float-body\">\n    <div class=\"note-float-bar\"></div>\n  </div>\n  <div class=\"note-float-resize\" title=\"Drag to resize\"></div>\n</div>",
+        null,
+        null
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "block",
+        "terminal-area": "block",
+        "plan-viewer": "block",
+        "stats-viewer": "block",
+        "memory-viewer": "none",
+        "settings-viewer": "block",
+        "process-viewer": "block",
+        "jsonl-viewer": "block"
+      },
+      "storage": {
+        "files.filter": null,
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [
+        {
+          "what": "ViewerPanel.new",
+          "detail": {
+            "host": "note-float-body",
+            "options": [
+              "autosaveMs",
+              "copyContent",
+              "copyPath",
+              "language",
+              "onClose",
+              "onPopOut",
+              "onSave",
+              "openLinked",
+              "storageKey"
+            ]
+          }
+        },
+        {
+          "what": "ViewerPanel.open",
+          "detail": {
+            "title": "Demo shop · Note",
+            "filePath": "/work/demo/p1/note.md",
+            "content": "# Notes\n",
+            "read": {
+              "ok": true,
+              "content": "# Notes\n",
+              "mtime": 3
+            }
+          }
+        },
+        {
+          "what": "editorView.requestMeasure",
+          "detail": {}
+        },
+        {
+          "what": "editorView.focus",
+          "detail": {}
+        }
+      ],
+      "calls": [
+        {
+          "method": "focusProjectWindow",
+          "args": [
+            "p1",
+            "note"
+          ]
+        },
+        {
+          "method": "createProjectFile",
+          "args": [
+            "p1",
+            "note.md"
+          ]
+        },
+        {
+          "method": "readFileForPanel",
+          "args": [
+            "/work/demo/p1/note.md"
+          ]
+        },
+        {
+          "method": "openFileWindow",
+          "args": [
+            "/work/demo/p1/other.md"
+          ]
+        },
+        {
+          "method": "listDrafts",
+          "args": []
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "Could not open other.md in a window: it is no longer there."
+        }
+      ],
+      "console": [],
+      "menu": []
+    }
+  ]
+}

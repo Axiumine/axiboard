@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The shapes the desktop answers for folders, files, transcripts, harnesses and
+// a few small project calls (remote-api.js and the remote-* modules): JSON, as
+// call() sends it, so undefined comes as null. Moved from the phone app's modules.
+
+import type { Project } from './dto';
+
+/** An answer that says only whether it worked. */
+export type OkAnswer = { ok?: boolean; error?: string };
+
+/** list-folders: the folders inside `path`, for the folder browser. */
+export type FolderListing = { path: string; parent: string | null; folders: { name: string; path: string }[]; error?: string };
+
+/** An entry of list-project-directory. */
+export type FileEntry = { name: string; relativePath: string; type: 'directory' | 'file' | 'other'; size: number; viewable: boolean; previewType: string | null };
+
+/** list-project-directory. */
+export type ProjectDirectoryListing = { ok: boolean; entries?: FileEntry[]; error?: string };
+
+/** Where a file is on the computer: one of the folders the phone may read, and the path inside it. */
+export type Place = { root: string; relativePath: string };
+
+/** locate-file: where a path is, with every file it may be when several fit. */
+export type LocatedFile = Place & { type: 'file' | 'directory'; choices?: Place[] };
+
+/** read-project-file. */
+export type ProjectFile = { ok: boolean; error?: string; previewType?: 'text' | 'html' | 'image' | 'pdf' | 'pptx'; content?: string; mimeType?: string; base64?: string; version?: string };
+
+/** A file of the Files tab's lists (get-opened-files): `exists` false for one that is gone. */
+export type ListedFile = { filePath: string; filename: string; displayPath: string; modified: string | null; exists: boolean };
+
+/** get-opened-files, set-file-pinned, remove-opened-file: the opened files, most recent first, and the pinned files and project groups. */
+export type OpenedFilesAnswer = { opened: (ListedFile & { openedAt: string })[]; pinned: ListedFile[]; pinnedProjects: string[] };
+
+/** An agent file (CLAUDE.md, AGENTS.md, memory…) of get-memories. */
+export type MemoryFile = { filename: string; filePath: string; modified: string; displayPath: string; source?: string };
+
+/** get-memories: the agent files of ~/.claude, and those of each project Claude Code knows. */
+export type MemoriesAnswer = { global: { files: MemoryFile[] }; projects: { folder: string; projectPath: string | null; shortName: string; files: MemoryFile[] }[] };
+
+/** read-project-file-chunk. */
+export type FileChunk = { ok?: boolean; error?: string; size?: number; modified?: number; base64?: string };
+
+/** upload-project-file-chunk. */
+export type UploadAnswer = { ok?: boolean; error?: string; relativePath?: string; name?: string };
+
+/** read-session-tail, read-session-entries and read-session-before. */
+export type SessionRead = { entries?: any[]; cursor?: number; reset?: boolean; earlier?: number; before?: number; error?: string };
+
+/** One match of search-project-files. `column` is a 0-based UTF-16 offset in the line. */
+export type SearchMatch = {
+  line: number;
+  column: number;
+  length: number;
+  /** The matched text. */
+  text: string;
+  /** Up to 60 characters of the line before the match. */
+  before: string;
+  /** Up to 200 characters after it. */
+  after: string;
+};
+
+export type SearchFile = { path: string; matches: SearchMatch[] };
+
+/** search-project-files. */
+export type SearchResult = {
+  ok: boolean;
+  error?: string;
+  files?: SearchFile[];
+  matchCount?: number;
+  fileCount?: number;
+  /** There are more matches than the ones sent. */
+  limitHit?: boolean;
+};
+
+/** replace-in-project-files. */
+export type ReplaceResult = {
+  ok: boolean;
+  error?: string;
+  replaced?: number;
+  files?: number;
+  skipped?: { path: string; reason: string }[];
+};
+
+/** get-harnesses: a CLI a session can run. */
+export type Harness = { id: string; label: string; enabled: boolean };
+
+/** get-project-icon: the picture of a project as a data: URL. */
+export type ProjectIcon = { icon: string | null; dataUrl: string | null };
+
+/** detach-project-folder: `dirty` when a worktree has changes and was not removed. */
+export type DetachResult = { error?: string; dirty?: boolean };
+
+/** save-session-attachment: the absolute path the file was saved at. */
+export type SavedAttachment = { ok?: boolean; path?: string; error?: string };
+
+/** create-project. */
+export type CreatedProject = { project: Project };
+
+/** A session that needs you or finished while nobody looked (get-session-alerts). */
+export type SessionAlert = {
+  sessionId: string;
+  kind: 'attention' | 'finished';
+  title: string;
+  body: string;
+  /** A change waiting for review. */
+  diffId?: string;
+  /** When the computer raised it: the same alert has the same time. */
+  at?: number;
+};

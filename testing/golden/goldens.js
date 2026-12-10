@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// goldens.js — golden files: the legacy view's output, written once, which
+// the React rewrite must then match.
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+/** The test file that called in here: the first stack frame outside this folder. */
+function callerFile() {
+  const lines = String(new Error().stack).split('\n').slice(1);
+  for (const line of lines) {
+    const m = /\((.*):\d+:\d+\)$/.exec(line) || /at (.*):\d+:\d+$/.exec(line);
+    const file = m && m[1].replace(/^file:\/\//, '');
+    if (file && path.isAbsolute(file) && !file.startsWith(__dirname + path.sep)) return file;
+  }
+  throw new Error('golden: cannot tell the calling test file; pass {dir}');
+}
+
+function goldenPath(name, opts) {
+  const dir = opts.dir || path.join(path.dirname(callerFile()), '__goldens__');
+  return path.join(dir, `${name}.json`);
+}
+
+// Every `html` string, and every `…Html` one (at any depth), is kept as an
+// array of lines, for readable diffs.
+const isHtmlKey = key => key === 'html' || /Html$/.test(key);
+function mapHtml(value, fn) {
+  if (Array.isArray(value)) return value.map(v => mapHtml(v, fn));
+  if (!value || typeof value !== 'object') return value;
+  const out = {};
+  for (const [key, v] of Object.entries(value)) out[key] = isHtmlKey(key) ? fn(v) : mapHtml(v, fn);
+  return out;
+}
+function toFile(value) {
+  return JSON.stringify(mapHtml(value, v => (typeof v === 'string' ? v.split('\n') : v)), null, 2) + '\n';
+}
+function fromFile(text) {
+  return mapHtml(JSON.parse(text), v => (Array.isArray(v) && v.every(l => typeof l === 'string') ? v.join('\n') : v));
+}
+/** The value as it reads back from a file (JSON round trip). */
+function plain(value) { return fromFile(toFile(value)); }
+
+function compare(file, value, name) {
+  // GOLDEN_ACTUAL_DIR=<dir>: also writes what was compared there, to diff it with the golden.
+  if (process.env.GOLDEN_ACTUAL_DIR) {
+    fs.mkdirSync(process.env.GOLDEN_ACTUAL_DIR, { recursive: true });
+    fs.writeFileSync(path.join(process.env.GOLDEN_ACTUAL_DIR, path.basename(file)), toFile(value));
+  }
+  const expected = fromFile(fs.readFileSync(file, 'utf8'));
+  const actual = plain(value);
+  // The html first, compared as text, so a failure shows a line diff.
+  const htmlOf = (v, at = '') => {
+    if (!v || typeof v !== 'object') return [];
+    return Object.entries(v).flatMap(([k, x]) => (isHtmlKey(k) && typeof x === 'string' ? [[at + k, x]] : htmlOf(x, `${at}${k}.`)));
+  };
+  const want = new Map(htmlOf(expected));
+  for (const [at, html] of htmlOf(actual)) {
+    if (want.has(at)) assert.equal(html, want.get(at), `golden ${name}: ${at} differs (${file})`);
+  }
+  assert.deepEqual(actual, expected, `golden ${name}: differs from ${file}`);
+}
+
+/**
+ * Compares `value` (usually {html, calls}) with the golden `name`; writes it
+ * when the file is missing or UPDATE_GOLDENS=1. Use it on the legacy view.
+ * Files: `<dir>/<name>.json`, dir defaulting to `__goldens__/` beside the test file.
+ * @param {string} name
+ * @param {unknown} value
+ * @param {{dir?: string}} [opts]
+ * @returns {{written: boolean, file: string}}
+ */
+function expectGolden(name, value, opts = {}) {
+  const file = goldenPath(name, opts);
+  if (process.env.UPDATE_GOLDENS === '1' || !fs.existsSync(file)) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, toFile(value));
+    return { written: true, file };
+  }
+  compare(file, value, name);
+  return { written: false, file };
+}
+
+/**
+ * Compares `value` with the golden `name` and never writes it: a missing
+ * golden fails. Use it on the React component, so UPDATE_GOLDENS=1 cannot
+ * turn the React output into the reference.
+ * @param {string} name
+ * @param {unknown} value
+ * @param {{dir?: string}} [opts]
+ */
+function matchGolden(name, value, opts = {}) {
+  const file = goldenPath(name, opts);
+  if (!fs.existsSync(file)) throw new Error(`golden ${name}: missing ${file}; capture it from the legacy view first (expectGolden)`);
+  compare(file, value, name);
+  return { file };
+}
+
+module.exports = { expectGolden, matchGolden };

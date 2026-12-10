@@ -1,0 +1,219 @@
+{
+  "steps": [
+    {
+      "step": "a known session moves to a window",
+      "result": true,
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S3\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openSessionWindow",
+          "args": [
+            "S1"
+          ]
+        }
+      ],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S3": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "an archived one is refused",
+      "result": false,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "an unknown one is refused",
+      "result": false,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "a session only the open terminals know is found there",
+      "result": true,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [
+        {
+          "method": "openSessionWindow",
+          "args": [
+            "S3"
+          ]
+        }
+      ],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "the window cannot open: said, not thrown (the answer is still true)",
+      "result": true,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [
+        {
+          "method": "openSessionWindow",
+          "args": [
+            "S1"
+          ]
+        }
+      ],
+      "log": [],
+      "warnings": [
+        "warn: [session window] Open in new window failed: Error: no window"
+      ],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "Show window asks main to bring the window forward",
+      "result": null,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [
+        {
+          "method": "focusSessionWindow",
+          "args": [
+            "S1"
+          ]
+        }
+      ],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "Show window that fails says so",
+      "result": null,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [
+        {
+          "method": "focusSessionWindow",
+          "args": [
+            "S1"
+          ]
+        }
+      ],
+      "log": [],
+      "warnings": [
+        "warn: [session window] Show window failed: Error: gone"
+      ],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    }
+  ]
+}

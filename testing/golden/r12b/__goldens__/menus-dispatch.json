@@ -1,0 +1,187 @@
+{
+  "dispatch": {
+    "commit": [
+      "Select for Compare",
+      "---",
+      "Add Tag…",
+      "Create Branch…",
+      "---",
+      "Checkout…",
+      "Cherry Pick…",
+      "Revert…",
+      "Drop…",
+      "---",
+      "Merge into current branch…",
+      "Rebase current branch on this Commit…",
+      "Reset current branch to this Commit…",
+      "---",
+      "Copy Commit Hash to Clipboard",
+      "Copy Commit Subject to Clipboard"
+    ],
+    "uncommitted": [
+      "Select for Compare",
+      "---",
+      "Stash uncommitted changes…",
+      "Reset uncommitted changes…",
+      "---",
+      "Open in a Window"
+    ],
+    "branchLocal": [
+      "Checkout Branch",
+      "Rename Branch…",
+      "Delete Branch…",
+      "---",
+      "Merge into current branch…",
+      "Rebase current branch on Branch…",
+      "Push Branch…",
+      "---",
+      "Create Archive",
+      "Unselect in Branches Dropdown",
+      "---",
+      "Copy Branch Name to Clipboard"
+    ],
+    "branchNoType": [
+      "Checkout Branch",
+      "Rename Branch…",
+      "Delete Branch…",
+      "---",
+      "Merge into current branch…",
+      "Rebase current branch on Branch…",
+      "Push Branch…",
+      "---",
+      "Create Archive",
+      "Unselect in Branches Dropdown",
+      "---",
+      "Copy Branch Name to Clipboard"
+    ],
+    "branchRemote": [
+      "Checkout Branch…",
+      "Delete Remote Branch…",
+      "---",
+      "Merge into current branch…",
+      "Pull into current branch…",
+      "---",
+      "Create Archive",
+      "Unselect in Branches Dropdown",
+      "---",
+      "Copy Branch Name to Clipboard"
+    ],
+    "remoteBranch": [
+      "Checkout Branch…",
+      "Delete Remote Branch…",
+      "---",
+      "Merge into current branch…",
+      "Pull into current branch…",
+      "---",
+      "Create Archive",
+      "Unselect in Branches Dropdown",
+      "---",
+      "Copy Branch Name to Clipboard"
+    ],
+    "tag": [
+      "Delete Tag…",
+      "Push Tag…",
+      "Create Archive",
+      "---",
+      "Copy Tag Name to Clipboard"
+    ],
+    "stash": [
+      "Apply Stash…",
+      "Create Branch from Stash…",
+      "Pop Stash…",
+      "Drop Stash…",
+      "---",
+      "Copy Stash Name to Clipboard",
+      "Copy Stash Hash to Clipboard"
+    ],
+    "file": [
+      "View Diff",
+      "View File at this Revision",
+      "View Diff with Working File",
+      "Open File",
+      "---",
+      "Reset File to this Revision…",
+      "---",
+      "Copy Absolute File Path to Clipboard",
+      "Copy Relative File Path to Clipboard"
+    ],
+    "columnHeader": [
+      "Date",
+      "Author",
+      "Commit",
+      "---",
+      "Order: Date",
+      "Order: Author Date",
+      "Order: Topological"
+    ],
+    "link": [
+      "Copy Link to Clipboard"
+    ],
+    "unknown": null,
+    "none": null
+  },
+  "nested": [
+    "Delete Tag…",
+    "Push Tag…",
+    "Create Archive",
+    "---",
+    "Copy Tag Name to Clipboard"
+  ],
+  "attrs": {
+    "kind": "file",
+    "hash": "h1",
+    "refName": "main",
+    "remote": "origin",
+    "refType": "remote",
+    "filePath": "a/b.js"
+  },
+  "attrsNone": {
+    "kind": null,
+    "hash": null,
+    "refName": null,
+    "remote": null,
+    "refType": null,
+    "filePath": null
+  },
+  "attrsNull": {
+    "kind": null,
+    "hash": null,
+    "refName": null,
+    "remote": null,
+    "refType": null,
+    "filePath": null
+  },
+  "closest": [
+    "1",
+    null,
+    null,
+    ""
+  ],
+  "show": {
+    "labels": [
+      "Copy Link to Clipboard"
+    ],
+    "calls": [
+      [
+        "showContextMenu",
+        [
+          "Copy Link to Clipboard"
+        ],
+        {
+          "x": 3,
+          "y": 4
+        }
+      ]
+    ]
+  },
+  "showUnknown": {
+    "items": null,
+    "calls": []
+  },
+  "showNoMenu": {
+    "labels": [
+      "Copy Link to Clipboard"
+    ],
+    "calls": []
+  }
+}

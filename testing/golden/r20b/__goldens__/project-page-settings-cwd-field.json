@@ -1,0 +1,97 @@
+{
+  "steps": [
+    {
+      "step": "the select with folders, a current value outside the options and extra options; its callback gets the value or null",
+      "html": [
+        "<div id=\"main\">",
+        "  <div id=\"placeholder\">",
+        "    <p>Select a session from the sidebar to begin.</p>",
+        "  </div>",
+        "  <div id=\"project-viewer\" style=\"display: none\"></div>",
+        "  <div id=\"jsonl-viewer\" style=\"display: none\"></div>",
+        "  <div id=\"terminal-area\">",
+        "    <div id=\"terminal-header\" style=\"display: none\">",
+        "      <span id=\"terminal-header-id\"></span>",
+        "    </div>",
+        "    <div id=\"terminals\">",
+        "      <div class=\"terminal-container\" data-session-id=\"s1\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s2\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s3\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s4\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s6\"></div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "noneHtml": [
+        "<div class=\"ws-cwd\">",
+        "  <label class=\"ws-label\">Sessions start in</label>",
+        "  <select class=\"ws-select\" @value=\"\">",
+        "    <option value=\"\">Project folder (alpha)</option>",
+        "    <option value=\"/demo/alpha-app\">alpha-app</option>",
+        "    <option value=\"/demo/alpha-wt\">alpha-wt</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "currentHtml": [
+        "<div class=\"ws-cwd\">",
+        "  <label class=\"ws-label\">Sessions start in</label>",
+        "  <select class=\"ws-select\" @value=\"\">",
+        "    <option value=\"\">Project folder (alpha)</option>",
+        "    <option value=\"/demo/alpha-app\">alpha-app</option>",
+        "    <option value=\"/demo/alpha-wt\">alpha-wt</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "outsideHtml": [
+        "<div class=\"ws-cwd\">",
+        "  <label class=\"ws-label\">Sessions start in</label>",
+        "  <select class=\"ws-select\" @value=\"\">",
+        "    <option value=\"\">Project default (x)</option>",
+        "    <option value=\"/demo/alpha\">Project folder (alpha)</option>",
+        "    <option value=\"/demo/alpha-app\">alpha-app</option>",
+        "    <option value=\"/demo/alpha-wt\">alpha-wt</option>",
+        "    <option value=\"/demo/else\">/demo/else</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "extra-twiceHtml": [
+        "<div class=\"ws-cwd\">",
+        "  <label class=\"ws-label\">Sessions start in</label>",
+        "  <select class=\"ws-select\" @value=\"\">",
+        "    <option value=\"\">Default</option>",
+        "    <option value=\"/demo/alpha-app\">Dupe</option>",
+        "    <option value=\"/demo/alpha-wt\">alpha-wt</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "picked": [
+        "/demo/alpha-wt",
+        null
+      ]
+    }
+  ],
+  "errors": []
+}

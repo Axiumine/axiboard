@@ -1,0 +1,550 @@
+{
+  "steps": [
+    {
+      "step": "detached, last press in the sidebar window: ctx-menu via appendChild",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container",
+        "div.ctx-menu"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSidebarWindowOnTop",
+          "args": []
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "closeContextMenu()",
+        "closeTaskPopover()",
+        "closeSessionsViewPopover()",
+        "hideSessionHoverPreview()"
+      ],
+      "opens": [
+        {
+          "url": "about:blank",
+          "target": "axiboard-sidebar"
+        }
+      ],
+      "landed": "child"
+    },
+    {
+      "step": "detached, last press in the sidebar window: ctx-menu via append",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container",
+        "div.ctx-menu"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "landed": "child"
+    },
+    {
+      "step": "detached, last press in the sidebar window: new-session-popover via appendChild",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container",
+        "div.new-session-popover"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "landed": "child"
+    },
+    {
+      "step": "detached, last press in the sidebar window: new-session-popover via append",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container",
+        "div.new-session-popover"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "landed": "child"
+    },
+    {
+      "step": "detached, last press in the sidebar window: task-popover via appendChild",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container",
+        "div.task-popover"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "landed": "child"
+    },
+    {
+      "step": "detached, last press in the sidebar window: task-popover via append",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container",
+        "div.task-popover"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "landed": "child"
+    },
+    {
+      "step": "detached, last press in the sidebar window: ax-view-popover via appendChild",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container",
+        "div.ax-view-popover"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "landed": "child"
+    },
+    {
+      "step": "detached, last press in the sidebar window: ax-view-popover via append",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container",
+        "div.ax-view-popover"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "landed": "child"
+    },
+    {
+      "step": "detached, last press in the sidebar window: x-overlay dialog via appendChild",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.x-overlay"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "revealMainFromSidebar",
+          "args": [
+            true
+          ]
+        }
+      ],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "detached, last press in the sidebar window: x-overlay dialog via append",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.x-overlay"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "revealMainFromSidebar",
+          "args": [
+            true
+          ]
+        }
+      ],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "detached, last press in the sidebar window: x-overlay with another class via appendChild",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.open.x-overlay"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "revealMainFromSidebar",
+          "args": [
+            true
+          ]
+        }
+      ],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "detached, last press in the sidebar window: x-overlay with another class via append",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.open.x-overlay"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "revealMainFromSidebar",
+          "args": [
+            true
+          ]
+        }
+      ],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "detached, last press in the sidebar window: not a dialog: overlay-x via appendChild",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.overlay-x"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "detached, last press in the sidebar window: not a dialog: overlay-x via append",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.overlay-x"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "detached, last press in the sidebar window: react-owned ctx-menu via appendChild",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.ctx-menu"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "detached, last press in the sidebar window: react-owned ctx-menu via append",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.ctx-menu"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "detached, last press in the sidebar window: react-owned x-overlay via appendChild",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.x-overlay"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "detached, last press in the sidebar window: react-owned x-overlay via append",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.x-overlay"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "detached, last press in the sidebar window: classless div via appendChild",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "detached, last press in the sidebar window: classless div via append",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "detached, last press in the sidebar window: two nodes in one append go to the main body",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.x-overlay"
+      ],
+      "childBody": [
+        "div#app-container",
+        "div.ctx-menu"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "revealMainFromSidebar",
+          "args": [
+            true
+          ]
+        }
+      ],
+      "resizes": 0,
+      "landed": [
+        "child",
+        "main"
+      ]
+    }
+  ],
+  "errors": []
+}

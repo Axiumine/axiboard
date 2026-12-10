@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// A snapshot of every live PTY, for a client that connects after the
+// busy / attention transitions it would otherwise have heard about.
+
+/** What the snapshot reads of a live session. */
+export interface LiveSession {
+  realSessionId?: string | null;
+  isPlainTerminal?: boolean;
+  runtime?: string | null;
+  projectPath?: string | null;
+  projectId?: string | null;
+  trackId?: string | null;
+  _cliBusy?: boolean;
+  exited?: boolean;
+  _subagentsBusy?: boolean;
+  _titleAttention?: boolean;
+  _needsAttention?: boolean;
+  pendingLaunch?: unknown;
+  _openedAt?: number | null;
+}
+
+/** The snapshot of one live session. */
+export interface SessionState {
+  sessionId: string;
+  type: 'terminal' | 'cli';
+  runtime: string | null;
+  projectPath: string | null;
+  projectId: string | null;
+  trackId: string | null;
+  busy: boolean;
+  subagents: boolean;
+  attention: boolean;
+  exited: boolean;
+  starting: boolean;
+  startedAt: number | null;
+}
+
+/** One entry per live session, under the id the rest of the app uses for it. */
+export function sessionStates(activeSessions: Iterable<[string, LiveSession]>): SessionState[] {
+  const seen = new Set<LiveSession>();
+  const states: SessionState[] = [];
+  for (const [key, session] of activeSessions) {
+    if (seen.has(session)) continue;
+    seen.add(session);
+    states.push({
+      sessionId: session.realSessionId || key,
+      type: session.isPlainTerminal ? 'terminal' : 'cli',
+      runtime: session.isPlainTerminal ? null : session.runtime || null,
+      projectPath: session.projectPath || null,
+      projectId: session.projectId || null,
+      trackId: session.trackId || null,
+      busy: !!session._cliBusy,
+      // A subagent is working while the main agent waits (main.js sweepSubagents).
+      subagents: !session.exited && !!session._subagentsBusy,
+      // Waiting for the user: a permission or a question, from the title (codex)
+      // or a notification (Claude). Cleared when the CLI starts working again.
+      attention: !!(session._titleAttention || session._needsAttention),
+      exited: !!session.exited,
+      // Launched, but the CLI has not written the transcript that gives it its real id yet.
+      starting: !!(session.pendingLaunch && !session.realSessionId),
+      startedAt: session._openedAt || null,
+    });
+  }
+  return states;
+}

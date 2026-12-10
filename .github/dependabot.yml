@@ -1,0 +1,48 @@
+# Updates go to the default branch (dev): there is no target-branch on purpose.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "chore(deps)"
+    ignore:
+      # 1.3.0 and later need mtx-decompressor (MPL-2.0), which the app does not accept:
+      # scripts/third-party-notices.js lists the licences allowed in what the app ships.
+      - dependency-name: "@aiden0z/pptx-renderer"
+        versions: [">=1.3.0"]
+      # Electron 42 and later do not build better-sqlite3 12.8, and better-sqlite3 13 needs a
+      # code change: the two majors move together, by hand.
+      - dependency-name: "electron"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "better-sqlite3"
+        update-types: ["version-update:semver-major"]
+      # TypeScript 7 is the native compiler: no ts.transpileModule, which two golden tests call.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # The app runs on the Node 24 of Electron 41 (engines.node), so the types stay on 24.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # electron-reloader 2 is ESM-only and takes import.meta, not module: main.ts needs a change first.
+      - dependency-name: "electron-reloader"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/checks
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci(deps)"

@@ -1,0 +1,301 @@
+{
+  "steps": [
+    {
+      "step": "normal: the pin is the last control, handed to setupWindowPin",
+      "html": [
+        "<div id=\"terminal-header-controls\">",
+        "  <button id=\"terminal-stop-btn\">Stop</button>",
+        "  <button class=\"tool-window-btn\" data-pin=\"set up\" id=\"session-window-pin\" type=\"button\"></button>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            null
+          ]
+        },
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            "S1"
+          ]
+        }
+      ],
+      "log": [
+        "setupWindowPin session-window-pin",
+        "openSession S1",
+        "showSession S1"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "Demo S1",
+      "tileScope": "window:S1",
+      "activeSessionId": "S1",
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "no setupWindowPin: without setupWindowPin there is no pin button",
+      "html": [
+        "<div id=\"terminal-header-controls\">",
+        "  <button id=\"terminal-stop-btn\">Stop</button>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            null
+          ]
+        },
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            "S1"
+          ]
+        }
+      ],
+      "log": [
+        "openSession S1",
+        "showSession S1"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "Demo S1",
+      "tileScope": "window:S1",
+      "activeSessionId": "S1",
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "no controls: without #terminal-header-controls there is no pin button either",
+      "html": [
+        "<div id=\"terminal-header\" style=\"display: none\">",
+        "  <span id=\"terminal-header-name\">Demo S1</span>",
+        "  <span id=\"terminal-header-id\">S1</span>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            null
+          ]
+        },
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            "S1"
+          ]
+        }
+      ],
+      "log": [
+        "openSession S1",
+        "showSession S1"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "Demo S1",
+      "tileScope": "window:S1",
+      "activeSessionId": "S1",
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "no header: without the name and id elements the title is Session and nothing is observed",
+      "html": [
+        "<div id=\"terminal-header\" style=\"display: none\">",
+        "  <div id=\"terminal-header-controls\">",
+        "    <button id=\"terminal-stop-btn\">Stop</button>",
+        "    <button class=\"tool-window-btn\" data-pin=\"set up\" id=\"session-window-pin\" type=\"button\"></button>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            null
+          ]
+        },
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        }
+      ],
+      "log": [
+        "setupWindowPin session-window-pin",
+        "openSession S1",
+        "showSession S1"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "Session",
+      "tileScope": "window:S1",
+      "activeSessionId": "S1",
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    }
+  ]
+}

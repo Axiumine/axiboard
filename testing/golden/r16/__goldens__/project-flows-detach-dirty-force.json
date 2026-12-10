@@ -1,0 +1,50 @@
+{
+  "steps": [
+    {
+      "label": "done",
+      "html": [],
+      "calls": [
+        {
+          "method": "detachProjectFolder",
+          "args": [
+            "p1",
+            "/work/demo/shop.worktrees/feat",
+            {
+              "removeWorktree": true
+            }
+          ]
+        },
+        {
+          "method": "detachProjectFolder",
+          "args": [
+            "p1",
+            "/work/demo/shop.worktrees/feat",
+            {
+              "removeWorktree": true,
+              "force": true
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "confirm",
+          "message": "The worktree has uncommitted changes.\n\nIt has uncommitted changes.\n\nRemove it anyway and lose those changes?"
+        }
+      ],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

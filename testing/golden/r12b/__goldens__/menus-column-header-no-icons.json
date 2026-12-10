@@ -1,0 +1,108 @@
+{
+  "all": [
+    {
+      "fields": {
+        "label": "Date",
+        "icon": "",
+        "checked": true
+      },
+      "click": [
+        [
+          "onColumnVisibilityChange",
+          [
+            "date",
+            false
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Author",
+        "icon": "",
+        "checked": false
+      },
+      "click": [
+        [
+          "onColumnVisibilityChange",
+          [
+            "author",
+            true
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Commit",
+        "icon": "",
+        "checked": false
+      },
+      "click": [
+        [
+          "onColumnVisibilityChange",
+          [
+            "commit",
+            true
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "label": "Order: Date",
+        "icon": "",
+        "checked": true
+      },
+      "click": [
+        [
+          "onCommitsOrderChange",
+          [
+            "date"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Order: Author Date",
+        "icon": "",
+        "checked": false
+      },
+      "click": [
+        [
+          "onCommitsOrderChange",
+          [
+            "author-date"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Order: Topological",
+        "icon": "",
+        "checked": false
+      },
+      "click": [
+        [
+          "onCommitsOrderChange",
+          [
+            "topo"
+          ]
+        ]
+      ],
+      "result": null
+    }
+  ]
+}

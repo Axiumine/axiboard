@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The editor's language servers (lsp/): a file opened, a message to its server,
+// a server closed, restarted, switched on or off, the servers a project has,
+// a rename's edits to files no editor has open; and the editor's Format
+// Document (formatter.js) and Go to Definition through the code graph. One
+// process per window, folder and server (lsp/manager.js). Moved from main.js
+// unchanged; register() is called where main.js registered the handlers, and
+// main.js's state is read through `get` when an editor asks.
+
+import type { BrowserWindow, Dialog, MessageBoxOptions, WebContents } from 'electron';
+import type { IpcMainLike, Wrappers } from './handler-types';
+
+interface IpcEvent {
+  sender: WebContents;
+}
+
+type FolderOf = (filePath: string) => unknown;
+
+export interface LspDeps {
+  lspManager: {
+    open(request: { ownerId: number; filePath: unknown }): Promise<unknown>;
+    fromClient(ownerId: number, sessionId: unknown, message: unknown): unknown;
+    close(ownerId: number, sessionId: unknown): Promise<unknown>;
+    restart(ownerId: number, sessionId: unknown): unknown;
+  };
+  lspProjects: {
+    summary(projectId: unknown, options?: { detect: boolean }): unknown;
+    setEnabled(projectId: unknown, serverId: unknown, on: unknown): unknown;
+    redetect(projectId: unknown): Promise<unknown>;
+    folderOf: FolderOf;
+  };
+  watchLspOwner(sender: WebContents): void;
+  languageServersOn(): boolean;
+  settingsPatcher: { patch(scope: string, patch: object): Promise<{ ok?: boolean }> };
+  lspEdits: { writeFileEdits(fileEdits: unknown, options: { folderOf: FolderOf }): unknown };
+  formatter: { format(request: unknown): unknown };
+  findDefinitionInGraph(context: {
+    folderOf: FolderOf;
+    query(projectId: unknown, folder: unknown, tool: unknown, args: unknown): unknown;
+  }, filePath: unknown, word: unknown): unknown;
+  knowledge: { query(projectId: unknown, folder: unknown, tool: unknown, args: unknown): unknown };
+  BrowserWindow: Pick<typeof BrowserWindow, 'fromWebContents'>;
+  mainWindow: BrowserWindow;
+  dialog: Pick<Dialog, 'showMessageBox'>;
+  log: { error(...args: unknown[]): void };
+}
+
+export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappers, get: () => LspDeps): void {
+  ipcMain.handle('lsp-open', async (event: IpcEvent, filePath: unknown) => {
+    const { watchLspOwner, lspManager, log } = get();
+    try {
+      watchLspOwner(event.sender);
+      return await lspManager.open({ ownerId: event.sender.id, filePath });
+    } catch (err) {
+      log.error('[lsp] open', err);
+      return { unavailable: 'error', error: (err as Error).message };
+    }
+  });
+  ipcMain.on('lsp-send', (event: IpcEvent, sessionId: unknown, message: unknown) => get().lspManager.fromClient(event.sender.id, sessionId, message));
+  ipcMain.handle('lsp-close', async (event: IpcEvent, sessionId: unknown) => { await get().lspManager.close(event.sender.id, sessionId); return { ok: true }; });
+  ipcMain.handle('lsp-restart', (event: IpcEvent, sessionId: unknown) => get().lspManager.restart(event.sender.id, sessionId));
+  ipcMain.handle('lsp-project-servers', guarded((projectId: unknown) => get().lspProjects.summary(projectId, { detect: get().languageServersOn() })));
+  ipcMain.handle('get-language-servers', () => get().languageServersOn());
+  ipcMain.handle('set-language-servers', guarded(async (on: unknown) => {
+    const result = await get().settingsPatcher.patch('global', { languageServers: !!on });
+    return result.ok ? { ok: true, on: !!on } : result;
+  }));
+  ipcMain.handle('set-project-lsp-server', guarded((projectId: unknown, serverId: unknown, on: unknown) => get().lspProjects.setEnabled(projectId, serverId, on)));
+  ipcMain.handle('lsp-detect', guarded(async (projectId: unknown) => { await get().lspProjects.redetect(projectId); return get().lspProjects.summary(projectId); }));
+  // A rename's edits to files no editor has open, written here (only inside a project's folders).
+  ipcMain.handle('lsp-apply-edits', guardedEvent(async (event: IpcEvent | null | undefined, fileEdits: Record<string, unknown> | null | undefined, { title = 'Rename' }: { title?: string } = {}) => {
+    const { BrowserWindow, mainWindow, dialog, lspEdits, lspProjects } = get();
+    const files = Object.keys(fileEdits || {});
+    if (!files.length) return { ok: true, files: 0 };
+    const sender = event?.sender ? BrowserWindow.fromWebContents(event.sender) : null;
+    const win = sender && !sender.isDestroyed() ? sender : mainWindow;
+    const shown = files.slice(0, 8).map(f => `• ${f}`);
+    if (files.length > shown.length) shown.push(`+ ${files.length - shown.length} more`);
+    const options: MessageBoxOptions = {
+      type: 'question',
+      message: `${title} also in ${files.length} file${files.length === 1 ? '' : 's'} that ${files.length === 1 ? 'is' : 'are'} not open?`,
+      detail: `${shown.join('\n')}\n\nThe files are changed on disk.`,
+      buttons: ['Change Them', 'Cancel'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    };
+    const { response } = win && !win.isDestroyed() ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
+    if (response !== 0) return { cancelled: true };
+    return lspEdits.writeFileEdits(fileEdits, { folderOf: f => lspProjects.folderOf(f) });
+  }));
+  // Format Document and Format Selection (formatter.js): the project's Prettier, else the app's.
+  ipcMain.handle('editor-format', guarded((request: unknown) => get().formatter.format(request || {})));
+  // Go to Definition through the code graph where no language server answers.
+  ipcMain.handle('editor-find-definition', guarded((filePath: unknown, word: unknown) => get().findDefinitionInGraph({
+    folderOf: f => get().lspProjects.folderOf(f),
+    query: (projectId, folder, tool, args) => get().knowledge.query(projectId, folder, tool, args),
+  }, filePath, word)));
+}

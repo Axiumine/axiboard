@@ -1,0 +1,55 @@
+{
+  "steps": [
+    {
+      "label": "a busy session shows nothing",
+      "calls": [],
+      "effects": [
+        {
+          "paintSessionMemory": "s3"
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "preview": false
+      }
+    },
+    {
+      "label": "not hovered when the timer fires",
+      "calls": [],
+      "effects": [
+        {
+          "paintSessionMemory": "s3"
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "preview": false
+      }
+    },
+    {
+      "label": "left before the delay",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    },
+    {
+      "label": "clicked while waiting",
+      "calls": [],
+      "effects": [
+        {
+          "selectSession": "s3"
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "preview": false
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

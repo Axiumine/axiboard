@@ -1,0 +1,23 @@
+{
+  "steps": [
+    {
+      "step": "slugId and folderId",
+      "html": [
+        "<div id=\"sidebar-content\"></div>"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "sortedOrder": [],
+      "searchShown": [],
+      "activeSessionId": null,
+      "focus": "body",
+      "out": {
+        "slug": "slug-plan_x_1_2",
+        "folder": "project-_Users_me_my_project_a_b"
+      }
+    }
+  ],
+  "errors": []
+}

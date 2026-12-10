@@ -1,0 +1,86 @@
+{
+  "result": "(undefined)",
+  "api": [
+    {
+      "name": "getProjectWorktrees",
+      "args": [
+        "PROJECT"
+      ],
+      "notice": {
+        "kind": "busy",
+        "text": "Reading worktrees…"
+      },
+      "slot": "<div class=\"wt-notice wt-notice--busy\" role=\"status\">\n  <span class=\"git-loading-dot\"></span>\n  <span class=\"wt-notice-text\">Reading worktrees…</span>\n</div>"
+    }
+  ],
+  "page": [
+    [
+      "paint",
+      "tab",
+      {
+        "repositories": [
+          {
+            "id": "r1",
+            "name": "shop",
+            "mainPath": "/work/demo/shop",
+            "worktrees": []
+          }
+        ],
+        "selectedRepo": null,
+        "selectedRepos": [],
+        "tabsHtml": [
+          ""
+        ],
+        "settings": {
+          "sortOrder": "nameAsc"
+        },
+        "query": "",
+        "filter": "all",
+        "notice": null,
+        "request": 1,
+        "dialogOpen": false
+      },
+      "no-list"
+    ]
+  ],
+  "slotHtml": [
+    "<div class=\"wt-notice wt-notice--busy\" role=\"status\">",
+    "  <span class=\"git-loading-dot\"></span>",
+    "  <span class=\"wt-notice-text\">Reading worktrees…</span>",
+    "</div>"
+  ],
+  "bodyHtml": [
+    "<div id=\"wt-notice\">",
+    "  <div class=\"wt-notice wt-notice--busy\" role=\"status\">",
+    "    <span class=\"git-loading-dot\"></span>",
+    "    <span class=\"wt-notice-text\">Reading worktrees…</span>",
+    "  </div>",
+    "</div>"
+  ],
+  "state": {
+    "repositories": [
+      {
+        "id": "r1",
+        "name": "shop",
+        "mainPath": "/work/demo/shop",
+        "worktrees": []
+      }
+    ],
+    "selectedRepo": null,
+    "selectedRepos": [],
+    "tabsHtml": [
+      ""
+    ],
+    "settings": {
+      "sortOrder": "nameAsc"
+    },
+    "query": "",
+    "filter": "all",
+    "notice": null,
+    "request": 1,
+    "dialogOpen": false
+  },
+  "homeDir": "/home/demo",
+  "gitTab": [],
+  "gitGraph": []
+}

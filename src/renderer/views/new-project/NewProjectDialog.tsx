@@ -1,0 +1,234 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The New project dialog (showNewProjectDialog): a form
+// on the left, and on the right what Create will make: the project folder and
+// its files, each worktree on its branch, and folders used in place. The same
+// markup, ids and classes as legacy; the state and the flow are in
+// new-project-controller.ts.
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import type { ReactElement } from 'react';
+import { mountIsland, unmountIsland } from '../../app/mount';
+import { appendToPageBody } from '../../ui/overlay-target';
+import { activeElementInPage, listenOnBothWindows } from '../sidebar/owner-document';
+import { PICONS } from '../worktrees/worktrees-icons';
+import { SvgIcon } from '../worktrees/SvgIcon';
+import { NP_REPO_KINDS, NewProjectController, pathBasename } from './new-project-controller';
+import type { NewProjectOptions, NpFolder } from './new-project-controller';
+
+/** A checkbox the page sets by property, as legacy does (no checked attribute), and reports its changes. */
+function PropCheckbox({ checked, onToggle }: { checked: boolean; onToggle(on: boolean): void }): ReactElement {
+  const ref = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => { if (ref.current) ref.current.checked = checked; });
+  return <input ref={ref} type="checkbox" onChange={e => onToggle(e.currentTarget.checked)} />;
+}
+
+/** A text field that starts with `value` and spellcheck off set as properties, as legacy does (no value attribute). */
+function PropTextInput({ value, placeholder, onInput }: { value: string; placeholder: string; onInput(value: string): void }): ReactElement {
+  const ref = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (!ref.current) return;
+    ref.current.spellcheck = false;
+    ref.current.value = value;
+  }, []);
+  return <input ref={ref} type="text" className="np-input mono" placeholder={placeholder} onChange={e => onInput(e.currentTarget.value)} />;
+}
+
+interface ChecklistItem { value: string; label: string; note?: string }
+
+/** A titled list of boxes with Select all / Select none, in a folder row. `selected` is changed in place. */
+function Checklist({ title, help, ariaLabel, items, selected, onChange }: {
+  title: string; help: string; ariaLabel: string; items: ChecklistItem[]; selected: Set<string>; onChange(): void;
+}): ReactElement {
+  const ticked = items.filter(item => selected.has(item.value)).length;
+  const selectItems = (on: boolean): void => {
+    for (const item of items) { if (on) selected.add(item.value); else selected.delete(item.value); }
+    onChange();
+  };
+  return (
+    <div className="np-folder-env">
+      <div className="np-env-toolbar">
+        <span className="np-env-title">{title}</span>
+        <span className="np-env-count" aria-live="polite">{`${ticked} of ${items.length} selected`}</span>
+        <div className="np-env-actions">
+          <button type="button" className="np-link" disabled={ticked === items.length} onClick={() => selectItems(true)}>Select all</button>
+          <button type="button" className="np-link" disabled={ticked === 0} onClick={() => selectItems(false)}>Select none</button>
+        </div>
+      </div>
+      <div className="np-env-help">{help}</div>
+      <div className="np-env-files" role="group" aria-label={ariaLabel}>
+        {items.map(item => (
+          <label className="ws-check np-env-file" key={item.value}>
+            <PropCheckbox
+              checked={selected.has(item.value)}
+              onToggle={on => { if (on) selected.add(item.value); else selected.delete(item.value); onChange(); }}
+            />
+            <span className="mono">{item.label}</span>
+            {item.note ? <span className="np-check-note">{item.note}</span> : null}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FolderRow({ c, folder }: { c: NewProjectController; folder: NpFolder }): ReactElement {
+  const isRepo = folder.git?.git === true;
+  const asking = folder.mode === null && isRepo;
+  const worktree = folder.mode === 'worktree';
+  const name = pathBasename(folder.path);
+  const found = c.foundRepos(folder);
+  return (
+    <div className={`np-folder${asking ? ' np-folder--ask' : ''}`} data-path={folder.path}>
+      <span className={`np-folder-icon${worktree ? ' is-worktree' : ''}`}><SvgIcon html={worktree ? PICONS.branch(13) : PICONS.folder(13)} /></span>
+      <span className="np-folder-name">{name}</span>
+      <span className="np-folder-path mono" title={folder.path}>{c.details.get(folder) ?? ''}</span>
+      <button type="button" className="np-x" title="Remove" onClick={() => c.removeFolder(folder)}>&times;</button>
+      {asking ? (
+        // The one decision a repository needs, asked once, where it matters.
+        <div className="np-ask">
+          <div className="np-ask-q">This is a git repository. How should the project work in it?</div>
+          <div className="np-ask-opts">
+            <div className="np-ask-opt">
+              <button type="button" className="ws-btn np-ask-btn" data-mode="in-place" onClick={() => c.chooseMode(folder, 'in-place')}>As it is</button>
+              <div className="np-help">Sessions work in the folder, on whatever is checked out.</div>
+            </div>
+            <div className="np-ask-opt">
+              <button type="button" className="ws-btn np-ask-btn np-ask-btn--wt" data-mode="worktree" onClick={() => c.chooseMode(folder, 'worktree')}>New worktree</button>
+              <div className="np-help">A worktree under the project on its branch. Your checkout is untouched.</div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {folder.scanning || folder.foundNote ? (
+        <div className="np-folder-note" role="status">{folder.scanning ? 'Looking for repositories inside…' : folder.foundNote}</div>
+      ) : null}
+      {found.length ? (
+        <Checklist
+          title="Repositories inside"
+          help="Selected repositories join the project, set up the same way as this folder."
+          ariaLabel={`Repositories found inside ${name}`}
+          items={found.map(repo => ({ value: repo.path, label: repo.rel, note: repo.kind ? NP_REPO_KINDS[repo.kind] : undefined }))}
+          selected={folder.foundSelected}
+          onChange={() => c.foundChanged()}
+        />
+      ) : null}
+      {/* git worktree add checks out tracked files only, so the repository's .env stays behind. Offer the ones it has; an in-place folder keeps its own and needs nothing. */}
+      {worktree && folder.envFiles.length ? (
+        <Checklist
+          title="Environment files"
+          help="Copy selected files into the new worktree. Existing files are kept."
+          ariaLabel={`Environment files for ${name}`}
+          items={folder.envFiles.map(file => ({ value: file, label: file }))}
+          selected={folder.copyEnv}
+          onChange={() => c.envChanged()}
+        />
+      ) : null}
+      {worktree && !c.shared ? (
+        <div className="np-folder-branch">
+          <SvgIcon html={PICONS.branch(11)} />
+          <span>branch</span>
+          <PropTextInput value={folder.branch} placeholder={c.rowPlaceholder} onInput={value => c.setRowBranch(folder, value)} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function NewProjectDialog({ controller: c }: { controller: NewProjectController }): ReactElement {
+  useSyncExternalStore(c.subscribe, c.getVersion);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const branchRef = useRef<HTMLInputElement>(null);
+  const { ready } = c;
+
+  // Focus asked for by the flow (the name when opened or left empty, the branch when Change opens it), once it is in the page.
+  useLayoutEffect(() => {
+    const request = c.focusRequest;
+    if (!request) return;
+    c.focusRequest = null;
+    (request === 'branch' ? branchRef.current : nameRef.current)?.focus();
+  });
+
+  // Escape closes; Enter in the name or the branch creates.
+  useLayoutEffect(() => {
+    if (!ready) return undefined;
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') c.close();
+      if (e.key === 'Enter' && (activeElementInPage() === nameRef.current || activeElementInPage() === branchRef.current)) void c.create();
+    };
+    return listenOnBothWindows('document', 'keydown', onKey as (event: Event) => void);
+  }, [ready, c]);
+
+  const any = c.hasWorktree();
+  return (
+    <div className="add-project-overlay np-overlay">
+      <div className="add-project-dialog np-dialog">
+        <div className="np-form">
+          <h3>New project</h3>
+          <label className="new-project-label" htmlFor="np-name">Name</label>
+          <div className="folder-input-row">
+            <input ref={nameRef} type="text" id="np-name" placeholder="Website redesign" autoComplete="off" spellCheck={false} defaultValue={c.initialName} onChange={e => c.setName(e.currentTarget.value)} />
+          </div>
+          <div className="np-row-head">
+            <label className="new-project-label">Works in</label>
+            <button type="button" className="np-link" id="np-add-folder" onClick={() => { if (ready) void c.browse(); }}><SvgIcon html={PICONS.plus(11)} /><span>Add folder</span></button>
+          </div>
+          <div className="np-folders" id="np-folders">
+            {ready && !c.folders.length ? <div className="np-folder-none" key={`none-${c.gen}`}>None yet. A project can work in its own folder alone.</div> : null}
+            {ready ? c.folders.map((folder, i) => <FolderRow key={`${c.gen}:${i}`} c={c} folder={folder} />) : null}
+          </div>
+          <div className="np-branch-line" id="np-branch-line" style={ready && any ? undefined : { display: 'none' }}>
+            {ready ? (c.shared
+              ? <>Worktrees use branch <b className="mono">{c.branchName()}</b> · <button type="button" className="np-link" id="np-branch-change" onClick={() => c.toggleBranchBox()}>Change</button></>
+              : <>Each worktree names its own branch · <button type="button" className="np-link" id="np-branch-change" onClick={() => c.toggleBranchBox()}>Change</button></>) : null}
+          </div>
+          <div className="np-branch" id="np-branch" style={c.branchOpen ? undefined : { display: 'none' }}>
+            <label className="new-project-label" htmlFor="np-branch-name">Worktree branch</label>
+            <div className="np-inline">
+              <input
+                ref={branchRef}
+                type="text"
+                id="np-branch-name"
+                className="np-input mono"
+                spellCheck={false}
+                title="One branch name for every worktree"
+                placeholder={ready ? c.slug() : undefined}
+                style={ready && !c.shared ? { display: 'none' } : undefined}
+                onChange={e => c.setBranch(e.currentTarget.value)}
+              />
+              <label className="ws-check"><input type="checkbox" id="np-shared-branch" defaultChecked onChange={e => c.setShared(e.currentTarget.checked)} /> Same branch in every repo</label>
+            </div>
+            <div className="np-help" id="np-branch-help">
+              {ready ? (c.shared
+                ? 'One branch name, checked out in every worktree.'
+                : 'Each worktree gets its own branch. Name them on the rows above; empty means the project name.') : null}
+            </div>
+          </div>
+          <div className="add-project-error" id="np-error" style={c.errorDisplay ? { display: c.errorDisplay } : undefined}>{c.error}</div>
+          <div className="add-project-actions">
+            <button className="add-project-cancel-btn" type="button" onClick={() => { if (ready) c.close(); }}>Cancel</button>
+            <button className="add-project-add-btn" type="button" disabled={c.createDisabled} title={c.createTitle} onClick={() => { if (ready) void c.create(); }}>{c.createLabel}</button>
+          </div>
+        </div>
+        <div className="np-preview" id="np-preview" dangerouslySetInnerHTML={{ __html: ready ? c.previewHtml() : '' }} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * New project: the dialog in the page's body. Pass `folders` to open with
+ * folders already attached (a "new project from this folder" flow). Resolves
+ * once the dialog is ready; it stays open.
+ */
+export async function showNewProjectDialog(options: NewProjectOptions = {}): Promise<void> {
+  const controller = new NewProjectController(options);
+  const container = document.createElement('div');
+  // A container with no class: it stays in this page's body and brings nothing forward.
+  appendToPageBody(container);
+  controller.onClose = () => {
+    container.remove();
+    unmountIsland(container);
+  };
+  mountIsland(container, <NewProjectDialog controller={controller} />, { sync: true });
+  await controller.open();
+}

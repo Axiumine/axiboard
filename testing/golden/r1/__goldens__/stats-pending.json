@@ -1,0 +1,23 @@
+{
+  "loaded": {
+    "html": [
+      "<div id=\"stats-viewer-body\">",
+      "  <div class=\"stats-spinner\">",
+      "    <div class=\"stats-spinner-icon\"></div>",
+      "    <span>Updating stats…</span>",
+      "  </div>",
+      "</div>"
+    ],
+    "spinning": true,
+    "calls": [
+      {
+        "method": "getCodexUsage",
+        "args": []
+      },
+      {
+        "method": "refreshStats",
+        "args": []
+      }
+    ]
+  }
+}

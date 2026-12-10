@@ -1,0 +1,34 @@
+{
+  "steps": [
+    {
+      "label": "open",
+      "html": [
+        "<div class=\"add-project-overlay\">\n  <div aria-labelledby=\"mark-done-title\" aria-modal=\"true\" class=\"add-project-dialog ws-prompt\" role=\"dialog\">\n    <h3 id=\"mark-done-title\">Mark Plain as done?</h3>\n    <div class=\"add-project-hint\">It moves to the Done list. Reopen it any time.</div>\n    <label class=\"new-project-label\">Stops now</label>\n    <div class=\"add-project-hint\">2 sessions are mid-turn; stopping interrupts work in progress.</div>\n    <div class=\"done-running-list mono np-tree\">\n      <span class=\"np-tree-item\">One · working</span>\n      <span class=\"np-tree-item\">Two · working</span>\n      <span class=\"np-tree-item\">dev</span>\n    </div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n      <button class=\"add-project-add-btn\" type=\"button\">Mark as done</button>\n    </div>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": "add-project-cancel-btn"
+    },
+    {
+      "label": "confirmed",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "answer": {
+          "deleteWorktrees": false
+        }
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

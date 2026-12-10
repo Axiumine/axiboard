@@ -1,0 +1,45 @@
+{
+  "steps": [
+    {
+      "label": "open",
+      "html": [
+        "<div class=\"add-project-overlay\">\n  <div aria-labelledby=\"mark-done-title\" aria-modal=\"true\" class=\"add-project-dialog ws-prompt\" role=\"dialog\">\n    <h3 id=\"mark-done-title\">Mark Web as done?</h3>\n    <div class=\"add-project-hint\">It moves to the Done list. Reopen it any time.</div>\n    <label class=\"new-project-label\">2 worktrees</label>\n    <div class=\"done-running-list mono np-tree\">\n      <span class=\"np-tree-item\">a · a</span>\n      <span class=\"np-tree-item\">b · b</span>\n    </div>\n    <div class=\"done-choice\" role=\"radiogroup\">\n      <label class=\"done-choice-opt\">\n        <input checked=\"\" name=\"done-wt\" type=\"radio\" value=\"keep\" @checked=\"true\">\n        <span>\n          <b>Keep on disk</b>\n          <span class=\"done-choice-help\">Reopen the project any time and pick up where you left off.</span>\n        </span>\n      </label>\n      <label class=\"done-choice-opt\">\n        <input name=\"done-wt\" type=\"radio\" value=\"delete\" @checked=\"false\">\n        <span>\n          <b>Delete the worktrees</b>\n          <span class=\"done-choice-help\">Removes these folders. Branches and their commits stay.</span>\n          <span class=\"done-choice-paths mono\">\n            <span title=\"/work/demo/web.worktrees/a\">~/web.worktrees/a</span>\n            <span title=\"/work/demo/web.worktrees/b\">~/web.worktrees/b</span>\n          </span>\n        </span>\n      </label>\n    </div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n      <button class=\"add-project-add-btn\" type=\"button\">Mark as done</button>\n    </div>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": "add-project-cancel-btn"
+    },
+    {
+      "label": "kept",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "answer": {
+          "deleteWorktrees": false
+        }
+      }
+    },
+    {
+      "label": "escaped",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "answer": null
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

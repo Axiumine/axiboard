@@ -1,0 +1,148 @@
+{
+  "steps": [
+    {
+      "label": "controls from storage",
+      "html": [
+        "<div id=\"plans-content\"></div>"
+      ],
+      "controlsHtml": [
+        "<div id=\"plans-filters\" style=\"display: none\">",
+        "  <select aria-label=\"Group plans by\" class=\"session-filter-select\" id=\"plans-group-select\" title=\"Group the plans by\" @value=\"folder\">",
+        "    <option value=\"none\">No groups</option>",
+        "    <option value=\"project\">By project</option>",
+        "    <option value=\"folder\">By folder</option>",
+        "    <option value=\"date\">By date</option>",
+        "  </select>",
+        "  <button aria-expanded=\"false\" aria-haspopup=\"menu\" aria-label=\"Filter plans\" class=\"is-on session-filter-select\" id=\"plans-filter-btn\" title=\"Filtered by Project: p1 · Last 30 days\" type=\"button\">Filters · 2</button>",
+        "  <select aria-label=\"Sort plans by\" class=\"session-filter-select\" id=\"plans-sort-select\" title=\"Sort the plans by\" @value=\"title\">",
+        "    <option value=\"modified\">Last edited</option>",
+        "    <option value=\"oldest\">Oldest first</option>",
+        "    <option value=\"created\">Created</option>",
+        "    <option value=\"title\">Title A–Z</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "viewers": {
+        "plan-viewer": "none",
+        "placeholder": "block",
+        "terminal-area": "block",
+        "stats-viewer": "block",
+        "memory-viewer": "block",
+        "settings-viewer": "block",
+        "process-viewer": "block",
+        "jsonl-viewer": "block"
+      },
+      "storage": {
+        "plans.group": "folder",
+        "plans.sort": "title",
+        "plans.filter.project": "p1",
+        "plans.filter.folder": null,
+        "plans.filter.date": "month",
+        "plans.filter.session": "nonsense"
+      },
+      "activePlan": [
+        "",
+        "",
+        ""
+      ],
+      "effects": [],
+      "calls": [],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "list from storage",
+      "html": [
+        "<div id=\"plans-content\">",
+        "  <div class=\"plan-group project-group\">",
+        "    <div class=\"project-header\" title=\"/work/demo/shop\">",
+        "      <span class=\"arrow\">▼</span>",
+        "      <span class=\"project-name\">demo/shop</span>",
+        "      <span class=\"memory-file-count\">1</span>",
+        "    </div>",
+        "    <div class=\"project-sessions\">",
+        "      <div class=\"plan-item session-item\" data-filename=\"shop-plan.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">Checkout &lt;flow&gt; &amp; cart</div>",
+        "            <div class=\"session-id\">shop-plan.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/demo/shop\">1h ago · Demo &lt;shop&gt;</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"plan-group project-group\">",
+        "    <div class=\"project-header\" title=\"/work/demo/shop/api\">",
+        "      <span class=\"arrow\">▼</span>",
+        "      <span class=\"project-name\">shop/api</span>",
+        "      <span class=\"memory-file-count\">1</span>",
+        "    </div>",
+        "    <div class=\"project-sessions\">",
+        "      <div class=\"plan-item session-item\" data-filename=\"api-plan.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">API v2 redesign</div>",
+        "            <div class=\"session-id\">api-plan.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/demo/shop/api\">1d ago · Demo &lt;shop&gt;</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "controlsHtml": [
+        "<div id=\"plans-filters\" style=\"display: none\">",
+        "  <select aria-label=\"Group plans by\" class=\"session-filter-select\" id=\"plans-group-select\" title=\"Group the plans by\" @value=\"folder\">",
+        "    <option value=\"none\">No groups</option>",
+        "    <option value=\"project\">By project</option>",
+        "    <option value=\"folder\">By folder</option>",
+        "    <option value=\"date\">By date</option>",
+        "  </select>",
+        "  <button aria-expanded=\"false\" aria-haspopup=\"menu\" aria-label=\"Filter plans\" class=\"is-on session-filter-select\" id=\"plans-filter-btn\" title=\"Filtered by Project: Demo &lt;shop> · Last 30 days\" type=\"button\">Filters · 2</button>",
+        "  <select aria-label=\"Sort plans by\" class=\"session-filter-select\" id=\"plans-sort-select\" title=\"Sort the plans by\" @value=\"title\">",
+        "    <option value=\"modified\">Last edited</option>",
+        "    <option value=\"oldest\">Oldest first</option>",
+        "    <option value=\"created\">Created</option>",
+        "    <option value=\"title\">Title A–Z</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "viewers": {
+        "plan-viewer": "none",
+        "placeholder": "block",
+        "terminal-area": "block",
+        "stats-viewer": "block",
+        "memory-viewer": "block",
+        "settings-viewer": "block",
+        "process-viewer": "block",
+        "jsonl-viewer": "block"
+      },
+      "storage": {
+        "plans.group": "folder",
+        "plans.sort": "title",
+        "plans.filter.project": "p1",
+        "plans.filter.folder": null,
+        "plans.filter.date": "month",
+        "plans.filter.session": "nonsense"
+      },
+      "activePlan": [
+        "",
+        "",
+        ""
+      ],
+      "effects": [],
+      "calls": [
+        {
+          "method": "getPlans",
+          "args": []
+        }
+      ],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    }
+  ]
+}

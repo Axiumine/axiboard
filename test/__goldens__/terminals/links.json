@@ -1,0 +1,145 @@
+[
+  [
+    "web",
+    [
+      [
+        "api.openExternal",
+        "https://example.com/x"
+      ]
+    ],
+    null
+  ],
+  [
+    "file",
+    [
+      [
+        "api.resolveTerminalFiles",
+        [
+          "b.js"
+        ],
+        {
+          "cwd": "/work/app/sub",
+          "folders": [
+            "/work/lib"
+          ],
+          "projectRoot": "/work"
+        }
+      ],
+      [
+        "openFileInPanel",
+        "s1",
+        "/work/app/b.js",
+        {
+          "column": 4,
+          "filePath": "/work/app/b.js",
+          "line": 2
+        }
+      ]
+    ],
+    null
+  ],
+  [
+    "choice",
+    [
+      [
+        "api.resolveTerminalFiles",
+        [
+          "a.js"
+        ],
+        {
+          "cwd": "/work/app/sub",
+          "folders": [
+            "/work/lib"
+          ],
+          "projectRoot": "/work"
+        }
+      ],
+      [
+        "showContextMenu",
+        [
+          {
+            "head": "Open which file?"
+          },
+          {
+            "hint": "/work/app/a.js:3",
+            "label": "app",
+            "onClick": "[function]"
+          },
+          {
+            "hint": "/work/lib/a.js",
+            "label": "lib",
+            "onClick": "[function]"
+          }
+        ],
+        {
+          "x": 7,
+          "y": 8
+        }
+      ],
+      [
+        "placeMenu",
+        "<div.ctx-menu.terminal-file-choices>",
+        {
+          "x": 7,
+          "y": 8
+        }
+      ]
+    ],
+    null
+  ],
+  [
+    "menu",
+    "<div class=\"ctx-menu terminal-file-choices\"><div class=\"ctx-item\" tabindex=\"0\" role=\"button\" title=\"/work/app/a.js:3\">app</div><div class=\"ctx-item\" tabindex=\"0\" role=\"button\" title=\"/work/lib/a.js\">lib</div></div>",
+    "ctx-menu terminal-file-choices",
+    true
+  ],
+  [
+    "chosen by key",
+    [
+      [
+        "openFileInPanel",
+        "s1",
+        "/work/lib/a.js",
+        {
+          "filePath": "/work/lib/a.js",
+          "label": "lib"
+        }
+      ]
+    ],
+    null
+  ],
+  [
+    "hover",
+    [],
+    "/work/app/b.js:2:4"
+  ],
+  [
+    "leave",
+    [],
+    null
+  ],
+  [
+    "hover unavailable",
+    [
+      [
+        "api.resolveTerminalFiles",
+        [
+          "missing.txt"
+        ],
+        {
+          "cwd": "/work/app/sub",
+          "folders": [
+            "/work/lib"
+          ],
+          "projectRoot": "/work"
+        }
+      ]
+    ],
+    "File unavailable: missing.txt"
+  ],
+  [
+    "mouseleave",
+    [],
+    null
+  ]
+]

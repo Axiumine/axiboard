@@ -1,0 +1,427 @@
+{
+  "trusted": {
+    "calls": [
+      [
+        "gitGraphApi",
+        "readProjectFile",
+        [
+          "/work/shop",
+          ".axiboard-git-graph.json"
+        ]
+      ],
+      [
+        "gitGraphShowTrustRepoConfigDialog",
+        [
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop"
+          },
+          {
+            "issueLinking": {
+              "regex": "x"
+            },
+            "customDisplayName": "Team"
+          }
+        ]
+      ],
+      [
+        "gitGraphApi",
+        "trustGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop",
+          true
+        ]
+      ],
+      [
+        "gitGraphLoadGraph",
+        [
+          {},
+          {
+            "reset": true
+          }
+        ]
+      ]
+    ],
+    "shown": {
+      "set": [
+        "/work/shop"
+      ]
+    },
+    "errors": []
+  },
+  "declined": {
+    "calls": [
+      [
+        "gitGraphApi",
+        "readProjectFile",
+        [
+          "/work/shop",
+          ".axiboard-git-graph.json"
+        ]
+      ],
+      [
+        "gitGraphShowTrustRepoConfigDialog",
+        [
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop"
+          },
+          {
+            "issueLinking": {
+              "regex": "x"
+            },
+            "customDisplayName": "Team"
+          }
+        ]
+      ],
+      [
+        "gitGraphApi",
+        "trustGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop",
+          false
+        ]
+      ],
+      [
+        "gitGraphLoadGraph",
+        [
+          {},
+          {
+            "reset": true
+          }
+        ]
+      ]
+    ],
+    "shown": {
+      "set": [
+        "/work/shop"
+      ]
+    },
+    "errors": []
+  },
+  "dismissedNull": {
+    "calls": [
+      [
+        "gitGraphApi",
+        "readProjectFile",
+        [
+          "/work/shop",
+          ".axiboard-git-graph.json"
+        ]
+      ],
+      [
+        "gitGraphShowTrustRepoConfigDialog",
+        [
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop"
+          },
+          {
+            "issueLinking": {
+              "regex": "x"
+            },
+            "customDisplayName": "Team"
+          }
+        ]
+      ]
+    ],
+    "shown": {
+      "set": [
+        "/work/shop"
+      ]
+    },
+    "errors": []
+  },
+  "dismissedUndefined": {
+    "calls": [
+      [
+        "gitGraphApi",
+        "readProjectFile",
+        [
+          "/work/shop",
+          ".axiboard-git-graph.json"
+        ]
+      ],
+      [
+        "gitGraphShowTrustRepoConfigDialog",
+        [
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop"
+          },
+          {
+            "issueLinking": {
+              "regex": "x"
+            },
+            "customDisplayName": "Team"
+          }
+        ]
+      ]
+    ],
+    "shown": {
+      "set": [
+        "/work/shop"
+      ]
+    },
+    "errors": []
+  },
+  "alreadyTrusted": {
+    "calls": [],
+    "shown": null,
+    "errors": []
+  },
+  "noConfig": {
+    "calls": [],
+    "shown": null,
+    "errors": []
+  },
+  "alreadyShown": {
+    "calls": [],
+    "shown": {
+      "set": [
+        "/work/shop"
+      ]
+    },
+    "errors": []
+  },
+  "twice": {
+    "calls": [
+      [
+        "gitGraphApi",
+        "readProjectFile",
+        [
+          "/work/shop",
+          ".axiboard-git-graph.json"
+        ]
+      ],
+      [
+        "gitGraphShowTrustRepoConfigDialog",
+        [
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop"
+          },
+          {
+            "issueLinking": {
+              "regex": "x"
+            },
+            "customDisplayName": "Team"
+          }
+        ]
+      ],
+      [
+        "gitGraphApi",
+        "trustGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop",
+          true
+        ]
+      ],
+      [
+        "gitGraphLoadGraph",
+        [
+          {},
+          {
+            "reset": true
+          }
+        ]
+      ]
+    ],
+    "shown": {
+      "set": [
+        "/work/shop"
+      ]
+    },
+    "errors": []
+  },
+  "noFile": {
+    "calls": [
+      [
+        "gitGraphApi",
+        "readProjectFile",
+        [
+          "/work/shop",
+          ".axiboard-git-graph.json"
+        ]
+      ]
+    ],
+    "shown": {
+      "set": [
+        "/work/shop"
+      ]
+    },
+    "errors": []
+  },
+  "fileNotText": {
+    "calls": [
+      [
+        "gitGraphApi",
+        "readProjectFile",
+        [
+          "/work/shop",
+          ".axiboard-git-graph.json"
+        ]
+      ]
+    ],
+    "shown": {
+      "set": [
+        "/work/shop"
+      ]
+    },
+    "errors": []
+  },
+  "badJson": {
+    "calls": [
+      [
+        "gitGraphApi",
+        "readProjectFile",
+        [
+          "/work/shop",
+          ".axiboard-git-graph.json"
+        ]
+      ]
+    ],
+    "shown": {
+      "set": [
+        "/work/shop"
+      ]
+    },
+    "errors": []
+  },
+  "noFields": {
+    "calls": [
+      [
+        "gitGraphApi",
+        "readProjectFile",
+        [
+          "/work/shop",
+          ".axiboard-git-graph.json"
+        ]
+      ]
+    ],
+    "shown": {
+      "set": [
+        "/work/shop"
+      ]
+    },
+    "errors": []
+  },
+  "arrayJson": {
+    "calls": [
+      [
+        "gitGraphApi",
+        "readProjectFile",
+        [
+          "/work/shop",
+          ".axiboard-git-graph.json"
+        ]
+      ]
+    ],
+    "shown": {
+      "set": [
+        "/work/shop"
+      ]
+    },
+    "errors": []
+  },
+  "inactive": {
+    "calls": [
+      [
+        "gitGraphApi",
+        "readProjectFile",
+        [
+          "/work/shop",
+          ".axiboard-git-graph.json"
+        ]
+      ]
+    ],
+    "shown": {
+      "set": [
+        "/work/shop"
+      ]
+    },
+    "errors": []
+  },
+  "disconnected": {
+    "calls": [
+      [
+        "gitGraphApi",
+        "readProjectFile",
+        [
+          "/work/shop",
+          ".axiboard-git-graph.json"
+        ]
+      ]
+    ],
+    "shown": {
+      "set": [
+        "/work/shop"
+      ]
+    },
+    "errors": []
+  },
+  "otherRepoSelected": {
+    "calls": [
+      [
+        "gitGraphApi",
+        "readProjectFile",
+        [
+          "/work/shop",
+          ".axiboard-git-graph.json"
+        ]
+      ]
+    ],
+    "shown": {
+      "set": [
+        "/work/shop"
+      ]
+    },
+    "errors": []
+  },
+  "noDialog": {
+    "calls": [
+      [
+        "gitGraphApi",
+        "readProjectFile",
+        [
+          "/work/shop",
+          ".axiboard-git-graph.json"
+        ]
+      ]
+    ],
+    "shown": {
+      "set": [
+        "/work/shop"
+      ]
+    },
+    "errors": [
+      [
+        "Git Graph: gitGraphShowTrustRepoConfigDialog is not available yet."
+      ]
+    ]
+  },
+  "optional": [
+    null,
+    null,
+    [
+      [
+        "Git Graph: gitGraphShowTrustRepoConfigDialog is not available yet."
+      ],
+      [
+        "Git Graph: gitGraphShowTrustRepoConfigDialog is not available yet."
+      ],
+      [
+        "Git Graph: doesNotExist is not available yet."
+      ]
+    ]
+  ],
+  "detect": {
+    "issueLinking": {
+      "regex": "x"
+    },
+    "customDisplayName": "Team"
+  }
+}

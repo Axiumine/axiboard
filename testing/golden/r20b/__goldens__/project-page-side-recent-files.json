@@ -1,0 +1,259 @@
+{
+  "steps": [
+    {
+      "step": "the list is being read: \"Looking for files…\"",
+      "html": [
+        "<div class=\"ws-recent-list\" id=\"ws-recent-files\">",
+        "  <div class=\"muted ws-card-text\">Looking for files…</div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "listRecentProjectFiles",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "log": [
+        "hideAllViewers()",
+        "bindRepoWebLinks(<div.ws-chips>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "overview",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "the files, newest as given, with their folder and age",
+      "html": [
+        "<div class=\"ws-recent-list\" id=\"ws-recent-files\">",
+        "  <button class=\"ws-frow ws-recent-file\" data-rel=\"docs/notes/today.md\" title=\"docs/notes/today.md\" type=\"button\">",
+        "    <span class=\"ws-frow-icon\">",
+        "      <svg data-icon=\"c9662b7e\"></svg>",
+        "    </span>",
+        "    <span class=\"ws-recent-file-name\">today.md</span>",
+        "    <span class=\"ws-recent-file-dir\">docs/notes</span>",
+        "    <span class=\"ws-flex\"></span>",
+        "    <span class=\"ws-card-meta\">15m ago</span>",
+        "  </button>",
+        "  <button class=\"ws-frow ws-recent-file\" data-rel=\"README.md\" title=\"README.md\" type=\"button\">",
+        "    <span class=\"ws-frow-icon\">",
+        "      <svg data-icon=\"c9662b7e\"></svg>",
+        "    </span>",
+        "    <span class=\"ws-recent-file-name\">README.md</span>",
+        "    <span class=\"ws-flex\"></span>",
+        "    <span class=\"ws-card-meta\">2d ago</span>",
+        "  </button>",
+        "  <button class=\"ws-frow ws-recent-file\" data-rel=\"src\\win.js\" title=\"src\\win.js\" type=\"button\">",
+        "    <span class=\"ws-frow-icon\">",
+        "      <svg data-icon=\"c9662b7e\"></svg>",
+        "    </span>",
+        "    <span class=\"ws-recent-file-name\">win.js</span>",
+        "    <span class=\"ws-recent-file-dir\">src</span>",
+        "    <span class=\"ws-flex\"></span>",
+        "    <span class=\"ws-card-meta\">1h ago</span>",
+        "  </button>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "overview",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "a row opens the file on the Files tab (its folders expand)",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\">",
+        "  <div class=\"hosted-tab\" data-expanded=\"docs,docs/notes\" data-hosted=\"files\" data-project=\"p1\" data-selected=\"docs/notes/today.md\"></div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        }
+      ],
+      "log": [
+        "noteScreen()",
+        "bindRepoWebLinks(<div.ws-chips>)",
+        "renderFilesTab(project:p1, <div#ws-body.ws-body>)"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "files",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "All files goes to the Files tab",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        }
+      ],
+      "log": [
+        "noteScreen()",
+        "hideAllViewers()",
+        "bindRepoWebLinks(<div.ws-chips>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
+        "noteScreen()",
+        "bindRepoWebLinks(<div.ws-chips>)",
+        "renderFilesTab(project:p1, <div#ws-body.ws-body>)"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "files",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    }
+  ],
+  "errors": []
+}

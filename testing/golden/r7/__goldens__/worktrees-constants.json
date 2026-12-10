@@ -1,0 +1,144 @@
+{
+  "sortOrders": [
+    [
+      "default",
+      "Git order"
+    ],
+    [
+      "modifiedDesc",
+      "Last modified, newest first"
+    ],
+    [
+      "modifiedAsc",
+      "Last modified, oldest first"
+    ],
+    [
+      "createdDesc",
+      "Created, newest first"
+    ],
+    [
+      "createdAsc",
+      "Created, oldest first"
+    ],
+    [
+      "nameAsc",
+      "Name, A to Z"
+    ],
+    [
+      "nameDesc",
+      "Name, Z to A"
+    ],
+    [
+      "changesFirst",
+      "Uncommitted changes first"
+    ]
+  ],
+  "filters": [
+    [
+      "all",
+      "All worktrees",
+      "No worktrees"
+    ],
+    [
+      "changes",
+      "With uncommitted changes",
+      "No worktree has uncommitted changes"
+    ],
+    [
+      "unpushed",
+      "With unpushed commits",
+      "No worktree has unpushed commits"
+    ],
+    [
+      "running",
+      "With a running session",
+      "No session runs in a worktree"
+    ],
+    [
+      "attached",
+      "Attached to the project",
+      "No worktree is attached to the project"
+    ],
+    [
+      "unattached",
+      "Not attached",
+      "Every worktree is attached to the project"
+    ],
+    [
+      "locked",
+      "Locked",
+      "No worktree is locked"
+    ],
+    [
+      "missing",
+      "Folder missing",
+      "No worktree folder is missing"
+    ],
+    [
+      "claude",
+      "Made by Claude",
+      "No worktree was made by Claude"
+    ],
+    [
+      "codex",
+      "Made by Codex",
+      "No worktree was made by Codex"
+    ],
+    [
+      "axiboard",
+      "Made by this project",
+      "No worktree was made by this project"
+    ]
+  ],
+  "start": [
+    [
+      "none",
+      "Nothing"
+    ],
+    [
+      "claude",
+      "A Claude session"
+    ],
+    [
+      "codex",
+      "A Codex session"
+    ],
+    [
+      "opencode",
+      "An OpenCode session"
+    ],
+    [
+      "terminal",
+      "A terminal"
+    ]
+  ],
+  "kindLabels": {
+    "main": "Main",
+    "axiboard": "Project",
+    "claude": "Claude",
+    "codex": "Codex",
+    "classic": "",
+    "other": ""
+  },
+  "kindHelp": {
+    "main": "The repository's main checkout",
+    "axiboard": "A worktree of this Axiboard project",
+    "claude": "Made by claude --worktree, in .claude/worktrees",
+    "codex": "Made by Codex, in its worktrees folder",
+    "classic": "Next to the repository, in <repo>.worktrees",
+    "other": "A worktree somewhere else"
+  },
+  "activityLabels": {
+    "attention": "Needs you",
+    "running": "Working",
+    "ready": "Finished, not read yet",
+    "idle": "Open"
+  },
+  "activityOrder": [
+    "attention",
+    "ready",
+    "running",
+    "idle",
+    ""
+  ]
+}

@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The shapes of what the desktop answers a phone (remote-api.js and the
+// remote-* modules): JSON, as call() sends it, so undefined comes as null and
+// dates as strings. Kept by hand, from the phone app's models; the desktop's
+// handlers are to be checked against them when they become TypeScript.
+
+/** A session as get-projects returns it. */
+export type Session = {
+  sessionId: string;
+  summary?: string | null;
+  firstPrompt?: string | null;
+  name?: string | null;
+  aiTitle?: string | null;
+  created?: string | null;
+  modified?: string | null;
+  messageCount?: number;
+  projectPath: string;
+  runtime?: string | null;
+  type?: string;
+  /** The conversation it is part of: closed ones of one slug stand as one in the Sessions list. */
+  slug?: string | null;
+  starred?: number;
+  /** A pinned session's star color, an index into STAR_TINTS (star-tints.js); none from an older desktop. */
+  starTint?: number | null;
+  /** A pinned session's place among its project's pinned ones (pinned-order.js); null until a drag, none from an older desktop. */
+  pinRank?: number | null;
+  archived?: number;
+  projectId?: string | null;
+  trackId?: string | null;
+  /** The session that started it with Axiboard's tools (launches.ts); none from an older desktop. */
+  launchedBy?: string | null;
+  /** Its name in the squad of the sessions started by sessions ('lead' for the first one). */
+  squadName?: string | null;
+};
+
+/** A folder as get-projects returns it. */
+export type Folder = { folder: string; projectPath: string; sessions: Session[] };
+
+/**
+ * A live PTY, from get-session-states and the events that follow.
+ * `busySince` is when this phone saw it start working (ms); unknown when it
+ * was already working when the phone connected. `subagents` is set while a
+ * subagent works for the session, even if its main agent waits and is not
+ * busy; an older desktop never says, which reads as false.
+ */
+export type LiveState = { busy: boolean; attention: boolean; exited: boolean; starting: boolean; busySince?: number; subagents?: boolean };
+
+export type Track = { id: string; name: string; status: 'active' | 'done'; cwd: string | null; cli: string | null; sessions: Session[] };
+export type ProjectFolder = { path: string; mode: 'in-place' | 'worktree'; sourcePath?: string | null; branch?: string | null };
+
+export type Schedule = {
+  id: string; name: string; prompt: string; projectId: string | null; trackId: string | null; cwd: string | null;
+  every: '15m' | '30m' | 'hour' | 'day' | 'weekdays' | 'week' | 'cron';
+  atHour: number | null; atMinute: number | null; weekday: number | null; cron: string | null;
+  cli: string | null; enabled: boolean; lastRunAt: string | null; sessionConfig?: Record<string, Record<string, unknown>>;
+};
+
+/** A node of get-project-tree. */
+export type Project = {
+  id: string; name: string; root: string; status: 'active' | 'done';
+  snoozedUntil: string | null; defaultCwd: string | null;
+  /** Starred: listed above Active, and first on the Snoozed and Done shelves. */
+  starred?: boolean;
+  /** Its place in the Starred section (pinned-order.js); null until a drag, none from an older desktop. */
+  starRank?: number | null;
+  /** The version of its picture (get-project-icon); null when it shows initials, none from an older desktop. */
+  icon?: string | null;
+  /** The project folder's name, and the worktree branch when none is set. */
+  slug?: string;
+  /** One branch for every worktree of the project (branchName, else the slug), or each worktree names its own. */
+  sharedBranch?: boolean; branchName?: string | null;
+  folders: ProjectFolder[]; tracks: Track[]; schedules: Schedule[]; sessions: Session[];
+  lastActivity?: string | null; modified?: string | null;
+};
+
+export type PlanItem = { line: number; text: string; done: boolean };
+export type Phase = { title: string; line: number; headingDone: boolean | null; items: PlanItem[]; ticked: number; done: boolean; single?: boolean };
+
+/** get-project-plan: phases from plan-tracker.md, todos from todos.md. */
+export type ProjectPlan = {
+  plan: { phases: Phase[]; done: number; total: number; next: Phase | null };
+  todos: PlanItem[];
+  planPath: string; trackerPath: string; todosPath: string;
+  hasPlan: boolean; hasTracker: boolean; hasTodos: boolean;
+};

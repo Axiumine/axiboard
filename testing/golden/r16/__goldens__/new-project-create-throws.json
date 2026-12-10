@@ -1,0 +1,103 @@
+{
+  "steps": [
+    {
+      "label": "message of the error",
+      "html": [
+        "<div class=\"add-project-overlay np-overlay\">",
+        "  <div class=\"add-project-dialog np-dialog\">",
+        "    <div class=\"np-form\">",
+        "      <h3>New project</h3>",
+        "      <label class=\"new-project-label\" for=\"np-name\">Name</label>",
+        "      <div class=\"folder-input-row\">",
+        "        <input autocomplete=\"off\" id=\"np-name\" placeholder=\"Website redesign\" spellcheck=\"false\" type=\"text\" value=\"Thrown\" @value=\"Thrown\">",
+        "      </div>",
+        "      <div class=\"np-row-head\">",
+        "        <label class=\"new-project-label\">Works in</label>",
+        "        <button class=\"np-link\" id=\"np-add-folder\" type=\"button\">",
+        "          <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "            <path d=\"M12 5v14\"></path>",
+        "            <path d=\"M5 12h14\"></path>",
+        "          </svg>",
+        "          <span>Add folder</span>",
+        "        </button>",
+        "      </div>",
+        "      <div class=\"np-folders\" id=\"np-folders\">",
+        "        <div class=\"np-folder-none\">None yet. A project can work in its own folder alone.</div>",
+        "      </div>",
+        "      <div class=\"np-branch-line\" id=\"np-branch-line\" style=\"display: none\">",
+        "        Worktrees use branch",
+        "        <b class=\"mono\">thrown</b>",
+        "        ·",
+        "        <button class=\"np-link\" id=\"np-branch-change\" type=\"button\">Change</button>",
+        "      </div>",
+        "      <div class=\"np-branch\" id=\"np-branch\" style=\"display: none\">",
+        "        <label class=\"new-project-label\" for=\"np-branch-name\">Worktree branch</label>",
+        "        <div class=\"np-inline\">",
+        "          <input class=\"mono np-input\" id=\"np-branch-name\" placeholder=\"thrown\" spellcheck=\"false\" title=\"One branch name for every worktree\" type=\"text\" @value=\"\">",
+        "          <label class=\"ws-check\">",
+        "            <input checked=\"\" id=\"np-shared-branch\" type=\"checkbox\" @checked=\"true\">",
+        "            Same branch in every repo",
+        "          </label>",
+        "        </div>",
+        "        <div class=\"np-help\" id=\"np-branch-help\">One branch name, checked out in every worktree.</div>",
+        "      </div>",
+        "      <div class=\"add-project-error\" id=\"np-error\" style=\"display: block\">ipc down</div>",
+        "      <div class=\"add-project-actions\">",
+        "        <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>",
+        "        <button class=\"add-project-add-btn\" title=\"\" type=\"button\">Create project</button>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"np-preview\" id=\"np-preview\">",
+        "      <div class=\"np-preview-title\">What you get</div>",
+        "      <div class=\"mono np-tree\">",
+        "        <span class=\"np-tree-root\">demo/Axiboard/thrown/</span>",
+        "        <span class=\"np-tree-item\">",
+        "          CLAUDE.md",
+        "          <em>· the brief, read by every session</em>",
+        "        </span>",
+        "        <span class=\"np-tree-item\">",
+        "          AGENTS.md",
+        "          <em>· the same brief, for Codex</em>",
+        "        </span>",
+        "        <span class=\"np-tree-item\">",
+        "          plan.md",
+        "          <em>· todos.md · when a session needs them</em>",
+        "        </span>",
+        "      </div>",
+        "      <div class=\"np-preview-foot\">Sessions start in the project folder and can read every folder listed here.</div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getProjectsRoot",
+          "args": []
+        },
+        {
+          "method": "createProject",
+          "args": [
+            {
+              "name": "Thrown",
+              "folders": [],
+              "sharedBranch": true,
+              "branchName": ""
+            }
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": [],
+      "selectedProject": "p-old",
+      "focus": "np-name",
+      "overlays": 1
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 1
+    }
+  ]
+}

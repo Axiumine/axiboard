@@ -1,0 +1,1020 @@
+{
+  "steps": [
+    {
+      "step": "two sessions open, b1 in front",
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body",
+        "sidebarIn": "main",
+        "overlays": {
+          "main": [],
+          "child": null
+        }
+      },
+      "calls": [
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "openTerminal",
+          "args": [
+            "a1",
+            "/work/alpha",
+            false,
+            {
+              "runtime": "claude"
+            }
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/work/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/work/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "openTerminal",
+          "args": [
+            "b1",
+            "/work/alpha",
+            false,
+            {
+              "runtime": "codex"
+            }
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        }
+      ],
+      "terminal": [
+        "term#1 created",
+        "term#1 focus",
+        "term#2 created",
+        "term#2 focus"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": "b1",
+        "activeTab": "projects",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [
+          "a1",
+          "b1"
+        ],
+        "openSessions": [
+          "a1",
+          "b1"
+        ],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 16
+    },
+    {
+      "step": "attached: Cmd+Shift+K in the main window (the Commands palette)",
+      "keys": [
+        "main body Cmd+Shift+k[KeyK] -> prevented=true overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body",
+        "sidebarIn": "main",
+        "overlays": {
+          "main": [
+            "div.cmdp"
+          ],
+          "child": null
+        }
+      },
+      "cmdpHtml": [
+        "<div aria-label=\"Commands\" class=\"cmdp\" role=\"dialog\" style=\"left: 296px; top: 48px; width: 720px\">",
+        "  <div class=\"cmdp-loading\">No commands for this session.</div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getCommandCatalog",
+          "args": [
+            "b1",
+            {
+              "runtime": "codex"
+            }
+          ]
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 16
+    },
+    {
+      "step": "attached: Cmd+Shift+K again in the main window",
+      "keys": [
+        "main body Cmd+Shift+k[KeyK] -> prevented=true overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body",
+        "sidebarIn": "main",
+        "overlays": {
+          "main": [],
+          "child": null
+        }
+      },
+      "cmdpHtml": [
+        "(no such element)"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 16
+    },
+    {
+      "step": "attached: Cmd+Shift+P in the main window (the Improve prompt window)",
+      "keys": [
+        "main body Cmd+Shift+p[KeyP] -> prevented=true overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body",
+        "sidebarIn": "main",
+        "overlays": {
+          "main": [],
+          "child": null
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 16
+    },
+    {
+      "step": "attached: Cmd+Shift+P again in the main window",
+      "keys": [
+        "main body Cmd+Shift+p[KeyP] -> prevented=true overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body",
+        "sidebarIn": "main",
+        "overlays": {
+          "main": [],
+          "child": null
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 16
+    },
+    {
+      "step": "attached: Ctrl+S (Save Page is cancelled), Cmd+S in the main window",
+      "keys": [
+        "main body Ctrl+s -> prevented=true overview=false active=b1",
+        "main body Cmd+s -> prevented=false overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body",
+        "sidebarIn": "main",
+        "overlays": {
+          "main": [],
+          "child": null
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 16
+    },
+    {
+      "step": "attached: Ctrl+F (the transcript's find; jsdom has no Mac platform, so Ctrl) and Cmd+F in the main window",
+      "keys": [
+        "main body Ctrl+f[KeyF] -> prevented=true overview=false active=b1",
+        "main body Cmd+f[KeyF] -> prevented=false overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body",
+        "sidebarIn": "main",
+        "overlays": {
+          "main": [
+            "div.terminal-search-bar.cm-find-bar.find-widget.message-search-bar"
+          ],
+          "child": null
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 16
+    },
+    {
+      "step": "attached: Cmd+Shift+F, H, E in the main window (the Files search: no Files tab on screen)",
+      "keys": [
+        "main body Cmd+Shift+f[KeyF] -> prevented=false overview=false active=b1",
+        "main body Cmd+Shift+h[KeyH] -> prevented=false overview=false active=b1",
+        "main body Cmd+Shift+e[KeyE] -> prevented=false overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body",
+        "sidebarIn": "main",
+        "overlays": {
+          "main": [
+            "div.terminal-search-bar.cm-find-bar.find-widget.message-search-bar"
+          ],
+          "child": null
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 16
+    },
+    {
+      "step": "attached: Cmd+Alt+Arrows in the main window (the tile view's keys: no split on screen)",
+      "keys": [
+        "main body Cmd+Alt+ArrowLeft -> prevented=false overview=false active=b1",
+        "main body Cmd+Alt+ArrowRight -> prevented=false overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body",
+        "sidebarIn": "main",
+        "overlays": {
+          "main": [
+            "div.terminal-search-bar.cm-find-bar.find-widget.message-search-bar"
+          ],
+          "child": null
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 16
+    },
+    {
+      "step": "the sidebar is in its own window",
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-detached",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [
+        {
+          "method": "getSidebarWindowOnTop",
+          "args": []
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 18
+    },
+    {
+      "step": "detached: Cmd+Shift+K in the main window (the Commands palette)",
+      "keys": [
+        "main body Cmd+Shift+k[KeyK] -> prevented=true overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-detached",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [
+            "div.cmdp"
+          ],
+          "child": []
+        }
+      },
+      "cmdpHtml": [
+        "<div aria-label=\"Commands\" class=\"cmdp\" role=\"dialog\" style=\"left: 296px; top: 48px; width: 720px\">",
+        "  <div class=\"cmdp-loading\">No commands for this session.</div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getCommandCatalog",
+          "args": [
+            "b1",
+            {
+              "runtime": "codex"
+            }
+          ]
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 18
+    },
+    {
+      "step": "detached: Cmd+Shift+K again in the main window",
+      "keys": [
+        "main body Cmd+Shift+k[KeyK] -> prevented=true overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-detached",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "cmdpHtml": [
+        "(no such element)"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 18
+    },
+    {
+      "step": "detached: Cmd+Shift+P in the main window (the Improve prompt window)",
+      "keys": [
+        "main body Cmd+Shift+p[KeyP] -> prevented=true overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-detached",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 18
+    },
+    {
+      "step": "detached: Cmd+Shift+P again in the main window",
+      "keys": [
+        "main body Cmd+Shift+p[KeyP] -> prevented=true overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-detached",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 18
+    },
+    {
+      "step": "detached: Ctrl+S (Save Page is cancelled), Cmd+S in the main window",
+      "keys": [
+        "main body Ctrl+s -> prevented=true overview=false active=b1",
+        "main body Cmd+s -> prevented=false overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-detached",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 18
+    },
+    {
+      "step": "detached: Ctrl+F (the transcript's find; jsdom has no Mac platform, so Ctrl) and Cmd+F in the main window",
+      "keys": [
+        "main body Ctrl+f[KeyF] -> prevented=true overview=false active=b1",
+        "main body Cmd+f[KeyF] -> prevented=false overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-detached",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [
+            "div.terminal-search-bar.cm-find-bar.find-widget.message-search-bar"
+          ],
+          "child": []
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 18
+    },
+    {
+      "step": "detached: Cmd+Shift+F, H, E in the main window (the Files search: no Files tab on screen)",
+      "keys": [
+        "main body Cmd+Shift+f[KeyF] -> prevented=false overview=false active=b1",
+        "main body Cmd+Shift+h[KeyH] -> prevented=false overview=false active=b1",
+        "main body Cmd+Shift+e[KeyE] -> prevented=false overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-detached",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [
+            "div.terminal-search-bar.cm-find-bar.find-widget.message-search-bar"
+          ],
+          "child": []
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 18
+    },
+    {
+      "step": "detached: Cmd+Alt+Arrows in the main window (the tile view's keys: no split on screen)",
+      "keys": [
+        "main body Cmd+Alt+ArrowLeft -> prevented=false overview=false active=b1",
+        "main body Cmd+Alt+ArrowRight -> prevented=false overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-detached",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [
+            "div.terminal-search-bar.cm-find-bar.find-widget.message-search-bar"
+          ],
+          "child": []
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 18
+    },
+    {
+      "step": "detached: Cmd+Shift+K in the sidebar's window (the Commands palette)",
+      "keys": [
+        "child body Cmd+Shift+k[KeyK] -> prevented=false overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "cmdpHtml": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 18
+    },
+    {
+      "step": "detached: Cmd+Shift+K again in the sidebar's window",
+      "keys": [
+        "child body Cmd+Shift+k[KeyK] -> prevented=false overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "cmdpHtml": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 18
+    },
+    {
+      "step": "detached: Cmd+Shift+P in the sidebar's window (the Improve prompt window)",
+      "keys": [
+        "child body Cmd+Shift+p[KeyP] -> prevented=false overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 18
+    },
+    {
+      "step": "detached: Cmd+Shift+P again in the sidebar's window",
+      "keys": [
+        "child body Cmd+Shift+p[KeyP] -> prevented=false overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 18
+    },
+    {
+      "step": "detached: Ctrl+S (Save Page is cancelled), Cmd+S in the sidebar's window",
+      "keys": [
+        "child body Ctrl+s -> prevented=false overview=false active=b1",
+        "child body Cmd+s -> prevented=false overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 18
+    },
+    {
+      "step": "detached: Ctrl+F (the transcript's find; jsdom has no Mac platform, so Ctrl) and Cmd+F in the sidebar's window",
+      "keys": [
+        "child body Ctrl+f[KeyF] -> prevented=false overview=false active=b1",
+        "child body Cmd+f[KeyF] -> prevented=false overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 18
+    },
+    {
+      "step": "detached: Cmd+Shift+F, H, E in the sidebar's window (the Files search: no Files tab on screen)",
+      "keys": [
+        "child body Cmd+Shift+f[KeyF] -> prevented=false overview=false active=b1",
+        "child body Cmd+Shift+h[KeyH] -> prevented=false overview=false active=b1",
+        "child body Cmd+Shift+e[KeyE] -> prevented=false overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 18
+    },
+    {
+      "step": "detached: Cmd+Alt+Arrows in the sidebar's window (the tile view's keys: no split on screen)",
+      "keys": [
+        "child body Cmd+Alt+ArrowLeft -> prevented=false overview=false active=b1",
+        "child body Cmd+Alt+ArrowRight -> prevented=false overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 18
+    }
+  ]
+}

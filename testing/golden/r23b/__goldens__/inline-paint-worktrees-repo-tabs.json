@@ -1,0 +1,212 @@
+{
+  "default": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "dark-modern": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "light-modern": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #577600;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #8155c3;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #a644a7;"
+  ],
+  "dark-plus": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "light-plus": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #517000;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #7b4ebc;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #9f3da0;"
+  ],
+  "dark-vs": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "light-vs": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #517000;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #7b4ebc;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #9f3da0;"
+  ],
+  "hc-black": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "hc-light": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #587800;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #8357c4;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #a846a9;"
+  ],
+  "abyss": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "kimbie-dark": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "monokai": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "monokai-dimmed": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "quietlight": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #517000;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #7b4ebc;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #9f3da0;"
+  ],
+  "red": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "solarized-dark": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "solarized-light": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #557500;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #8053c1;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #a443a6;"
+  ],
+  "tomorrow-night-blue": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "one-dark-pro": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "dracula": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e17be1;"
+  ],
+  "github-dark": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "github-dark-dimmed": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "github-light": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #557400;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #7f53c1;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #a442a5;"
+  ],
+  "catppuccin-mocha": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "catppuccin-macchiato": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "catppuccin-frappe": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #bd98ff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #eb85eb;"
+  ],
+  "catppuccin-latte": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #516f00;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #7a4ebb;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #9e3da0;"
+  ],
+  "tokyo-night": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "tokyo-night-storm": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "tokyo-night-light": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #445f00;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #6b3da9;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #8d2b8f;"
+  ],
+  "nord": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #bd98ff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #eb85eb;"
+  ],
+  "gruvbox-dark": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "gruvbox-light": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #506d00;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #794cb9;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #9c3b9e;"
+  ],
+  "night-owl": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "light-owl": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #557400;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #7f53c1;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #a442a5;"
+  ],
+  "ayu-dark": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "ayu-mirage": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "ayu-light": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #567500;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #8053c1;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #a443a6;"
+  ],
+  "rose-pine": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "rose-pine-dawn": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #537200;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #7d50be;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #a140a3;"
+  ],
+  "synthwave-84": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b78cff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e07be0;"
+  ],
+  "ghostty": [
+    "div.gg-repo-option.active.checked.primary | style=--repo-color: #a8d64f;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #b88eff;",
+    "div.gg-repo-option.active.checked | style=--repo-color: #e37de3;"
+  ]
+}

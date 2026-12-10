@@ -1,0 +1,55 @@
+{
+  "html": [
+    "<div class=\"gg-cmp gg-cmp-in-window\">",
+    "  <div class=\"gg-cmp-head\">",
+    "    <div class=\"gg-cmp-heading\">",
+    "      <div class=\"gg-cmp-title\">",
+    "        <span class=\"gg-cmp-title-label\">Compare</span>",
+    "        <span class=\"gg-cmp-commit\">",
+    "          <span class=\"mono\">a1a1a1a</span>",
+    "          <span class=\"gg-cmp-subject\" title=\"First\">First</span>",
+    "        </span>",
+    "        <span class=\"gg-cmp-arrow\">→</span>",
+    "        <span class=\"gg-cmp-commit\">",
+    "          <span class=\"mono\">b2b2b2b</span>",
+    "          <span class=\"gg-cmp-subject\" title=\"Fix &lt;b>\">Fix &lt;b&gt;</span>",
+    "        </span>",
+    "        <span class=\"gg-cmp-arrow\">→</span>",
+    "        <span class=\"gg-cmp-commit\">",
+    "          <span class=\"mono\">c3c3c3c</span>",
+    "          <span class=\"gg-cmp-subject\" title=\"Add cart\">Add cart</span>",
+    "        </span>",
+    "      </div>",
+    "      <div class=\"gg-cmp-summary\" id=\"gg-cmp-summary\"></div>",
+    "    </div>",
+    "    <div class=\"gg-cmp-view-toggle gg-file-view-toggle\">",
+    "      <button class=\"active gg-toggle-btn\" data-cmp-view=\"tree\" type=\"button\">Tree</button>",
+    "      <button class=\"gg-toggle-btn\" data-cmp-view=\"list\" type=\"button\">List</button>",
+    "    </div>",
+    "  </div>",
+    "  <div class=\"gg-cmp-table-wrap\" id=\"gg-cmp-table\">",
+    "    <div class=\"gg-loading\">",
+    "      <span class=\"gg-loading-dot\"></span>",
+    "      Comparing 2 steps…",
+    "    </div>",
+    "  </div>",
+    "  <div class=\"gg-cmp-diffs\" id=\"gg-cmp-diffs\" style=\"--gg-cmp-steps: 2\"></div>",
+    "</div>"
+  ],
+  "calls": [
+    [
+      "getGitGraphCompareDetail",
+      "pv10",
+      "/work/shop",
+      "a1",
+      "b2"
+    ],
+    [
+      "getGitGraphCompareDetail",
+      "pv10",
+      "/work/shop",
+      "b2",
+      "c3"
+    ]
+  ]
+}

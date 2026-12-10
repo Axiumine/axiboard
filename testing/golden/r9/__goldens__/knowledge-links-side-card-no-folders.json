@@ -1,0 +1,55 @@
+{
+  "steps": [
+    {
+      "label": "no-folders",
+      "tab": "overview",
+      "bodyClass": null,
+      "html": [
+        ""
+      ],
+      "cardHtml": [
+        "<div class=\"ws-card\" hidden=\"\" id=\"ws-kn-card\"></div>"
+      ],
+      "cardHidden": true,
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [
+        {
+          "method": "getKnowledgeSettings",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "effects": [],
+      "alerts": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "tab": "overview",
+      "bodyClass": null,
+      "html": [
+        ""
+      ],
+      "cardHtml": [
+        "<div class=\"ws-card\" hidden=\"\" id=\"ws-kn-card\"></div>"
+      ],
+      "cardHidden": true,
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [],
+      "effects": [],
+      "alerts": [],
+      "focus": null
+    }
+  ]
+}

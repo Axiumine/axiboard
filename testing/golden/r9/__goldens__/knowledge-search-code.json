@@ -1,0 +1,467 @@
+{
+  "steps": [
+    {
+      "label": "code-mode-ran-at-once",
+      "tab": "knowledge",
+      "bodyClass": "ws-body git-workspace-body kn-body",
+      "html": [
+        "<div class=\"git-workspace-body kn-body ws-body\" id=\"ws-body\">",
+        "  <div class=\"git-workspace-subnav kn-subnav\">",
+        "    <div class=\"tabs-scroll\">",
+        "      <div aria-label=\"Node Knowledge view\" class=\"git-workspace-nav kn-nav\" role=\"tablist\">",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"overview\" role=\"tab\" type=\"button\">Overview</button>",
+        "        <button aria-selected=\"true\" class=\"active git-workspace-nav-btn\" data-kn-view=\"search\" role=\"tab\" type=\"button\">Search</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"trace\" role=\"tab\" type=\"button\">Trace</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"impact\" role=\"tab\" type=\"button\">Impact</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"query\" role=\"tab\" type=\"button\">Query</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"adr\" role=\"tab\" type=\"button\">ADR</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"coverage\" role=\"tab\" type=\"button\">Coverage</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"compare\" role=\"tab\" type=\"button\">Compare</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"lens\" role=\"tab\" type=\"button\">Lens</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"settings\" role=\"tab\" type=\"button\">Settings</button>",
+        "      </div>",
+        "      <button aria-label=\"Scroll the tabs left\" class=\"tabs-arrow tabs-arrow--left\" tabindex=\"-1\" title=\"Scroll the tabs left\" type=\"button\">",
+        "        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "          <path d=\"m15 6-6 6 6 6\"></path>",
+        "        </svg>",
+        "      </button>",
+        "      <button aria-label=\"Scroll the tabs right\" class=\"tabs-arrow tabs-arrow--right\" tabindex=\"-1\" title=\"Scroll the tabs right\" type=\"button\">",
+        "        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "          <path d=\"m9 6 6 6-6 6\"></path>",
+        "        </svg>",
+        "      </button>",
+        "    </div>",
+        "    <div class=\"kn-subnav-side\">",
+        "      <select aria-label=\"Folder\" class=\"kn-folder-select ws-select\" @value=\"/work/demo-app\">",
+        "        <option value=\"/work/demo\">Project folder</option>",
+        "        <option selected=\"\" value=\"/work/demo-app\">demo-app</option>",
+        "        <option value=\"/work/demo-api\">demo-api</option>",
+        "        <option value=\"/work/demo-app.worktrees/feature-cart\">feature-cart · worktree</option>",
+        "      </select>",
+        "      <span class=\"kn-subnav-meta\">1,200 nodes · 3,600 links · 5 min ago</span>",
+        "      <button class=\"ws-ghost ws-ghost--sm\" data-kn-act=\"reindex\" title=\"Read the folder again (only what changed)\" type=\"button\">",
+        "        <svg aria-hidden=\"true\" fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "          <path d=\"M20 7v5h-5\"></path>",
+        "          <path d=\"M4 17v-5h5\"></path>",
+        "          <path d=\"M6.1 7a7 7 0 0 1 11.6-2L20 8M4 16l2.3 3A7 7 0 0 0 17.9 17\"></path>",
+        "        </svg>",
+        "        <span>Refresh</span>",
+        "      </button>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"git-workspace-view kn-view\" id=\"kn-view\" role=\"tabpanel\">",
+        "    <div class=\"kn-split\">",
+        "      <div class=\"kn-split-list\">",
+        "        <form class=\"kn-search-bar\" data-kn-form=\"\">",
+        "          <div aria-label=\"Search in\" class=\"kn-seg\" role=\"tablist\">",
+        "            <button class=\"kn-seg-btn\" data-kn-kind=\"symbols\" type=\"button\">Symbols</button>",
+        "            <button class=\"active kn-seg-btn\" data-kn-kind=\"code\" type=\"button\">Code</button>",
+        "          </div>",
+        "          <input aria-label=\"Search\" class=\"kn-search-input ws-input\" data-kn-field=\"query\" placeholder=\"Text in the source\" spellcheck=\"false\" type=\"search\" value=\"parse_config\" @value=\"parse_config\">",
+        "          <button class=\"ws-btn ws-btn--primary\" type=\"submit\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <circle cx=\"11\" cy=\"11\" r=\"7\"></circle>",
+        "              <path d=\"m20 20-3.5-3.5\"></path>",
+        "            </svg>",
+        "            <span>Search</span>",
+        "          </button>",
+        "        </form>",
+        "        <div class=\"kn-search-options\">",
+        "          <label class=\"ws-check\">",
+        "            <input data-kn-field=\"regex\" type=\"checkbox\" @checked=\"false\">",
+        "            Regular expression",
+        "          </label>",
+        "          <input aria-label=\"File pattern\" class=\"mono ws-input\" data-kn-field=\"filePattern\" placeholder=\"files, e.g. src/**/*.ts\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "        </div>",
+        "        <div class=\"kn-results\" data-kn-results=\"\">",
+        "          <div class=\"kn-results-meta\">4 symbols hold 7 matches</div>",
+        "          <button class=\"kn-result\" data-kn-result=\"0\" title=\"work-demo-app.src.main.run\" type=\"button\">",
+        "            <span class=\"kn-result-name\">run</span>",
+        "            <span class=\"kn-label\">Function</span>",
+        "            <span class=\"kn-result-meta\">2 matches</span>",
+        "            <span class=\"kn-result-where\">src/main.ts:5</span>",
+        "          </button>",
+        "          <button class=\"kn-result\" data-kn-result=\"1\" title=\"work-demo-app.src.cli.start\" type=\"button\">",
+        "            <span class=\"kn-result-name\">start</span>",
+        "            <span class=\"kn-label\">Function</span>",
+        "            <span class=\"kn-result-meta\">1 match</span>",
+        "            <span class=\"kn-result-where\">src/cli.ts:1</span>",
+        "          </button>",
+        "          <div class=\"kn-results-meta\">Outside any symbol</div>",
+        "          <button class=\"kn-result kn-result--raw\" data-kn-raw=\"0\" type=\"button\">",
+        "            <span class=\"kn-result-name mono\">TODO call parse_config here</span>",
+        "            <span class=\"kn-result-where\">src/notes.md:7</span>",
+        "          </button>",
+        "          <button class=\"kn-more ws-ghost ws-ghost--sm\" data-kn-act=\"more\" type=\"button\">More</button>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [
+        {
+          "method": "getKnowledgeStatus",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "knowledgeQuery",
+          "args": [
+            "p1",
+            "/work/demo-app",
+            "get_architecture",
+            {
+              "aspects": [
+                "overview"
+              ]
+            }
+          ]
+        },
+        {
+          "method": "knowledgeQuery",
+          "args": [
+            "p1",
+            "/work/demo-app",
+            "get_graph_schema",
+            {
+              "limit": 100
+            }
+          ]
+        },
+        {
+          "method": "knowledgeQuery",
+          "args": [
+            "p1",
+            "/work/demo-app",
+            "search_code",
+            {
+              "pattern": "parse_config",
+              "limit": 20,
+              "result_offset": 0,
+              "context": 0
+            }
+          ]
+        }
+      ],
+      "effects": [],
+      "alerts": [],
+      "focus": "input[data-kn-field=query]"
+    },
+    {
+      "label": "regex-and-files",
+      "tab": "knowledge",
+      "bodyClass": "ws-body git-workspace-body kn-body",
+      "html": [
+        "<div class=\"git-workspace-body kn-body ws-body\" id=\"ws-body\">",
+        "  <div class=\"git-workspace-subnav kn-subnav\">",
+        "    <div class=\"tabs-scroll\">",
+        "      <div aria-label=\"Node Knowledge view\" class=\"git-workspace-nav kn-nav\" role=\"tablist\">",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"overview\" role=\"tab\" type=\"button\">Overview</button>",
+        "        <button aria-selected=\"true\" class=\"active git-workspace-nav-btn\" data-kn-view=\"search\" role=\"tab\" type=\"button\">Search</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"trace\" role=\"tab\" type=\"button\">Trace</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"impact\" role=\"tab\" type=\"button\">Impact</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"query\" role=\"tab\" type=\"button\">Query</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"adr\" role=\"tab\" type=\"button\">ADR</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"coverage\" role=\"tab\" type=\"button\">Coverage</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"compare\" role=\"tab\" type=\"button\">Compare</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"lens\" role=\"tab\" type=\"button\">Lens</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"settings\" role=\"tab\" type=\"button\">Settings</button>",
+        "      </div>",
+        "      <button aria-label=\"Scroll the tabs left\" class=\"tabs-arrow tabs-arrow--left\" tabindex=\"-1\" title=\"Scroll the tabs left\" type=\"button\">",
+        "        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "          <path d=\"m15 6-6 6 6 6\"></path>",
+        "        </svg>",
+        "      </button>",
+        "      <button aria-label=\"Scroll the tabs right\" class=\"tabs-arrow tabs-arrow--right\" tabindex=\"-1\" title=\"Scroll the tabs right\" type=\"button\">",
+        "        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "          <path d=\"m9 6 6 6-6 6\"></path>",
+        "        </svg>",
+        "      </button>",
+        "    </div>",
+        "    <div class=\"kn-subnav-side\">",
+        "      <select aria-label=\"Folder\" class=\"kn-folder-select ws-select\" @value=\"/work/demo-app\">",
+        "        <option value=\"/work/demo\">Project folder</option>",
+        "        <option selected=\"\" value=\"/work/demo-app\">demo-app</option>",
+        "        <option value=\"/work/demo-api\">demo-api</option>",
+        "        <option value=\"/work/demo-app.worktrees/feature-cart\">feature-cart · worktree</option>",
+        "      </select>",
+        "      <span class=\"kn-subnav-meta\">1,200 nodes · 3,600 links · 5 min ago</span>",
+        "      <button class=\"ws-ghost ws-ghost--sm\" data-kn-act=\"reindex\" title=\"Read the folder again (only what changed)\" type=\"button\">",
+        "        <svg aria-hidden=\"true\" fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "          <path d=\"M20 7v5h-5\"></path>",
+        "          <path d=\"M4 17v-5h5\"></path>",
+        "          <path d=\"M6.1 7a7 7 0 0 1 11.6-2L20 8M4 16l2.3 3A7 7 0 0 0 17.9 17\"></path>",
+        "        </svg>",
+        "        <span>Refresh</span>",
+        "      </button>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"git-workspace-view kn-view\" id=\"kn-view\" role=\"tabpanel\">",
+        "    <div class=\"kn-split\">",
+        "      <div class=\"kn-split-list\">",
+        "        <form class=\"kn-search-bar\" data-kn-form=\"\">",
+        "          <div aria-label=\"Search in\" class=\"kn-seg\" role=\"tablist\">",
+        "            <button class=\"kn-seg-btn\" data-kn-kind=\"symbols\" type=\"button\">Symbols</button>",
+        "            <button class=\"active kn-seg-btn\" data-kn-kind=\"code\" type=\"button\">Code</button>",
+        "          </div>",
+        "          <input aria-label=\"Search\" class=\"kn-search-input ws-input\" data-kn-field=\"query\" placeholder=\"Text in the source\" spellcheck=\"false\" type=\"search\" value=\"parse_config\" @value=\"parse_config\">",
+        "          <button class=\"ws-btn ws-btn--primary\" type=\"submit\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <circle cx=\"11\" cy=\"11\" r=\"7\"></circle>",
+        "              <path d=\"m20 20-3.5-3.5\"></path>",
+        "            </svg>",
+        "            <span>Search</span>",
+        "          </button>",
+        "        </form>",
+        "        <div class=\"kn-search-options\">",
+        "          <label class=\"ws-check\">",
+        "            <input data-kn-field=\"regex\" type=\"checkbox\" @checked=\"true\">",
+        "            Regular expression",
+        "          </label>",
+        "          <input aria-label=\"File pattern\" class=\"mono ws-input\" data-kn-field=\"filePattern\" placeholder=\"files, e.g. src/**/*.ts\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"src/*.ts\">",
+        "        </div>",
+        "        <div class=\"kn-results\" data-kn-results=\"\">",
+        "          <div class=\"kn-results-meta\">4 symbols hold 7 matches</div>",
+        "          <button class=\"kn-result\" data-kn-result=\"0\" title=\"work-demo-app.src.main.run\" type=\"button\">",
+        "            <span class=\"kn-result-name\">run</span>",
+        "            <span class=\"kn-label\">Function</span>",
+        "            <span class=\"kn-result-meta\">2 matches</span>",
+        "            <span class=\"kn-result-where\">src/main.ts:5</span>",
+        "          </button>",
+        "          <button class=\"kn-result\" data-kn-result=\"1\" title=\"work-demo-app.src.cli.start\" type=\"button\">",
+        "            <span class=\"kn-result-name\">start</span>",
+        "            <span class=\"kn-label\">Function</span>",
+        "            <span class=\"kn-result-meta\">1 match</span>",
+        "            <span class=\"kn-result-where\">src/cli.ts:1</span>",
+        "          </button>",
+        "          <div class=\"kn-results-meta\">Outside any symbol</div>",
+        "          <button class=\"kn-result kn-result--raw\" data-kn-raw=\"0\" type=\"button\">",
+        "            <span class=\"kn-result-name mono\">TODO call parse_config here</span>",
+        "            <span class=\"kn-result-where\">src/notes.md:7</span>",
+        "          </button>",
+        "          <button class=\"kn-more ws-ghost ws-ghost--sm\" data-kn-act=\"more\" type=\"button\">More</button>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [
+        {
+          "method": "knowledgeQuery",
+          "args": [
+            "p1",
+            "/work/demo-app",
+            "search_code",
+            {
+              "pattern": "parse_config",
+              "limit": 20,
+              "result_offset": 0,
+              "context": 0,
+              "regex": true,
+              "file_pattern": "src/*.ts"
+            }
+          ]
+        }
+      ],
+      "effects": [],
+      "alerts": [],
+      "focus": "input[data-kn-field=query]"
+    },
+    {
+      "label": "more",
+      "tab": "knowledge",
+      "bodyClass": "ws-body git-workspace-body kn-body",
+      "html": [
+        "<div class=\"git-workspace-body kn-body ws-body\" id=\"ws-body\">",
+        "  <div class=\"git-workspace-subnav kn-subnav\">",
+        "    <div class=\"tabs-scroll\">",
+        "      <div aria-label=\"Node Knowledge view\" class=\"git-workspace-nav kn-nav\" role=\"tablist\">",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"overview\" role=\"tab\" type=\"button\">Overview</button>",
+        "        <button aria-selected=\"true\" class=\"active git-workspace-nav-btn\" data-kn-view=\"search\" role=\"tab\" type=\"button\">Search</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"trace\" role=\"tab\" type=\"button\">Trace</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"impact\" role=\"tab\" type=\"button\">Impact</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"query\" role=\"tab\" type=\"button\">Query</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"adr\" role=\"tab\" type=\"button\">ADR</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"coverage\" role=\"tab\" type=\"button\">Coverage</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"compare\" role=\"tab\" type=\"button\">Compare</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"lens\" role=\"tab\" type=\"button\">Lens</button>",
+        "        <button aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-kn-view=\"settings\" role=\"tab\" type=\"button\">Settings</button>",
+        "      </div>",
+        "      <button aria-label=\"Scroll the tabs left\" class=\"tabs-arrow tabs-arrow--left\" tabindex=\"-1\" title=\"Scroll the tabs left\" type=\"button\">",
+        "        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "          <path d=\"m15 6-6 6 6 6\"></path>",
+        "        </svg>",
+        "      </button>",
+        "      <button aria-label=\"Scroll the tabs right\" class=\"tabs-arrow tabs-arrow--right\" tabindex=\"-1\" title=\"Scroll the tabs right\" type=\"button\">",
+        "        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "          <path d=\"m9 6 6 6-6 6\"></path>",
+        "        </svg>",
+        "      </button>",
+        "    </div>",
+        "    <div class=\"kn-subnav-side\">",
+        "      <select aria-label=\"Folder\" class=\"kn-folder-select ws-select\" @value=\"/work/demo-app\">",
+        "        <option value=\"/work/demo\">Project folder</option>",
+        "        <option selected=\"\" value=\"/work/demo-app\">demo-app</option>",
+        "        <option value=\"/work/demo-api\">demo-api</option>",
+        "        <option value=\"/work/demo-app.worktrees/feature-cart\">feature-cart · worktree</option>",
+        "      </select>",
+        "      <span class=\"kn-subnav-meta\">1,200 nodes · 3,600 links · 5 min ago</span>",
+        "      <button class=\"ws-ghost ws-ghost--sm\" data-kn-act=\"reindex\" title=\"Read the folder again (only what changed)\" type=\"button\">",
+        "        <svg aria-hidden=\"true\" fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "          <path d=\"M20 7v5h-5\"></path>",
+        "          <path d=\"M4 17v-5h5\"></path>",
+        "          <path d=\"M6.1 7a7 7 0 0 1 11.6-2L20 8M4 16l2.3 3A7 7 0 0 0 17.9 17\"></path>",
+        "        </svg>",
+        "        <span>Refresh</span>",
+        "      </button>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"git-workspace-view kn-view\" id=\"kn-view\" role=\"tabpanel\">",
+        "    <div class=\"kn-split\">",
+        "      <div class=\"kn-split-list\">",
+        "        <form class=\"kn-search-bar\" data-kn-form=\"\">",
+        "          <div aria-label=\"Search in\" class=\"kn-seg\" role=\"tablist\">",
+        "            <button class=\"kn-seg-btn\" data-kn-kind=\"symbols\" type=\"button\">Symbols</button>",
+        "            <button class=\"active kn-seg-btn\" data-kn-kind=\"code\" type=\"button\">Code</button>",
+        "          </div>",
+        "          <input aria-label=\"Search\" class=\"kn-search-input ws-input\" data-kn-field=\"query\" placeholder=\"Text in the source\" spellcheck=\"false\" type=\"search\" value=\"parse_config\" @value=\"parse_config\">",
+        "          <button class=\"ws-btn ws-btn--primary\" type=\"submit\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <circle cx=\"11\" cy=\"11\" r=\"7\"></circle>",
+        "              <path d=\"m20 20-3.5-3.5\"></path>",
+        "            </svg>",
+        "            <span>Search</span>",
+        "          </button>",
+        "        </form>",
+        "        <div class=\"kn-search-options\">",
+        "          <label class=\"ws-check\">",
+        "            <input data-kn-field=\"regex\" type=\"checkbox\" @checked=\"true\">",
+        "            Regular expression",
+        "          </label>",
+        "          <input aria-label=\"File pattern\" class=\"mono ws-input\" data-kn-field=\"filePattern\" placeholder=\"files, e.g. src/**/*.ts\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"src/*.ts\">",
+        "        </div>",
+        "        <div class=\"kn-results\" data-kn-results=\"\">",
+        "          <div class=\"kn-results-meta\">4 symbols hold 9 matches</div>",
+        "          <button class=\"kn-result\" data-kn-result=\"0\" title=\"work-demo-app.src.main.run\" type=\"button\">",
+        "            <span class=\"kn-result-name\">run</span>",
+        "            <span class=\"kn-label\">Function</span>",
+        "            <span class=\"kn-result-meta\">2 matches</span>",
+        "            <span class=\"kn-result-where\">src/main.ts:5</span>",
+        "          </button>",
+        "          <button class=\"kn-result\" data-kn-result=\"1\" title=\"work-demo-app.src.cli.start\" type=\"button\">",
+        "            <span class=\"kn-result-name\">start</span>",
+        "            <span class=\"kn-label\">Function</span>",
+        "            <span class=\"kn-result-meta\">1 match</span>",
+        "            <span class=\"kn-result-where\">src/cli.ts:1</span>",
+        "          </button>",
+        "          <button class=\"kn-result\" data-kn-result=\"2\" title=\"work-demo-app.src.ui.render\" type=\"button\">",
+        "            <span class=\"kn-result-name\">render</span>",
+        "            <span class=\"kn-label\">Function</span>",
+        "            <span class=\"kn-result-meta\">2 matches</span>",
+        "            <span class=\"kn-result-where\">src/ui.ts:1</span>",
+        "          </button>",
+        "          <div class=\"kn-results-meta\">Outside any symbol</div>",
+        "          <button class=\"kn-result kn-result--raw\" data-kn-raw=\"0\" type=\"button\">",
+        "            <span class=\"kn-result-name mono\">TODO call parse_config here</span>",
+        "            <span class=\"kn-result-where\">src/notes.md:7</span>",
+        "          </button>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [
+        {
+          "method": "knowledgeQuery",
+          "args": [
+            "p1",
+            "/work/demo-app",
+            "search_code",
+            {
+              "pattern": "parse_config",
+              "limit": 20,
+              "result_offset": 2,
+              "context": 0,
+              "regex": true,
+              "file_pattern": "src/*.ts"
+            }
+          ]
+        }
+      ],
+      "effects": [],
+      "alerts": [],
+      "focus": "input[data-kn-field=query]"
+    },
+    {
+      "label": "raw-opened-in-files",
+      "tab": "files",
+      "bodyClass": "ws-body",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\"></div>"
+      ],
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "showProjectTab": "files",
+          "filesRoot": "/work/demo-app",
+          "selected": "src/notes.md"
+        },
+        {
+          "selectRange": [
+            7,
+            0,
+            0
+          ]
+        }
+      ],
+      "alerts": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "tab": "files",
+      "bodyClass": "ws-body",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\"></div>"
+      ],
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [],
+      "effects": [],
+      "alerts": [],
+      "focus": null
+    }
+  ]
+}

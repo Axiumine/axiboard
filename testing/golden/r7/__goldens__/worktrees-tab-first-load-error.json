@@ -1,0 +1,69 @@
+{
+  "steps": [
+    {
+      "label": "error",
+      "className": "git-workspace-view git-tab-body wt-tab-body",
+      "html": [
+        "<div class=\"git-tab-body git-workspace-view wt-tab-body\" id=\"git-workspace-view\">",
+        "  <div class=\"git-empty-state\">",
+        "    <div class=\"git-empty-title\">Worktrees unavailable</div>",
+        "    <div>git &lt;failed&gt;</div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getProjectWorktrees",
+          "args": [
+            "p2"
+          ]
+        }
+      ],
+      "effects": [],
+      "state": {
+        "selectedRepo": null,
+        "selectedRepos": [],
+        "query": "",
+        "filter": "all",
+        "notice": null,
+        "settings": null,
+        "dialogOpen": false,
+        "tabsHtml": [
+          ""
+        ],
+        "rows": [],
+        "repositories": null
+      },
+      "focus": null
+    },
+    {
+      "label": "end",
+      "className": "git-workspace-view git-tab-body wt-tab-body",
+      "html": [
+        "<div class=\"git-tab-body git-workspace-view wt-tab-body\" id=\"git-workspace-view\">",
+        "  <div class=\"git-empty-state\">",
+        "    <div class=\"git-empty-title\">Worktrees unavailable</div>",
+        "    <div>git &lt;failed&gt;</div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "state": {
+        "selectedRepo": null,
+        "selectedRepos": [],
+        "query": "",
+        "filter": "all",
+        "notice": null,
+        "settings": null,
+        "dialogOpen": false,
+        "tabsHtml": [
+          ""
+        ],
+        "rows": [],
+        "repositories": null
+      },
+      "focus": null
+    }
+  ]
+}

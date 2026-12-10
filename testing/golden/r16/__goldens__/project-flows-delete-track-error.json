@@ -1,0 +1,59 @@
+{
+  "steps": [
+    {
+      "label": "done",
+      "html": [],
+      "calls": [
+        {
+          "method": "deleteTrack",
+          "args": [
+            "t1",
+            {
+              "archiveSessions": false
+            }
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "Could not delete."
+        }
+      ],
+      "focus": null,
+      "extra": {
+        "sessions": [
+          {
+            "type": "claude",
+            "sessionId": "s1",
+            "trackId": "t1",
+            "name": "Fix login"
+          },
+          {
+            "type": "terminal",
+            "sessionId": "s2",
+            "trackId": "t1"
+          },
+          {
+            "type": "claude",
+            "sessionId": "s3",
+            "trackId": "t2"
+          },
+          {
+            "type": "terminal",
+            "sessionId": "s4",
+            "trackId": null
+          }
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

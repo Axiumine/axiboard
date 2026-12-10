@@ -1,0 +1,204 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The app's form dialog and its Cancel/Continue confirmation: the scaffold the
+// Git Graph, the pull requests, the commit dialog and the project flows open
+// their forms in, and gitGraphConfirmDestructive, with the markup
+// (add-project-overlay, gg-dialog...), keys (Escape cancels, Enter submits
+// outside a textarea and an IME composition) and busy/error states they had in
+// git-graph-dialogs.js. views/git-graph/dialogs/dialogs.ts publishes them
+// under their old global names (gitGraphOpenDialog, gitGraphConfirmDestructive).
+// React code uses <FormDialog> and <ConfirmDestructive> (FormDialog.tsx).
+import { escapeHtml } from './utils';
+import { placeOverlay } from './overlay-target';
+import { listenOnBothWindows } from '../views/sidebar/owner-document';
+
+export interface FormDialogOptions {
+  title: string;
+  /** The body's HTML (fields from the gg-field helpers, a hint…). */
+  bodyHtml: string;
+  primaryLabel?: string;
+  cancelLabel?: string;
+  primaryDanger?: boolean;
+  /** Only the primary button. */
+  singleButton?: boolean;
+  /** Runs on the primary button or Enter; a throw shows its message and enables the dialog again. */
+  onSubmit?: () => unknown;
+  onCancel?: () => void;
+  /** What gets the focus ('input,select,textarea'). */
+  focusSelector?: string;
+  /** Enter submits only with Cmd/Ctrl. */
+  modifierEnterOnly?: boolean;
+  canSubmit?: () => boolean;
+  /** While busy, Escape and Cancel call this (an action that can be stopped). */
+  onBusyCancel?: () => void;
+  /** After a submit that left the dialog open. */
+  onIdle?: () => void;
+}
+
+export interface FormDialogHandle {
+  overlay: HTMLDivElement;
+  dialog: HTMLDivElement;
+  close(): void;
+  cancel(): void;
+  showError(message: string): void;
+}
+
+/** The dialog's inner HTML (what <FormDialog> renders too). */
+export function formDialogHtml({ title, bodyHtml, primaryLabel = 'OK', cancelLabel = 'Cancel', primaryDanger = false, singleButton = false }: FormDialogOptions): string {
+  return `
+    <h3>${escapeHtml(title)}</h3>
+    <div class="gg-dialog-body">${bodyHtml}</div>
+    <div class="gg-dialog-error" role="alert" hidden></div>
+    <div class="add-project-actions">
+      ${singleButton ? '' : `<button type="button" class="add-project-cancel-btn gg-dialog-cancel">${escapeHtml(cancelLabel)}</button>`}
+      <button type="button" class="add-project-add-btn gg-dialog-primary${primaryDanger ? ' gg-dialog-primary-danger' : ''}">${escapeHtml(primaryLabel)}</button>
+    </div>`;
+}
+
+/** Should this keydown submit the dialog (Enter, not composing, Cmd/Ctrl where needed, not a textarea's newline)? */
+export function isSubmitKey(e: KeyboardEvent, modifierEnterOnly = false): boolean {
+  if (e.key !== 'Enter') return false;
+  if (e.isComposing || e.keyCode === 229) return false;
+  if (modifierEnterOnly && !(e.metaKey || e.ctrlKey)) return false;
+  const target = e.target as HTMLElement | null;
+  if (target && target.tagName === 'TEXTAREA' && !(e.metaKey || e.ctrlKey)) return false;
+  return true;
+}
+
+export function openFormDialog(options: FormDialogOptions): FormDialogHandle {
+  const { primaryLabel = 'OK', onSubmit, onCancel, focusSelector, modifierEnterOnly = false, canSubmit, onBusyCancel, onIdle } = options;
+  const overlay = document.createElement('div');
+  overlay.className = 'add-project-overlay gg-dialog-overlay';
+  const dialog = document.createElement('div');
+  dialog.className = 'add-project-dialog gg-dialog';
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.innerHTML = formDialogHtml(options);
+  overlay.appendChild(dialog);
+  placeOverlay(overlay, 'dialog');
+
+  let closed = false;
+  let busy = false;
+  function close() {
+    if (closed) return;
+    closed = true;
+    overlay.remove();
+    stopKeys();
+  }
+  function cancel() { if (busy) return; close(); if (onCancel) onCancel(); }
+
+  // While the primary action runs every field and button is disabled and the
+  // primary button spins; when it fails the dialog shows the error and is
+  // enabled again, so it can be retried.
+  const primaryBtn = dialog.querySelector('.gg-dialog-primary') as HTMLButtonElement;
+  const primaryHtml = escapeHtml(primaryLabel);
+  let disabledWhileBusy: (HTMLInputElement | HTMLButtonElement)[] = [];
+  function setBusy(on: boolean) {
+    busy = on;
+    dialog.setAttribute('aria-busy', on ? 'true' : 'false');
+    if (on) {
+      // An action that can be stopped (onBusyCancel) keeps its Cancel button.
+      disabledWhileBusy = Array.from(dialog.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input,select,textarea,button'))
+        .filter(el => !el.disabled && !(onBusyCancel && String(el.className).includes('gg-dialog-cancel')));
+      for (const el of disabledWhileBusy) el.disabled = true;
+      primaryBtn.innerHTML = `<span class="gg-dialog-spinner" aria-hidden="true"></span>${primaryHtml}`;
+    } else {
+      for (const el of disabledWhileBusy) el.disabled = false;
+      disabledWhileBusy = [];
+      primaryBtn.innerHTML = primaryHtml;
+    }
+  }
+  async function submit() {
+    if (busy || closed || !onSubmit || (canSubmit && !canSubmit())) return;
+    hideError();
+    setBusy(true);
+    try {
+      await onSubmit();
+    } catch (err) {
+      if (!closed) showError(err && (err as Error).message ? (err as Error).message : String(err));
+    } finally {
+      if (!closed) {
+        setBusy(false);
+        if (onIdle) onIdle();
+      }
+    }
+  }
+
+  function onKey(e: KeyboardEvent) {
+    if (closed) return;
+    // A confirmation opened by the running action answers its own keys.
+    if (busy) {
+      if (e.key === 'Escape' && onBusyCancel) { e.stopPropagation(); onBusyCancel(); }
+      return;
+    }
+    if (e.key === 'Escape') { e.stopPropagation(); cancel(); return; }
+    if (e.key === 'Enter') {
+      if (!isSubmitKey(e, modifierEnterOnly)) return;
+      if (e.preventDefault) e.preventDefault();
+      void submit();
+    }
+  }
+  const stopKeys = listenOnBothWindows('document', 'keydown', (e) => onKey(e as KeyboardEvent), { capture: true });
+
+  const cancelBtn = dialog.querySelector('.gg-dialog-cancel') as HTMLButtonElement | null;
+  if (cancelBtn) cancelBtn.onclick = () => { if (busy && onBusyCancel) onBusyCancel(); else cancel(); };
+  primaryBtn.onclick = () => { void submit(); };
+
+  const toFocus = dialog.querySelector<HTMLElement>(focusSelector || 'input,select,textarea');
+  if (toFocus) { toFocus.focus(); if ((toFocus as HTMLInputElement).select) (toFocus as HTMLInputElement).select(); }
+
+  function showError(message: string) {
+    const err = dialog.querySelector('.gg-dialog-error') as HTMLElement;
+    err.textContent = message;
+    err.hidden = false;
+  }
+  function hideError() {
+    const err = dialog.querySelector('.gg-dialog-error') as HTMLElement;
+    err.textContent = '';
+    err.hidden = true;
+  }
+
+  return { overlay, dialog, close, cancel, showError };
+}
+
+/**
+ * In-app Cancel/Continue confirmation (never the native confirm(), which
+ * cannot be styled or answer Escape the same way). Resolves true on Continue,
+ * false on Cancel or Escape.
+ */
+export function confirmDestructive(message: string): Promise<boolean> {
+  if (typeof document === 'undefined') return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const overlay = document.createElement('div');
+    overlay.className = 'add-project-overlay gg-dialog-overlay gg-confirm-overlay';
+    const dialog = document.createElement('div');
+    dialog.className = 'add-project-dialog gg-dialog gg-confirm-dialog';
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.innerHTML = `
+      <h3>Are you sure?</h3>
+      <div class="add-project-hint">${escapeHtml(message)}</div>
+      <div class="add-project-actions">
+        <button type="button" class="add-project-cancel-btn">Cancel</button>
+        <button type="button" class="add-project-add-btn gg-dialog-primary gg-dialog-primary-danger">Continue</button>
+      </div>`;
+    overlay.appendChild(dialog);
+    placeOverlay(overlay, 'dialog');
+    let closed = false;
+    function finish(value: boolean) {
+      if (closed) return;
+      closed = true;
+      overlay.remove();
+      stopKeys();
+      resolve(value);
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') { e.stopPropagation(); finish(false); }
+    }
+    const stopKeys = listenOnBothWindows('document', 'keydown', (e) => onKey(e as KeyboardEvent), { capture: true });
+    const cancelBtn = dialog.querySelector('.add-project-cancel-btn') as HTMLButtonElement;
+    cancelBtn.onclick = () => finish(false);
+    (dialog.querySelector('.add-project-add-btn') as HTMLButtonElement).onclick = () => finish(true);
+    cancelBtn.focus();
+  });
+}

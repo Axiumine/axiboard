@@ -1,0 +1,233 @@
+{
+  "steps": [
+    {
+      "step": "closing with no popover open does nothing",
+      "html": [
+        "<div id=\"main\">",
+        "  <div id=\"placeholder\">",
+        "    <p>Select a session from the sidebar to begin.</p>",
+        "  </div>",
+        "  <div id=\"project-viewer\" style=\"display: none\"></div>",
+        "  <div id=\"jsonl-viewer\" style=\"display: none\"></div>",
+        "  <div id=\"terminal-area\">",
+        "    <div id=\"terminal-header\" style=\"display: none\">",
+        "      <span id=\"terminal-header-id\"></span>",
+        "    </div>",
+        "    <div id=\"terminals\">",
+        "      <div class=\"terminal-container\" data-session-id=\"s1\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s2\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s3\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s4\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s6\"></div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "open": false,
+      "popover": false
+    },
+    {
+      "step": "a press inside the popover keeps it",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "open": true,
+      "popover": true
+    },
+    {
+      "step": "a press on the anchor keeps it",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "open": true,
+      "popover": true
+    },
+    {
+      "step": "a press elsewhere closes it and stops listening",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "open": false,
+      "popover": false
+    },
+    {
+      "step": "a second press does nothing",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "open": false,
+      "popover": false
+    },
+    {
+      "step": "closing by hand removes the element and the listener",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "open": false,
+      "popover": false
+    },
+    {
+      "step": "dismissing with no popover open does nothing",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "open": false,
+      "popover": false
+    }
+  ],
+  "errors": []
+}

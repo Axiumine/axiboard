@@ -1,0 +1,27 @@
+[
+  {
+    "selectedRepo": null,
+    "selectedRepos": []
+  },
+  {
+    "selectedRepo": null,
+    "selectedRepos": []
+  },
+  {
+    "selectedRepo": "/a",
+    "selectedRepos": [
+      "/a",
+      "/b"
+    ]
+  },
+  {
+    "selectedRepo": "/a",
+    "selectedRepos": []
+  },
+  {
+    "selectedRepo": null,
+    "selectedRepos": [
+      "/z"
+    ]
+  }
+]

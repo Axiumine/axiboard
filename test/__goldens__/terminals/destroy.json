@@ -1,0 +1,121 @@
+{
+  "destroyed": [
+    [
+      "api.closeTerminal",
+      "s1"
+    ],
+    [
+      "WebglAddon#1.dispose"
+    ],
+    [
+      "WebglAddon#1 context lost (freed)"
+    ],
+    [
+      "term#1.dispose"
+    ],
+    [
+      "WebglAddon#1.dispose"
+    ],
+    [
+      "term#1.linkProvider dispose"
+    ],
+    [
+      "term#1.osc dispose",
+      7
+    ],
+    [
+      "term#1.linkProvider dispose"
+    ],
+    [
+      "term#1.dispose onscroll"
+    ],
+    [
+      "term#1.dispose onresize"
+    ],
+    [
+      "UnicodeGraphemesAddon.dispose"
+    ],
+    [
+      "SearchAddon.dispose"
+    ],
+    [
+      "WebLinksAddon.dispose"
+    ],
+    [
+      "FitAddon.dispose"
+    ],
+    [
+      "forgetProjectSessionState",
+      "s1"
+    ]
+  ],
+  "after": {
+    "open": [
+      "t1"
+    ],
+    "cards": 0,
+    "inPage": false,
+    "gpu": [],
+    "storage": {
+      "terminalHistory.v1": "{\"t1\":{\"text\":\"y\",\"savedAt\":2}}",
+      "persistedRawTerminals.v1": "[{\"sessionId\":\"t1\",\"summary\":\"Terminal\",\"firstPrompt\":\"\",\"projectPath\":\"/work/app\",\"projectId\":\"p1\",\"trackId\":null,\"formerTrackName\":null,\"name\":null,\"starred\":0,\"archived\":0,\"messageCount\":0,\"modified\":\"2026-01-02T00:00:00.000Z\",\"created\":\"2026-01-02T00:00:00.000Z\",\"type\":\"terminal\"}]"
+    }
+  },
+  "kept": {
+    "log": [
+      [
+        "api.closeTerminal",
+        "t1"
+      ],
+      [
+        "term#2.dispose"
+      ],
+      [
+        "term#2.linkProvider dispose"
+      ],
+      [
+        "term#2.osc dispose",
+        7
+      ],
+      [
+        "term#2.linkProvider dispose"
+      ],
+      [
+        "term#2.dispose onscroll"
+      ],
+      [
+        "term#2.dispose onresize"
+      ],
+      [
+        "UnicodeGraphemesAddon.dispose"
+      ],
+      [
+        "SearchAddon.dispose"
+      ],
+      [
+        "WebLinksAddon.dispose"
+      ],
+      [
+        "FitAddon.dispose"
+      ],
+      [
+        "forgetProjectSessionState",
+        "t1"
+      ]
+    ],
+    "storage": {
+      "terminalHistory.v1": "{\"t1\":{\"text\":\"y\",\"savedAt\":2}}",
+      "persistedRawTerminals.v1": "[{\"sessionId\":\"t1\",\"summary\":\"Terminal\",\"firstPrompt\":\"\",\"projectPath\":\"/work/app\",\"projectId\":\"p1\",\"trackId\":null,\"formerTrackName\":null,\"name\":null,\"starred\":0,\"archived\":0,\"messageCount\":0,\"modified\":\"2026-01-02T00:00:00.000Z\",\"created\":\"2026-01-02T00:00:00.000Z\",\"type\":\"terminal\"}]"
+    }
+  },
+  "forgotten": {
+    "log": [],
+    "storage": {
+      "terminalHistory.v1": "{}",
+      "persistedRawTerminals.v1": "[]"
+    },
+    "persisted": []
+  },
+  "never": [],
+  "rawTerminal": "term#2"
+}

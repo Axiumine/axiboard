@@ -1,0 +1,62 @@
+{
+  "steps": [
+    {
+      "step": "the default look (no variables): the copy leaves too",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSidebarWindowOnTop",
+          "args": []
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "closeContextMenu()",
+        "closeTaskPopover()",
+        "closeSessionsViewPopover()",
+        "hideSessionHoverPreview()"
+      ],
+      "opens": [
+        {
+          "url": "about:blank",
+          "target": "axiboard-sidebar"
+        }
+      ],
+      "mainHead": [
+        "meta",
+        "title",
+        "link app-theme.css",
+        "style #sidebar { width: 260px; }"
+      ],
+      "childHead": [
+        "meta",
+        "base http://localhost/index.html",
+        "title",
+        "link http://localhost/app-theme.css",
+        "style #sidebar { width: 260px; }"
+      ]
+    }
+  ],
+  "errors": []
+}

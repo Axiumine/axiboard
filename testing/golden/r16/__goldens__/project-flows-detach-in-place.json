@@ -1,0 +1,42 @@
+{
+  "steps": [
+    {
+      "label": "open",
+      "html": [
+        "<div class=\"add-project-overlay\">\n  <div aria-labelledby=\"detach-folder-title\" aria-modal=\"true\" class=\"add-project-dialog ws-prompt\" role=\"dialog\">\n    <h3 id=\"detach-folder-title\">Detach shop from Shop &lt;demo&gt;?</h3>\n    <div class=\"add-project-hint\">New sessions of the project stop working in it. Nothing on disk changes.</div>\n    <div class=\"detach-folder-path mono np-tree\">\n      <span class=\"np-tree-item\">/work/demo/shop</span>\n    </div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n      <button class=\"add-project-add-btn\" type=\"button\">Detach</button>\n    </div>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": "add-project-cancel-btn"
+    },
+    {
+      "label": "done",
+      "html": [],
+      "calls": [
+        {
+          "method": "detachProjectFolder",
+          "args": [
+            "p1",
+            "/work/demo/shop",
+            {}
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

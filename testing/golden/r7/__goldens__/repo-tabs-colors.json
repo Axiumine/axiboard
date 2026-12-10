@@ -1,0 +1,642 @@
+{
+  "undefined / undefined": {},
+  "undefined / null": {},
+  "undefined / empty": {},
+  "undefined / one": {
+    "/work/alpha": "#ff6f91"
+  },
+  "undefined / two": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f"
+  },
+  "undefined / three": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/work/gamma": "#e3b341"
+  },
+  "undefined / four": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/work/gamma": "#e3b341",
+    "/work/other": "#b78cff"
+  },
+  "undefined / longNames": {
+    "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-": "#a8d64f",
+    "/b": "#ff6f91",
+    "/c": "#3fd0a4"
+  },
+  "undefined / escaping": {
+    "/w/a<b>&\"q'": "#e07be0",
+    "/w/b&amp;c": "#a8d64f",
+    "/w/c": "#3fd0a4"
+  },
+  "undefined / paths": {
+    "C:\\Users\\me\\proj": "#f0a3a3",
+    "/": "#ff6f91",
+    "/trailing/slash///": "#ff8a5c",
+    "relative/name": "#b78cff",
+    "/üñí/çödé repo": "#3fd0a4"
+  },
+  "undefined / labelsFallback": {
+    "/x": "#6ad6f0",
+    "/y": "#e3b341",
+    "/z/": "#e07be0"
+  },
+  "null / undefined": {},
+  "null / null": {},
+  "null / empty": {},
+  "null / one": {
+    "/work/alpha": "#ff6f91"
+  },
+  "null / two": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f"
+  },
+  "null / three": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/work/gamma": "#e3b341"
+  },
+  "null / four": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/work/gamma": "#e3b341",
+    "/work/other": "#b78cff"
+  },
+  "null / longNames": {
+    "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-": "#a8d64f",
+    "/b": "#ff6f91",
+    "/c": "#3fd0a4"
+  },
+  "null / escaping": {
+    "/w/a<b>&\"q'": "#e07be0",
+    "/w/b&amp;c": "#a8d64f",
+    "/w/c": "#3fd0a4"
+  },
+  "null / paths": {
+    "C:\\Users\\me\\proj": "#f0a3a3",
+    "/": "#ff6f91",
+    "/trailing/slash///": "#ff8a5c",
+    "relative/name": "#b78cff",
+    "/üñí/çödé repo": "#3fd0a4"
+  },
+  "null / labelsFallback": {
+    "/x": "#6ad6f0",
+    "/y": "#e3b341",
+    "/z/": "#e07be0"
+  },
+  "empty / undefined": {},
+  "empty / null": {},
+  "empty / empty": {},
+  "empty / one": {
+    "/work/alpha": "#ff6f91"
+  },
+  "empty / two": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f"
+  },
+  "empty / three": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/work/gamma": "#e3b341"
+  },
+  "empty / four": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/work/gamma": "#e3b341",
+    "/work/other": "#b78cff"
+  },
+  "empty / longNames": {
+    "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-": "#a8d64f",
+    "/b": "#ff6f91",
+    "/c": "#3fd0a4"
+  },
+  "empty / escaping": {
+    "/w/a<b>&\"q'": "#e07be0",
+    "/w/b&amp;c": "#a8d64f",
+    "/w/c": "#3fd0a4"
+  },
+  "empty / paths": {
+    "C:\\Users\\me\\proj": "#f0a3a3",
+    "/": "#ff6f91",
+    "/trailing/slash///": "#ff8a5c",
+    "relative/name": "#b78cff",
+    "/üñí/çödé repo": "#3fd0a4"
+  },
+  "empty / labelsFallback": {
+    "/x": "#6ad6f0",
+    "/y": "#e3b341",
+    "/z/": "#e07be0"
+  },
+  "folders / undefined": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f"
+  },
+  "folders / null": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f"
+  },
+  "folders / empty": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f"
+  },
+  "folders / one": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f"
+  },
+  "folders / two": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f"
+  },
+  "folders / three": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/work/gamma": "#e3b341"
+  },
+  "folders / four": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/work/gamma": "#e3b341",
+    "/work/other": "#b78cff"
+  },
+  "folders / longNames": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-": "#f0a3a3",
+    "/b": "#e3b341",
+    "/c": "#3fd0a4"
+  },
+  "folders / escaping": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/w/a<b>&\"q'": "#e07be0",
+    "/w/b&amp;c": "#f0a3a3",
+    "/w/c": "#3fd0a4"
+  },
+  "folders / paths": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "C:\\Users\\me\\proj": "#f0a3a3",
+    "/": "#e3b341",
+    "/trailing/slash///": "#ff8a5c",
+    "relative/name": "#b78cff",
+    "/üñí/çödé repo": "#3fd0a4"
+  },
+  "folders / labelsFallback": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/x": "#6ad6f0",
+    "/y": "#e3b341",
+    "/z/": "#e07be0"
+  },
+  "foldersAndRoot / undefined": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/root": "#b78cff"
+  },
+  "foldersAndRoot / null": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/root": "#b78cff"
+  },
+  "foldersAndRoot / empty": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/root": "#b78cff"
+  },
+  "foldersAndRoot / one": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/root": "#b78cff"
+  },
+  "foldersAndRoot / two": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/root": "#b78cff"
+  },
+  "foldersAndRoot / three": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/root": "#b78cff",
+    "/work/gamma": "#e3b341"
+  },
+  "foldersAndRoot / four": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/root": "#b78cff",
+    "/work/gamma": "#e3b341",
+    "/work/other": "#3fd0a4"
+  },
+  "foldersAndRoot / longNames": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/root": "#b78cff",
+    "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-": "#f0a3a3",
+    "/b": "#e3b341",
+    "/c": "#3fd0a4"
+  },
+  "foldersAndRoot / escaping": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/root": "#b78cff",
+    "/w/a<b>&\"q'": "#e07be0",
+    "/w/b&amp;c": "#f0a3a3",
+    "/w/c": "#3fd0a4"
+  },
+  "foldersAndRoot / paths": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/root": "#b78cff",
+    "C:\\Users\\me\\proj": "#f0a3a3",
+    "/": "#e3b341",
+    "/trailing/slash///": "#ff8a5c",
+    "relative/name": "#3fd0a4",
+    "/üñí/çödé repo": "#6ad6f0"
+  },
+  "foldersAndRoot / labelsFallback": {
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/root": "#b78cff",
+    "/x": "#6ad6f0",
+    "/y": "#e3b341",
+    "/z/": "#e07be0"
+  },
+  "rootInFolders / undefined": {
+    "/root": "#b78cff",
+    "/work/alpha": "#ff6f91"
+  },
+  "rootInFolders / null": {
+    "/root": "#b78cff",
+    "/work/alpha": "#ff6f91"
+  },
+  "rootInFolders / empty": {
+    "/root": "#b78cff",
+    "/work/alpha": "#ff6f91"
+  },
+  "rootInFolders / one": {
+    "/root": "#b78cff",
+    "/work/alpha": "#ff6f91"
+  },
+  "rootInFolders / two": {
+    "/root": "#b78cff",
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f"
+  },
+  "rootInFolders / three": {
+    "/root": "#b78cff",
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/work/gamma": "#e3b341"
+  },
+  "rootInFolders / four": {
+    "/root": "#b78cff",
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/work/gamma": "#e3b341",
+    "/work/other": "#3fd0a4"
+  },
+  "rootInFolders / longNames": {
+    "/root": "#b78cff",
+    "/work/alpha": "#ff6f91",
+    "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-": "#a8d64f",
+    "/b": "#e3b341",
+    "/c": "#3fd0a4"
+  },
+  "rootInFolders / escaping": {
+    "/root": "#b78cff",
+    "/work/alpha": "#ff6f91",
+    "/w/a<b>&\"q'": "#e07be0",
+    "/w/b&amp;c": "#a8d64f",
+    "/w/c": "#3fd0a4"
+  },
+  "rootInFolders / paths": {
+    "/root": "#b78cff",
+    "/work/alpha": "#ff6f91",
+    "C:\\Users\\me\\proj": "#f0a3a3",
+    "/": "#e3b341",
+    "/trailing/slash///": "#ff8a5c",
+    "relative/name": "#3fd0a4",
+    "/üñí/çödé repo": "#6ad6f0"
+  },
+  "rootInFolders / labelsFallback": {
+    "/root": "#b78cff",
+    "/work/alpha": "#ff6f91",
+    "/x": "#6ad6f0",
+    "/y": "#e3b341",
+    "/z/": "#e07be0"
+  },
+  "onlyRoot / undefined": {
+    "/root": "#b78cff"
+  },
+  "onlyRoot / null": {
+    "/root": "#b78cff"
+  },
+  "onlyRoot / empty": {
+    "/root": "#b78cff"
+  },
+  "onlyRoot / one": {
+    "/root": "#b78cff",
+    "/work/alpha": "#ff6f91"
+  },
+  "onlyRoot / two": {
+    "/root": "#b78cff",
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f"
+  },
+  "onlyRoot / three": {
+    "/root": "#b78cff",
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/work/gamma": "#e3b341"
+  },
+  "onlyRoot / four": {
+    "/root": "#b78cff",
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/work/gamma": "#e3b341",
+    "/work/other": "#3fd0a4"
+  },
+  "onlyRoot / longNames": {
+    "/root": "#b78cff",
+    "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-": "#a8d64f",
+    "/b": "#ff6f91",
+    "/c": "#3fd0a4"
+  },
+  "onlyRoot / escaping": {
+    "/root": "#b78cff",
+    "/w/a<b>&\"q'": "#e07be0",
+    "/w/b&amp;c": "#a8d64f",
+    "/w/c": "#3fd0a4"
+  },
+  "onlyRoot / paths": {
+    "/root": "#b78cff",
+    "C:\\Users\\me\\proj": "#f0a3a3",
+    "/": "#ff6f91",
+    "/trailing/slash///": "#ff8a5c",
+    "relative/name": "#3fd0a4",
+    "/üñí/çödé repo": "#e3b341"
+  },
+  "onlyRoot / labelsFallback": {
+    "/root": "#b78cff",
+    "/x": "#6ad6f0",
+    "/y": "#e3b341",
+    "/z/": "#e07be0"
+  },
+  "noFolders / undefined": {
+    "/root": "#b78cff"
+  },
+  "noFolders / null": {
+    "/root": "#b78cff"
+  },
+  "noFolders / empty": {
+    "/root": "#b78cff"
+  },
+  "noFolders / one": {
+    "/root": "#b78cff",
+    "/work/alpha": "#ff6f91"
+  },
+  "noFolders / two": {
+    "/root": "#b78cff",
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f"
+  },
+  "noFolders / three": {
+    "/root": "#b78cff",
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/work/gamma": "#e3b341"
+  },
+  "noFolders / four": {
+    "/root": "#b78cff",
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/work/gamma": "#e3b341",
+    "/work/other": "#3fd0a4"
+  },
+  "noFolders / longNames": {
+    "/root": "#b78cff",
+    "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-": "#a8d64f",
+    "/b": "#ff6f91",
+    "/c": "#3fd0a4"
+  },
+  "noFolders / escaping": {
+    "/root": "#b78cff",
+    "/w/a<b>&\"q'": "#e07be0",
+    "/w/b&amp;c": "#a8d64f",
+    "/w/c": "#3fd0a4"
+  },
+  "noFolders / paths": {
+    "/root": "#b78cff",
+    "C:\\Users\\me\\proj": "#f0a3a3",
+    "/": "#ff6f91",
+    "/trailing/slash///": "#ff8a5c",
+    "relative/name": "#3fd0a4",
+    "/üñí/çödé repo": "#e3b341"
+  },
+  "noFolders / labelsFallback": {
+    "/root": "#b78cff",
+    "/x": "#6ad6f0",
+    "/y": "#e3b341",
+    "/z/": "#e07be0"
+  },
+  "many / undefined": {
+    "/many/repo-0": "#e3b341",
+    "/many/repo-1": "#6ad6f0",
+    "/many/repo-2": "#3fd0a4",
+    "/many/repo-3": "#ff6f91",
+    "/many/repo-4": "#ff8a5c",
+    "/many/repo-5": "#b78cff",
+    "/many/repo-6": "#f0a3a3",
+    "/many/repo-7": "#4fb3ff",
+    "/many/repo-8": "#e07be0",
+    "/many/repo-9": "#a8d64f",
+    "/many/repo-10": "#b78cff",
+    "/many/repo-11": "#ff8a5c",
+    "/many/repo-12": "#4fb3ff",
+    "/many/repo-13": "#f0a3a3"
+  },
+  "many / null": {
+    "/many/repo-0": "#e3b341",
+    "/many/repo-1": "#6ad6f0",
+    "/many/repo-2": "#3fd0a4",
+    "/many/repo-3": "#ff6f91",
+    "/many/repo-4": "#ff8a5c",
+    "/many/repo-5": "#b78cff",
+    "/many/repo-6": "#f0a3a3",
+    "/many/repo-7": "#4fb3ff",
+    "/many/repo-8": "#e07be0",
+    "/many/repo-9": "#a8d64f",
+    "/many/repo-10": "#b78cff",
+    "/many/repo-11": "#ff8a5c",
+    "/many/repo-12": "#4fb3ff",
+    "/many/repo-13": "#f0a3a3"
+  },
+  "many / empty": {
+    "/many/repo-0": "#e3b341",
+    "/many/repo-1": "#6ad6f0",
+    "/many/repo-2": "#3fd0a4",
+    "/many/repo-3": "#ff6f91",
+    "/many/repo-4": "#ff8a5c",
+    "/many/repo-5": "#b78cff",
+    "/many/repo-6": "#f0a3a3",
+    "/many/repo-7": "#4fb3ff",
+    "/many/repo-8": "#e07be0",
+    "/many/repo-9": "#a8d64f",
+    "/many/repo-10": "#b78cff",
+    "/many/repo-11": "#ff8a5c",
+    "/many/repo-12": "#4fb3ff",
+    "/many/repo-13": "#f0a3a3"
+  },
+  "many / one": {
+    "/many/repo-0": "#e3b341",
+    "/many/repo-1": "#6ad6f0",
+    "/many/repo-2": "#3fd0a4",
+    "/many/repo-3": "#ff6f91",
+    "/many/repo-4": "#ff8a5c",
+    "/many/repo-5": "#b78cff",
+    "/many/repo-6": "#f0a3a3",
+    "/many/repo-7": "#4fb3ff",
+    "/many/repo-8": "#e07be0",
+    "/many/repo-9": "#a8d64f",
+    "/many/repo-10": "#b78cff",
+    "/many/repo-11": "#ff8a5c",
+    "/many/repo-12": "#4fb3ff",
+    "/many/repo-13": "#f0a3a3",
+    "/work/alpha": "#ff6f91"
+  },
+  "many / two": {
+    "/many/repo-0": "#e3b341",
+    "/many/repo-1": "#6ad6f0",
+    "/many/repo-2": "#3fd0a4",
+    "/many/repo-3": "#ff6f91",
+    "/many/repo-4": "#ff8a5c",
+    "/many/repo-5": "#b78cff",
+    "/many/repo-6": "#f0a3a3",
+    "/many/repo-7": "#4fb3ff",
+    "/many/repo-8": "#e07be0",
+    "/many/repo-9": "#a8d64f",
+    "/many/repo-10": "#b78cff",
+    "/many/repo-11": "#ff8a5c",
+    "/many/repo-12": "#4fb3ff",
+    "/many/repo-13": "#f0a3a3",
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f"
+  },
+  "many / three": {
+    "/many/repo-0": "#e3b341",
+    "/many/repo-1": "#6ad6f0",
+    "/many/repo-2": "#3fd0a4",
+    "/many/repo-3": "#ff6f91",
+    "/many/repo-4": "#ff8a5c",
+    "/many/repo-5": "#b78cff",
+    "/many/repo-6": "#f0a3a3",
+    "/many/repo-7": "#4fb3ff",
+    "/many/repo-8": "#e07be0",
+    "/many/repo-9": "#a8d64f",
+    "/many/repo-10": "#b78cff",
+    "/many/repo-11": "#ff8a5c",
+    "/many/repo-12": "#4fb3ff",
+    "/many/repo-13": "#f0a3a3",
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/work/gamma": "#e3b341"
+  },
+  "many / four": {
+    "/many/repo-0": "#e3b341",
+    "/many/repo-1": "#6ad6f0",
+    "/many/repo-2": "#3fd0a4",
+    "/many/repo-3": "#ff6f91",
+    "/many/repo-4": "#ff8a5c",
+    "/many/repo-5": "#b78cff",
+    "/many/repo-6": "#f0a3a3",
+    "/many/repo-7": "#4fb3ff",
+    "/many/repo-8": "#e07be0",
+    "/many/repo-9": "#a8d64f",
+    "/many/repo-10": "#b78cff",
+    "/many/repo-11": "#ff8a5c",
+    "/many/repo-12": "#4fb3ff",
+    "/many/repo-13": "#f0a3a3",
+    "/work/alpha": "#ff6f91",
+    "/work/beta": "#a8d64f",
+    "/work/gamma": "#e3b341",
+    "/work/other": "#b78cff"
+  },
+  "many / longNames": {
+    "/many/repo-0": "#e3b341",
+    "/many/repo-1": "#6ad6f0",
+    "/many/repo-2": "#3fd0a4",
+    "/many/repo-3": "#ff6f91",
+    "/many/repo-4": "#ff8a5c",
+    "/many/repo-5": "#b78cff",
+    "/many/repo-6": "#f0a3a3",
+    "/many/repo-7": "#4fb3ff",
+    "/many/repo-8": "#e07be0",
+    "/many/repo-9": "#a8d64f",
+    "/many/repo-10": "#b78cff",
+    "/many/repo-11": "#ff8a5c",
+    "/many/repo-12": "#4fb3ff",
+    "/many/repo-13": "#f0a3a3",
+    "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-": "#a8d64f",
+    "/b": "#ff6f91",
+    "/c": "#3fd0a4"
+  },
+  "many / escaping": {
+    "/many/repo-0": "#e3b341",
+    "/many/repo-1": "#6ad6f0",
+    "/many/repo-2": "#3fd0a4",
+    "/many/repo-3": "#ff6f91",
+    "/many/repo-4": "#ff8a5c",
+    "/many/repo-5": "#b78cff",
+    "/many/repo-6": "#f0a3a3",
+    "/many/repo-7": "#4fb3ff",
+    "/many/repo-8": "#e07be0",
+    "/many/repo-9": "#a8d64f",
+    "/many/repo-10": "#b78cff",
+    "/many/repo-11": "#ff8a5c",
+    "/many/repo-12": "#4fb3ff",
+    "/many/repo-13": "#f0a3a3",
+    "/w/a<b>&\"q'": "#e07be0",
+    "/w/b&amp;c": "#a8d64f",
+    "/w/c": "#3fd0a4"
+  },
+  "many / paths": {
+    "/many/repo-0": "#e3b341",
+    "/many/repo-1": "#6ad6f0",
+    "/many/repo-2": "#3fd0a4",
+    "/many/repo-3": "#ff6f91",
+    "/many/repo-4": "#ff8a5c",
+    "/many/repo-5": "#b78cff",
+    "/many/repo-6": "#f0a3a3",
+    "/many/repo-7": "#4fb3ff",
+    "/many/repo-8": "#e07be0",
+    "/many/repo-9": "#a8d64f",
+    "/many/repo-10": "#b78cff",
+    "/many/repo-11": "#ff8a5c",
+    "/many/repo-12": "#4fb3ff",
+    "/many/repo-13": "#f0a3a3",
+    "C:\\Users\\me\\proj": "#f0a3a3",
+    "/": "#ff6f91",
+    "/trailing/slash///": "#ff8a5c",
+    "relative/name": "#ff8a5c",
+    "/üñí/çödé repo": "#3fd0a4"
+  },
+  "many / labelsFallback": {
+    "/many/repo-0": "#e3b341",
+    "/many/repo-1": "#6ad6f0",
+    "/many/repo-2": "#3fd0a4",
+    "/many/repo-3": "#ff6f91",
+    "/many/repo-4": "#ff8a5c",
+    "/many/repo-5": "#b78cff",
+    "/many/repo-6": "#f0a3a3",
+    "/many/repo-7": "#4fb3ff",
+    "/many/repo-8": "#e07be0",
+    "/many/repo-9": "#a8d64f",
+    "/many/repo-10": "#b78cff",
+    "/many/repo-11": "#ff8a5c",
+    "/many/repo-12": "#4fb3ff",
+    "/many/repo-13": "#f0a3a3",
+    "/x": "#6ad6f0",
+    "/y": "#e3b341",
+    "/z/": "#e07be0"
+  }
+}

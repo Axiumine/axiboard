@@ -1,0 +1,115 @@
+{
+  "steps": [
+    {
+      "step": "the first tip",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div#sidebar-tip.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        ".sidebar-tip": {
+          "in": "main",
+          "html": [
+            "<div class=\"sidebar-tip\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 6px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Projects</span>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "resizes": 0,
+      "described": [
+        "Projects: sidebar-tip"
+      ]
+    },
+    {
+      "step": "moving to the next tab: at once, without the delay",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div#sidebar-tip.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        ".sidebar-tip": {
+          "in": "main",
+          "html": [
+            "<div class=\"sidebar-tip\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 66px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Sessions</span>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "described": [
+        "Projects: sidebar-tip",
+        "Sessions: sidebar-tip"
+      ]
+    },
+    {
+      "step": "and it stays: the pending hide was cancelled",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div#sidebar-tip.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        ".sidebar-tip": {
+          "in": "main",
+          "html": [
+            "<div class=\"sidebar-tip\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 66px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Sessions</span>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "described": [
+        "Projects: sidebar-tip",
+        "Sessions: sidebar-tip"
+      ]
+    },
+    {
+      "step": "the same tab again: nothing changes",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div#sidebar-tip.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        ".sidebar-tip": {
+          "in": "main",
+          "html": [
+            "<div class=\"sidebar-tip\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 66px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Sessions</span>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "described": [
+        "Projects: sidebar-tip",
+        "Sessions: sidebar-tip"
+      ]
+    }
+  ],
+  "errors": []
+}

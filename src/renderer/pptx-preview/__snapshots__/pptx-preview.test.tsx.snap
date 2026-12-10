@@ -1,0 +1,847 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a deck opens: the viewer is made with the page's options, the controls show the first of its slides 1`] = `
+{
+  "calls": [
+    [
+      "new",
+      "slides",
+      [
+        "lazyMedia",
+        "lazySlides",
+        "onSlideChange",
+        "onSlideError",
+        "pdfjs",
+        "scrollContainer",
+        "zipLimits",
+      ],
+      "scroll",
+      {
+        "limits": "recommended",
+      },
+      true,
+      true,
+      false,
+    ],
+    [
+      "open",
+      4,
+      true,
+      {
+        "batchSize": 2,
+        "initialSlides": 2,
+        "showSlideLabels": true,
+        "windowed": true,
+      },
+    ],
+  ],
+  "count": "of 3",
+  "navHidden": false,
+  "nextDisabled": false,
+  "previousDisabled": true,
+  "slide": {
+    "disabled": false,
+    "max": "3",
+    "value": "1",
+  },
+  "status": {
+    "className": "",
+    "hidden": true,
+    "text": "Loading presentation…",
+  },
+  "styles": [],
+  "zoomDisabled": false,
+}
+`;
+
+exports[`a slide that fails is reported, and stays reported once the deck is open 1`] = `
+{
+  "calls": [
+    [
+      "new",
+      "slides",
+      [
+        "lazyMedia",
+        "lazySlides",
+        "onSlideChange",
+        "onSlideError",
+        "pdfjs",
+        "scrollContainer",
+        "zipLimits",
+      ],
+      "scroll",
+      {
+        "limits": "recommended",
+      },
+      true,
+      true,
+      false,
+    ],
+    [
+      "open",
+      4,
+      true,
+      {
+        "batchSize": 2,
+        "initialSlides": 2,
+        "showSlideLabels": true,
+        "windowed": true,
+      },
+    ],
+  ],
+  "count": "of 3",
+  "navHidden": false,
+  "nextDisabled": false,
+  "previousDisabled": true,
+  "slide": {
+    "disabled": false,
+    "max": "3",
+    "value": "1",
+  },
+  "status": {
+    "className": "error",
+    "hidden": false,
+    "text": "Slide 2 could not be displayed. Other slides are still available.",
+  },
+  "styles": [],
+  "zoomDisabled": false,
+}
+`;
+
+exports[`bad data, an empty deck or a failing renderer say the presentation cannot be previewed 1`] = `
+{
+  "empty": {
+    "calls": [
+      [
+        "new",
+        "slides",
+        [
+          "lazyMedia",
+          "lazySlides",
+          "onSlideChange",
+          "onSlideError",
+          "pdfjs",
+          "scrollContainer",
+          "zipLimits",
+        ],
+        "scroll",
+        {
+          "limits": "recommended",
+        },
+        true,
+        true,
+        false,
+      ],
+      [
+        "open",
+        4,
+        true,
+        {
+          "batchSize": 2,
+          "initialSlides": 2,
+          "showSlideLabels": true,
+          "windowed": true,
+        },
+      ],
+      [
+        "destroy",
+      ],
+    ],
+    "count": "",
+    "navHidden": true,
+    "nextDisabled": false,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "",
+      "value": "1",
+    },
+    "status": {
+      "className": "error",
+      "hidden": false,
+      "text": "This presentation could not be previewed. It may be damaged, password protected, or exceed preview limits.",
+    },
+    "styles": [],
+    "zoomDisabled": false,
+  },
+  "notBytes": {
+    "calls": [],
+    "count": "",
+    "navHidden": true,
+    "nextDisabled": false,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "",
+      "value": "1",
+    },
+    "status": {
+      "className": "error",
+      "hidden": false,
+      "text": "This presentation could not be previewed. It may be damaged, password protected, or exceed preview limits.",
+    },
+    "styles": [],
+    "zoomDisabled": false,
+  },
+  "throws": {
+    "calls": [
+      [
+        "new",
+        "slides",
+        [
+          "lazyMedia",
+          "lazySlides",
+          "onSlideChange",
+          "onSlideError",
+          "pdfjs",
+          "scrollContainer",
+          "zipLimits",
+        ],
+        "scroll",
+        {
+          "limits": "recommended",
+        },
+        true,
+        true,
+        false,
+      ],
+      [
+        "open",
+        4,
+        true,
+        {
+          "batchSize": 2,
+          "initialSlides": 2,
+          "showSlideLabels": true,
+          "windowed": true,
+        },
+      ],
+      [
+        "destroy",
+      ],
+    ],
+    "count": "",
+    "navHidden": true,
+    "nextDisabled": false,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "",
+      "value": "1",
+    },
+    "status": {
+      "className": "error",
+      "hidden": false,
+      "text": "This presentation could not be previewed. It may be damaged, password protected, or exceed preview limits.",
+    },
+    "styles": [],
+    "zoomDisabled": false,
+  },
+  "tooBig": {
+    "calls": [],
+    "count": "",
+    "navHidden": true,
+    "nextDisabled": false,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "",
+      "value": "1",
+    },
+    "status": {
+      "className": "error",
+      "hidden": false,
+      "text": "This presentation could not be previewed. It may be damaged, password protected, or exceed preview limits.",
+    },
+    "styles": [],
+    "zoomDisabled": false,
+  },
+}
+`;
+
+exports[`before a deck arrives: the status says it is loading, the controls are hidden 1`] = `
+{
+  "calls": [],
+  "count": "",
+  "navHidden": true,
+  "nextDisabled": false,
+  "previousDisabled": false,
+  "slide": {
+    "disabled": false,
+    "max": "",
+    "value": "1",
+  },
+  "status": {
+    "className": "",
+    "hidden": false,
+    "text": "Loading presentation…",
+  },
+  "styles": [],
+  "zoomDisabled": false,
+}
+`;
+
+exports[`before a deck is open, the controls do nothing but redraw 1`] = `
+{
+  "calls": [],
+  "count": "",
+  "navHidden": true,
+  "nextDisabled": false,
+  "previousDisabled": false,
+  "slide": {
+    "disabled": false,
+    "max": "",
+    "value": "1",
+  },
+  "status": {
+    "className": "",
+    "hidden": false,
+    "text": "Loading presentation…",
+  },
+  "styles": [],
+  "zoomDisabled": false,
+}
+`;
+
+exports[`only the parent's axiboard-pptx message is read, and only once 1`] = `
+{
+  "after": {
+    "calls": [
+      [
+        "new",
+        "slides",
+        [
+          "lazyMedia",
+          "lazySlides",
+          "onSlideChange",
+          "onSlideError",
+          "pdfjs",
+          "scrollContainer",
+          "zipLimits",
+        ],
+        "scroll",
+        {
+          "limits": "recommended",
+        },
+        true,
+        true,
+        false,
+      ],
+      [
+        "open",
+        4,
+        true,
+        {
+          "batchSize": 2,
+          "initialSlides": 2,
+          "showSlideLabels": true,
+          "windowed": true,
+        },
+      ],
+    ],
+    "count": "of 3",
+    "navHidden": false,
+    "nextDisabled": false,
+    "previousDisabled": true,
+    "slide": {
+      "disabled": false,
+      "max": "3",
+      "value": "1",
+    },
+    "status": {
+      "className": "",
+      "hidden": true,
+      "text": "Loading presentation…",
+    },
+    "styles": [],
+    "zoomDisabled": false,
+  },
+  "before": {
+    "calls": [],
+    "count": "",
+    "navHidden": true,
+    "nextDisabled": false,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "",
+      "value": "1",
+    },
+    "status": {
+      "className": "",
+      "hidden": false,
+      "text": "Loading presentation…",
+    },
+    "styles": [],
+    "zoomDisabled": false,
+  },
+}
+`;
+
+exports[`previous, next, the slide number and the keys go to a slide, clamped to the deck 1`] = `
+{
+  "fromChild": {
+    "calls": [],
+    "count": "of 3",
+    "navHidden": false,
+    "nextDisabled": false,
+    "prevented": false,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "3",
+      "value": "2",
+    },
+    "status": {
+      "className": "",
+      "hidden": true,
+      "text": "Loading presentation…",
+    },
+    "styles": [],
+    "zoomDisabled": false,
+  },
+  "key ArrowLeft": {
+    "calls": [
+      [
+        "goToSlide",
+        1,
+        {
+          "behavior": "instant",
+          "block": "start",
+        },
+      ],
+    ],
+    "count": "of 3",
+    "navHidden": false,
+    "nextDisabled": false,
+    "prevented": true,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "3",
+      "value": "2",
+    },
+    "status": {
+      "className": "",
+      "hidden": true,
+      "text": "Loading presentation…",
+    },
+    "styles": [],
+    "zoomDisabled": false,
+  },
+  "key ArrowRight": {
+    "calls": [
+      [
+        "goToSlide",
+        1,
+        {
+          "behavior": "instant",
+          "block": "start",
+        },
+      ],
+    ],
+    "count": "of 3",
+    "navHidden": false,
+    "nextDisabled": false,
+    "prevented": true,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "3",
+      "value": "2",
+    },
+    "status": {
+      "className": "",
+      "hidden": true,
+      "text": "Loading presentation…",
+    },
+    "styles": [],
+    "zoomDisabled": false,
+  },
+  "key End": {
+    "calls": [
+      [
+        "goToSlide",
+        2,
+        {
+          "behavior": "instant",
+          "block": "start",
+        },
+      ],
+    ],
+    "count": "of 3",
+    "navHidden": false,
+    "nextDisabled": true,
+    "prevented": true,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "3",
+      "value": "3",
+    },
+    "status": {
+      "className": "",
+      "hidden": true,
+      "text": "Loading presentation…",
+    },
+    "styles": [],
+    "zoomDisabled": false,
+  },
+  "key Home": {
+    "calls": [
+      [
+        "goToSlide",
+        0,
+        {
+          "behavior": "instant",
+          "block": "start",
+        },
+      ],
+    ],
+    "count": "of 3",
+    "navHidden": false,
+    "nextDisabled": false,
+    "prevented": true,
+    "previousDisabled": true,
+    "slide": {
+      "disabled": false,
+      "max": "3",
+      "value": "1",
+    },
+    "status": {
+      "className": "",
+      "hidden": true,
+      "text": "Loading presentation…",
+    },
+    "styles": [],
+    "zoomDisabled": false,
+  },
+  "key x": {
+    "calls": [],
+    "count": "of 3",
+    "navHidden": false,
+    "nextDisabled": false,
+    "prevented": false,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "3",
+      "value": "2",
+    },
+    "status": {
+      "className": "",
+      "hidden": true,
+      "text": "Loading presentation…",
+    },
+    "styles": [],
+    "zoomDisabled": false,
+  },
+  "metaKey": {
+    "calls": [],
+    "count": "of 3",
+    "navHidden": false,
+    "nextDisabled": false,
+    "prevented": false,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "3",
+      "value": "2",
+    },
+    "status": {
+      "className": "",
+      "hidden": true,
+      "text": "Loading presentation…",
+    },
+    "styles": [],
+    "zoomDisabled": false,
+  },
+  "next": {
+    "calls": [
+      [
+        "goToSlide",
+        1,
+        {
+          "behavior": "instant",
+          "block": "start",
+        },
+      ],
+    ],
+    "count": "of 3",
+    "navHidden": false,
+    "nextDisabled": false,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "3",
+      "value": "2",
+    },
+    "status": {
+      "className": "",
+      "hidden": true,
+      "text": "Loading presentation…",
+    },
+    "styles": [],
+    "zoomDisabled": false,
+  },
+  "previous": {
+    "calls": [
+      [
+        "goToSlide",
+        0,
+        {
+          "behavior": "instant",
+          "block": "start",
+        },
+      ],
+    ],
+    "count": "of 3",
+    "navHidden": false,
+    "nextDisabled": false,
+    "previousDisabled": true,
+    "slide": {
+      "disabled": false,
+      "max": "3",
+      "value": "1",
+    },
+    "status": {
+      "className": "",
+      "hidden": true,
+      "text": "Loading presentation…",
+    },
+    "styles": [],
+    "zoomDisabled": false,
+  },
+  "slideEmpty": {
+    "calls": [],
+    "count": "of 3",
+    "navHidden": false,
+    "nextDisabled": true,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "3",
+      "value": "3",
+    },
+    "status": {
+      "className": "",
+      "hidden": true,
+      "text": "Loading presentation…",
+    },
+    "styles": [],
+    "zoomDisabled": false,
+  },
+  "slideNine": {
+    "calls": [
+      [
+        "goToSlide",
+        2,
+        {
+          "behavior": "instant",
+          "block": "start",
+        },
+      ],
+    ],
+    "count": "of 3",
+    "navHidden": false,
+    "nextDisabled": true,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "3",
+      "value": "3",
+    },
+    "status": {
+      "className": "",
+      "hidden": true,
+      "text": "Loading presentation…",
+    },
+    "styles": [],
+    "zoomDisabled": false,
+  },
+}
+`;
+
+exports[`the app's theme: its style sheet is put in the page, with the slides kept in their own colours; empty takes it away 1`] = `
+{
+  "dark": {
+    "calls": [],
+    "count": "",
+    "navHidden": true,
+    "nextDisabled": false,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "",
+      "value": "1",
+    },
+    "status": {
+      "className": "",
+      "hidden": false,
+      "text": "Loading presentation…",
+    },
+    "styles": [
+      ":root {
+--bg: #111;
+}
+#slides [data-slide-index] { color-scheme: light; color: black; }",
+    ],
+    "zoomDisabled": false,
+  },
+  "ignored": {
+    "calls": [],
+    "count": "",
+    "navHidden": true,
+    "nextDisabled": false,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "",
+      "value": "1",
+    },
+    "status": {
+      "className": "",
+      "hidden": false,
+      "text": "Loading presentation…",
+    },
+    "styles": [
+      "",
+    ],
+    "zoomDisabled": false,
+  },
+  "light": {
+    "calls": [],
+    "count": "",
+    "navHidden": true,
+    "nextDisabled": false,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "",
+      "value": "1",
+    },
+    "status": {
+      "className": "",
+      "hidden": false,
+      "text": "Loading presentation…",
+    },
+    "styles": [
+      ":root {
+--bg: #eee;
+}
+#slides [data-slide-index] { color-scheme: light; color: black; }",
+    ],
+    "zoomDisabled": false,
+  },
+  "own": {
+    "calls": [],
+    "count": "",
+    "navHidden": true,
+    "nextDisabled": false,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "",
+      "value": "1",
+    },
+    "status": {
+      "className": "",
+      "hidden": false,
+      "text": "Loading presentation…",
+    },
+    "styles": [
+      "",
+    ],
+    "zoomDisabled": false,
+  },
+}
+`;
+
+exports[`the zoom changes and keeps the slide; failures say so 1`] = `
+{
+  "slideFailed": {
+    "calls": [
+      [
+        "goToSlide",
+        2,
+        {
+          "behavior": "instant",
+          "block": "start",
+        },
+      ],
+    ],
+    "count": "of 3",
+    "navHidden": false,
+    "nextDisabled": false,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "3",
+      "value": "2",
+    },
+    "status": {
+      "className": "error",
+      "hidden": false,
+      "text": "This slide could not be displayed.",
+    },
+    "styles": [],
+    "zoomDisabled": false,
+  },
+  "zoomFailed": {
+    "calls": [
+      [
+        "setZoom",
+        200,
+      ],
+    ],
+    "count": "of 3",
+    "navHidden": false,
+    "nextDisabled": false,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "3",
+      "value": "2",
+    },
+    "status": {
+      "className": "error",
+      "hidden": false,
+      "text": "The zoom could not be changed.",
+    },
+    "styles": [],
+    "zoomDisabled": false,
+  },
+  "zoomed": {
+    "calls": [
+      [
+        "setZoom",
+        150,
+      ],
+      [
+        "goToSlide",
+        1,
+        {
+          "behavior": "instant",
+          "block": "start",
+        },
+      ],
+    ],
+    "count": "of 3",
+    "navHidden": false,
+    "nextDisabled": false,
+    "previousDisabled": false,
+    "slide": {
+      "disabled": false,
+      "max": "3",
+      "value": "2",
+    },
+    "status": {
+      "className": "",
+      "hidden": true,
+      "text": "Loading presentation…",
+    },
+    "styles": [],
+    "zoomDisabled": false,
+  },
+}
+`;

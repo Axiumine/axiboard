@@ -1,0 +1,66 @@
+{
+  "steps": [
+    {
+      "label": "no project",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "tab": "overview",
+        "nav": {
+          "tab": "overview",
+          "sessionId": null
+        }
+      }
+    },
+    {
+      "label": "set",
+      "calls": [],
+      "effects": [
+        {
+          "noteScreen": true
+        },
+        {
+          "noteScreen": true
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "p1": "plan",
+        "p2": "files",
+        "byObject": "files",
+        "nav": [
+          [
+            "p1",
+            {
+              "tab": "plan",
+              "sessionId": null
+            }
+          ],
+          [
+            "p2",
+            {
+              "tab": "files",
+              "sessionId": null
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "label": "without nav-back",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "tab": "knowledge"
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

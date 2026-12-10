@@ -1,0 +1,394 @@
+[
+  {
+    "fields": {
+      "head": "old/gone"
+    }
+  },
+  {
+    "fields": {
+      "label": "Copy path",
+      "icon": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15V5a2 2 0 0 1 2-2h10\"/></svg>"
+    },
+    "click": [
+      [
+        "wtCopyPath",
+        {
+          "id": "p1",
+          "folders": [
+            {
+              "path": "/home/demo/projects/shop"
+            },
+            {
+              "path": "/home/demo/links/shop-feat"
+            },
+            {
+              "path": "/home/demo/projects/shop.worktrees/locked"
+            },
+            {
+              "path": "/home/demo/projects/api"
+            }
+          ]
+        },
+        "/home/demo/projects/shop.worktrees/gone"
+      ]
+    ]
+  },
+  {
+    "fields": {
+      "label": "Show in the Git tab",
+      "icon": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3v12\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/></svg>",
+      "disabled": true,
+      "hint": "attach it first"
+    },
+    "click": [
+      [
+        "wtOpenInGitTab",
+        {
+          "id": "p1",
+          "folders": [
+            {
+              "path": "/home/demo/projects/shop"
+            },
+            {
+              "path": "/home/demo/links/shop-feat"
+            },
+            {
+              "path": "/home/demo/projects/shop.worktrees/locked"
+            },
+            {
+              "path": "/home/demo/projects/api"
+            }
+          ]
+        },
+        null
+      ]
+    ]
+  },
+  {
+    "fields": {
+      "label": "Attach to project",
+      "icon": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7\"/><path d=\"M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7\"/></svg>",
+      "disabled": true
+    },
+    "click": [
+      [
+        "wtAttach",
+        {
+          "id": "p1",
+          "folders": [
+            {
+              "path": "/home/demo/projects/shop"
+            },
+            {
+              "path": "/home/demo/links/shop-feat"
+            },
+            {
+              "path": "/home/demo/projects/shop.worktrees/locked"
+            },
+            {
+              "path": "/home/demo/projects/api"
+            }
+          ]
+        },
+        {
+          "exists": false,
+          "attached": false,
+          "kind": "classic",
+          "path": "/home/demo/projects/shop.worktrees/gone",
+          "branch": "old/gone",
+          "prunableReason": "gone"
+        }
+      ]
+    ]
+  },
+  {
+    "fields": {
+      "sep": true
+    }
+  },
+  {
+    "fields": {
+      "label": "Lock…",
+      "icon": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/></svg>"
+    },
+    "click": [
+      [
+        "wtLockDialog",
+        {
+          "id": "p1",
+          "folders": [
+            {
+              "path": "/home/demo/projects/shop"
+            },
+            {
+              "path": "/home/demo/links/shop-feat"
+            },
+            {
+              "path": "/home/demo/projects/shop.worktrees/locked"
+            },
+            {
+              "path": "/home/demo/projects/api"
+            }
+          ]
+        },
+        {
+          "exists": false,
+          "attached": false,
+          "kind": "classic",
+          "path": "/home/demo/projects/shop.worktrees/gone",
+          "branch": "old/gone",
+          "prunableReason": "gone"
+        }
+      ]
+    ]
+  },
+  {
+    "fields": {
+      "label": "Move…",
+      "icon": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m13 6 6 6-6 6\"/></svg>",
+      "disabled": true,
+      "hint": ""
+    },
+    "click": [
+      [
+        "wtMoveDialog",
+        {
+          "id": "p1",
+          "folders": [
+            {
+              "path": "/home/demo/projects/shop"
+            },
+            {
+              "path": "/home/demo/links/shop-feat"
+            },
+            {
+              "path": "/home/demo/projects/shop.worktrees/locked"
+            },
+            {
+              "path": "/home/demo/projects/api"
+            }
+          ]
+        },
+        {
+          "exists": false,
+          "attached": false,
+          "kind": "classic",
+          "path": "/home/demo/projects/shop.worktrees/gone",
+          "branch": "old/gone",
+          "prunableReason": "gone"
+        }
+      ]
+    ]
+  },
+  {
+    "fields": {
+      "label": "Repair",
+      "icon": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4Z\"/></svg>"
+    },
+    "click": [
+      [
+        "wtRepair",
+        {
+          "id": "p1",
+          "folders": [
+            {
+              "path": "/home/demo/projects/shop"
+            },
+            {
+              "path": "/home/demo/links/shop-feat"
+            },
+            {
+              "path": "/home/demo/projects/shop.worktrees/locked"
+            },
+            {
+              "path": "/home/demo/projects/api"
+            }
+          ]
+        },
+        {
+          "id": "/home/demo/projects/shop/.git",
+          "name": "shop",
+          "mainPath": "/home/demo/projects/shop",
+          "attachedFolders": [
+            "/home/demo/projects/shop"
+          ],
+          "worktrees": [
+            {
+              "exists": true,
+              "attached": true,
+              "kind": "main",
+              "path": "/home/demo/projects/shop",
+              "branch": "main",
+              "isMain": true,
+              "dirty": false
+            },
+            {
+              "exists": true,
+              "attached": true,
+              "kind": "classic",
+              "path": "/home/demo/projects/shop.worktrees/feat-cart",
+              "attachedPath": "/home/demo/links/shop-feat",
+              "branch": "feat/cart",
+              "dirty": true
+            },
+            {
+              "exists": true,
+              "attached": false,
+              "kind": "classic",
+              "path": "/home/demo/projects/shop.worktrees/review-9",
+              "branch": "review-9",
+              "dirty": false
+            },
+            {
+              "exists": true,
+              "attached": true,
+              "kind": "classic",
+              "path": "/home/demo/projects/shop.worktrees/locked",
+              "branch": "locked-one",
+              "locked": true
+            },
+            {
+              "exists": false,
+              "attached": false,
+              "kind": "classic",
+              "path": "/home/demo/projects/shop.worktrees/gone",
+              "branch": "old/gone",
+              "prunableReason": "gone"
+            },
+            {
+              "exists": true,
+              "attached": false,
+              "kind": "codex",
+              "path": "/home/demo/.codex/worktrees/ab12/shop",
+              "branch": null,
+              "head": "abcdef1234567890",
+              "detached": true
+            },
+            {
+              "exists": true,
+              "attached": false,
+              "kind": "other",
+              "path": "/home/demo/projects/shop.git",
+              "bare": true,
+              "branch": null
+            }
+          ]
+        },
+        [
+          "/home/demo/projects/shop.worktrees/gone"
+        ]
+      ]
+    ]
+  },
+  {
+    "fields": {
+      "sep": true
+    }
+  },
+  {
+    "fields": {
+      "label": "Remove record…",
+      "icon": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 6h18\"/><path d=\"M8 6V4h8v2\"/><path d=\"M19 6l-1 14H6L5 6\"/></svg>",
+      "danger": true
+    },
+    "click": [
+      [
+        "wtRemoveDialog",
+        {
+          "id": "p1",
+          "folders": [
+            {
+              "path": "/home/demo/projects/shop"
+            },
+            {
+              "path": "/home/demo/links/shop-feat"
+            },
+            {
+              "path": "/home/demo/projects/shop.worktrees/locked"
+            },
+            {
+              "path": "/home/demo/projects/api"
+            }
+          ]
+        },
+        {
+          "id": "/home/demo/projects/shop/.git",
+          "name": "shop",
+          "mainPath": "/home/demo/projects/shop",
+          "attachedFolders": [
+            "/home/demo/projects/shop"
+          ],
+          "worktrees": [
+            {
+              "exists": true,
+              "attached": true,
+              "kind": "main",
+              "path": "/home/demo/projects/shop",
+              "branch": "main",
+              "isMain": true,
+              "dirty": false
+            },
+            {
+              "exists": true,
+              "attached": true,
+              "kind": "classic",
+              "path": "/home/demo/projects/shop.worktrees/feat-cart",
+              "attachedPath": "/home/demo/links/shop-feat",
+              "branch": "feat/cart",
+              "dirty": true
+            },
+            {
+              "exists": true,
+              "attached": false,
+              "kind": "classic",
+              "path": "/home/demo/projects/shop.worktrees/review-9",
+              "branch": "review-9",
+              "dirty": false
+            },
+            {
+              "exists": true,
+              "attached": true,
+              "kind": "classic",
+              "path": "/home/demo/projects/shop.worktrees/locked",
+              "branch": "locked-one",
+              "locked": true
+            },
+            {
+              "exists": false,
+              "attached": false,
+              "kind": "classic",
+              "path": "/home/demo/projects/shop.worktrees/gone",
+              "branch": "old/gone",
+              "prunableReason": "gone"
+            },
+            {
+              "exists": true,
+              "attached": false,
+              "kind": "codex",
+              "path": "/home/demo/.codex/worktrees/ab12/shop",
+              "branch": null,
+              "head": "abcdef1234567890",
+              "detached": true
+            },
+            {
+              "exists": true,
+              "attached": false,
+              "kind": "other",
+              "path": "/home/demo/projects/shop.git",
+              "bare": true,
+              "branch": null
+            }
+          ]
+        },
+        {
+          "exists": false,
+          "attached": false,
+          "kind": "classic",
+          "path": "/home/demo/projects/shop.worktrees/gone",
+          "branch": "old/gone",
+          "prunableReason": "gone"
+        }
+      ]
+    ]
+  }
+]

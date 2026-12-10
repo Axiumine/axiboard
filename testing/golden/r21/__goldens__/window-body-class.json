@@ -1,0 +1,131 @@
+{
+  "steps": [
+    {
+      "step": "a class of the main body follows, without sidebar-detached, with sidebar-window",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSidebarWindowOnTop",
+          "args": []
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "closeContextMenu()",
+        "closeTaskPopover()",
+        "closeSessionsViewPopover()",
+        "hideSessionHoverPreview()"
+      ],
+      "opens": [
+        {
+          "url": "about:blank",
+          "target": "axiboard-sidebar"
+        }
+      ],
+      "mainClass": [
+        "focus-mode",
+        "platform-mac",
+        "sidebar-detached"
+      ],
+      "childClass": [
+        "focus-mode",
+        "platform-mac",
+        "sidebar-window"
+      ]
+    },
+    {
+      "step": "the page drops its own sidebar-detached: the copy is not made with it",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "mainClass": [
+        "focus-mode",
+        "platform-mac"
+      ],
+      "childClass": [
+        "focus-mode",
+        "platform-mac",
+        "sidebar-window"
+      ]
+    },
+    {
+      "step": "after the redock it stops",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "main",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": true
+      },
+      "storage": null,
+      "calls": [
+        {
+          "method": "closeSidebarWindow",
+          "args": []
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "closeContextMenu()",
+        "closeTaskPopover()",
+        "closeSessionsViewPopover()",
+        "hideSessionHoverPreview()"
+      ],
+      "mainClass": [
+        "after",
+        "focus-mode",
+        "platform-mac"
+      ],
+      "childClass": [
+        "focus-mode",
+        "platform-mac",
+        "sidebar-window"
+      ]
+    }
+  ],
+  "errors": []
+}

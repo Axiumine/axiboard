@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Axiboard</title>
+  <!-- The app's colours, as variables the sheets draw from (scripts/css-vars). -->
+  <link rel="stylesheet" href="palette.css">
+  <link rel="stylesheet" href="xterm.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="git-graph.css">
+  <link rel="stylesheet" href="pull-requests.css">
+  <link rel="stylesheet" href="actions.css">
+  <link rel="stylesheet" href="web-page.css">
+  <link rel="stylesheet" href="command-catalog.css">
+  <link rel="stylesheet" href="session-overview.css">
+  <link rel="stylesheet" href="session-overview-panel.css">
+  <link rel="stylesheet" href="session-overview-closed.css">
+  <link rel="stylesheet" href="tiles.css">
+  <link rel="stylesheet" href="stopped-session.css">
+  <link rel="stylesheet" href="sessions-tab.css">
+  <link rel="stylesheet" href="chat.css">
+  <link rel="stylesheet" href="genui.css">
+  <link rel="stylesheet" href="genui-dialog.css">
+  <link rel="stylesheet" href="app-font.css">
+  <!-- The app theme, accent and fonts (src/renderer/theme): its own rules after the app's sheets, then, before the first paint, the theme. -->
+  <link rel="stylesheet" href="app-theme.css">
+  <script src="theme-boot.js"></script>
+</head>
+<body>
+  <!-- The page's containers (#app-container with the sidebar and the main area, #update-toast, #status-bar) are React:
+       app/shell/Containers.tsx, rendered first by the page's islands entry (islands/index.tsx, built to islands-index.js) (R22a). -->
+  <script type="module" src="./islands/index.tsx"></script>
+</body>
+</html>

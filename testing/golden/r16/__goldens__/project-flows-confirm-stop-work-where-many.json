@@ -1,0 +1,32 @@
+{
+  "steps": [
+    {
+      "label": "open",
+      "html": [
+        "<div class=\"add-project-overlay\">\n  <div aria-labelledby=\"stop-running-title\" aria-modal=\"true\" class=\"add-project-dialog ws-prompt\" role=\"dialog\">\n    <h3 id=\"stop-running-title\">Stop 10 running sessions matching \"api\"?</h3>\n    <div class=\"add-project-hint\"></div>\n    <div class=\"done-running-list mono np-tree\">\n      <span class=\"np-tree-item\">Session 0</span>\n      <span class=\"np-tree-item\">Session 1</span>\n      <span class=\"np-tree-item\">Session 2</span>\n      <span class=\"np-tree-item\">Session 3</span>\n      <span class=\"np-tree-item\">Session 4</span>\n      <span class=\"np-tree-item\">Session 5</span>\n      <span class=\"np-tree-item\">Session 6</span>\n      <span class=\"np-tree-item\">Session 7</span>\n      <span class=\"np-tree-item\">\n        <em>+ 2 more</em>\n      </span>\n    </div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n      <button class=\"add-project-add-btn\" type=\"button\">Stop all</button>\n    </div>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": "add-project-cancel-btn"
+    },
+    {
+      "label": "cancelled",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "answer": false
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

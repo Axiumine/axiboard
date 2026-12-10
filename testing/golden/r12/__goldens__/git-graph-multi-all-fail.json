@@ -1,0 +1,149 @@
+[
+  {
+    "step": "loaded",
+    "html": [
+      "<div class=\"git-workspace-body ws-body\" id=\"r12-git-root\">",
+      "  <div class=\"git-workspace-subnav\">",
+      "    <div aria-label=\"Git view\" class=\"git-workspace-nav\" role=\"tablist\">",
+      "      <button aria-controls=\"git-workspace-view\" aria-selected=\"true\" class=\"active git-workspace-nav-btn\" data-git-view=\"history\" id=\"git-workspace-history-tab\" role=\"tab\" type=\"button\">History</button>",
+      "      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"worktrees\" id=\"git-workspace-worktrees-tab\" role=\"tab\" type=\"button\">Worktrees</button>",
+      "      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"pulls\" id=\"git-workspace-pulls-tab\" role=\"tab\" type=\"button\">Pull Requests</button>",
+      "      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"actions\" id=\"git-workspace-actions-tab\" role=\"tab\" type=\"button\">Actions</button>",
+      "    </div>",
+      "  </div>",
+      "  <div aria-labelledby=\"git-workspace-history-tab\" class=\"gg-tab-body git-workspace-view\" id=\"git-workspace-view\" role=\"tabpanel\">",
+      "    <div class=\"gg-tab-shell\">",
+      "      <div aria-label=\"Repositories\" aria-multiselectable=\"true\" class=\"gg-repo-picker gg-repo-picker--multi is-multi\" role=\"tablist\">",
+      "        <div class=\"active checked gg-repo-option primary\" data-index=\"0\" style=\"--repo-color: #4fb3ff\">",
+      "          <input aria-label=\"Hide shop\" checked=\"\" class=\"gg-repo-check\" data-index=\"0\" title=\"Hide this repository\" type=\"checkbox\" @checked=\"true\">",
+      "          <button aria-selected=\"true\" class=\"gg-repo-name\" data-index=\"0\" role=\"tab\" title=\"/work/shop\" type=\"button\">shop</button>",
+      "        </div>",
+      "        <div class=\"active checked gg-repo-option\" data-index=\"1\" style=\"--repo-color: #ff6f91\">",
+      "          <input aria-label=\"Hide api\" checked=\"\" class=\"gg-repo-check\" data-index=\"1\" title=\"Hide this repository\" type=\"checkbox\" @checked=\"true\">",
+      "          <button aria-selected=\"true\" class=\"gg-repo-name\" data-index=\"1\" role=\"tab\" title=\"/work/api\" type=\"button\">api</button>",
+      "        </div>",
+      "        <div class=\"gg-repo-option\" data-index=\"2\" style=\"--repo-color: #e3b341\">",
+      "          <input aria-label=\"Also show assets\" class=\"gg-repo-check\" data-index=\"2\" title=\"Also show this repository\" type=\"checkbox\" @checked=\"false\">",
+      "          <button aria-selected=\"false\" class=\"gg-repo-name\" data-index=\"2\" role=\"tab\" title=\"/work/assets\" type=\"button\">assets</button>",
+      "        </div>",
+      "      </div>",
+      "      <div class=\"gg-error-state\">",
+      "        <div class=\"gg-empty-title\">Git Graph could not load these repositories</div>",
+      "        <div>shop: broken shop; api: broken api</div>",
+      "        <button class=\"ws-btn\" id=\"gg-retry\" type=\"button\">Retry</button>",
+      "      </div>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "overlayHtml": [
+      ""
+    ],
+    "calls": [
+      {
+        "method": "onGitGraphRepoChanged",
+        "args": [
+          "[fn]"
+        ]
+      },
+      {
+        "method": "onGitGraphActionProgress",
+        "args": [
+          "[fn]"
+        ]
+      },
+      {
+        "method": "getProjectGitInfo",
+        "args": [
+          "p1"
+        ]
+      },
+      {
+        "method": "getGitGraphRepoConfig",
+        "args": [
+          "p1",
+          "/work/shop"
+        ]
+      },
+      {
+        "method": "getGitGraphGlobalPreferences",
+        "args": []
+      },
+      {
+        "method": "getGitGraphRepoConfig",
+        "args": [
+          "p1",
+          "/work/api"
+        ]
+      },
+      {
+        "method": "getProjectGitGraph",
+        "args": [
+          "p1",
+          "/work/shop",
+          {
+            "branches": "all",
+            "tags": "all",
+            "order": "date",
+            "limit": 150,
+            "skip": 0,
+            "firstParentOnly": false,
+            "includeReflogCommits": false,
+            "showRemote": true,
+            "showTags": true,
+            "showStashes": true,
+            "refsUnchanged": false
+          }
+        ]
+      },
+      {
+        "method": "getProjectGitGraph",
+        "args": [
+          "p1",
+          "/work/api",
+          {
+            "branches": "all",
+            "tags": "all",
+            "order": "date",
+            "limit": 150,
+            "skip": 0,
+            "firstParentOnly": false,
+            "includeReflogCommits": false,
+            "showRemote": true,
+            "showTags": true,
+            "showStashes": true,
+            "refsUnchanged": false
+          }
+        ]
+      },
+      {
+        "method": "getGitGraphRemotes",
+        "args": [
+          "p1",
+          "/work/shop"
+        ]
+      },
+      {
+        "method": "getGitGraphRemotes",
+        "args": [
+          "p1",
+          "/work/api"
+        ]
+      },
+      {
+        "method": "getGitGraphGlobalPreferences",
+        "args": []
+      }
+    ],
+    "stubCalls": [],
+    "localStorage": {
+      "gitGraph.ui.p1": {
+        "selectedRepo": "/work/shop",
+        "selectedRepos": [
+          "/work/shop",
+          "/work/api"
+        ]
+      }
+    }
+  }
+]

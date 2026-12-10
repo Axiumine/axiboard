@@ -1,0 +1,158 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// git-change-actions.js — what the Git tab's Changes list may do to a file or
+// a folder beyond staging: discard its working-tree changes (an untracked
+// file goes to the Trash), add it to .gitignore, or add it and stop tracking
+// it. Which changes an action reaches, which actions a row offers, the line
+// written to .gitignore, and the question asked before anything is lost. Also
+// which changed files can be edited in place from the diff (canEdit).
+//
+// A change is one entry of git.js parsePorcelain(): { path, status, code,
+// indexStatus, worktreeStatus }, paths relative to the repository's root.
+// A target is { path, dir } for a file or a folder row, or null for every change.
+//
+// Shared with the phone app (@axiboard/shared) and required by
+// git.js in main: no DOM, no Node.
+/** One entry of the desktop's parsePorcelain(), as get-project-git-info sends it. */
+type PorcelainChange = { path: string; status: string; code?: string; indexStatus?: string; worktreeStatus?: string };
+/** A file or folder row; null stands for every change. */
+type ChangeTarget = { path: string; dir: boolean };
+type Question = { title: string; detail: string; confirm: string };
+
+const norm = (p: string | null | undefined): string => String(p || '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+const baseName = (p: string): string => norm(p).split('/').pop() || norm(p);
+const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** Whether `path` is the target itself or, for a folder, inside it. */
+function inTarget(path: string, target: ChangeTarget | null): boolean {
+  if (!target) return true;
+  const p = norm(path);
+  const t = norm(target.path);
+  return p === t || (!!target.dir && p.startsWith(`${t}/`));
+}
+
+const isConflicted = (change: PorcelainChange): boolean => change.status === 'conflicted';
+const isUntracked = (change: PorcelainChange): boolean => change.status === 'untracked';
+
+/** Changed in the working tree (an untracked file too), and not in conflict. */
+function hasWorktreeChange(change: PorcelainChange): boolean {
+  if (isConflicted(change)) return false;
+  if (isUntracked(change)) return true;
+  return !!change.worktreeStatus && change.worktreeStatus !== ' ';
+}
+
+/** The changes a Discard of `target` (null: all) reaches: the "Changes" side only. */
+function discardTargets<T extends PorcelainChange>(changes: T[] | null | undefined, target: ChangeTarget | null): T[] {
+  return (changes || []).filter(change => hasWorktreeChange(change) && inTarget(change.path, target));
+}
+
+/**
+ * What a row's menu offers besides staging. A file not tracked yet can be
+ * ignored; a tracked one only ignored and taken out of Git together, since
+ * .gitignore alone does nothing to it. A folder can always be ignored, and
+ * also taken out of Git when it holds tracked files. Conflicts get neither.
+ */
+function ignoreOptions(changes: PorcelainChange[] | null | undefined, target: ChangeTarget | null): { ignore: boolean; untrack: boolean } {
+  const none = { ignore: false, untrack: false };
+  if (!target || norm(target.path) === '.gitignore') return none;
+  const inside = (changes || []).filter(change => inTarget(change.path, target) && !isConflicted(change));
+  if (!inside.length) return none;
+  if (!target.dir) {
+    const untracked = isUntracked(inside[0]);
+    return { ignore: untracked, untrack: !untracked };
+  }
+  return { ignore: true, untrack: inside.some(change => !isUntracked(change)) };
+}
+
+/** gitignore's own pattern characters, and a trailing space it would trim. */
+function escapeSegment(segment: string): string {
+  return segment.replace(/[\\*?[]/g, ch => `\\${ch}`).replace(/ $/, '\\ ');
+}
+
+/**
+ * The .gitignore line for a path relative to the repository's root: anchored
+ * with a leading "/" (so it matches that path only, and "#" or "!" at its
+ * start are plain characters), and with a trailing "/" for a folder.
+ */
+function ignorePattern(path: string, isDir: boolean): string {
+  const parts = norm(path).split('/').filter(Boolean);
+  const last = parts.length - 1;
+  const line = parts.map((part, i) => (i === last ? escapeSegment(part) : part.replace(/[\\*?[]/g, ch => `\\${ch}`))).join('/');
+  return `/${line}${isDir ? '/' : ''}`;
+}
+
+/**
+ * The question before a Discard: `targets` from discardTargets(), `name` the
+ * folder's name for a folder row (none for one file or for everything).
+ */
+function discardQuestion(targets: PorcelainChange[] | null | undefined, name?: string | null, { trash = 'Trash' }: { trash?: string } = {}): Question {
+  const list = targets || [];
+  const fresh = list.filter(isUntracked).length;
+  const tracked = list.length - fresh;
+  if (list.length === 1 && !name) {
+    const file = baseName(list[0].path);
+    if (fresh) {
+      return {
+        title: `Move “${file}” to the ${trash}?`,
+        detail: `It is not tracked by Git, so discarding it moves it to the ${trash}.`,
+        confirm: `Move to ${trash}`,
+      };
+    }
+    return {
+      title: `Discard the changes in “${file}”?`,
+      detail: 'It goes back to its last staged or committed version. This cannot be undone.',
+      confirm: 'Discard Changes',
+    };
+  }
+  const parts: string[] = [];
+  if (tracked) parts.push(`${plural(tracked, 'file')} ${tracked === 1 ? 'goes' : 'go'} back to the last staged or committed version; this cannot be undone.`);
+  if (fresh) parts.push(`${plural(fresh, 'untracked file')} ${fresh === 1 ? 'goes' : 'go'} to the ${trash}.`);
+  return {
+    title: `Discard the changes in ${plural(list.length, 'file')}${name ? ` in “${name}”` : ''}?`,
+    detail: parts.join(' '),
+    confirm: `Discard ${plural(list.length, 'File')}`,
+  };
+}
+
+/** The question before Add to .gitignore and Remove from Git. */
+function untrackQuestion(name: string, isDir: boolean): Question {
+  return {
+    title: `Add “${name}” to .gitignore and remove it from Git?`,
+    detail: isDir
+      ? 'The files in it stay on disk. Git stops tracking them: the removal is staged and goes into your next commit.'
+      : 'The file stays on disk. Git stops tracking it: the removal is staged and goes into your next commit.',
+    confirm: 'Add and Remove from Git',
+  };
+}
+
+/**
+ * Whether the diff of `change` offers Edit: the file has to be on disk. A
+ * deletion has nothing to edit; a file in conflict does, unless both sides
+ * deleted it (in a conflict, D names a side, not the working tree).
+ */
+function canEdit(change: PorcelainChange | null | undefined): boolean {
+  if (!change) return false;
+  if (isConflicted(change)) return change.code !== 'DD';
+  if (change.worktreeStatus === 'D') return false;
+  return !(change.indexStatus === 'D' && (!change.worktreeStatus || change.worktreeStatus === ' '));
+}
+
+/** What the editor of `change` compares its text with, in words, shown above it in edit mode. */
+function editNote(change: PorcelainChange | null | undefined): string {
+  if (change && isUntracked(change)) return 'Not tracked yet: all of it is new. Saved edits stay unstaged.';
+  if (change && isConflicted(change)) return 'In conflict: marked is what you change from here. Saved edits stay unstaged.';
+  return 'Marked is what differs from the staged copy. Saved edits are left to stage.';
+}
+
+export type { PorcelainChange, ChangeTarget, Question };
+
+export {
+  discardTargets,
+  ignoreOptions,
+  ignorePattern,
+  discardQuestion,
+  untrackQuestion,
+  inTarget,
+  canEdit,
+  editNote,
+};

@@ -1,0 +1,179 @@
+{
+  "steps": [
+    {
+      "step": "a Git compare window (a project window with ?compare=)",
+      "shown": {
+        "main": {
+          "placeholder": "display:none",
+          "terminal-area": "display:none",
+          "terminal-header": "display:none",
+          "grid-viewer": "display:none",
+          "stats-viewer": "display:none",
+          "memory-viewer": "display:none",
+          "plan-viewer": "display:none",
+          "project-viewer": "display:flex",
+          "settings-viewer": "display:none",
+          "process-viewer": "display:none",
+          "jsonl-viewer": "display:none",
+          "stopped-session": "hidden"
+        },
+        "sidebar": {
+          "sidebar-content": "shown",
+          "projects-content": "display:none",
+          "plans-content": "display:none",
+          "stats-content": "display:none",
+          "memory-content": "display:none",
+          "session-filters": "shown",
+          "search-bar": "shown",
+          "overview-panel": "hidden",
+          "files-filters": "display:none",
+          "plans-filters": "display:none",
+          "donate-bar": "hidden",
+          "search-actions": "hidden"
+        },
+        "sidebarClass": "",
+        "sidebarWidth": "",
+        "tabs": [
+          "projects:",
+          "sessions:active",
+          "plans:",
+          "memory:",
+          "stats:",
+          "task-manager-tab:",
+          "global-settings-btn:"
+        ],
+        "searchPlaceholder": "Search sessions...",
+        "searchValue": "",
+        "searchBar": ""
+      },
+      "window": "project p1",
+      "statusBarHtml": [
+        "<div id=\"status-bar\">",
+        "  <span id=\"status-bar-info\">1 sessions · 1 folders · 1 project</span>",
+        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
+        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "    <span class=\"quota-track\">",
+        "      <span class=\"quota-fill\"></span>",
+        "    </span>",
+        "    <span class=\"quota-pct\"></span>",
+        "  </span>",
+        "  <span id=\"status-bar-activity\"></span>",
+        "  <span id=\"status-bar-updater\"></span>",
+        "</div>"
+      ],
+      "projectViewerHtml": [
+        "<div id=\"project-viewer\" style=\"display: flex\">",
+        "  <div class=\"ws-header ws-header--window\">",
+        "    <div class=\"ws-title-row\">",
+        "      <span class=\"proj-mark\" style=\"background: rgba(179, 82, 224, 0.18); color: rgb(205, 126, 241); font-size: 10px; height: 26px; width: 26px\">AL</span>",
+        "      <div class=\"ws-title-line\">",
+        "        <span class=\"ws-title\">Alpha</span>",
+        "        <span class=\"ws-window-tab\">Compare</span>",
+        "        <span class=\"ws-title-status\"></span>",
+        "      </div>",
+        "      <span class=\"ws-flex\"></span>",
+        "      <button aria-label=\"Keep above other windows\" aria-pressed=\"false\" class=\"tool-window-btn\" id=\"tool-window-pin\" title=\"Keep above other windows\" type=\"button\"></button>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"ws-body\" id=\"ws-body\">",
+        "    <div class=\"gg-cmp gg-cmp-in-window\">",
+        "      <div class=\"gg-cmp-head\">",
+        "        <div class=\"gg-cmp-heading\">",
+        "          <div class=\"gg-cmp-title\">",
+        "            <span class=\"gg-cmp-title-label\">Compare</span>",
+        "            <span class=\"gg-cmp-commit\">",
+        "              <span class=\"mono\">main</span>",
+        "              <span class=\"gg-cmp-subject\" title=\"First commit\">First commit</span>",
+        "            </span>",
+        "            <span class=\"gg-cmp-arrow\">→</span>",
+        "            <span class=\"gg-cmp-commit\">",
+        "              <span class=\"mono\">feature</span>",
+        "              <span class=\"gg-cmp-subject\" title=\"Second commit\">Second commit</span>",
+        "            </span>",
+        "          </div>",
+        "          <div class=\"gg-cmp-summary\" id=\"gg-cmp-summary\">0 files changed across 1 step</div>",
+        "        </div>",
+        "        <div class=\"gg-cmp-view-toggle gg-file-view-toggle\">",
+        "          <button class=\"active gg-toggle-btn\" data-cmp-view=\"tree\" type=\"button\">Tree</button>",
+        "          <button class=\"gg-toggle-btn\" data-cmp-view=\"list\" type=\"button\">List</button>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"gg-cmp-table-wrap\" id=\"gg-cmp-table\">",
+        "        <div class=\"gg-empty-row\">No files changed between these commits.</div>",
+        "      </div>",
+        "      <div class=\"gg-cmp-diffs\" id=\"gg-cmp-diffs\" style=\"--gg-cmp-steps: 1\"></div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "project p1",
+        "activeSessionId": null,
+        "activeTab": "projects",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": {
+        "local": {},
+        "session": {}
+      },
+      "title": "Alpha · Compare",
+      "bodyClass": "project-window",
+      "pendingTimers": 5
+    }
+  ]
+}

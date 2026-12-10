@@ -1,0 +1,435 @@
+{
+  "pieces": {
+    "badges 0": {
+      "html": [
+        "<span class=\"wt-badge wt-badge--main\" title=\"The repository's main checkout\">Main</span>",
+        "<span class=\"wt-badge wt-badge--axiboard\" title=\"Attached to this project\">In project</span>"
+      ]
+    },
+    "status 0": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 3:00:00 PM",
+        "Created 10/31/2025, 3:30:00 AM\">30m ago</span>",
+        "<button aria-haspopup=\"menu\" class=\"ws-badge wt-live wt-live-btn\" data-act=\"running\" title=\"Open a session running here",
+        "Refactor checkout\" type=\"button\">",
+        "  1 running",
+        "  <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"9\">",
+        "    <path d=\"m6 9 6 6 6-6\"></path>",
+        "  </svg>",
+        "</button>"
+      ]
+    },
+    "status-plain 0": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 3:00:00 PM",
+        "Created 10/31/2025, 3:30:00 AM\">30m ago</span>"
+      ]
+    },
+    "status-created 0": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 3:00:00 PM",
+        "Created 10/31/2025, 3:30:00 AM\">created Oct 31</span>"
+      ]
+    },
+    "badges 1": {
+      "html": [
+        ""
+      ]
+    },
+    "status 1": {
+      "html": [
+        "<span class=\"changed wt-state\" title=\"Uncommitted changes\">Changes</span>",
+        "<span class=\"wt-sync\" title=\"2 commits ahead of its upstream\">↑2</span>",
+        "<span class=\"wt-sync\" title=\"1 commit behind its upstream\">↓1</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 3:25:00 PM",
+        "Last commit 1/1/2026, 2:30:00 PM: Add cart &lt;total> &amp; &quot;tax&quot;",
+        "Created 12/30/2025, 1:30:00 PM\">5m ago</span>",
+        "<button aria-haspopup=\"menu\" class=\"ws-badge wt-live wt-live-btn\" data-act=\"running\" title=\"Open a session running here",
+        "Fix total",
+        "Cart totals",
+        "Through a symlink\" type=\"button\">",
+        "  3 running",
+        "  <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"9\">",
+        "    <path d=\"m6 9 6 6 6-6\"></path>",
+        "  </svg>",
+        "</button>"
+      ]
+    },
+    "status-plain 1": {
+      "html": [
+        "<span class=\"changed wt-state\" title=\"Uncommitted changes\">Changes</span>",
+        "<span class=\"wt-sync\" title=\"2 commits ahead of its upstream\">↑2</span>",
+        "<span class=\"wt-sync\" title=\"1 commit behind its upstream\">↓1</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 3:25:00 PM",
+        "Last commit 1/1/2026, 2:30:00 PM: Add cart &lt;total> &amp; &quot;tax&quot;",
+        "Created 12/30/2025, 1:30:00 PM\">5m ago</span>"
+      ]
+    },
+    "status-created 1": {
+      "html": [
+        "<span class=\"changed wt-state\" title=\"Uncommitted changes\">Changes</span>",
+        "<span class=\"wt-sync\" title=\"2 commits ahead of its upstream\">↑2</span>",
+        "<span class=\"wt-sync\" title=\"1 commit behind its upstream\">↓1</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 3:25:00 PM",
+        "Last commit 1/1/2026, 2:30:00 PM: Add cart &lt;total> &amp; &quot;tax&quot;",
+        "Created 12/30/2025, 1:30:00 PM\">created 2d ago</span>"
+      ]
+    },
+    "badges 2": {
+      "html": [
+        "<span class=\"wt-badge wt-badge--claude\" title=\"Made by claude --worktree, in .claude/worktrees\">Claude</span>",
+        "<span class=\"wt-badge wt-badge--axiboard\" title=\"Attached to this project\">In project</span>"
+      ]
+    },
+    "status 2": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-sync\" title=\"3 commits ahead of its upstream\">↑3</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 12:10:00 PM",
+        "Created 12/31/2025, 6:10:00 AM\">3h ago</span>",
+        "<button aria-haspopup=\"menu\" class=\"ws-badge wt-live wt-live-btn\" data-act=\"running\" title=\"Open a session running here",
+        "Login\" type=\"button\">",
+        "  1 running",
+        "  <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"9\">",
+        "    <path d=\"m6 9 6 6 6-6\"></path>",
+        "  </svg>",
+        "</button>"
+      ]
+    },
+    "status-plain 2": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-sync\" title=\"3 commits ahead of its upstream\">↑3</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 12:10:00 PM",
+        "Created 12/31/2025, 6:10:00 AM\">3h ago</span>"
+      ]
+    },
+    "status-created 2": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-sync\" title=\"3 commits ahead of its upstream\">↑3</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 12:10:00 PM",
+        "Created 12/31/2025, 6:10:00 AM\">created 1d ago</span>"
+      ]
+    },
+    "badges 3": {
+      "html": [
+        "<span class=\"wt-badge wt-badge--codex\" title=\"Made by Codex, in its worktrees folder\">Codex</span>",
+        "<span class=\"wt-badge\" title=\"No branch checked out\">Detached</span>",
+        "<span class=\"wt-badge wt-badge--locked\" title=\"Locked: in use by &lt;ci> &amp; &quot;bot&quot;\">",
+        "  <svg aria-hidden=\"true\" fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"9\">",
+        "    <rect height=\"10\" rx=\"2\" width=\"14\" x=\"5\" y=\"11\"></rect>",
+        "    <path d=\"M8 11V7a4 4 0 0 1 8 0v4\"></path>",
+        "  </svg>",
+        "  Locked",
+        "</span>"
+      ]
+    },
+    "status 3": {
+      "html": [
+        "<span class=\"wt-last\" title=\"Last modified 12/30/2025, 1:30:00 PM",
+        "Last commit 12/30/2025, 1:30:00 PM: Wip",
+        "Created 1/1/2026, 7:10:00 AM\">created 8h ago</span>"
+      ]
+    },
+    "status-plain 3": {
+      "html": [
+        "<span class=\"wt-last\" title=\"Last modified 12/30/2025, 1:30:00 PM",
+        "Last commit 12/30/2025, 1:30:00 PM: Wip",
+        "Created 1/1/2026, 7:10:00 AM\">2d ago</span>"
+      ]
+    },
+    "status-created 3": {
+      "html": [
+        "<span class=\"wt-last\" title=\"Last modified 12/30/2025, 1:30:00 PM",
+        "Last commit 12/30/2025, 1:30:00 PM: Wip",
+        "Created 1/1/2026, 7:10:00 AM\">created 8h ago</span>"
+      ]
+    },
+    "badges 4": {
+      "html": [
+        "<span class=\"wt-badge wt-badge--axiboard\" title=\"A worktree of this Axiboard project\">Project</span>"
+      ]
+    },
+    "status 4": {
+      "html": [
+        "<span class=\"changed wt-state\" title=\"Uncommitted changes\">Changes</span>",
+        "<span class=\"wt-last\" title=\"Last modified 12/18/2025, 6:10:00 PM",
+        "Created 12/11/2025, 7:30:00 PM\">created Dec 11</span>"
+      ]
+    },
+    "status-plain 4": {
+      "html": [
+        "<span class=\"changed wt-state\" title=\"Uncommitted changes\">Changes</span>",
+        "<span class=\"wt-last\" title=\"Last modified 12/18/2025, 6:10:00 PM",
+        "Created 12/11/2025, 7:30:00 PM\">Dec 18</span>"
+      ]
+    },
+    "status-created 4": {
+      "html": [
+        "<span class=\"changed wt-state\" title=\"Uncommitted changes\">Changes</span>",
+        "<span class=\"wt-last\" title=\"Last modified 12/18/2025, 6:10:00 PM",
+        "Created 12/11/2025, 7:30:00 PM\">created Dec 11</span>"
+      ]
+    },
+    "badges 5": {
+      "html": [
+        "<span class=\"wt-badge wt-badge--missing\" title=\"gitdir file points to non-existent location\">Missing</span>"
+      ]
+    },
+    "status 5": {
+      "html": [
+        ""
+      ]
+    },
+    "status-plain 5": {
+      "html": [
+        ""
+      ]
+    },
+    "status-created 5": {
+      "html": [
+        ""
+      ]
+    },
+    "badges 6": {
+      "html": [
+        "<span class=\"wt-badge wt-badge--locked\" title=\"Locked\">",
+        "  <svg aria-hidden=\"true\" fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"9\">",
+        "    <rect height=\"10\" rx=\"2\" width=\"14\" x=\"5\" y=\"11\"></rect>",
+        "    <path d=\"M8 11V7a4 4 0 0 1 8 0v4\"></path>",
+        "  </svg>",
+        "  Locked",
+        "</span>"
+      ]
+    },
+    "status 6": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 2:20:00 PM",
+        "Created 1/1/2026, 2:20:00 PM\">1h ago</span>"
+      ]
+    },
+    "status-plain 6": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 2:20:00 PM",
+        "Created 1/1/2026, 2:20:00 PM\">1h ago</span>"
+      ]
+    },
+    "status-created 6": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 2:20:00 PM",
+        "Created 1/1/2026, 2:20:00 PM\">created 1h ago</span>"
+      ]
+    },
+    "badges 7": {
+      "html": [
+        ""
+      ]
+    },
+    "status 7": {
+      "html": [
+        ""
+      ]
+    },
+    "status-plain 7": {
+      "html": [
+        ""
+      ]
+    },
+    "status-created 7": {
+      "html": [
+        ""
+      ]
+    },
+    "badges 8": {
+      "html": [
+        ""
+      ]
+    },
+    "status 8": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-sync\" title=\"4 commits behind its upstream\">↓4</span>",
+        "<span class=\"wt-last\" title=\"Last modified 12/30/2025, 3:30:00 PM",
+        "Created 12/27/2025, 3:30:00 PM\">2d ago</span>"
+      ]
+    },
+    "status-plain 8": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-sync\" title=\"4 commits behind its upstream\">↓4</span>",
+        "<span class=\"wt-last\" title=\"Last modified 12/30/2025, 3:30:00 PM",
+        "Created 12/27/2025, 3:30:00 PM\">2d ago</span>"
+      ]
+    },
+    "status-created 8": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-sync\" title=\"4 commits behind its upstream\">↓4</span>",
+        "<span class=\"wt-last\" title=\"Last modified 12/30/2025, 3:30:00 PM",
+        "Created 12/27/2025, 3:30:00 PM\">created 5d ago</span>"
+      ]
+    },
+    "badges 9": {
+      "html": [
+        ""
+      ]
+    },
+    "status 9": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 3:22:00 PM",
+        "Created 1/1/2026, 3:21:00 PM\">8m ago</span>"
+      ]
+    },
+    "status-plain 9": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 3:22:00 PM",
+        "Created 1/1/2026, 3:21:00 PM\">8m ago</span>"
+      ]
+    },
+    "status-created 9": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 3:22:00 PM",
+        "Created 1/1/2026, 3:21:00 PM\">created 9m ago</span>"
+      ]
+    },
+    "badges 10": {
+      "html": [
+        ""
+      ]
+    },
+    "status 10": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 3:22:00 PM",
+        "Created 12/31/2025, 6:10:00 AM\">8m ago</span>"
+      ]
+    },
+    "status-plain 10": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 3:22:00 PM",
+        "Created 12/31/2025, 6:10:00 AM\">8m ago</span>"
+      ]
+    },
+    "status-created 10": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 3:22:00 PM",
+        "Created 12/31/2025, 6:10:00 AM\">created 1d ago</span>"
+      ]
+    },
+    "badges 11": {
+      "html": [
+        "<span class=\"wt-badge wt-badge--main\" title=\"The repository's main checkout\">Main</span>",
+        "<span class=\"wt-badge wt-badge--axiboard\" title=\"Attached to this project\">In project</span>"
+      ]
+    },
+    "status 11": {
+      "html": [
+        "<span class=\"changed wt-state\" title=\"Uncommitted changes\">Changes</span>",
+        "<span class=\"wt-sync\" title=\"1 commit ahead of its upstream\">↑1</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 3:27:00 PM",
+        "Created 12/25/2025, 4:50:00 PM\">created 6d ago</span>",
+        "<button aria-haspopup=\"menu\" class=\"ws-badge wt-live wt-live-btn\" data-act=\"running\" title=\"Open a session running here",
+        "New session\" type=\"button\">",
+        "  1 running",
+        "  <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"9\">",
+        "    <path d=\"m6 9 6 6 6-6\"></path>",
+        "  </svg>",
+        "</button>"
+      ]
+    },
+    "status-plain 11": {
+      "html": [
+        "<span class=\"changed wt-state\" title=\"Uncommitted changes\">Changes</span>",
+        "<span class=\"wt-sync\" title=\"1 commit ahead of its upstream\">↑1</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 3:27:00 PM",
+        "Created 12/25/2025, 4:50:00 PM\">3m ago</span>"
+      ]
+    },
+    "status-created 11": {
+      "html": [
+        "<span class=\"changed wt-state\" title=\"Uncommitted changes\">Changes</span>",
+        "<span class=\"wt-sync\" title=\"1 commit ahead of its upstream\">↑1</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 3:27:00 PM",
+        "Created 12/25/2025, 4:50:00 PM\">created 6d ago</span>"
+      ]
+    },
+    "badges 12": {
+      "html": [
+        ""
+      ]
+    },
+    "status 12": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-last\" title=\"Last modified 12/31/2025, 2:30:00 PM",
+        "Created 12/31/2025, 4:10:00 PM\">created 23h ago</span>"
+      ]
+    },
+    "status-plain 12": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-last\" title=\"Last modified 12/31/2025, 2:30:00 PM",
+        "Created 12/31/2025, 4:10:00 PM\">1d ago</span>"
+      ]
+    },
+    "status-created 12": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-last\" title=\"Last modified 12/31/2025, 2:30:00 PM",
+        "Created 12/31/2025, 4:10:00 PM\">created 23h ago</span>"
+      ]
+    },
+    "badges 13": {
+      "html": [
+        "<span class=\"wt-badge wt-badge--main\" title=\"The repository's main checkout\">Main</span>"
+      ]
+    },
+    "status 13": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 1:50:00 PM",
+        "Created 1/1/2026, 12:10:00 PM\">1h ago</span>"
+      ]
+    },
+    "status-plain 13": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 1:50:00 PM",
+        "Created 1/1/2026, 12:10:00 PM\">1h ago</span>"
+      ]
+    },
+    "status-created 13": {
+      "html": [
+        "<span class=\"clean wt-state\" title=\"Nothing to commit\">Clean</span>",
+        "<span class=\"wt-last\" title=\"Last modified 1/1/2026, 1:50:00 PM",
+        "Created 1/1/2026, 12:10:00 PM\">created 3h ago</span>"
+      ]
+    },
+    "live-button": {
+      "html": [
+        "<button aria-haspopup=\"menu\" class=\"ws-badge wt-live wt-live-btn\" data-act=\"running\" title=\"Open a session running here",
+        "Fix total",
+        "Refactor checkout",
+        "Cart totals",
+        "Login\" type=\"button\">",
+        "  4 running",
+        "  <svg fill=\"none\" height=\"9\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"9\">",
+        "    <path d=\"m6 9 6 6 6-6\"></path>",
+        "  </svg>",
+        "</button>"
+      ]
+    }
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "result": {
+    "removed": 3,
+    "failures": []
+  },
+  "steps": [
+    {
+      "label": "ticked",
+      "dialog": "<div aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog wt-dialog--wide\" role=\"dialog\">\n  <h3>Remove merged worktrees in shop</h3>\n  <div class=\"wt-dialog-body\">\n    <label class=\"new-project-label\">Merged into</label>\n    <select class=\"ws-select wt-field\" id=\"wt-x-base\" @value=\"main\">\n      <option selected=\"\" value=\"main\">main</option>\n      <option value=\"develop\">develop</option>\n      <option value=\"origin/main\">origin/main</option>\n    </select>\n    <div id=\"wt-x-list\">\n      <div class=\"wt-merged-list\">\n        <label class=\"wt-check\" title=\"/work/demo/shop.worktrees/done-1\">\n          <input checked=\"\" data-merged=\"0\" type=\"checkbox\" @checked=\"true\">\n          <span>\n            <span class=\"mono\">done-1</span>\n            <span class=\"wt-check-help\">shop.worktrees/done-1</span>\n          </span>\n        </label>\n        <label class=\"wt-check\" title=\"/work/demo/shop.worktrees/done-2\">\n          <input data-merged=\"1\" type=\"checkbox\" @checked=\"true\">\n          <span>\n            <span class=\"mono\">done-2</span>\n            <span class=\"wt-check-help\">shop.worktrees/done-2 · no commits of its own yet</span>\n          </span>\n        </label>\n        <label class=\"disabled wt-check\" title=\"/work/demo/shop.worktrees/locked-3\">\n          <input data-merged=\"2\" disabled=\"\" type=\"checkbox\" @checked=\"false\">\n          <span>\n            <span class=\"mono\">locked-3</span>\n            <span class=\"wt-check-help\">shop.worktrees/locked-3 · locked</span>\n          </span>\n        </label>\n        <label class=\"wt-check\" title=\"/work/demo/shop.worktrees/feat-cart\">\n          <input checked=\"\" data-merged=\"3\" type=\"checkbox\" @checked=\"true\">\n          <span>\n            <span class=\"mono\">feat-cart</span>\n            <span class=\"wt-check-help\">shop.worktrees/feat-cart</span>\n          </span>\n        </label>\n      </div>\n    </div>\n    <label class=\"wt-check\">\n      <input checked=\"\" id=\"wt-x-branches\" type=\"checkbox\" @checked=\"false\">\n      <span>\n        Also delete their branches\n        <span class=\"wt-check-help\">Git deletes only a branch it sees as merged; any other stays and is listed.</span>\n      </span>\n    </label>\n  </div>\n  <div class=\"wt-dialog-error\" hidden=\"\"></div>\n  <div class=\"add-project-actions\">\n    <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n    <button class=\"add-project-add-btn wt-danger\" type=\"button\">Remove selected</button>\n  </div>\n</div>",
+      "dialogOpen": true
+    }
+  ],
+  "api": [
+    {
+      "name": "getMergedWorktrees",
+      "args": [
+        "PROJECT",
+        "/work/demo/shop",
+        ""
+      ],
+      "notice": null,
+      "dialogOpen": false,
+      "slot": "",
+      "confirm": null
+    },
+    {
+      "name": "listWorktreeBranches",
+      "args": [
+        "PROJECT",
+        "/work/demo/shop"
+      ],
+      "notice": null,
+      "dialogOpen": false,
+      "slot": "",
+      "confirm": null
+    },
+    {
+      "name": "removeWorktree",
+      "args": [
+        "PROJECT",
+        "/work/demo/shop.worktrees/done-1",
+        {
+          "deleteBranch": false
+        }
+      ],
+      "notice": null,
+      "dialogOpen": true,
+      "slot": "",
+      "confirm": "Removing done-1…"
+    },
+    {
+      "name": "removeWorktree",
+      "args": [
+        "PROJECT",
+        "/work/demo/shop.worktrees/done-2",
+        {
+          "deleteBranch": false
+        }
+      ],
+      "notice": null,
+      "dialogOpen": true,
+      "slot": "",
+      "confirm": "Removing done-2…"
+    },
+    {
+      "name": "removeWorktree",
+      "args": [
+        "PROJECT",
+        "/work/demo/shop.worktrees/feat-cart",
+        {
+          "deleteBranch": false
+        }
+      ],
+      "notice": null,
+      "dialogOpen": true,
+      "slot": "",
+      "confirm": "Removing feat-cart…"
+    },
+    {
+      "name": "getProjectWorktrees",
+      "args": [
+        "PROJECT"
+      ],
+      "notice": {
+        "kind": "ok",
+        "text": "Removed 3 merged worktrees"
+      },
+      "dialogOpen": false,
+      "slot": "<div class=\"wt-notice wt-notice--ok\" role=\"status\">\n  <span class=\"wt-notice-text\">Removed 3 merged worktrees</span>\n  <button aria-label=\"Dismiss\" class=\"wt-notice-close\" title=\"Dismiss\" type=\"button\">\n    <svg fill=\"none\" height=\"10\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"10\">\n      <path d=\"M18 6 6 18\"></path>\n      <path d=\"m6 6 12 12\"></path>\n    </svg>\n  </button>\n</div>",
+      "confirm": null
+    }
+  ],
+  "page": [
+    [
+      "paint",
+      "tab",
+      {
+        "repositories": [
+          {
+            "id": "r1",
+            "name": "shop",
+            "mainPath": "/work/demo/shop",
+            "worktrees": []
+          }
+        ],
+        "selectedRepo": null,
+        "selectedRepos": [],
+        "tabsHtml": [
+          ""
+        ],
+        "settings": {
+          "sortOrder": "nameAsc"
+        },
+        "query": "",
+        "filter": "all",
+        "notice": {
+          "kind": "ok",
+          "text": "Removed 3 merged worktrees"
+        },
+        "request": 1,
+        "dialogOpen": false
+      }
+    ]
+  ],
+  "slotHtml": [
+    "<div class=\"wt-notice wt-notice--ok\" role=\"status\">",
+    "  <span class=\"wt-notice-text\">Removed 3 merged worktrees</span>",
+    "  <button aria-label=\"Dismiss\" class=\"wt-notice-close\" title=\"Dismiss\" type=\"button\">",
+    "    <svg fill=\"none\" height=\"10\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"10\">",
+    "      <path d=\"M18 6 6 18\"></path>",
+    "      <path d=\"m6 6 12 12\"></path>",
+    "    </svg>",
+    "  </button>",
+    "</div>"
+  ],
+  "overlays": 0,
+  "state": {
+    "repositories": [
+      {
+        "id": "r1",
+        "name": "shop",
+        "mainPath": "/work/demo/shop",
+        "worktrees": []
+      }
+    ],
+    "selectedRepo": null,
+    "selectedRepos": [],
+    "tabsHtml": [
+      ""
+    ],
+    "settings": {
+      "sortOrder": "nameAsc"
+    },
+    "query": "",
+    "filter": "all",
+    "notice": {
+      "kind": "ok",
+      "text": "Removed 3 merged worktrees"
+    },
+    "request": 1,
+    "dialogOpen": false
+  }
+}

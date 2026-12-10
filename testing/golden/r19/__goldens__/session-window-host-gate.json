@@ -1,0 +1,262 @@
+{
+  "steps": [
+    {
+      "step": "main window: gate and what hangs on it",
+      "here": true,
+      "listeners": {
+        "onTerminalReplayed": 1,
+        "onMoveSessionToWindow": 0,
+        "onSessionOwnerChanged": 1,
+        "onProcessExited": 1,
+        "onSessionWindowRun": 1,
+        "onSessionDetected": 1,
+        "onSessionForked": 1
+      },
+      "popOut": true,
+      "menu": [
+        {
+          "keys": [
+            "label",
+            "icon",
+            "onClick"
+          ],
+          "label": "Open in new window",
+          "icon": "<svg data-icon=\"popOut\" width=\"14\"></svg>"
+        }
+      ],
+      "html": [
+        "<div id=\"terminals\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "onTerminalReplayed",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionOwnerChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionWindowRun",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProcessExited",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionDetected",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionForked",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "project window: gate and what hangs on it",
+      "here": false,
+      "listeners": {
+        "onTerminalReplayed": 1,
+        "onMoveSessionToWindow": 0,
+        "onSessionOwnerChanged": 0,
+        "onProcessExited": 0,
+        "onSessionWindowRun": 0,
+        "onSessionDetected": 0,
+        "onSessionForked": 0
+      },
+      "popOut": false,
+      "menu": [],
+      "html": [
+        "<div id=\"terminals\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "onTerminalReplayed",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {}
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "session window: gate and what hangs on it",
+      "here": false,
+      "listeners": {
+        "onTerminalReplayed": 1,
+        "onMoveSessionToWindow": 1,
+        "onSessionOwnerChanged": 1,
+        "onProcessExited": 1,
+        "onSessionWindowRun": 0,
+        "onSessionDetected": 0,
+        "onSessionForked": 0
+      },
+      "popOut": false,
+      "menu": [],
+      "html": [
+        "<div id=\"terminals\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "onTerminalReplayed",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onMoveSessionToWindow",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionOwnerChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProcessExited",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {}
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "no api: an api with no openSessionWindow: closed",
+      "here": false,
+      "popOut": false,
+      "menu": [],
+      "html": [
+        "<div id=\"terminals\"></div>"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "no api: no api at all: closed",
+      "here": false,
+      "menu": [],
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    }
+  ]
+}

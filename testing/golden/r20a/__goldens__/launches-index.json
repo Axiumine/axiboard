@@ -1,0 +1,84 @@
+{
+  "steps": [
+    {
+      "label": "index",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "index": {
+          "p": {
+            "parent": null,
+            "children": [
+              "c1",
+              "c2"
+            ]
+          },
+          "c1": {
+            "parent": "p",
+            "children": [
+              "g"
+            ]
+          },
+          "c2": {
+            "parent": "p",
+            "children": []
+          },
+          "g": {
+            "parent": "c1",
+            "children": []
+          },
+          "alone": {
+            "parent": null,
+            "children": []
+          },
+          "orphan": {
+            "parent": null,
+            "children": []
+          },
+          "self": {
+            "parent": null,
+            "children": []
+          },
+          "unknown": {
+            "parent": null,
+            "children": []
+          },
+          "gone": {
+            "parent": null,
+            "children": []
+          }
+        }
+      }
+    },
+    {
+      "label": "from a Set",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "index": {
+          "p": {
+            "parent": null,
+            "children": [
+              "c1",
+              "c2"
+            ]
+          },
+          "c1": {
+            "parent": "p",
+            "children": [
+              "g"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

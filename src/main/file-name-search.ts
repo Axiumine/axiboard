@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// file-name-search.js — the files a session names without their whole path:
+// `ChatView.tsx`, `components/ChatView.tsx`, `chat/MessageRows.tsx:42`.
+//
+// Terminal links and a phone's locate-file try a path as it is written first
+// (absolute, or from the session's folder). When nothing is there, they look
+// here: the files of the project's folders whose path ends with what was
+// written, at a folder boundary (`View.tsx` does not find `ChatView.tsx`).
+//
+// Which files: in a Git checkout, the ones Git knows plus the untracked ones it
+// does not ignore (git ls-files), so build output and node_modules stay out;
+// elsewhere, a walk that leaves out the folders a code editor leaves out and
+// stops at MAX_FILES. Each folder's list is kept for LIST_TTL_MS, so hovering
+// a terminal line after another does not list the folder again.
+
+import { execFile } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+/** A file found by name: its path, the folder it was found in, and its path from that folder. */
+export interface FileNameMatch {
+  filePath: string;
+  folder: string;
+  relativePath: string;
+}
+
+const MAX_FILES = 100000;
+const WALK_BUDGET_MS = 1500;
+const LIST_TTL_MS = 30000;
+const MAX_CACHED_FOLDERS = 64;
+export const MAX_MATCHES = 20;
+// Left out of a folder that is not a Git checkout.
+const SKIPPED_NAMES = new Set([
+  '.git', '.svn', '.hg', 'CVS', 'node_modules', 'bower_components', '.DS_Store',
+  '.next', '.expo', '.gradle', '.cache', 'Pods', 'DerivedData', '__pycache__', '.venv', 'venv',
+]);
+
+const lists = new Map<string, { at: number; promise: Promise<string[]> }>();
+
+function gitFiles(folder: string): Promise<string[] | null> {
+  return new Promise<string[] | null>(resolve => {
+    execFile('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+      cwd: folder, maxBuffer: 256 * 1024 * 1024, env: { ...process.env, GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C' },
+    }, (err, stdout) => resolve(err ? null : [...new Set(String(stdout).split('\0').filter(Boolean))]));
+  });
+}
+
+async function walkFiles(folder: string): Promise<string[]> {
+  const out: string[] = [];
+  const queue = [''];
+  const deadline = Date.now() + WALK_BUDGET_MS;
+  while (queue.length && out.length < MAX_FILES && Date.now() < deadline) {
+    const rel = queue.shift() as string;
+    let entries: fs.Dirent[];
+    try { entries = await fs.promises.readdir(path.join(folder, rel), { withFileTypes: true }); } catch { continue; }
+    for (const entry of entries) {
+      if (SKIPPED_NAMES.has(entry.name)) continue;
+      const child = rel ? `${rel}/${entry.name}` : entry.name;
+      // Links to folders are not followed (a link to a parent would never end).
+      if (entry.isDirectory()) queue.push(child);
+      else if (entry.isFile() || entry.isSymbolicLink()) out.push(child);
+    }
+  }
+  return out;
+}
+
+/** The folder's files, relative with '/' separators; cached for a while. */
+function folderFiles(folder: string, now: number = Date.now()): Promise<string[]> {
+  const cached = lists.get(folder);
+  if (cached && now - cached.at < LIST_TTL_MS) return cached.promise;
+  const promise = gitFiles(folder)
+    .then(files => files || walkFiles(folder))
+    .then(files => files.filter(rel => !rel.split('/').some(part => SKIPPED_NAMES.has(part))).slice(0, MAX_FILES))
+    .catch(() => []);
+  lists.delete(folder);
+  lists.set(folder, { at: now, promise });
+  if (lists.size > MAX_CACHED_FOLDERS) lists.delete(lists.keys().next().value as string);
+  return promise;
+}
+
+/**
+ * What a reference asks for, as a relative path with '/' separators: no
+ * leading ./ or ../, nothing absolute, no ~. Null when it cannot name a file
+ * of a project ("", "..", "/etc/hosts", "~/x", "a//b").
+ */
+export function wantedSuffix(reference: unknown): string | null {
+  if (typeof reference !== 'string') return null;
+  let value = reference.trim().replace(/\\/g, '/');
+  if (!value || value.length > 1024 || /[\x00-\x1f\x7f]/.test(value)) return null;
+  if (value.startsWith('/') || value.startsWith('~') || /^[a-z][a-z\d+.-]*:/i.test(value)) return null;
+  value = value.replace(/^(?:\.\.?\/)+/, '');
+  const parts = value.split('/');
+  if (!value || parts.some(part => !part || part === '.' || part === '..')) return null;
+  return value;
+}
+
+/**
+ * The files under `folders` (absolute, searched in this order) whose path
+ * ends with `reference`: [{ filePath, folder, relativePath }], the ones in
+ * the first folders first, then the shallower ones, at most MAX_MATCHES. A
+ * file reached from two folders (one inside the other) is listed once.
+ */
+export async function findFilesByName(reference: unknown, folders: unknown): Promise<FileNameMatch[]> {
+  const wanted = wantedSuffix(reference);
+  if (!wanted || !Array.isArray(folders)) return [];
+  const home = os.homedir();
+  const usable: string[] = [];
+  for (const folder of folders) {
+    if (typeof folder !== 'string' || !path.isAbsolute(folder) || usable.includes(folder)) continue;
+    // The home folder or the disk would take ages to list, and is no project.
+    const resolved = path.resolve(folder);
+    if (resolved === home || resolved === path.parse(resolved).root) continue;
+    usable.push(folder);
+  }
+  const listed = await Promise.all(usable.map(folder => folderFiles(folder)));
+  const seen = new Set();
+  const found: FileNameMatch[] = [];
+  for (let i = 0; i < usable.length; i++) {
+    const matches = listed[i]
+      .filter(rel => rel === wanted || rel.endsWith(`/${wanted}`))
+      .sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b));
+    for (const rel of matches) {
+      const filePath = path.join(usable[i], ...rel.split('/'));
+      let real: string;
+      try {
+        if (!(await fs.promises.stat(filePath)).isFile()) continue;
+        real = await fs.promises.realpath(filePath);
+      } catch { continue; }
+      if (seen.has(real)) continue;
+      seen.add(real);
+      found.push({ filePath, folder: usable[i], relativePath: rel });
+      if (found.length >= MAX_MATCHES) return found;
+    }
+  }
+  return found;
+}
+
+/** Forget the cached lists (tests, or after files were created). */
+export function clearFileNameCache(): void {
+  lists.clear();
+}

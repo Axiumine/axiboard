@@ -1,0 +1,101 @@
+{
+  "steps": [
+    {
+      "label": "preview",
+      "tab": "overview",
+      "bodyClass": null,
+      "html": [
+        ""
+      ],
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        "<div class=\"gg-dialog\">",
+        "  <p class=\"kn-dialog-text\">codebase-memory-mcp's installer registers its MCP server with every coding agent it finds on this computer, and adds its skill, its hooks (context only: they never block a tool) and its graph agents. This is what it would change:</p>",
+        "  <pre class=\"kn-install-preview kn-source\">Would add the server to Claude Code Would add its skill</pre>",
+        "  <p class=\"kn-dialog-text\">Without it, Axiboard still gives this project's Claude and Codex sessions the server, on their own command line.</p>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "knowledgeInstallAgents",
+          "args": [
+            {
+              "dryRun": true
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "dialog": {
+            "title": "Set up codebase-memory-mcp for your agents",
+            "primaryLabel": "Install",
+            "primaryDanger": false,
+            "focusSelector": null,
+            "bodyHtml": [
+              "<p class=\"kn-dialog-text\">codebase-memory-mcp's installer registers its MCP server with every coding agent it finds on this computer, and adds its skill, its hooks (context only: they never block a tool) and its graph agents. This is what it would change:</p>",
+              "<pre class=\"kn-install-preview kn-source\">Would add the server to Claude Code Would add its skill</pre>",
+              "<p class=\"kn-dialog-text\">Without it, Axiboard still gives this project's Claude and Codex sessions the server, on their own command line.</p>"
+            ]
+          }
+        }
+      ],
+      "alerts": [],
+      "focus": null
+    },
+    {
+      "label": "installed",
+      "tab": "overview",
+      "bodyClass": null,
+      "html": [
+        ""
+      ],
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [
+        {
+          "method": "knowledgeInstallAgents",
+          "args": [
+            {
+              "dryRun": false
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "installDone": {
+            "ok": true,
+            "output": "Installed"
+          }
+        }
+      ],
+      "alerts": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "tab": "overview",
+      "bodyClass": null,
+      "html": [
+        ""
+      ],
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [],
+      "effects": [],
+      "alerts": [],
+      "focus": null
+    }
+  ]
+}

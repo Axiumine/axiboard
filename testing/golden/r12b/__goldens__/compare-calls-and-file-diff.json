@@ -1,0 +1,123 @@
+{
+  "noApi": {
+    "error": "getX is not available"
+  },
+  "noFn": {
+    "error": "getX is not available"
+  },
+  "rejects": {
+    "error": "nope"
+  },
+  "rejectsText": {
+    "error": "just text"
+  },
+  "ok": {
+    "ok": true
+  },
+  "key": "[\"p1\",\"/work/shop\",[\"a1\",\"b2\",\"c3\"]]",
+  "renamed": {
+    "ok": true,
+    "oldContent": "old\n",
+    "newContent": "new\n"
+  },
+  "sameName": {
+    "ok": true,
+    "oldContent": "",
+    "newContent": "new\n"
+  },
+  "noOld": {
+    "ok": true,
+    "oldContent": "",
+    "newContent": "new\n"
+  },
+  "diffFails": {
+    "ok": false,
+    "error": "bad diff"
+  },
+  "oldFails": {
+    "ok": true,
+    "newContent": "n"
+  },
+  "oldEmpty": {
+    "ok": true,
+    "oldContent": ""
+  },
+  "calls": [
+    [
+      "getGitGraphFileDiffBetween",
+      "p",
+      "/repo",
+      "a1",
+      "b2",
+      "b.txt"
+    ],
+    [
+      "getGitGraphFileAtRevision",
+      "p",
+      "/repo",
+      "a1",
+      "a.txt"
+    ],
+    [
+      "getGitGraphFileDiffBetween",
+      "p",
+      "/repo",
+      "a1",
+      null,
+      "c.txt"
+    ],
+    [
+      "getGitGraphFileDiffBetween",
+      "p",
+      "/repo",
+      "a1",
+      null,
+      "c.txt"
+    ],
+    [
+      "getGitGraphFileDiffBetween",
+      "p",
+      "/repo",
+      "a1",
+      "b2",
+      "b.txt"
+    ],
+    [
+      "getGitGraphFileAtRevision",
+      "p",
+      "/repo",
+      "a1",
+      "a.txt"
+    ],
+    [
+      "getGitGraphFileDiffBetween",
+      "p",
+      "/repo",
+      "a1",
+      "b2",
+      "b.txt"
+    ],
+    [
+      "getGitGraphFileAtRevision",
+      "p",
+      "/repo",
+      "a1",
+      "a.txt"
+    ],
+    [
+      "getGitGraphFileDiffBetween",
+      "p",
+      "/repo",
+      "a1",
+      "b2",
+      "b.txt"
+    ],
+    [
+      "getGitGraphFileAtRevision",
+      "p",
+      "/repo",
+      "a1",
+      "a.txt"
+    ]
+  ]
+}

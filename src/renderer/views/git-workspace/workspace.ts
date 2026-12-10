@@ -1,0 +1,357 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The Git tab of a project (project-git-view.js's shell): History (the Git
+// Graph, with its actions) first, then Changes (working tree and diffs),
+// Worktrees, Pull Requests and Actions; and the helpers the other Git views
+// call by their global names: gitTabState, projectGitView, setProjectGitView,
+// renderProjectGitWorkspace, gitDiffLines, buildGitChangeTree, gitTreeRows,
+// gitChangesConfirm: modules the other Git views import (testing/page-names/views/git-workspace/workspace.ts
+// puts them on a test page under their old names); the views they hand a body to and the states they
+// read are imported, called through pageDeps (the tests' seam,
+// testing/git-workspace-vm.js) when used.
+import { editorGlobal } from '../../editor/factories';
+import { escapeHtml } from '../../ui/utils';
+import * as RepoSelection from '../../../../shared/src/repo-selection';
+import { actTabState } from '../actions/tab/controller';
+import { renderProjectActionsTab } from '../actions/tab/mount';
+import { renderProjectGitGraphTab } from '../git-graph/data';
+import { gitGraphState } from '../git-graph/state';
+import { prTabState, renderProjectPullRequestsTab } from '../pull-requests/tab';
+import { renderProjectWorktreesTab } from '../worktrees/worktrees-tab';
+import { wtTabState } from '../worktrees/worktrees-actions';
+import { mountGitWorkspaceShell, openGitChangesConfirmDialog } from './GitWorkspaceParts';
+import { listenOnBothWindows } from '../sidebar/owner-document';
+
+// --- The per-project state of the Changes view, shared with the other Git views ---
+
+/** A diff of a file as the Changes view keeps it. */
+export interface GitDiffEntry {
+  stale?: boolean;
+  [field: string]: unknown;
+}
+
+export interface GitTabState {
+  workspaceView: string;
+  repositories: unknown[] | null;
+  selectedRepo: string | null;
+  selectedRepos?: string[];
+  selectedFiles: Map<string, string>; // repo path -> `${side}\0${path}`
+  selectionHint: Map<string, { side: string; path: string; index: number }>; // repo path -> where to land after a change
+  diffs: Map<string, GitDiffEntry>; // `${repo}\0${side}\0${path}` -> { diff, truncated, diffId, parsed } | { error }
+  picked: Map<string, Set<number>>; // same key -> Set of picked line indices
+  editors: Map<string, unknown>; // `${repo}\0${path}` -> a file in edit mode (gitStartEdit)
+  busy: boolean;
+  collapsedFolders: Map<string, Set<string>>; // repo path -> Set of collapsed tree folder keys
+  request: number;
+  error: string;
+}
+
+const projectGitTabState = new Map<string, GitTabState>();
+
+export function gitTabState(projectId: string): GitTabState {
+  if (!projectGitTabState.has(projectId)) {
+    projectGitTabState.set(projectId, {
+      workspaceView: 'history',
+      repositories: null,
+      selectedRepo: null,
+      selectedFiles: new Map(),
+      selectionHint: new Map(),
+      diffs: new Map(),
+      picked: new Map(),
+      editors: new Map(),
+      busy: false,
+      collapsedFolders: new Map(),
+      request: 0,
+      error: '',
+    });
+  }
+  return projectGitTabState.get(projectId)!;
+}
+
+// --- Views of the workspace ---
+
+// The Changes are the History's Uncommitted Changes (their row opens them):
+// 'changes', the view they had, is read as 'history'.
+const GIT_WORKSPACE_VIEWS = ['history', 'worktrees', 'pulls', 'actions'];
+const GIT_WORKSPACE_LABELS: Record<string, string> = { history: 'History', worktrees: 'Worktrees', pulls: 'Pull Requests', actions: 'Actions' };
+// The views that can show several repositories at once (git-repo-tabs.js).
+const GIT_MULTI_REPO_VIEWS = ['history', 'pulls', 'worktrees'];
+
+type ProjectRef = string | { id?: string } | null | undefined;
+
+const projectIdOf = (projectOrId: ProjectRef): string | undefined =>
+  typeof projectOrId === 'string' ? projectOrId : projectOrId?.id;
+
+export function projectGitView(projectOrId: ProjectRef): string {
+  const projectId = projectIdOf(projectOrId);
+  const view = projectId && gitTabState(projectId).workspaceView;
+  return GIT_WORKSPACE_VIEWS.includes(view as string) ? (view as string) : 'history';
+}
+
+/** The repository choice a view keeps (each view's own state object). */
+interface RepoState {
+  selectedRepo?: string | null;
+  selectedRepos?: string[];
+}
+
+/** A view of the workspace drawn into its body (each view keeps its own project and body types). */
+type DrawView = (project: never, body: never) => void;
+
+/**
+ * What the workspace asks of the views it holds: each one's repository state and its draw. Called as
+ * pageDeps.X(...) so a test can stand in for one (testing/git-workspace-vm.js), and so the import cycles between the views stay harmless.
+ */
+export const pageDeps = {
+  gitGraphState: (projectId: string): RepoState => gitGraphState(projectId) as unknown as RepoState,
+  prTabState: (projectId: string): RepoState => prTabState(projectId) as unknown as RepoState,
+  wtTabState: (projectId: string): RepoState => wtTabState(projectId) as unknown as RepoState,
+  actTabState: (projectId: string): RepoState => actTabState(projectId) as unknown as RepoState,
+  renderProjectWorktreesTab: ((project: never, body: never) => renderProjectWorktreesTab(project as never, body as never)) as DrawView,
+  renderProjectPullRequestsTab: ((project: never, body: never) => renderProjectPullRequestsTab(project as never, body as never)) as DrawView,
+  renderProjectActionsTab: ((project: never, body: never) => renderProjectActionsTab(project, body)) as DrawView,
+  renderProjectGitGraphTab: ((project: never, body: never) => renderProjectGitGraphTab(project as never, body as never)) as DrawView,
+};
+
+/**
+ * The repositories a view takes from the one the user leaves: the primary
+ * always; every repository shown between History, Pull Requests and
+ * Worktrees; and a view that shows several keeps its own when it already
+ * shows the repository handed over by Changes or Actions.
+ */
+function gitCarryRepoSelection(from: RepoState | undefined, to: RepoState | undefined, fromView: string, toView: string): void {
+  if (!from || !to || from === to || !from.selectedRepo) return;
+  const fromMulti = GIT_MULTI_REPO_VIEWS.includes(fromView);
+  const toMulti = GIT_MULTI_REPO_VIEWS.includes(toView);
+  if (!toMulti) { to.selectedRepo = from.selectedRepo; return; }
+  if (fromMulti && Array.isArray(from.selectedRepos) && from.selectedRepos.length) {
+    to.selectedRepo = from.selectedRepo;
+    to.selectedRepos = [...from.selectedRepos];
+    return;
+  }
+  const target = { primary: to.selectedRepo || null, paths: Array.isArray(to.selectedRepos) ? to.selectedRepos : (to.selectedRepo ? [to.selectedRepo] : []) };
+  const carried = RepoSelection.carryRepoSelection(target, from.selectedRepo);
+  to.selectedRepo = carried.primary;
+  to.selectedRepos = carried.paths;
+}
+
+export function setProjectGitView(projectOrId: ProjectRef, view: string): void {
+  const projectId = projectIdOf(projectOrId);
+  if (!projectId || !GIT_WORKSPACE_VIEWS.includes(view)) return;
+  const workspaceState = gitTabState(projectId);
+  const current = projectGitView(projectId);
+
+  // Each view has its own richer state, but the repositories shown are a
+  // workspace-level choice. Carry them across when the user changes views.
+  const repoStates: Record<string, RepoState | undefined> = {};
+  repoStates.history = pageDeps.gitGraphState(projectId);
+  repoStates.pulls = pageDeps.prTabState(projectId);
+  repoStates.worktrees = pageDeps.wtTabState(projectId);
+  repoStates.actions = pageDeps.actTabState(projectId);
+  gitCarryRepoSelection(repoStates[current], repoStates[view], current, view);
+  workspaceState.workspaceView = view;
+}
+
+export function gitWorkspaceNavHtml(view: string): string {
+  const button = (name: string, label: string) => `<button type="button" id="git-workspace-${name}-tab" class="git-workspace-nav-btn${view === name ? ' active' : ''}" data-git-view="${name}" role="tab" aria-selected="${view === name}" aria-controls="git-workspace-view">${label}</button>`;
+  return `<div class="git-workspace-subnav"><div class="git-workspace-nav" role="tablist" aria-label="Git view">${GIT_WORKSPACE_VIEWS.map((name) => button(name, GIT_WORKSPACE_LABELS[name]!)).join('')}</div></div>`;
+}
+
+interface Project {
+  id: string;
+  [field: string]: unknown;
+}
+
+/**
+ * The Git tab: History (the Git Graph, with its actions, and the Uncommitted
+ * Changes staged and committed in their row's panel) first, then Worktrees,
+ * Pull Requests (project-pull-requests-view.js) and Actions
+ * (project-actions-view.js).
+ */
+export function renderProjectGitWorkspace(project: Project, body: HTMLElement): void {
+  const view = projectGitView(project);
+  body.className = 'ws-body git-workspace-body';
+  mountGitWorkspaceShell(body, {
+    view,
+    views: GIT_WORKSPACE_VIEWS,
+    labels: GIT_WORKSPACE_LABELS,
+    onPick: (name) => {
+      if (name === projectGitView(project)) return;
+      setProjectGitView(project, name);
+      renderProjectGitWorkspace(project, body);
+    },
+  });
+
+  const viewBody = body.querySelector('#git-workspace-view');
+  const draw = (render: DrawView) => render(project as never, viewBody as never);
+  if (view === 'worktrees') draw(pageDeps.renderProjectWorktreesTab);
+  else if (view === 'pulls') draw(pageDeps.renderProjectPullRequestsTab);
+  else if (view === 'actions') draw(pageDeps.renderProjectActionsTab);
+  else draw(pageDeps.renderProjectGitGraphTab);
+}
+
+// --- Diffs ---
+
+/**
+ * A unified diff as lines, green the added ones and red the removed ones.
+ * With `filename`, and the editors' highlighter loaded (codemirror-setup.js,
+ * cmHighlightLines), the code takes the editors' colours instead and the lines
+ * keep only their green and red backgrounds (gitDiffCodeLines).
+ */
+export function gitDiffLines(diff: unknown, { filename = '' }: { filename?: string } = {}): string {
+  const lines = String(diff || '').split('\n');
+  const code = filename ? gitDiffCodeLines(lines, filename) : null;
+  return lines.map((line, i) => {
+    let cls = '';
+    if (line.startsWith('@@')) cls = ' hunk';
+    else if (line.startsWith('+') && !line.startsWith('+++')) cls = ' add';
+    else if (line.startsWith('-') && !line.startsWith('---')) cls = ' remove';
+    else if (/^(diff --git|index |--- |\+\+\+ |new file|deleted file|similarity index|rename (from|to))/.test(line)) cls = ' header';
+    if (code && code[i] !== null) {
+      // Inside a hunk the first character is the line's kind, whatever follows it.
+      const kind = line[0] === '+' ? ' add' : line[0] === '-' ? ' remove' : '';
+      return `<span class="git-diff-line code${kind}"><span class="git-diff-sign">${escapeHtml(line[0] || ' ')}</span>${code[i]}</span>`;
+    }
+    return `<span class="git-diff-line${cls}">${line ? escapeHtml(line) : ' '}</span>`;
+  }).join('');
+}
+
+type Highlighter = (text: string, filename: string) => unknown;
+
+/**
+ * The code of a diff's hunks in the editors' colours: one HTML string per
+ * line of `lines` inside a hunk, null for the others (headers, @@ lines, "\ No
+ * newline"). Each hunk's old side (its context and removed lines) and new
+ * side (its context and added lines) are coloured as wholes, so a comment or a
+ * string over several lines stays one. Null when the file's language is not
+ * one the editors highlight.
+ */
+function gitDiffCodeLines(lines: string[], filename: string): (string | null)[] | null {
+  const highlight = editorGlobal('cmHighlightLines') as Highlighter | null; // null: no editor bundle in this window
+  if (typeof highlight !== 'function') return null;
+  const out: (string | null)[] = new Array<string | null>(lines.length).fill(null);
+  let i = 0;
+  while (i < lines.length) {
+    if (!lines[i]!.startsWith('@@')) { i++; continue; }
+    const before: number[] = [];
+    const after: number[] = [];
+    let j = i + 1;
+    for (; j < lines.length && !lines[j]!.startsWith('@@') && !lines[j]!.startsWith('diff --git '); j++) {
+      const kind = lines[j]![0];
+      if (kind === '-') before.push(j);
+      else if (kind === '+') after.push(j);
+      else if (kind === ' ' || lines[j] === '') { before.push(j); after.push(j); }
+    }
+    // The new side last: a context line shows as it reads now.
+    for (const rows of [before, after]) {
+      if (!rows.length) continue;
+      const html = highlight(rows.map(r => lines[r]!.slice(1)).join('\n'), filename);
+      if (!Array.isArray(html)) return null;
+      rows.forEach((r, k) => { out[r] = (html[k] as string | undefined) ?? ''; });
+    }
+    i = j;
+  }
+  return out;
+}
+
+// --- The tree of changed files ---
+
+export interface GitTreeFile<C = unknown> { kind: 'file'; name: string; change: C }
+export interface GitTreeFolder<C = unknown> { kind: 'folder'; name: string; children: GitTreeNode<C>[] }
+export type GitTreeNode<C = unknown> = GitTreeFile<C> | GitTreeFolder<C>;
+
+interface BuildFolder<C> { kind: 'folder'; name: string; children: Map<string, BuildNode<C>> }
+type BuildNode<C> = GitTreeFile<C> | BuildFolder<C>;
+
+function gitNaturalCompare(a: unknown, b: unknown): number {
+  return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
+}
+
+// Folders before files; a folder whose only child is a folder is merged into
+// one row ("src/app"), like VS Code's compact folders.
+function gitSortTreeLevel<C>(nodes: GitTreeNode<C>[]): GitTreeNode<C>[] {
+  const sorted = nodes.map((node): GitTreeNode<C> => {
+    if (node.kind !== 'folder') return node;
+    let name = node.name;
+    let children = gitSortTreeLevel(node.children);
+    while (children.length === 1 && children[0]!.kind === 'folder') {
+      name = `${name}/${children[0]!.name}`;
+      children = (children[0] as GitTreeFolder<C>).children;
+    }
+    return { kind: 'folder', name, children };
+  });
+  sorted.sort((a, b) => {
+    if (a.kind !== b.kind) return a.kind === 'folder' ? -1 : 1;
+    return gitNaturalCompare(a.name, b.name);
+  });
+  return sorted;
+}
+
+// Git reports paths with '/' on every platform; renames sit at their new path.
+export function buildGitChangeTree<C extends { path?: unknown }>(changes: C[]): GitTreeNode<C>[] {
+  const root = new Map<string, BuildNode<C>>();
+  for (const change of changes) {
+    const parts = String(change.path || '').split('/').filter(Boolean);
+    let level = root;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const part = parts[i]!;
+      let node = level.get(part);
+      if (!node || node.kind !== 'folder') {
+        node = { kind: 'folder', name: part, children: new Map() };
+        level.set(part, node);
+      }
+      level = node.children;
+    }
+    const fileName = (parts[parts.length - 1] || change.path) as string;
+    level.set(`\0${fileName}`, { kind: 'file', name: fileName, change });
+  }
+  const toArray = (map: Map<string, BuildNode<C>>): GitTreeNode<C>[] =>
+    [...map.values()].map(node => node.kind === 'folder' ? { ...node, children: toArray(node.children) } : node);
+  return gitSortTreeLevel(toArray(root));
+}
+
+function gitTreeFileCount(node: GitTreeFolder): number {
+  let count = 0;
+  for (const child of node.children) count += child.kind === 'file' ? 1 : gitTreeFileCount(child);
+  return count;
+}
+
+export type GitTreeRow<C = unknown> =
+  | { kind: 'folder'; depth: number; name: string; key: string; count: number; collapsed: boolean }
+  | { kind: 'file'; depth: number; name: string; key: string; change: C };
+
+// Visible rows in display order; collapsed folders keep their own row only.
+export function gitTreeRows<C>(tree: GitTreeNode<C>[], collapsedSet: Set<string>, keyPrefix: string, depth = 0): GitTreeRow<C>[] {
+  const rows: GitTreeRow<C>[] = [];
+  for (const node of tree) {
+    const key = keyPrefix ? `${keyPrefix}/${node.name}` : node.name;
+    if (node.kind === 'folder') {
+      const collapsed = collapsedSet.has(key);
+      rows.push({ kind: 'folder', depth, name: node.name, key, count: gitTreeFileCount(node), collapsed });
+      if (!collapsed) rows.push(...gitTreeRows(node.children, collapsedSet, key, depth + 1));
+    } else {
+      rows.push({ kind: 'file', depth, name: node.name, key, change: node.change });
+    }
+  }
+  return rows;
+}
+
+// --- The confirm dialog of discarding and ignoring ---
+
+export function gitChangesConfirm({ title, detail, confirm }: { title: string; detail: string; confirm: string }): Promise<boolean> {
+  if (typeof document === 'undefined' || !document.body) return Promise.resolve(false);
+  return new Promise<boolean>((resolve) => {
+    let closed = false;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); finish(false); } };
+    function finish(value: boolean) {
+      if (closed) return;
+      closed = true;
+      dialog.close();
+      stopKey();
+      resolve(value);
+    }
+    const stopKey = listenOnBothWindows('document', 'keydown', (event) => onKey(event as KeyboardEvent), { capture: true });
+    const dialog = openGitChangesConfirmDialog({ title, detail, confirm, onAnswer: finish });
+  });
+}
+/** Nothing to start: the entry of the page keeps the call where project-git-view.js was. */
+export function installGitWorkspace(): void {}

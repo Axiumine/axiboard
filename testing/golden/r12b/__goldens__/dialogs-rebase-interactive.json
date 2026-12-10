@@ -1,0 +1,113 @@
+{
+  "steps": [
+    {
+      "step": "open",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Rebase current branch on abc123</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field gg-field-checkbox\">",
+        "        <label>",
+        "          <input checked=\"\" id=\"gg-rebase-ignoredate\" type=\"checkbox\" @checked=\"true\">",
+        "          Ignore Date (non-interactive rebase only)",
+        "        </label>",
+        "      </div>",
+        "      <div class=\"gg-field gg-field-checkbox\">",
+        "        <label>",
+        "          <input id=\"gg-rebase-interactive\" type=\"checkbox\" @checked=\"false\">",
+        "          Launch Interactive Rebase in new Terminal",
+        "        </label>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Rebase</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-rebase-ignoredate",
+      "listeners": 1
+    },
+    {
+      "step": "{\"check\":[\"#gg-rebase-interactive\",true]}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Rebase current branch on abc123</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field gg-field-checkbox\">",
+        "        <label>",
+        "          <input checked=\"\" id=\"gg-rebase-ignoredate\" type=\"checkbox\" @checked=\"true\">",
+        "          Ignore Date (non-interactive rebase only)",
+        "        </label>",
+        "      </div>",
+        "      <div class=\"gg-field gg-field-checkbox\">",
+        "        <label>",
+        "          <input id=\"gg-rebase-interactive\" type=\"checkbox\" @checked=\"true\">",
+        "          Launch Interactive Rebase in new Terminal",
+        "        </label>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Rebase</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-rebase-ignoredate",
+      "listeners": 1,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-primary\"}",
+      "html": [
+        ""
+      ],
+      "focus": null,
+      "listeners": 0,
+      "outcome": {
+        "status": "resolved",
+        "value": {
+          "ok": true,
+          "command": "git rebase -i abc123"
+        }
+      }
+    }
+  ],
+  "calls": [
+    {
+      "projectId": "proj-1",
+      "folderPath": "/work/repo",
+      "actionId": "rebaseInteractive",
+      "params": {
+        "upstream": "abc123",
+        "refType": "(undefined)",
+        "remote": "(undefined)"
+      }
+    }
+  ],
+  "refreshes": 1,
+  "log": [
+    [
+      "interactive",
+      {
+        "ok": true,
+        "command": "git rebase -i abc123"
+      }
+    ]
+  ],
+  "outcome": {
+    "status": "resolved",
+    "value": {
+      "ok": true,
+      "command": "git rebase -i abc123"
+    }
+  }
+}

@@ -1,0 +1,452 @@
+{
+  "steps": [
+    {
+      "step": "both previews read",
+      "previews": {
+        "S1": "Last message of S1",
+        "S2": "Last message of S2"
+      },
+      "html": [
+        "<div class=\"ov-cards ov-flow-down ov-layout-grid-down\">",
+        "  <div class=\"ov-group\" data-group-key=\"__all__\">",
+        "    <div class=\"ov-group-header\" hidden=\"\" title=\"\">",
+        "      <span class=\"ov-group-arrow\">▼</span>",
+        "      <span class=\"ov-group-name\"></span>",
+        "      <span class=\"ov-group-count\">2</span>",
+        "      <span class=\"ov-group-actions\" hidden=\"\">",
+        "        <button aria-label=\"New session\" class=\"ov-group-btn ov-group-new\" title=\"New session\" type=\"button\">",
+        "          <svg data-icon=\"d680138d\"></svg>",
+        "        </button>",
+        "        <button aria-label=\"More\" class=\"ov-group-btn ov-group-more\" title=\"More\" type=\"button\">",
+        "          <svg data-icon=\"e35ef67c\"></svg>",
+        "        </button>",
+        "      </span>",
+        "    </div>",
+        "    <div class=\"ov-group-cards\">",
+        "      <div class=\"closed grid-card ov-card\" data-session-id=\"S1-0000-aaaa-bbbb\" tabindex=\"-1\">",
+        "        <div class=\"grid-card-header ov-card-header\">",
+        "          <span class=\"grid-card-dot stopped\"></span>",
+        "          <span class=\"grid-card-name\">Session 1</span>",
+        "          <span class=\"ov-chip ov-chip-folder\" title=\"/demo/alpha\">demo/alpha</span>",
+        "          <span class=\"ov-chip ov-chip-project\">Alpha app</span>",
+        "          <span class=\"ov-chip ov-chip-launch\" hidden=\"\" title=\"\"></span>",
+        "          <span class=\"ov-chip ov-chip-cli\">Claude Code</span>",
+        "          <span class=\"ov-card-spacer\"></span>",
+        "          <button class=\"ov-resume-btn\" title=\"Resume this session here\" type=\"button\">",
+        "            <svg data-icon=\"db41fc1d\"></svg>",
+        "            <span>Resume</span>",
+        "          </button>",
+        "          <button aria-label=\"More\" class=\"ov-btn ov-btn-more\" title=\"More\" type=\"button\">",
+        "            <svg data-icon=\"e35ef67c\"></svg>",
+        "          </button>",
+        "        </div>",
+        "        <div class=\"ov-preview\">",
+        "          <span class=\"ov-preview-text\">Last message of S1</span>",
+        "          <div class=\"ov-preview-meta\">",
+        "            <span class=\"ov-preview-count\">3 messages</span>",
+        "            <span class=\"ov-preview-time\">d12-31T12:00</span>",
+        "            <button class=\"ov-earlier-btn\" hidden=\"\" title=\"Earlier sessions of this conversation\" type=\"button\">+0 earlier</button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"closed grid-card ov-card\" data-session-id=\"S2-0000-aaaa-bbbb\" tabindex=\"-1\">",
+        "        <div class=\"grid-card-header ov-card-header\">",
+        "          <span class=\"grid-card-dot stopped\"></span>",
+        "          <span class=\"grid-card-name\">Session 2</span>",
+        "          <span class=\"ov-chip ov-chip-folder\" title=\"/demo/beta\">demo/beta</span>",
+        "          <span class=\"ov-chip ov-chip-project\">Beta site</span>",
+        "          <span class=\"ov-chip ov-chip-launch\" hidden=\"\" title=\"\"></span>",
+        "          <span class=\"ov-chip ov-chip-cli\">Claude Code</span>",
+        "          <span class=\"ov-card-spacer\"></span>",
+        "          <button class=\"ov-resume-btn\" title=\"Resume this session here\" type=\"button\">",
+        "            <svg data-icon=\"db41fc1d\"></svg>",
+        "            <span>Resume</span>",
+        "          </button>",
+        "          <button aria-label=\"More\" class=\"ov-btn ov-btn-more\" title=\"More\" type=\"button\">",
+        "            <svg data-icon=\"e35ef67c\"></svg>",
+        "          </button>",
+        "        </div>",
+        "        <div class=\"ov-preview\">",
+        "          <span class=\"ov-preview-text\">Last message of S2</span>",
+        "          <div class=\"ov-preview-meta\">",
+        "            <span class=\"ov-preview-count\">4 messages</span>",
+        "            <span class=\"ov-preview-time\">d12-31T11:00</span>",
+        "            <button class=\"ov-earlier-btn\" hidden=\"\" title=\"Earlier sessions of this conversation\" type=\"button\">+0 earlier</button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getSessionPreviews",
+          "args": [
+            [
+              "S1-0000-aaaa-bbbb",
+              "S2-0000-aaaa-bbbb"
+            ]
+          ]
+        }
+      ],
+      "log": [
+        "leaveTaskLogView",
+        "hideAllViewers",
+        "updateRunningIndicators"
+      ],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": true,
+        "isOpen": true,
+        "page": 0,
+        "pages": 1,
+        "order": [
+          "S1",
+          "S2"
+        ],
+        "pageOf": {
+          "S1": 0,
+          "S2": 0
+        },
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": {
+          "total": 2,
+          "runningIds": []
+        },
+        "cards": [],
+        "groups": [
+          "__all__"
+        ],
+        "layout": {
+          "grouped": false,
+          "carousels": false,
+          "paged": false,
+          "shown": [
+            "__all__: S1,S2"
+          ]
+        },
+        "timer": true,
+        "frame": false,
+        "observers": {
+          "terminals": true,
+          "cards": true,
+          "resize": true
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {},
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": "{\"includeClosed\":true,\"layout\":{\"mode\":\"grid-down\"}}",
+        "project": null
+      }
+    },
+    {
+      "step": "one session was written to (modified changed): its preview is dropped, the other stays",
+      "previews": {
+        "S1": null,
+        "S2": "Last message of S2"
+      },
+      "html": [
+        "<div class=\"ov-cards ov-flow-down ov-layout-grid-down\">",
+        "  <div class=\"ov-group\" data-group-key=\"__all__\">",
+        "    <div class=\"ov-group-header\" hidden=\"\" title=\"\">",
+        "      <span class=\"ov-group-arrow\">▼</span>",
+        "      <span class=\"ov-group-name\"></span>",
+        "      <span class=\"ov-group-count\">2</span>",
+        "      <span class=\"ov-group-actions\" hidden=\"\">",
+        "        <button aria-label=\"New session\" class=\"ov-group-btn ov-group-new\" title=\"New session\" type=\"button\">",
+        "          <svg data-icon=\"d680138d\"></svg>",
+        "        </button>",
+        "        <button aria-label=\"More\" class=\"ov-group-btn ov-group-more\" title=\"More\" type=\"button\">",
+        "          <svg data-icon=\"e35ef67c\"></svg>",
+        "        </button>",
+        "      </span>",
+        "    </div>",
+        "    <div class=\"ov-group-cards\">",
+        "      <div class=\"closed grid-card ov-card\" data-session-id=\"S1-0000-aaaa-bbbb\" tabindex=\"-1\">",
+        "        <div class=\"grid-card-header ov-card-header\">",
+        "          <span class=\"grid-card-dot stopped\"></span>",
+        "          <span class=\"grid-card-name\">Session 1</span>",
+        "          <span class=\"ov-chip ov-chip-folder\" title=\"/demo/alpha\">demo/alpha</span>",
+        "          <span class=\"ov-chip ov-chip-project\">Alpha app</span>",
+        "          <span class=\"ov-chip ov-chip-launch\" hidden=\"\" title=\"\"></span>",
+        "          <span class=\"ov-chip ov-chip-cli\">Claude Code</span>",
+        "          <span class=\"ov-card-spacer\"></span>",
+        "          <button class=\"ov-resume-btn\" title=\"Resume this session here\" type=\"button\">",
+        "            <svg data-icon=\"db41fc1d\"></svg>",
+        "            <span>Resume</span>",
+        "          </button>",
+        "          <button aria-label=\"More\" class=\"ov-btn ov-btn-more\" title=\"More\" type=\"button\">",
+        "            <svg data-icon=\"e35ef67c\"></svg>",
+        "          </button>",
+        "        </div>",
+        "        <div class=\"ov-preview\">",
+        "          <span class=\"ov-preview-text\" hidden=\"\"></span>",
+        "          <div class=\"ov-preview-meta\">",
+        "            <span class=\"ov-preview-count\">3 messages</span>",
+        "            <span class=\"ov-preview-time\">d12-31T13:00</span>",
+        "            <button class=\"ov-earlier-btn\" hidden=\"\" title=\"Earlier sessions of this conversation\" type=\"button\">+0 earlier</button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"closed grid-card ov-card\" data-session-id=\"S2-0000-aaaa-bbbb\" tabindex=\"-1\">",
+        "        <div class=\"grid-card-header ov-card-header\">",
+        "          <span class=\"grid-card-dot stopped\"></span>",
+        "          <span class=\"grid-card-name\">Session 2</span>",
+        "          <span class=\"ov-chip ov-chip-folder\" title=\"/demo/beta\">demo/beta</span>",
+        "          <span class=\"ov-chip ov-chip-project\">Beta site</span>",
+        "          <span class=\"ov-chip ov-chip-launch\" hidden=\"\" title=\"\"></span>",
+        "          <span class=\"ov-chip ov-chip-cli\">Claude Code</span>",
+        "          <span class=\"ov-card-spacer\"></span>",
+        "          <button class=\"ov-resume-btn\" title=\"Resume this session here\" type=\"button\">",
+        "            <svg data-icon=\"db41fc1d\"></svg>",
+        "            <span>Resume</span>",
+        "          </button>",
+        "          <button aria-label=\"More\" class=\"ov-btn ov-btn-more\" title=\"More\" type=\"button\">",
+        "            <svg data-icon=\"e35ef67c\"></svg>",
+        "          </button>",
+        "        </div>",
+        "        <div class=\"ov-preview\">",
+        "          <span class=\"ov-preview-text\">Last message of S2</span>",
+        "          <div class=\"ov-preview-meta\">",
+        "            <span class=\"ov-preview-count\">4 messages</span>",
+        "            <span class=\"ov-preview-time\">d12-31T11:00</span>",
+        "            <button class=\"ov-earlier-btn\" hidden=\"\" title=\"Earlier sessions of this conversation\" type=\"button\">+0 earlier</button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [
+        "updateRunningIndicators"
+      ],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": true,
+        "isOpen": true,
+        "page": 0,
+        "pages": 1,
+        "order": [
+          "S1",
+          "S2"
+        ],
+        "pageOf": {
+          "S1": 0,
+          "S2": 0
+        },
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": {
+          "total": 2,
+          "runningIds": []
+        },
+        "cards": [],
+        "groups": [
+          "__all__"
+        ],
+        "layout": {
+          "grouped": false,
+          "carousels": false,
+          "paged": false,
+          "shown": [
+            "__all__: S1,S2"
+          ]
+        },
+        "timer": true,
+        "frame": false,
+        "observers": {
+          "terminals": true,
+          "cards": true,
+          "resize": true
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {},
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": "{\"includeClosed\":true,\"layout\":{\"mode\":\"grid-down\"}}",
+        "project": null
+      }
+    },
+    {
+      "step": "asked again for that one only: new text",
+      "previews": {
+        "S1": "Last message of S1",
+        "S2": "Last message of S2"
+      },
+      "html": [
+        "<div class=\"ov-cards ov-flow-down ov-layout-grid-down\">",
+        "  <div class=\"ov-group\" data-group-key=\"__all__\">",
+        "    <div class=\"ov-group-header\" hidden=\"\" title=\"\">",
+        "      <span class=\"ov-group-arrow\">▼</span>",
+        "      <span class=\"ov-group-name\"></span>",
+        "      <span class=\"ov-group-count\">2</span>",
+        "      <span class=\"ov-group-actions\" hidden=\"\">",
+        "        <button aria-label=\"New session\" class=\"ov-group-btn ov-group-new\" title=\"New session\" type=\"button\">",
+        "          <svg data-icon=\"d680138d\"></svg>",
+        "        </button>",
+        "        <button aria-label=\"More\" class=\"ov-group-btn ov-group-more\" title=\"More\" type=\"button\">",
+        "          <svg data-icon=\"e35ef67c\"></svg>",
+        "        </button>",
+        "      </span>",
+        "    </div>",
+        "    <div class=\"ov-group-cards\">",
+        "      <div class=\"closed grid-card ov-card\" data-session-id=\"S1-0000-aaaa-bbbb\" tabindex=\"-1\">",
+        "        <div class=\"grid-card-header ov-card-header\">",
+        "          <span class=\"grid-card-dot stopped\"></span>",
+        "          <span class=\"grid-card-name\">Session 1</span>",
+        "          <span class=\"ov-chip ov-chip-folder\" title=\"/demo/alpha\">demo/alpha</span>",
+        "          <span class=\"ov-chip ov-chip-project\">Alpha app</span>",
+        "          <span class=\"ov-chip ov-chip-launch\" hidden=\"\" title=\"\"></span>",
+        "          <span class=\"ov-chip ov-chip-cli\">Claude Code</span>",
+        "          <span class=\"ov-card-spacer\"></span>",
+        "          <button class=\"ov-resume-btn\" title=\"Resume this session here\" type=\"button\">",
+        "            <svg data-icon=\"db41fc1d\"></svg>",
+        "            <span>Resume</span>",
+        "          </button>",
+        "          <button aria-label=\"More\" class=\"ov-btn ov-btn-more\" title=\"More\" type=\"button\">",
+        "            <svg data-icon=\"e35ef67c\"></svg>",
+        "          </button>",
+        "        </div>",
+        "        <div class=\"ov-preview\">",
+        "          <span class=\"ov-preview-text\">Last message of S1</span>",
+        "          <div class=\"ov-preview-meta\">",
+        "            <span class=\"ov-preview-count\">3 messages</span>",
+        "            <span class=\"ov-preview-time\">d12-31T13:00</span>",
+        "            <button class=\"ov-earlier-btn\" hidden=\"\" title=\"Earlier sessions of this conversation\" type=\"button\">+0 earlier</button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"closed grid-card ov-card\" data-session-id=\"S2-0000-aaaa-bbbb\" tabindex=\"-1\">",
+        "        <div class=\"grid-card-header ov-card-header\">",
+        "          <span class=\"grid-card-dot stopped\"></span>",
+        "          <span class=\"grid-card-name\">Session 2</span>",
+        "          <span class=\"ov-chip ov-chip-folder\" title=\"/demo/beta\">demo/beta</span>",
+        "          <span class=\"ov-chip ov-chip-project\">Beta site</span>",
+        "          <span class=\"ov-chip ov-chip-launch\" hidden=\"\" title=\"\"></span>",
+        "          <span class=\"ov-chip ov-chip-cli\">Claude Code</span>",
+        "          <span class=\"ov-card-spacer\"></span>",
+        "          <button class=\"ov-resume-btn\" title=\"Resume this session here\" type=\"button\">",
+        "            <svg data-icon=\"db41fc1d\"></svg>",
+        "            <span>Resume</span>",
+        "          </button>",
+        "          <button aria-label=\"More\" class=\"ov-btn ov-btn-more\" title=\"More\" type=\"button\">",
+        "            <svg data-icon=\"e35ef67c\"></svg>",
+        "          </button>",
+        "        </div>",
+        "        <div class=\"ov-preview\">",
+        "          <span class=\"ov-preview-text\">Last message of S2</span>",
+        "          <div class=\"ov-preview-meta\">",
+        "            <span class=\"ov-preview-count\">4 messages</span>",
+        "            <span class=\"ov-preview-time\">d12-31T11:00</span>",
+        "            <button class=\"ov-earlier-btn\" hidden=\"\" title=\"Earlier sessions of this conversation\" type=\"button\">+0 earlier</button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getSessionPreviews",
+          "args": [
+            [
+              "S1-0000-aaaa-bbbb"
+            ]
+          ]
+        }
+      ],
+      "log": [],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": true,
+        "isOpen": true,
+        "page": 0,
+        "pages": 1,
+        "order": [
+          "S1",
+          "S2"
+        ],
+        "pageOf": {
+          "S1": 0,
+          "S2": 0
+        },
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": {
+          "total": 2,
+          "runningIds": []
+        },
+        "cards": [],
+        "groups": [
+          "__all__"
+        ],
+        "layout": {
+          "grouped": false,
+          "carousels": false,
+          "paged": false,
+          "shown": [
+            "__all__: S1,S2"
+          ]
+        },
+        "timer": true,
+        "frame": false,
+        "observers": {
+          "terminals": true,
+          "cards": true,
+          "resize": true
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {},
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": "{\"includeClosed\":true,\"layout\":{\"mode\":\"grid-down\"}}",
+        "project": null
+      }
+    }
+  ]
+}

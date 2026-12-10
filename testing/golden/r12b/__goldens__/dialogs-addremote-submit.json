@@ -1,0 +1,304 @@
+{
+  "steps": [
+    {
+      "step": "open",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Add Remote</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-addremote-name\">Name</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-addremote-name\" placeholder=\"origin\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-addremote-url\">URL</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-addremote-url\" placeholder=\"https://example.com/user/repo.git\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Add Remote</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-addremote-name",
+      "listeners": 1
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-primary\"}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-busy=\"false\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Add Remote</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-addremote-name\">Name</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-addremote-name\" placeholder=\"origin\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-addremote-url\">URL</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-addremote-url\" placeholder=\"https://example.com/user/repo.git\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" role=\"alert\">Name is required.</div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Add Remote</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-addremote-name",
+      "listeners": 1,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"type\":[\"#gg-addremote-name\",\"-bad\"]}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-busy=\"false\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Add Remote</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-addremote-name\">Name</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-addremote-name\" placeholder=\"origin\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"-bad\">",
+        "      </div>",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-addremote-url\">URL</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-addremote-url\" placeholder=\"https://example.com/user/repo.git\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" role=\"alert\">Name is required.</div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Add Remote</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-addremote-name",
+      "listeners": 1,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-primary\"}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-busy=\"false\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Add Remote</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-addremote-name\">Name</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-addremote-name\" placeholder=\"origin\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"-bad\">",
+        "      </div>",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-addremote-url\">URL</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-addremote-url\" placeholder=\"https://example.com/user/repo.git\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" role=\"alert\">Name cannot start with \"-\".</div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Add Remote</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-addremote-name",
+      "listeners": 1,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"type\":[\"#gg-addremote-name\",\"up stream\"]}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-busy=\"false\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Add Remote</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-addremote-name\">Name</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-addremote-name\" placeholder=\"origin\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"up stream\">",
+        "      </div>",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-addremote-url\">URL</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-addremote-url\" placeholder=\"https://example.com/user/repo.git\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" role=\"alert\">Name cannot start with \"-\".</div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Add Remote</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-addremote-name",
+      "listeners": 1,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-primary\"}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-busy=\"false\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Add Remote</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-addremote-name\">Name</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-addremote-name\" placeholder=\"origin\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"up stream\">",
+        "      </div>",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-addremote-url\">URL</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-addremote-url\" placeholder=\"https://example.com/user/repo.git\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" role=\"alert\">Name can only contain letters, digits, \".\" \"_\" and \"-\".</div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Add Remote</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-addremote-name",
+      "listeners": 1,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"type\":[\"#gg-addremote-name\",\"upstream\"]}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-busy=\"false\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Add Remote</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-addremote-name\">Name</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-addremote-name\" placeholder=\"origin\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"upstream\">",
+        "      </div>",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-addremote-url\">URL</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-addremote-url\" placeholder=\"https://example.com/user/repo.git\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" role=\"alert\">Name can only contain letters, digits, \".\" \"_\" and \"-\".</div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Add Remote</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-addremote-name",
+      "listeners": 1,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-primary\"}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-busy=\"false\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Add Remote</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-addremote-name\">Name</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-addremote-name\" placeholder=\"origin\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"upstream\">",
+        "      </div>",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-addremote-url\">URL</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-addremote-url\" placeholder=\"https://example.com/user/repo.git\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" role=\"alert\">URL is required.</div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Add Remote</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-addremote-name",
+      "listeners": 1,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"type\":[\"#gg-addremote-url\",\" https://example.com/u/r.git \"]}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-busy=\"false\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Add Remote</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-addremote-name\">Name</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-addremote-name\" placeholder=\"origin\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"upstream\">",
+        "      </div>",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-addremote-url\">URL</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-addremote-url\" placeholder=\"https://example.com/user/repo.git\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\" https://example.com/u/r.git \">",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" role=\"alert\">URL is required.</div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Add Remote</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-addremote-name",
+      "listeners": 1,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-primary\"}",
+      "html": [
+        ""
+      ],
+      "focus": null,
+      "listeners": 0,
+      "outcome": {
+        "status": "resolved",
+        "value": {
+          "ok": true
+        }
+      }
+    }
+  ],
+  "calls": [
+    {
+      "projectId": "proj-1",
+      "folderPath": "/work/repo",
+      "actionId": "addRemote",
+      "params": {
+        "name": "upstream",
+        "url": "https://example.com/u/r.git"
+      }
+    }
+  ],
+  "refreshes": 1,
+  "log": [],
+  "outcome": {
+    "status": "resolved",
+    "value": {
+      "ok": true
+    }
+  }
+}

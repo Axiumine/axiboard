@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The sessions of a ready-made squad (design 12; src/common/squad-presets.ts has
+// the presets), for "New squad…" in a project's menu. They start one after
+// the other through the app's launcher (remote-launch.js), as a phone starts
+// sessions: where the project's or the track's sessions start, each with its
+// folder's settings. The lead starts first and the others are recorded as
+// started by it, so its squad is theirs, as for sessions an agent starts.
+
+// common/squad-presets.js is still plain JS: the part used here.
+const { squadLaunchPlan } = require('../common/squad-presets') as {
+  squadLaunchPlan: (presetId: unknown, goal: unknown, clis?: unknown) => SquadMember[];
+};
+
+/** One session of a squad plan (squadLaunchPlan). */
+export interface SquadMember {
+  name: string;
+  role: string;
+  runtime: string;
+  initialPrompt: string;
+}
+
+export interface SquadSession {
+  name: string;
+  sessionId: string;
+}
+
+/** Where a squad starts: the project's or the track's sessions. */
+export interface SquadPlace {
+  projectPath: string;
+  projectId: string;
+  trackId: string | null;
+}
+
+export interface SquadLauncher {
+  launch(
+    request: {
+      mode: string;
+      projectPath: string;
+      projectId: string;
+      trackId: string | null;
+      runtime: string;
+      initialPrompt: string;
+    },
+    options: { launch: { squadId: string; squadName: string; launchedBy: string | null } },
+  ): Promise<{ error?: string; sessionId: string }>;
+}
+
+/** db.js: the part that follows the lead's new id. */
+export interface SquadDb {
+  squadMembers(squadId: string): { squadName: string; sessionId: string }[];
+  rekeySessionLaunch(oldId: string, newId: string): void;
+}
+
+export type SquadResult =
+  | { error: string }
+  | { squadId: string; sessions: SquadSession[]; error?: string };
+
+export interface SquadRequest {
+  projectId?: unknown;
+  trackId?: unknown;
+  presetId?: unknown;
+  goal?: unknown;
+  clis?: unknown;
+}
+
+export interface StartSquadDeps {
+  launcher: SquadLauncher;
+  resolvePlace: (place: { projectId: string; trackId: string | null }) => { target: SquadPlace; error?: string };
+  settingsFor: (projectPath: string) => { agentSessions?: boolean };
+  newId: () => string;
+  db: SquadDb | null;
+}
+
+const TOOLS_OFF = "Axiboard's tools are turned off for this folder.";
+
+/**
+ * A lead whose CLI gives its session a real id later (Codex, OpenCode) runs
+ * under its launch id until then. If that came while the others started, those
+ * recorded under the old id follow it now; a later one is resolvePendingLaunches's.
+ */
+function followLead(db: SquadDb, squadId: string, lead: SquadSession): void {
+  const now = db.squadMembers(squadId).find(member => member.squadName === lead.name)?.sessionId;
+  if (!now || now === lead.sessionId) return;
+  db.rekeySessionLaunch(lead.sessionId, now);
+  lead.sessionId = now;
+}
+
+/**
+ * Start `plan` (squadLaunchPlan) at `place`, { projectPath, projectId, trackId }.
+ * Resolves { squadId, sessions: [{ name, sessionId }] }. When one cannot start,
+ * the ones after it do not either: { error } if it was the lead, otherwise the
+ * started ones, which keep running, and the error with the member's name.
+ * `db` (db.js: squadMembers, rekeySessionLaunch) follows the lead's new id.
+ */
+export async function launchSquad({ launcher, plan, place, newId, db = null }: {
+  launcher: SquadLauncher;
+  plan: SquadMember[];
+  place: SquadPlace;
+  newId: () => string;
+  db?: SquadDb | null;
+}): Promise<SquadResult> {
+  const squadId = newId();
+  const sessions: SquadSession[] = [];
+  let error: string | null = null;
+  for (const member of plan) {
+    const launched = await launcher.launch({
+      mode: 'new', projectPath: place.projectPath, projectId: place.projectId, trackId: place.trackId,
+      runtime: member.runtime, initialPrompt: member.initialPrompt,
+    }, { launch: { squadId, squadName: member.name, launchedBy: sessions[0]?.sessionId ?? null } });
+    if (launched.error) {
+      if (!sessions.length) return { error: launched.error };
+      error = `${member.name} could not start: ${launched.error}`;
+      break;
+    }
+    sessions.push({ name: member.name, sessionId: launched.sessionId });
+  }
+  if (db) followLead(db, squadId, sessions[0]);
+  return error ? { squadId, sessions, error } : { squadId, sessions };
+}
+
+/**
+ * main.js's start-squad: the window's request { projectId, trackId, presetId,
+ * goal, clis } checked, then launchSquad where that project's or track's
+ * sessions start (resolvePlace, projects.js resolveScheduleContext). Without
+ * Axiboard's tools there, its sessions could not message each other.
+ */
+export async function startSquad(request: SquadRequest | null | undefined, { launcher, resolvePlace, settingsFor, newId, db }: StartSquadDeps): Promise<SquadResult> {
+  const { projectId, trackId, presetId, goal, clis }: SquadRequest = request && typeof request === 'object' ? request : {};
+  if (typeof projectId !== 'string' || !projectId) return { error: 'Project not found' };
+  let plan: SquadMember[];
+  try {
+    plan = squadLaunchPlan(presetId, goal, clis);
+  } catch (err) {
+    return { error: (err as Error).message };
+  }
+  const { target, error } = resolvePlace({ projectId, trackId: typeof trackId === 'string' && trackId ? trackId : null });
+  if (error) return { error };
+  if (!settingsFor(target.projectPath).agentSessions) return { error: TOOLS_OFF };
+  return launchSquad({ launcher, plan, place: target, newId, db });
+}

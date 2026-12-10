@@ -1,0 +1,28 @@
+[
+  "r1:abc",
+  "r0:a..r1:b",
+  {
+    "a": 1
+  },
+  {
+    "repoConfig": {
+      "codeReview": {
+        "abc": {
+          "startedAt": 1
+        }
+      }
+    },
+    "detailsData": {
+      "mode": "single",
+      "kind": "commit",
+      "hash": "abc"
+    },
+    "codeReview": {
+      "key": "abc",
+      "reviewedPaths": {
+        "set": []
+      },
+      "startedAt": 1
+    }
+  }
+]

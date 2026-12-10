@@ -1,0 +1,150 @@
+{
+  "steps": [
+    {
+      "label": "idle",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "s1": {
+          "state": "running",
+          "activity": "idle"
+        },
+        "s3": {
+          "state": "",
+          "activity": ""
+        },
+        "s4": {
+          "state": "",
+          "activity": ""
+        }
+      }
+    },
+    {
+      "label": "running, not busy",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "s1": {
+          "state": "running",
+          "activity": "idle"
+        },
+        "s3": {
+          "state": "running",
+          "activity": "idle"
+        },
+        "s4": {
+          "state": "",
+          "activity": ""
+        }
+      }
+    },
+    {
+      "label": "busy",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "s1": {
+          "state": "running",
+          "activity": "idle"
+        },
+        "s3": {
+          "state": "running",
+          "activity": "running"
+        },
+        "s4": {
+          "state": "",
+          "activity": ""
+        }
+      }
+    },
+    {
+      "label": "subagent",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "s1": {
+          "state": "running",
+          "activity": "idle"
+        },
+        "s3": {
+          "state": "running",
+          "activity": "subagent"
+        },
+        "s4": {
+          "state": "",
+          "activity": ""
+        }
+      }
+    },
+    {
+      "label": "ready",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "s1": {
+          "state": "running",
+          "activity": "idle"
+        },
+        "s3": {
+          "state": "running",
+          "activity": "subagent"
+        },
+        "s4": {
+          "state": "",
+          "activity": "ready"
+        }
+      }
+    },
+    {
+      "label": "attention",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "s1": {
+          "state": "running",
+          "activity": "idle"
+        },
+        "s3": {
+          "state": "attention",
+          "activity": "attention"
+        },
+        "s4": {
+          "state": "",
+          "activity": "ready"
+        }
+      }
+    },
+    {
+      "label": "without the subagent map",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "s1": {
+          "state": "running",
+          "activity": "idle"
+        },
+        "s3": {
+          "state": "running",
+          "activity": "ready"
+        },
+        "s4": {
+          "state": "",
+          "activity": "ready"
+        }
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

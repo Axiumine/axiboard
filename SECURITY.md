@@ -1,0 +1,22 @@
+# Security policy
+
+## Supported versions
+
+Only the latest release of Axiboard gets security fixes.
+
+## Reporting a vulnerability
+
+Please do not open a public issue. Report it privately with GitHub's
+[private vulnerability reporting](https://github.com/Axiumine/axiboard/security/advisories/new)
+(the Security tab of this repository, then "Report a vulnerability").
+
+Say what you found, the version, and how to reproduce it. We will answer as soon as we can,
+keep you posted on the fix, and credit you in the advisory if you want.
+
+## What we do for the code
+
+- Every change goes through a pull request with its checks: the tests, CodeQL and a dependency review.
+- Secret scanning with push protection, Dependabot alerts and Dependabot updates are on.
+- The actions of the workflows are pinned to a commit.
+- Commits on the protected branches must carry a verified signature.
+- Every file of a release carries a signed build provenance attestation: `gh attestation verify <file> --repo Axiumine/axiboard`.

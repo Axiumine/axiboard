@@ -1,0 +1,127 @@
+{
+  "steps": [
+    {
+      "label": "remembered",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "nav": [
+          [
+            "p1",
+            {
+              "tab": "session",
+              "sessionId": "s1"
+            }
+          ],
+          [
+            "p2",
+            {
+              "tab": "session",
+              "sessionId": "s6"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "label": "overview",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "nav": [
+          [
+            "p1",
+            {
+              "tab": "overview",
+              "sessionId": "s1"
+            }
+          ],
+          [
+            "p2",
+            {
+              "tab": "session",
+              "sessionId": "s6"
+            }
+          ],
+          [
+            "p3",
+            {
+              "tab": "overview",
+              "sessionId": null
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "label": "rekeyed",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "nav": [
+          [
+            "p1",
+            {
+              "tab": "session",
+              "sessionId": "s1-real"
+            }
+          ],
+          [
+            "p2",
+            {
+              "tab": "session",
+              "sessionId": "s6"
+            }
+          ],
+          [
+            "p3",
+            {
+              "tab": "overview",
+              "sessionId": null
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "label": "forgotten",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "nav": [
+          [
+            "p1",
+            {
+              "tab": "overview",
+              "sessionId": null
+            }
+          ],
+          [
+            "p2",
+            {
+              "tab": "session",
+              "sessionId": "s6"
+            }
+          ],
+          [
+            "p3",
+            {
+              "tab": "overview",
+              "sessionId": null
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

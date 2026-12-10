@@ -1,0 +1,137 @@
+{
+  "steps": [
+    {
+      "step": "open",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Reset current branch to this commit</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-resettocommit-mode\">Mode</label>",
+        "        <select class=\"gg-field-input\" id=\"gg-resettocommit-mode\" @value=\"mixed\">",
+        "          <option value=\"soft\">Soft - Keep all changes, but reset head</option>",
+        "          <option selected=\"\" value=\"mixed\">Mixed - Keep working tree, but reset index</option>",
+        "          <option value=\"hard\">Hard - Discard all changes</option>",
+        "        </select>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Reset</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "select#gg-resettocommit-mode",
+      "listeners": 1
+    },
+    {
+      "step": "{\"select\":[\"#gg-resettocommit-mode\",\"hard\"]}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Reset current branch to this commit</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-resettocommit-mode\">Mode</label>",
+        "        <select class=\"gg-field-input\" id=\"gg-resettocommit-mode\" @value=\"hard\">",
+        "          <option value=\"soft\">Soft - Keep all changes, but reset head</option>",
+        "          <option selected=\"\" value=\"mixed\">Mixed - Keep working tree, but reset index</option>",
+        "          <option value=\"hard\">Hard - Discard all changes</option>",
+        "        </select>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Reset</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "select#gg-resettocommit-mode",
+      "listeners": 1,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-primary\"}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-busy=\"true\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Reset current branch to this commit</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-resettocommit-mode\">Mode</label>",
+        "        <select class=\"gg-field-input\" disabled=\"\" id=\"gg-resettocommit-mode\" @value=\"hard\">",
+        "          <option value=\"soft\">Soft - Keep all changes, but reset head</option>",
+        "          <option selected=\"\" value=\"mixed\">Mixed - Keep working tree, but reset index</option>",
+        "          <option value=\"hard\">Hard - Discard all changes</option>",
+        "        </select>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" disabled=\"\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" disabled=\"\" type=\"button\">",
+        "        <span aria-hidden=\"true\" class=\"gg-dialog-spinner\"></span>",
+        "        Reset",
+        "      </button>",
+        "    </div>",
+        "  </div>",
+        "</div>",
+        "<div class=\"add-project-overlay gg-confirm-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-confirm-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Are you sure?</h3>",
+        "    <div class=\"add-project-hint\">This discards all uncommitted and committed changes since this point. Continue?</div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary gg-dialog-primary-danger\" type=\"button\">Continue</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "button",
+      "listeners": 2,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"confirm\":true}",
+      "html": [
+        ""
+      ],
+      "focus": null,
+      "listeners": 0,
+      "outcome": {
+        "status": "resolved",
+        "value": {
+          "ok": true
+        }
+      }
+    }
+  ],
+  "calls": [
+    {
+      "projectId": "proj-1",
+      "folderPath": "/work/repo",
+      "actionId": "resetToCommit",
+      "params": {
+        "commit": "abc123",
+        "mode": "hard"
+      }
+    }
+  ],
+  "refreshes": 1,
+  "log": [],
+  "outcome": {
+    "status": "resolved",
+    "value": {
+      "ok": true
+    }
+  }
+}

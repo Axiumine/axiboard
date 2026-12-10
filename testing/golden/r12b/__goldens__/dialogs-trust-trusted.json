@@ -1,0 +1,48 @@
+{
+  "steps": [
+    {
+      "step": "open",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Repository-Defined Settings</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <p class=\"gg-dialog-warning\">This repository defines custom Git Graph settings, committed at its root. Apply them?</p>",
+        "      <ul class=\"gg-trust-summary\">",
+        "        <li>Display name: My &lt;Repo&gt;</li>",
+        "        <li>Issue Linking: #(\\d+) → (no URL)</li>",
+        "        <li>Pull Request provider: github</li>",
+        "      </ul>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Not Now</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Trust and Apply</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": null,
+      "listeners": 1
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-primary\"}",
+      "html": [
+        ""
+      ],
+      "focus": null,
+      "listeners": 0,
+      "outcome": {
+        "status": "resolved",
+        "value": true
+      }
+    }
+  ],
+  "calls": [],
+  "refreshes": 0,
+  "log": [],
+  "outcome": {
+    "status": "resolved",
+    "value": true
+  }
+}

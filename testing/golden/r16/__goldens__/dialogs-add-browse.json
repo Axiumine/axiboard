@@ -1,0 +1,105 @@
+{
+  "steps": [
+    {
+      "label": "browse-cancelled-keeps-text",
+      "overlayHtml": null,
+      "overlays": 0,
+      "addProjectHtml": [
+        "<div class=\"add-project-overlay\">",
+        "  <div class=\"add-project-dialog\">",
+        "    <h3>Add Folder</h3>",
+        "    <div class=\"add-project-hint\">Select a folder. Its sessions appear in the Sessions tab. To start a session in a folder that is already listed, use the + on its header.</div>",
+        "    <div class=\"folder-input-row\">",
+        "      <input autocomplete=\"off\" id=\"add-project-path\" placeholder=\"/path/to/folder\" spellcheck=\"false\" type=\"text\" @value=\"/work/demo/typed\">",
+        "      <button class=\"add-project-browse-btn\">Browse</button>",
+        "    </div>",
+        "    <div class=\"add-project-error\" id=\"add-project-error\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn\">Cancel</button>",
+        "      <button class=\"add-project-add-btn\">Add</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "addProjectOverlays": 1,
+      "popoverHtml": null,
+      "popovers": 0,
+      "calls": [
+        {
+          "method": "browseFolder",
+          "args": []
+        }
+      ],
+      "effects": [],
+      "world": {
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": []
+      },
+      "focus": "add-project-path"
+    },
+    {
+      "label": "browse-picked",
+      "overlayHtml": null,
+      "overlays": 0,
+      "addProjectHtml": [
+        "<div class=\"add-project-overlay\">",
+        "  <div class=\"add-project-dialog\">",
+        "    <h3>Add Folder</h3>",
+        "    <div class=\"add-project-hint\">Select a folder. Its sessions appear in the Sessions tab. To start a session in a folder that is already listed, use the + on its header.</div>",
+        "    <div class=\"folder-input-row\">",
+        "      <input autocomplete=\"off\" id=\"add-project-path\" placeholder=\"/path/to/folder\" spellcheck=\"false\" type=\"text\" @value=\"/work/demo/picked\">",
+        "      <button class=\"add-project-browse-btn\">Browse</button>",
+        "    </div>",
+        "    <div class=\"add-project-error\" id=\"add-project-error\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn\">Cancel</button>",
+        "      <button class=\"add-project-add-btn\">Add</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "addProjectOverlays": 1,
+      "popoverHtml": null,
+      "popovers": 0,
+      "calls": [
+        {
+          "method": "browseFolder",
+          "args": []
+        }
+      ],
+      "effects": [],
+      "world": {
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": []
+      },
+      "focus": "add-project-path"
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "world": {
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": []
+      },
+      "overlays": 1
+    }
+  ],
+  "results": [
+    {
+      "value": null
+    }
+  ]
+}

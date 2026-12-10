@@ -1,0 +1,104 @@
+{
+  "steps": [
+    {
+      "label": "load",
+      "calls": [
+        {
+          "method": "onScheduleDue",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "error",
+      "html": null,
+      "calls": [
+        {
+          "method": "updateSchedule",
+          "args": [
+            "bad",
+            {
+              "enabled": false
+            }
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "Cannot save <now>"
+        }
+      ],
+      "console": [],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "turned-off",
+      "html": null,
+      "calls": [
+        {
+          "method": "updateSchedule",
+          "args": [
+            "s1",
+            {
+              "enabled": false
+            }
+          ]
+        },
+        {
+          "method": "listSchedules",
+          "args": []
+        }
+      ],
+      "effects": [
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "console": [],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "turned-on",
+      "html": null,
+      "calls": [
+        {
+          "method": "updateSchedule",
+          "args": [
+            "s2",
+            {
+              "enabled": true
+            }
+          ]
+        },
+        {
+          "method": "listSchedules",
+          "args": []
+        }
+      ],
+      "effects": [
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "console": [],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "console": [],
+      "overlays": 0
+    }
+  ]
+}

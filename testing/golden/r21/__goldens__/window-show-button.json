@@ -1,0 +1,70 @@
+{
+  "steps": [
+    {
+      "step": "the show button while attached: the window is asked to come forward",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "focusSidebarWindow",
+          "args": []
+        }
+      ],
+      "resizes": 0
+    },
+    {
+      "step": "the show button while detached",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "getSidebarWindowOnTop",
+          "args": []
+        },
+        {
+          "method": "focusSidebarWindow",
+          "args": []
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "closeContextMenu()",
+        "closeTaskPopover()",
+        "closeSessionsViewPopover()",
+        "hideSessionHoverPreview()"
+      ],
+      "opens": [
+        {
+          "url": "about:blank",
+          "target": "axiboard-sidebar"
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

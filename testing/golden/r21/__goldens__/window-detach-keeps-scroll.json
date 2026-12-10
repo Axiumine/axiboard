@@ -1,0 +1,106 @@
+{
+  "steps": [
+    {
+      "step": "scrolled in the main window",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "resizes": 0,
+      "scrolls": {
+        "content": 120,
+        "projects": 40
+      }
+    },
+    {
+      "step": "detached: the lists keep their scroll",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "getSidebarWindowOnTop",
+          "args": []
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "closeContextMenu()",
+        "closeTaskPopover()",
+        "closeSessionsViewPopover()",
+        "hideSessionHoverPreview()"
+      ],
+      "opens": [
+        {
+          "url": "about:blank",
+          "target": "axiboard-sidebar"
+        }
+      ],
+      "scrolls": {
+        "content": 120,
+        "projects": 40
+      }
+    },
+    {
+      "step": "back in the main window: the scroll is kept again",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "main",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": true
+      },
+      "storage": null,
+      "calls": [
+        {
+          "method": "closeSidebarWindow",
+          "args": []
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "closeContextMenu()",
+        "closeTaskPopover()",
+        "closeSessionsViewPopover()",
+        "hideSessionHoverPreview()"
+      ],
+      "scrolls": {
+        "content": 200,
+        "projects": 40
+      }
+    }
+  ],
+  "errors": []
+}

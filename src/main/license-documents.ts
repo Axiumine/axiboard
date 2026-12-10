@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// license-documents.js — the licences the app shows (Settings › About &
+// licenses, and Licenses… in the app menu): its own and those of the
+// software it ships. scripts/after-pack-licenses.js puts the files in the app.
+//
+// The window asks for a document by its id, one of the list below: it never
+// names a file. They are shown as text, except Chromium's 19 MB page, which
+// opens outside the app.
+
+import fs from 'fs';
+import path from 'path';
+
+// The About panel's text: the copyright of the packed app (package.json, build.copyright).
+export const ABOUT = {
+  copyright: 'Copyright © 2026 Vincenzo Favara and Giovanni Manzoni',
+};
+
+const UNKNOWN = { error: 'There is no such document.' };
+const MISSING = { error: 'This document is not in this copy of the app. Every packed app has it; from the source, npm run bundle makes the third-party notices.' };
+
+interface LicenseDocumentsOptions {
+  packaged: boolean;
+  platform: string;
+  resourcesPath: string;
+  execDir: string;
+  appDir: string;
+  /** Electron's shell.openPath: resolves to an error message, or '' when it opened. */
+  openPath: (file: string) => Promise<string>;
+}
+
+interface LicenseDocument {
+  id: string;
+  title: string;
+  kind: 'text' | 'page';
+  file: string;
+}
+
+/** { list, read, open } over the documents of this app; openPath is Electron's shell.openPath. */
+export function createLicenseDocuments({ packaged, platform, resourcesPath, execDir, appDir, openPath }: LicenseDocumentsOptions) {
+  const licenses = (...parts: string[]) => path.join(resourcesPath, 'licenses', ...parts);
+  const source = (...parts: string[]) => path.join(appDir, ...parts);
+  // Electron's own: electron-builder leaves them beside the program, but not on a Mac.
+  const electron = (onMac: string, beside: string) => {
+    if (!packaged) return source('node_modules', 'electron', 'dist', onMac);
+    return platform === 'darwin' ? licenses('electron', onMac) : path.join(execDir, beside);
+  };
+  const documents: LicenseDocument[] = ([
+    { id: 'product', title: 'Axiboard', file: packaged ? licenses('LICENSE.txt') : source('LICENSE') },
+    { id: 'third-party', title: 'Third-party software', file: packaged ? licenses('THIRD-PARTY-NOTICES.txt') : source('build', 'licenses', 'THIRD-PARTY-NOTICES.txt') },
+    // herdr-core does not run on Windows, so that app does not carry it.
+    ...(platform === 'win32' ? [] : [
+      { id: 'herdr-core', title: 'herdr-core', file: licenses('herdr-core', 'LICENSE') },
+      { id: 'herdr-core-notices', title: 'Software in herdr-core', file: licenses('herdr-core', 'THIRD-PARTY-NOTICES') },
+    ]),
+    { id: 'gh', title: 'GitHub CLI', file: path.join(resourcesPath, 'bin', 'gh.LICENSE') },
+    { id: 'electron', title: 'Electron', file: electron('LICENSE', 'LICENSE.electron.txt') },
+    { id: 'chromium', title: 'Chromium and FFmpeg', kind: 'page', file: electron('LICENSES.chromium.html', 'LICENSES.chromium.html') },
+  ] as Array<Omit<LicenseDocument, 'kind'> & { kind?: 'page' }>).map((document): LicenseDocument => ({ kind: 'text', ...document }));
+
+  const find = (id: unknown, kind: LicenseDocument['kind']) => documents.find(document => document.id === id && document.kind === kind);
+
+  return {
+    list: () => documents.map(({ id, title, kind, file }) => ({ id, title, kind, available: fs.existsSync(file) })),
+
+    read(id: unknown) {
+      const document = find(id, 'text');
+      if (!document) return UNKNOWN;
+      try {
+        return { text: fs.readFileSync(document.file, 'utf8') };
+      } catch {
+        return MISSING;
+      }
+    },
+
+    async open(id: unknown) {
+      const document = find(id, 'page');
+      if (!document) return UNKNOWN;
+      if (!fs.existsSync(document.file)) return MISSING;
+      const error = await openPath(document.file);
+      return error ? { error } : { ok: true };
+    },
+  };
+}

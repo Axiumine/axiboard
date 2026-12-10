@@ -1,0 +1,562 @@
+{
+  "plain": [
+    {
+      "fields": {
+        "id": "selectForCompare",
+        "label": "Select for Compare"
+      },
+      "click": [
+        [
+          "onSelectForCompare",
+          [
+            "#uncommitted"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "stash",
+        "label": "Stash uncommitted changes…",
+        "icon": "<svg data-icon=\"stash\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowStashPushDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]"
+          }
+        ]
+      ],
+      "result": "gitGraphShowStashPushDialog done"
+    },
+    {
+      "fields": {
+        "id": "reset",
+        "label": "Reset uncommitted changes…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowResetUncommittedDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]"
+          }
+        ]
+      ],
+      "result": "gitGraphShowResetUncommittedDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "kn",
+        "label": "Knowledge uncommitted"
+      },
+      "click": [
+        [
+          "kn click",
+          "p1"
+        ]
+      ],
+      "result": 1
+    },
+    {
+      "fields": {
+        "id": "openSourceControlView",
+        "label": "Open in a Window",
+        "icon": ""
+      },
+      "click": [
+        [
+          "onOpenSourceControlView",
+          []
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "untracked": [
+    {
+      "fields": {
+        "id": "selectForCompare",
+        "label": "Select for Compare"
+      },
+      "click": [
+        [
+          "onSelectForCompare",
+          [
+            "#uncommitted"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "stash",
+        "label": "Stash uncommitted changes…",
+        "icon": "<svg data-icon=\"stash\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowStashPushDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]"
+          }
+        ]
+      ],
+      "result": "gitGraphShowStashPushDialog done"
+    },
+    {
+      "fields": {
+        "id": "reset",
+        "label": "Reset uncommitted changes…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowResetUncommittedDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]"
+          }
+        ]
+      ],
+      "result": "gitGraphShowResetUncommittedDialog done"
+    },
+    {
+      "fields": {
+        "id": "clean",
+        "label": "Clean untracked files…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowCleanUntrackedDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]"
+          }
+        ]
+      ],
+      "result": "gitGraphShowCleanUntrackedDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "kn",
+        "label": "Knowledge uncommitted"
+      },
+      "click": [
+        [
+          "kn click",
+          "p1"
+        ]
+      ],
+      "result": 1
+    },
+    {
+      "fields": {
+        "id": "openSourceControlView",
+        "label": "Open in a Window",
+        "icon": ""
+      },
+      "click": [
+        [
+          "onOpenSourceControlView",
+          []
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "compareBase": [
+    {
+      "fields": {
+        "id": "compareWithSelected",
+        "label": "Compare with abc1234"
+      },
+      "click": [
+        [
+          "onCompare",
+          [
+            "#uncommitted"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "selectForCompare",
+        "label": "Select for Compare"
+      },
+      "click": [
+        [
+          "onSelectForCompare",
+          [
+            "#uncommitted"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "stash",
+        "label": "Stash uncommitted changes…",
+        "icon": "<svg data-icon=\"stash\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowStashPushDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]"
+          }
+        ]
+      ],
+      "result": "gitGraphShowStashPushDialog done"
+    },
+    {
+      "fields": {
+        "id": "reset",
+        "label": "Reset uncommitted changes…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowResetUncommittedDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]"
+          }
+        ]
+      ],
+      "result": "gitGraphShowResetUncommittedDialog done"
+    },
+    {
+      "fields": {
+        "id": "clean",
+        "label": "Clean untracked files…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowCleanUntrackedDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]"
+          }
+        ]
+      ],
+      "result": "gitGraphShowCleanUntrackedDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "kn",
+        "label": "Knowledge uncommitted"
+      },
+      "click": [
+        [
+          "kn click",
+          "p1"
+        ]
+      ],
+      "result": 1
+    },
+    {
+      "fields": {
+        "id": "openSourceControlView",
+        "label": "Open in a Window",
+        "icon": ""
+      },
+      "click": [
+        [
+          "onOpenSourceControlView",
+          []
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "ticked": [
+    {
+      "fields": {
+        "id": "selectForCompare",
+        "label": "Unselect for Compare"
+      },
+      "click": [
+        [
+          "onSelectForCompare",
+          [
+            "#uncommitted"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "stash",
+        "label": "Stash uncommitted changes…",
+        "icon": "<svg data-icon=\"stash\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowStashPushDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]"
+          }
+        ]
+      ],
+      "result": "gitGraphShowStashPushDialog done"
+    },
+    {
+      "fields": {
+        "id": "reset",
+        "label": "Reset uncommitted changes…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowResetUncommittedDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]"
+          }
+        ]
+      ],
+      "result": "gitGraphShowResetUncommittedDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "kn",
+        "label": "Knowledge uncommitted"
+      },
+      "click": [
+        [
+          "kn click",
+          "p1"
+        ]
+      ],
+      "result": 1
+    },
+    {
+      "fields": {
+        "id": "openSourceControlView",
+        "label": "Open in a Window",
+        "icon": ""
+      },
+      "click": [
+        [
+          "onOpenSourceControlView",
+          []
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "hidden": [
+    {
+      "fields": {
+        "id": "selectForCompare",
+        "label": "Select for Compare"
+      },
+      "click": [
+        [
+          "onSelectForCompare",
+          [
+            "#uncommitted"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "kn",
+        "label": "Knowledge uncommitted"
+      },
+      "click": [
+        [
+          "kn click",
+          "p1"
+        ]
+      ],
+      "result": 1
+    },
+    {
+      "fields": {
+        "id": "openSourceControlView",
+        "label": "Open in a Window",
+        "icon": ""
+      },
+      "click": [
+        [
+          "onOpenSourceControlView",
+          []
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "hiddenAll": [
+    {
+      "fields": {
+        "id": "kn",
+        "label": "Knowledge uncommitted"
+      },
+      "click": [
+        [
+          "kn click",
+          "p1"
+        ]
+      ],
+      "result": 1
+    }
+  ],
+  "noCallbacks": [
+    {
+      "fields": {
+        "id": "selectForCompare",
+        "label": "Select for Compare"
+      },
+      "click": [
+        [
+          "onSelectForCompare",
+          [
+            "#uncommitted"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "stash",
+        "label": "Stash uncommitted changes…",
+        "icon": "<svg data-icon=\"stash\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowStashPushDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]"
+          }
+        ]
+      ],
+      "result": "gitGraphShowStashPushDialog done"
+    },
+    {
+      "fields": {
+        "id": "reset",
+        "label": "Reset uncommitted changes…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowResetUncommittedDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]"
+          }
+        ]
+      ],
+      "result": "gitGraphShowResetUncommittedDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "kn",
+        "label": "Knowledge uncommitted"
+      },
+      "click": [
+        [
+          "kn click",
+          "p1"
+        ]
+      ],
+      "result": 1
+    },
+    {
+      "fields": {
+        "id": "openSourceControlView",
+        "label": "Open in a Window",
+        "icon": ""
+      },
+      "click": [],
+      "result": null
+    }
+  ]
+}

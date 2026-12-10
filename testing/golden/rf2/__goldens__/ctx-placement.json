@@ -1,0 +1,64 @@
+[
+  {
+    "note": "no position",
+    "left": "20px",
+    "top": "20px",
+    "count": 1
+  },
+  {
+    "note": "null position",
+    "left": "20px",
+    "top": "20px",
+    "count": 1
+  },
+  {
+    "note": "right edge",
+    "left": "612px",
+    "top": "40px",
+    "count": 1
+  },
+  {
+    "note": "bottom edge",
+    "left": "40px",
+    "top": "472px",
+    "count": 1
+  },
+  {
+    "note": "corner",
+    "left": "612px",
+    "top": "472px",
+    "count": 1
+  },
+  {
+    "note": "anchor below",
+    "left": "30px",
+    "top": "64px",
+    "count": 1
+  },
+  {
+    "note": "anchor near the bottom flips above",
+    "left": "30px",
+    "top": "396px",
+    "count": 1
+  },
+  {
+    "note": "anchor at the top with no room",
+    "left": "612px",
+    "top": "8px",
+    "count": 1
+  },
+  {
+    "note": "x only",
+    "left": "12px",
+    "top": "",
+    "count": 1
+  },
+  {
+    "note": "closed",
+    "html": [
+      ""
+    ],
+    "open": null,
+    "calls": []
+  }
+]

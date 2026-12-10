@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What show_ui and ui_reference need from OpenUI's library: the guide an agent reads, and the
+// check of a source against the library's schema. Both come from genui-guide.generated.json,
+// made by scripts/build-genui-guide.mjs, so the React library never loads in the main process.
+// Only @openuidev/lang-core does, and only at the first check.
+
+import type { LibraryJSONSchema, Parser } from '@openuidev/lang-core';
+import generated from './genui-guide.generated.json';
+
+/** The guide: syntax, the components' signatures, the actions and examples, for an agent inside Axiboard. */
+export function uiGuide(): string {
+  return generated.guide;
+}
+
+let parser: Parser | null = null;
+
+function openuiParser(): Parser {
+  if (!parser) {
+    const { createParser } = require('@openuidev/lang-core') as typeof import('@openuidev/lang-core');
+    parser = createParser(generated.schema as unknown as LibraryJSONSchema);
+  }
+  return parser;
+}
+
+const OPEN_URL = /@OpenUrl\(\s*"((?:[^"\\]|\\.)*)"/g;
+
+/**
+ * What is wrong with a source, one sentence each, as the agent should read them; empty when it
+ * can be shown. A source the parser accepts but would not render whole (a name that is never
+ * used, one that is never defined), a call to a data source Axiboard does not have, and an
+ * address to open that is not http(s) all count.
+ */
+export function checkUiSource(source: string): string[] {
+  const problems: string[] = [];
+  let result;
+  try {
+    result = openuiParser().parse(source);
+  } catch (err) {
+    return [`The source could not be read: ${(err as Error).message}`];
+  }
+  for (const error of result.meta.errors) {
+    if (error.severity === 'warning') continue;
+    const where = error.statementId ? ` (in "${error.statementId}")` : '';
+    problems.push(`${error.message}${where}`);
+  }
+  if (!result.root && !problems.length && !result.meta.incomplete) problems.push('There is no OpenUI Lang to show: write statements like `root = Stack([...])`, one per line, starting with root.');
+  if (result.meta.incomplete) problems.push('The source is cut off: a bracket, a parenthesis or a string is not closed.');
+  const unresolved = [...new Set(result.meta.unresolved)];
+  if (unresolved.length) problems.push(`These names are used but never defined: ${unresolved.join(', ')}.`);
+  if (result.meta.orphaned.length) problems.push(`These names are defined but not reachable from root, so they would not be shown: ${result.meta.orphaned.join(', ')}. Use them in a parent's list, or delete them.`);
+  if (result.queryStatements.length || result.mutationStatements.length) problems.push('Query() and Mutation() are not available: there is no data source. Put the data in the source.');
+  for (const [, url] of source.matchAll(OPEN_URL)) {
+    if (!/^https?:\/\//i.test(url)) problems.push(`@OpenUrl takes an http or https address, not "${url}".`);
+  }
+  return problems;
+}

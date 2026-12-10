@@ -1,0 +1,161 @@
+{
+  "steps": [
+    {
+      "label": "load",
+      "calls": [
+        {
+          "method": "onScheduleDue",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "pause-off",
+      "value": "off"
+    },
+    {
+      "label": "pause-off-project",
+      "value": "off"
+    },
+    {
+      "label": "pause-none",
+      "value": ""
+    },
+    {
+      "label": "pause-project-done",
+      "value": "paused: project done"
+    },
+    {
+      "label": "pause-track-done",
+      "value": "paused: track done"
+    },
+    {
+      "label": "pause-track-active",
+      "value": ""
+    },
+    {
+      "label": "pause-track-unknown",
+      "value": ""
+    },
+    {
+      "label": "pause-track-no-project",
+      "value": ""
+    },
+    {
+      "label": "next-s1",
+      "value": "tomorrow 9:00 AM"
+    },
+    {
+      "label": "next-s1-in-project",
+      "value": "tomorrow 9:00 AM"
+    },
+    {
+      "label": "last-s1",
+      "value": "4h ago"
+    },
+    {
+      "label": "next-s2",
+      "value": "off"
+    },
+    {
+      "label": "next-s2-in-project",
+      "value": "off"
+    },
+    {
+      "label": "last-s2",
+      "value": "never"
+    },
+    {
+      "label": "next-s3",
+      "value": "in 15 min"
+    },
+    {
+      "label": "next-s3-in-project",
+      "value": "in 15 min"
+    },
+    {
+      "label": "last-s3",
+      "value": "never"
+    },
+    {
+      "label": "next-s4",
+      "value": "tomorrow 8:45 AM"
+    },
+    {
+      "label": "next-s4-in-project",
+      "value": "tomorrow 8:45 AM"
+    },
+    {
+      "label": "last-s4",
+      "value": "1d ago"
+    },
+    {
+      "label": "next-s5",
+      "value": "in 15 min"
+    },
+    {
+      "label": "next-s5-in-project",
+      "value": "paused: track done"
+    },
+    {
+      "label": "last-s5",
+      "value": "never"
+    },
+    {
+      "label": "next-s6",
+      "value": "tomorrow 2:30 AM"
+    },
+    {
+      "label": "next-s6-in-project",
+      "value": "tomorrow 2:30 AM"
+    },
+    {
+      "label": "last-s6",
+      "value": "never"
+    },
+    {
+      "label": "next-s7",
+      "value": "never"
+    },
+    {
+      "label": "next-s7-in-project",
+      "value": "never"
+    },
+    {
+      "label": "last-s7",
+      "value": "never"
+    },
+    {
+      "label": "next-project-done",
+      "value": "paused: project done"
+    },
+    {
+      "label": "next-off",
+      "value": "off"
+    },
+    {
+      "label": "last-iso",
+      "value": "just now"
+    },
+    {
+      "label": "end",
+      "html": null,
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "console": [],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "console": [],
+      "overlays": 0
+    }
+  ]
+}

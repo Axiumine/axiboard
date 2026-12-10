@@ -1,0 +1,63 @@
+{
+  "first": {
+    "query": "",
+    "replace": "",
+    "matchCase": false,
+    "wholeWord": false,
+    "isRegex": false,
+    "preserveCase": false,
+    "include": "",
+    "exclude": "",
+    "showReplace": false,
+    "showDetails": false,
+    "results": null,
+    "error": "",
+    "notice": "",
+    "running": false,
+    "request": 0,
+    "collapsed": [],
+    "shown": 2500,
+    "timer": null,
+    "pending": false
+  },
+  "same": true,
+  "lastSearch": {
+    "query": "Hello",
+    "replace": "Bye <b>",
+    "matchCase": true,
+    "wholeWord": false,
+    "isRegex": false,
+    "preserveCase": false,
+    "include": "src/**, *.md",
+    "exclude": "dist \"x\"",
+    "showReplace": true,
+    "showDetails": true
+  },
+  "carried": {
+    "query": "Hello",
+    "replace": "Bye <b>",
+    "matchCase": true,
+    "wholeWord": false,
+    "isRegex": false,
+    "preserveCase": false,
+    "include": "src/**, *.md",
+    "exclude": "dist \"x\"",
+    "showReplace": true,
+    "showDetails": true,
+    "results": null,
+    "error": "",
+    "notice": "",
+    "running": false,
+    "request": 0,
+    "collapsed": [],
+    "shown": 2500,
+    "timer": null,
+    "pending": true
+  },
+  "otherIsNew": true,
+  "freshPending": false,
+  "partial": {
+    "query": "",
+    "replace": "r"
+  }
+}

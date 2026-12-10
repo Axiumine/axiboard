@@ -1,0 +1,47 @@
+{
+  "atBottom": [
+    [
+      "term#1.write",
+      "ab"
+    ],
+    [
+      "term#1.scrollToBottom"
+    ]
+  ],
+  "scrolledUp": [
+    [
+      "term#1.write",
+      "c"
+    ],
+    [
+      "term#1.scrollLines",
+      0
+    ]
+  ],
+  "inactive": [
+    [
+      "term#1.write",
+      "d"
+    ]
+  ],
+  "unknown": {
+    "log": [],
+    "left": 0
+  },
+  "scheduled": [
+    [
+      "term#1.write",
+      "f"
+    ]
+  ],
+  "beforeSave": {},
+  "saved": {
+    "terminalHistory.v1": "{\"s1\":{\"text\":\"first\\nsecond more\",\"savedAt\":1768473001200}}"
+  },
+  "rekeyed": {
+    "terminalHistory.v1": "{\"s1-real\":{\"text\":\"first\\nsecond more\",\"savedAt\":1768473001200}}"
+  },
+  "forgotten": {
+    "terminalHistory.v1": "{}"
+  }
+}

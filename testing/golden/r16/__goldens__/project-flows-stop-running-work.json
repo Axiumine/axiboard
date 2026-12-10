@@ -1,0 +1,55 @@
+{
+  "steps": [
+    {
+      "label": "stopped",
+      "html": [],
+      "calls": [
+        {
+          "method": "stopSession",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "method": "stopSession",
+          "args": [
+            "s2"
+          ]
+        },
+        {
+          "method": "stopTask",
+          "args": [
+            "/p",
+            "dev"
+          ]
+        },
+        {
+          "method": "stopTask",
+          "args": [
+            "/p",
+            "lint"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "pollActiveSessions": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "pty": [
+          "s3"
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "steps": [
+    {
+      "label": "load",
+      "calls": [
+        {
+          "method": "onScheduleDue",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "start",
+      "value": "<button>\n  <svg></svg>\n</button>"
+    },
+    {
+      "label": "two-one-on",
+      "value": "<button class=\"has-schedules\" title=\"2 scheduled tasks\">\n  <svg></svg>\n  <span class=\"schedule-count\">2</span>\n</button>"
+    },
+    {
+      "label": "one-all-off",
+      "value": "<button class=\"all-off has-schedules\" title=\"1 scheduled task\">\n  <svg></svg>\n  <span class=\"schedule-count\">1</span>\n</button>"
+    },
+    {
+      "label": "one-on",
+      "value": "<button class=\"has-schedules\" title=\"1 scheduled task\">\n  <svg></svg>\n  <span class=\"schedule-count\">1</span>\n</button>"
+    },
+    {
+      "label": "none-again",
+      "value": "<button title=\"New scheduled task\">\n  <svg></svg>\n</button>"
+    },
+    {
+      "label": "none-twice",
+      "value": "<button title=\"New scheduled task\">\n  <svg></svg>\n</button>"
+    },
+    {
+      "label": "three-all-off",
+      "value": "<button class=\"all-off has-schedules\" title=\"3 scheduled tasks\">\n  <span class=\"schedule-count\">3</span>\n</button>"
+    },
+    {
+      "label": "end",
+      "html": null,
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "console": [],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "console": [],
+      "overlays": 0
+    }
+  ]
+}

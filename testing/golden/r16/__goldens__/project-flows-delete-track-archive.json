@@ -1,0 +1,84 @@
+{
+  "steps": [
+    {
+      "label": "checked",
+      "html": [
+        "<div class=\"add-project-overlay\">\n  <div aria-labelledby=\"delete-track-title\" aria-modal=\"true\" class=\"add-project-dialog ws-prompt\" role=\"dialog\">\n    <h3 id=\"delete-track-title\">Delete track Build?</h3>\n    <div class=\"add-project-hint\">Sessions stay in Shop &lt;demo&gt; and retain their former track name.</div>\n    <label class=\"new-project-label\">\n      <input class=\"delete-track-archive\" type=\"checkbox\" @checked=\"true\">\n      Also archive all sessions in this track\n    </label>\n    <div class=\"add-project-hint\">If selected, running sessions will stop and raw terminals will close.</div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n      <button class=\"add-project-add-btn\" type=\"button\">Delete track</button>\n    </div>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": "add-project-cancel-btn"
+    },
+    {
+      "label": "done",
+      "html": [],
+      "calls": [
+        {
+          "method": "deleteTrack",
+          "args": [
+            "t1",
+            {
+              "archiveSessions": true
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "forgetTerminalHistory": "s1"
+        },
+        {
+          "forgetTerminalHistory": "s2"
+        },
+        {
+          "forgetPersistedTerminalSession": "s2"
+        },
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "sessions": [
+          {
+            "type": "claude",
+            "sessionId": "s1",
+            "trackId": null,
+            "name": "Fix login",
+            "formerTrackName": "Build",
+            "archived": 1
+          },
+          {
+            "type": "terminal",
+            "sessionId": "s2",
+            "trackId": null,
+            "formerTrackName": "Build",
+            "archived": 1
+          },
+          {
+            "type": "claude",
+            "sessionId": "s3",
+            "trackId": "t2"
+          },
+          {
+            "type": "terminal",
+            "sessionId": "s4",
+            "trackId": null
+          }
+        ],
+        "ui": {
+          "p1": "t9"
+        }
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

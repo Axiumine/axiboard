@@ -1,0 +1,69 @@
+{
+  "steps": [
+    {
+      "label": "busy",
+      "html": [
+        "<div class=\"add-project-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog\" role=\"dialog\">",
+        "    <h3>Slow</h3>",
+        "    <div class=\"wt-dialog-body\">",
+        "      <input id=\"f-s\" type=\"text\" @value=\"\">",
+        "    </div>",
+        "    <div class=\"wt-dialog-error\" hidden=\"\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn\" disabled=\"\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn\" disabled=\"\" type=\"button\">Working…</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogOpen": false,
+      "focus": "f-s",
+      "overlays": 1
+    },
+    {
+      "label": "busy-escape-and-cancel",
+      "html": [
+        "<div class=\"add-project-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog\" role=\"dialog\">",
+        "    <h3>Slow</h3>",
+        "    <div class=\"wt-dialog-body\">",
+        "      <input id=\"f-s\" type=\"text\" @value=\"\">",
+        "    </div>",
+        "    <div class=\"wt-dialog-error\" hidden=\"\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn\" disabled=\"\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn\" disabled=\"\" type=\"button\">Working…</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogOpen": false,
+      "focus": "f-s",
+      "overlays": 1
+    },
+    {
+      "label": "done",
+      "html": null,
+      "calls": [],
+      "effects": [],
+      "dialogOpen": false,
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogOpen": false,
+      "overlays": 0
+    }
+  ],
+  "result": {
+    "saved": 1
+  }
+}

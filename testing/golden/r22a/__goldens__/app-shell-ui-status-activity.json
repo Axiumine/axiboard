@@ -1,0 +1,174 @@
+{
+  "steps": [
+    {
+      "step": "an activity text",
+      "statusBarHtml": [
+        "<div id=\"status-bar\">",
+        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
+        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
+        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "    <span class=\"quota-track\">",
+        "      <span class=\"quota-fill\"></span>",
+        "    </span>",
+        "    <span class=\"quota-pct\"></span>",
+        "  </span>",
+        "  <span id=\"status-bar-activity\">Indexing sessions…</span>",
+        "  <span id=\"status-bar-updater\"></span>",
+        "</div>"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": null,
+        "activeTab": "sessions",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:1"
+        ],
+        "cachedProjectTree": [],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 9
+    },
+    {
+      "step": "done: green, cleared after 3 s",
+      "statusBarHtml": [
+        "<div id=\"status-bar\">",
+        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
+        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
+        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "    <span class=\"quota-track\">",
+        "      <span class=\"quota-fill\"></span>",
+        "    </span>",
+        "    <span class=\"quota-pct\"></span>",
+        "  </span>",
+        "  <span class=\"status-done\" id=\"status-bar-activity\">Indexed 12 sessions</span>",
+        "  <span id=\"status-bar-updater\"></span>",
+        "</div>"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 10
+    },
+    {
+      "step": "3 s later",
+      "statusBarHtml": [
+        "<div id=\"status-bar\">",
+        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
+        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
+        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "    <span class=\"quota-track\">",
+        "      <span class=\"quota-fill\"></span>",
+        "    </span>",
+        "    <span class=\"quota-pct\"></span>",
+        "  </span>",
+        "  <span id=\"status-bar-activity\"></span>",
+        "  <span id=\"status-bar-updater\"></span>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "listDrafts",
+          "args": []
+        }
+      ],
+      "terminal": [
+        "term#1 created",
+        "term#1 write \" \"",
+        "term#1 disposed"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 6
+    },
+    {
+      "step": "an empty text clears at once",
+      "statusBarHtml": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 7
+    }
+  ]
+}

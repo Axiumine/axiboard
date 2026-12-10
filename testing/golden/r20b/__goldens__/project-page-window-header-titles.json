@@ -1,0 +1,78 @@
+{
+  "steps": [
+    {
+      "step": "the title and header of a comparison, a file, the note, a file named by a slash and a plain tab",
+      "html": [
+        "<div id=\"main\">",
+        "  <div id=\"placeholder\">",
+        "    <p>Select a session from the sidebar to begin.</p>",
+        "  </div>",
+        "  <div id=\"project-viewer\" style=\"display: none\"></div>",
+        "  <div id=\"jsonl-viewer\" style=\"display: none\"></div>",
+        "  <div id=\"terminal-area\">",
+        "    <div id=\"terminal-header\" style=\"display: none\">",
+        "      <span id=\"terminal-header-id\"></span>",
+        "    </div>",
+        "    <div id=\"terminals\">",
+        "      <div class=\"terminal-container\" data-session-id=\"s1\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s2\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s3\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s4\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s6\"></div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "titles": [
+        {
+          "tab": "git",
+          "title": "Alpha · Compare",
+          "header": "<div class=\"ws-header ws-header--window\">\n  <div class=\"ws-title-row\">\n    <span class=\"proj-mark\" style=\"background: rgba(179, 82, 224, 0.18); color: rgb(205, 126, 241); font-size: 10px; height: 26px; width: 26px\">AL</span>\n    <div class=\"ws-title-line\">\n      <span class=\"ws-title\">Alpha</span>\n      <span class=\"ws-window-tab\">Compare</span>\n      <span class=\"ws-title-status\">\n        <span class=\"attention proj-dot proj-dot--lg\" title=\"Needs you\"></span>\n      </span>\n    </div>\n    <span class=\"ws-flex\"></span>\n    <button aria-pressed=\"false\" class=\"tool-window-btn\" id=\"tool-window-pin\" type=\"button\"></button>\n  </div>\n</div>"
+        },
+        {
+          "tab": "git",
+          "title": "Alpha · file.js",
+          "header": "<div class=\"ws-header ws-header--window\">\n  <div class=\"ws-title-row\">\n    <span class=\"proj-mark\" style=\"background: rgba(179, 82, 224, 0.18); color: rgb(205, 126, 241); font-size: 10px; height: 26px; width: 26px\">AL</span>\n    <div class=\"ws-title-line\">\n      <span class=\"ws-title\">Alpha</span>\n      <span class=\"ws-window-tab\">file.js</span>\n      <span class=\"ws-title-status\">\n        <span class=\"attention proj-dot proj-dot--lg\" title=\"Needs you\"></span>\n      </span>\n    </div>\n    <span class=\"ws-flex\"></span>\n    <button aria-pressed=\"false\" class=\"tool-window-btn\" id=\"tool-window-pin\" type=\"button\"></button>\n  </div>\n</div>"
+        },
+        {
+          "tab": "note",
+          "title": "Alpha · Note",
+          "header": "<div class=\"ws-header ws-header--window\">\n  <div class=\"ws-title-row\">\n    <span class=\"proj-mark\" style=\"background: rgba(179, 82, 224, 0.18); color: rgb(205, 126, 241); font-size: 10px; height: 26px; width: 26px\">AL</span>\n    <div class=\"ws-title-line\">\n      <span class=\"ws-title\">Alpha</span>\n      <span class=\"ws-window-tab\">Note</span>\n      <span class=\"ws-title-status\">\n        <span class=\"attention proj-dot proj-dot--lg\" title=\"Needs you\"></span>\n      </span>\n    </div>\n    <span class=\"ws-flex\"></span>\n    <button aria-pressed=\"false\" class=\"tool-window-btn\" id=\"tool-window-pin\" type=\"button\"></button>\n  </div>\n</div>"
+        },
+        {
+          "tab": "git",
+          "title": "Alpha · /",
+          "header": "<div class=\"ws-header ws-header--window\">\n  <div class=\"ws-title-row\">\n    <span class=\"proj-mark\" style=\"background: rgba(179, 82, 224, 0.18); color: rgb(205, 126, 241); font-size: 10px; height: 26px; width: 26px\">AL</span>\n    <div class=\"ws-title-line\">\n      <span class=\"ws-title\">Alpha</span>\n      <span class=\"ws-window-tab\">/</span>\n      <span class=\"ws-title-status\">\n        <span class=\"attention proj-dot proj-dot--lg\" title=\"Needs you\"></span>\n      </span>\n    </div>\n    <span class=\"ws-flex\"></span>\n    <button aria-pressed=\"false\" class=\"tool-window-btn\" id=\"tool-window-pin\" type=\"button\"></button>\n  </div>\n</div>"
+        },
+        {
+          "tab": "files",
+          "title": "Alpha · Files",
+          "header": "<div class=\"ws-header ws-header--window\">\n  <div class=\"ws-title-row\">\n    <span class=\"proj-mark\" style=\"background: rgba(179, 82, 224, 0.18); color: rgb(205, 126, 241); font-size: 10px; height: 26px; width: 26px\">AL</span>\n    <div class=\"ws-title-line\">\n      <span class=\"ws-title\">Alpha</span>\n      <span class=\"ws-title-status\">\n        <span class=\"attention proj-dot proj-dot--lg\" title=\"Needs you\"></span>\n      </span>\n    </div>\n    <nav aria-label=\"Tabs of Alpha\" class=\"ws-window-tabs\">\n      <button class=\"ws-window-tab-btn\" data-window-tab=\"overview\" type=\"button\">Overview</button>\n      <button class=\"ws-window-tab-btn\" data-window-tab=\"plan\" type=\"button\">Plan</button>\n      <button class=\"ws-window-tab-btn\" data-window-tab=\"todos\" type=\"button\">Todos</button>\n      <button aria-current=\"page\" class=\"active ws-window-tab-btn\" data-window-tab=\"files\" type=\"button\">Files</button>\n      <button class=\"ws-window-tab-btn\" data-window-tab=\"git\" type=\"button\">Git</button>\n      <button class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\" type=\"button\">Node Knowledge</button>\n      <button class=\"ws-window-tab-btn\" data-window-tab=\"env\" type=\"button\">Preload</button>\n      <button class=\"ws-window-tab-btn\" data-window-tab=\"settings\" type=\"button\">Settings</button>\n    </nav>\n    <span class=\"ws-flex\"></span>\n    <button aria-pressed=\"false\" class=\"tool-window-btn\" id=\"tool-window-pin\" type=\"button\"></button>\n  </div>\n</div>"
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

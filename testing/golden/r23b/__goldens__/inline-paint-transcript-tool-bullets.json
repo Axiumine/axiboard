@@ -1,0 +1,380 @@
+{
+  "default": [
+    "span.jsonl-tool-bullet | style=color: rgb(136, 136, 160);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(136, 136, 160);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(136, 136, 160);"
+  ],
+  "dark-modern": [
+    "span.jsonl-tool-bullet | style=color: rgb(138, 138, 138);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(138, 138, 138);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(138, 138, 138);"
+  ],
+  "light-modern": [
+    "span.jsonl-tool-bullet | style=color: rgb(111, 111, 111);",
+    "span.jsonl-tool-bullet | style=color: rgb(52, 115, 145);",
+    "span.jsonl-tool-bullet | style=color: rgb(148, 98, 0);",
+    "span.jsonl-tool-bullet | style=color: rgb(136, 89, 165);",
+    "span.jsonl-tool-bullet | style=color: rgb(111, 111, 111);",
+    "span.jsonl-tool-bullet | style=color: rgb(17, 125, 27);",
+    "span.jsonl-tool-bullet | style=color: rgb(111, 111, 111);"
+  ],
+  "dark-plus": [
+    "span.jsonl-tool-bullet | style=color: rgb(141, 141, 141);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(141, 141, 141);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(141, 141, 141);"
+  ],
+  "light-plus": [
+    "span.jsonl-tool-bullet | style=color: rgb(84, 84, 84);",
+    "span.jsonl-tool-bullet | style=color: rgb(45, 109, 138);",
+    "span.jsonl-tool-bullet | style=color: rgb(141, 92, 0);",
+    "span.jsonl-tool-bullet | style=color: rgb(129, 83, 158);",
+    "span.jsonl-tool-bullet | style=color: rgb(84, 84, 84);",
+    "span.jsonl-tool-bullet | style=color: rgb(2, 119, 19);",
+    "span.jsonl-tool-bullet | style=color: rgb(84, 84, 84);"
+  ],
+  "dark-vs": [
+    "span.jsonl-tool-bullet | style=color: rgb(141, 141, 141);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(141, 141, 141);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(141, 141, 141);"
+  ],
+  "light-vs": [
+    "span.jsonl-tool-bullet | style=color: rgb(84, 84, 84);",
+    "span.jsonl-tool-bullet | style=color: rgb(45, 109, 138);",
+    "span.jsonl-tool-bullet | style=color: rgb(141, 92, 0);",
+    "span.jsonl-tool-bullet | style=color: rgb(129, 83, 158);",
+    "span.jsonl-tool-bullet | style=color: rgb(84, 84, 84);",
+    "span.jsonl-tool-bullet | style=color: rgb(2, 119, 19);",
+    "span.jsonl-tool-bullet | style=color: rgb(84, 84, 84);"
+  ],
+  "hc-black": [
+    "span.jsonl-tool-bullet | style=color: rgb(155, 155, 155);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(155, 155, 155);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(155, 155, 155);"
+  ],
+  "hc-light": [
+    "span.jsonl-tool-bullet | style=color: rgb(85, 85, 85);",
+    "span.jsonl-tool-bullet | style=color: rgb(54, 117, 147);",
+    "span.jsonl-tool-bullet | style=color: rgb(151, 99, 0);",
+    "span.jsonl-tool-bullet | style=color: rgb(137, 91, 167);",
+    "span.jsonl-tool-bullet | style=color: rgb(85, 85, 85);",
+    "span.jsonl-tool-bullet | style=color: rgb(20, 127, 30);",
+    "span.jsonl-tool-bullet | style=color: rgb(85, 85, 85);"
+  ],
+  "abyss": [
+    "span.jsonl-tool-bullet | style=color: rgb(82, 114, 170);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(82, 114, 170);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(82, 114, 170);"
+  ],
+  "kimbie-dark": [
+    "span.jsonl-tool-bullet | style=color: rgb(150, 123, 92);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(150, 123, 92);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(150, 123, 92);"
+  ],
+  "monokai": [
+    "span.jsonl-tool-bullet | style=color: rgb(161, 162, 155);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(161, 162, 155);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(161, 162, 155);"
+  ],
+  "monokai-dimmed": [
+    "span.jsonl-tool-bullet | style=color: rgb(133, 135, 133);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(133, 135, 133);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(133, 135, 133);"
+  ],
+  "quietlight": [
+    "span.jsonl-tool-bullet | style=color: rgb(104, 104, 104);",
+    "span.jsonl-tool-bullet | style=color: rgb(45, 109, 138);",
+    "span.jsonl-tool-bullet | style=color: rgb(141, 92, 0);",
+    "span.jsonl-tool-bullet | style=color: rgb(129, 83, 158);",
+    "span.jsonl-tool-bullet | style=color: rgb(104, 104, 104);",
+    "span.jsonl-tool-bullet | style=color: rgb(2, 119, 19);",
+    "span.jsonl-tool-bullet | style=color: rgb(104, 104, 104);"
+  ],
+  "red": [
+    "span.jsonl-tool-bullet | style=color: rgb(178, 151, 146);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(178, 151, 146);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(178, 151, 146);"
+  ],
+  "solarized-dark": [
+    "span.jsonl-tool-bullet | style=color: rgb(120, 140, 143);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(120, 140, 143);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(120, 140, 143);"
+  ],
+  "solarized-light": [
+    "span.jsonl-tool-bullet | style=color: rgb(104, 121, 127);",
+    "span.jsonl-tool-bullet | style=color: rgb(49, 114, 143);",
+    "span.jsonl-tool-bullet | style=color: rgb(147, 96, 0);",
+    "span.jsonl-tool-bullet | style=color: rgb(134, 88, 163);",
+    "span.jsonl-tool-bullet | style=color: rgb(104, 121, 127);",
+    "span.jsonl-tool-bullet | style=color: rgb(14, 124, 26);",
+    "span.jsonl-tool-bullet | style=color: rgb(104, 121, 127);"
+  ],
+  "tomorrow-night-blue": [
+    "span.jsonl-tool-bullet | style=color: rgb(150, 166, 187);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(150, 166, 187);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(150, 166, 187);"
+  ],
+  "one-dark-pro": [
+    "span.jsonl-tool-bullet | style=color: rgb(137, 144, 155);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(137, 144, 155);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(137, 144, 155);"
+  ],
+  "dracula": [
+    "span.jsonl-tool-bullet | style=color: rgb(161, 163, 165);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(161, 163, 165);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(161, 163, 165);"
+  ],
+  "github-dark": [
+    "span.jsonl-tool-bullet | style=color: rgb(143, 150, 156);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(143, 150, 156);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(143, 150, 156);"
+  ],
+  "github-dark-dimmed": [
+    "span.jsonl-tool-bullet | style=color: rgb(129, 140, 151);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(129, 140, 151);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(129, 140, 151);"
+  ],
+  "github-light": [
+    "span.jsonl-tool-bullet | style=color: rgb(93, 96, 101);",
+    "span.jsonl-tool-bullet | style=color: rgb(49, 113, 143);",
+    "span.jsonl-tool-bullet | style=color: rgb(147, 96, 0);",
+    "span.jsonl-tool-bullet | style=color: rgb(134, 87, 163);",
+    "span.jsonl-tool-bullet | style=color: rgb(93, 96, 101);",
+    "span.jsonl-tool-bullet | style=color: rgb(14, 124, 26);",
+    "span.jsonl-tool-bullet | style=color: rgb(93, 96, 101);"
+  ],
+  "catppuccin-mocha": [
+    "span.jsonl-tool-bullet | style=color: rgb(137, 142, 167);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(137, 142, 167);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(137, 142, 167);"
+  ],
+  "catppuccin-macchiato": [
+    "span.jsonl-tool-bullet | style=color: rgb(137, 145, 173);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(137, 145, 173);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(137, 145, 173);"
+  ],
+  "catppuccin-frappe": [
+    "span.jsonl-tool-bullet | style=color: rgb(147, 156, 186);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(200, 152, 232);",
+    "span.jsonl-tool-bullet | style=color: rgb(147, 156, 186);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(147, 156, 186);"
+  ],
+  "catppuccin-latte": [
+    "span.jsonl-tool-bullet | style=color: rgb(108, 111, 134);",
+    "span.jsonl-tool-bullet | style=color: rgb(44, 108, 138);",
+    "span.jsonl-tool-bullet | style=color: rgb(139, 92, 0);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 82, 157);",
+    "span.jsonl-tool-bullet | style=color: rgb(108, 111, 134);",
+    "span.jsonl-tool-bullet | style=color: rgb(0, 118, 18);",
+    "span.jsonl-tool-bullet | style=color: rgb(108, 111, 134);"
+  ],
+  "tokyo-night": [
+    "span.jsonl-tool-bullet | style=color: rgb(121, 127, 154);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(121, 127, 154);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(121, 127, 154);"
+  ],
+  "tokyo-night-storm": [
+    "span.jsonl-tool-bullet | style=color: rgb(132, 140, 172);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(132, 140, 172);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(132, 140, 172);"
+  ],
+  "tokyo-night-light": [
+    "span.jsonl-tool-bullet | style=color: rgb(93, 96, 115);",
+    "span.jsonl-tool-bullet | style=color: rgb(25, 93, 121);",
+    "span.jsonl-tool-bullet | style=color: rgb(119, 78, 0);",
+    "span.jsonl-tool-bullet | style=color: rgb(112, 67, 141);",
+    "span.jsonl-tool-bullet | style=color: rgb(93, 96, 115);",
+    "span.jsonl-tool-bullet | style=color: rgb(0, 101, 13);",
+    "span.jsonl-tool-bullet | style=color: rgb(93, 96, 115);"
+  ],
+  "nord": [
+    "span.jsonl-tool-bullet | style=color: rgb(150, 157, 169);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(200, 152, 232);",
+    "span.jsonl-tool-bullet | style=color: rgb(150, 157, 169);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(150, 157, 169);"
+  ],
+  "gruvbox-dark": [
+    "span.jsonl-tool-bullet | style=color: rgb(157, 148, 123);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(157, 148, 123);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(157, 148, 123);"
+  ],
+  "gruvbox-light": [
+    "span.jsonl-tool-bullet | style=color: rgb(112, 106, 95);",
+    "span.jsonl-tool-bullet | style=color: rgb(42, 106, 136);",
+    "span.jsonl-tool-bullet | style=color: rgb(138, 90, 0);",
+    "span.jsonl-tool-bullet | style=color: rgb(126, 81, 155);",
+    "span.jsonl-tool-bullet | style=color: rgb(112, 106, 95);",
+    "span.jsonl-tool-bullet | style=color: rgb(0, 116, 17);",
+    "span.jsonl-tool-bullet | style=color: rgb(112, 106, 95);"
+  ],
+  "night-owl": [
+    "span.jsonl-tool-bullet | style=color: rgb(130, 145, 160);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(130, 145, 160);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(130, 145, 160);"
+  ],
+  "light-owl": [
+    "span.jsonl-tool-bullet | style=color: rgb(113, 113, 129);",
+    "span.jsonl-tool-bullet | style=color: rgb(49, 113, 143);",
+    "span.jsonl-tool-bullet | style=color: rgb(147, 96, 0);",
+    "span.jsonl-tool-bullet | style=color: rgb(134, 87, 163);",
+    "span.jsonl-tool-bullet | style=color: rgb(113, 113, 129);",
+    "span.jsonl-tool-bullet | style=color: rgb(14, 124, 26);",
+    "span.jsonl-tool-bullet | style=color: rgb(113, 113, 129);"
+  ],
+  "ayu-dark": [
+    "span.jsonl-tool-bullet | style=color: rgb(126, 126, 124);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(126, 126, 124);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(126, 126, 124);"
+  ],
+  "ayu-mirage": [
+    "span.jsonl-tool-bullet | style=color: rgb(137, 140, 142);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(137, 140, 142);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(137, 140, 142);"
+  ],
+  "ayu-light": [
+    "span.jsonl-tool-bullet | style=color: rgb(115, 119, 124);",
+    "span.jsonl-tool-bullet | style=color: rgb(50, 114, 143);",
+    "span.jsonl-tool-bullet | style=color: rgb(147, 96, 0);",
+    "span.jsonl-tool-bullet | style=color: rgb(134, 88, 163);",
+    "span.jsonl-tool-bullet | style=color: rgb(115, 119, 124);",
+    "span.jsonl-tool-bullet | style=color: rgb(14, 124, 26);",
+    "span.jsonl-tool-bullet | style=color: rgb(115, 119, 124);"
+  ],
+  "rose-pine": [
+    "span.jsonl-tool-bullet | style=color: rgb(145, 144, 162);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(145, 144, 162);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(145, 144, 162);"
+  ],
+  "rose-pine-dawn": [
+    "span.jsonl-tool-bullet | style=color: rgb(116, 112, 144);",
+    "span.jsonl-tool-bullet | style=color: rgb(47, 111, 140);",
+    "span.jsonl-tool-bullet | style=color: rgb(143, 94, 0);",
+    "span.jsonl-tool-bullet | style=color: rgb(131, 85, 160);",
+    "span.jsonl-tool-bullet | style=color: rgb(116, 112, 144);",
+    "span.jsonl-tool-bullet | style=color: rgb(7, 121, 22);",
+    "span.jsonl-tool-bullet | style=color: rgb(116, 112, 144);"
+  ],
+  "synthwave-84": [
+    "span.jsonl-tool-bullet | style=color: rgb(164, 164, 172);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(164, 164, 172);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(164, 164, 172);"
+  ],
+  "ghostty": [
+    "span.jsonl-tool-bullet | style=color: rgb(165, 167, 170);",
+    "span.jsonl-tool-bullet | style=color: rgb(128, 192, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(224, 160, 64);",
+    "span.jsonl-tool-bullet | style=color: rgb(192, 144, 224);",
+    "span.jsonl-tool-bullet | style=color: rgb(165, 167, 170);",
+    "span.jsonl-tool-bullet | style=color: rgb(96, 192, 96);",
+    "span.jsonl-tool-bullet | style=color: rgb(165, 167, 170);"
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "steps": [
+    {
+      "label": "done-project",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "items": []
+      }
+    },
+    {
+      "label": "plain",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "items": [
+          {
+            "label": "Snooze",
+            "icon": "<svg class=\"clock\" width=\"14\"></svg>",
+            "submenu": [
+              {
+                "label": "In 1 hour",
+                "hint": "1:00 PM",
+                "onClick": "[fn]"
+              },
+              {
+                "label": "In 3 hours",
+                "hint": "3:00 PM",
+                "onClick": "[fn]"
+              },
+              {
+                "label": "This evening",
+                "hint": "6:00 PM",
+                "onClick": "[fn]"
+              },
+              {
+                "label": "Tomorrow",
+                "hint": "9:00 AM",
+                "onClick": "[fn]"
+              },
+              {
+                "label": "Next week",
+                "hint": "Mon 9:00 AM",
+                "onClick": "[fn]"
+              },
+              {
+                "sep": true
+              },
+              {
+                "label": "Pick a time…",
+                "onClick": "[fn]"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "label": "snoozed",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "items": [
+          {
+            "label": "Wake now",
+            "icon": "<svg class=\"clock\" width=\"14\"></svg>",
+            "hint": "wakes 5:00 PM",
+            "onClick": "[fn]"
+          },
+          {
+            "label": "Snooze again",
+            "icon": "<svg class=\"clock\" width=\"14\"></svg>",
+            "submenu": [
+              {
+                "label": "In 1 hour",
+                "hint": "1:00 PM",
+                "onClick": "[fn]"
+              },
+              {
+                "label": "In 3 hours",
+                "hint": "3:00 PM",
+                "onClick": "[fn]"
+              },
+              {
+                "label": "This evening",
+                "hint": "6:00 PM",
+                "onClick": "[fn]"
+              },
+              {
+                "label": "Tomorrow",
+                "hint": "9:00 AM",
+                "onClick": "[fn]"
+              },
+              {
+                "label": "Next week",
+                "hint": "Mon 9:00 AM",
+                "onClick": "[fn]"
+              },
+              {
+                "sep": true
+              },
+              {
+                "label": "Pick a time…",
+                "onClick": "[fn]"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "label": "attention",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "items": [
+          {
+            "label": "Snooze",
+            "icon": "<svg class=\"clock\" width=\"14\"></svg>",
+            "disabled": true,
+            "hint": "needs input"
+          }
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

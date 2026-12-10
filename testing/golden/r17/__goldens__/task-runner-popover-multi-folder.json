@@ -1,0 +1,1068 @@
+{
+  "steps": [
+    {
+      "label": "loaded",
+      "popoverCount": 0,
+      "popoverHtml": null,
+      "buttonsHtml": [
+        ""
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [
+        {
+          "method": "onTaskOutput",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTaskStateChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProjectTasksChanged",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": null
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "opened",
+      "popoverCount": 1,
+      "popoverHtml": [
+        "<div class=\"task-popover\" style=\"left: 120px; top: 136px; width: 320px\">",
+        "  <div class=\"task-popover-header\">",
+        "    <span>Project tasks</span>",
+        "    <button class=\"task-popover-stop-all\" title=\"Stop all 2 running tasks\">",
+        "      <svg fill=\"currentColor\" height=\"9\" viewBox=\"0 0 12 12\" width=\"9\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "      <span>Stop all</span>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-group\">shop</div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"build\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">build</span>",
+        "      <span class=\"task-row-detail\">npm run build</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run build\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"dev\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">dev</span>",
+        "      <span class=\"task-row-detail\">npm run dev</span>",
+        "    </span>",
+        "    <span class=\"running task-row-state\">Running</span>",
+        "    <button class=\"restart task-row-action\" title=\"Restart dev\">",
+        "      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.4\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "        <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+        "        <path d=\"M20 4v7h-7\"></path>",
+        "      </svg>",
+        "    </button>",
+        "    <button class=\"stop task-row-action\" title=\"Stop dev\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 12 12\" width=\"10\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-group\">",
+        "    libs",
+        "    <div class=\"task-popover-inherited\" title=\"/home/demo/.vscode/tasks.json\">Inherited from demo</div>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"watch\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">watch</span>",
+        "      <span class=\"task-row-detail\">npm run watch</span>",
+        "    </span>",
+        "    <span class=\"running task-row-state\">Running</span>",
+        "    <button class=\"restart task-row-action\" title=\"Restart watch\">",
+        "      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.4\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "        <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+        "        <path d=\"M20 4v7h-7\"></path>",
+        "      </svg>",
+        "    </button>",
+        "    <button class=\"stop task-row-action\" title=\"Stop watch\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 12 12\" width=\"10\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"pack\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">pack</span>",
+        "      <span class=\"task-row-detail\">npm run pack</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run pack\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-group\">",
+        "    api",
+        "    <div class=\"task-popover-inherited\" title=\"/home/demo/.vscode/tasks.json\">Inherited from demo</div>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"serve\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">serve</span>",
+        "      <span class=\"task-row-detail\">npm run serve</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run serve\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "</div>"
+      ],
+      "buttonsHtml": [
+        "<button class=\"project-task-btn\" data-project-id=\"proj1\" data-project-path=\"/home/demo/shop\" data-project-paths=\"/home/demo/shop",
+        "/home/demo/libs",
+        "/home/demo/api\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": {
+          "projectPath": "/home/demo/shop",
+          "projectPaths": [
+            "/home/demo/shop",
+            "/home/demo/libs",
+            "/home/demo/api"
+          ],
+          "projectId": "proj1",
+          "element": "task-popover",
+          "attached": true
+        }
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "stop-all",
+      "popoverCount": 1,
+      "popoverHtml": [
+        "<div class=\"task-popover\" style=\"left: 120px; top: 136px; width: 320px\">",
+        "  <div class=\"task-popover-header\">",
+        "    <span>Project tasks</span>",
+        "    <button class=\"task-popover-stop-all\" disabled=\"\" title=\"Stop all 2 running tasks\">",
+        "      <svg fill=\"currentColor\" height=\"9\" viewBox=\"0 0 12 12\" width=\"9\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "      <span>Stop all</span>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-group\">shop</div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"build\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">build</span>",
+        "      <span class=\"task-row-detail\">npm run build</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run build\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"dev\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">dev</span>",
+        "      <span class=\"task-row-detail\">npm run dev</span>",
+        "    </span>",
+        "    <span class=\"running task-row-state\">Running</span>",
+        "    <button class=\"restart task-row-action\" title=\"Restart dev\">",
+        "      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.4\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "        <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+        "        <path d=\"M20 4v7h-7\"></path>",
+        "      </svg>",
+        "    </button>",
+        "    <button class=\"stop task-row-action\" title=\"Stop dev\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 12 12\" width=\"10\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-group\">",
+        "    libs",
+        "    <div class=\"task-popover-inherited\" title=\"/home/demo/.vscode/tasks.json\">Inherited from demo</div>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"watch\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">watch</span>",
+        "      <span class=\"task-row-detail\">npm run watch</span>",
+        "    </span>",
+        "    <span class=\"running task-row-state\">Running</span>",
+        "    <button class=\"restart task-row-action\" title=\"Restart watch\">",
+        "      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.4\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "        <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+        "        <path d=\"M20 4v7h-7\"></path>",
+        "      </svg>",
+        "    </button>",
+        "    <button class=\"stop task-row-action\" title=\"Stop watch\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 12 12\" width=\"10\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"pack\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">pack</span>",
+        "      <span class=\"task-row-detail\">npm run pack</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run pack\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-group\">",
+        "    api",
+        "    <div class=\"task-popover-inherited\" title=\"/home/demo/.vscode/tasks.json\">Inherited from demo</div>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"serve\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">serve</span>",
+        "      <span class=\"task-row-detail\">npm run serve</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run serve\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "</div>"
+      ],
+      "buttonsHtml": [
+        "<button class=\"project-task-btn\" data-project-id=\"proj1\" data-project-path=\"/home/demo/shop\" data-project-paths=\"/home/demo/shop",
+        "/home/demo/libs",
+        "/home/demo/api\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [
+        {
+          "method": "stopAllTasks",
+          "args": [
+            "/home/demo/shop"
+          ]
+        },
+        {
+          "method": "stopAllTasks",
+          "args": [
+            "/home/demo/libs"
+          ]
+        },
+        {
+          "method": "stopAllTasks",
+          "args": [
+            "/home/demo/api"
+          ]
+        }
+      ],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": {
+          "projectPath": "/home/demo/shop",
+          "projectPaths": [
+            "/home/demo/shop",
+            "/home/demo/libs",
+            "/home/demo/api"
+          ],
+          "projectId": "proj1",
+          "element": "task-popover",
+          "attached": true
+        }
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "state-in-second-folder",
+      "popoverCount": 1,
+      "popoverHtml": [
+        "<div class=\"task-popover\" style=\"left: 120px; top: 136px; width: 320px\">",
+        "  <div class=\"task-popover-header\">",
+        "    <span>Project tasks</span>",
+        "    <button class=\"task-popover-stop-all\" title=\"Stop all 2 running tasks\">",
+        "      <svg fill=\"currentColor\" height=\"9\" viewBox=\"0 0 12 12\" width=\"9\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "      <span>Stop all</span>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-group\">shop</div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"build\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">build</span>",
+        "      <span class=\"task-row-detail\">npm run build</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run build\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"dev\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">dev</span>",
+        "      <span class=\"task-row-detail\">npm run dev</span>",
+        "    </span>",
+        "    <span class=\"running task-row-state\">Running</span>",
+        "    <button class=\"restart task-row-action\" title=\"Restart dev\">",
+        "      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.4\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "        <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+        "        <path d=\"M20 4v7h-7\"></path>",
+        "      </svg>",
+        "    </button>",
+        "    <button class=\"stop task-row-action\" title=\"Stop dev\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 12 12\" width=\"10\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-group\">",
+        "    libs",
+        "    <div class=\"task-popover-inherited\" title=\"/home/demo/.vscode/tasks.json\">Inherited from demo</div>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"watch\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">watch</span>",
+        "      <span class=\"task-row-detail\">npm run watch</span>",
+        "    </span>",
+        "    <span class=\"running task-row-state\">Running</span>",
+        "    <button class=\"restart task-row-action\" title=\"Restart watch\">",
+        "      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.4\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "        <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+        "        <path d=\"M20 4v7h-7\"></path>",
+        "      </svg>",
+        "    </button>",
+        "    <button class=\"stop task-row-action\" title=\"Stop watch\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 12 12\" width=\"10\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"pack\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">pack</span>",
+        "      <span class=\"task-row-detail\">npm run pack</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run pack\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-group\">",
+        "    api",
+        "    <div class=\"task-popover-inherited\" title=\"/home/demo/.vscode/tasks.json\">Inherited from demo</div>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"serve\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">serve</span>",
+        "      <span class=\"task-row-detail\">npm run serve</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run serve\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "</div>"
+      ],
+      "buttonsHtml": [
+        "<button class=\"project-task-btn running\" data-project-id=\"proj1\" data-project-path=\"/home/demo/shop\" data-project-paths=\"/home/demo/shop",
+        "/home/demo/libs",
+        "/home/demo/api\" title=\"2 tasks running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">2</span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [
+        [
+          "findTreeProject",
+          "proj1"
+        ],
+        [
+          "taskPseudoProject",
+          "proj1"
+        ],
+        [
+          "updateProjectTaskIndicators",
+          "/home/demo/libs"
+        ],
+        [
+          "findTreeProject",
+          "proj1"
+        ],
+        [
+          "taskPseudoProject",
+          "proj1"
+        ]
+      ],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": {
+          "projectPath": "/home/demo/shop",
+          "projectPaths": [
+            "/home/demo/shop",
+            "/home/demo/libs",
+            "/home/demo/api"
+          ],
+          "projectId": "proj1",
+          "element": "task-popover",
+          "attached": true
+        }
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "state-elsewhere",
+      "popoverCount": 1,
+      "popoverHtml": [
+        "<div class=\"task-popover\" style=\"left: 120px; top: 136px; width: 320px\">",
+        "  <div class=\"task-popover-header\">",
+        "    <span>Project tasks</span>",
+        "    <button class=\"task-popover-stop-all\" title=\"Stop all 2 running tasks\">",
+        "      <svg fill=\"currentColor\" height=\"9\" viewBox=\"0 0 12 12\" width=\"9\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "      <span>Stop all</span>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-group\">shop</div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"build\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">build</span>",
+        "      <span class=\"task-row-detail\">npm run build</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run build\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"dev\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">dev</span>",
+        "      <span class=\"task-row-detail\">npm run dev</span>",
+        "    </span>",
+        "    <span class=\"running task-row-state\">Running</span>",
+        "    <button class=\"restart task-row-action\" title=\"Restart dev\">",
+        "      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.4\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "        <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+        "        <path d=\"M20 4v7h-7\"></path>",
+        "      </svg>",
+        "    </button>",
+        "    <button class=\"stop task-row-action\" title=\"Stop dev\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 12 12\" width=\"10\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-group\">",
+        "    libs",
+        "    <div class=\"task-popover-inherited\" title=\"/home/demo/.vscode/tasks.json\">Inherited from demo</div>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"watch\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">watch</span>",
+        "      <span class=\"task-row-detail\">npm run watch</span>",
+        "    </span>",
+        "    <span class=\"running task-row-state\">Running</span>",
+        "    <button class=\"restart task-row-action\" title=\"Restart watch\">",
+        "      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.4\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "        <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+        "        <path d=\"M20 4v7h-7\"></path>",
+        "      </svg>",
+        "    </button>",
+        "    <button class=\"stop task-row-action\" title=\"Stop watch\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 12 12\" width=\"10\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"pack\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">pack</span>",
+        "      <span class=\"task-row-detail\">npm run pack</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run pack\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-group\">",
+        "    api",
+        "    <div class=\"task-popover-inherited\" title=\"/home/demo/.vscode/tasks.json\">Inherited from demo</div>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"serve\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">serve</span>",
+        "      <span class=\"task-row-detail\">npm run serve</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run serve\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "</div>"
+      ],
+      "buttonsHtml": [
+        "<button class=\"project-task-btn running\" data-project-id=\"proj1\" data-project-path=\"/home/demo/shop\" data-project-paths=\"/home/demo/shop",
+        "/home/demo/libs",
+        "/home/demo/api\" title=\"2 tasks running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">2</span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [
+        [
+          "updateProjectTaskIndicators",
+          "/home/demo/elsewhere"
+        ]
+      ],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": {
+          "projectPath": "/home/demo/shop",
+          "projectPaths": [
+            "/home/demo/shop",
+            "/home/demo/libs",
+            "/home/demo/api"
+          ],
+          "projectId": "proj1",
+          "element": "task-popover",
+          "attached": true
+        }
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "end",
+      "popoverCount": 1,
+      "popoverHtml": [
+        "<div class=\"task-popover\" style=\"left: 120px; top: 136px; width: 320px\">",
+        "  <div class=\"task-popover-header\">",
+        "    <span>Project tasks</span>",
+        "    <button class=\"task-popover-stop-all\" title=\"Stop all 2 running tasks\">",
+        "      <svg fill=\"currentColor\" height=\"9\" viewBox=\"0 0 12 12\" width=\"9\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "      <span>Stop all</span>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-group\">shop</div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"build\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">build</span>",
+        "      <span class=\"task-row-detail\">npm run build</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run build\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"dev\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">dev</span>",
+        "      <span class=\"task-row-detail\">npm run dev</span>",
+        "    </span>",
+        "    <span class=\"running task-row-state\">Running</span>",
+        "    <button class=\"restart task-row-action\" title=\"Restart dev\">",
+        "      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.4\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "        <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+        "        <path d=\"M20 4v7h-7\"></path>",
+        "      </svg>",
+        "    </button>",
+        "    <button class=\"stop task-row-action\" title=\"Stop dev\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 12 12\" width=\"10\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-group\">",
+        "    libs",
+        "    <div class=\"task-popover-inherited\" title=\"/home/demo/.vscode/tasks.json\">Inherited from demo</div>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"watch\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">watch</span>",
+        "      <span class=\"task-row-detail\">npm run watch</span>",
+        "    </span>",
+        "    <span class=\"running task-row-state\">Running</span>",
+        "    <button class=\"restart task-row-action\" title=\"Restart watch\">",
+        "      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.4\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "        <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+        "        <path d=\"M20 4v7h-7\"></path>",
+        "      </svg>",
+        "    </button>",
+        "    <button class=\"stop task-row-action\" title=\"Stop watch\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 12 12\" width=\"10\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"pack\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">pack</span>",
+        "      <span class=\"task-row-detail\">npm run pack</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run pack\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-group\">",
+        "    api",
+        "    <div class=\"task-popover-inherited\" title=\"/home/demo/.vscode/tasks.json\">Inherited from demo</div>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"serve\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">serve</span>",
+        "      <span class=\"task-row-detail\">npm run serve</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run serve\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "</div>"
+      ],
+      "buttonsHtml": [
+        "<button class=\"project-task-btn running\" data-project-id=\"proj1\" data-project-path=\"/home/demo/shop\" data-project-paths=\"/home/demo/shop",
+        "/home/demo/libs",
+        "/home/demo/api\" title=\"2 tasks running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">2</span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": {
+          "projectPath": "/home/demo/shop",
+          "projectPaths": [
+            "/home/demo/shop",
+            "/home/demo/libs",
+            "/home/demo/api"
+          ],
+          "projectId": "proj1",
+          "element": "task-popover",
+          "attached": true
+        }
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    }
+  ]
+}

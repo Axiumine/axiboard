@@ -1,0 +1,90 @@
+{
+  "steps": [
+    {
+      "label": "added",
+      "overlayHtml": null,
+      "overlays": 0,
+      "addProjectHtml": null,
+      "addProjectOverlays": 0,
+      "popoverHtml": null,
+      "popovers": 0,
+      "calls": [
+        {
+          "method": "addProject",
+          "args": [
+            "/work/demo/x"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "fn": "loadProjects",
+          "args": []
+        }
+      ],
+      "world": {
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": []
+      },
+      "focus": null
+    },
+    {
+      "label": "added-callback-not-a-function",
+      "overlayHtml": null,
+      "overlays": 0,
+      "addProjectHtml": null,
+      "addProjectOverlays": 0,
+      "popoverHtml": null,
+      "popovers": 0,
+      "calls": [
+        {
+          "method": "addProject",
+          "args": [
+            "/work/demo/x"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "fn": "loadProjects",
+          "args": []
+        }
+      ],
+      "world": {
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": []
+      },
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "world": {
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": []
+      },
+      "overlays": 0
+    }
+  ],
+  "results": [
+    {
+      "value": null
+    },
+    {
+      "value": null
+    }
+  ]
+}

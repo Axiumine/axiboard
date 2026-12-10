@@ -1,0 +1,99 @@
+{
+  "steps": [
+    {
+      "label": "failed",
+      "overlayHtml": null,
+      "overlays": 0,
+      "addProjectHtml": null,
+      "addProjectOverlays": 0,
+      "popoverHtml": null,
+      "popovers": 0,
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "T1",
+            "/work/demo/shop",
+            true,
+            {
+              "type": "terminal",
+              "projectId": null,
+              "trackId": null
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "fn": "createTerminalEntry",
+          "args": [
+            {
+              "sessionId": "T1",
+              "projectPath": "/work/demo/shop",
+              "type": "terminal"
+            }
+          ]
+        },
+        {
+          "fn": "endTerminalReplay",
+          "args": [
+            {
+              "sessionId": "T1"
+            },
+            {
+              "ok": false,
+              "error": "pty gone"
+            }
+          ]
+        }
+      ],
+      "world": {
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": [
+          {
+            "sessionId": "T1",
+            "closed": true,
+            "writes": [
+              "\r\nError: pty gone\r\n"
+            ]
+          }
+        ]
+      },
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "world": {
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": [
+          {
+            "sessionId": "T1",
+            "closed": true,
+            "writes": [
+              "\r\nError: pty gone\r\n"
+            ]
+          }
+        ]
+      },
+      "overlays": 0
+    }
+  ],
+  "results": [
+    {
+      "value": {
+        "ok": false,
+        "error": "pty gone"
+      }
+    }
+  ]
+}

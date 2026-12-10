@@ -1,0 +1,254 @@
+{
+  "steps": [
+    {
+      "label": "quiet",
+      "calls": [],
+      "effects": [
+        {
+          "syncProjectSide": [
+            "[div.proj-row p1]",
+            "p1",
+            "idle"
+          ]
+        },
+        {
+          "applyProjectSubline": [
+            "[div.proj-row p1]",
+            "p1"
+          ]
+        },
+        {
+          "syncProjectSide": [
+            "[div.proj-row p2]",
+            "p2",
+            ""
+          ]
+        },
+        {
+          "applyProjectSubline": [
+            "[div.proj-row p2]",
+            "p2"
+          ]
+        },
+        {
+          "refreshProjectDrawers": true
+        },
+        {
+          "renderProjectList": true
+        },
+        {
+          "refreshSessionsBar": true
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<div id=\"roll\">",
+          "  <div class=\"proj-row\" data-project-id=\"p1\">",
+          "    <span class=\"proj-status\">",
+          "      <span class=\"idle proj-dot\" title=\"Open\"></span>",
+          "    </span>",
+          "  </div>",
+          "  <div class=\"proj-row\" data-project-id=\"p2\">",
+          "    <span class=\"proj-dot\"></span>",
+          "  </div>",
+          "  <div class=\"proj-row\" data-project-id=\"gone\">",
+          "    <span class=\"proj-dot\"></span>",
+          "  </div>",
+          "  <div class=\"tcard\" data-project-id=\"p1\" data-track-key=\"general\">",
+          "    <div class=\"tcard-h\">",
+          "      <span class=\"idle proj-dot\" title=\"Open\"></span>",
+          "    </div>",
+          "  </div>",
+          "  <div class=\"tcard\" data-project-id=\"p1\" data-track-key=\"t1\">",
+          "    <div class=\"tcard-h\">",
+          "      <span class=\"proj-dot\"></span>",
+          "    </div>",
+          "  </div>",
+          "  <div class=\"tcard\" data-project-id=\"nope\" data-track-key=\"t1\">",
+          "    <div class=\"tcard-h\">",
+          "      <span class=\"proj-dot\"></span>",
+          "    </div>",
+          "  </div>",
+          "  <div class=\"pane-session\" data-session-id=\"s3\">",
+          "    <span class=\"session-status-dot\"></span>",
+          "    <button aria-label=\"Unstar session\" aria-pressed=\"true\" class=\"pane-pin pinned\" style=\"color: rgb(192, 32, 255)\" title=\"Unstar session\">",
+          "      <svg class=\"star\" data-filled=\"true\" width=\"13\"></svg>",
+          "    </button>",
+          "  </div>",
+          "  <div class=\"tcard-session\" data-session-id=\"s1\">",
+          "    <span class=\"running session-status-dot\"></span>",
+          "  </div>",
+          "  <div class=\"pane-session\" data-session-id=\"unknown\">",
+          "    <span class=\"session-status-dot\"></span>",
+          "  </div>",
+          "</div>"
+        ]
+      }
+    },
+    {
+      "label": "working, attention, woke",
+      "calls": [],
+      "effects": [
+        {
+          "syncProjectSide": [
+            "[div.proj-row p1]",
+            "p1",
+            "attention"
+          ]
+        },
+        {
+          "applyProjectSubline": [
+            "[div.proj-row p1]",
+            "p1"
+          ]
+        },
+        {
+          "syncProjectSide": [
+            "[div.proj-row p2]",
+            "p2",
+            "woke"
+          ]
+        },
+        {
+          "applyProjectSubline": [
+            "[div.proj-row p2]",
+            "p2"
+          ]
+        },
+        {
+          "refreshProjectDrawers": true
+        },
+        {
+          "renderProjectList": true
+        },
+        {
+          "refreshSessionsBar": true
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<div id=\"roll\">",
+          "  <div class=\"proj-row\" data-project-id=\"p1\">",
+          "    <span class=\"proj-status\">",
+          "      <span class=\"attention proj-dot\" title=\"Needs you\"></span>",
+          "    </span>",
+          "  </div>",
+          "  <div class=\"proj-row\" data-project-id=\"p2\">",
+          "    <span class=\"proj-dot woke\" title=\"Back from snooze\"></span>",
+          "  </div>",
+          "  <div class=\"proj-row\" data-project-id=\"gone\">",
+          "    <span class=\"proj-dot\"></span>",
+          "  </div>",
+          "  <div class=\"tcard\" data-project-id=\"p1\" data-track-key=\"general\">",
+          "    <div class=\"tcard-h\">",
+          "      <span class=\"attention proj-dot\" title=\"Needs you\"></span>",
+          "    </div>",
+          "  </div>",
+          "  <div class=\"tcard\" data-project-id=\"p1\" data-track-key=\"t1\">",
+          "    <div class=\"tcard-h\">",
+          "      <span class=\"proj-dot running\" title=\"Working\"></span>",
+          "    </div>",
+          "  </div>",
+          "  <div class=\"tcard\" data-project-id=\"nope\" data-track-key=\"t1\">",
+          "    <div class=\"tcard-h\">",
+          "      <span class=\"proj-dot\"></span>",
+          "    </div>",
+          "  </div>",
+          "  <div class=\"pane-session\" data-session-id=\"s3\">",
+          "    <span class=\"running session-status-dot\"></span>",
+          "    <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"pane-pin\" title=\"Star session\">",
+          "      <svg class=\"star\" data-filled=\"false\" width=\"13\"></svg>",
+          "    </button>",
+          "  </div>",
+          "  <div class=\"tcard-session\" data-session-id=\"s1\">",
+          "    <span class=\"needs-attention session-status-dot\"></span>",
+          "  </div>",
+          "  <div class=\"pane-session\" data-session-id=\"unknown\">",
+          "    <span class=\"session-status-dot\"></span>",
+          "  </div>",
+          "</div>"
+        ]
+      }
+    },
+    {
+      "label": "same snoozed key, no sessions bar",
+      "calls": [],
+      "effects": [
+        {
+          "syncProjectSide": [
+            "[div.proj-row p1]",
+            "p1",
+            "attention"
+          ]
+        },
+        {
+          "applyProjectSubline": [
+            "[div.proj-row p1]",
+            "p1"
+          ]
+        },
+        {
+          "syncProjectSide": [
+            "[div.proj-row p2]",
+            "p2",
+            "woke"
+          ]
+        },
+        {
+          "applyProjectSubline": [
+            "[div.proj-row p2]",
+            "p2"
+          ]
+        },
+        {
+          "refreshProjectDrawers": true
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "searching: the full tree",
+      "calls": [],
+      "effects": [
+        {
+          "syncProjectSide": [
+            "[div.proj-row p1]",
+            "p1",
+            "attention"
+          ]
+        },
+        {
+          "applyProjectSubline": [
+            "[div.proj-row p1]",
+            "p1"
+          ]
+        },
+        {
+          "syncProjectSide": [
+            "[div.proj-row p2]",
+            "p2",
+            "woke"
+          ]
+        },
+        {
+          "applyProjectSubline": [
+            "[div.proj-row p2]",
+            "p2"
+          ]
+        },
+        {
+          "refreshProjectDrawers": true
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

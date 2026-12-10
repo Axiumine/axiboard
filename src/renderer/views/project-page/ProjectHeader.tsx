@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The header of the project's page in the main window (legacy renderOverview's template): the
+// project's mark, name, status and actions, its folder chips, and the tab bar. The clicks go to
+// the page functions as they are when the user clicks (showProjectTab, openProjectTabWindow, the
+// menus and dialogs of the other modules).
+import type { MouseEvent, ReactElement, ReactNode } from 'react';
+import { Icon } from '../../ui/Icon';
+import { ICONS, PICONS } from '../../ui/icons';
+import { ScrollingTabs } from '../../ui/ScrollingTabs';
+import { call } from './shell-page';
+import { FolderChip } from './folder-git';
+import { htmlElements } from './html-elements';
+import { PROJECT_WINDOW_TAB_LABELS } from './project-window';
+import { own } from './shell-calls';
+import type { ShellProject, ShellSession } from './shell-state';
+
+export interface ProjectHeaderProps {
+  project: ShellProject;
+  /** The tab on screen. */
+  tabName: string;
+  /** The session the Sessions tab brings back, when there is one. */
+  tabSession: ShellSession | null;
+  showSessionTab: boolean;
+  /** Tasks running in the project. */
+  running: number;
+  /** The state of the project's sessions as a dot, or ''. */
+  state: string;
+  /** Where the tab bar was scrolled to before the page was drawn again. */
+  tabsScroll: number;
+  /** The page's draw: the tab bar starts from `tabsScroll` and shows the open tab again at each. */
+  draw?: number;
+}
+
+/** A tab with the button beside it that opens the tab in a window of its own. */
+export function TabGroup({ tab, onWindow, children }: { tab: string; onWindow?: () => void; children: ReactNode }): ReactElement {
+  const label = PROJECT_WINDOW_TAB_LABELS[tab];
+  return (
+    <span className="ws-tab-group">
+      {children}
+      <button
+        type="button"
+        className="ws-tab-window"
+        data-window-tab={tab}
+        title={`Open ${label} in a window of its own`}
+        aria-label={`Open ${label} in a window of its own`}
+        onClick={onWindow}
+      >
+        <Icon svg={ICONS.popOut(12)} />
+      </button>
+    </span>
+  );
+}
+
+export function ProjectHeader({ project, tabName, tabSession, showSessionTab, running, state, tabsScroll, draw = 0 }: ProjectHeaderProps): ReactElement {
+  /** A tab button and the one that opens it in a window. */
+  const tab = (name: string, className: string, title: string | undefined, children: ReactNode): ReactElement => (
+    <TabGroup tab={name} onWindow={() => own.openProjectTabWindow(project, name)}>
+      <button type="button" className={className + (tabName === name ? ' active' : '')} data-tab={name} title={title} onClick={() => own.showProjectTab(project, name)}>{children}</button>
+    </TabGroup>
+  );
+
+  return (
+    <div className="ws-header">
+      <div className="ws-title-row">
+        {htmlElements(call.markHtml(project, 38, 'proj-mark--lg'))}
+        <div className="ws-title-text">
+          <div className="ws-title-line">
+            <span className="ws-title">{project.name}</span>
+            {htmlElements(call.projectStatusChip(project))}
+            <span className="ws-title-status">{state ? htmlElements(call.stateDot(state, 'proj-dot--lg')) : null}</span>
+            <span className="ws-flex"></span>
+            <div className="ws-actions">
+              <button type="button" className="ws-btn" id="ws-note" title="The project's notes (note.md), in a panel over the app" onClick={() => call.openProjectNote(project)}>
+                <Icon svg={PICONS.note(12)} />
+                <span>Note</span>
+                <span className="ws-note-dot" role="img" aria-label="The note has text" hidden={!project.hasNote}></span>
+              </button>
+              <button
+                type="button"
+                className="ws-btn project-task-btn"
+                id="ws-tasks"
+                data-project-id={project.id}
+                data-project-path={project.root}
+                data-project-paths={call.taskPseudoProject(project).projectPaths.join('\n')}
+                onClick={(e) => call.showTaskPopover(call.taskPseudoProject(project), e.currentTarget)}
+              >
+                <Icon svg={PICONS.play(12)} />
+                <span>Tasks</span>
+                <span className="project-task-count ws-badge" style={running ? undefined : { display: 'none' }}>{running || ''}</span>
+              </button>
+              {htmlElements(call.scheduleButtonHtml(project, 'ws-schedules'), { onClick: (e: MouseEvent<HTMLElement>) => call.showProjectScheduleMenu(project, e.currentTarget) })}
+              <button type="button" className="ws-btn ws-btn--primary" id="ws-new" onClick={(e) => call.showNewSessionMenu(project, null, e.currentTarget)}>
+                <Icon svg={PICONS.plus(12)} />
+                <span>New session</span>
+                <Icon svg={PICONS.chevronDown(11)} />
+              </button>
+              <button
+                type="button"
+                className="ws-btn ws-btn--icon"
+                id="ws-more"
+                title="More"
+                onClick={(e) => call.showContextMenu(call.projectMenuItems(project, { fromPage: true }), { anchor: e.currentTarget })}
+              >
+                <Icon svg={PICONS.dots(14)} />
+              </button>
+            </div>
+          </div>
+          <div className="ws-chips">
+            <button type="button" className="ws-chip ws-chip--add" id="ws-add-folder" onClick={() => call.attachFolderAsk(project)}>
+              <Icon svg={PICONS.plus(10)} />
+              <span>folder</span>
+            </button>
+            {(project.folders || []).map(f => <FolderChip key={f.path} project={project} folder={f} />)}
+          </div>
+        </div>
+      </div>
+      <ScrollingTabs className="ws-tabs" activeSelector=".ws-tab.active" scrollLeft={tabsScroll} revealKey={draw}>
+        {tab('overview', 'ws-tab', undefined, 'Overview')}
+        {showSessionTab ? (
+          <button
+            type="button"
+            className={`ws-tab ws-tab--session${tabName === 'session' ? ' active' : ''}`}
+            data-tab="session"
+            title={tabSession ? `The project's sessions, with ${call.sessionTitle(tabSession)} in focus` : 'The project\'s open sessions'}
+            onClick={() => own.showProjectTab(project, 'session')}
+          >
+            Sessions{htmlElements(call.stateDot(call.sessionTabState(project), 'ws-tab-dot'))}
+          </button>
+        ) : null}
+        {tab('plan', 'ws-tab', 'Phases from plan-tracker.md, with the sessions that worked on them', <>Plan <span className="ws-tab-meta" id="ws-tab-plan-meta"></span></>)}
+        {tab('todos', 'ws-tab', 'The todos from todos.md, with the sessions that worked on them', <>Todos <span className="ws-tab-meta" id="ws-tab-todos-meta"></span></>)}
+        {tab('files', 'ws-tab', 'The project folder: brief, plan, todos and anything else the project keeps', 'Files')}
+        {tab('git', 'ws-tab', 'Working changes, the commit graph with its actions (branch, merge, rebase, stash and more), the worktrees, the pull requests and GitHub Actions', 'Git')}
+        {tab('knowledge', 'ws-tab', 'The attached folders as code graphs (codebase-memory-mcp): architecture, search, call traces, the impact of a change, Cypher queries and more', 'Node Knowledge')}
+        {tab('env', 'ws-tab', 'The local.sh of the project folder and of each attached folder, which a session sources before it starts', 'Preload')}
+        {tab('settings', 'ws-tab', undefined, 'Settings')}
+      </ScrollingTabs>
+    </div>
+  );
+}

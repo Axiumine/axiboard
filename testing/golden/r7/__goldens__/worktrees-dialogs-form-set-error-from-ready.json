@@ -1,0 +1,44 @@
+{
+  "steps": [
+    {
+      "label": "open",
+      "html": [
+        "<div class=\"add-project-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog\" role=\"dialog\">",
+        "    <h3>Hint</h3>",
+        "    <div class=\"wt-dialog-body\">",
+        "      <div>body</div>",
+        "    </div>",
+        "    <div class=\"wt-dialog-error\">Heads up</div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn\" type=\"button\">Save</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogOpen": false,
+      "focus": "add-project-cancel-btn",
+      "overlays": 1
+    },
+    {
+      "label": "closed",
+      "html": null,
+      "calls": [],
+      "effects": [],
+      "dialogOpen": false,
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogOpen": false,
+      "overlays": 0
+    }
+  ],
+  "result": true
+}

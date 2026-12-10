@@ -1,0 +1,98 @@
+[
+  [
+    {
+      "fields": {
+        "head": "Open a session running in feat/cart"
+      }
+    },
+    {
+      "fields": {
+        "label": "Fix total",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": "Needs you · 2m ago"
+      },
+      "click": [
+        [
+          "selectSession",
+          {
+            "sessionId": "s1",
+            "runtime": "claude",
+            "name": "Fix <cart> total",
+            "modified": "2026-01-01T15:28:00.000Z",
+            "fixtureActivity": "attention"
+          }
+        ]
+      ]
+    },
+    {
+      "fields": {
+        "label": "Refactor checkout",
+        "icon": "<i data-cli=\"codex\" data-size=\"14\"></i>",
+        "hint": "Working · current · 2h ago"
+      },
+      "click": [
+        [
+          "selectSession",
+          {
+            "sessionId": "s2",
+            "runtime": "codex",
+            "name": null,
+            "summary": "Refactor checkout",
+            "modified": "2026-01-01T13:30:00.000Z",
+            "fixtureActivity": "running"
+          }
+        ]
+      ]
+    },
+    {
+      "fields": {
+        "label": "Login",
+        "icon": "<i data-cli=\"opencode\" data-size=\"14\"></i>",
+        "hint": "15h ago"
+      },
+      "click": [
+        [
+          "selectSession",
+          {
+            "sessionId": "s3",
+            "runtime": "opencode",
+            "name": "Login",
+            "created": "2026-01-01T00:30:00.000Z"
+          }
+        ]
+      ]
+    }
+  ],
+  [
+    {
+      "fields": {
+        "head": "Open a session running in abcdef12"
+      }
+    },
+    {
+      "fields": {
+        "label": "Login",
+        "icon": "<i data-cli=\"opencode\" data-size=\"14\"></i>",
+        "hint": "15h ago"
+      },
+      "click": [
+        [
+          "selectSession",
+          {
+            "sessionId": "s3",
+            "runtime": "opencode",
+            "name": "Login",
+            "created": "2026-01-01T00:30:00.000Z"
+          }
+        ]
+      ]
+    }
+  ],
+  [
+    {
+      "fields": {
+        "head": "Open a session running in bare repository"
+      }
+    }
+  ]
+]

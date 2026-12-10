@@ -1,0 +1,926 @@
+{
+  "dates: relative, every format, full date, bad values": [
+    "2 months from now",
+    "just now",
+    "just now",
+    "just now",
+    "1 minute ago",
+    "1 minute ago",
+    "1 hour ago",
+    "1 day ago",
+    "1 month ago",
+    "1 year ago",
+    "5 years ago",
+    "4 Mar 2025 05:06",
+    "",
+    "",
+    "1 Jan 1970 00:00",
+    "1 Jan 1970 00:00",
+    "4 Mar 2025",
+    "",
+    "",
+    "1 Jan 1970",
+    "1 Jan 1970",
+    "2025-03-04 05:06",
+    "",
+    "",
+    "1970-01-01 00:00",
+    "1970-01-01 00:00",
+    "2025-03-04",
+    "",
+    "",
+    "1970-01-01",
+    "1970-01-01",
+    "10 months ago",
+    "",
+    "",
+    "56 years ago",
+    "56 years ago",
+    "4 Mar 2025 05:06",
+    "",
+    "",
+    "1 Jan 1970 00:00",
+    "1 Jan 1970 00:00",
+    "Tue Mar 04 2025 05:06:07 GMT+0000 (Coordinated Universal Time)",
+    ""
+  ],
+  "layout input: stashes, orphan stash, uncommitted on top, keys and merges of several repositories": [
+    [
+      {
+        "hash": "#uncommitted",
+        "shortHash": "",
+        "parents": [
+          "m1"
+        ],
+        "authorName": "*",
+        "authorEmail": "",
+        "authorDate": "2026-01-01T15:30:00.000Z",
+        "committerName": "*",
+        "committerEmail": "",
+        "commitDate": "2026-01-01T15:30:00.000Z",
+        "subject": "Uncommitted Changes (3)",
+        "isHead": false,
+        "refs": {
+          "heads": [],
+          "remotes": [],
+          "tags": []
+        },
+        "kind": "uncommitted",
+        "changeCount": 3
+      },
+      {
+        "hash": "st2abcdef12",
+        "shortHash": "st2abcde",
+        "parents": [
+          "c1"
+        ],
+        "authorName": "",
+        "authorEmail": "",
+        "authorDate": "2026-01-01T00:00:00Z",
+        "committerName": "",
+        "committerEmail": "",
+        "commitDate": "2026-01-01T00:00:00Z",
+        "subject": "",
+        "isHead": false,
+        "refs": {
+          "heads": [],
+          "remotes": [],
+          "tags": []
+        },
+        "kind": "stash",
+        "stashIndex": 2
+      },
+      {
+        "hash": "m1",
+        "shortHash": "m1",
+        "parents": [
+          "c2",
+          "f1"
+        ],
+        "subject": "Commit m1",
+        "authorName": "Ada",
+        "authorEmail": "ada@example.com",
+        "authorDate": "2025-12-31T10:00:00Z",
+        "commitDate": "2025-12-31T10:00:00Z",
+        "refs": {
+          "heads": [
+            "main"
+          ],
+          "remotes": [
+            {
+              "remote": "origin",
+              "name": "main"
+            }
+          ],
+          "tags": [
+            "v1.0"
+          ]
+        },
+        "isHead": true,
+        "kind": "commit"
+      },
+      {
+        "hash": "f1",
+        "shortHash": "f1",
+        "parents": [
+          "c1"
+        ],
+        "subject": "Commit f1",
+        "authorName": "Ada",
+        "authorEmail": "ada@example.com",
+        "authorDate": "2025-12-30T10:00:00Z",
+        "commitDate": "2025-12-30T10:00:00Z",
+        "refs": {
+          "heads": [
+            "feature/x"
+          ],
+          "remotes": [
+            {
+              "remote": "origin",
+              "name": "feature/y"
+            }
+          ],
+          "tags": []
+        },
+        "kind": "commit"
+      },
+      {
+        "hash": "st0abcdef12",
+        "shortHash": "st0abcde",
+        "parents": [
+          "c2"
+        ],
+        "authorName": "",
+        "authorEmail": "",
+        "authorDate": "2025-12-29T12:00:00Z",
+        "committerName": "",
+        "committerEmail": "",
+        "commitDate": "2025-12-29T12:00:00Z",
+        "subject": "WIP on main: <x>",
+        "isHead": false,
+        "refs": {
+          "heads": [],
+          "remotes": [],
+          "tags": []
+        },
+        "kind": "stash",
+        "stashIndex": 0
+      },
+      {
+        "hash": "c2",
+        "shortHash": "c2",
+        "parents": [
+          "c1"
+        ],
+        "subject": "Commit c2",
+        "authorName": "Ada",
+        "authorEmail": "ada@example.com",
+        "authorDate": "2025-12-29T10:00:00Z",
+        "commitDate": "2025-12-29T10:00:00Z",
+        "refs": {
+          "heads": [],
+          "remotes": [],
+          "tags": []
+        },
+        "kind": "commit"
+      },
+      {
+        "hash": "c1",
+        "shortHash": "c1",
+        "parents": [],
+        "subject": "Commit c1",
+        "authorName": "Ada",
+        "authorEmail": "ada@example.com",
+        "authorDate": "2025-12-28T10:00:00Z",
+        "commitDate": "2025-12-28T10:00:00Z",
+        "refs": {
+          "heads": [],
+          "remotes": [],
+          "tags": [
+            {
+              "name": "v0.1"
+            }
+          ]
+        },
+        "kind": "commit"
+      }
+    ],
+    [
+      {
+        "hash": "m1",
+        "shortHash": "m1",
+        "parents": [
+          "c2",
+          "f1"
+        ],
+        "subject": "Commit m1",
+        "authorName": "Ada",
+        "authorEmail": "ada@example.com",
+        "authorDate": "2025-12-31T10:00:00Z",
+        "commitDate": "2025-12-31T10:00:00Z",
+        "refs": {
+          "heads": [
+            "main"
+          ],
+          "remotes": [
+            {
+              "remote": "origin",
+              "name": "main"
+            }
+          ],
+          "tags": [
+            "v1.0"
+          ]
+        },
+        "isHead": true,
+        "kind": "commit"
+      },
+      {
+        "hash": "f1",
+        "shortHash": "f1",
+        "parents": [
+          "c1"
+        ],
+        "subject": "Commit f1",
+        "authorName": "Ada",
+        "authorEmail": "ada@example.com",
+        "authorDate": "2025-12-30T10:00:00Z",
+        "commitDate": "2025-12-30T10:00:00Z",
+        "refs": {
+          "heads": [
+            "feature/x"
+          ],
+          "remotes": [
+            {
+              "remote": "origin",
+              "name": "feature/y"
+            }
+          ],
+          "tags": []
+        },
+        "kind": "commit"
+      },
+      {
+        "hash": "c2",
+        "shortHash": "c2",
+        "parents": [
+          "c1"
+        ],
+        "subject": "Commit c2",
+        "authorName": "Ada",
+        "authorEmail": "ada@example.com",
+        "authorDate": "2025-12-29T10:00:00Z",
+        "commitDate": "2025-12-29T10:00:00Z",
+        "refs": {
+          "heads": [],
+          "remotes": [],
+          "tags": []
+        },
+        "kind": "commit"
+      },
+      {
+        "hash": "c1",
+        "shortHash": "c1",
+        "parents": [],
+        "subject": "Commit c1",
+        "authorName": "Ada",
+        "authorEmail": "ada@example.com",
+        "authorDate": "2025-12-28T10:00:00Z",
+        "commitDate": "2025-12-28T10:00:00Z",
+        "refs": {
+          "heads": [],
+          "remotes": [],
+          "tags": [
+            {
+              "name": "v0.1"
+            }
+          ]
+        },
+        "kind": "commit"
+      }
+    ],
+    [
+      {
+        "hash": "#uncommitted",
+        "shortHash": "",
+        "parents": [],
+        "authorName": "*",
+        "authorEmail": "",
+        "authorDate": "2026-01-01T15:30:00.000Z",
+        "committerName": "*",
+        "committerEmail": "",
+        "commitDate": "2026-01-01T15:30:00.000Z",
+        "subject": "Uncommitted Changes (0)",
+        "isHead": false,
+        "refs": {
+          "heads": [],
+          "remotes": [],
+          "tags": []
+        },
+        "kind": "uncommitted",
+        "changeCount": 0
+      }
+    ],
+    "r1:abc",
+    {
+      "tag": "r0",
+      "sha": "abc"
+    },
+    "abc",
+    {
+      "tag": "r12",
+      "sha": "#uncommitted"
+    },
+    "#uncommitted",
+    {
+      "tag": null,
+      "sha": "abc"
+    },
+    "abc",
+    {
+      "tag": null,
+      "sha": ""
+    },
+    "",
+    {
+      "tag": null,
+      "sha": null
+    },
+    null,
+    {
+      "tag": null
+    },
+    {
+      "$undefined": true
+    },
+    {
+      "tag": null,
+      "sha": "x0:abc"
+    },
+    "x0:abc",
+    [
+      {
+        "hash": "r1:m1",
+        "shortHash": "m1",
+        "parents": [
+          "r1:c2",
+          "r1:f1"
+        ],
+        "subject": "Commit m1",
+        "authorName": "Ada",
+        "authorEmail": "ada@example.com",
+        "authorDate": "2025-12-31T10:00:00Z",
+        "commitDate": "2025-12-31T10:00:00Z",
+        "refs": {
+          "heads": [
+            "main"
+          ],
+          "remotes": [
+            {
+              "remote": "origin",
+              "name": "main"
+            }
+          ],
+          "tags": [
+            "v1.0"
+          ]
+        },
+        "isHead": true,
+        "sha": "m1",
+        "repoPath": "/work/api",
+        "repoTag": "r1"
+      },
+      {
+        "hash": "r1:f1",
+        "shortHash": "f1",
+        "parents": [
+          "r1:c1"
+        ],
+        "subject": "Commit f1",
+        "authorName": "Ada",
+        "authorEmail": "ada@example.com",
+        "authorDate": "2025-12-30T10:00:00Z",
+        "commitDate": "2025-12-30T10:00:00Z",
+        "refs": {
+          "heads": [
+            "feature/x"
+          ],
+          "remotes": [
+            {
+              "remote": "origin",
+              "name": "feature/y"
+            }
+          ],
+          "tags": []
+        },
+        "sha": "f1",
+        "repoPath": "/work/api",
+        "repoTag": "r1"
+      },
+      {
+        "hash": "r1:c2",
+        "shortHash": "c2",
+        "parents": [
+          "r1:c1"
+        ],
+        "subject": "Commit c2",
+        "authorName": "Ada",
+        "authorEmail": "ada@example.com",
+        "authorDate": "2025-12-29T10:00:00Z",
+        "commitDate": "2025-12-29T10:00:00Z",
+        "refs": {
+          "heads": [],
+          "remotes": [],
+          "tags": []
+        },
+        "sha": "c2",
+        "repoPath": "/work/api",
+        "repoTag": "r1"
+      },
+      {
+        "hash": "r1:c1",
+        "shortHash": "c1",
+        "parents": [],
+        "subject": "Commit c1",
+        "authorName": "Ada",
+        "authorEmail": "ada@example.com",
+        "authorDate": "2025-12-28T10:00:00Z",
+        "commitDate": "2025-12-28T10:00:00Z",
+        "refs": {
+          "heads": [],
+          "remotes": [],
+          "tags": [
+            {
+              "name": "v0.1"
+            }
+          ]
+        },
+        "sha": "c1",
+        "repoPath": "/work/api",
+        "repoTag": "r1"
+      }
+    ],
+    [],
+    1767175200000,
+    {
+      "$number": "Infinity"
+    },
+    {
+      "$number": "-Infinity"
+    },
+    1735689600000,
+    1767175200000,
+    {
+      "$number": "Infinity"
+    },
+    {
+      "$number": "-Infinity"
+    },
+    1735689600000,
+    1767175200000,
+    {
+      "$number": "Infinity"
+    },
+    {
+      "$number": "-Infinity"
+    },
+    1735689600000,
+    {
+      "rows": [
+        {
+          "hash": "r0:m1",
+          "shortHash": "m1",
+          "parents": [
+            "r0:c2",
+            "r0:f1"
+          ],
+          "subject": "Commit m1",
+          "authorName": "Ada",
+          "authorEmail": "ada@example.com",
+          "authorDate": "2025-12-31T10:00:00Z",
+          "commitDate": "2025-12-31T10:00:00Z",
+          "refs": {
+            "heads": [
+              "main"
+            ],
+            "remotes": [
+              {
+                "remote": "origin",
+                "name": "main"
+              }
+            ],
+            "tags": [
+              "v1.0"
+            ]
+          },
+          "isHead": true,
+          "kind": "commit",
+          "sha": "m1",
+          "repoPath": "/work/shop",
+          "repoTag": "r0"
+        },
+        {
+          "hash": "r1:a1",
+          "shortHash": "a1",
+          "parents": [],
+          "subject": "Commit a1",
+          "authorName": "Ada",
+          "authorEmail": "ada@example.com",
+          "authorDate": "2025-12-30T11:00:00Z",
+          "commitDate": "2025-12-30T11:00:00Z",
+          "refs": {
+            "heads": [],
+            "remotes": [],
+            "tags": []
+          },
+          "kind": "commit",
+          "sha": "a1",
+          "repoPath": "/work/api",
+          "repoTag": "r1"
+        },
+        {
+          "hash": "r0:f1",
+          "shortHash": "f1",
+          "parents": [
+            "r0:c1"
+          ],
+          "subject": "Commit f1",
+          "authorName": "Ada",
+          "authorEmail": "ada@example.com",
+          "authorDate": "2025-12-30T10:00:00Z",
+          "commitDate": "2025-12-30T10:00:00Z",
+          "refs": {
+            "heads": [
+              "feature/x"
+            ],
+            "remotes": [
+              {
+                "remote": "origin",
+                "name": "feature/y"
+              }
+            ],
+            "tags": []
+          },
+          "kind": "commit",
+          "sha": "f1",
+          "repoPath": "/work/shop",
+          "repoTag": "r0"
+        }
+      ],
+      "held": {
+        "r0": 0,
+        "r1": 0
+      },
+      "hasMore": true,
+      "lists": [
+        {
+          "key": "r0",
+          "hasMore": true
+        },
+        {
+          "key": "r1",
+          "hasMore": false
+        }
+      ]
+    },
+    {
+      "rows": [
+        {
+          "hash": "r0:m1",
+          "shortHash": "m1",
+          "parents": [
+            "r0:c2",
+            "r0:f1"
+          ],
+          "subject": "Commit m1",
+          "authorName": "Ada",
+          "authorEmail": "ada@example.com",
+          "authorDate": "2025-12-31T10:00:00Z",
+          "commitDate": "2025-12-31T10:00:00Z",
+          "refs": {
+            "heads": [
+              "main"
+            ],
+            "remotes": [
+              {
+                "remote": "origin",
+                "name": "main"
+              }
+            ],
+            "tags": [
+              "v1.0"
+            ]
+          },
+          "isHead": true,
+          "kind": "commit",
+          "sha": "m1",
+          "repoPath": "/work/shop",
+          "repoTag": "r0"
+        },
+        {
+          "hash": "r1:a1",
+          "shortHash": "a1",
+          "parents": [],
+          "subject": "Commit a1",
+          "authorName": "Ada",
+          "authorEmail": "ada@example.com",
+          "authorDate": "2025-12-30T11:00:00Z",
+          "commitDate": "2025-12-30T11:00:00Z",
+          "refs": {
+            "heads": [],
+            "remotes": [],
+            "tags": []
+          },
+          "kind": "commit",
+          "sha": "a1",
+          "repoPath": "/work/api",
+          "repoTag": "r1"
+        },
+        {
+          "hash": "r0:f1",
+          "shortHash": "f1",
+          "parents": [
+            "r0:c1"
+          ],
+          "subject": "Commit f1",
+          "authorName": "Ada",
+          "authorEmail": "ada@example.com",
+          "authorDate": "2025-12-30T10:00:00Z",
+          "commitDate": "2025-12-30T10:00:00Z",
+          "refs": {
+            "heads": [
+              "feature/x"
+            ],
+            "remotes": [
+              {
+                "remote": "origin",
+                "name": "feature/y"
+              }
+            ],
+            "tags": []
+          },
+          "kind": "commit",
+          "sha": "f1",
+          "repoPath": "/work/shop",
+          "repoTag": "r0"
+        }
+      ],
+      "held": {
+        "r0": 0,
+        "r1": 0
+      },
+      "hasMore": true,
+      "lists": [
+        {
+          "key": "r0",
+          "hasMore": true
+        },
+        {
+          "key": "r1",
+          "hasMore": false
+        }
+      ]
+    },
+    {
+      "rows": [],
+      "held": {},
+      "hasMore": false,
+      "lists": []
+    }
+  ],
+  "layout resolution: fallback without the page global, the global with it": [
+    [
+      {
+        "hash": "m1",
+        "lane": 0,
+        "colorIndex": 0,
+        "edges": [],
+        "row": 0
+      },
+      {
+        "hash": "f1",
+        "lane": 0,
+        "colorIndex": 0,
+        "edges": [],
+        "row": 1
+      },
+      {
+        "hash": "c2",
+        "lane": 0,
+        "colorIndex": 0,
+        "edges": [],
+        "row": 2
+      },
+      {
+        "hash": "c1",
+        "lane": 0,
+        "colorIndex": 0,
+        "edges": [],
+        "row": 3
+      }
+    ],
+    []
+  ],
+  "graph SVG: styles, palettes, measured rows, stash/uncommitted/head/merge nodes, unloaded parents": [
+    "<svg class=\"gg-graph-svg\" width=\"64\" height=\"140\" viewBox=\"0 0 64 140\" data-gg-lane-width=\"16\" data-gg-row-height=\"28\"><g class=\"gg-edges\"><path d=\"M8 14 L8 42\" fill=\"none\" stroke=\"#808094\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M8 42 L8 70 L8 98\" fill=\"none\" stroke=\"#74cf86\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M8 42 C8 56, 24 56, 24 70\" fill=\"none\" stroke=\"#74cf86\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M24 70 L24 98 L24 140 L24 154\" fill=\"none\" stroke=\"#8992dc\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M8 98 L8 126 L8 140 L8 154\" fill=\"none\" stroke=\"#74cf86\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M40 126 L40 98\" fill=\"none\" stroke=\"#e0aa63\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/></g><g class=\"gg-nodes\"><circle cx=\"8\" cy=\"14\" r=\"4.5\" fill=\"#14141a\" stroke=\"#808094\" stroke-width=\"2\" class=\"gg-node gg-node-uncommitted\"/><circle cx=\"8\" cy=\"42\" r=\"4.5\" fill=\"#14141a\" stroke=\"#74cf86\" stroke-width=\"2\" class=\"gg-node gg-node-head\"/><circle cx=\"24\" cy=\"70\" r=\"4.5\" fill=\"#8992dc\" class=\"gg-node gg-node-normal\"/><circle cx=\"8\" cy=\"98\" r=\"4.5\" fill=\"#74cf86\" class=\"gg-node gg-node-normal\"/><polygon points=\"40,121.5 44.5,126 40,130.5 35.5,126\" fill=\"#e0aa63\" class=\"gg-node gg-node-stash\"/></g></svg>",
+    "<svg class=\"gg-graph-svg\" width=\"64\" height=\"140\" viewBox=\"0 0 64 140\" data-gg-lane-width=\"16\" data-gg-row-height=\"28\"><g class=\"gg-edges\"><path d=\"M8 14 L8 42\" fill=\"none\" stroke=\"#808094\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-angular\"/><path d=\"M8 42 L8 70 L8 98\" fill=\"none\" stroke=\"#74cf86\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-angular\"/><path d=\"M8 42 L8 56 L24 56 L24 70\" fill=\"none\" stroke=\"#74cf86\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-angular\"/><path d=\"M24 70 L24 98 L24 140 L24 154\" fill=\"none\" stroke=\"#8992dc\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-angular\"/><path d=\"M8 98 L8 126 L8 140 L8 154\" fill=\"none\" stroke=\"#74cf86\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-angular\"/><path d=\"M40 126 L40 98\" fill=\"none\" stroke=\"#e0aa63\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-angular\"/></g><g class=\"gg-nodes\"><circle cx=\"8\" cy=\"14\" r=\"4.5\" fill=\"#14141a\" stroke=\"#808094\" stroke-width=\"2\" class=\"gg-node gg-node-uncommitted\"/><circle cx=\"8\" cy=\"42\" r=\"4.5\" fill=\"#14141a\" stroke=\"#74cf86\" stroke-width=\"2\" class=\"gg-node gg-node-head\"/><circle cx=\"24\" cy=\"70\" r=\"4.5\" fill=\"#8992dc\" class=\"gg-node gg-node-normal\"/><circle cx=\"8\" cy=\"98\" r=\"4.5\" fill=\"#74cf86\" class=\"gg-node gg-node-normal\"/><polygon points=\"40,121.5 44.5,126 40,130.5 35.5,126\" fill=\"#e0aa63\" class=\"gg-node gg-node-stash\"/></g></svg>",
+    "<svg class=\"gg-graph-svg\" width=\"64\" height=\"140\" viewBox=\"0 0 64 140\" data-gg-lane-width=\"16\" data-gg-row-height=\"28\"><g class=\"gg-edges\"><path d=\"M8 14 L8 42\" fill=\"none\" stroke=\"#808094\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M8 42 L8 70 L8 98\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M8 42 C8 56, 24 56, 24 70\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M24 70 L24 98 L24 140 L24 154\" fill=\"none\" stroke=\"red&quot;&lt;x&gt;\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M8 98 L8 126 L8 140 L8 154\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M40 126 L40 98\" fill=\"none\" stroke=\"#111\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/></g><g class=\"gg-nodes\"><circle cx=\"8\" cy=\"14\" r=\"4.5\" fill=\"#14141a\" stroke=\"#808094\" stroke-width=\"2\" class=\"gg-node gg-node-uncommitted\"/><circle cx=\"8\" cy=\"42\" r=\"4.5\" fill=\"#14141a\" stroke=\"#111\" stroke-width=\"2\" class=\"gg-node gg-node-head\"/><circle cx=\"24\" cy=\"70\" r=\"4.5\" fill=\"red&quot;&lt;x&gt;\" class=\"gg-node gg-node-normal\"/><circle cx=\"8\" cy=\"98\" r=\"4.5\" fill=\"#111\" class=\"gg-node gg-node-normal\"/><polygon points=\"40,121.5 44.5,126 40,130.5 35.5,126\" fill=\"#111\" class=\"gg-node gg-node-stash\"/></g></svg>",
+    "<svg class=\"gg-graph-svg\" width=\"64\" height=\"140\" viewBox=\"0 0 64 140\" data-gg-lane-width=\"16\" data-gg-row-height=\"28\"><g class=\"gg-edges\"><path d=\"M8 14 L8 42\" fill=\"none\" stroke=\"#808094\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M8 42 L8 70 L8 98\" fill=\"none\" stroke=\"#74cf86\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M8 42 C8 56, 24 56, 24 70\" fill=\"none\" stroke=\"#74cf86\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M24 70 L24 98 L24 140 L24 154\" fill=\"none\" stroke=\"#8992dc\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M8 98 L8 126 L8 140 L8 154\" fill=\"none\" stroke=\"#74cf86\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M40 126 L40 98\" fill=\"none\" stroke=\"#e0aa63\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/></g><g class=\"gg-nodes\"><circle cx=\"8\" cy=\"14\" r=\"4.5\" fill=\"#808094\" class=\"gg-node gg-node-uncommitted\"/><circle cx=\"8\" cy=\"42\" r=\"4.5\" fill=\"#14141a\" stroke=\"#74cf86\" stroke-width=\"2\" class=\"gg-node gg-node-head\"/><circle cx=\"24\" cy=\"70\" r=\"4.5\" fill=\"#8992dc\" class=\"gg-node gg-node-normal\"/><circle cx=\"8\" cy=\"98\" r=\"4.5\" fill=\"#74cf86\" class=\"gg-node gg-node-normal\"/><polygon points=\"40,121.5 44.5,126 40,130.5 35.5,126\" fill=\"#e0aa63\" class=\"gg-node gg-node-stash\"/></g></svg>",
+    "<svg class=\"gg-graph-svg\" width=\"80\" height=\"150\" viewBox=\"0 0 80 150\" data-gg-lane-width=\"20\" data-gg-row-height=\"30\"><g class=\"gg-edges\"><path d=\"M10 15 L10 45\" fill=\"none\" stroke=\"#808094\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M10 45 L10 75 L10 105\" fill=\"none\" stroke=\"#74cf86\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M10 45 C10 60, 30 60, 30 75\" fill=\"none\" stroke=\"#74cf86\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M30 75 L30 105 L30 150 L30 165\" fill=\"none\" stroke=\"#8992dc\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M10 105 L10 135 L10 150 L10 165\" fill=\"none\" stroke=\"#74cf86\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M50 135 L50 105\" fill=\"none\" stroke=\"#e0aa63\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/></g><g class=\"gg-nodes\"><circle cx=\"10\" cy=\"15\" r=\"4.5\" fill=\"#14141a\" stroke=\"#808094\" stroke-width=\"2\" class=\"gg-node gg-node-uncommitted\"/><circle cx=\"10\" cy=\"45\" r=\"4.5\" fill=\"#14141a\" stroke=\"#74cf86\" stroke-width=\"2\" class=\"gg-node gg-node-head\"/><circle cx=\"30\" cy=\"75\" r=\"4.5\" fill=\"#8992dc\" class=\"gg-node gg-node-normal\"/><circle cx=\"10\" cy=\"105\" r=\"4.5\" fill=\"#74cf86\" class=\"gg-node gg-node-normal\"/><polygon points=\"50,130.5 54.5,135 50,139.5 45.5,135\" fill=\"#e0aa63\" class=\"gg-node gg-node-stash\"/></g></svg>",
+    "<svg class=\"gg-graph-svg\" width=\"64\" height=\"200\" viewBox=\"0 0 64 200\" data-gg-lane-width=\"16\" data-gg-row-height=\"28\"><g class=\"gg-edges\"><path d=\"M8 10 L8 40\" fill=\"none\" stroke=\"#808094\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M8 40 L8 70 L8 90 L8 120\" fill=\"none\" stroke=\"#74cf86\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M8 40 C8 55, 24 55, 24 70 L24 90\" fill=\"none\" stroke=\"#74cf86\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M24 90 L24 120 L24 200 L24 214\" fill=\"none\" stroke=\"#8992dc\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M8 120 L8 150 L8 200 L8 214\" fill=\"none\" stroke=\"#74cf86\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M40 150 L40 120\" fill=\"none\" stroke=\"#e0aa63\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/></g><g class=\"gg-nodes\"><circle cx=\"8\" cy=\"10\" r=\"4.5\" fill=\"#14141a\" stroke=\"#808094\" stroke-width=\"2\" class=\"gg-node gg-node-uncommitted\"/><circle cx=\"8\" cy=\"40\" r=\"4.5\" fill=\"#14141a\" stroke=\"#74cf86\" stroke-width=\"2\" class=\"gg-node gg-node-head\"/><circle cx=\"24\" cy=\"90\" r=\"4.5\" fill=\"#8992dc\" class=\"gg-node gg-node-normal\"/><circle cx=\"8\" cy=\"120\" r=\"4.5\" fill=\"#74cf86\" class=\"gg-node gg-node-normal\"/><polygon points=\"40,145.5 44.5,150 40,154.5 35.5,150\" fill=\"#e0aa63\" class=\"gg-node gg-node-stash\"/></g></svg>",
+    "<svg class=\"gg-graph-svg\" width=\"64\" height=\"140\" viewBox=\"0 0 64 140\" data-gg-lane-width=\"16\" data-gg-row-height=\"28\"><g class=\"gg-edges\"><path d=\"M8 14 L8 42\" fill=\"none\" stroke=\"#808094\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M8 42 L8 70 L8 98\" fill=\"none\" stroke=\"#74cf86\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M8 42 C8 56, 24 56, 24 70\" fill=\"none\" stroke=\"#74cf86\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M24 70 L24 98 L24 140 L24 154\" fill=\"none\" stroke=\"#8992dc\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M8 98 L8 126 L8 140 L8 154\" fill=\"none\" stroke=\"#74cf86\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/><path d=\"M40 126 L40 98\" fill=\"none\" stroke=\"#e0aa63\" stroke-width=\"1.6\" class=\"gg-edge gg-edge-rounded\"/></g><g class=\"gg-nodes\"><circle cx=\"8\" cy=\"14\" r=\"4.5\" fill=\"#14141a\" stroke=\"#808094\" stroke-width=\"2\" class=\"gg-node gg-node-uncommitted\"/><circle cx=\"8\" cy=\"42\" r=\"4.5\" fill=\"#14141a\" stroke=\"#74cf86\" stroke-width=\"2\" class=\"gg-node gg-node-head\"/><circle cx=\"24\" cy=\"70\" r=\"4.5\" fill=\"#8992dc\" class=\"gg-node gg-node-normal\"/><circle cx=\"8\" cy=\"98\" r=\"4.5\" fill=\"#74cf86\" class=\"gg-node gg-node-normal\"/><polygon points=\"40,121.5 44.5,126 40,130.5 35.5,126\" fill=\"#e0aa63\" class=\"gg-node gg-node-stash\"/></g></svg>",
+    "<svg class=\"gg-graph-svg\" width=\"32\" height=\"140\" viewBox=\"0 0 32 140\" data-gg-lane-width=\"16\" data-gg-row-height=\"28\"><g class=\"gg-edges\"></g><g class=\"gg-nodes\"><circle cx=\"8\" cy=\"14\" r=\"4.5\" fill=\"#14141a\" stroke=\"#808094\" stroke-width=\"2\" class=\"gg-node gg-node-uncommitted\"/><circle cx=\"8\" cy=\"42\" r=\"4.5\" fill=\"#14141a\" stroke=\"#74cf86\" stroke-width=\"2\" class=\"gg-node gg-node-head\"/><circle cx=\"8\" cy=\"70\" r=\"4.5\" fill=\"#74cf86\" class=\"gg-node gg-node-normal\"/><circle cx=\"8\" cy=\"98\" r=\"4.5\" fill=\"#74cf86\" class=\"gg-node gg-node-normal\"/><polygon points=\"8,121.5 12.5,126 8,130.5 3.5,126\" fill=\"#74cf86\" class=\"gg-node gg-node-stash\"/></g></svg>",
+    "<svg class=\"gg-graph-svg\" width=\"32\" height=\"0\" viewBox=\"0 0 32 0\" data-gg-lane-width=\"16\" data-gg-row-height=\"28\"><g class=\"gg-edges\"></g><g class=\"gg-nodes\"></g></svg>",
+    "#74cf86",
+    "#c77dd4",
+    "#b",
+    "x&quot;y"
+  ],
+  "pills, icons, row classes, diff stats, badges, avatars, signatures, markdown": [
+    "<span class=\"gg-pill gg-pill-local gg-pill-head\" data-gg-kind=\"branch\" data-gg-ref-name=\"main\" data-gg-hash=\"m1\" data-gg-ref-type=\"local\" title=\"main\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3v12\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/></svg><span>main</span></span><span class=\"gg-pill gg-pill-remote gg-pill-combined\" data-gg-kind=\"remote-branch\" data-gg-ref-name=\"main\" data-gg-remote=\"origin\" data-gg-ref-type=\"remote\" data-gg-hash=\"m1\" title=\"origin/main\"><span>origin</span></span><span class=\"gg-pill gg-pill-tag\" data-gg-kind=\"tag\" data-gg-ref-name=\"v1.0\" data-gg-hash=\"m1\" title=\"v1.0\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/></svg><span>v1.0</span></span>",
+    "<span class=\"gg-pill gg-pill-local gg-pill-head\" data-gg-kind=\"branch\" data-gg-ref-name=\"main\" data-gg-hash=\"m1\" title=\"main\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3v12\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/></svg><span>main</span></span><span class=\"gg-pill gg-pill-remote\" data-gg-kind=\"remote-branch\" data-gg-ref-name=\"main\" data-gg-remote=\"origin\" data-gg-hash=\"m1\" title=\"origin/main\"><span>origin/main</span></span><span class=\"gg-pill gg-pill-tag\" data-gg-kind=\"tag\" data-gg-ref-name=\"v1.0\" data-gg-hash=\"m1\" title=\"v1.0\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/></svg><span>v1.0</span></span>",
+    "<span class=\"gg-pill gg-pill-local gg-pill-head\" data-gg-kind=\"branch\" data-gg-ref-name=\"main\" data-gg-hash=\"m1\" data-gg-ref-type=\"local\" title=\"main\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3v12\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/></svg><span>main</span></span><span class=\"gg-pill gg-pill-remote gg-pill-combined\" data-gg-kind=\"remote-branch\" data-gg-ref-name=\"main\" data-gg-remote=\"origin\" data-gg-ref-type=\"remote\" data-gg-hash=\"m1\" title=\"origin/main\"><span>origin</span></span><span class=\"gg-pill gg-pill-tag\" data-gg-kind=\"tag\" data-gg-ref-name=\"v1.0\" data-gg-hash=\"m1\" title=\"v1.0\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/></svg><span>v1.0</span></span>",
+    "<span class=\"gg-pill gg-pill-local\" data-gg-kind=\"branch\" data-gg-ref-name=\"main\" data-gg-hash=\"m1\" data-gg-ref-type=\"local\" title=\"main\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3v12\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/></svg><span>main</span></span><span class=\"gg-pill gg-pill-remote gg-pill-combined\" data-gg-kind=\"remote-branch\" data-gg-ref-name=\"main\" data-gg-remote=\"origin\" data-gg-ref-type=\"remote\" data-gg-hash=\"m1\" title=\"origin/main\"><span>origin</span></span><span class=\"gg-pill gg-pill-tag\" data-gg-kind=\"tag\" data-gg-ref-name=\"v1.0\" data-gg-hash=\"m1\" title=\"v1.0\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/></svg><span>v1.0</span></span>",
+    "<span class=\"gg-pill gg-pill-local\" data-gg-kind=\"branch\" data-gg-ref-name=\"feature/x\" data-gg-hash=\"f1\" title=\"feature/x\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3v12\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/></svg><span>feature/x</span></span><span class=\"gg-pill gg-pill-remote\" data-gg-kind=\"remote-branch\" data-gg-ref-name=\"feature/y\" data-gg-remote=\"origin\" data-gg-hash=\"f1\" title=\"origin/feature/y\"><span>origin/feature/y</span></span>",
+    "<span class=\"gg-pill gg-pill-local\" data-gg-kind=\"branch\" data-gg-ref-name=\"feature/x\" data-gg-hash=\"f1\" title=\"feature/x\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3v12\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/></svg><span>feature/x</span></span><span class=\"gg-pill gg-pill-remote\" data-gg-kind=\"remote-branch\" data-gg-ref-name=\"feature/y\" data-gg-remote=\"origin\" data-gg-hash=\"f1\" title=\"origin/feature/y\"><span>origin/feature/y</span></span>",
+    "<span class=\"gg-pill gg-pill-local\" data-gg-kind=\"branch\" data-gg-ref-name=\"feature/x\" data-gg-hash=\"f1\" title=\"feature/x\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3v12\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/></svg><span>feature/x</span></span><span class=\"gg-pill gg-pill-remote\" data-gg-kind=\"remote-branch\" data-gg-ref-name=\"feature/y\" data-gg-remote=\"origin\" data-gg-hash=\"f1\" title=\"origin/feature/y\"><span>origin/feature/y</span></span>",
+    "<span class=\"gg-pill gg-pill-local\" data-gg-kind=\"branch\" data-gg-ref-name=\"feature/x\" data-gg-hash=\"f1\" title=\"feature/x\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3v12\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/></svg><span>feature/x</span></span><span class=\"gg-pill gg-pill-remote\" data-gg-kind=\"remote-branch\" data-gg-ref-name=\"feature/y\" data-gg-remote=\"origin\" data-gg-hash=\"f1\" title=\"origin/feature/y\"><span>origin/feature/y</span></span>",
+    "",
+    "",
+    "",
+    "",
+    "<span class=\"gg-pill gg-pill-tag\" data-gg-kind=\"tag\" data-gg-ref-name=\"v0.1\" data-gg-hash=\"c1\" title=\"v0.1\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/></svg><span>v0.1</span></span>",
+    "<span class=\"gg-pill gg-pill-tag\" data-gg-kind=\"tag\" data-gg-ref-name=\"v0.1\" data-gg-hash=\"c1\" title=\"v0.1\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/></svg><span>v0.1</span></span>",
+    "<span class=\"gg-pill gg-pill-tag\" data-gg-kind=\"tag\" data-gg-ref-name=\"v0.1\" data-gg-hash=\"c1\" title=\"v0.1\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/></svg><span>v0.1</span></span>",
+    "<span class=\"gg-pill gg-pill-tag\" data-gg-kind=\"tag\" data-gg-ref-name=\"v0.1\" data-gg-hash=\"c1\" title=\"v0.1\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/></svg><span>v0.1</span></span>",
+    "<span class=\"gg-pill gg-pill-local gg-pill-head\" data-gg-kind=\"branch\" data-gg-ref-name=\"a&quot;b&lt;c&gt;\" data-gg-hash=\"h&quot;&lt;\" data-gg-ref-type=\"local\" title=\"a&quot;b&lt;c&gt;\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3v12\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/></svg><span>a&quot;b&lt;c&gt;</span></span><span class=\"gg-pill gg-pill-remote gg-pill-combined\" data-gg-kind=\"remote-branch\" data-gg-ref-name=\"a&quot;b&lt;c&gt;\" data-gg-remote=\"o&lt;\" data-gg-ref-type=\"remote\" data-gg-hash=\"h&quot;&lt;\" title=\"o&lt;/a&quot;b&lt;c&gt;\"><span>o&lt;</span></span><span class=\"gg-pill gg-pill-local gg-pill-head\" data-gg-kind=\"branch\" data-gg-ref-name=\"n\" data-gg-hash=\"h&quot;&lt;\" title=\"n\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3v12\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/></svg><span>n</span></span><span class=\"gg-pill gg-pill-remote\" data-gg-kind=\"remote-branch\" data-gg-ref-name=\"z\" data-gg-remote=\"up\" data-gg-hash=\"h&quot;&lt;\" title=\"up/z\"><span>up/z</span></span><span class=\"gg-pill gg-pill-tag\" data-gg-kind=\"tag\" data-gg-ref-name=\"t&amp;1\" data-gg-hash=\"h&quot;&lt;\" title=\"t&amp;1\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/></svg><span>t&amp;1</span></span>",
+    "",
+    "<svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3v12\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/></svg>",
+    "<svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3v12\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/></svg>",
+    "<svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/></svg>",
+    "<svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/></svg>",
+    "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 6 7 17l-5-5\"/><path d=\"m22 10-7.5 7.5L13 16\"/></svg>",
+    "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 6 7 17l-5-5\"/><path d=\"m22 10-7.5 7.5L13 16\"/></svg>",
+    "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"m15 9-6 6\"/><path d=\"m9 9 6 6\"/></svg>",
+    "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"m15 9-6 6\"/><path d=\"m9 9 6 6\"/></svg>",
+    "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><circle cx=\"5\" cy=\"12\" r=\"1.7\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\"/><circle cx=\"19\" cy=\"12\" r=\"1.7\"/></svg>",
+    "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><circle cx=\"5\" cy=\"12\" r=\"1.7\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\"/><circle cx=\"19\" cy=\"12\" r=\"1.7\"/></svg>",
+    "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"18\" cy=\"18\" r=\"3\"/><circle cx=\"6\" cy=\"6\" r=\"3\"/><path d=\"M13 6h3a2 2 0 0 1 2 2v7\"/><path d=\"M11 18H8a2 2 0 0 1-2-2V9\"/></svg>",
+    "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"18\" cy=\"18\" r=\"3\"/><circle cx=\"6\" cy=\"6\" r=\"3\"/><path d=\"M13 6h3a2 2 0 0 1 2 2v7\"/><path d=\"M11 18H8a2 2 0 0 1-2-2V9\"/></svg>",
+    "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 3h7v7\"/><path d=\"M21 3l-9 9\"/><path d=\"M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5\"/></svg>",
+    "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 3h7v7\"/><path d=\"M21 3l-9 9\"/><path d=\"M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5\"/></svg>",
+    "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 3h6v6\"/><path d=\"M9 21H3v-6\"/><path d=\"M21 3l-7 7\"/><path d=\"M3 21l7-7\"/></svg>",
+    "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 3h6v6\"/><path d=\"M9 21H3v-6\"/><path d=\"M21 3l-7 7\"/><path d=\"M3 21l7-7\"/></svg>",
+    "",
+    "",
+    "<i data-size=\"9\"></i>",
+    "<svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/></svg>",
+    "main",
+    "x",
+    null,
+    {
+      "$undefined": true
+    },
+    "gg-row gg-muted",
+    "gg-row",
+    "gg-row gg-muted",
+    "gg-row gg-muted",
+    "gg-row gg-row-stash",
+    "gg-row gg-row-stash",
+    "gg-row gg-row-stash",
+    "gg-row gg-row-stash",
+    "gg-row gg-row-uncommitted",
+    "gg-row gg-row-uncommitted",
+    "gg-row gg-row-uncommitted",
+    "gg-row gg-row-uncommitted",
+    "gg-row",
+    "gg-row",
+    "gg-row gg-muted",
+    "gg-row",
+    "gg-row gg-row-selected gg-row-compare-selected",
+    "gg-row gg-row-selected gg-row-compare-selected",
+    "gg-row gg-row-selected gg-row-compare-selected",
+    "gg-row gg-row-selected gg-row-compare-selected",
+    "<span class=\"gg-diffstat\"><span class=\"gg-diffstat-add\">+3</span> <span class=\"gg-diffstat-del\">-1</span></span>",
+    "",
+    "<span class=\"gg-diffstat\"><span class=\"gg-diffstat-add\">+2</span></span>",
+    "<span class=\"gg-diffstat\"><span class=\"gg-diffstat-del\">-4</span></span>",
+    "A",
+    "A",
+    "A",
+    "M",
+    "M",
+    "M",
+    "D",
+    "D",
+    "D",
+    "R",
+    "R",
+    "R",
+    "U",
+    "U",
+    "U",
+    "!",
+    "!",
+    "!",
+    "M",
+    "M",
+    "M",
+    "M",
+    "M",
+    "M",
+    "<span class=\"gg-avatar gg-avatar-placeholder\" data-gg-avatar-email=\"ada@example.com\" style=\"width:16px;height:16px;line-height:16px;font-size:10px\">A</span>",
+    "<span class=\"gg-avatar gg-avatar-placeholder\" data-gg-avatar-email=\"\" style=\"width:24px;height:24px;line-height:24px;font-size:18px\">?</span>",
+    "<img class=\"gg-avatar\" data-gg-avatar-email=\"\" src=\"https://example.com/a?b=&quot;c&quot;\" width=\"20\" height=\"20\" alt=\"\">",
+    "<img class=\"gg-avatar\" data-gg-avatar-email=\"zed@x\" src=\"u\" width=\"16\" height=\"16\" alt=\"\">",
+    "good",
+    "<span class=\"gg-signature-badge gg-signature-good\" title=\"Good signature\">●</span>",
+    "<span class=\"gg-signature-badge gg-signature-good\" title=\"Good signature from Ada &lt;ada@x&gt;\">●</span>",
+    "good",
+    "<span class=\"gg-signature-badge gg-signature-good\" title=\"Good signature\">●</span>",
+    "<span class=\"gg-signature-badge gg-signature-good\" title=\"Good signature from Ada &lt;ada@x&gt;\">●</span>",
+    "bad",
+    "<span class=\"gg-signature-badge gg-signature-bad\" title=\"Bad signature\">●</span>",
+    "<span class=\"gg-signature-badge gg-signature-bad\" title=\"Bad signature from Ada &lt;ada@x&gt;\">●</span>",
+    "bad",
+    "<span class=\"gg-signature-badge gg-signature-bad\" title=\"Bad signature\">●</span>",
+    "<span class=\"gg-signature-badge gg-signature-bad\" title=\"Bad signature from Ada &lt;ada@x&gt;\">●</span>",
+    "bad",
+    "<span class=\"gg-signature-badge gg-signature-bad\" title=\"Bad signature\">●</span>",
+    "<span class=\"gg-signature-badge gg-signature-bad\" title=\"Bad signature from Ada &lt;ada@x&gt;\">●</span>",
+    "bad",
+    "<span class=\"gg-signature-badge gg-signature-bad\" title=\"Bad signature\">●</span>",
+    "<span class=\"gg-signature-badge gg-signature-bad\" title=\"Bad signature from Ada &lt;ada@x&gt;\">●</span>",
+    "unknown",
+    "<span class=\"gg-signature-badge gg-signature-unknown\" title=\"Signature status could not be checked\">●</span>",
+    "<span class=\"gg-signature-badge gg-signature-unknown\" title=\"Signature status could not be checked from Ada &lt;ada@x&gt;\">●</span>",
+    "none",
+    "",
+    "",
+    "none",
+    "",
+    "",
+    "",
+    "",
+    "<strong><em>a</em></strong> <strong>b</strong> <em>c</em> <code>d</code>",
+    "snake_case *not*word 2*3*4",
+    "a **b\nc** `e\nf`",
+    ""
+  ],
+  "without escapeAttr on the page, pills/avatars/badges keep the text as it is (the legacy guard)": [
+    "<span class=\"gg-pill gg-pill-local gg-pill-head\" data-gg-kind=\"branch\" data-gg-ref-name=\"main\" data-gg-hash=\"m1\" data-gg-ref-type=\"local\" title=\"main\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3v12\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/></svg><span>main</span></span><span class=\"gg-pill gg-pill-remote gg-pill-combined\" data-gg-kind=\"remote-branch\" data-gg-ref-name=\"main\" data-gg-remote=\"origin\" data-gg-ref-type=\"remote\" data-gg-hash=\"m1\" title=\"origin/main\"><span>origin</span></span><span class=\"gg-pill gg-pill-tag\" data-gg-kind=\"tag\" data-gg-ref-name=\"v1.0\" data-gg-hash=\"m1\" title=\"v1.0\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/></svg><span>v1.0</span></span>",
+    "<img class=\"gg-avatar\" data-gg-avatar-email=\"a\"b\" src=\"u\"v\" width=\"16\" height=\"16\" alt=\"\">",
+    "<span class=\"gg-signature-badge gg-signature-good\" title=\"Good signature from <x>\">●</span>"
+  ],
+  "the constants": [
+    [
+      "#74cf86",
+      "#8992dc",
+      "#e0aa63",
+      "#df7180",
+      "#5fb3d9",
+      "#c77dd4",
+      "#d9c15f",
+      "#5fd9c0",
+      "#d98f5f",
+      "#8fd95f",
+      "#b58fe8",
+      "#e85f8f"
+    ],
+    28,
+    16,
+    "#808094",
+    [
+      "GG_DEFAULT_PALETTE",
+      "GG_ROW_HEIGHT",
+      "GG_LANE_WIDTH",
+      "GG_UNCOMMITTED_COLOR",
+      "gitGraphPaletteColor",
+      "gitGraphFormatDate",
+      "gitGraphFormatRelative",
+      "gitGraphFormatFullDate",
+      "gitGraphBuildLayoutInput",
+      "gitGraphFallbackLayout",
+      "gitGraphResolveLayoutFn",
+      "gitGraphRenderGraphSvg",
+      "gitGraphRenderRefPills",
+      "gitGraphRowClasses",
+      "gitGraphIcon",
+      "gitGraphRefName",
+      "gitGraphDiffStatHtml",
+      "gitGraphAccessibilityBadge",
+      "gitGraphStatusBadge",
+      "gitGraphAvatarHtml",
+      "gitGraphSignatureStatusBucket",
+      "gitGraphSignatureBadgeHtml",
+      "gitGraphRenderMarkdownInline",
+      "gitGraphFileStatusGlyph",
+      "gitGraphRepoKey",
+      "gitGraphSplitKey",
+      "gitGraphPlainHash",
+      "gitGraphNamespaceRows",
+      "gitGraphRowRank",
+      "gitGraphMergeSlices"
+    ]
+  ]
+}

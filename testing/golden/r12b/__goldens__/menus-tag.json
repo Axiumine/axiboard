@@ -1,0 +1,999 @@
+{
+  "lightweight": [
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Tag…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteTagDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "v1.0",
+            "remoteMatches": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ]
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteTagDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Tag…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushTagDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "v1.0",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushTagDialog done"
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "ref": "v1.0",
+              "refType": "tag",
+              "suggestedName": "v1.0"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Tag Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "v1.0"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "noTag": [
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Tag…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteTagDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "remoteMatches": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ]
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteTagDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Tag…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushTagDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushTagDialog done"
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "refType": "tag"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Tag Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          ""
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "hidden": [
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Tag…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushTagDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "v1.0",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushTagDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Tag Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "v1.0"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "annotatedFull": [
+    {
+      "fields": {
+        "id": "viewDetails",
+        "label": "View Details"
+      },
+      "click": [
+        [
+          "getGitGraphTagDetails",
+          [
+            "p1",
+            "/work/shop",
+            "v2.0"
+          ]
+        ],
+        [
+          "gitGraphShowTagDetailsDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "tag": {
+              "name": "v2.0",
+              "hash": "h4",
+              "annotated": true,
+              "tagger": "Demo <d@x>",
+              "message": "Release <1>",
+              "objectHash": "ob1"
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowTagDetailsDialog done"
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Tag…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteTagDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "v2.0",
+            "remoteMatches": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ]
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteTagDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Tag…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushTagDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "v2.0",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushTagDialog done"
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "ref": "v2.0",
+              "refType": "tag",
+              "suggestedName": "v2.0"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Tag Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "v2.0"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "annotatedNotOk": [
+    {
+      "fields": {
+        "id": "viewDetails",
+        "label": "View Details"
+      },
+      "click": [
+        [
+          "getGitGraphTagDetails",
+          [
+            "p1",
+            "/work/shop",
+            "v2.0"
+          ]
+        ],
+        [
+          "gitGraphShowTagDetailsDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "tag": {
+              "name": "v2.0",
+              "hash": "h4",
+              "annotated": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowTagDetailsDialog done"
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Tag…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteTagDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "v2.0",
+            "remoteMatches": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ]
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteTagDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Tag…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushTagDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "v2.0",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushTagDialog done"
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "ref": "v2.0",
+              "refType": "tag",
+              "suggestedName": "v2.0"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Tag Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "v2.0"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "annotatedRejects": [
+    {
+      "fields": {
+        "id": "viewDetails",
+        "label": "View Details"
+      },
+      "click": [
+        [
+          "getGitGraphTagDetails",
+          [
+            "p1",
+            "/work/shop",
+            "v2.0"
+          ]
+        ],
+        [
+          "gitGraphShowTagDetailsDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "tag": {
+              "name": "v2.0",
+              "hash": "h4",
+              "annotated": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowTagDetailsDialog done"
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Tag…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteTagDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "v2.0",
+            "remoteMatches": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ]
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteTagDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Tag…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushTagDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "v2.0",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushTagDialog done"
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "ref": "v2.0",
+              "refType": "tag",
+              "suggestedName": "v2.0"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Tag Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "v2.0"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "annotatedNoTag": [
+    {
+      "fields": {
+        "id": "viewDetails",
+        "label": "View Details"
+      },
+      "click": [
+        [
+          "getGitGraphTagDetails",
+          [
+            "p1",
+            "/work/shop",
+            "v2.0"
+          ]
+        ],
+        [
+          "gitGraphShowTagDetailsDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "tag": {
+              "name": "v2.0",
+              "hash": "h4",
+              "annotated": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowTagDetailsDialog done"
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Tag…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteTagDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "v2.0",
+            "remoteMatches": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ]
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteTagDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Tag…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushTagDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "v2.0",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushTagDialog done"
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "ref": "v2.0",
+              "refType": "tag",
+              "suggestedName": "v2.0"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Tag Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "v2.0"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "annotatedNoApiFn": [
+    {
+      "fields": {
+        "id": "viewDetails",
+        "label": "View Details"
+      },
+      "click": [
+        [
+          "gitGraphShowTagDetailsDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "tag": {
+              "name": "v2.0",
+              "hash": "h4",
+              "annotated": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowTagDetailsDialog done"
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Tag…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteTagDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "v2.0",
+            "remoteMatches": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ]
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteTagDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Tag…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushTagDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "v2.0",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushTagDialog done"
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Tag Name to Clipboard"
+      },
+      "click": [],
+      "result": null
+    }
+  ],
+  "annotatedNoApi": [
+    {
+      "fields": {
+        "id": "viewDetails",
+        "label": "View Details"
+      },
+      "click": [
+        [
+          "gitGraphShowTagDetailsDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "tag": {
+              "name": "v2.0",
+              "hash": "h4",
+              "annotated": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowTagDetailsDialog done"
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Tag…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteTagDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "v2.0",
+            "remoteMatches": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ]
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteTagDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Tag…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushTagDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "v2.0",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushTagDialog done"
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Tag Name to Clipboard"
+      },
+      "click": [],
+      "result": null
+    }
+  ]
+}

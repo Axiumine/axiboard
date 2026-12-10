@@ -1,0 +1,15 @@
+{
+  "html": [
+    "<div class=\"git-empty-state\">",
+    "  <div class=\"git-empty-title\">No repositories in this project</div>",
+    "  <div>Attach a folder that is a git repository, or holds some, to manage its worktrees here.</div>",
+    "  <button class=\"ws-btn ws-btn--sm\" data-act=\"attach-folder\" type=\"button\">",
+    "    <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"11\">",
+    "      <path d=\"M12 5v14\"></path>",
+    "      <path d=\"M5 12h14\"></path>",
+    "    </svg>",
+    "    <span>Attach folder</span>",
+    "  </button>",
+    "</div>"
+  ]
+}

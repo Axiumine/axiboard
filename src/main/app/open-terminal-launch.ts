@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The helpers open-terminal uses for a session's launch: the launch a window
+// may not give, the project a fork belongs to, the link to the session that
+// asked for it, the command guard's rules, and the end of a start that failed.
+// Moved from main.js unchanged; main.js's state is read through `get` when
+// they run, so it may be declared after these are made.
+
+import type * as PathModule from 'path';
+
+/** What open-terminal is given for a session; only what these read. */
+interface LaunchOptions {
+  launch?: unknown;
+  forkFrom?: string | null;
+  projectId?: string | null;
+  trackId?: string | null;
+  [option: string]: unknown;
+}
+
+interface StartedSession {
+  stopRequested?: boolean;
+  rendererAttached?: boolean;
+  firstResize?: boolean;
+  isPlainTerminal?: boolean;
+  mcpServer?: unknown;
+  ideLost?: boolean;
+  pty: { kill(): void };
+}
+
+interface Log {
+  error(...args: unknown[]): void;
+}
+
+export interface LaunchHelpersDeps {
+  getMeta(sessionId: string): { projectId?: string | null; trackId?: string | null } | null | undefined;
+  projects: { recordSessionLaunch(sessionId: string, launch: unknown): unknown };
+  log: Log;
+  hcEngine: { isConnected(): boolean } | null;
+  activeSessions: Map<string, unknown>;
+  sessionWindows: { reattach(key: string, session: StartedSession, sender: unknown): void };
+}
+
+export function createLaunchHelpers(get: () => LaunchHelpersDeps) {
+  /**
+   * `launch` in a session's options says which session started it
+   * (session-control.js). Only the session launcher (remote-launch.js) may set
+   * it, and it is the one caller of open-terminal without an event; a window's
+   * call carries one. Drops the window's value from a copy, before anything
+   * reads the options.
+   */
+  function withoutWindowLaunch<T extends LaunchOptions | null | undefined>(event: unknown, sessionOptions: T): T | Omit<NonNullable<T>, 'launch'> {
+    if (!event || !sessionOptions || !Object.hasOwn(sessionOptions, 'launch')) return sessionOptions;
+    const { launch: _dropped, ...rest } = sessionOptions;
+    return rest;
+  }
+
+  /**
+   * A fork of a project session belongs to the same project and track, even when
+   * it is started from the Sessions tab where no project is in play. The fork is
+   * filed under the id it was started with, which is its real one.
+   */
+  function withForkProject<T extends LaunchOptions | null | undefined>(sessionOptions: T, isPlainTerminal: boolean): T | LaunchOptions {
+    const { getMeta } = get();
+    if (isPlainTerminal || !sessionOptions?.forkFrom || sessionOptions.projectId) return sessionOptions;
+    const source = getMeta(sessionOptions.forkFrom as string);
+    if (!source?.projectId) return sessionOptions;
+    return { ...sessionOptions, projectId: source.projectId, trackId: source.trackId || null };
+  }
+
+  /** Record who launched a new session. Needs no project; a failure is logged and the session still starts. */
+  function recordLaunchLink(sessionId: string, { startFresh, isPlainTerminal, sessionOptions }: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null }): void {
+    const { projects, log } = get();
+    if (!startFresh || isPlainTerminal || !sessionOptions?.launch) return;
+    try { projects.recordSessionLaunch(sessionId, sessionOptions.launch); } catch (err) {
+      log.error('[session-control] could not record the launch', err);
+    }
+  }
+
+  /**
+   * Why a session that another one asked for (`launch` in its options) cannot
+   * start now, or null. herdr-core would only start it once it is reconnected,
+   * long after this check. Otherwise it starts as the user's own session in the
+   * same folder would.
+   */
+  function launchedSessionError(sessionOptions: LaunchOptions | null | undefined): string | null {
+    const { hcEngine } = get();
+    if (!sessionOptions?.launch) return null;
+    if (hcEngine && !hcEngine.isConnected()) return 'Axiboard is reconnecting to herdr-core. Try again in a few seconds.';
+    return null;
+  }
+
+  /**
+   * A start that failed after its process had started: the process is ended, and
+   * the session is no longer open. Its exit then takes away what it was given.
+   */
+  function endFailedStart(sessionId: string, session: StartedSession, error: unknown): { ok: false; error: unknown } {
+    const { activeSessions } = get();
+    session.stopRequested = true;
+    try { session.pty.kill(); } catch {}
+    if (activeSessions.get(sessionId) === session) activeSessions.delete(sessionId);
+    return { ok: false, error };
+  }
+
+  /** What open-terminal does, and returns, for a session that is open under `key`. A remote call has no `sender`. */
+  function reattachSession(key: string, session: StartedSession, sender: unknown): { ok: true; reattached: true; mcpActive: boolean; ideLost: boolean } {
+    const { sessionWindows } = get();
+    session.rendererAttached = true;
+    session.firstResize = !session.isPlainTerminal;
+
+    // The replay answers this window's request, so it goes to the window
+    // only; a broadcast would repeat the backlog in every other client.
+    // The window that asks takes the session, and gets the replay in the same
+    // step (session-windows.js); a remote call leaves the owner as it is.
+    sessionWindows.reattach(key, session, sender);
+
+    return { ok: true, reattached: true, mcpActive: !!session.mcpServer, ideLost: !!session.ideLost };
+  }
+
+  return { withoutWindowLaunch, withForkProject, recordLaunchLink, launchedSessionError, endFailedStart, reattachSession };
+}
+
+export interface GuardRulesDeps {
+  path: Pick<typeof PathModule, 'join'>;
+  sessionMcpDir(): string;
+  effectiveSettings(projectPath: string | null): { agentSessionsGuard?: unknown; agentSessionsForbid?: unknown };
+  launchedClaudeSettings(hooks?: unknown): unknown;
+  writeGuardRules(file: string, forbid: unknown): void;
+  guardHooks(rulesFile: string): unknown;
+  followGuardRules(file: string, forbid: unknown): void;
+  log: Log;
+}
+
+/** The command guard's rules, for the Claude sessions another one asked for (agent-guard.js). */
+export function createGuardRules(get: () => GuardRulesDeps) {
+  /** Where the command guard's rules are: the hook of each session it checks reads them at every command. */
+  function guardRulesFile(): string {
+    const { path, sessionMcpDir } = get();
+    return path.join(sessionMcpDir(), 'forbid.txt');
+  }
+
+  /**
+   * The --settings of a Claude session that another one asked for: only the
+   * app's own hooks (launched-settings.js), the command guard's while it is on,
+   * with its rules written first. null for any other, or with the guard off.
+   */
+  function launchedSessionSettings(harnessId: string, sessionOptions: LaunchOptions | null | undefined, projectPath: string | null): unknown {
+    const { effectiveSettings, launchedClaudeSettings, writeGuardRules, guardHooks, log } = get();
+    if (!sessionOptions?.launch || harnessId !== 'claude') return null;
+    const { agentSessionsGuard, agentSessionsForbid } = effectiveSettings(projectPath);
+    if (!agentSessionsGuard) return launchedClaudeSettings();
+    const file = guardRulesFile();
+    try {
+      writeGuardRules(file, agentSessionsForbid);
+    } catch (err) {
+      // The hook then reads the rules written before, or holds every command without any.
+      log.error('[session-control] could not write the command rules', err);
+    }
+    return launchedClaudeSettings(guardHooks(file));
+  }
+
+  /** A change of the rules reaches the sessions the guard already checks. */
+  function guardRulesChanged(): void {
+    const { followGuardRules, effectiveSettings, log } = get();
+    try {
+      followGuardRules(guardRulesFile(), effectiveSettings(null).agentSessionsForbid);
+    } catch (err) {
+      log.error('[session-control] could not write the command rules', err);
+    }
+  }
+
+  return { guardRulesFile, launchedSessionSettings, guardRulesChanged };
+}

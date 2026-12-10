@@ -1,0 +1,1182 @@
+{
+  "empty / undefined": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "empty / null": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "empty / empty": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "empty / one": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      }
+    ],
+    "multi": false
+  },
+  "empty / two": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      }
+    ],
+    "multi": false
+  },
+  "empty / three": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      }
+    ],
+    "multi": false
+  },
+  "empty / four": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      }
+    ],
+    "multi": false
+  },
+  "empty / longNames": {
+    "selection": {
+      "primary": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "paths": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "title": "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+      }
+    ],
+    "multi": false
+  },
+  "empty / escaping": {
+    "selection": {
+      "primary": "/w/a<b>&\"q'",
+      "paths": [
+        "/w/a<b>&\"q'"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/w/a<b>&\"q'",
+        "label": "A <script>alert(1)</script> & \"x\" 'y'",
+        "title": "title \"q\" & <t>"
+      }
+    ],
+    "multi": false
+  },
+  "empty / paths": {
+    "selection": {
+      "primary": "C:\\Users\\me\\proj",
+      "paths": [
+        "C:\\Users\\me\\proj"
+      ]
+    },
+    "shown": [
+      {
+        "path": "C:\\Users\\me\\proj"
+      }
+    ],
+    "multi": false
+  },
+  "empty / labelsFallback": {
+    "selection": {
+      "primary": "/x",
+      "paths": [
+        "/x"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/x"
+      }
+    ],
+    "multi": false
+  },
+  "primaryOnly / undefined": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "primaryOnly / null": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "primaryOnly / empty": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "primaryOnly / one": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      }
+    ],
+    "multi": false
+  },
+  "primaryOnly / two": {
+    "selection": {
+      "primary": "/work/beta",
+      "paths": [
+        "/work/beta"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/beta",
+        "label": "Beta repo"
+      }
+    ],
+    "multi": false
+  },
+  "primaryOnly / three": {
+    "selection": {
+      "primary": "/work/beta",
+      "paths": [
+        "/work/beta"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/beta",
+        "label": "Beta repo"
+      }
+    ],
+    "multi": false
+  },
+  "primaryOnly / four": {
+    "selection": {
+      "primary": "/work/beta",
+      "paths": [
+        "/work/beta"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/beta",
+        "label": "Beta repo"
+      }
+    ],
+    "multi": false
+  },
+  "primaryOnly / longNames": {
+    "selection": {
+      "primary": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "paths": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "title": "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+      }
+    ],
+    "multi": false
+  },
+  "primaryOnly / escaping": {
+    "selection": {
+      "primary": "/w/a<b>&\"q'",
+      "paths": [
+        "/w/a<b>&\"q'"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/w/a<b>&\"q'",
+        "label": "A <script>alert(1)</script> & \"x\" 'y'",
+        "title": "title \"q\" & <t>"
+      }
+    ],
+    "multi": false
+  },
+  "primaryOnly / paths": {
+    "selection": {
+      "primary": "C:\\Users\\me\\proj",
+      "paths": [
+        "C:\\Users\\me\\proj"
+      ]
+    },
+    "shown": [
+      {
+        "path": "C:\\Users\\me\\proj"
+      }
+    ],
+    "multi": false
+  },
+  "primaryOnly / labelsFallback": {
+    "selection": {
+      "primary": "/x",
+      "paths": [
+        "/x"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/x"
+      }
+    ],
+    "multi": false
+  },
+  "primaryAndPaths / undefined": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "primaryAndPaths / null": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "primaryAndPaths / empty": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "primaryAndPaths / one": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      }
+    ],
+    "multi": false
+  },
+  "primaryAndPaths / two": {
+    "selection": {
+      "primary": "/work/beta",
+      "paths": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      },
+      {
+        "path": "/work/beta",
+        "label": "Beta repo"
+      }
+    ],
+    "multi": true
+  },
+  "primaryAndPaths / three": {
+    "selection": {
+      "primary": "/work/beta",
+      "paths": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      },
+      {
+        "path": "/work/beta",
+        "label": "Beta repo"
+      }
+    ],
+    "multi": true
+  },
+  "primaryAndPaths / four": {
+    "selection": {
+      "primary": "/work/beta",
+      "paths": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      },
+      {
+        "path": "/work/beta",
+        "label": "Beta repo"
+      }
+    ],
+    "multi": true
+  },
+  "primaryAndPaths / longNames": {
+    "selection": {
+      "primary": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "paths": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "title": "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+      }
+    ],
+    "multi": false
+  },
+  "primaryAndPaths / escaping": {
+    "selection": {
+      "primary": "/w/a<b>&\"q'",
+      "paths": [
+        "/w/a<b>&\"q'"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/w/a<b>&\"q'",
+        "label": "A <script>alert(1)</script> & \"x\" 'y'",
+        "title": "title \"q\" & <t>"
+      }
+    ],
+    "multi": false
+  },
+  "primaryAndPaths / paths": {
+    "selection": {
+      "primary": "C:\\Users\\me\\proj",
+      "paths": [
+        "C:\\Users\\me\\proj"
+      ]
+    },
+    "shown": [
+      {
+        "path": "C:\\Users\\me\\proj"
+      }
+    ],
+    "multi": false
+  },
+  "primaryAndPaths / labelsFallback": {
+    "selection": {
+      "primary": "/x",
+      "paths": [
+        "/x"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/x"
+      }
+    ],
+    "multi": false
+  },
+  "pathsOnly / undefined": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "pathsOnly / null": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "pathsOnly / empty": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "pathsOnly / one": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      }
+    ],
+    "multi": false
+  },
+  "pathsOnly / two": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      }
+    ],
+    "multi": false
+  },
+  "pathsOnly / three": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha",
+        "/work/gamma"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      },
+      {
+        "path": "/work/gamma",
+        "title": "The gamma repository"
+      }
+    ],
+    "multi": true
+  },
+  "pathsOnly / four": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha",
+        "/work/gamma"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      },
+      {
+        "path": "/work/gamma",
+        "title": "The gamma repository"
+      }
+    ],
+    "multi": true
+  },
+  "pathsOnly / longNames": {
+    "selection": {
+      "primary": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "paths": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "title": "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+      }
+    ],
+    "multi": false
+  },
+  "pathsOnly / escaping": {
+    "selection": {
+      "primary": "/w/a<b>&\"q'",
+      "paths": [
+        "/w/a<b>&\"q'"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/w/a<b>&\"q'",
+        "label": "A <script>alert(1)</script> & \"x\" 'y'",
+        "title": "title \"q\" & <t>"
+      }
+    ],
+    "multi": false
+  },
+  "pathsOnly / paths": {
+    "selection": {
+      "primary": "C:\\Users\\me\\proj",
+      "paths": [
+        "C:\\Users\\me\\proj"
+      ]
+    },
+    "shown": [
+      {
+        "path": "C:\\Users\\me\\proj"
+      }
+    ],
+    "multi": false
+  },
+  "pathsOnly / labelsFallback": {
+    "selection": {
+      "primary": "/x",
+      "paths": [
+        "/x"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/x"
+      }
+    ],
+    "multi": false
+  },
+  "unknown / undefined": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "unknown / null": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "unknown / empty": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "unknown / one": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      }
+    ],
+    "multi": false
+  },
+  "unknown / two": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      }
+    ],
+    "multi": false
+  },
+  "unknown / three": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      }
+    ],
+    "multi": false
+  },
+  "unknown / four": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      }
+    ],
+    "multi": false
+  },
+  "unknown / longNames": {
+    "selection": {
+      "primary": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "paths": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "title": "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+      }
+    ],
+    "multi": false
+  },
+  "unknown / escaping": {
+    "selection": {
+      "primary": "/w/a<b>&\"q'",
+      "paths": [
+        "/w/a<b>&\"q'"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/w/a<b>&\"q'",
+        "label": "A <script>alert(1)</script> & \"x\" 'y'",
+        "title": "title \"q\" & <t>"
+      }
+    ],
+    "multi": false
+  },
+  "unknown / paths": {
+    "selection": {
+      "primary": "C:\\Users\\me\\proj",
+      "paths": [
+        "C:\\Users\\me\\proj"
+      ]
+    },
+    "shown": [
+      {
+        "path": "C:\\Users\\me\\proj"
+      }
+    ],
+    "multi": false
+  },
+  "unknown / labelsFallback": {
+    "selection": {
+      "primary": "/x",
+      "paths": [
+        "/x"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/x"
+      }
+    ],
+    "multi": false
+  },
+  "notArray / undefined": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "notArray / null": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "notArray / empty": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "notArray / one": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      }
+    ],
+    "multi": false
+  },
+  "notArray / two": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      }
+    ],
+    "multi": false
+  },
+  "notArray / three": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      }
+    ],
+    "multi": false
+  },
+  "notArray / four": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      }
+    ],
+    "multi": false
+  },
+  "notArray / longNames": {
+    "selection": {
+      "primary": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "paths": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "title": "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+      }
+    ],
+    "multi": false
+  },
+  "notArray / escaping": {
+    "selection": {
+      "primary": "/w/a<b>&\"q'",
+      "paths": [
+        "/w/a<b>&\"q'"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/w/a<b>&\"q'",
+        "label": "A <script>alert(1)</script> & \"x\" 'y'",
+        "title": "title \"q\" & <t>"
+      }
+    ],
+    "multi": false
+  },
+  "notArray / paths": {
+    "selection": {
+      "primary": "C:\\Users\\me\\proj",
+      "paths": [
+        "C:\\Users\\me\\proj"
+      ]
+    },
+    "shown": [
+      {
+        "path": "C:\\Users\\me\\proj"
+      }
+    ],
+    "multi": false
+  },
+  "notArray / labelsFallback": {
+    "selection": {
+      "primary": "/x",
+      "paths": [
+        "/x"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/x"
+      }
+    ],
+    "multi": false
+  },
+  "primaryNotInPaths / undefined": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "primaryNotInPaths / null": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "primaryNotInPaths / empty": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "primaryNotInPaths / one": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      }
+    ],
+    "multi": false
+  },
+  "primaryNotInPaths / two": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      }
+    ],
+    "multi": false
+  },
+  "primaryNotInPaths / three": {
+    "selection": {
+      "primary": "/work/gamma",
+      "paths": [
+        "/work/alpha",
+        "/work/gamma"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      },
+      {
+        "path": "/work/gamma",
+        "title": "The gamma repository"
+      }
+    ],
+    "multi": true
+  },
+  "primaryNotInPaths / four": {
+    "selection": {
+      "primary": "/work/gamma",
+      "paths": [
+        "/work/alpha",
+        "/work/gamma"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      },
+      {
+        "path": "/work/gamma",
+        "title": "The gamma repository"
+      }
+    ],
+    "multi": true
+  },
+  "primaryNotInPaths / longNames": {
+    "selection": {
+      "primary": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "paths": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "title": "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+      }
+    ],
+    "multi": false
+  },
+  "primaryNotInPaths / escaping": {
+    "selection": {
+      "primary": "/w/a<b>&\"q'",
+      "paths": [
+        "/w/a<b>&\"q'"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/w/a<b>&\"q'",
+        "label": "A <script>alert(1)</script> & \"x\" 'y'",
+        "title": "title \"q\" & <t>"
+      }
+    ],
+    "multi": false
+  },
+  "primaryNotInPaths / paths": {
+    "selection": {
+      "primary": "C:\\Users\\me\\proj",
+      "paths": [
+        "C:\\Users\\me\\proj"
+      ]
+    },
+    "shown": [
+      {
+        "path": "C:\\Users\\me\\proj"
+      }
+    ],
+    "multi": false
+  },
+  "primaryNotInPaths / labelsFallback": {
+    "selection": {
+      "primary": "/x",
+      "paths": [
+        "/x"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/x"
+      }
+    ],
+    "multi": false
+  },
+  "all / undefined": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "all / null": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "all / empty": {
+    "selection": {
+      "primary": null,
+      "paths": []
+    },
+    "shown": [],
+    "multi": false
+  },
+  "all / one": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      }
+    ],
+    "multi": false
+  },
+  "all / two": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      },
+      {
+        "path": "/work/beta",
+        "label": "Beta repo"
+      }
+    ],
+    "multi": true
+  },
+  "all / three": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      },
+      {
+        "path": "/work/beta",
+        "label": "Beta repo"
+      },
+      {
+        "path": "/work/gamma",
+        "title": "The gamma repository"
+      }
+    ],
+    "multi": true
+  },
+  "all / four": {
+    "selection": {
+      "primary": "/work/alpha",
+      "paths": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma",
+        "/work/delta/"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/work/alpha"
+      },
+      {
+        "path": "/work/beta",
+        "label": "Beta repo"
+      },
+      {
+        "path": "/work/gamma",
+        "title": "The gamma repository"
+      },
+      {
+        "path": "/work/delta/",
+        "colorKey": "/work/other"
+      }
+    ],
+    "multi": true
+  },
+  "all / longNames": {
+    "selection": {
+      "primary": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "paths": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "title": "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+      }
+    ],
+    "multi": false
+  },
+  "all / escaping": {
+    "selection": {
+      "primary": "/w/a<b>&\"q'",
+      "paths": [
+        "/w/a<b>&\"q'"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/w/a<b>&\"q'",
+        "label": "A <script>alert(1)</script> & \"x\" 'y'",
+        "title": "title \"q\" & <t>"
+      }
+    ],
+    "multi": false
+  },
+  "all / paths": {
+    "selection": {
+      "primary": "C:\\Users\\me\\proj",
+      "paths": [
+        "C:\\Users\\me\\proj"
+      ]
+    },
+    "shown": [
+      {
+        "path": "C:\\Users\\me\\proj"
+      }
+    ],
+    "multi": false
+  },
+  "all / labelsFallback": {
+    "selection": {
+      "primary": "/x",
+      "paths": [
+        "/x"
+      ]
+    },
+    "shown": [
+      {
+        "path": "/x"
+      }
+    ],
+    "multi": false
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "steps": [
+    {
+      "label": "done",
+      "html": [],
+      "calls": [
+        {
+          "method": "browseFolder",
+          "args": [
+            "/work/demo/last"
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

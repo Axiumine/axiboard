@@ -1,0 +1,81 @@
+{
+  "steps": [
+    {
+      "label": "created",
+      "html": null,
+      "calls": [
+        {
+          "method": "getProjectsRoot",
+          "args": []
+        },
+        {
+          "method": "findFolderRepositories",
+          "args": [
+            "/work/demo/shop"
+          ]
+        },
+        {
+          "method": "getFolderGitStatus",
+          "args": [
+            "/work/demo/shop"
+          ]
+        },
+        {
+          "method": "listEnvFiles",
+          "args": [
+            "/work/demo/shop"
+          ]
+        },
+        {
+          "method": "createProject",
+          "args": [
+            {
+              "name": "By enter",
+              "folders": [
+                {
+                  "path": "/work/demo/shop",
+                  "mode": "worktree",
+                  "branch": "",
+                  "copyEnv": []
+                }
+              ],
+              "sharedBranch": true,
+              "branchName": ""
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "setProjectTab": [
+            "p-new",
+            "overview"
+          ]
+        },
+        {
+          "saveProjectsUi": true
+        },
+        {
+          "loadProjects": "start"
+        },
+        {
+          "loadProjects": "done"
+        },
+        {
+          "projectsTabClicked": true
+        }
+      ],
+      "dialogs": [],
+      "selectedProject": "p-new",
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

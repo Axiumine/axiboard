@@ -1,0 +1,58 @@
+{
+  "steps": [
+    {
+      "label": "load",
+      "calls": [
+        {
+          "method": "onScheduleDue",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "declined-dialog-already-closed",
+      "html": null,
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
+          "method": "getScheduleContext",
+          "args": [
+            {
+              "cwd": "/work/demo/shop",
+              "cli": null
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/demo/shop"
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": [
+        {
+          "type": "confirm",
+          "message": "Delete the scheduled task “Morning <digest>”?\n\nSessions it already started are kept."
+        }
+      ],
+      "console": [],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "console": [],
+      "overlays": 0
+    }
+  ]
+}

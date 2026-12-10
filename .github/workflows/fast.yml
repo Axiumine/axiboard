@@ -1,0 +1,25 @@
+# The fast suite: every pull request into dev. A promotion (dev -> staging,
+# staging -> main) does not run it: the same code was tested on its way in.
+name: Fast suite
+
+on:
+  pull_request:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fast-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fast:
+    name: fast
+    # Our private runners. A pull request from a fork runs on a GitHub-hosted
+    # runner: code from outside never runs on our machines.
+    runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || fromJSON('["self-hosted","Linux","X64"]') }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/checks

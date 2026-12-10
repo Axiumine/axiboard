@@ -1,0 +1,173 @@
+{
+  "steps": [
+    {
+      "step": "no todo at all: the hint and no Show button",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\">",
+        "  <div class=\"ws-plan\">",
+        "    <div class=\"ws-card ws-plan-card\">",
+        "      <div class=\"ws-card-h\">",
+        "        <span class=\"ws-card-title\">Todos</span>",
+        "        <span class=\"ws-card-meta\"></span>",
+        "        <span class=\"ws-flex\"></span>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-todos\" title=\"The todos as written\" type=\"button\">todos.md</button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-todo-add\" type=\"button\">",
+        "          <svg data-icon=\"35d6ca7f\"></svg>",
+        "          <span>Add</span>",
+        "        </button>",
+        "      </div>",
+        "      <div class=\"ws-todos\" id=\"ws-plan-todos\">",
+        "        <div class=\"muted ws-card-text\">Nothing open. Any session can add to todos.md, or add one here.</div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getProjectPlan",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        }
+      ],
+      "log": [
+        "noteScreen()",
+        "hideAllViewers()",
+        "bindRepoWebLinks(<div.ws-chips>)"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "todos",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "only done ones: \"Everything is done\"",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\">",
+        "  <div class=\"ws-plan\">",
+        "    <div class=\"ws-card ws-plan-card\">",
+        "      <div class=\"ws-card-h\">",
+        "        <span class=\"ws-card-title\">Todos</span>",
+        "        <span class=\"ws-card-meta\">· 1 done</span>",
+        "        <span class=\"ws-flex\"></span>",
+        "        <button class=\"ws-ghost ws-ghost--muted ws-ghost--sm\" id=\"plan-todo-done\" type=\"button\">Show 1 done</button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-todos\" title=\"The todos as written\" type=\"button\">todos.md</button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-todo-add\" type=\"button\">",
+        "          <svg data-icon=\"35d6ca7f\"></svg>",
+        "          <span>Add</span>",
+        "        </button>",
+        "      </div>",
+        "      <div class=\"ws-todos\" id=\"ws-plan-todos\">",
+        "        <div class=\"muted ws-card-text\">Everything is done.</div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getProjectPlan",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        }
+      ],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "todos",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    }
+  ],
+  "errors": []
+}

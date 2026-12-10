@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+const srcPaths = require('../testing/paths');
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+// The project page has a Plan tab (the phases of plan-tracker.md) and a Todos
+// tab (todos.md), drawn from the same get-project-plan data.
+
+// The project page is TypeScript now (R20b, src/renderer/views/project-page): the tab bar is
+// ProjectHeader.tsx, the window tabs are project-window.ts, and their modules run here as the
+// classic script that stands for the deleted ones (testing/renderer-classic.js).
+const { rendererScript } = require('../testing/renderer-classic');
+const PAGE = 'src/renderer/views/project-page';
+const header = fs.readFileSync(srcPaths.file(`${PAGE}/ProjectHeader.tsx`), 'utf8');
+const between = (text, from, to) => {
+  const start = text.indexOf(from);
+  const end = text.indexOf(to, start);
+  assert.ok(start >= 0 && end > start, `markers ${from} … ${to}`);
+  return text.slice(start, end);
+};
+
+function load(code) {
+  const context = vm.createContext({});
+  vm.runInContext(code, context);
+  return context;
+}
+
+test('Plan and Todos are two tabs of the project page, Todos right after Plan', () => {
+  // The tab tables, now views/projects/ui-state.ts.
+  const { PROJECT_WORKSPACE_TABS, PLAN_TABS } = require(srcPaths.file('src/renderer/views/projects/ui-state.ts'));
+  const nav = { tabs: PROJECT_WORKSPACE_TABS, planTabs: PLAN_TABS };
+  assert.deepEqual([...nav.tabs], ['overview', 'session', 'plan', 'todos', 'files', 'git', 'knowledge', 'env', 'settings']);
+  assert.deepEqual([...nav.planTabs], ['plan', 'todos']);
+
+  // The tab strip is the ScrollingTabs of ProjectHeader.tsx: one tab('name', ...) per tab.
+  const strip = between(header, '<ScrollingTabs className="ws-tabs"', '</ScrollingTabs>');
+  assert.ok(strip.indexOf("tab('plan'") < strip.indexOf("tab('todos'"), 'the tab strip has Plan, then Todos');
+  assert.ok(strip.indexOf("tab('todos'") < strip.indexOf("tab('files'"));
+  assert.ok(strip.indexOf("tab('knowledge'") < strip.indexOf("tab('env'"), 'Env comes after Node Knowledge');
+  assert.ok(strip.indexOf("tab('env'") < strip.indexOf("tab('settings'"), 'and right before Settings');
+});
+
+test('each tab opens in a window of its own, Todos as well', () => {
+  const loaded = load(rendererScript({ modules: [`views/project-page/project-window`], names: ['PROJECT_WINDOW_TAB_LABELS', 'PROJECT_WINDOW_TAB_ORDER'] }));
+  const windows = { labels: loaded.PROJECT_WINDOW_TAB_LABELS, order: loaded.PROJECT_WINDOW_TAB_ORDER };
+  assert.deepEqual([...windows.order], ['overview', 'plan', 'todos', 'files', 'git', 'knowledge', 'env', 'settings']);
+  assert.equal(windows.labels.env, 'Preload');
+  assert.equal(windows.labels.plan, 'Plan');
+  assert.equal(windows.labels.todos, 'Todos');
+
+  // main.js's PROJECT_WINDOW_TABS, moved to app/project-windows.ts.
+  const main = { tabs: require(srcPaths.file('src/main/app/project-windows.ts')).PROJECT_WINDOW_TABS };
+  for (const tab of windows.order) assert.ok(main.tabs.has(tab), `main.js opens a window for ${tab}`);
+});
+
+/**
+ * The classic script that defines planSignature: the TypeScript module of the project page that exports it
+ * (the Plan and Todos tabs), or, while legacy projects-view.js still has it, that file's function.
+ */
+function planSignatureScript() {
+  const dir = path.dirname(srcPaths.file(`${PAGE}/routing.ts`));
+  for (const name of fs.readdirSync(dir)) {
+    if (!/\.tsx?$/.test(name) || !/export function planSignature\b/.test(fs.readFileSync(path.join(dir, name), 'utf8'))) continue;
+    return rendererScript({ modules: [`views/project-page/${name.replace(/\.tsx?$/, '')}`], names: ['planSignature'] });
+  }
+  const legacy = fs.readFileSync(srcPaths.file('public/projects-view.js'), 'utf8');
+  return between(legacy, '/**\n * What the Plan tab', '/** The Plan tab');
+}
+
+test('a tab redraws only when what it shows moved', () => {
+  const { planSignature } = load(planSignatureScript());
+  const data = {
+    plan: { phases: [{ line: 0, title: 'Phase 1: Start', done: false, items: [{ line: 1, text: 'a', done: false }] }] },
+    todos: [{ line: 0, text: 'buy milk', done: false }],
+    links: [],
+  };
+  const state = { data, error: null };
+  const plan = planSignature(state, 'plan');
+  const todos = planSignature(state, 'todos');
+
+  data.todos = [{ line: 0, text: 'buy milk', done: true }];
+  data.links = [{ file: 'todos', itemText: 'buy milk', sessionId: 's1', kind: 'ticked' }];
+  assert.equal(planSignature(state, 'plan'), plan, 'a ticked todo leaves the Plan tab alone');
+  assert.notEqual(planSignature(state, 'todos'), todos);
+
+  const todosNow = planSignature(state, 'todos');
+  data.plan.phases[0].items[0].done = true;
+  data.links = [...data.links, { file: 'plan', itemText: 'a', sessionId: 's2', kind: 'ticked' }];
+  assert.equal(planSignature(state, 'todos'), todosNow, 'a ticked phase item leaves the Todos tab alone');
+  assert.notEqual(planSignature(state, 'plan'), plan);
+
+  assert.equal(planSignature({ data: null, error: 'gone' }, 'todos'), 'error:gone');
+});

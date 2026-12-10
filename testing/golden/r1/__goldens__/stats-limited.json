@@ -1,0 +1,42 @@
+{
+  "loaded": {
+    "html": [
+      "<div id=\"stats-viewer-body\">",
+      "  <div class=\"stats-refresh-error\" role=\"status\">Stats refresh failed. Timed out.</div>",
+      "  <div class=\"usage-container usage-container-claude\">",
+      "    <div class=\"usage-title-row\">",
+      "      <div class=\"daily-chart-title\">Claude Rate Limits</div>",
+      "      <button class=\"usage-refresh-btn\" title=\"Refresh usage\">",
+      "        <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">",
+      "          <path d=\"M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15\"></path>",
+      "        </svg>",
+      "      </button>",
+      "    </div>",
+      "    <div class=\"usage-rate-limited\">Usage API rate limited. Try again in ~2 mins.</div>",
+      "  </div>",
+      "  <div class=\"usage-container usage-container-codex\">",
+      "    <div class=\"usage-title-row\">",
+      "      <div class=\"daily-chart-title\">Codex Rate Limits</div>",
+      "      <button class=\"usage-refresh-btn\" title=\"Refresh usage\">",
+      "        <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"11\">",
+      "          <path d=\"M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15\"></path>",
+      "        </svg>",
+      "      </button>",
+      "    </div>",
+      "    <div class=\"usage-rate-limited\">Usage API rate limited. Try again later.</div>",
+      "  </div>",
+      "</div>"
+    ],
+    "spinning": false,
+    "calls": [
+      {
+        "method": "getCodexUsage",
+        "args": []
+      },
+      {
+        "method": "refreshStats",
+        "args": []
+      }
+    ]
+  }
+}

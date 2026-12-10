@@ -1,0 +1,70 @@
+{
+  "before": {
+    "html": [
+      "<body>",
+      "  <div id=\"sidebar-content\"></div>",
+      "  <div id=\"plan-viewer\" style=\"display: block\"></div>",
+      "  <div id=\"stats-viewer\" style=\"display: block\"></div>",
+      "  <div id=\"memory-viewer\" style=\"display: block\"></div>",
+      "  <div id=\"settings-viewer\" style=\"display: block\"></div>",
+      "  <div id=\"process-viewer\" style=\"display: block\"></div>",
+      "  <div id=\"jsonl-viewer\" style=\"display: block\"></div>",
+      "  <div id=\"terminal-area\" style=\"display: none\">",
+      "    <div id=\"placeholder\"></div>",
+      "    <div id=\"terminal-header\"></div>",
+      "    <div id=\"grid-viewer\" style=\"display: none\">",
+      "      <div id=\"grid-viewer-header\">",
+      "        <span id=\"grid-viewer-title\">Session Overview</span>",
+      "        <span id=\"grid-viewer-count\"></span>",
+      "      </div>",
+      "    </div>",
+      "    <div id=\"terminals\"></div>",
+      "  </div>",
+      "</body>"
+    ],
+    "calls": [],
+    "log": [],
+    "storage": {},
+    "globals": {
+      "gridViewActive": false,
+      "activeSessionId": null,
+      "gridFocusedSessionId": null,
+      "gridCards": []
+    }
+  },
+  "shown": {
+    "html": [
+      "<body>",
+      "  <div id=\"sidebar-content\"></div>",
+      "  <div id=\"plan-viewer\" style=\"display: none\"></div>",
+      "  <div id=\"stats-viewer\" style=\"display: none\"></div>",
+      "  <div id=\"memory-viewer\" style=\"display: none\"></div>",
+      "  <div id=\"settings-viewer\" style=\"display: none\"></div>",
+      "  <div id=\"process-viewer\" style=\"display: none\"></div>",
+      "  <div id=\"jsonl-viewer\" style=\"display: none\"></div>",
+      "  <div id=\"terminal-area\">",
+      "    <div id=\"placeholder\" style=\"display: none\"></div>",
+      "    <div id=\"terminal-header\" style=\"display: none\"></div>",
+      "    <div id=\"grid-viewer\" style=\"display: block\">",
+      "      <div id=\"grid-viewer-header\">",
+      "        <span id=\"grid-viewer-title\">Session Overview</span>",
+      "        <span id=\"grid-viewer-count\">0 sessions</span>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"grid-layout\" id=\"terminals\"></div>",
+      "  </div>",
+      "</body>"
+    ],
+    "calls": [],
+    "log": [],
+    "storage": {
+      "gridViewActive": "1"
+    },
+    "globals": {
+      "gridViewActive": true,
+      "activeSessionId": null,
+      "gridFocusedSessionId": null,
+      "gridCards": []
+    }
+  }
+}

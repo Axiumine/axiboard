@@ -1,0 +1,27 @@
+{
+  "steps": [
+    {
+      "step": "starIconSvg and sessionStarColor",
+      "html": [
+        "<div id=\"sidebar-content\"></div>"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "sortedOrder": [],
+      "searchShown": [],
+      "activeSessionId": null,
+      "focus": "body",
+      "helpers": {
+        "outline": "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12 3 2.78 5.63L21 9.54l-4.5 4.39 1.06 6.2L12 17.2l-5.56 2.93 1.06-6.2L3 9.54l6.22-.91L12 3z\"/></svg>",
+        "filled": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12 3 2.78 5.63L21 9.54l-4.5 4.39 1.06 6.2L12 17.2l-5.56 2.93 1.06-6.2L3 9.54l6.22-.91L12 3z\"/></svg>",
+        "none": "",
+        "tinted": "#f27d72",
+        "hashed": "#8a9cff",
+        "missing": ""
+      }
+    }
+  ],
+  "errors": []
+}

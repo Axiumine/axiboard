@@ -1,0 +1,64 @@
+{
+  "steps": [
+    {
+      "label": "time buckets",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "buckets": [
+          "today",
+          "today",
+          "yesterday",
+          "yesterday",
+          "week",
+          "week",
+          "week",
+          "month",
+          "month",
+          "month",
+          "older",
+          "older"
+        ],
+        "startOfDay": 1767225600000
+      }
+    },
+    {
+      "label": "track cwd labels",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "none": "",
+        "outside": "lib",
+        "root": "project folder",
+        "inside": "app/ui",
+        "missing": ""
+      }
+    },
+    {
+      "label": "the project-less stand-in",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "groups": 3
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

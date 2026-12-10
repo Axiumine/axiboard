@@ -1,0 +1,71 @@
+{
+  "result": "(undefined)",
+  "api": [],
+  "page": [
+    [
+      "gitGraphSaveUiPrefs",
+      "PROJECT",
+      {
+        "selectedRepo": "/work/demo/shop",
+        "selectedHash": null,
+        "detailsData": null,
+        "repositories": null,
+        "pendingUncommittedRepo": "/work/demo/shop"
+      }
+    ],
+    [
+      "setProjectGitView",
+      "PROJECT",
+      "history"
+    ],
+    [
+      "showProjectTab",
+      "PROJECT",
+      "git"
+    ]
+  ],
+  "slotHtml": [
+    ""
+  ],
+  "bodyHtml": [
+    "<div id=\"wt-notice\"></div>",
+    "<div id=\"wt-list\"></div>"
+  ],
+  "state": {
+    "repositories": null,
+    "selectedRepo": "/work/demo/shop",
+    "selectedRepos": [
+      "/work/demo/shop"
+    ],
+    "tabsHtml": [
+      ""
+    ],
+    "settings": null,
+    "query": "",
+    "filter": "all",
+    "notice": null,
+    "request": 0,
+    "dialogOpen": false
+  },
+  "homeDir": "/home/demo",
+  "gitTab": [
+    [
+      "PROJECT",
+      {
+        "selectedRepo": "/work/demo/shop"
+      }
+    ]
+  ],
+  "gitGraph": [
+    [
+      "PROJECT",
+      {
+        "selectedRepo": "/work/demo/shop",
+        "selectedHash": null,
+        "detailsData": null,
+        "repositories": null,
+        "pendingUncommittedRepo": "/work/demo/shop"
+      }
+    ]
+  ]
+}

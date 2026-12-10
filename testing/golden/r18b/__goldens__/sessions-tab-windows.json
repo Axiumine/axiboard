@@ -1,0 +1,583 @@
+{
+  "steps": [
+    {
+      "step": "project window: loaded: no bar",
+      "unavailable": true,
+      "bar": false,
+      "html": [
+        "<div id=\"terminal-header\" style=\"display: none\">",
+        "  <span id=\"terminal-header-id\"></span>",
+        "  <div id=\"terminal-header-controls\">",
+        "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
+        "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
+        "    <button id=\"project-files-btn\" title=\"Files\">F</button>",
+        "    <button id=\"terminal-stop-btn\">Stop</button>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": false
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals []",
+        "S2": "terminals []",
+        "S3": "terminals []"
+      },
+      "sidebar": {
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
+        "panel": "hidden",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "project window: buildSessionsBar, syncSessionsBar, refreshSessionsBar do nothing",
+      "bar": false,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": false
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals []",
+        "S2": "terminals []",
+        "S3": "terminals []"
+      },
+      "sidebar": {
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
+        "panel": "hidden",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "project window: showProjectCards does nothing",
+      "cardsOpen": false,
+      "mode": "terminal",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": false
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals []",
+        "S2": "terminals []",
+        "S3": "terminals []"
+      },
+      "sidebar": {
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
+        "panel": "hidden",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "project window: no row is armed for a drag",
+      "draggable": false,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": false
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals []",
+        "S2": "terminals []",
+        "S3": "terminals []"
+      },
+      "sidebar": {
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
+        "panel": "hidden",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "project window: mode and open sessions are still answered",
+      "mode": "terminal",
+      "open": [
+        "S1",
+        "S3"
+      ],
+      "has": true,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": false
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals []",
+        "S2": "terminals []",
+        "S3": "terminals []"
+      },
+      "sidebar": {
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
+        "panel": "hidden",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "session window: loaded: no bar",
+      "unavailable": true,
+      "bar": false,
+      "html": [
+        "<div id=\"terminal-header\" style=\"display: none\">",
+        "  <span id=\"terminal-header-id\"></span>",
+        "  <div id=\"terminal-header-controls\">",
+        "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
+        "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
+        "    <button id=\"project-files-btn\" title=\"Files\">F</button>",
+        "    <button aria-label=\"Split\" hidden=\"\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\">",
+        "      <svg data-icon=\"73651fa6\"></svg>",
+        "    </button>",
+        "    <button aria-label=\"Open in new window\" hidden=\"\" id=\"terminal-popout-btn\" title=\"Open in new window\" type=\"button\">",
+        "      <svg data-icon=\"e715f17d\"></svg>",
+        "    </button>",
+        "    <button id=\"terminal-stop-btn\">Stop</button>",
+        "    <button aria-label=\"More\" hidden=\"\" id=\"terminal-more-btn\" title=\"More\" type=\"button\">",
+        "      <svg data-icon=\"dc70875d\"></svg>",
+        "    </button>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": false
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals []",
+        "S2": "terminals []",
+        "S3": "terminals []"
+      },
+      "sidebar": {
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
+        "panel": "hidden",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "session window: buildSessionsBar, syncSessionsBar, refreshSessionsBar do nothing",
+      "bar": false,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": false
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals []",
+        "S2": "terminals []",
+        "S3": "terminals []"
+      },
+      "sidebar": {
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
+        "panel": "hidden",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "session window: showProjectCards does nothing",
+      "cardsOpen": false,
+      "mode": "terminal",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": false
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals []",
+        "S2": "terminals []",
+        "S3": "terminals []"
+      },
+      "sidebar": {
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
+        "panel": "hidden",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "session window: no row is armed for a drag",
+      "draggable": false,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": false
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals []",
+        "S2": "terminals []",
+        "S3": "terminals []"
+      },
+      "sidebar": {
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
+        "panel": "hidden",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "session window: mode and open sessions are still answered",
+      "mode": "terminal",
+      "open": [
+        "S1",
+        "S3"
+      ],
+      "has": true,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": false
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals []",
+        "S2": "terminals []",
+        "S3": "terminals []"
+      },
+      "sidebar": {
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
+        "panel": "hidden",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    }
+  ]
+}

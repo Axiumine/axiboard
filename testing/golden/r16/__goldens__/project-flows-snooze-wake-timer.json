@@ -1,0 +1,75 @@
+{
+  "steps": [
+    {
+      "label": "nothing-snoozed",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "before-wake",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "woke",
+      "html": [],
+      "calls": [],
+      "effects": [
+        {
+          "renderProjectList": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "no-repeat",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "rearmed-not-yet",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "rearmed-fires",
+      "html": [],
+      "calls": [],
+      "effects": [
+        {
+          "renderProjectList": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "cleared",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

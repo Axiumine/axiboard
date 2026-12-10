@@ -1,0 +1,301 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The changed files of a pull request, as React: the Files changed tab and
+// each commit's files in the Commits tab (was prFilesHtml, prWireFiles,
+// prPatchHtml and prFilesToolsHtml in tab.ts). Files as a tree or a list, a
+// file opening its diff, a folder closing, Expand all and Collapse all, Tree
+// and List, and the Viewed boxes of a pull request's own files.
+//
+// Rendered with no `live` (the tests, renderToStaticMarkup) the files are
+// markup only. The view gives `live` the few things that are not the files'
+// own: how to paint the detail again, to read a file's diff, to mark a file
+// viewed. An open file is the row's own state; Expand all, Collapse all and a
+// folder paint the detail again (the tree changes), as the legacy view did.
+//
+// A file GitHub gave no patch for may be text all the same: its diff is read
+// (`live.loadDiff`) when the file opens, kept on the file, and shown when it
+// comes, in whichever place shows the files by then.
+import { useLayoutEffect, useReducer, useRef, useState } from 'react';
+import type { CSSProperties, ReactElement } from 'react';
+import { flushSync } from 'react-dom';
+import { pageDeps } from './page-deps';
+import { pageHas } from './page-has';
+import { Icon } from '../../ui/Icon';
+import { usePaintStamp } from './paint-stamp';
+import { gitDiffLines } from '../git-workspace/workspace';
+import { Marked } from './search-marked';
+import { prFileHit, prGlobMatches } from './search';
+import type { GlobTerm, Search } from './search';
+import {
+  PR_STATUS_LETTERS, picons, prFileRows, prNeedsTextDiff, prPlural, setPrFileView, prFileView,
+} from './tab';
+import type { Answer, FilesEntry, PrFile, TextDiff } from './tab';
+
+/** What the view gives the files besides the files. */
+export type FilesLive = {
+  /** The tree changed (Expand all, Collapse all, a folder): paint the detail again. */
+  repaint(): void;
+  /** Retry, when the files could not be read. */
+  retry(): void;
+  /** Tree or List was chosen (stored for every pull request): the other open ones change too. */
+  onView(): void;
+  /** A Viewed box was ticked or cleared. Without it a file has no Viewed box of its own to act on. */
+  onViewed?(file: PrFile, on: boolean): void;
+  /** Read a file's diff (a file GitHub gave no patch for). */
+  loadDiff?(file: PrFile): Promise<TextDiff & Answer> | (TextDiff & Answer);
+};
+
+export type FilesProps = {
+  entry: FilesEntry | null | undefined;
+  /** The paths of the files whose diff is open: shared with the view, which keeps them across paints. */
+  open?: Set<string>;
+  view?: string;
+  /** The folders closed: shared with the view. */
+  closedFolders?: Set<string>;
+  /** The files marked viewed, by path; null for files that have no Viewed box (a commit's). */
+  viewed?: Record<string, string> | null;
+  search?: Search | null;
+  live?: FilesLive;
+};
+
+const NO_PATHS: Set<string> = new Set();
+
+const icon = (name: string, size: number): ReactElement | null => <Icon svg={picons()[name]?.(size) ?? ''} />;
+
+// --- A file's diff ---
+
+/** A file's diff: GitHub's patch, or the one read for it (file.textDiff), or why there is none. */
+export function PrPatch({ file, onRetry }: { file: PrFile; onRetry?: () => void }): ReactElement {
+  const patch = file.patch || file.textDiff?.patch;
+  if (patch) {
+    // The code in the editors' colours, by the file's language.
+    // (Plain text when the page has no gitDiffLines, as the legacy view did.)
+    if (pageHas.gitDiffLines) return <pre className="git-diff" dangerouslySetInnerHTML={{ __html: gitDiffLines(patch, { filename: file.path }) }} />;
+    return <pre className="git-diff">{patch}</pre>;
+  }
+  const read = file.textDiff;
+  if (read?.loading && prNeedsTextDiff(file)) return <div className="pr-file-note"><span className="git-loading-dot"></span>Reading the file from GitHub…</div>;
+  if (read?.error && prNeedsTextDiff(file)) {
+    return (
+      <div className="pr-file-note is-error">
+        <span>{read.error}</span>
+        <button type="button" className="ws-btn ws-btn--sm" data-act="diff-retry" onClick={onRetry}>Retry</button>
+      </div>
+    );
+  }
+  let text = 'A binary file, or a diff GitHub does not show.';
+  if (file.tooLarge) text = 'This pull request\'s diffs are too large to show them all here.';
+  else if (file.status === 'renamed' && !file.insertions && !file.deletions) text = 'Renamed, nothing else changed.';
+  else if (read?.binary) text = 'A binary file.';
+  else if (read?.tooLarge) text = 'This file is too large to show its diff here.';
+  else if (read?.ok) text = 'Its text did not change.';
+  return <div className="pr-file-note">{text}</div>;
+}
+
+// --- The tools over the files ---
+
+/** Expand all and Collapse all, then Tree and List; icons, named in their tooltips. */
+export function FilesTools({ view, onExpandAll, onCollapseAll, onView }: {
+  view: string; onExpandAll?: () => void; onCollapseAll?: () => void; onView?: (view: string) => void;
+}): ReactElement {
+  const tool = (act: string, label: string, name: string, onClick?: () => void): ReactElement => (
+    <button type="button" className="git-view-btn" data-act={act} title={label} aria-label={label} onClick={onClick}>{icon(name, 13)}</button>
+  );
+  const mode = (name: string, label: string, iconName: string): ReactElement => (
+    <button type="button" className={`git-view-btn${view === name ? ' on' : ''}`} data-act="files-view" data-view={name} title={label} aria-label={label} aria-pressed={view === name} onClick={onView ? () => onView(name) : undefined}>{icon(iconName, 13)}</button>
+  );
+  return (
+    <span className="pr-files-tools">
+      <span className="git-view-toggle" role="group" aria-label="Diffs">
+        {tool('files-expand-all', 'Expand all', 'expandAll', onExpandAll)}
+        {tool('files-collapse-all', 'Collapse all', 'collapseAll', onCollapseAll)}
+      </span>
+      <span className="git-view-toggle" role="group" aria-label="Files view">
+        {mode('tree', 'View as tree', 'tree')}
+        {mode('list', 'View as list', 'list')}
+      </span>
+    </span>
+  );
+}
+
+// --- A file ---
+
+type RowProps = {
+  index: number;
+  file: PrFile;
+  depth: number;
+  tree: boolean;
+  openPaths: Set<string>;
+  viewed: Record<string, string> | null;
+  search: Search | null;
+  live?: FilesLive;
+};
+
+function FileRow({ index, file, depth, tree, openPaths, viewed, search, live }: RowProps): ReactElement {
+  const [open, setOpen] = useState(() => openPaths.has(file.path));
+  // The diff stays in its slot, hidden, once it was painted.
+  const [painted, setPainted] = useState(open);
+  const [, paintAgain] = useReducer((n: number) => n + 1, 0);
+  const alive = useRef(true);
+
+  // A file GitHub gave no patch for: its diff is read once, kept on the file, and painted when it comes.
+  const askDiff = (): void => {
+    if (!live?.loadDiff || !prNeedsTextDiff(file)) return;
+    const loadDiff = live.loadDiff;
+    if (!file.textDiff) {
+      file.textDiff = { loading: true };
+      file.textDiffRead = Promise.resolve(loadDiff(file)).then((result) => {
+        file.textDiff = result?.ok ? result : { error: result?.error || 'The diff could not be read.' };
+      });
+    }
+    // Painted when it comes, before the answer is let go (the legacy view painted the diff from the same callback).
+    if (file.textDiff.loading) void file.textDiffRead?.then(() => { if (alive.current) flushSync(paintAgain); });
+  };
+
+  useLayoutEffect(() => {
+    alive.current = true;
+    if (openPaths.has(file.path) && prNeedsTextDiff(file)) {
+      const before = file.textDiff;
+      askDiff();
+      if (file.textDiff !== before || file.textDiff?.error) paintAgain();
+    }
+    return () => { alive.current = false; };
+    // Once, when painted: the legacy wiring ran once per paint.
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const toggle = (): void => {
+    const next = !open;
+    if (next) openPaths.add(file.path); else openPaths.delete(file.path);
+    setOpen(next);
+    if (!next) return;
+    askDiff();
+    setPainted(true);
+  };
+  const retryDiff = (): void => {
+    file.textDiff = null;
+    askDiff();
+    paintAgain();
+  };
+
+  const name = pageDeps.pathBasename(file.path) || file.path;
+  const slash = file.path.lastIndexOf('/');
+  const dir = slash > 0 ? file.path.slice(0, slash) : '';
+  const fileIcon = pageHas.fileIcons ? pageDeps.fileIconHtml(name) ?? '' : '';
+  const title = file.oldPath ? `${file.oldPath} → ${file.path}` : file.path;
+  const searching = !!(search && search.terms && search.terms.length);
+  const mark = (text: string): ReactElement | string => (searching ? <Marked text={text} search={search} /> : text);
+  // In the tree the folders say where a file is; the list says it after the name.
+  const where = tree ? '' : mark(dir);
+  const hit = searching && prFileHit(file.path, search);
+  const byPattern = hit && search!.terms.some(t => t.kind === 'glob' && prGlobMatches(t as GlobTerm, file.path));
+  // A pull request's files (not a commit's) can be marked as viewed, as on GitHub.
+  const seen = viewed ? viewed[file.path] : null;
+  const button = (
+    <button type="button" className={`pr-file${tree ? ' tree' : ''}${open ? ' open' : ''}${seen === 'VIEWED' ? ' is-viewed' : ''}${hit ? ' is-hit' : ''}`} data-file={index} aria-expanded={open} style={{ '--depth': depth } as CSSProperties} title={title} onClick={live ? toggle : undefined}>
+      <span className="pr-chevron">{icon('chevronRight', 10)}</span>
+      <span className={`git-file-code ${file.status ?? ''}`}>{PR_STATUS_LETTERS[file.status || ''] || 'M'}</span>
+      <Icon svg={fileIcon} />
+      <span className="pr-file-name mono">{byPattern ? <Marked text={name} search={search} whole /> : mark(name)}</span>
+      <span className="pr-file-dir">{where}{file.oldPath ? <>{' '}<span className="pr-file-from">{`from ${file.oldPath}`}</span></> : null}</span>
+      <span className="pr-stats mono"><span className="pr-add">{`+${file.insertions || 0}`}</span> <span className="pr-del">{`−${file.deletions || 0}`}</span></span>
+    </button>
+  );
+  const box = viewed ? (
+    <label className={`pr-viewed${seen === 'DISMISSED' ? ' is-dismissed' : ''}`} title={seen === 'DISMISSED' ? 'Changed since you viewed it' : 'Mark as viewed'}>
+      <input type="checkbox" data-viewed={index} defaultChecked={seen === 'VIEWED'} onChange={live ? e => live.onViewed?.(file, e.target.checked) : undefined} />
+      <span>Viewed</span>
+    </label>
+  ) : null;
+  return (
+    <>
+      {box ? <div className="pr-file-line">{button}{box}</div> : button}
+      <div className="pr-file-diff" data-diff={index} hidden={!open}>{painted ? <PrPatch file={file} onRetry={live ? retryDiff : undefined} /> : null}</div>
+    </>
+  );
+}
+
+// --- The files ---
+
+/**
+ * A pull request's changed files, as a tree or a list. Every diff starts
+ * closed: a file opens its own, Expand all opens them all.
+ */
+export function PrFiles({ entry, open = NO_PATHS, view = 'tree', closedFolders = NO_PATHS, viewed = null, search = null, live }: FilesProps): ReactElement {
+  const stamp = usePaintStamp();
+  if (!entry || entry.loading) return <div className="pr-files-empty"><span className="git-loading-dot"></span>Reading the changed files…</div>;
+  if (entry.error) {
+    return (
+      <div className="pr-files-empty is-error">
+        <span>{entry.error}</span>
+        <button type="button" className="ws-btn ws-btn--sm" data-act="files-retry" onClick={live ? () => live.retry() : undefined}>Retry</button>
+      </div>
+    );
+  }
+  const files = entry.files || [];
+  if (!files.length) return <div className="pr-files-empty">No files changed.</div>;
+  const insertions = files.reduce((n, f) => n + (f.insertions || 0), 0);
+  const deletions = files.reduce((n, f) => n + (f.deletions || 0), 0);
+  const tree = view === 'tree';
+  // The search's words marked in the names, a file a pattern found marked whole.
+  const searching = !!(search && search.terms && search.terms.length);
+  const mark = (text: string): ReactElement | string => (searching ? <Marked text={text} search={search} /> : text);
+  const rows = prFileRows(files, view, closedFolders).map((row) => {
+    if (row.kind === 'folder') {
+      return (
+        <button
+          key={`folder:${row.key}`}
+          type="button"
+          className="pr-folder"
+          data-folder={row.key}
+          aria-expanded={!row.collapsed}
+          style={{ '--depth': row.depth } as CSSProperties}
+          title={row.key}
+          onClick={live ? () => {
+            if (closedFolders.has(row.key)) closedFolders.delete(row.key); else closedFolders.add(row.key);
+            live.repaint();
+          } : undefined}
+        >
+          <span className="pr-chevron">{icon('chevronRight', 10)}</span>
+          <span className="pr-folder-icon">{icon('folder', 12)}</span>
+          <span className="pr-folder-name mono">{mark(row.name)}</span>
+          <span className="pr-folder-count">{row.count}</span>
+        </button>
+      );
+    }
+    const index = row.file.index;
+    // A file starts over at a paint (its diff opens as the view keeps it).
+    return <FileRow key={`file:${index}:${stamp}`} index={index} file={files[index]} depth={row.depth} tree={tree} openPaths={open} viewed={viewed} search={search} live={live} />;
+  });
+  const viewedCount = viewed ? files.filter(f => viewed[f.path] === 'VIEWED').length : 0;
+  return (
+    <>
+      <div className="pr-files-head">
+        <span>{`${prPlural(files.length, 'file')} changed`}</span>
+        <span className="pr-stats mono"><span className="pr-add">{`+${insertions}`}</span> <span className="pr-del">{`−${deletions}`}</span></span>
+        {entry.truncated ? <span className="pr-files-note">GitHub lists the first 3000 files.</span> : null}
+        {viewed ? <span className="pr-viewed-count">{`${viewedCount} of ${files.length} viewed`}</span> : null}
+        <FilesTools
+          view={view}
+          onExpandAll={live ? () => {
+            // Expand all opens every folder and every diff.
+            closedFolders.clear();
+            for (const file of files) open.add(file.path);
+            live.repaint();
+          } : undefined}
+          onCollapseAll={live ? () => {
+            // Collapse all closes the diffs and leaves the folders as they are, so the files stay in sight.
+            open.clear();
+            live.repaint();
+          } : undefined}
+          onView={live ? (next) => {
+            if (next === prFileView()) return;
+            setPrFileView(next);
+            // One choice for every pull request: the other open ones change too.
+            live.onView();
+          } : undefined}
+        />
+      </div>
+      <div className={`pr-files${tree ? ' is-tree' : ''}`}>{rows}</div>
+    </>
+  );
+}

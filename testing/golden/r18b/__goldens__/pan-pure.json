@@ -1,0 +1,139 @@
+{
+  "steps": [
+    {
+      "step": "overviewPanAxis and clampOverviewPan",
+      "rows": [
+        [
+          "no move",
+          0,
+          0
+        ],
+        [
+          "move left by 30",
+          0,
+          30
+        ],
+        [
+          "move right by 20",
+          0,
+          10
+        ],
+        [
+          "two scrollers, 150 to the left",
+          -10,
+          100,
+          50
+        ],
+        [
+          "past the edge: the rest",
+          -100,
+          100,
+          50
+        ],
+        [
+          "an offset comes back first",
+          0,
+          90
+        ],
+        [
+          "no scrollers",
+          35
+        ],
+        [
+          "a fraction left by a rounded scroll is no move",
+          0
+        ]
+      ],
+      "clamps": [
+        [
+          0,
+          1000,
+          0
+        ],
+        [
+          500,
+          1000,
+          500
+        ],
+        [
+          950,
+          1000,
+          920
+        ],
+        [
+          -950,
+          1000,
+          -920
+        ],
+        [
+          -30,
+          1000,
+          -30
+        ],
+        [
+          200,
+          50,
+          0
+        ],
+        [
+          -200,
+          80,
+          0
+        ],
+        [
+          10,
+          0,
+          0
+        ]
+      ],
+      "html": [
+        ""
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    }
+  ]
+}

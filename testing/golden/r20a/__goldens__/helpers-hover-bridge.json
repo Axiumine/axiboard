@@ -1,0 +1,53 @@
+{
+  "steps": [
+    {
+      "label": "bridge asked to bring the preview",
+      "calls": [
+        {
+          "method": "getSessionLastMessage",
+          "args": [
+            "s3"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "paintSessionMemory": "s3"
+        },
+        {
+          "bringTo": [
+            "[div.session-turn-preview]",
+            "[div.pane-session.has-fork s3]"
+          ]
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<div aria-hidden=\"false\" class=\"session-turn-preview visible\" role=\"tooltip\" style=\"left: 12px; top: 12px; width: 360px\">",
+          "  <div class=\"session-turn-preview-label\">Last AI message</div>",
+          "  <div class=\"session-turn-preview-body\">",
+          "    <div class=\"session-turn-preview-text\">",
+          "      <p class=\"jsonl\">IN THE SIDEBAR</p>",
+          "    </div>",
+          "  </div>",
+          "  <div class=\"session-turn-preview-more\" hidden=\"\">… message continues</div>",
+          "</div>"
+        ]
+      }
+    },
+    {
+      "label": "no bridge in a project window",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {}
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

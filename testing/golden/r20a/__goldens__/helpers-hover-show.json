@@ -1,0 +1,142 @@
+{
+  "steps": [
+    {
+      "label": "before the delay",
+      "calls": [],
+      "effects": [
+        {
+          "paintSessionMemory": "s3"
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "preview": false
+      }
+    },
+    {
+      "label": "shown",
+      "calls": [
+        {
+          "method": "getSessionLastMessage",
+          "args": [
+            "s3"
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<div aria-hidden=\"false\" class=\"session-turn-preview visible\" role=\"tooltip\" style=\"left: 40px; top: 135px; width: 380px\">",
+          "  <div class=\"session-turn-preview-label\">Last AI message</div>",
+          "  <div class=\"session-turn-preview-body\">",
+          "    <div class=\"session-turn-preview-text\">",
+          "      <p class=\"jsonl\">",
+          "        DONE",
+          "        <fast>&amp; WELL</fast>",
+          "      </p>",
+          "    </div>",
+          "  </div>",
+          "  <div class=\"session-turn-preview-more\" hidden=\"\">… message continues</div>",
+          "</div>"
+        ]
+      }
+    },
+    {
+      "label": "left",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<div aria-hidden=\"true\" class=\"session-turn-preview\" role=\"tooltip\" style=\"left: 40px; top: 135px; width: 380px\">",
+          "  <div class=\"session-turn-preview-label\">Last AI message</div>",
+          "  <div class=\"session-turn-preview-body\">",
+          "    <div class=\"session-turn-preview-text\">",
+          "      <p class=\"jsonl\">",
+          "        DONE",
+          "        <fast>&amp; WELL</fast>",
+          "      </p>",
+          "    </div>",
+          "  </div>",
+          "  <div class=\"session-turn-preview-more\" hidden=\"\">… message continues</div>",
+          "</div>"
+        ]
+      }
+    },
+    {
+      "label": "clipped, from the cache",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<div aria-hidden=\"false\" class=\"session-turn-preview visible\" role=\"tooltip\" style=\"left: 40px; top: 135px; width: 380px\">",
+          "  <div class=\"session-turn-preview-label\">Last AI message</div>",
+          "  <div class=\"clipped session-turn-preview-body\">",
+          "    <div class=\"session-turn-preview-text\">",
+          "      <p class=\"jsonl\">",
+          "        DONE",
+          "        <fast>&amp; WELL</fast>",
+          "      </p>",
+          "    </div>",
+          "  </div>",
+          "  <div class=\"session-turn-preview-more\">… message continues</div>",
+          "</div>"
+        ]
+      }
+    },
+    {
+      "label": "flipped above, pushed in",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<div aria-hidden=\"false\" class=\"session-turn-preview visible\" role=\"tooltip\" style=\"left: 632px; top: 615px; width: 380px\">",
+          "  <div class=\"session-turn-preview-label\">Last AI message</div>",
+          "  <div class=\"clipped session-turn-preview-body\">",
+          "    <div class=\"session-turn-preview-text\">",
+          "      <p class=\"jsonl\">",
+          "        DONE",
+          "        <fast>&amp; WELL</fast>",
+          "      </p>",
+          "    </div>",
+          "  </div>",
+          "  <div class=\"session-turn-preview-more\">… message continues</div>",
+          "</div>"
+        ]
+      }
+    },
+    {
+      "label": "new turn, no jsonl reader",
+      "calls": [
+        {
+          "method": "getSessionLastMessage",
+          "args": [
+            "s3"
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<div aria-hidden=\"false\" class=\"session-turn-preview visible\" role=\"tooltip\" style=\"left: 632px; top: 615px; width: 380px\">",
+          "  <div class=\"session-turn-preview-label\">Last AI message</div>",
+          "  <div class=\"clipped session-turn-preview-body\">",
+          "    <div class=\"session-turn-preview-text\">Done &lt;fast&gt; &amp; well</div>",
+          "  </div>",
+          "  <div class=\"session-turn-preview-more\">… message continues</div>",
+          "</div>"
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

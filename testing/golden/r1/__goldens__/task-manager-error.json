@@ -1,0 +1,52 @@
+{
+  "loaded": {
+    "html": [
+      "<div id=\"process-viewer-body\">",
+      "  <div class=\"pm-wrap\">",
+      "    <div class=\"pm-empty\">Could not read the process list: ps failed</div>",
+      "  </div>",
+      "</div>"
+    ],
+    "status": "<span class=\"pm-status pm-status-error\" id=\"process-viewer-status\">Refresh failed</span>",
+    "spinning": false,
+    "dialogs": [],
+    "calls": [
+      {
+        "method": "getProjects",
+        "args": [
+          false
+        ]
+      },
+      {
+        "method": "getProcessUsage",
+        "args": []
+      },
+      {
+        "method": "getProjectDiskUsage",
+        "args": []
+      }
+    ]
+  },
+  "timer": {
+    "html": [
+      "<div id=\"process-viewer-body\">",
+      "  <div class=\"pm-wrap\">",
+      "    <div class=\"pm-empty\">Could not read the process list: ps failed</div>",
+      "  </div>",
+      "</div>"
+    ],
+    "status": "<span class=\"pm-status pm-status-error\" id=\"process-viewer-status\">Refresh failed</span>",
+    "spinning": false,
+    "dialogs": [],
+    "calls": [
+      {
+        "method": "getProcessUsage",
+        "args": []
+      },
+      {
+        "method": "getProjectDiskUsage",
+        "args": []
+      }
+    ]
+  }
+}

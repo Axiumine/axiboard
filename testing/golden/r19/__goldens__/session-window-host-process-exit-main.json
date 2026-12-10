@@ -1,0 +1,161 @@
+{
+  "steps": [
+    {
+      "step": "a session that ended and is no shadow: nothing",
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"popped-out terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    <div class=\"session-popout-placeholder\">",
+        "      <span class=\"session-popout-text\">In its own window</span>",
+        "      <div class=\"session-popout-actions\">",
+        "        <button class=\"session-popout-back tile-resume-btn\" type=\"button\">Bring back</button>",
+        "        <button class=\"session-popout-show tile-resume-btn\" type=\"button\">Show window</button>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"terminal-container\" data-session-id=\"S2\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": true,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [
+            "popped-out"
+          ],
+          "placeholder": true,
+          "focusGuard": true,
+          "pendingWrites": 0
+        },
+        "S2": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "an unknown one: nothing",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "a shadow: it is in no window now, its terminal shows how it ended",
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "  <div class=\"terminal-container\" data-session-id=\"S2\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [
+        "terminalGpu.hold S1 false terminal",
+        "refreshTileHeaderButtons"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        },
+        "S2": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        }
+      },
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    }
+  ]
+}

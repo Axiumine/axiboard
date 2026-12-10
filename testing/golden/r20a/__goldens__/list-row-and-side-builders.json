@@ -1,0 +1,60 @@
+{
+  "steps": [
+    {
+      "label": "built rows",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "shop": "<div class=\"proj-row\" id=\"proj-p1\" data-project-id=\"p1\" title=\"/work/demo/shop\"><button type=\"button\" class=\"proj-expand\" aria-expanded=\"false\" aria-controls=\"proj-drawer-p1\" aria-label=\"Show sessions\" title=\"Show sessions\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m9 6 6 6-6 6\"></path></svg></button><button type=\"button\" class=\"proj-mark-btn\" title=\"Change icon\" data-size=\"28\">S</button><span class=\"proj-text\"><span class=\"proj-name-line\"><span class=\"proj-name\">Shop &lt;demo&gt;</span><button type=\"button\" class=\"proj-star starred\" title=\"Unstar project\" aria-label=\"Unstar Shop &lt;demo&gt;\" aria-pressed=\"true\"><svg class=\"star\" data-filled=\"true\" width=\"12\" height=\"12\"></svg></button></span><span class=\"proj-sub\" aria-label=\"Plan … · Todos … · Tracks 2 · Sessions 4 · 5m ago\"><span class=\"proj-stat\" data-stat=\"plan\"><span class=\"proj-stat-label\">Plan&nbsp;</span>…</span><span class=\"proj-stat-sep\"> · </span><span class=\"proj-stat\" data-stat=\"todos\"><span class=\"proj-stat-label\">Todos&nbsp;</span>…</span><span class=\"proj-stat-sep\"> · </span><span class=\"proj-stat\" data-stat=\"tracks\"><span class=\"proj-stat-label\">Tracks&nbsp;</span>2</span><span class=\"proj-stat-sep\"> · </span><span class=\"proj-stat\" data-stat=\"sessions\"><span class=\"proj-stat-label\">Sessions&nbsp;</span>4</span><span class=\"proj-stat-sep\"> · </span><span class=\"proj-stat-tail\">5m ago</span></span></span><span class=\"proj-side has-status\"><button type=\"button\" class=\"proj-new\" title=\"New session in the project\" aria-label=\"New session in Shop &lt;demo&gt;\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"><path d=\"M12 5v14\"></path><path d=\"M5 12h14\"></path></svg></button><span class=\"proj-status\"><span class=\"proj-task-indicator\" role=\"img\" style=\"display: none;\" title=\"0 tasks running\" aria-label=\"0 tasks running\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 16 16\" fill=\"currentColor\"><path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path></svg><span class=\"proj-task-running-count\"></span></span><span class=\"proj-dot running \"></span><span class=\"proj-count\">1</span></span></span></div>",
+        "blog": "<div class=\"proj-row\" id=\"proj-p3\" data-project-id=\"p3\" title=\"/work/demo/blog\"><button type=\"button\" class=\"proj-expand\" aria-expanded=\"false\" aria-controls=\"proj-drawer-p3\" aria-label=\"Show sessions\" title=\"Show sessions\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m9 6 6 6-6 6\"></path></svg></button><button type=\"button\" class=\"proj-mark-btn\" title=\"Change icon\" data-size=\"28\">B</button><span class=\"proj-text\"><span class=\"proj-name-line\"><span class=\"proj-name\">Blog</span><button type=\"button\" class=\"proj-star\" title=\"Star project\" aria-label=\"Star Blog\" aria-pressed=\"false\"><svg class=\"star\" data-filled=\"false\" width=\"12\" height=\"12\"></svg></button></span><span class=\"proj-sub\" aria-label=\"Plan … · Todos … · Tracks 1 · Sessions 16 · 1m ago\"><span class=\"proj-stat\" data-stat=\"plan\"><span class=\"proj-stat-label\">Plan&nbsp;</span>…</span><span class=\"proj-stat-sep\"> · </span><span class=\"proj-stat\" data-stat=\"todos\"><span class=\"proj-stat-label\">Todos&nbsp;</span>…</span><span class=\"proj-stat-sep\"> · </span><span class=\"proj-stat\" data-stat=\"tracks\"><span class=\"proj-stat-label\">Tracks&nbsp;</span>1</span><span class=\"proj-stat-sep\"> · </span><span class=\"proj-stat\" data-stat=\"sessions\"><span class=\"proj-stat-label\">Sessions&nbsp;</span>16</span><span class=\"proj-stat-sep\"> · </span><span class=\"proj-stat-tail\">1m ago</span></span></span><span class=\"proj-side has-status\"><button type=\"button\" class=\"proj-new\" title=\"New session in the project\" aria-label=\"New session in Blog\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"><path d=\"M12 5v14\"></path><path d=\"M5 12h14\"></path></svg></button><span class=\"proj-status\"><span class=\"proj-task-indicator\" role=\"img\" title=\"1 task running\" aria-label=\"1 task running\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 16 16\" fill=\"currentColor\"><path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path></svg><span class=\"proj-task-running-count\">1</span></span><span class=\"proj-dot running \"></span><span class=\"proj-count\">1</span></span></span></div>",
+        "woke": "<div class=\"proj-row\" id=\"proj-p6\" data-project-id=\"p6\" title=\"/work/demo/woke\"><button type=\"button\" class=\"proj-expand\" aria-expanded=\"false\" aria-controls=\"proj-drawer-p6\" aria-label=\"Show sessions\" title=\"Show sessions\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m9 6 6 6-6 6\"></path></svg></button><button type=\"button\" class=\"proj-mark-btn\" title=\"Change icon\" data-size=\"28\">W</button><span class=\"proj-text\"><span class=\"proj-name-line\"><span class=\"proj-name\">Woke</span><button type=\"button\" class=\"proj-star\" title=\"Star project\" aria-label=\"Star Woke\" aria-pressed=\"false\"><svg class=\"star\" data-filled=\"false\" width=\"12\" height=\"12\"></svg></button></span><span class=\"proj-sub\" aria-label=\"Plan … · Todos … · Tracks — · Sessions 1 · woke 2h ago\"><span class=\"proj-stat\" data-stat=\"plan\"><span class=\"proj-stat-label\">Plan&nbsp;</span>…</span><span class=\"proj-stat-sep\"> · </span><span class=\"proj-stat\" data-stat=\"todos\"><span class=\"proj-stat-label\">Todos&nbsp;</span>…</span><span class=\"proj-stat-sep\"> · </span><span class=\"proj-stat\" data-stat=\"tracks\"><span class=\"proj-stat-label\">Tracks&nbsp;</span>—</span><span class=\"proj-stat-sep\"> · </span><span class=\"proj-stat\" data-stat=\"sessions\"><span class=\"proj-stat-label\">Sessions&nbsp;</span>1</span><span class=\"proj-stat-sep\"> · </span><span class=\"proj-stat-tail\">woke 2h ago</span></span></span><span class=\"proj-side has-status\"><button type=\"button\" class=\"proj-new\" title=\"New session in the project\" aria-label=\"New session in Woke\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"><path d=\"M12 5v14\"></path><path d=\"M5 12h14\"></path></svg></button><span class=\"proj-status\"><span class=\"proj-task-indicator\" role=\"img\" style=\"display: none;\" title=\"0 tasks running\" aria-label=\"0 tasks running\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 16 16\" fill=\"currentColor\"><path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path></svg><span class=\"proj-task-running-count\"></span></span><span class=\"proj-dot woke \"></span></span></span></div>"
+      }
+    },
+    {
+      "label": "with a search a row has its exclude button",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "blog": "<div class=\"proj-row\" id=\"proj-p3\" data-project-id=\"p3\" title=\"/work/demo/blog\"><button type=\"button\" class=\"proj-expand\" aria-expanded=\"false\" aria-controls=\"proj-drawer-p3\" aria-label=\"Show sessions\" title=\"Show sessions\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m9 6 6 6-6 6\"></path></svg></button><button type=\"button\" class=\"proj-mark-btn\" title=\"Change icon\" data-size=\"28\">B</button><span class=\"proj-text\"><span class=\"proj-name-line\"><span class=\"proj-name\">Blog</span><button type=\"button\" class=\"proj-star\" title=\"Star project\" aria-label=\"Star Blog\" aria-pressed=\"false\"><svg class=\"star\" data-filled=\"false\" width=\"12\" height=\"12\"></svg></button></span><span class=\"proj-sub\" aria-label=\"Plan … · Todos … · Tracks 1 · Sessions 16 · 1m ago\"><span class=\"proj-stat\" data-stat=\"plan\"><span class=\"proj-stat-label\">Plan&nbsp;</span>…</span><span class=\"proj-stat-sep\"> · </span><span class=\"proj-stat\" data-stat=\"todos\"><span class=\"proj-stat-label\">Todos&nbsp;</span>…</span><span class=\"proj-stat-sep\"> · </span><span class=\"proj-stat\" data-stat=\"tracks\"><span class=\"proj-stat-label\">Tracks&nbsp;</span>1</span><span class=\"proj-stat-sep\"> · </span><span class=\"proj-stat\" data-stat=\"sessions\"><span class=\"proj-stat-label\">Sessions&nbsp;</span>16</span><span class=\"proj-stat-sep\"> · </span><span class=\"proj-stat-tail\">1m ago</span></span></span><span class=\"proj-side has-status\"><button type=\"button\" class=\"proj-new\" title=\"New session in the project\" aria-label=\"New session in Blog\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"><path d=\"M12 5v14\"></path><path d=\"M5 12h14\"></path></svg></button><span class=\"proj-status\"><span class=\"proj-task-indicator\" role=\"img\" title=\"1 task running\" aria-label=\"1 task running\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 16 16\" fill=\"currentColor\"><path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path></svg><span class=\"proj-task-running-count\">1</span></span><span class=\"proj-dot running \"></span><span class=\"proj-count\">1</span></span></span><button type=\"button\" class=\"proj-exclude-btn\" title=\"Leave out of this search\" aria-label=\"Leave out of this search\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"><path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path></svg></button></div>"
+      }
+    },
+    {
+      "label": "a search session row",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "row": "<div class=\"pane-session proj-search-session\" data-session-id=\"c15\" draggable=\"false\" data-project-of-row=\"p3\" id=\"proj-search-p3-c15\" data-project-id=\"p3\"><span class=\"pane-row-title\">c15 +track</span><button type=\"button\" class=\"pane-row-archive proj-search-exclude\" title=\"Leave out of this search\" aria-label=\"Leave out of this search\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"><path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path></svg></button></div>"
+      }
+    },
+    {
+      "label": "side of a row",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "has": "proj-side has-status"
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

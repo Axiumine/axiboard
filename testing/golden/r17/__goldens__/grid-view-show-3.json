@@ -1,0 +1,175 @@
+{
+  "shown": {
+    "html": [
+      "<body>",
+      "  <div id=\"sidebar-content\">",
+      "    <div class=\"session-item\" data-session-id=\"b1\"></div>",
+      "    <div class=\"session-item\" data-session-id=\"a1\"></div>",
+      "    <div class=\"active session-item\" data-session-id=\"b2\"></div>",
+      "  </div>",
+      "  <div id=\"plan-viewer\" style=\"display: none\"></div>",
+      "  <div id=\"stats-viewer\" style=\"display: none\"></div>",
+      "  <div id=\"memory-viewer\" style=\"display: none\"></div>",
+      "  <div id=\"settings-viewer\" style=\"display: none\"></div>",
+      "  <div id=\"process-viewer\" style=\"display: none\"></div>",
+      "  <div id=\"jsonl-viewer\" style=\"display: none\"></div>",
+      "  <div id=\"terminal-area\">",
+      "    <div id=\"placeholder\" style=\"display: none\"></div>",
+      "    <div id=\"terminal-header\" style=\"display: none\"></div>",
+      "    <div id=\"grid-viewer\" style=\"display: block\">",
+      "      <div id=\"grid-viewer-header\">",
+      "        <span id=\"grid-viewer-title\">Session Overview</span>",
+      "        <span id=\"grid-viewer-count\">3 sessions</span>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"grid-layout\" id=\"terminals\">",
+      "      <div class=\"grid-project-heading\" data-project-path=\"/work/beta\">work/beta</div>",
+      "      <div class=\"grid-card\" data-session-id=\"b1\">",
+      "        <div class=\"grid-card-header\">",
+      "          <span class=\"grid-card-dot\"></span>",
+      "          <span class=\"grid-card-name\">add search</span>",
+      "          <span class=\"grid-card-project\">work/beta</span>",
+      "          <button aria-label=\"Commands\" class=\"grid-card-commands-btn\" title=\"Commands\">",
+      "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "              <rect height=\"18\" rx=\"3\" width=\"18\" x=\"3\" y=\"3\"></rect>",
+      "              <path d=\"M14.5 7.5l-5 9\"></path>",
+      "            </svg>",
+      "          </button>",
+      "          <button aria-label=\"Improve prompt\" class=\"grid-card-improve-btn\" data-session-id=\"b1\" title=\"Improve prompt\">",
+      "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "              <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "              <path d=\"M20 3v4\"></path>",
+      "              <path d=\"M22 5h-4\"></path>",
+      "              <path d=\"M4 17v2\"></path>",
+      "              <path d=\"M5 18H3\"></path>",
+      "            </svg>",
+      "          </button>",
+      "          <button class=\"grid-card-stop-btn\" style=\"display: none\" title=\"Stop session\">",
+      "            <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 12 12\" width=\"10\">",
+      "              <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+      "            </svg>",
+      "          </button>",
+      "        </div>",
+      "        <div class=\"grid-mode terminal-container visible\" data-terminal=\"b1\"></div>",
+      "        <div class=\"grid-card-footer\">",
+      "          <span></span>",
+      "          <span>Dec 20</span>",
+      "        </div>",
+      "      </div>",
+      "      <div class=\"focused grid-card\" data-session-id=\"b2\">",
+      "        <div class=\"grid-card-header\">",
+      "          <span class=\"grid-card-dot\"></span>",
+      "          <span class=\"grid-card-name\">zsh</span>",
+      "          <span class=\"grid-card-project\">work/beta</span>",
+      "          <button class=\"grid-card-stop-btn\" title=\"Stop session\">",
+      "            <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 12 12\" width=\"10\">",
+      "              <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+      "            </svg>",
+      "          </button>",
+      "        </div>",
+      "        <div class=\"grid-mode terminal-container visible\" data-terminal=\"b2\"></div>",
+      "        <div class=\"grid-card-footer\">",
+      "          <span></span>",
+      "          <span>just now</span>",
+      "        </div>",
+      "      </div>",
+      "      <div class=\"grid-project-heading\" data-project-path=\"/work/alpha\">work/alpha</div>",
+      "      <div class=\"grid-card\" data-session-id=\"a1\">",
+      "        <div class=\"grid-card-header\">",
+      "          <span class=\"grid-card-dot\"></span>",
+      "          <span class=\"grid-card-name\">Fix the login bug</span>",
+      "          <span class=\"grid-card-project\">work/alpha</span>",
+      "          <button aria-label=\"Commands\" class=\"grid-card-commands-btn\" title=\"Commands\">",
+      "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "              <rect height=\"18\" rx=\"3\" width=\"18\" x=\"3\" y=\"3\"></rect>",
+      "              <path d=\"M14.5 7.5l-5 9\"></path>",
+      "            </svg>",
+      "          </button>",
+      "          <button aria-label=\"Improve prompt\" class=\"grid-card-improve-btn\" data-session-id=\"a1\" title=\"Improve prompt\">",
+      "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "              <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "              <path d=\"M20 3v4\"></path>",
+      "              <path d=\"M22 5h-4\"></path>",
+      "              <path d=\"M4 17v2\"></path>",
+      "              <path d=\"M5 18H3\"></path>",
+      "            </svg>",
+      "          </button>",
+      "          <button class=\"grid-card-stop-btn\" title=\"Stop session\">",
+      "            <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 12 12\" width=\"10\">",
+      "              <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+      "            </svg>",
+      "          </button>",
+      "        </div>",
+      "        <div class=\"grid-mode terminal-container visible\" data-terminal=\"a1\"></div>",
+      "        <div class=\"grid-card-footer\">",
+      "          <span></span>",
+      "          <span>30m ago</span>",
+      "        </div>",
+      "      </div>",
+      "    </div>",
+      "  </div>",
+      "</body>"
+    ],
+    "calls": [],
+    "log": [
+      [
+        "updateRunningIndicators"
+      ],
+      [
+        "updateRunningIndicators"
+      ],
+      [
+        "updateRunningIndicators"
+      ],
+      [
+        "fitAndScroll",
+        "b1"
+      ],
+      [
+        "fitAndScroll",
+        "a1"
+      ],
+      [
+        "fitAndScroll",
+        "b2"
+      ],
+      [
+        "setActiveSession",
+        "b2"
+      ],
+      [
+        "clearNotifications",
+        "b2"
+      ],
+      [
+        "terminal.focus",
+        "b2"
+      ]
+    ],
+    "storage": {
+      "gridViewActive": "1"
+    },
+    "globals": {
+      "gridViewActive": true,
+      "activeSessionId": "b2",
+      "gridFocusedSessionId": "b2",
+      "gridCards": [
+        [
+          "b1",
+          true,
+          "b1"
+        ],
+        [
+          "a1",
+          true,
+          "a1"
+        ],
+        [
+          "b2",
+          true,
+          "b2"
+        ]
+      ]
+    }
+  }
+}

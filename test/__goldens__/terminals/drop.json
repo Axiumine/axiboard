@@ -1,0 +1,77 @@
+{
+  "steps": [
+    [
+      "dragenter",
+      true,
+      "none",
+      true
+    ],
+    [
+      "dragenter",
+      true,
+      "none",
+      true
+    ],
+    [
+      "dragover",
+      true,
+      "copy",
+      true
+    ],
+    [
+      "dragleave",
+      false,
+      "none",
+      true
+    ],
+    [
+      "dragleave",
+      false,
+      "none",
+      false
+    ],
+    [
+      "dragleave",
+      false,
+      "none",
+      false
+    ],
+    [
+      "dragenter",
+      true,
+      "none",
+      true
+    ],
+    [
+      "drop",
+      true,
+      "none",
+      false
+    ],
+    [
+      "drop",
+      true,
+      "none",
+      false
+    ]
+  ],
+  "log": [
+    [
+      "api.getPathForFile",
+      {
+        "name": "a b.txt"
+      }
+    ],
+    [
+      "api.getPathForFile",
+      {
+        "name": "c.png"
+      }
+    ],
+    [
+      "api.sendInput",
+      "s1",
+      "'/drop/a b.txt' '/drop/c.png'"
+    ]
+  ]
+}

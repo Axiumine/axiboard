@@ -1,0 +1,294 @@
+{
+  "steps": [
+    {
+      "label": "reattached",
+      "overlayHtml": null,
+      "overlays": 0,
+      "addProjectHtml": null,
+      "addProjectOverlays": 0,
+      "popoverHtml": null,
+      "popovers": 0,
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "T1",
+            "/work/demo/shop",
+            true,
+            {
+              "type": "terminal",
+              "projectId": "p1",
+              "trackId": "t1"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "fn": "endTerminalReplay",
+          "args": [
+            {
+              "sessionId": "T1"
+            },
+            {
+              "ok": true
+            }
+          ]
+        },
+        {
+          "fn": "persistTerminalSession",
+          "args": [
+            {
+              "sessionId": "T1",
+              "projectPath": "/work/demo/shop",
+              "projectId": "p1",
+              "trackId": "t1",
+              "type": "terminal"
+            }
+          ]
+        },
+        {
+          "fn": "showSession",
+          "args": [
+            "T1"
+          ]
+        }
+      ],
+      "world": {
+        "openSessions": [
+          "T1"
+        ],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": [
+          {
+            "sessionId": "T1",
+            "closed": false,
+            "writes": []
+          }
+        ]
+      },
+      "focus": null
+    },
+    {
+      "label": "new-entry-not-shown",
+      "overlayHtml": null,
+      "overlays": 0,
+      "addProjectHtml": null,
+      "addProjectOverlays": 0,
+      "popoverHtml": null,
+      "popovers": 0,
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "T2",
+            "/work/demo/shop",
+            true,
+            {
+              "type": "terminal",
+              "projectId": null,
+              "trackId": null
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "fn": "createTerminalEntry",
+          "args": [
+            {
+              "sessionId": "T2",
+              "projectPath": "/work/demo/shop",
+              "type": "terminal"
+            }
+          ]
+        },
+        {
+          "fn": "endTerminalReplay",
+          "args": [
+            {
+              "sessionId": "T2"
+            },
+            {
+              "ok": true
+            }
+          ]
+        },
+        {
+          "fn": "persistTerminalSession",
+          "args": [
+            {
+              "sessionId": "T2",
+              "projectPath": "/work/demo/shop",
+              "type": "terminal"
+            }
+          ]
+        }
+      ],
+      "world": {
+        "openSessions": [
+          "T1"
+        ],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": [
+          {
+            "sessionId": "T1",
+            "closed": false,
+            "writes": []
+          },
+          {
+            "sessionId": "T2",
+            "closed": false,
+            "writes": []
+          }
+        ]
+      },
+      "focus": null
+    },
+    {
+      "label": "default-options-show",
+      "overlayHtml": null,
+      "overlays": 0,
+      "addProjectHtml": null,
+      "addProjectOverlays": 0,
+      "popoverHtml": null,
+      "popovers": 0,
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "T3",
+            "/work/demo/shop",
+            true,
+            {
+              "type": "terminal",
+              "projectId": null,
+              "trackId": null
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "fn": "createTerminalEntry",
+          "args": [
+            {
+              "sessionId": "T3",
+              "projectPath": "/work/demo/shop",
+              "type": "terminal"
+            }
+          ]
+        },
+        {
+          "fn": "endTerminalReplay",
+          "args": [
+            {
+              "sessionId": "T3"
+            },
+            {
+              "ok": true
+            }
+          ]
+        },
+        {
+          "fn": "persistTerminalSession",
+          "args": [
+            {
+              "sessionId": "T3",
+              "projectPath": "/work/demo/shop",
+              "type": "terminal"
+            }
+          ]
+        },
+        {
+          "fn": "showSession",
+          "args": [
+            "T3"
+          ]
+        }
+      ],
+      "world": {
+        "openSessions": [
+          "T1"
+        ],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": [
+          {
+            "sessionId": "T1",
+            "closed": false,
+            "writes": []
+          },
+          {
+            "sessionId": "T2",
+            "closed": false,
+            "writes": []
+          },
+          {
+            "sessionId": "T3",
+            "closed": false,
+            "writes": []
+          }
+        ]
+      },
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "world": {
+        "openSessions": [
+          "T1"
+        ],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": [
+          {
+            "sessionId": "T1",
+            "closed": false,
+            "writes": []
+          },
+          {
+            "sessionId": "T2",
+            "closed": false,
+            "writes": []
+          },
+          {
+            "sessionId": "T3",
+            "closed": false,
+            "writes": []
+          }
+        ]
+      },
+      "overlays": 0
+    }
+  ],
+  "results": [
+    {
+      "value": {
+        "ok": true
+      }
+    },
+    {
+      "value": {
+        "ok": true
+      }
+    },
+    {
+      "value": {
+        "ok": true
+      }
+    }
+  ]
+}

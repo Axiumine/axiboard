@@ -1,0 +1,180 @@
+{
+  "steps": [
+    {
+      "label": "a rename moves the tab",
+      "html": [
+        "<div id=\"memory-content\"></div>"
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "none",
+        "terminal-area": "none",
+        "plan-viewer": "none",
+        "stats-viewer": "none",
+        "memory-viewer": "flex",
+        "settings-viewer": "none",
+        "process-viewer": "none",
+        "jsonl-viewer": "none"
+      },
+      "storage": {
+        "files.filter": null,
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [
+        {
+          "what": "EditorTabs.new",
+          "detail": {
+            "host": "memory-viewer",
+            "storageKey": "editorTabs:files",
+            "options": [
+              "createPanel",
+              "onActivate",
+              "onEmpty",
+              "onSelect",
+              "projectName",
+              "storageKey"
+            ]
+          }
+        },
+        {
+          "what": "ViewerPanel.new",
+          "detail": {
+            "host": "",
+            "options": []
+          }
+        },
+        {
+          "what": "tabs.add",
+          "detail": {
+            "path": "/work/demo/notes/todo.txt"
+          }
+        },
+        {
+          "what": "tabs.fill",
+          "detail": {
+            "path": "/work/demo/notes/todo.txt",
+            "content": "# /work/demo/notes/todo.txt\n",
+            "result": {
+              "ok": true,
+              "content": "# /work/demo/notes/todo.txt\n",
+              "mtime": 1
+            }
+          }
+        },
+        {
+          "what": "hideProjectChrome",
+          "detail": {}
+        },
+        {
+          "what": "tabs.activate",
+          "detail": {
+            "path": "/work/demo/notes/todo.txt"
+          }
+        },
+        {
+          "what": "ViewerPanel.new",
+          "detail": {
+            "host": "",
+            "options": []
+          }
+        },
+        {
+          "what": "tabs.add",
+          "detail": {
+            "path": "/work/demo/shop/CLAUDE.md"
+          }
+        },
+        {
+          "what": "tabs.fill",
+          "detail": {
+            "path": "/work/demo/shop/CLAUDE.md",
+            "content": "# /work/demo/shop/CLAUDE.md\n",
+            "result": {
+              "ok": true,
+              "content": "# /work/demo/shop/CLAUDE.md\n",
+              "mtime": 1
+            }
+          }
+        },
+        {
+          "what": "hideProjectChrome",
+          "detail": {}
+        },
+        {
+          "what": "tabs.activate",
+          "detail": {
+            "path": "/work/demo/shop/CLAUDE.md"
+          }
+        },
+        {
+          "what": "tabs.relocate",
+          "detail": {
+            "from": "/work/demo/notes/todo.txt",
+            "to": "/work/demo/notes/todo-renamed.txt"
+          }
+        }
+      ],
+      "calls": [
+        {
+          "method": "readFileForPanel",
+          "args": [
+            "/work/demo/notes/todo.txt"
+          ]
+        },
+        {
+          "method": "readFileForPanel",
+          "args": [
+            "/work/demo/shop/CLAUDE.md"
+          ]
+        }
+      ],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "a trashed file closes its tab",
+      "html": [
+        "<div id=\"memory-content\"></div>"
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "none",
+        "terminal-area": "none",
+        "plan-viewer": "none",
+        "stats-viewer": "none",
+        "memory-viewer": "flex",
+        "settings-viewer": "none",
+        "process-viewer": "none",
+        "jsonl-viewer": "none"
+      },
+      "storage": {
+        "files.filter": null,
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [
+        {
+          "what": "tabs.remove",
+          "detail": {
+            "path": "/work/demo/shop/CLAUDE.md",
+            "options": {
+              "discard": true
+            }
+          }
+        }
+      ],
+      "calls": [],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    }
+  ]
+}

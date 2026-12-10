@@ -1,0 +1,13 @@
+[
+  {
+    "note": "a resize reveals the open tab and syncs the fades",
+    "scrollLeft": 0,
+    "classes": "ws-tabs more-right",
+    "observers": [
+      {
+        "observed": 7,
+        "disconnected": false
+      }
+    ]
+  }
+]

@@ -1,0 +1,61 @@
+{
+  "result": null,
+  "steps": [
+    {
+      "label": "error",
+      "dialog": "<div aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog\" role=\"dialog\">\n  <h3>Prune shop?</h3>\n  <div class=\"wt-dialog-body\">\n    <div class=\"add-project-hint\">Git still has a record of this worktree, but the folder is gone. Pruning drops the record; branches stay.</div>\n    <div class=\"done-running-list mono np-tree\">\n      <span class=\"np-tree-item\">/work/demo/shop.worktrees/a</span>\n    </div>\n  </div>\n  <div class=\"wt-dialog-error\">Could not prune.</div>\n  <div class=\"add-project-actions\">\n    <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n    <button class=\"add-project-add-btn\" type=\"button\">Prune</button>\n  </div>\n</div>",
+      "dialogOpen": true
+    },
+    {
+      "label": "after escape",
+      "dialog": null,
+      "dialogOpen": false
+    }
+  ],
+  "api": [
+    {
+      "name": "previewWorktreePrune",
+      "args": [
+        "PROJECT",
+        "/work/demo/shop"
+      ],
+      "notice": null,
+      "dialogOpen": false,
+      "slot": "",
+      "confirm": null
+    },
+    {
+      "name": "pruneWorktrees",
+      "args": [
+        "PROJECT",
+        "/work/demo/shop",
+        {
+          "detachStale": false
+        }
+      ],
+      "notice": null,
+      "dialogOpen": true,
+      "slot": "",
+      "confirm": "Working…"
+    }
+  ],
+  "page": [],
+  "slotHtml": [
+    ""
+  ],
+  "overlays": 0,
+  "state": {
+    "repositories": null,
+    "selectedRepo": null,
+    "selectedRepos": [],
+    "tabsHtml": [
+      ""
+    ],
+    "settings": null,
+    "query": "",
+    "filter": "all",
+    "notice": null,
+    "request": 0,
+    "dialogOpen": false
+  }
+}

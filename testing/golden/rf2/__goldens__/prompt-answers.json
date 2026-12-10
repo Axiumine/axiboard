@@ -1,0 +1,39 @@
+[
+  {
+    "note": "Enter trims",
+    "result": "Build",
+    "open": false
+  },
+  {
+    "note": "Enter on an empty field",
+    "result": null,
+    "open": false
+  },
+  {
+    "note": "Cancel",
+    "result": null,
+    "open": false
+  },
+  {
+    "note": "the primary button",
+    "result": "Done",
+    "open": false
+  },
+  {
+    "note": "another key",
+    "result": "pending",
+    "open": true
+  },
+  {
+    "note": "a click on the backdrop",
+    "result": "pending",
+    "open": true
+  },
+  {
+    "note": "closed once",
+    "after": null,
+    "html": [
+      "<div id=\"host\"></div>"
+    ]
+  }
+]

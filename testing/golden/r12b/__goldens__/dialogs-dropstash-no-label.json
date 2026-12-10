@@ -1,0 +1,43 @@
+{
+  "steps": [
+    {
+      "step": "open",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Drop Stash</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <p class=\"gg-dialog-warning\">Drop stash? This cannot be undone.</p>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary gg-dialog-primary-danger\" type=\"button\">Drop</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": null,
+      "listeners": 1
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-cancel\"}",
+      "html": [
+        ""
+      ],
+      "focus": null,
+      "listeners": 0,
+      "outcome": {
+        "status": "resolved",
+        "value": null
+      }
+    }
+  ],
+  "calls": [],
+  "refreshes": 0,
+  "log": [],
+  "outcome": {
+    "status": "resolved",
+    "value": null
+  }
+}

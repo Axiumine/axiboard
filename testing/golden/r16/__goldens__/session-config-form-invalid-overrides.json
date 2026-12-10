@@ -1,0 +1,36 @@
+{
+  "steps": [
+    {
+      "label": "threw",
+      "html": [
+        "<div id=\"host\"></div>"
+      ],
+      "forms": [
+        null
+      ],
+      "changes": [],
+      "mountErrors": [
+        "Unsupported claude setting: bogus"
+      ],
+      "calls": []
+    },
+    {
+      "label": "threw-again",
+      "html": [
+        "<div id=\"host\"></div>"
+      ],
+      "secondHtml": [
+        "<div id=\"host2\"></div>"
+      ],
+      "forms": [
+        null,
+        null
+      ],
+      "changes": [],
+      "mountErrors": [
+        "chrome must be on or off"
+      ],
+      "calls": []
+    }
+  ]
+}

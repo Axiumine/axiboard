@@ -1,0 +1,45 @@
+{
+  "steps": [
+    {
+      "label": "load",
+      "calls": []
+    },
+    {
+      "label": "started",
+      "html": null,
+      "calls": [
+        {
+          "method": "startSquad",
+          "args": [
+            {
+              "projectId": "p1",
+              "trackId": "t3",
+              "presetId": "trio",
+              "goal": "Ship the <login> & \"signup\"",
+              "clis": {
+                "lead": "claude",
+                "dev1": "opencode",
+                "reviewer": "codex"
+              }
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

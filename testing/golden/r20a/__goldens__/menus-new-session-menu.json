@@ -1,0 +1,629 @@
+{
+  "steps": [
+    {
+      "label": "items of a project",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Claude",
+            "icon": "svg:7ea47bcd",
+            "click": "fn"
+          },
+          {
+            "label": "Codex",
+            "icon": "svg:07f49e23",
+            "click": "fn"
+          },
+          {
+            "label": "OpenCode",
+            "icon": "svg:bc543a5b",
+            "click": "fn"
+          },
+          {
+            "label": "Terminal",
+            "hint": "",
+            "icon": "svg:f739f819",
+            "click": "fn"
+          },
+          {
+            "label": "Terminal",
+            "hint": "in shop.worktrees/feat",
+            "icon": "svg:f739f819",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Claude, configure…",
+            "muted": true,
+            "click": "fn"
+          },
+          {
+            "label": "Codex, configure…",
+            "muted": true,
+            "click": "fn"
+          },
+          {
+            "label": "OpenCode, configure…",
+            "muted": true,
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "items of a track",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Claude",
+            "icon": "svg:7ea47bcd",
+            "click": "fn"
+          },
+          {
+            "label": "Codex",
+            "icon": "svg:07f49e23",
+            "click": "fn"
+          },
+          {
+            "label": "OpenCode",
+            "icon": "svg:bc543a5b",
+            "click": "fn"
+          },
+          {
+            "label": "Terminal",
+            "hint": "in shop/app",
+            "icon": "svg:f739f819",
+            "click": "fn"
+          },
+          {
+            "label": "Terminal",
+            "hint": "",
+            "icon": "svg:f739f819",
+            "click": "fn"
+          },
+          {
+            "label": "Terminal",
+            "hint": "in shop.worktrees/feat",
+            "icon": "svg:f739f819",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Claude, configure…",
+            "muted": true,
+            "click": "fn"
+          },
+          {
+            "label": "Codex, configure…",
+            "muted": true,
+            "click": "fn"
+          },
+          {
+            "label": "OpenCode, configure…",
+            "muted": true,
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "terminal rows: the project folder and the attached ones",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Terminal",
+            "hint": "in shop/app",
+            "icon": "svg:f739f819",
+            "click": "fn"
+          },
+          {
+            "label": "Terminal",
+            "hint": "",
+            "icon": "svg:f739f819",
+            "click": "fn"
+          },
+          {
+            "label": "Terminal",
+            "hint": "in shop.worktrees/feat",
+            "icon": "svg:f739f819",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "terminal rows when the track folder is the project folder",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Terminal",
+            "hint": "",
+            "icon": "svg:f739f819",
+            "click": "fn"
+          },
+          {
+            "label": "Terminal",
+            "hint": "in shop.worktrees/feat",
+            "icon": "svg:f739f819",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "the menu with its tracks",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "showContextMenu",
+          "args": [
+            {
+              "items": [
+                {
+                  "label": "Claude",
+                  "icon": "svg:7ea47bcd",
+                  "click": "fn"
+                },
+                {
+                  "label": "Codex",
+                  "icon": "svg:07f49e23",
+                  "click": "fn"
+                },
+                {
+                  "label": "OpenCode",
+                  "icon": "svg:bc543a5b",
+                  "click": "fn"
+                },
+                {
+                  "label": "Terminal",
+                  "hint": "",
+                  "icon": "svg:f739f819",
+                  "click": "fn"
+                },
+                {
+                  "label": "Terminal",
+                  "hint": "in shop.worktrees/feat",
+                  "icon": "svg:f739f819",
+                  "click": "fn"
+                },
+                {
+                  "sep": true
+                },
+                {
+                  "label": "Claude, configure…",
+                  "muted": true,
+                  "click": "fn"
+                },
+                {
+                  "label": "Codex, configure…",
+                  "muted": true,
+                  "click": "fn"
+                },
+                {
+                  "label": "OpenCode, configure…",
+                  "muted": true,
+                  "click": "fn"
+                },
+                {
+                  "sep": true
+                },
+                {
+                  "head": "In a track"
+                },
+                {
+                  "label": "Build",
+                  "icon": "svg:e96725cc",
+                  "submenu": [
+                    {
+                      "label": "Claude",
+                      "icon": "svg:7ea47bcd",
+                      "click": "fn"
+                    },
+                    {
+                      "label": "Codex",
+                      "icon": "svg:07f49e23",
+                      "click": "fn"
+                    },
+                    {
+                      "label": "OpenCode",
+                      "icon": "svg:bc543a5b",
+                      "click": "fn"
+                    },
+                    {
+                      "label": "Terminal",
+                      "hint": "in shop/app",
+                      "icon": "svg:f739f819",
+                      "click": "fn"
+                    },
+                    {
+                      "label": "Terminal",
+                      "hint": "",
+                      "icon": "svg:f739f819",
+                      "click": "fn"
+                    },
+                    {
+                      "label": "Terminal",
+                      "hint": "in shop.worktrees/feat",
+                      "icon": "svg:f739f819",
+                      "click": "fn"
+                    },
+                    {
+                      "sep": true
+                    },
+                    {
+                      "label": "Claude, configure…",
+                      "muted": true,
+                      "click": "fn"
+                    },
+                    {
+                      "label": "Codex, configure…",
+                      "muted": true,
+                      "click": "fn"
+                    },
+                    {
+                      "label": "OpenCode, configure…",
+                      "muted": true,
+                      "click": "fn"
+                    }
+                  ]
+                }
+              ],
+              "position": {
+                "anchor": "<button>"
+              }
+            }
+          ]
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Claude",
+            "icon": "svg:7ea47bcd",
+            "click": "fn"
+          },
+          {
+            "label": "Codex",
+            "icon": "svg:07f49e23",
+            "click": "fn"
+          },
+          {
+            "label": "OpenCode",
+            "icon": "svg:bc543a5b",
+            "click": "fn"
+          },
+          {
+            "label": "Terminal",
+            "hint": "",
+            "icon": "svg:f739f819",
+            "click": "fn"
+          },
+          {
+            "label": "Terminal",
+            "hint": "in shop.worktrees/feat",
+            "icon": "svg:f739f819",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Claude, configure…",
+            "muted": true,
+            "click": "fn"
+          },
+          {
+            "label": "Codex, configure…",
+            "muted": true,
+            "click": "fn"
+          },
+          {
+            "label": "OpenCode, configure…",
+            "muted": true,
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "head": "In a track"
+          },
+          {
+            "label": "Build",
+            "icon": "svg:e96725cc",
+            "submenu": [
+              {
+                "label": "Claude",
+                "icon": "svg:7ea47bcd",
+                "click": "fn"
+              },
+              {
+                "label": "Codex",
+                "icon": "svg:07f49e23",
+                "click": "fn"
+              },
+              {
+                "label": "OpenCode",
+                "icon": "svg:bc543a5b",
+                "click": "fn"
+              },
+              {
+                "label": "Terminal",
+                "hint": "in shop/app",
+                "icon": "svg:f739f819",
+                "click": "fn"
+              },
+              {
+                "label": "Terminal",
+                "hint": "",
+                "icon": "svg:f739f819",
+                "click": "fn"
+              },
+              {
+                "label": "Terminal",
+                "hint": "in shop.worktrees/feat",
+                "icon": "svg:f739f819",
+                "click": "fn"
+              },
+              {
+                "sep": true
+              },
+              {
+                "label": "Claude, configure…",
+                "muted": true,
+                "click": "fn"
+              },
+              {
+                "label": "Codex, configure…",
+                "muted": true,
+                "click": "fn"
+              },
+              {
+                "label": "OpenCode, configure…",
+                "muted": true,
+                "click": "fn"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "label": "a track row, a CLI",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "resolveDefaultSessionOptions",
+          "args": [
+            {
+              "projectPath": "/work/demo/shop/app",
+              "projectId": "p1",
+              "trackId": "t1",
+              "projectName": "Shop <demo>"
+            }
+          ]
+        },
+        {
+          "name": "launchNewSession",
+          "args": [
+            {
+              "projectPath": "/work/demo/shop/app",
+              "projectId": "p1",
+              "trackId": "t1",
+              "projectName": "Shop <demo>"
+            },
+            {
+              "model": "demo",
+              "runtime": "codex"
+            }
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "the project rows",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "resolveDefaultSessionOptions",
+          "args": [
+            {
+              "projectPath": "/work/demo/shop",
+              "projectId": "p1",
+              "trackId": null,
+              "projectName": "Shop <demo>"
+            }
+          ]
+        },
+        {
+          "name": "launchNewSession",
+          "args": [
+            {
+              "projectPath": "/work/demo/shop",
+              "projectId": "p1",
+              "trackId": null,
+              "projectName": "Shop <demo>"
+            },
+            {
+              "model": "demo",
+              "runtime": "opencode"
+            }
+          ]
+        },
+        {
+          "name": "launchTerminalSession",
+          "args": [
+            {
+              "projectPath": "/work/demo/shop",
+              "projectId": "p1",
+              "trackId": null,
+              "projectName": "Shop <demo>"
+            }
+          ]
+        },
+        {
+          "name": "showNewSessionDialog",
+          "args": [
+            {
+              "projectPath": "/work/demo/shop",
+              "projectId": "p1",
+              "trackId": null,
+              "projectName": "Shop <demo>"
+            },
+            "opencode"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "a project without tracks has no In a track",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "showContextMenu",
+          "args": [
+            {
+              "items": [
+                {
+                  "label": "Claude",
+                  "icon": "svg:7ea47bcd",
+                  "click": "fn"
+                },
+                {
+                  "label": "Codex",
+                  "icon": "svg:07f49e23",
+                  "click": "fn"
+                },
+                {
+                  "label": "OpenCode",
+                  "icon": "svg:bc543a5b",
+                  "click": "fn"
+                },
+                {
+                  "label": "Terminal",
+                  "hint": "",
+                  "icon": "svg:f739f819",
+                  "click": "fn"
+                },
+                {
+                  "sep": true
+                },
+                {
+                  "label": "Claude, configure…",
+                  "muted": true,
+                  "click": "fn"
+                },
+                {
+                  "label": "Codex, configure…",
+                  "muted": true,
+                  "click": "fn"
+                },
+                {
+                  "label": "OpenCode, configure…",
+                  "muted": true,
+                  "click": "fn"
+                }
+              ],
+              "position": {
+                "anchor": "<button>"
+              }
+            }
+          ]
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Claude",
+            "icon": "svg:7ea47bcd",
+            "click": "fn"
+          },
+          {
+            "label": "Codex",
+            "icon": "svg:07f49e23",
+            "click": "fn"
+          },
+          {
+            "label": "OpenCode",
+            "icon": "svg:bc543a5b",
+            "click": "fn"
+          },
+          {
+            "label": "Terminal",
+            "hint": "",
+            "icon": "svg:f739f819",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Claude, configure…",
+            "muted": true,
+            "click": "fn"
+          },
+          {
+            "label": "Codex, configure…",
+            "muted": true,
+            "click": "fn"
+          },
+          {
+            "label": "OpenCode, configure…",
+            "muted": true,
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

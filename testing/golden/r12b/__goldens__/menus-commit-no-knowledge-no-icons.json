@@ -1,0 +1,274 @@
+{
+  "plain": [
+    {
+      "fields": {
+        "id": "selectForCompare",
+        "label": "Select for Compare"
+      },
+      "click": [
+        [
+          "onSelectForCompare",
+          [
+            "abc1234def"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "addTag",
+        "label": "Add Tag…",
+        "icon": ""
+      },
+      "click": [
+        [
+          "gitGraphShowAddTagDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "commitHash": "abc1234def",
+            "commitShortHash": "abc1234",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "suggestedName": "",
+            "defaults": {
+              "push": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowAddTagDialog done"
+    },
+    {
+      "fields": {
+        "id": "createBranch",
+        "label": "Create Branch…",
+        "icon": ""
+      },
+      "click": [
+        [
+          "gitGraphShowCreateBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "commitHash": "abc1234def",
+            "defaults": {
+              "checkout": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowCreateBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "checkout",
+        "label": "Checkout…"
+      },
+      "click": [
+        [
+          "gitGraphShowCheckoutCommitDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "commitHash": "abc1234def",
+            "commitShortHash": "abc1234"
+          }
+        ]
+      ],
+      "result": "gitGraphShowCheckoutCommitDialog done"
+    },
+    {
+      "fields": {
+        "id": "cherrypick",
+        "label": "Cherry Pick…",
+        "icon": ""
+      },
+      "click": [
+        [
+          "gitGraphShowCherryPickDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "commitHash": "abc1234def",
+            "commitShortHash": "abc1234",
+            "parents": [
+              "p0"
+            ]
+          }
+        ]
+      ],
+      "result": "gitGraphShowCherryPickDialog done"
+    },
+    {
+      "fields": {
+        "id": "revert",
+        "label": "Revert…",
+        "icon": ""
+      },
+      "click": [
+        [
+          "gitGraphShowRevertDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "commitHash": "abc1234def",
+            "commitShortHash": "abc1234",
+            "parents": [
+              "p0"
+            ]
+          }
+        ]
+      ],
+      "result": "gitGraphShowRevertDialog done"
+    },
+    {
+      "fields": {
+        "id": "drop",
+        "label": "Drop…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDropCommitDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "commitHash": "abc1234def",
+            "commitShortHash": "abc1234"
+          }
+        ]
+      ],
+      "result": "gitGraphShowDropCommitDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "merge",
+        "label": "Merge into current branch…",
+        "icon": ""
+      },
+      "click": [
+        [
+          "gitGraphShowMergeDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "ref": "abc1234def",
+            "refType": "hash",
+            "refLabel": "abc1234",
+            "defaults": {
+              "squash": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowMergeDialog done"
+    },
+    {
+      "fields": {
+        "id": "rebase",
+        "label": "Rebase current branch on this Commit…",
+        "icon": ""
+      },
+      "click": [
+        [
+          "gitGraphShowRebaseDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "upstream": "abc1234def",
+            "upstreamRefType": "hash",
+            "upstreamLabel": "abc1234"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRebaseDialog done"
+    },
+    {
+      "fields": {
+        "id": "resetCurrentBranchToCommit",
+        "label": "Reset current branch to this Commit…",
+        "icon": ""
+      },
+      "click": [
+        [
+          "gitGraphShowResetToCommitDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "commitHash": "abc1234def",
+            "commitShortHash": "abc1234"
+          }
+        ]
+      ],
+      "result": "gitGraphShowResetToCommitDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyHash",
+        "label": "Copy Commit Hash to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "abc1234def"
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "copySubject",
+        "label": "Copy Commit Subject to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "Fix <totals> & tax"
+        ]
+      ],
+      "result": null
+    }
+  ]
+}

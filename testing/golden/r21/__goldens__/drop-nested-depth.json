@@ -1,0 +1,257 @@
+{
+  "steps": [
+    {
+      "step": "enters the sidebar",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        "#sidebar-drop-overlay": {
+          "in": "main",
+          "html": [
+            "<div id=\"sidebar-drop-overlay\" style=\"height: 400px; left: 10px; top: 20px; width: 260px\">",
+            "  <div class=\"is-over sidebar-drop-half\" data-drop=\"here\">",
+            "    <svg size=\"22\" d=\"M9 3v18\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open here</span>",
+            "    <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+            "  </div>",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"window\">",
+            "    <svg size=\"22\" d=\"M14 3h7v7\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open in new window</span>",
+            "    <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+            "  </div>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "resizes": 0,
+      "event": {
+        "prevented": true,
+        "dropEffect": "none"
+      }
+    },
+    {
+      "step": "enters a child of it (depth 2)",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        "#sidebar-drop-overlay": {
+          "in": "main",
+          "html": [
+            "<div id=\"sidebar-drop-overlay\" style=\"height: 400px; left: 10px; top: 20px; width: 260px\">",
+            "  <div class=\"is-over sidebar-drop-half\" data-drop=\"here\">",
+            "    <svg size=\"22\" d=\"M9 3v18\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open here</span>",
+            "    <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+            "  </div>",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"window\">",
+            "    <svg size=\"22\" d=\"M14 3h7v7\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open in new window</span>",
+            "    <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+            "  </div>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "event": {
+        "prevented": true,
+        "dropEffect": "none"
+      }
+    },
+    {
+      "step": "leaves the child: still shown",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        "#sidebar-drop-overlay": {
+          "in": "main",
+          "html": [
+            "<div id=\"sidebar-drop-overlay\" style=\"height: 400px; left: 10px; top: 20px; width: 260px\">",
+            "  <div class=\"is-over sidebar-drop-half\" data-drop=\"here\">",
+            "    <svg size=\"22\" d=\"M9 3v18\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open here</span>",
+            "    <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+            "  </div>",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"window\">",
+            "    <svg size=\"22\" d=\"M14 3h7v7\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open in new window</span>",
+            "    <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+            "  </div>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "event": {
+        "prevented": false,
+        "dropEffect": "none"
+      }
+    },
+    {
+      "step": "leaves the sidebar: hidden",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        "#sidebar-drop-overlay": {
+          "in": "main",
+          "html": [
+            "<div hidden=\"\" id=\"sidebar-drop-overlay\" style=\"height: 400px; left: 10px; top: 20px; width: 260px\">",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"here\">",
+            "    <svg size=\"22\" d=\"M9 3v18\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open here</span>",
+            "    <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+            "  </div>",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"window\">",
+            "    <svg size=\"22\" d=\"M14 3h7v7\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open in new window</span>",
+            "    <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+            "  </div>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "event": {
+        "prevented": false,
+        "dropEffect": "none"
+      }
+    },
+    {
+      "step": "leaves once more at depth 0: stays hidden",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        "#sidebar-drop-overlay": {
+          "in": "main",
+          "html": [
+            "<div hidden=\"\" id=\"sidebar-drop-overlay\" style=\"height: 400px; left: 10px; top: 20px; width: 260px\">",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"here\">",
+            "    <svg size=\"22\" d=\"M9 3v18\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open here</span>",
+            "    <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+            "  </div>",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"window\">",
+            "    <svg size=\"22\" d=\"M14 3h7v7\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open in new window</span>",
+            "    <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+            "  </div>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "event": {
+        "prevented": false,
+        "dropEffect": "none"
+      }
+    },
+    {
+      "step": "enters again after that: depth 1, shown",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        "#sidebar-drop-overlay": {
+          "in": "main",
+          "html": [
+            "<div id=\"sidebar-drop-overlay\" style=\"height: 400px; left: 10px; top: 20px; width: 260px\">",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"here\">",
+            "    <svg size=\"22\" d=\"M9 3v18\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open here</span>",
+            "    <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+            "  </div>",
+            "  <div class=\"is-over sidebar-drop-half\" data-drop=\"window\">",
+            "    <svg size=\"22\" d=\"M14 3h7v7\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open in new window</span>",
+            "    <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+            "  </div>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "event": {
+        "prevented": true,
+        "dropEffect": "none"
+      }
+    },
+    {
+      "step": "one leave hides it",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        "#sidebar-drop-overlay": {
+          "in": "main",
+          "html": [
+            "<div hidden=\"\" id=\"sidebar-drop-overlay\" style=\"height: 400px; left: 10px; top: 20px; width: 260px\">",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"here\">",
+            "    <svg size=\"22\" d=\"M9 3v18\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open here</span>",
+            "    <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+            "  </div>",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"window\">",
+            "    <svg size=\"22\" d=\"M14 3h7v7\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open in new window</span>",
+            "    <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+            "  </div>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "event": {
+        "prevented": false,
+        "dropEffect": "none"
+      }
+    }
+  ],
+  "errors": []
+}

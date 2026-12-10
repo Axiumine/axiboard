@@ -1,0 +1,566 @@
+{
+  "steps": [
+    {
+      "label": "loaded",
+      "popoverCount": 0,
+      "popoverHtml": null,
+      "buttonsHtml": [
+        ""
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [
+        {
+          "method": "onTaskOutput",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTaskStateChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProjectTasksChanged",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": null
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "hydrated",
+      "popoverCount": 0,
+      "popoverHtml": null,
+      "buttonsHtml": [
+        ""
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [
+        {
+          "method": "listTasksForProjects",
+          "args": [
+            [
+              "/home/demo/shop",
+              "/home/demo/libs",
+              "/home/demo/unlisted",
+              "/home/demo/api"
+            ]
+          ]
+        }
+      ],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [
+          [
+            "/home/demo/shop",
+            null,
+            true,
+            [
+              "dev:"
+            ]
+          ],
+          [
+            "/home/demo/libs",
+            "bad json",
+            true,
+            []
+          ],
+          [
+            "/home/demo/unlisted",
+            null,
+            false,
+            []
+          ],
+          [
+            "/home/demo/api",
+            null,
+            false,
+            [
+              "api:"
+            ]
+          ]
+        ],
+        "popover": null
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "list-fails-nothing-changes",
+      "popoverCount": 0,
+      "popoverHtml": null,
+      "buttonsHtml": [
+        ""
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [
+        {
+          "method": "listTasksForProjects",
+          "args": [
+            [
+              "/home/demo/shop"
+            ]
+          ]
+        }
+      ],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [
+          [
+            "/home/demo/shop",
+            null,
+            true,
+            [
+              "dev:"
+            ]
+          ],
+          [
+            "/home/demo/libs",
+            "bad json",
+            true,
+            []
+          ],
+          [
+            "/home/demo/unlisted",
+            null,
+            false,
+            []
+          ],
+          [
+            "/home/demo/api",
+            null,
+            false,
+            [
+              "api:"
+            ]
+          ]
+        ],
+        "popover": null
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "lookups",
+      "popoverCount": 0,
+      "popoverHtml": null,
+      "buttonsHtml": [
+        ""
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [
+          [
+            "/home/demo/shop",
+            null,
+            true,
+            [
+              "dev:"
+            ]
+          ],
+          [
+            "/home/demo/libs",
+            "bad json",
+            true,
+            []
+          ],
+          [
+            "/home/demo/unlisted",
+            null,
+            false,
+            []
+          ],
+          [
+            "/home/demo/api",
+            null,
+            false,
+            [
+              "api:"
+            ]
+          ]
+        ],
+        "popover": null
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "end",
+      "popoverCount": 0,
+      "popoverHtml": null,
+      "buttonsHtml": [
+        ""
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [
+          [
+            "/home/demo/shop",
+            null,
+            true,
+            [
+              "dev:"
+            ]
+          ],
+          [
+            "/home/demo/libs",
+            "bad json",
+            true,
+            []
+          ],
+          [
+            "/home/demo/unlisted",
+            null,
+            false,
+            []
+          ],
+          [
+            "/home/demo/api",
+            null,
+            false,
+            [
+              "api:"
+            ]
+          ]
+        ],
+        "popover": null
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    }
+  ],
+  "extra": {
+    "hydrated": {
+      "a": [
+        "dev"
+      ],
+      "b": [
+        0,
+        "bad json",
+        true
+      ],
+      "c": [
+        [],
+        null,
+        false
+      ]
+    },
+    "found": [
+      "/home/demo/libs",
+      [
+        "/home/demo/api",
+        1,
+        null,
+        false
+      ],
+      null
+    ],
+    "counts": [
+      0,
+      1
+    ]
+  }
+}

@@ -1,0 +1,253 @@
+{
+  "steps": [
+    {
+      "step": "the page loaded: what the scripts called at load (the window.api listeners)",
+      "html": [
+        "<div id=\"main\">",
+        "  <div id=\"placeholder\">",
+        "    <p>Select a session from the sidebar to begin.</p>",
+        "  </div>",
+        "  <div id=\"project-viewer\" style=\"display: none\"></div>",
+        "  <div id=\"jsonl-viewer\" style=\"display: none\"></div>",
+        "  <div id=\"terminal-area\">",
+        "    <div id=\"terminal-header\" style=\"display: none\">",
+        "      <span id=\"terminal-header-id\"></span>",
+        "    </div>",
+        "    <div id=\"terminals\"></div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "onProjectPlanChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProjectNoteChanged",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "the names the other scripts call by bare name",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "types": {
+        "projectViewer": "object",
+        "mainEl": "object",
+        "hideProjectChrome": "function",
+        "showRememberedProjectView": "function",
+        "showProjectHome": "function",
+        "leaveProjectViews": "function",
+        "refreshProjectViews": "function",
+        "ensureWorkingTerminalVisible": "function",
+        "editingInPage": "function",
+        "cardSessionKey": "function",
+        "applySessionStatus": "function",
+        "onSessionShown": "function",
+        "onMessagesShown": "function",
+        "onTaskLogShown": "function",
+        "enterWorking": "function",
+        "workingHeaderHeight": "number",
+        "syncWorkingHeaderHeight": "function",
+        "leaveWorking": "function",
+        "showProjectTab": "function",
+        "showProjectOverview": "function",
+        "GIT_STATUS_TTL_MS": "number",
+        "folderGit": "function",
+        "folderBranch": "function",
+        "folderChipLabel": "function",
+        "folderChipLabelHtml": [
+          "function"
+        ],
+        "folderModeText": "function",
+        "folderSettingsText": "function",
+        "folderChipHtml": [
+          "function"
+        ],
+        "bindDetachButtons": "function",
+        "loadProjectGit": "function",
+        "applyGitStatus": "function",
+        "renderOverview": "function",
+        "PROJECT_WINDOW_TAB_LABELS": "object",
+        "PROJECT_WINDOW_TAB_ORDER": "object",
+        "switchProjectWindowTab": "function",
+        "openProjectTabWindow": "function",
+        "tabWithWindow": "function",
+        "projectWindowHeaderHtml": [
+          "function"
+        ],
+        "renderGitCompareWindow": "function",
+        "renderGitFileWindow": "function",
+        "showProjectWindow": "function",
+        "renderPlanMeta": "function",
+        "renderOverviewBody": "function",
+        "sessionsOfTrack": "function",
+        "buildCardSessionRow": "function",
+        "buildTrackCard": "function",
+        "showTrackInDrawer": "function",
+        "revealSessionInProjects": "function",
+        "trackGroupIndex": "function",
+        "fileKey": "function",
+        "fileContent": "function",
+        "loadProjectFiles": "function",
+        "planKindFor": "function",
+        "editItemInline": "function",
+        "toggleFileLine": "function",
+        "appendTodo": "function",
+        "openProjectFileInEditor": "function",
+        "planTabState": "object",
+        "planState": "function",
+        "loadProjectPlan": "function",
+        "linksFor": "function",
+        "linkedSessions": "function",
+        "phasePrompt": "function",
+        "todoPrompt": "function",
+        "startItemRows": "function",
+        "showStartItemMenu": "function",
+        "linkedBadge": "function",
+        "planSignature": "function",
+        "renderPlanTab": "function",
+        "renderPlanBody": "function",
+        "renderPhasesBody": "function",
+        "renderTodosBody": "function",
+        "buildPhaseRow": "function",
+        "buildTodoRow": "function",
+        "reloadPlanAndRender": "function",
+        "hasPlanText": "function",
+        "bindAddedFilesCard": "function",
+        "recentFilesByProject": "object",
+        "loadRecentFiles": "function",
+        "recentFilesHtml": [
+          "function"
+        ],
+        "bindRecentFilesCard": "function",
+        "renderSideCards": "function",
+        "chooseProjectIcon": "function",
+        "saveProjectIcon": "function",
+        "renderSettings": "function",
+        "flashSaved": "function",
+        "showSavedFlash": "function",
+        "shortPathLabel": "function",
+        "buildTrackSettingsRow": "function",
+        "buildCwdField": "function",
+        "closeProjectPopover": "function",
+        "dismissProjectPopover": "function",
+        "showMovePopover": "function",
+        "PROJECT_WINDOW": "object",
+        "PROJECT_WINDOW_RUN": "object"
+      },
+      "projectWindow": null,
+      "runNames": [
+        "openSession",
+        "selectSession",
+        "showSession",
+        "launchNewSession",
+        "openRawTerminalSession"
+      ],
+      "bodyClass": "",
+      "labels": {
+        "overview": "Overview",
+        "plan": "Plan",
+        "todos": "Todos",
+        "files": "Files",
+        "git": "Git",
+        "knowledge": "Node Knowledge",
+        "env": "Preload",
+        "settings": "Settings"
+      },
+      "order": [
+        "overview",
+        "plan",
+        "todos",
+        "files",
+        "git",
+        "knowledge",
+        "env",
+        "settings"
+      ],
+      "ttl": 30000,
+      "viewer": true,
+      "main": true
+    },
+    {
+      "step": "the listeners are the page's: both window.api subscriptions have one",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "plan": 1,
+      "note": 1
+    }
+  ],
+  "errors": []
+}

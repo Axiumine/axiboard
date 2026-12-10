@@ -1,0 +1,117 @@
+{
+  "loaded": {
+    "html": [
+      "<div hidden=\"\" id=\"donate-bar\">",
+      "  <div class=\"donate-box\">",
+      "    <button aria-label=\"Close\" class=\"donate-close\" title=\"Close\" type=\"button\">",
+      "      <svg aria-hidden=\"true\" fill=\"none\" height=\"10\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.6\" viewBox=\"0 0 24 24\" width=\"10\">",
+      "        <path d=\"M6 6l12 12M18 6L6 18\"></path>",
+      "      </svg>",
+      "    </button>",
+      "    <div class=\"donate-copy\">",
+      "      <span class=\"donate-title\">Enjoying Axiboard?</span>",
+      "      <span class=\"donate-sub\">Support the work done so far with a donation.</span>",
+      "    </div>",
+      "    <div class=\"donate-row\">",
+      "      <select aria-label=\"Donation amount\" class=\"donate-amount session-filter-select\" title=\"Donation amount\" @value=\"1.49\">",
+      "        <option value=\"0.99\">€0.99</option>",
+      "        <option value=\"1.49\">€1.49</option>",
+      "        <option value=\"1.99\">€1.99</option>",
+      "        <option value=\"4.99\">€4.99</option>",
+      "        <option value=\"9.99\">€9.99</option>",
+      "      </select>",
+      "      <button class=\"donate-btn\" type=\"button\">",
+      "        <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "          <path d=\"M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.6 1.1 4.4 2.6.8-1.5 2.3-2.6 4.4-2.6 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z\"></path>",
+      "        </svg>",
+      "        <span>Donate</span>",
+      "      </button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "calls": [],
+    "storage": {
+      "donateBox": "{\"usageMs\":3660000,\"donated\":true}"
+    }
+  },
+  "afterHour": {
+    "html": [
+      "<div hidden=\"\" id=\"donate-bar\">",
+      "  <div class=\"donate-box\">",
+      "    <button aria-label=\"Close\" class=\"donate-close\" title=\"Close\" type=\"button\">",
+      "      <svg aria-hidden=\"true\" fill=\"none\" height=\"10\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.6\" viewBox=\"0 0 24 24\" width=\"10\">",
+      "        <path d=\"M6 6l12 12M18 6L6 18\"></path>",
+      "      </svg>",
+      "    </button>",
+      "    <div class=\"donate-copy\">",
+      "      <span class=\"donate-title\">Enjoying Axiboard?</span>",
+      "      <span class=\"donate-sub\">Support the work done so far with a donation.</span>",
+      "    </div>",
+      "    <div class=\"donate-row\">",
+      "      <select aria-label=\"Donation amount\" class=\"donate-amount session-filter-select\" title=\"Donation amount\" @value=\"1.49\">",
+      "        <option value=\"0.99\">€0.99</option>",
+      "        <option value=\"1.49\">€1.49</option>",
+      "        <option value=\"1.99\">€1.99</option>",
+      "        <option value=\"4.99\">€4.99</option>",
+      "        <option value=\"9.99\">€9.99</option>",
+      "      </select>",
+      "      <button class=\"donate-btn\" type=\"button\">",
+      "        <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "          <path d=\"M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.6 1.1 4.4 2.6.8-1.5 2.3-2.6 4.4-2.6 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z\"></path>",
+      "        </svg>",
+      "        <span>Donate</span>",
+      "      </button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "calls": [],
+    "storage": {
+      "donateBox": "{\"usageMs\":7260000,\"showAtMs\":3600000,\"hiddenUntil\":0,\"donated\":true}"
+    }
+  },
+  "afterDonate": {
+    "html": [
+      "<div hidden=\"\" id=\"donate-bar\">",
+      "  <div class=\"donate-box\">",
+      "    <button aria-label=\"Close\" class=\"donate-close\" title=\"Close\" type=\"button\">",
+      "      <svg aria-hidden=\"true\" fill=\"none\" height=\"10\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.6\" viewBox=\"0 0 24 24\" width=\"10\">",
+      "        <path d=\"M6 6l12 12M18 6L6 18\"></path>",
+      "      </svg>",
+      "    </button>",
+      "    <div class=\"donate-copy\">",
+      "      <span class=\"donate-title\">Enjoying Axiboard?</span>",
+      "      <span class=\"donate-sub\">Support the work done so far with a donation.</span>",
+      "    </div>",
+      "    <div class=\"donate-row\">",
+      "      <select aria-label=\"Donation amount\" class=\"donate-amount session-filter-select\" title=\"Donation amount\" @value=\"4.99\">",
+      "        <option value=\"0.99\">€0.99</option>",
+      "        <option value=\"1.49\">€1.49</option>",
+      "        <option value=\"1.99\">€1.99</option>",
+      "        <option value=\"4.99\">€4.99</option>",
+      "        <option value=\"9.99\">€9.99</option>",
+      "      </select>",
+      "      <button class=\"donate-btn\" type=\"button\">",
+      "        <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "          <path d=\"M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.6 1.1 4.4 2.6.8-1.5 2.3-2.6 4.4-2.6 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z\"></path>",
+      "        </svg>",
+      "        <span>Donate</span>",
+      "      </button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "calls": [
+      {
+        "method": "openExternal",
+        "args": [
+          "https://www.paypal.com/paypalme/vinf/4.99EUR"
+        ]
+      }
+    ],
+    "storage": {
+      "donateBox": "{\"usageMs\":7260000,\"showAtMs\":3600000,\"hiddenUntil\":0,\"donated\":true}"
+    }
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "steps": [
+    {
+      "label": "the repository question (as it is)",
+      "html": [
+        "<div class=\"add-project-overlay\">\n  <div class=\"add-project-dialog np-ask-dialog ws-prompt\">\n    <h3>repo</h3>\n    <div class=\"add-project-hint\">This is a git repository, on feat/&lt;x&gt;. How should the project work in it?</div>\n    <div class=\"np-ask-opts\">\n      <div class=\"np-ask-opt\">\n        <button class=\"np-ask-btn ws-btn\" data-mode=\"in-place\" type=\"button\">As it is</button>\n        <div class=\"np-help\">Sessions work in the folder, on whatever is checked out.</div>\n      </div>\n      <div class=\"np-ask-opt\">\n        <button class=\"np-ask-btn np-ask-btn--wt ws-btn\" data-mode=\"worktree\" type=\"button\">New worktree</button>\n        <div class=\"np-help\">A worktree under the project on its branch. Your checkout is untouched.</div>\n      </div>\n    </div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n    </div>\n  </div>\n</div>"
+      ],
+      "calls": [
+        {
+          "method": "browseFolder",
+          "args": [
+            "/work/demo/shop.worktrees/feat"
+          ]
+        },
+        {
+          "method": "getFolderGitStatus",
+          "args": [
+            "/work/demo/repo"
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": []
+    },
+    {
+      "label": "answered: as it is",
+      "html": [],
+      "calls": [],
+      "effects": [
+        {
+          "name": "attachFolderFlow",
+          "args": [
+            "<project p1>",
+            "in-place",
+            "/work/demo/repo"
+          ]
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "overlays": 0
+      }
+    },
+    {
+      "label": "the repository question (new worktree)",
+      "html": [
+        "<div class=\"add-project-overlay\">\n  <div class=\"add-project-dialog np-ask-dialog ws-prompt\">\n    <h3>repo</h3>\n    <div class=\"add-project-hint\">This is a git repository, on feat/&lt;x&gt;. How should the project work in it?</div>\n    <div class=\"np-ask-opts\">\n      <div class=\"np-ask-opt\">\n        <button class=\"np-ask-btn ws-btn\" data-mode=\"in-place\" type=\"button\">As it is</button>\n        <div class=\"np-help\">Sessions work in the folder, on whatever is checked out.</div>\n      </div>\n      <div class=\"np-ask-opt\">\n        <button class=\"np-ask-btn np-ask-btn--wt ws-btn\" data-mode=\"worktree\" type=\"button\">New worktree</button>\n        <div class=\"np-help\">A worktree under the project on its branch. Your checkout is untouched.</div>\n      </div>\n    </div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n    </div>\n  </div>\n</div>"
+      ],
+      "calls": [
+        {
+          "method": "browseFolder",
+          "args": [
+            "/work/demo/shop.worktrees/feat"
+          ]
+        },
+        {
+          "method": "getFolderGitStatus",
+          "args": [
+            "/work/demo/repo"
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": []
+    },
+    {
+      "label": "answered: new worktree",
+      "html": [],
+      "calls": [],
+      "effects": [
+        {
+          "name": "attachFolderFlow",
+          "args": [
+            "<project p1>",
+            "worktree",
+            "/work/demo/repo"
+          ]
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "overlays": 0
+      }
+    },
+    {
+      "label": "the repository question (cancel)",
+      "html": [
+        "<div class=\"add-project-overlay\">\n  <div class=\"add-project-dialog np-ask-dialog ws-prompt\">\n    <h3>repo</h3>\n    <div class=\"add-project-hint\">This is a git repository, on feat/&lt;x&gt;. How should the project work in it?</div>\n    <div class=\"np-ask-opts\">\n      <div class=\"np-ask-opt\">\n        <button class=\"np-ask-btn ws-btn\" data-mode=\"in-place\" type=\"button\">As it is</button>\n        <div class=\"np-help\">Sessions work in the folder, on whatever is checked out.</div>\n      </div>\n      <div class=\"np-ask-opt\">\n        <button class=\"np-ask-btn np-ask-btn--wt ws-btn\" data-mode=\"worktree\" type=\"button\">New worktree</button>\n        <div class=\"np-help\">A worktree under the project on its branch. Your checkout is untouched.</div>\n      </div>\n    </div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n    </div>\n  </div>\n</div>"
+      ],
+      "calls": [
+        {
+          "method": "browseFolder",
+          "args": [
+            "/work/demo/shop.worktrees/feat"
+          ]
+        },
+        {
+          "method": "getFolderGitStatus",
+          "args": [
+            "/work/demo/repo"
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": []
+    },
+    {
+      "label": "answered: cancel",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "overlays": 0
+      }
+    },
+    {
+      "label": "the repository question (escape)",
+      "html": [
+        "<div class=\"add-project-overlay\">\n  <div class=\"add-project-dialog np-ask-dialog ws-prompt\">\n    <h3>repo</h3>\n    <div class=\"add-project-hint\">This is a git repository, on feat/&lt;x&gt;. How should the project work in it?</div>\n    <div class=\"np-ask-opts\">\n      <div class=\"np-ask-opt\">\n        <button class=\"np-ask-btn ws-btn\" data-mode=\"in-place\" type=\"button\">As it is</button>\n        <div class=\"np-help\">Sessions work in the folder, on whatever is checked out.</div>\n      </div>\n      <div class=\"np-ask-opt\">\n        <button class=\"np-ask-btn np-ask-btn--wt ws-btn\" data-mode=\"worktree\" type=\"button\">New worktree</button>\n        <div class=\"np-help\">A worktree under the project on its branch. Your checkout is untouched.</div>\n      </div>\n    </div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n    </div>\n  </div>\n</div>"
+      ],
+      "calls": [
+        {
+          "method": "browseFolder",
+          "args": [
+            "/work/demo/shop.worktrees/feat"
+          ]
+        },
+        {
+          "method": "getFolderGitStatus",
+          "args": [
+            "/work/demo/repo"
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": []
+    },
+    {
+      "label": "answered: escape",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "overlays": 0
+      }
+    },
+    {
+      "label": "the repository question (another key)",
+      "html": [
+        "<div class=\"add-project-overlay\">\n  <div class=\"add-project-dialog np-ask-dialog ws-prompt\">\n    <h3>repo</h3>\n    <div class=\"add-project-hint\">This is a git repository, on feat/&lt;x&gt;. How should the project work in it?</div>\n    <div class=\"np-ask-opts\">\n      <div class=\"np-ask-opt\">\n        <button class=\"np-ask-btn ws-btn\" data-mode=\"in-place\" type=\"button\">As it is</button>\n        <div class=\"np-help\">Sessions work in the folder, on whatever is checked out.</div>\n      </div>\n      <div class=\"np-ask-opt\">\n        <button class=\"np-ask-btn np-ask-btn--wt ws-btn\" data-mode=\"worktree\" type=\"button\">New worktree</button>\n        <div class=\"np-help\">A worktree under the project on its branch. Your checkout is untouched.</div>\n      </div>\n    </div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n    </div>\n  </div>\n</div>"
+      ],
+      "calls": [
+        {
+          "method": "browseFolder",
+          "args": [
+            "/work/demo/shop.worktrees/feat"
+          ]
+        },
+        {
+          "method": "getFolderGitStatus",
+          "args": [
+            "/work/demo/repo"
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": []
+    },
+    {
+      "label": "answered: another key",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "overlays": 0
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

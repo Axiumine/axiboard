@@ -1,0 +1,276 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The menus of the sidebar (legacy projects-view.js, "Menus"): the item specs of the new session
+// menu, a project, a track and a session, the Move to... section, Stop all, the rows that open a
+// project tab, fork, and Attach folder with its repository question. They return item lists for
+// showContextMenu (src/renderer/ui/context-menu.ts); each click does what the legacy row did.
+import { ICONS, PICONS } from '../../ui/icons';
+import type { MenuEntry, MenuItem } from '../../ui/menu-model';
+import { LAUNCH_CLIS, cliCanFork, cliIconClass, harnessIcon, harnessLabel, shortProjectPath } from '../../ui/utils';
+import { askRepoMode } from './menus-ask';
+import { E, standIn } from './list-env';
+import { withReveal } from '../sidebar/reveal';
+import type { MenuItems } from './list-env';
+import { toggleProjectStar } from './list-rows';
+import { selectProject } from './drawers-render';
+import type { LaunchTarget, PProject, PSession, PTrack } from './types';
+import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
+
+
+const STOP_ICON = '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><rect x="2" y="2" width="8" height="8" rx="1"/></svg>';
+
+/**
+ * Every folder a terminal can open in from a project launch menu. Keep the
+ * current project/track cwd first so the first Terminal row preserves the old
+ * single-row behavior, then offer the project folder and every attached
+ * folder. A track cwd may point inside one of those roots, so include it even
+ * when it is not itself an attached-folder row.
+ */
+export function terminalLaunchItems(project: PProject, target: LaunchTarget): MenuItem[] {
+  const paths = [target.projectPath, project.root, ...(project.folders || []).map(f => f.path)]
+    .filter((path, index, all) => path && all.indexOf(path) === index);
+
+  return paths.map(projectPath => ({
+    label: 'Terminal',
+    icon: ICONS.terminal(14),
+    hint: projectPath === project.root ? '' : `in ${shortProjectPath(projectPath)}`,
+    onClick: () => E.launchTerminalSession({ ...target, projectPath }),
+  }));
+}
+
+export function newSessionItems(project: PProject, track: PTrack | null): MenuItem[] {
+  const target = E.launchTargetFor(project, track);
+  return [
+    ...LAUNCH_CLIS.map(cli => ({ label: harnessLabel(cli), icon: harnessIcon(cli, 14, cliIconClass(cli)), onClick: async () => { const o = await E.resolveDefaultSessionOptions(target); o.runtime = cli; E.launchNewSession(target, o); } })),
+    ...standIn('terminalLaunchItems', terminalLaunchItems)(project, target),
+    { sep: true },
+    ...LAUNCH_CLIS.map(cli => ({ label: `${harnessLabel(cli)}, configure…`, muted: true, onClick: () => E.showNewSessionDialog(target, cli) })),
+  ];
+}
+
+export function showNewSessionMenu(project: PProject, track: PTrack | null, anchor: Element | null): void {
+  const items: MenuItem[] = [...standIn('newSessionItems', newSessionItems)(project, track)];
+  const tracks = (project.tracks || []).filter(t => t.status !== 'done');
+  if (tracks.length) {
+    items.push({ sep: true }, { head: 'In a track' });
+    for (const t of tracks) items.push({ label: t.name, icon: PICONS.list(13), submenu: standIn('newSessionItems', newSessionItems)(project, t) });
+  }
+  E.showContextMenu(items, { anchor });
+}
+
+/** The folder attached last, as it was picked (a worktree's is its repository), or null. */
+export function lastAttachedFolder(project: PProject): string | null {
+  const folder = project.folders?.at(-1);
+  return (folder?.sourcePath as string | undefined) || folder?.path || null;
+}
+
+/** One Attach: a plain folder attaches as it is; a repository asks how the project should work in it. */
+export async function attachFolderAsk(project: PProject): Promise<void> {
+  const folder = await window.api.browseFolder(lastAttachedFolder(project)) as string | null | undefined;
+  if (!folder) return;
+  let info: { git?: boolean; branch?: string } | null | undefined = { git: false };
+  try { info = await window.api.getFolderGitStatus(folder) as typeof info; } catch {}
+  const mode = info?.git ? await askRepoMode(folder, info) : 'in-place';
+  if (!mode) return;
+  await E.attachFolderFlow(project, mode, folder);
+}
+
+/** "Stop all", with what it would stop, shown only when something is running. */
+export function stopAllMenuItems(project: PProject): MenuItem[] {
+  const running = E.runningWorkInProject(project);
+  if (!E.anyRunningWork(running)) return [];
+  const parts: string[] = [];
+  if (running.sessions.length) parts.push(`${running.sessions.length} session${running.sessions.length === 1 ? '' : 's'}`);
+  if (running.tasks.length) parts.push(`${running.tasks.length} task${running.tasks.length === 1 ? '' : 's'}`);
+  if (running.busy?.length) parts.push(`${running.busy.length} working`);
+  return [{
+    label: 'Stop all',
+    icon: STOP_ICON,
+    hint: parts.join(', '),
+    onClick: () => E.stopAllInProject(project),
+  }];
+}
+
+/**
+ * A row of the project menu that opens one of its tabs (Files, Git,
+ * Settings) on the project's page, with the button at its right that opens
+ * the tab in a window of its own instead, as beside the tab itself.
+ */
+export function projectTabMenuItem(project: PProject, tab: string, icon: string): MenuItem {
+  const label = E.PROJECT_WINDOW_TAB_LABELS[tab];
+  return {
+    label,
+    icon,
+    onClick: () => withReveal('selectProject', standIn('selectProject', selectProject))(project.id, { tab }),
+    side: {
+      icon: ICONS.popOut(12),
+      title: `Open ${label} in a window of its own`,
+      always: true,
+      onClick: () => E.openProjectTabWindow(project, tab),
+    },
+  };
+}
+
+export function projectMenuItems(project: PProject, { fromPage = false }: { fromPage?: boolean } = {}): MenuItem[] {
+  const isDone = project.status === 'done';
+  const items: MenuEntry[] = [
+    !fromPage && { label: 'Open overview', icon: PICONS.dashboard(14), onClick: () => withReveal('selectProject', standIn('selectProject', selectProject))(project.id, { tab: 'overview' }) },
+    { label: 'New session', icon: PICONS.plus(14), submenu: standIn('newSessionItems', newSessionItems)(project, null) },
+    { label: 'New track…', icon: PICONS.list(14), onClick: () => E.promptNewTrack(project) },
+    { label: 'New squad…', icon: PICONS.tree(14), onClick: () => E.showSquadDialog(project) },
+    { label: 'Note', icon: PICONS.note(14), onClick: () => E.openProjectNote(project) },
+    { sep: true },
+    { label: 'Rename…', icon: PICONS.pencil(14), onClick: () => E.renameProjectFlow(project) },
+    { label: 'Attach folder…', icon: PICONS.folder(14), onClick: () => standIn('attachFolderAsk', attachFolderAsk)(project) },
+    { label: 'New scheduled task…', icon: PICONS.clock(14), onClick: () => E.showScheduleDialog({ projectId: project.id, trackId: null, project }) },
+    standIn('projectTabMenuItem', projectTabMenuItem)(project, 'files', PICONS.file(14)),
+    standIn('projectTabMenuItem', projectTabMenuItem)(project, 'git', PICONS.branch(14)),
+    standIn('projectTabMenuItem', projectTabMenuItem)(project, 'settings', ICONS.gear(14)),
+    { label: 'Open project folder', icon: ICONS.folderOpen(14), onClick: () => window.api.openPath(project.root) },
+    { sep: true },
+    { label: project.starred ? 'Unstar project' : 'Star project', icon: E.starIconSvg(!project.starred, 14), onClick: () => standIn('toggleProjectStar', toggleProjectStar)(project) },
+    ...E.snoozeMenuItems(project),
+    ...standIn('stopAllMenuItems', stopAllMenuItems)(project),
+    { label: isDone ? 'Reopen project' : 'Mark as done', icon: PICONS.check(14), onClick: () => E.toggleProjectDone(project) },
+    { label: 'Remove project…', icon: PICONS.trash(14), danger: true, onClick: () => E.removeProjectFlow(project) },
+  ];
+  return items.filter((item): item is MenuItem => !!item);
+}
+
+export function trackMenuItems(project: PProject, track: PTrack): MenuItem[] {
+  const sessions = E.sessionsOfTrack(project, track.id);
+  const inherited = (project.defaultCwd as string | undefined) || project.root;
+  const cwdOptions: Array<{ value: string | null; label: string }> = [{ value: null, label: `Project default (${E.pathBasename(inherited)})` }];
+  if (project.defaultCwd) cwdOptions.push({ value: project.root, label: `Project folder (${E.pathBasename(project.root)})` });
+  for (const f of project.folders || []) cwdOptions.push({ value: f.path, label: E.pathBasename(f.path) });
+  const patch = async (fields: Record<string, unknown>): Promise<void> => {
+    const r = await window.api.updateTrack(track.id, fields) as { error?: string } | undefined;
+    if (r?.error) alertOnTarget(r.error); else E.loadProjects();
+  };
+  const items: MenuEntry[] = [
+    sessions.length ? { label: 'Resume latest', icon: PICONS.play(13), onClick: () => E.openSession(sessions[0]) } : null,
+    { label: 'New session', icon: PICONS.plus(14), submenu: standIn('newSessionItems', newSessionItems)(project, track) },
+    { label: 'New scheduled task…', icon: PICONS.clock(14), onClick: () => E.showScheduleDialog({ projectId: project.id, trackId: track.id, project }) },
+    { label: 'Show all sessions', icon: PICONS.list(14), onClick: () => E.showTrackInDrawer(project, track.id) },
+    { sep: true },
+    { label: 'Rename…', icon: PICONS.pencil(14), onClick: () => E.renameTrackFlow(project, track) },
+    { label: 'Sessions start in', icon: PICONS.folder(14), hint: track.cwd ? E.pathBasename(track.cwd) : 'default',
+      submenu: cwdOptions.map(o => ({ label: o.label, muted: (track.cwd || null) === o.value, hint: (track.cwd || null) === o.value ? 'current' : '', onClick: () => patch({ cwd: o.value }) })) },
+    { label: 'CLI', icon: PICONS.terminal(14), hint: track.cli ? harnessLabel(track.cli) : 'ask',
+      submenu: [
+        { label: 'Ask each time', muted: !track.cli, onClick: () => patch({ cli: null }) },
+        ...LAUNCH_CLIS.map(cli => ({ label: harnessLabel(cli), icon: harnessIcon(cli, 14, cliIconClass(cli)), muted: track.cli === cli, onClick: () => patch({ cli }) })),
+      ] },
+    { sep: true },
+    { label: track.status === 'done' ? 'Reopen track' : 'Mark as done', icon: PICONS.check(14), onClick: () => E.toggleTrackDone(project, track, patch) },
+    { label: 'Delete track…', icon: PICONS.trash(14), danger: true, onClick: () => E.deleteTrackFlow(project, track) },
+  ];
+  return items.filter((item): item is MenuItem => !!item);
+}
+
+/**
+ * Where a session can be moved. `inMenu`: the items sit among a session's
+ * other actions (its right-click menu), so the projects go behind one "Move
+ * to project" row, wherever the session is filed. Without it they are the
+ * Sessions tab's Move to project… popover.
+ */
+export function sessionMoveItems(session: PSession, { inMenu = false }: { inMenu?: boolean } = {}): MenuItem[] {
+  const info = E.projectForSession(session);
+  const project = info?.project || null;
+  const move = async (projectId: string | null, trackId: string | null): Promise<void> => {
+    const result = await window.api.setSessionAssignment(session.sessionId, projectId, trackId) as { error?: string } | undefined;
+    if (result?.error) { alertOnTarget(result.error); return; }
+    session.projectId = projectId;
+    session.trackId = trackId;
+    if (session.type === 'terminal') E.persistTerminalSession(session);
+    E.loadProjects();
+  };
+  const moveItems: MenuItems = [];
+  // A group of items, after a separator unless it opens the menu.
+  const addGroup = (...items: MenuItem[]): void => { moveItems.push(...(moveItems.length ? [{ sep: true }] : []), ...items); };
+  if (project) {
+    moveItems.push({ head: `Move within ${project.name}` });
+    for (const t of (project.tracks || []).filter(t => t.status !== 'done')) {
+      const current = session.trackId === t.id;
+      moveItems.push({ label: t.name, muted: current, hint: current ? 'current' : '', onClick: current ? (null as never) : () => move(project.id, t.id) });
+    }
+    const inGeneral = !session.trackId;
+    moveItems.push({ label: 'General', muted: inGeneral, hint: inGeneral ? 'current' : '', onClick: inGeneral ? (null as never) : () => move(project.id, null) });
+    moveItems.push({ label: 'New track from here…', onClick: async () => {
+      const name = await E.showPromptDialog({ title: 'New track', label: 'Name', placeholder: 'Build' });
+      if (!name) return;
+      const created = await window.api.createTrack(project.id, { name, cwd: null }) as { error?: string; track: { id: string } };
+      if (created?.error) { alertOnTarget(created.error); return; }
+      move(project.id, created.track.id);
+    } });
+  }
+  const others = (E.cachedProjectTreeAll?.projects || []).filter(p => p.status !== 'done' && p.id !== project?.id);
+  if (others.length) {
+    const projectRows: MenuItem[] = others.map(p => {
+      const tracks = (p.tracks || []).filter(t => t.status !== 'done');
+      return tracks.length
+        ? { label: p.name, submenu: [{ label: 'General', onClick: () => move(p.id, null) }, ...tracks.map(t => ({ label: t.name, onClick: () => move(p.id, t.id) }))] }
+        : { label: p.name, onClick: () => move(p.id, null) };
+    });
+    // Behind one row, so the menu reads as an action. In the Sessions tab's
+    // popover, for a session outside every project, they are the whole menu.
+    if (project || inMenu) addGroup({ label: 'Move to project', icon: PICONS.folder(14), submenu: projectRows });
+    else addGroup({ head: 'Move to project' }, ...projectRows);
+  }
+  if (session.projectId) addGroup({
+    label: `Remove from ${project ? project.name : 'project'}…`,
+    icon: PICONS.x(13), hint: 'stays in the Sessions tab',
+    onClick: () => {
+      const name = project ? project.name : 'its project';
+      if (!confirmOnTarget(`Remove ${E.sessionTitle(session)} from ${name}?\n\nThe session stays in the Sessions tab under its folder.`)) return;
+      move(null, null);
+    },
+  });
+  else if (info?.byCwd) addGroup({ label: 'Filed by its folder', disabled: true });
+  return moveItems as MenuItem[];
+}
+
+/**
+ * Fork a session. The fork runs in the source's folder and is filed where the
+ * source is, so the project's lists show it straight away.
+ */
+export function forkSessionInPlace(session: PSession): void {
+  const info = E.projectForSession(session);
+  const target = info
+    ? { ...E.launchTargetFor(info.project, (info.project.tracks || []).find(t => t.id === session.trackId) || null), projectPath: session.projectPath }
+    : { projectPath: session.projectPath };
+  E.forkSession(session, target);
+}
+
+export function sessionMenuItems(session: PSession): MenuItem[] {
+  const moveItems = standIn('sessionMoveItems', sessionMoveItems)(session, { inMenu: true });
+  const running = E.isSessionRunning(session.sessionId);
+  const unread = !!E.responseReadySessions && E.responseReadySessions.has(session.sessionId);
+  const sessionActions: MenuEntry[] = [
+    running ? { label: 'Stop', icon: STOP_ICON, onClick: () => E.confirmAndStopSession(session.sessionId) } : null,
+    session.type !== 'terminal' && !running ? { label: 'Resume with config…', icon: ICONS.launchConfig(14), onClick: () => E.showResumeSessionDialog(session) } : null,
+    session.type !== 'terminal' && cliCanFork(session.runtime) ? { label: 'Fork', icon: PICONS.fork(14), onClick: () => standIn('forkSessionInPlace', forkSessionInPlace)(session) } : null,
+    session.type !== 'terminal' ? { label: unread ? 'Mark as read' : 'Mark as unread', icon: unread ? ICONS.markRead(14) : ICONS.markUnread(14), onClick: () => { if (unread) E.clearUnread(session.sessionId); else E.markUnread(session.sessionId); E.refreshSidebar(); } } : null,
+    session.type !== 'terminal' ? { label: 'View messages', icon: PICONS.messages(14), onClick: () => E.showJsonlViewer(session) } : null,
+  ].filter(Boolean);
+  const stateActions: MenuEntry[] = [
+    ...(E.splitMenuItems ? E.splitMenuItems(session) : []),
+    { label: session.starred ? 'Unstar session' : 'Star session', icon: E.starIconSvg(!session.starred, 14), onClick: () => E.toggleSessionStar(session) },
+    { label: 'Rename…', icon: PICONS.pencil(14), onClick: () => E.renameSessionFlow(session) },
+    { label: 'Copy session ID', onClick: () => window.api.writeClipboard(session.sessionId) },
+    E.isDismissibleSession(session.sessionId) ? { label: 'Dismiss', icon: PICONS.x(14), hint: 'never started', onClick: () => E.dismissSession(session.sessionId) } : null,
+    session.type !== 'terminal' ? { label: session.archived ? 'Unarchive' : 'Archive', icon: PICONS.archive(14), onClick: () => E.toggleArchiveSession(session) } : null,
+  ].filter(Boolean);
+  // Who launched it, and whom it launched (session-launches.js).
+  const launchItems = E.launchMenuItems ? E.launchMenuItems(session, E.currentLaunchIndex(), E.selectSession) : [];
+  const all: MenuEntry[] = [
+    ...sessionActions,
+    sessionActions.length && launchItems.length ? { sep: true } : null,
+    ...launchItems,
+    (sessionActions.length || launchItems.length) && moveItems.length ? { sep: true } : null,
+    ...moveItems,
+    moveItems.length && stateActions.length ? { sep: true } : null,
+    ...stateActions,
+  ];
+  return all.filter((item): item is MenuItem => !!item);
+}

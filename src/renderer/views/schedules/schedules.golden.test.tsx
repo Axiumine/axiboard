@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The scheduled tasks (schedules-model.ts, ScheduleDialog.tsx, installed
+// through island.ts) against the goldens captured from the legacy
+// schedules.js (testing/golden/r16/schedules.capture.test.ts): the same steps
+// give the same return values, dialog markup, window.api calls, context menus,
+// launches, reloads, confirm/alert calls, console output and focus.
+// Run: npx vitest run src/renderer/views/schedules/schedules
+/// <reference types="node" />
+process.env.TZ = 'UTC';
+
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { createRequire } from 'node:module';
+import * as React from 'react';
+import ts from 'typescript';
+import { NOW, SCENARIOS, playScenario } from '../../../../testing/golden/r16/schedules.fixtures';
+import type { Env } from '../../../../testing/golden/r16/schedules.fixtures';
+import { installSchedulesIsland } from './island';
+import { installSchedulesIsland as publishScheduleNames } from '../../../../testing/page-names/views/schedules/island';
+
+// R23e: the module imports what it calls; the world's stubs on window stand for it.
+// Without the actual module: it imports session-launch back (a cycle the mock would lose).
+vi.mock('../../app/shell/open-session', async () => (await import('../../../../testing/window-forward')).callsToWindow(['launchNewSession']));
+vi.mock('../../app/shell/projects', async () => (await import('../../../../testing/window-forward')).callsToWindow(['loadProjects']));
+vi.mock('../../ui/context-menu', async (actual) => ({ ...(await actual()), ...(await import('../../../../testing/window-forward')).callsToWindow(['showContextMenu']) }));
+// The session settings form: the world's SessionConfigForm stub on window mounts it.
+vi.mock('../session-config-form/SessionConfigForm', async (actual) => ({
+  ...(await actual()),
+  mountSessionConfigForm: (container: HTMLElement, options: object) => (window as unknown as { SessionConfigForm: { mount(c: HTMLElement, o: object): unknown } }).SessionConfigForm.mount(container, options),
+}));
+vi.mock('../../ui/icons', async (actual) => (await import('../../../../testing/window-forward')).valuesFromWindow({ ...(await actual()) }, ['PICONS']));
+
+const require = createRequire(import.meta.url);
+const golden = require('../../../../testing/golden/index.js');
+const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r16/__goldens__');
+const COMMON = path.join(import.meta.dirname, '../../../common');
+const skip = !!golden.missingDeps();
+const TIMEOUT = 60_000;
+
+/** schedule-time.ts as the page loads it: a classic script, types stripped. */
+const scheduleTime = (): string => ts.transpileModule(fs.readFileSync(path.join(COMMON, 'schedule-time.ts'), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+
+afterEach(() => { vi.restoreAllMocks(); });
+
+describe('scheduled tasks, React twin against the legacy goldens', () => {
+  for (const [name, make] of Object.entries(SCENARIOS)) {
+    test(name, { skip, timeout: TIMEOUT }, async () => {
+      const scenario = make();
+      const env = await golden.renderReact(React.createElement('div'), {
+        results: scenario.results, time: NOW, dialogs: { confirm: scenario.confirm ?? true }, lexical: ['PICONS'],
+      });
+      // The page's console, as the legacy page's jsdom console was recorded.
+      const real = console.error.bind(console);
+      vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+        if (String(args[0]).startsWith('[schedule]')) env.console.push({ level: 'error', args: args.map(String) });
+        else real(...args);
+      });
+      new vm.Script(scheduleTime()).runInContext(env.dom.getInternalVMContext());
+      installSchedulesIsland();
+      publishScheduleNames();
+      const steps = await playScenario(env as Env, scenario, element => golden.normalizeHtml(element));
+      golden.matchGolden(`schedules-${name}`, { steps }, { dir: GOLDENS });
+      expect(true).toBe(true);
+      await env.unmount();
+    });
+  }
+});

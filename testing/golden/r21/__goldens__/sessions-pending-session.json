@@ -1,0 +1,140 @@
+{
+  "steps": [
+    {
+      "step": "a pending session counts as running",
+      "html": [
+        "<div id=\"sidebar-content\">",
+        "  <div class=\"project-group\" id=\"project-_Users_demo_code_alpha\">",
+        "    <div class=\"project-header\" id=\"ph-project-_Users_demo_code_alpha\" title=\"/Users/demo/code/alpha\">",
+        "      <span class=\"arrow\">▼</span>",
+        "      <span class=\"project-name\">code/alpha</span>",
+        "      <button class=\"project-task-btn\" data-project-path=\"/Users/demo/code/alpha\" title=\"Set up project tasks\">",
+        "        <svg data-icon=\"0dfaf410\"></svg>",
+        "        <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "      </button>",
+        "      <button class=\"project-schedule-btn\" title=\"New scheduled task\">",
+        "        <svg data-icon=\"50189d1f\"></svg>",
+        "      </button>",
+        "      <button class=\"project-settings-btn\" title=\"Folder settings\">",
+        "        <svg data-icon=\"f2c0d124\"></svg>",
+        "      </button>",
+        "      <button class=\"project-archive-btn\" title=\"Archive all sessions\">",
+        "        <svg data-icon=\"84cdf98f\"></svg>",
+        "      </button>",
+        "      <button class=\"project-new-btn\" title=\"New session\">",
+        "        <svg data-icon=\"744505e3\"></svg>",
+        "      </button>",
+        "    </div>",
+        "    <div class=\"project-sessions\" id=\"sessions-project-_Users_demo_code_alpha\">",
+        "      <div class=\"session-item\" data-session-id=\"new1\" id=\"si-new1\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-header\">",
+        "            <div class=\"session-summary\">Just launched</div>",
+        "            <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\">",
+        "              <svg data-icon=\"fdf164bf\"></svg>",
+        "            </button>",
+        "          </div>",
+        "          <div class=\"session-middle session-middle--bare\">",
+        "            <span class=\"session-ram\" data-session-id=\"new1\" hidden=\"\"></span>",
+        "          </div>",
+        "          <div class=\"session-footer\">",
+        "            <div class=\"session-meta\">",
+        "              <span class=\"session-mark\" title=\"Claude session\">",
+        "                <span class=\"session-mark-icon\">",
+        "                  <svg data-icon=\"664e6e0f\"></svg>",
+        "                </span>",
+        "                <span class=\"session-status-dot\"></span>",
+        "              </span>",
+        "              <span class=\"session-time\" title=\"new1\">just now · 4 msgs</span>",
+        "            </div>",
+        "            <div class=\"session-actions\">",
+        "              <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\">",
+        "                <svg data-icon=\"3a4c2892\"></svg>",
+        "              </button>",
+        "              <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\">",
+        "                <svg data-icon=\"085a8a86\"></svg>",
+        "              </button>",
+        "              <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\">",
+        "                <svg data-icon=\"65da5c7b\"></svg>",
+        "              </button>",
+        "              <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\">",
+        "                <svg data-icon=\"0ac9d4fb\"></svg>",
+        "              </button>",
+        "              <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\">",
+        "                <svg data-icon=\"47442691\"></svg>",
+        "              </button>",
+        "            </div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "sortedOrder": [
+        {
+          "projectPath": "/Users/demo/code/alpha",
+          "itemIds": [
+            "si-new1"
+          ]
+        }
+      ],
+      "searchShown": [],
+      "activeSessionId": null,
+      "focus": "body"
+    },
+    {
+      "step": "its process died: no longer running",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [
+        "refreshSidebar({\"resort\":false,\"reason\":\"project\"})"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "sortedOrder": [
+        {
+          "projectPath": "/Users/demo/code/alpha",
+          "itemIds": [
+            "si-new1"
+          ]
+        }
+      ],
+      "searchShown": [],
+      "activeSessionId": null,
+      "focus": "body"
+    },
+    {
+      "step": "isSessionRunning",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "sortedOrder": [
+        {
+          "projectPath": "/Users/demo/code/alpha",
+          "itemIds": [
+            "si-new1"
+          ]
+        }
+      ],
+      "searchShown": [],
+      "activeSessionId": null,
+      "focus": "body",
+      "running": [
+        false,
+        false
+      ]
+    }
+  ],
+  "errors": []
+}

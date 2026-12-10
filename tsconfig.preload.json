@@ -1,0 +1,9 @@
+{
+  // The preload of every window: sandboxed, it can load only electron.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"]
+  },
+  "include": ["src/preload/**/*"]
+}

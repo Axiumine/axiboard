@@ -1,0 +1,84 @@
+{
+  "steps": [
+    {
+      "label": "menus",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "child": [
+          {
+            "label": "Open launching session",
+            "hint": "Fix parser",
+            "onClick": "[fn]"
+          },
+          {
+            "label": "Launched sessions",
+            "submenu": [
+              {
+                "label": "Check the docs",
+                "hint": "docs",
+                "onClick": "[fn]"
+              }
+            ]
+          },
+          {
+            "label": "Squad messages",
+            "onClick": "[fn]"
+          }
+        ],
+        "lead": [
+          {
+            "label": "Launched sessions",
+            "submenu": [
+              {
+                "label": "Write the tests",
+                "hint": "tester",
+                "onClick": "[fn]"
+              },
+              {
+                "label": "Review the change",
+                "hint": "reviewer",
+                "onClick": "[fn]"
+              }
+            ]
+          },
+          {
+            "label": "Squad messages",
+            "onClick": "[fn]"
+          }
+        ],
+        "leaf": [
+          {
+            "label": "Open launching session",
+            "hint": "Write the tests",
+            "onClick": "[fn]"
+          },
+          {
+            "label": "Squad messages",
+            "onClick": "[fn]"
+          }
+        ],
+        "alone": []
+      }
+    },
+    {
+      "label": "clicks",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "opened": [
+          "p",
+          "c2"
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

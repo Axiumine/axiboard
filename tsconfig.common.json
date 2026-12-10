@@ -1,0 +1,9 @@
+{
+  // Modules both the main process and the renderer load (src/common).
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src/common/**/*"]
+}

@@ -1,0 +1,327 @@
+{
+  "steps": [
+    {
+      "step": "checking",
+      "statusBarHtml": [
+        "<div id=\"status-bar\">",
+        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
+        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
+        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "    <span class=\"quota-track\">",
+        "      <span class=\"quota-fill\"></span>",
+        "    </span>",
+        "    <span class=\"quota-pct\"></span>",
+        "  </span>",
+        "  <span id=\"status-bar-activity\"></span>",
+        "  <span id=\"status-bar-updater\">Checking for updates…</span>",
+        "</div>"
+      ],
+      "updateToastHtml": [
+        "<div class=\"hidden\" id=\"update-toast\">",
+        "  <span id=\"update-toast-msg\">Update ready — restart to apply</span>",
+        "  <button id=\"update-restart-btn\">Restart</button>",
+        "  <button id=\"update-dismiss-btn\">Later</button>",
+        "</div>"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": null,
+        "activeTab": "sessions",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:1"
+        ],
+        "cachedProjectTree": [],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": {
+        "local": {
+          "update-dismissed": "1.0.0"
+        },
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 9
+    },
+    {
+      "step": "downloading",
+      "statusBarHtml": [
+        "<div id=\"status-bar\">",
+        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
+        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
+        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "    <span class=\"quota-track\">",
+        "      <span class=\"quota-fill\"></span>",
+        "    </span>",
+        "    <span class=\"quota-pct\"></span>",
+        "  </span>",
+        "  <span id=\"status-bar-activity\"></span>",
+        "  <span id=\"status-bar-updater\">Updating… 43%</span>",
+        "</div>"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 9
+    },
+    {
+      "step": "up to date, for 3 s",
+      "statusBarHtml": [
+        "<div id=\"status-bar\">",
+        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
+        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
+        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "    <span class=\"quota-track\">",
+        "      <span class=\"quota-fill\"></span>",
+        "    </span>",
+        "    <span class=\"quota-pct\"></span>",
+        "  </span>",
+        "  <span id=\"status-bar-activity\"></span>",
+        "  <span id=\"status-bar-updater\">Up to date</span>",
+        "</div>"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 10
+    },
+    {
+      "step": "failed, for 5 s",
+      "statusBarHtml": [
+        "<div id=\"status-bar\">",
+        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
+        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
+        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "    <span class=\"quota-track\">",
+        "      <span class=\"quota-fill\"></span>",
+        "    </span>",
+        "    <span class=\"quota-pct\"></span>",
+        "  </span>",
+        "  <span id=\"status-bar-activity\"></span>",
+        "  <span id=\"status-bar-updater\">Update check failed</span>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "listDrafts",
+          "args": []
+        }
+      ],
+      "terminal": [
+        "term#1 created",
+        "term#1 write \" \"",
+        "term#1 disposed"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 7
+    },
+    {
+      "step": "downloaded, but this version was dismissed: no toast",
+      "statusBarHtml": [
+        "<div id=\"status-bar\">",
+        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
+        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
+        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "    <span class=\"quota-track\">",
+        "      <span class=\"quota-fill\"></span>",
+        "    </span>",
+        "    <span class=\"quota-pct\"></span>",
+        "  </span>",
+        "  <span id=\"status-bar-activity\"></span>",
+        "  <span id=\"status-bar-updater\">v1.0.0 ready — restart to update</span>",
+        "</div>"
+      ],
+      "updateToastHtml": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 6
+    },
+    {
+      "step": "downloaded: the toast with the release name",
+      "statusBarHtml": [
+        "<div id=\"status-bar\">",
+        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
+        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
+        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "    <span class=\"quota-track\">",
+        "      <span class=\"quota-fill\"></span>",
+        "    </span>",
+        "    <span class=\"quota-pct\"></span>",
+        "  </span>",
+        "  <span id=\"status-bar-activity\"></span>",
+        "  <span id=\"status-bar-updater\">v2.0.0 ready — restart to update</span>",
+        "</div>"
+      ],
+      "updateToastHtml": [
+        "<div id=\"update-toast\">",
+        "  <span id=\"update-toast-msg\">",
+        "    New Version Ready",
+        "    <br>",
+        "    <span class=\"update-version\">v2.0.0</span>",
+        "    (",
+        "    <a class=\"update-notes-link\" href=\"https://github.com/Axiumine/axiboard/releases\" target=\"_blank\">release notes</a>",
+        "    )",
+        "    <span class=\"update-summary\">Spring &lt;b&gt;release&lt;/b&gt;</span>",
+        "  </span>",
+        "  <button id=\"update-restart-btn\">Restart</button>",
+        "  <button id=\"update-dismiss-btn\">Later</button>",
+        "</div>"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 6
+    },
+    {
+      "step": "Restart installs",
+      "calls": [
+        {
+          "method": "updaterInstall",
+          "args": []
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 7
+    },
+    {
+      "step": "Dismiss hides it and remembers the version",
+      "updateToastHtml": [
+        "<div class=\"hidden\" id=\"update-toast\">",
+        "  <span id=\"update-toast-msg\">",
+        "    New Version Ready",
+        "    <br>",
+        "    <span class=\"update-version\">v2.0.0</span>",
+        "    (",
+        "    <a class=\"update-notes-link\" href=\"https://github.com/Axiumine/axiboard/releases\" target=\"_blank\">release notes</a>",
+        "    )",
+        "    <span class=\"update-summary\">Spring &lt;b&gt;release&lt;/b&gt;</span>",
+        "  </span>",
+        "  <button id=\"update-restart-btn\">Restart</button>",
+        "  <button id=\"update-dismiss-btn\">Later</button>",
+        "</div>"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "storage": {
+        "local": {
+          "update-dismissed": "2.0.0"
+        },
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 7
+    }
+  ]
+}

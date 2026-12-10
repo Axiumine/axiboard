@@ -1,0 +1,466 @@
+{
+  "steps": [
+    {
+      "label": "inside a menu: projects behind one row",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "head": "Move within Shop <demo>"
+          },
+          {
+            "label": "Build",
+            "muted": false,
+            "hint": "",
+            "click": "fn"
+          },
+          {
+            "label": "General",
+            "muted": true,
+            "hint": "current",
+            "click": null
+          },
+          {
+            "label": "New track from here…",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Move to project",
+            "icon": "svg:132cc6e4",
+            "submenu": [
+              {
+                "label": "Web",
+                "click": "fn"
+              },
+              {
+                "label": "Blog",
+                "submenu": [
+                  {
+                    "label": "General",
+                    "click": "fn"
+                  },
+                  {
+                    "label": "Posts",
+                    "click": "fn"
+                  }
+                ]
+              },
+              {
+                "label": "Nap",
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Remove from Shop <demo>…",
+            "hint": "stays in the Sessions tab",
+            "icon": "svg:b6b6bd69",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "in the popover",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "head": "Move within Shop <demo>"
+          },
+          {
+            "label": "Build",
+            "muted": false,
+            "hint": "",
+            "click": "fn"
+          },
+          {
+            "label": "General",
+            "muted": true,
+            "hint": "current",
+            "click": null
+          },
+          {
+            "label": "New track from here…",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Move to project",
+            "icon": "svg:132cc6e4",
+            "submenu": [
+              {
+                "label": "Web",
+                "click": "fn"
+              },
+              {
+                "label": "Blog",
+                "submenu": [
+                  {
+                    "label": "General",
+                    "click": "fn"
+                  },
+                  {
+                    "label": "Posts",
+                    "click": "fn"
+                  }
+                ]
+              },
+              {
+                "label": "Nap",
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Remove from Shop <demo>…",
+            "hint": "stays in the Sessions tab",
+            "icon": "svg:b6b6bd69",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "a session outside every project, in a menu",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Move to project",
+            "icon": "svg:132cc6e4",
+            "submenu": [
+              {
+                "label": "Shop <demo>",
+                "submenu": [
+                  {
+                    "label": "General",
+                    "click": "fn"
+                  },
+                  {
+                    "label": "Build",
+                    "click": "fn"
+                  }
+                ]
+              },
+              {
+                "label": "Web",
+                "click": "fn"
+              },
+              {
+                "label": "Blog",
+                "submenu": [
+                  {
+                    "label": "General",
+                    "click": "fn"
+                  },
+                  {
+                    "label": "Posts",
+                    "click": "fn"
+                  }
+                ]
+              },
+              {
+                "label": "Nap",
+                "click": "fn"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "label": "and in the popover",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "head": "Move to project"
+          },
+          {
+            "label": "Shop <demo>",
+            "submenu": [
+              {
+                "label": "General",
+                "click": "fn"
+              },
+              {
+                "label": "Build",
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "label": "Web",
+            "click": "fn"
+          },
+          {
+            "label": "Blog",
+            "submenu": [
+              {
+                "label": "General",
+                "click": "fn"
+              },
+              {
+                "label": "Posts",
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "label": "Nap",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "a track session",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "head": "Move within Shop <demo>"
+          },
+          {
+            "label": "Build",
+            "muted": true,
+            "hint": "current",
+            "click": null
+          },
+          {
+            "label": "General",
+            "muted": false,
+            "hint": "",
+            "click": "fn"
+          },
+          {
+            "label": "New track from here…",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Move to project",
+            "icon": "svg:132cc6e4",
+            "submenu": [
+              {
+                "label": "Web",
+                "click": "fn"
+              },
+              {
+                "label": "Blog",
+                "submenu": [
+                  {
+                    "label": "General",
+                    "click": "fn"
+                  },
+                  {
+                    "label": "Posts",
+                    "click": "fn"
+                  }
+                ]
+              },
+              {
+                "label": "Nap",
+                "click": "fn"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "label": "move to General",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "setSessionAssignment",
+          "args": [
+            "a1",
+            "p1",
+            null
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "name": "loadProjects",
+          "args": []
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "track": null
+      }
+    },
+    {
+      "label": "move to another project",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "setSessionAssignment",
+          "args": [
+            "a1",
+            "p2",
+            null
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "name": "loadProjects",
+          "args": []
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "project": "p2"
+      }
+    },
+    {
+      "label": "a new track from here",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "createTrack",
+          "args": [
+            "p1",
+            {
+              "name": "Fresh",
+              "cwd": null
+            }
+          ]
+        },
+        {
+          "method": "setSessionAssignment",
+          "args": [
+            "a1",
+            "p1",
+            "t77"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "name": "showPromptDialog",
+          "args": [
+            {
+              "title": "New track",
+              "label": "Name",
+              "placeholder": "Build"
+            }
+          ]
+        },
+        {
+          "name": "loadProjects",
+          "args": []
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "track": "t77"
+      }
+    },
+    {
+      "label": "a prompt that is cancelled does nothing",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "showPromptDialog",
+          "args": [
+            {
+              "title": "New track",
+              "label": "Name",
+              "placeholder": "Build"
+            }
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "remove from project: confirmed",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "setSessionAssignment",
+          "args": [
+            "a3",
+            null,
+            null
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "name": "loadProjects",
+          "args": []
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "confirm",
+          "message": "Remove Work on a3 from Shop <demo>?\n\nThe session stays in the Sessions tab under its folder."
+        }
+      ],
+      "extra": {
+        "projectId": null
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

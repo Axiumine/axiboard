@@ -1,0 +1,86 @@
+[
+  {
+    "step": "off",
+    "html": [
+      "<div class=\"ws-item ws-lsp-off\">",
+      "  <span>Language servers are switched off for the whole app: none starts in any project.</span>",
+      "  <button class=\"ws-ghost ws-ghost--accent ws-ghost--sm\" type=\"button\">Switch On</button>",
+      "</div>",
+      "<div class=\"ws-item ws-item--empty\">No language found in the project's folders yet.</div>",
+      "<details class=\"ws-lsp-others\">",
+      "  <summary>Other languages (1)</summary>",
+      "  <div class=\"ws-lsp-row ws-row\" data-server=\"rust\">",
+      "    <div class=\"ws-row-k\">",
+      "      <b>Rust</b>",
+      "      <span>",
+      "        go ·",
+      "        <span class=\"ws-lsp-note\" title=\"It runs the project's own code when it starts (build scripts, project tools)\">runs project code</span>",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"ws-row-v\">",
+      "      <span class=\"ws-lsp-missing\">Not installed</span>",
+      "      <button class=\"ws-ghost ws-ghost--sm ws-lsp-copy\" data-install=\"go install example.test/gopls@latest\" title=\"go install example.test/gopls@latest\" type=\"button\">Copy install command</button>",
+      "      <label class=\"ws-check ws-check--switch\" title=\"Off for this project\">",
+      "        <input class=\"ws-lsp-toggle ws-switch-input\" data-server=\"rust\" type=\"checkbox\" @checked=\"false\">",
+      "        <span class=\"ws-switch\"></span>",
+      "      </label>",
+      "    </div>",
+      "  </div>",
+      "</details>"
+    ],
+    "detectDisabled": false,
+    "calls": [
+      [
+        "getLanguageServers"
+      ],
+      [
+        "lspProjectServers",
+        "p1"
+      ]
+    ]
+  },
+  {
+    "step": "switched on",
+    "html": [
+      "<div class=\"ws-item ws-lsp-off\">",
+      "  <span>Language servers are switched off for the whole app: none starts in any project.</span>",
+      "  <button class=\"ws-ghost ws-ghost--accent ws-ghost--sm\" type=\"button\">Switch On</button>",
+      "</div>",
+      "<div class=\"ws-item ws-item--empty\">No language found in the project's folders yet.</div>",
+      "<details class=\"ws-lsp-others\">",
+      "  <summary>Other languages (1)</summary>",
+      "  <div class=\"ws-lsp-row ws-row\" data-server=\"rust\">",
+      "    <div class=\"ws-row-k\">",
+      "      <b>Rust</b>",
+      "      <span>",
+      "        go ·",
+      "        <span class=\"ws-lsp-note\" title=\"It runs the project's own code when it starts (build scripts, project tools)\">runs project code</span>",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"ws-row-v\">",
+      "      <span class=\"ws-lsp-missing\">Not installed</span>",
+      "      <button class=\"ws-ghost ws-ghost--sm ws-lsp-copy\" data-install=\"go install example.test/gopls@latest\" title=\"go install example.test/gopls@latest\" type=\"button\">Copy install command</button>",
+      "      <label class=\"ws-check ws-check--switch\" title=\"Off for this project\">",
+      "        <input class=\"ws-lsp-toggle ws-switch-input\" data-server=\"rust\" type=\"checkbox\" @checked=\"false\">",
+      "        <span class=\"ws-switch\"></span>",
+      "      </label>",
+      "    </div>",
+      "  </div>",
+      "</details>"
+    ],
+    "detectDisabled": false,
+    "calls": [
+      [
+        "setLanguageServers",
+        true
+      ],
+      [
+        "getLanguageServers"
+      ],
+      [
+        "lspProjectServers",
+        "p1"
+      ]
+    ]
+  }
+]

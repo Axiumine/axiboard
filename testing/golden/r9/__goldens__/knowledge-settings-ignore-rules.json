@@ -1,0 +1,125 @@
+{
+  "steps": [
+    {
+      "label": "existing-ignore-opened",
+      "tab": "files",
+      "bodyClass": "ws-body",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\"></div>"
+      ],
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [
+        {
+          "method": "getKnowledgeStatus",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "knowledgeQuery",
+          "args": [
+            "p1",
+            "/work/demo-app",
+            "get_architecture",
+            {
+              "aspects": [
+                "overview"
+              ]
+            }
+          ]
+        },
+        {
+          "method": "knowledgeQuery",
+          "args": [
+            "p1",
+            "/work/demo-app",
+            "get_graph_schema",
+            {
+              "limit": 100
+            }
+          ]
+        },
+        {
+          "method": "readProjectFile",
+          "args": [
+            "/work/demo-app",
+            ".cbmignore"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "showProjectTab": "files",
+          "filesRoot": "/work/demo-app",
+          "selected": ".cbmignore"
+        }
+      ],
+      "alerts": [],
+      "focus": null
+    },
+    {
+      "label": "created-and-opened",
+      "tab": "files",
+      "bodyClass": "ws-body",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\"></div>"
+      ],
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [
+        {
+          "method": "readProjectFile",
+          "args": [
+            "/work/demo-api",
+            ".cbmignore"
+          ]
+        },
+        {
+          "method": "createProjectEntry",
+          "args": [
+            "/work/demo-api",
+            "",
+            ".cbmignore",
+            "file"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "showProjectTab": "files",
+          "filesRoot": "/work/demo-api",
+          "selected": ".cbmignore"
+        }
+      ],
+      "alerts": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "tab": "files",
+      "bodyClass": "ws-body",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\"></div>"
+      ],
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [],
+      "effects": [],
+      "alerts": [],
+      "focus": null
+    }
+  ]
+}

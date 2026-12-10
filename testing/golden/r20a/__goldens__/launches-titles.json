@@ -1,0 +1,44 @@
+{
+  "steps": [
+    {
+      "label": "titles",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "titles": {
+          "name": "A name",
+          "ai": "AI title",
+          "summary": "Summary",
+          "prompt": "First prompt",
+          "none": "New session",
+          "long": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…",
+          "edge": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+          "over": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz…",
+          "plan": "Ship"
+        }
+      }
+    },
+    {
+      "label": "escaped chip",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<span class=\"pane-tag pane-tag--launch\" title=\"Launched by A &quot;quoted&quot; &amp; more\">↳ A \"quoted\" &amp; more</span>"
+        ],
+        "chip": {
+          "text": "↳ A \"quoted\" & more",
+          "title": "Launched by A \"quoted\" & more"
+        }
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

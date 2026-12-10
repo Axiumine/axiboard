@@ -1,0 +1,704 @@
+{
+  "steps": [
+    {
+      "label": "launched-hidden",
+      "overlayHtml": null,
+      "overlays": 0,
+      "addProjectHtml": null,
+      "addProjectOverlays": 0,
+      "popoverHtml": null,
+      "popovers": 0,
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "term-1",
+            "/work/demo/shop",
+            true,
+            {
+              "type": "terminal",
+              "projectId": "p1",
+              "trackId": "t1"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "fn": "injectPendingIntoTree",
+          "args": [
+            {
+              "sessionId": "term-1",
+              "summary": "Terminal",
+              "firstPrompt": "",
+              "projectPath": "/work/demo/shop",
+              "name": null,
+              "starred": 0,
+              "archived": 0,
+              "messageCount": 0,
+              "modified": "2026-01-01T12:00:00.000Z",
+              "created": "2026-01-01T12:00:00.000Z",
+              "type": "terminal",
+              "projectId": "p1",
+              "trackId": "t1"
+            }
+          ]
+        },
+        {
+          "fn": "refreshSidebar",
+          "args": []
+        },
+        {
+          "fn": "createTerminalEntry",
+          "args": [
+            {
+              "sessionId": "term-1",
+              "summary": "Terminal",
+              "firstPrompt": "",
+              "projectPath": "/work/demo/shop",
+              "name": null,
+              "starred": 0,
+              "archived": 0,
+              "messageCount": 0,
+              "modified": "2026-01-01T12:00:00.000Z",
+              "created": "2026-01-01T12:00:00.000Z",
+              "type": "terminal",
+              "projectId": "p1",
+              "trackId": "t1"
+            }
+          ]
+        },
+        {
+          "fn": "endTerminalReplay",
+          "args": [
+            {
+              "sessionId": "term-1"
+            },
+            {
+              "ok": true
+            }
+          ]
+        },
+        {
+          "fn": "persistTerminalSession",
+          "args": [
+            {
+              "sessionId": "term-1",
+              "summary": "Terminal",
+              "firstPrompt": "",
+              "projectPath": "/work/demo/shop",
+              "name": null,
+              "starred": 0,
+              "archived": 0,
+              "messageCount": 0,
+              "modified": "2026-01-01T12:00:00.000Z",
+              "created": "2026-01-01T12:00:00.000Z",
+              "type": "terminal",
+              "projectId": "p1",
+              "trackId": "t1"
+            }
+          ]
+        },
+        {
+          "fn": "pollActiveSessions",
+          "args": []
+        }
+      ],
+      "world": {
+        "openSessions": [],
+        "pendingSessions": [
+          [
+            "term-1",
+            {
+              "session": {
+                "sessionId": "term-1",
+                "summary": "Terminal",
+                "firstPrompt": "",
+                "projectPath": "/work/demo/shop",
+                "name": null,
+                "starred": 0,
+                "archived": 0,
+                "messageCount": 0,
+                "modified": "2026-01-01T12:00:00.000Z",
+                "created": "2026-01-01T12:00:00.000Z",
+                "type": "terminal",
+                "projectId": "p1",
+                "trackId": "t1"
+              },
+              "projectPath": "/work/demo/shop",
+              "folder": "-work-demo-shop"
+            }
+          ]
+        ],
+        "sessionMap": [
+          [
+            "term-1",
+            {
+              "sessionId": "term-1",
+              "summary": "Terminal",
+              "firstPrompt": "",
+              "projectPath": "/work/demo/shop",
+              "name": null,
+              "starred": 0,
+              "archived": 0,
+              "messageCount": 0,
+              "modified": "2026-01-01T12:00:00.000Z",
+              "created": "2026-01-01T12:00:00.000Z",
+              "type": "terminal",
+              "projectId": "p1",
+              "trackId": "t1"
+            }
+          ]
+        ],
+        "cachedProjects": [
+          {
+            "folder": "-work-demo-shop",
+            "projectPath": "/work/demo/shop",
+            "sessions": [
+              {
+                "sessionId": "term-1",
+                "summary": "Terminal",
+                "firstPrompt": "",
+                "projectPath": "/work/demo/shop",
+                "name": null,
+                "starred": 0,
+                "archived": 0,
+                "messageCount": 0,
+                "modified": "2026-01-01T12:00:00.000Z",
+                "created": "2026-01-01T12:00:00.000Z",
+                "type": "terminal",
+                "projectId": "p1",
+                "trackId": "t1"
+              },
+              {
+                "sessionId": "old"
+              }
+            ]
+          }
+        ],
+        "cachedAllProjects": [
+          {
+            "folder": "-work-demo-shop",
+            "projectPath": "/work/demo/shop",
+            "sessions": [
+              {
+                "sessionId": "term-1",
+                "summary": "Terminal",
+                "firstPrompt": "",
+                "projectPath": "/work/demo/shop",
+                "name": null,
+                "starred": 0,
+                "archived": 0,
+                "messageCount": 0,
+                "modified": "2026-01-01T12:00:00.000Z",
+                "created": "2026-01-01T12:00:00.000Z",
+                "type": "terminal",
+                "projectId": "p1",
+                "trackId": "t1"
+              },
+              {
+                "sessionId": "old"
+              }
+            ]
+          }
+        ],
+        "entries": [
+          {
+            "sessionId": "term-1",
+            "closed": false,
+            "writes": []
+          }
+        ]
+      },
+      "focus": null
+    },
+    {
+      "label": "launched-second",
+      "overlayHtml": null,
+      "overlays": 0,
+      "addProjectHtml": null,
+      "addProjectOverlays": 0,
+      "popoverHtml": null,
+      "popovers": 0,
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "term-2",
+            "/work/demo/shop",
+            true,
+            {
+              "type": "terminal",
+              "projectId": "p2",
+              "trackId": null
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "fn": "injectPendingIntoTree",
+          "args": [
+            {
+              "sessionId": "term-2",
+              "summary": "Terminal",
+              "firstPrompt": "",
+              "projectPath": "/work/demo/shop",
+              "name": null,
+              "starred": 0,
+              "archived": 0,
+              "messageCount": 0,
+              "modified": "2026-01-01T12:00:00.000Z",
+              "created": "2026-01-01T12:00:00.000Z",
+              "type": "terminal",
+              "projectId": "p2",
+              "trackId": null
+            }
+          ]
+        },
+        {
+          "fn": "refreshSidebar",
+          "args": []
+        },
+        {
+          "fn": "createTerminalEntry",
+          "args": [
+            {
+              "sessionId": "term-2",
+              "summary": "Terminal",
+              "firstPrompt": "",
+              "projectPath": "/work/demo/shop",
+              "name": null,
+              "starred": 0,
+              "archived": 0,
+              "messageCount": 0,
+              "modified": "2026-01-01T12:00:00.000Z",
+              "created": "2026-01-01T12:00:00.000Z",
+              "type": "terminal",
+              "projectId": "p2",
+              "trackId": null
+            }
+          ]
+        },
+        {
+          "fn": "endTerminalReplay",
+          "args": [
+            {
+              "sessionId": "term-2"
+            },
+            {
+              "ok": true
+            }
+          ]
+        },
+        {
+          "fn": "persistTerminalSession",
+          "args": [
+            {
+              "sessionId": "term-2",
+              "summary": "Terminal",
+              "firstPrompt": "",
+              "projectPath": "/work/demo/shop",
+              "name": null,
+              "starred": 0,
+              "archived": 0,
+              "messageCount": 0,
+              "modified": "2026-01-01T12:00:00.000Z",
+              "created": "2026-01-01T12:00:00.000Z",
+              "type": "terminal",
+              "projectId": "p2",
+              "trackId": null
+            }
+          ]
+        },
+        {
+          "fn": "showSession",
+          "args": [
+            "term-2"
+          ]
+        },
+        {
+          "fn": "pollActiveSessions",
+          "args": []
+        }
+      ],
+      "world": {
+        "openSessions": [],
+        "pendingSessions": [
+          [
+            "term-1",
+            {
+              "session": {
+                "sessionId": "term-1",
+                "summary": "Terminal",
+                "firstPrompt": "",
+                "projectPath": "/work/demo/shop",
+                "name": null,
+                "starred": 0,
+                "archived": 0,
+                "messageCount": 0,
+                "modified": "2026-01-01T12:00:00.000Z",
+                "created": "2026-01-01T12:00:00.000Z",
+                "type": "terminal",
+                "projectId": "p1",
+                "trackId": "t1"
+              },
+              "projectPath": "/work/demo/shop",
+              "folder": "-work-demo-shop"
+            }
+          ],
+          [
+            "term-2",
+            {
+              "session": {
+                "sessionId": "term-2",
+                "summary": "Terminal",
+                "firstPrompt": "",
+                "projectPath": "/work/demo/shop",
+                "name": null,
+                "starred": 0,
+                "archived": 0,
+                "messageCount": 0,
+                "modified": "2026-01-01T12:00:00.000Z",
+                "created": "2026-01-01T12:00:00.000Z",
+                "type": "terminal",
+                "projectId": "p2",
+                "trackId": null
+              },
+              "projectPath": "/work/demo/shop",
+              "folder": "-work-demo-shop"
+            }
+          ]
+        ],
+        "sessionMap": [
+          [
+            "term-1",
+            {
+              "sessionId": "term-1",
+              "summary": "Terminal",
+              "firstPrompt": "",
+              "projectPath": "/work/demo/shop",
+              "name": null,
+              "starred": 0,
+              "archived": 0,
+              "messageCount": 0,
+              "modified": "2026-01-01T12:00:00.000Z",
+              "created": "2026-01-01T12:00:00.000Z",
+              "type": "terminal",
+              "projectId": "p1",
+              "trackId": "t1"
+            }
+          ],
+          [
+            "term-2",
+            {
+              "sessionId": "term-2",
+              "summary": "Terminal",
+              "firstPrompt": "",
+              "projectPath": "/work/demo/shop",
+              "name": null,
+              "starred": 0,
+              "archived": 0,
+              "messageCount": 0,
+              "modified": "2026-01-01T12:00:00.000Z",
+              "created": "2026-01-01T12:00:00.000Z",
+              "type": "terminal",
+              "projectId": "p2",
+              "trackId": null
+            }
+          ]
+        ],
+        "cachedProjects": [
+          {
+            "folder": "-work-demo-shop",
+            "projectPath": "/work/demo/shop",
+            "sessions": [
+              {
+                "sessionId": "term-2",
+                "summary": "Terminal",
+                "firstPrompt": "",
+                "projectPath": "/work/demo/shop",
+                "name": null,
+                "starred": 0,
+                "archived": 0,
+                "messageCount": 0,
+                "modified": "2026-01-01T12:00:00.000Z",
+                "created": "2026-01-01T12:00:00.000Z",
+                "type": "terminal",
+                "projectId": "p2",
+                "trackId": null
+              },
+              {
+                "sessionId": "term-1",
+                "summary": "Terminal",
+                "firstPrompt": "",
+                "projectPath": "/work/demo/shop",
+                "name": null,
+                "starred": 0,
+                "archived": 0,
+                "messageCount": 0,
+                "modified": "2026-01-01T12:00:00.000Z",
+                "created": "2026-01-01T12:00:00.000Z",
+                "type": "terminal",
+                "projectId": "p1",
+                "trackId": "t1"
+              },
+              {
+                "sessionId": "old"
+              }
+            ]
+          }
+        ],
+        "cachedAllProjects": [
+          {
+            "folder": "-work-demo-shop",
+            "projectPath": "/work/demo/shop",
+            "sessions": [
+              {
+                "sessionId": "term-2",
+                "summary": "Terminal",
+                "firstPrompt": "",
+                "projectPath": "/work/demo/shop",
+                "name": null,
+                "starred": 0,
+                "archived": 0,
+                "messageCount": 0,
+                "modified": "2026-01-01T12:00:00.000Z",
+                "created": "2026-01-01T12:00:00.000Z",
+                "type": "terminal",
+                "projectId": "p2",
+                "trackId": null
+              },
+              {
+                "sessionId": "term-1",
+                "summary": "Terminal",
+                "firstPrompt": "",
+                "projectPath": "/work/demo/shop",
+                "name": null,
+                "starred": 0,
+                "archived": 0,
+                "messageCount": 0,
+                "modified": "2026-01-01T12:00:00.000Z",
+                "created": "2026-01-01T12:00:00.000Z",
+                "type": "terminal",
+                "projectId": "p1",
+                "trackId": "t1"
+              },
+              {
+                "sessionId": "old"
+              }
+            ]
+          }
+        ],
+        "entries": [
+          {
+            "sessionId": "term-1",
+            "closed": false,
+            "writes": []
+          },
+          {
+            "sessionId": "term-2",
+            "closed": false,
+            "writes": []
+          }
+        ]
+      },
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "world": {
+        "openSessions": [],
+        "pendingSessions": [
+          [
+            "term-1",
+            {
+              "session": {
+                "sessionId": "term-1",
+                "summary": "Terminal",
+                "firstPrompt": "",
+                "projectPath": "/work/demo/shop",
+                "name": null,
+                "starred": 0,
+                "archived": 0,
+                "messageCount": 0,
+                "modified": "2026-01-01T12:00:00.000Z",
+                "created": "2026-01-01T12:00:00.000Z",
+                "type": "terminal",
+                "projectId": "p1",
+                "trackId": "t1"
+              },
+              "projectPath": "/work/demo/shop",
+              "folder": "-work-demo-shop"
+            }
+          ],
+          [
+            "term-2",
+            {
+              "session": {
+                "sessionId": "term-2",
+                "summary": "Terminal",
+                "firstPrompt": "",
+                "projectPath": "/work/demo/shop",
+                "name": null,
+                "starred": 0,
+                "archived": 0,
+                "messageCount": 0,
+                "modified": "2026-01-01T12:00:00.000Z",
+                "created": "2026-01-01T12:00:00.000Z",
+                "type": "terminal",
+                "projectId": "p2",
+                "trackId": null
+              },
+              "projectPath": "/work/demo/shop",
+              "folder": "-work-demo-shop"
+            }
+          ]
+        ],
+        "sessionMap": [
+          [
+            "term-1",
+            {
+              "sessionId": "term-1",
+              "summary": "Terminal",
+              "firstPrompt": "",
+              "projectPath": "/work/demo/shop",
+              "name": null,
+              "starred": 0,
+              "archived": 0,
+              "messageCount": 0,
+              "modified": "2026-01-01T12:00:00.000Z",
+              "created": "2026-01-01T12:00:00.000Z",
+              "type": "terminal",
+              "projectId": "p1",
+              "trackId": "t1"
+            }
+          ],
+          [
+            "term-2",
+            {
+              "sessionId": "term-2",
+              "summary": "Terminal",
+              "firstPrompt": "",
+              "projectPath": "/work/demo/shop",
+              "name": null,
+              "starred": 0,
+              "archived": 0,
+              "messageCount": 0,
+              "modified": "2026-01-01T12:00:00.000Z",
+              "created": "2026-01-01T12:00:00.000Z",
+              "type": "terminal",
+              "projectId": "p2",
+              "trackId": null
+            }
+          ]
+        ],
+        "cachedProjects": [
+          {
+            "folder": "-work-demo-shop",
+            "projectPath": "/work/demo/shop",
+            "sessions": [
+              {
+                "sessionId": "term-2",
+                "summary": "Terminal",
+                "firstPrompt": "",
+                "projectPath": "/work/demo/shop",
+                "name": null,
+                "starred": 0,
+                "archived": 0,
+                "messageCount": 0,
+                "modified": "2026-01-01T12:00:00.000Z",
+                "created": "2026-01-01T12:00:00.000Z",
+                "type": "terminal",
+                "projectId": "p2",
+                "trackId": null
+              },
+              {
+                "sessionId": "term-1",
+                "summary": "Terminal",
+                "firstPrompt": "",
+                "projectPath": "/work/demo/shop",
+                "name": null,
+                "starred": 0,
+                "archived": 0,
+                "messageCount": 0,
+                "modified": "2026-01-01T12:00:00.000Z",
+                "created": "2026-01-01T12:00:00.000Z",
+                "type": "terminal",
+                "projectId": "p1",
+                "trackId": "t1"
+              },
+              {
+                "sessionId": "old"
+              }
+            ]
+          }
+        ],
+        "cachedAllProjects": [
+          {
+            "folder": "-work-demo-shop",
+            "projectPath": "/work/demo/shop",
+            "sessions": [
+              {
+                "sessionId": "term-2",
+                "summary": "Terminal",
+                "firstPrompt": "",
+                "projectPath": "/work/demo/shop",
+                "name": null,
+                "starred": 0,
+                "archived": 0,
+                "messageCount": 0,
+                "modified": "2026-01-01T12:00:00.000Z",
+                "created": "2026-01-01T12:00:00.000Z",
+                "type": "terminal",
+                "projectId": "p2",
+                "trackId": null
+              },
+              {
+                "sessionId": "term-1",
+                "summary": "Terminal",
+                "firstPrompt": "",
+                "projectPath": "/work/demo/shop",
+                "name": null,
+                "starred": 0,
+                "archived": 0,
+                "messageCount": 0,
+                "modified": "2026-01-01T12:00:00.000Z",
+                "created": "2026-01-01T12:00:00.000Z",
+                "type": "terminal",
+                "projectId": "p1",
+                "trackId": "t1"
+              },
+              {
+                "sessionId": "old"
+              }
+            ]
+          }
+        ],
+        "entries": [
+          {
+            "sessionId": "term-1",
+            "closed": false,
+            "writes": []
+          },
+          {
+            "sessionId": "term-2",
+            "closed": false,
+            "writes": []
+          }
+        ]
+      },
+      "overlays": 0
+    }
+  ],
+  "results": [
+    {
+      "value": "term-1"
+    },
+    {
+      "value": "term-2"
+    }
+  ]
+}

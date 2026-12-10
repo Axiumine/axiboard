@@ -1,0 +1,106 @@
+{
+  "steps": [
+    {
+      "label": "nothing remembered",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "found": null,
+        "tab": ""
+      }
+    },
+    {
+      "label": "no openSessions",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "found": null,
+        "tab": ""
+      }
+    },
+    {
+      "label": "terminal gone",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "found": null,
+        "tab": ""
+      }
+    },
+    {
+      "label": "terminal open",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "found": "s1",
+        "tab": "idle"
+      }
+    },
+    {
+      "label": "from the entry",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "found": "s1",
+        "tab": "idle"
+      }
+    },
+    {
+      "label": "stopped but shown",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "found": "s1",
+        "tab": "idle"
+      }
+    },
+    {
+      "label": "no stopped-session.js",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "found": null,
+        "tab": ""
+      }
+    },
+    {
+      "label": "a session of another project",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "found": null,
+        "tab": ""
+      }
+    },
+    {
+      "label": "shown",
+      "calls": [],
+      "effects": [
+        {
+          "showStoppedSession": "s1"
+        },
+        {
+          "showSession": "s3"
+        },
+        {
+          "showSession": "s1"
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

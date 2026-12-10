@@ -1,0 +1,20 @@
+{
+  "loaded": {
+    "html": [
+      "<div id=\"stats-viewer-body\">",
+      "  <div class=\"plans-empty\">No stats data found. Run some sessions first.</div>",
+      "</div>"
+    ],
+    "spinning": false,
+    "calls": [
+      {
+        "method": "getCodexUsage",
+        "args": []
+      },
+      {
+        "method": "refreshStats",
+        "args": []
+      }
+    ]
+  }
+}

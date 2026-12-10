@@ -1,0 +1,540 @@
+{
+  "steps": [
+    {
+      "step": "Cards for p1",
+      "tab": {
+        "mode": "cards",
+        "working": true,
+        "cardsOpen": true,
+        "scope": "p1",
+        "popover": false
+      },
+      "html": [
+        "<div class=\"ax-cards\" id=\"sessions-bar\">",
+        "  <div aria-label=\"Show the sessions as\" class=\"ax-seg\" role=\"group\">",
+        "    <button aria-pressed=\"false\" data-mode=\"chat\" title=\"The conversation of the session in focus, as a chat\" type=\"button\">Chat</button>",
+        "    <button aria-pressed=\"false\" data-mode=\"terminal\" title=\"The terminal of the session in focus, with the sessions split beside it\" type=\"button\">Terminal</button>",
+        "    <button aria-pressed=\"true\" class=\"active\" data-mode=\"cards\" title=\"Every session of the project as a card, as in the Session Overview\" type=\"button\">Cards</button>",
+        "  </div>",
+        "  <div class=\"ax-split-tools ax-tools\">",
+        "    <button class=\"ax-add ax-btn\" disabled=\"\" title=\"Put another open session of the project beside the one in focus\" type=\"button\">+ Add to split</button>",
+        "  </div>",
+        "  <div class=\"ax-cards-tools ax-tools\">",
+        "    <select aria-label=\"Sort by\" class=\"ax-sort session-filter-select\" title=\"Sort the cards\" @value=\"activity\">",
+        "      <option value=\"activity\">Recent activity</option>",
+        "      <option value=\"priority\">Running &amp; pinned first</option>",
+        "      <option value=\"created\">Created</option>",
+        "      <option value=\"name\">Name</option>",
+        "      <option value=\"status\">Status</option>",
+        "      <option value=\"place\">Folder</option>",
+        "    </select>",
+        "    <button aria-label=\"Reverse order\" aria-pressed=\"false\" class=\"ax-dir ax-icon-btn\" title=\"Reverse order\" type=\"button\">↑↓</button>",
+        "    <button aria-expanded=\"false\" aria-haspopup=\"dialog\" class=\"ax-btn ax-view\" title=\"Search, filters, groups and layout of the cards\" type=\"button\">",
+        "      Filter &amp; view",
+        "      <span class=\"ax-badge\" hidden=\"\">0</span>",
+        "    </button>",
+        "    <button class=\"ax-btn ax-resort\" title=\"Put the cards in the chosen order\" type=\"button\">Re-sort</button>",
+        "  </div>",
+        "  <span class=\"ax-spacer\"></span>",
+        "  <div aria-label=\"The session in focus\" class=\"ax-session-tools\">",
+        "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
+        "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
+        "  </div>",
+        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [
+        "hideAllViewers",
+        "enterWorking p1 no session",
+        "runningWorkInProject p1",
+        "leaveTaskLogView",
+        "fitAndScroll S1",
+        "fitAndScroll S3",
+        "fitAndScroll S5",
+        "fitAndScroll S7",
+        "updateRunningIndicators",
+        "runningWorkInProject p1"
+      ],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": true,
+        "isOpen": true,
+        "page": 0,
+        "pages": 1,
+        "order": [
+          "S1",
+          "S3",
+          "S5",
+          "S7"
+        ],
+        "pageOf": {
+          "S1": 0,
+          "S3": 0,
+          "S5": 0,
+          "S7": 0
+        },
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": {
+          "total": 4,
+          "runningIds": [
+            "S1",
+            "S3",
+            "S5",
+            "S7"
+          ]
+        },
+        "cards": [
+          "S1",
+          "S3",
+          "S5",
+          "S7"
+        ],
+        "groups": [
+          "__all__"
+        ],
+        "layout": {
+          "grouped": false,
+          "carousels": false,
+          "paged": true,
+          "shown": [
+            "__all__: S1,S3,S5,S7"
+          ]
+        },
+        "timer": true,
+        "frame": false,
+        "observers": {
+          "terminals": true,
+          "cards": true,
+          "resize": true
+        },
+        "scope": {
+          "projectId": "p1"
+        },
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "card S1 [ov-mode]",
+        "S2": "terminals []",
+        "S3": "card S3 [ov-mode]",
+        "S4": "terminals []",
+        "S5": "card S5 [ov-mode]",
+        "S6": "terminals []",
+        "S7": "card S7 [ov-mode]",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "the Cards are open, the page around them gone (another sidebar tab took it): it comes back, nothing is opened again",
+      "tab": {
+        "mode": "cards",
+        "working": true,
+        "cardsOpen": true,
+        "scope": "p1",
+        "popover": false
+      },
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [
+        "enterWorking p1 no session",
+        "runningWorkInProject p1",
+        "runningWorkInProject p1"
+      ],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": true,
+        "isOpen": true,
+        "page": 0,
+        "pages": 1,
+        "order": [
+          "S1",
+          "S3",
+          "S5",
+          "S7"
+        ],
+        "pageOf": {
+          "S1": 0,
+          "S3": 0,
+          "S5": 0,
+          "S7": 0
+        },
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": {
+          "total": 4,
+          "runningIds": [
+            "S1",
+            "S3",
+            "S5",
+            "S7"
+          ]
+        },
+        "cards": [
+          "S1",
+          "S3",
+          "S5",
+          "S7"
+        ],
+        "groups": [
+          "__all__"
+        ],
+        "layout": {
+          "grouped": false,
+          "carousels": false,
+          "paged": true,
+          "shown": [
+            "__all__: S1,S3,S5,S7"
+          ]
+        },
+        "timer": true,
+        "frame": false,
+        "observers": {
+          "terminals": true,
+          "cards": true,
+          "resize": true
+        },
+        "scope": {
+          "projectId": "p1"
+        },
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "card S1 [ov-mode]",
+        "S2": "terminals []",
+        "S3": "card S3 [ov-mode]",
+        "S4": "terminals []",
+        "S5": "card S5 [ov-mode]",
+        "S6": "terminals []",
+        "S7": "card S7 [ov-mode]",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "Cards for another project: its own Overview",
+      "tab": {
+        "mode": "cards",
+        "working": true,
+        "cardsOpen": true,
+        "scope": "p2",
+        "popover": false
+      },
+      "mode2": "cards",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [
+        "hideAllViewers",
+        "enterWorking p2 no session",
+        "runningWorkInProject p2",
+        "runningWorkInProject p2",
+        "leaveTaskLogView",
+        "fitAndScroll S2",
+        "fitAndScroll S6",
+        "updateRunningIndicators",
+        "runningWorkInProject p2"
+      ],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": true,
+        "isOpen": true,
+        "page": 0,
+        "pages": 1,
+        "order": [
+          "S2",
+          "S6"
+        ],
+        "pageOf": {
+          "S2": 0,
+          "S6": 0
+        },
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": {
+          "total": 2,
+          "runningIds": [
+            "S2",
+            "S6"
+          ]
+        },
+        "cards": [
+          "S2",
+          "S6"
+        ],
+        "groups": [
+          "__all__"
+        ],
+        "layout": {
+          "grouped": false,
+          "carousels": false,
+          "paged": true,
+          "shown": [
+            "__all__: S2,S6"
+          ]
+        },
+        "timer": true,
+        "frame": false,
+        "observers": {
+          "terminals": true,
+          "cards": true,
+          "resize": true
+        },
+        "scope": {
+          "projectId": "p2"
+        },
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals []",
+        "S2": "card S2 [ov-mode]",
+        "S3": "terminals []",
+        "S4": "terminals []",
+        "S5": "terminals []",
+        "S6": "card S6 [ov-mode]",
+        "S7": "terminals []",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "no project: nothing",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": true,
+        "isOpen": true,
+        "page": 0,
+        "pages": 1,
+        "order": [
+          "S2",
+          "S6"
+        ],
+        "pageOf": {
+          "S2": 0,
+          "S6": 0
+        },
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": {
+          "total": 2,
+          "runningIds": [
+            "S2",
+            "S6"
+          ]
+        },
+        "cards": [
+          "S2",
+          "S6"
+        ],
+        "groups": [
+          "__all__"
+        ],
+        "layout": {
+          "grouped": false,
+          "carousels": false,
+          "paged": true,
+          "shown": [
+            "__all__: S2,S6"
+          ]
+        },
+        "timer": true,
+        "frame": false,
+        "observers": {
+          "terminals": true,
+          "cards": true,
+          "resize": true
+        },
+        "scope": {
+          "projectId": "p2"
+        },
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals []",
+        "S2": "card S2 [ov-mode]",
+        "S3": "terminals []",
+        "S4": "terminals []",
+        "S5": "terminals []",
+        "S6": "card S6 [ov-mode]",
+        "S7": "terminals []",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "the Overview closed by another page: the mode stays Cards",
+      "tab": {
+        "mode": "cards",
+        "working": true,
+        "cardsOpen": false,
+        "scope": null,
+        "popover": false
+      },
+      "mode": "cards",
+      "ids": 8,
+      "html": [
+        "<div id=\"sessions-bar\">",
+        "  <div aria-label=\"Show the sessions as\" class=\"ax-seg\" role=\"group\">",
+        "    <button aria-pressed=\"false\" data-mode=\"chat\" disabled=\"\" title=\"No session with a coding agent is open in this project, so there is no chat to show\" type=\"button\">Chat</button>",
+        "    <button aria-pressed=\"true\" class=\"active\" data-mode=\"terminal\" title=\"The terminal of the session in focus, with the sessions split beside it\" type=\"button\">Terminal</button>",
+        "    <button aria-pressed=\"false\" data-mode=\"cards\" title=\"Every session of the project as a card, as in the Session Overview\" type=\"button\">Cards</button>",
+        "  </div>",
+        "  <div class=\"ax-split-tools ax-tools\">",
+        "    <button class=\"ax-add ax-btn\" disabled=\"\" title=\"Put another open session of the project beside the one in focus\" type=\"button\">+ Add to split</button>",
+        "  </div>",
+        "  <div class=\"ax-cards-tools ax-tools\">",
+        "    <select aria-label=\"Sort by\" class=\"ax-sort session-filter-select\" title=\"Sort the cards\" @value=\"activity\">",
+        "      <option value=\"activity\">Recent activity</option>",
+        "      <option value=\"priority\">Running &amp; pinned first</option>",
+        "      <option value=\"created\">Created</option>",
+        "      <option value=\"name\">Name</option>",
+        "      <option value=\"status\">Status</option>",
+        "      <option value=\"place\">Folder</option>",
+        "    </select>",
+        "    <button aria-label=\"Reverse order\" aria-pressed=\"false\" class=\"ax-dir ax-icon-btn\" title=\"Reverse order\" type=\"button\">↑↓</button>",
+        "    <button aria-expanded=\"false\" aria-haspopup=\"dialog\" class=\"ax-btn ax-view\" title=\"Search, filters, groups and layout of the cards\" type=\"button\">",
+        "      Filter &amp; view",
+        "      <span class=\"ax-badge\" hidden=\"\">0</span>",
+        "    </button>",
+        "    <button class=\"ax-btn ax-resort\" title=\"Put the cards in the chosen order\" type=\"button\">Re-sort</button>",
+        "  </div>",
+        "  <span class=\"ax-spacer\"></span>",
+        "  <div aria-label=\"The session in focus\" class=\"ax-session-tools\">",
+        "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
+        "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
+        "  </div>",
+        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [
+        "runningWorkInProject p2"
+      ],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [
+          "S2",
+          "S6"
+        ],
+        "pageOf": {
+          "S2": 0,
+          "S6": 0
+        },
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": true,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals []",
+        "S2": "terminals []",
+        "S3": "terminals []",
+        "S4": "terminals []",
+        "S5": "terminals []",
+        "S6": "terminals []",
+        "S7": "terminals []",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    }
+  ]
+}

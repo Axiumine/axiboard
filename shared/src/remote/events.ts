@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The events a phone hears, as { event, args } frames (remote-server.js): the
+// built-in ones of remote-api.js and those the remote-* modules add with
+// allowEvent(). Their arguments are what the desktop's IPC event carries.
+
+/** Each event, by name, with its arguments. */
+type RemoteEvents = {
+  'cli-busy-state': unknown[];
+  'cli-subagent-state': unknown[];
+  'command-catalog-updated': unknown[];
+  'git-graph-action-progress': unknown[];
+  'git-graph-repo-changed': unknown[];
+  'global-settings-changed': unknown[];
+  'harnesses-changed': unknown[];
+  'knowledge-changed': unknown[];
+  'mcp-close-all-diffs': unknown[];
+  'mcp-close-tab': unknown[];
+  'mcp-diff-resolved': unknown[];
+  'mcp-open-diff': unknown[];
+  'process-exited': unknown[];
+  'project-plan-changed': unknown[];
+  'projects-changed': unknown[];
+  'prompt-improver-settings-changed': unknown[];
+  'session-alert': unknown[];
+  'session-alert-cleared': unknown[];
+  'session-detected': unknown[];
+  'session-forked': unknown[];
+  'session-notices-changed': unknown[];
+  'task-output': unknown[];
+  'task-state-changed': unknown[];
+  'terminal-notification': unknown[];
+};
+
+type RemoteEvent = keyof RemoteEvents;
+
+/**
+ * What only the phone attached to a terminal hears (terminal-fanout.js): its
+ * output with the output's sequence number, the replay that starts over, the
+ * output it missed, and the terminal's size.
+ */
+type TerminalEvents = {
+  'terminal-data': [sessionId: string, data: string, seq: number];
+  'terminal-reset': [sessionId: string, replay: string, seq: number, size: unknown];
+  'terminal-overflow': [sessionId: string];
+  'terminal-size': [sessionId: string, cols: number, rows: number];
+};
+
+/** Every event a phone may hear: the forwarded ones, its terminals', and the hello after the handshake (remote-server.js). */
+type DesktopEvent = RemoteEvent | keyof TerminalEvents | 'remote-access-hello';
+
+/** The events, sorted: a desktop test checks them against what the desktop forwards. */
+const REMOTE_EVENTS = [
+  'cli-busy-state',
+  'cli-subagent-state',
+  'command-catalog-updated',
+  'git-graph-action-progress',
+  'git-graph-repo-changed',
+  'global-settings-changed',
+  'harnesses-changed',
+  'knowledge-changed',
+  'mcp-close-all-diffs',
+  'mcp-close-tab',
+  'mcp-diff-resolved',
+  'mcp-open-diff',
+  'process-exited',
+  'project-plan-changed',
+  'projects-changed',
+  'prompt-improver-settings-changed',
+  'session-alert',
+  'session-alert-cleared',
+  'session-detected',
+  'session-forked',
+  'session-notices-changed',
+  'task-output',
+  'task-state-changed',
+  'terminal-notification',
+] as const satisfies readonly RemoteEvent[];
+
+// Every event is listed, and only events.
+type Listed = (typeof REMOTE_EVENTS)[number];
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const everyEventListed: [RemoteEvent] extends [Listed] ? true : false = true;
+
+export { REMOTE_EVENTS };
+export type { RemoteEvents, RemoteEvent, TerminalEvents, DesktopEvent };

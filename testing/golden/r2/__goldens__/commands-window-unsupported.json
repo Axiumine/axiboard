@@ -1,0 +1,36 @@
+{
+  "loaded": {
+    "html": [
+      ""
+    ],
+    "text": "",
+    "bodyClass": "commands-window",
+    "title": "Commands",
+    "focus": null,
+    "storage": {},
+    "calls": [
+      {
+        "method": "onCliBusyState",
+        "args": [
+          "[fn]"
+        ]
+      },
+      {
+        "method": "onTerminalNotification",
+        "args": [
+          "[fn]"
+        ]
+      },
+      {
+        "method": "onCommandCatalogUpdated",
+        "args": [
+          "[fn]"
+        ]
+      },
+      {
+        "method": "getCommandCatalogClis",
+        "args": []
+      }
+    ]
+  }
+}

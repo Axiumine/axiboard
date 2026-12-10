@@ -1,0 +1,212 @@
+{
+  "default": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "dark-modern": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "light-modern": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #577600;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #8155c3;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a644a7;"
+  ],
+  "dark-plus": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "light-plus": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #517000;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #7b4ebc;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #9f3da0;"
+  ],
+  "dark-vs": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "light-vs": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #517000;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #7b4ebc;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #9f3da0;"
+  ],
+  "hc-black": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "hc-light": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #587800;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #8357c4;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a846a9;"
+  ],
+  "abyss": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "kimbie-dark": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "monokai": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "monokai-dimmed": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "quietlight": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #517000;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #7b4ebc;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #9f3da0;"
+  ],
+  "red": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "solarized-dark": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "solarized-light": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #557500;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #8053c1;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a443a6;"
+  ],
+  "tomorrow-night-blue": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "one-dark-pro": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "dracula": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e17be1;"
+  ],
+  "github-dark": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "github-dark-dimmed": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "github-light": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #557400;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #7f53c1;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a442a5;"
+  ],
+  "catppuccin-mocha": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "catppuccin-macchiato": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "catppuccin-frappe": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #bd98ff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #eb85eb;"
+  ],
+  "catppuccin-latte": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #516f00;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #7a4ebb;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #9e3da0;"
+  ],
+  "tokyo-night": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "tokyo-night-storm": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "tokyo-night-light": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #445f00;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #6b3da9;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #8d2b8f;"
+  ],
+  "nord": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #bd98ff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #eb85eb;"
+  ],
+  "gruvbox-dark": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "gruvbox-light": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #506d00;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #794cb9;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #9c3b9e;"
+  ],
+  "night-owl": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "light-owl": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #557400;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #7f53c1;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a442a5;"
+  ],
+  "ayu-dark": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "ayu-mirage": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "ayu-light": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #567500;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #8053c1;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a443a6;"
+  ],
+  "rose-pine": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "rose-pine-dawn": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #537200;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #7d50be;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a140a3;"
+  ],
+  "synthwave-84": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b78cff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e07be0;"
+  ],
+  "ghostty": [
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #a8d64f;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #b88eff;",
+    "section.git-section.wt-repo.is-colored | style=--repo-color: #e37de3;"
+  ]
+}

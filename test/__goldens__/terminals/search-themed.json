@@ -1,0 +1,384 @@
+[
+  [
+    "opened with selection",
+    "flex",
+    "needle",
+    "1 of 3",
+    "",
+    [],
+    false,
+    [
+      [
+        "SearchAddon.findNext",
+        "needle",
+        {
+          "caseSensitive": false,
+          "decorations": {
+            "activeMatchBackground": "themed(#EAA549,backgroundColor)",
+            "activeMatchBorder": "themed(#EAA549,backgroundColor)",
+            "activeMatchColorOverviewRuler": "themed(#EAA549,backgroundColor)",
+            "matchBackground": "themed(#515C6A,backgroundColor)",
+            "matchOverviewRuler": "themed(#515C6A,backgroundColor)"
+          },
+          "incremental": true,
+          "regex": false,
+          "wholeWord": false
+        }
+      ]
+    ]
+  ],
+  [
+    "typed",
+    "flex",
+    "abc",
+    "1 of 3",
+    "",
+    [],
+    false,
+    [
+      [
+        "SearchAddon.findNext",
+        "abc",
+        {
+          "caseSensitive": false,
+          "decorations": {
+            "activeMatchBackground": "themed(#EAA549,backgroundColor)",
+            "activeMatchBorder": "themed(#EAA549,backgroundColor)",
+            "activeMatchColorOverviewRuler": "themed(#EAA549,backgroundColor)",
+            "matchBackground": "themed(#515C6A,backgroundColor)",
+            "matchOverviewRuler": "themed(#515C6A,backgroundColor)"
+          },
+          "incremental": true,
+          "regex": false,
+          "wholeWord": false
+        }
+      ]
+    ]
+  ],
+  [
+    "enter, shift enter",
+    "flex",
+    "abc",
+    "1 of 3",
+    "",
+    [],
+    false,
+    [
+      [
+        "SearchAddon.findNext",
+        "abc",
+        {
+          "caseSensitive": false,
+          "decorations": {
+            "activeMatchBackground": "themed(#EAA549,backgroundColor)",
+            "activeMatchBorder": "themed(#EAA549,backgroundColor)",
+            "activeMatchColorOverviewRuler": "themed(#EAA549,backgroundColor)",
+            "matchBackground": "themed(#515C6A,backgroundColor)",
+            "matchOverviewRuler": "themed(#515C6A,backgroundColor)"
+          },
+          "regex": false,
+          "wholeWord": false
+        }
+      ],
+      [
+        "SearchAddon.findPrevious",
+        "abc",
+        {
+          "caseSensitive": false,
+          "decorations": {
+            "activeMatchBackground": "themed(#EAA549,backgroundColor)",
+            "activeMatchBorder": "themed(#EAA549,backgroundColor)",
+            "activeMatchColorOverviewRuler": "themed(#EAA549,backgroundColor)",
+            "matchBackground": "themed(#515C6A,backgroundColor)",
+            "matchOverviewRuler": "themed(#515C6A,backgroundColor)"
+          },
+          "regex": false,
+          "wholeWord": false
+        }
+      ]
+    ]
+  ],
+  [
+    "buttons",
+    "flex",
+    "abc",
+    "1 of 3",
+    "",
+    [],
+    false,
+    [
+      [
+        "SearchAddon.findNext",
+        "abc",
+        {
+          "caseSensitive": false,
+          "decorations": {
+            "activeMatchBackground": "themed(#EAA549,backgroundColor)",
+            "activeMatchBorder": "themed(#EAA549,backgroundColor)",
+            "activeMatchColorOverviewRuler": "themed(#EAA549,backgroundColor)",
+            "matchBackground": "themed(#515C6A,backgroundColor)",
+            "matchOverviewRuler": "themed(#515C6A,backgroundColor)"
+          },
+          "regex": false,
+          "wholeWord": false
+        }
+      ],
+      [
+        "SearchAddon.findPrevious",
+        "abc",
+        {
+          "caseSensitive": false,
+          "decorations": {
+            "activeMatchBackground": "themed(#EAA549,backgroundColor)",
+            "activeMatchBorder": "themed(#EAA549,backgroundColor)",
+            "activeMatchColorOverviewRuler": "themed(#EAA549,backgroundColor)",
+            "matchBackground": "themed(#515C6A,backgroundColor)",
+            "matchOverviewRuler": "themed(#515C6A,backgroundColor)"
+          },
+          "regex": false,
+          "wholeWord": false
+        }
+      ]
+    ]
+  ],
+  [
+    "match case, whole word, regex",
+    "flex",
+    "abc",
+    "1 of 3",
+    "",
+    [
+      "matchCase",
+      "wholeWord",
+      "isRegex"
+    ],
+    false,
+    [
+      [
+        "SearchAddon.clearDecorations"
+      ],
+      [
+        "SearchAddon.findNext",
+        "abc",
+        {
+          "caseSensitive": true,
+          "decorations": {
+            "activeMatchBackground": "themed(#EAA549,backgroundColor)",
+            "activeMatchBorder": "themed(#EAA549,backgroundColor)",
+            "activeMatchColorOverviewRuler": "themed(#EAA549,backgroundColor)",
+            "matchBackground": "themed(#515C6A,backgroundColor)",
+            "matchOverviewRuler": "themed(#515C6A,backgroundColor)"
+          },
+          "incremental": true,
+          "regex": false,
+          "wholeWord": false
+        }
+      ],
+      [
+        "SearchAddon.clearDecorations"
+      ],
+      [
+        "SearchAddon.findNext",
+        "abc",
+        {
+          "caseSensitive": true,
+          "decorations": {
+            "activeMatchBackground": "themed(#EAA549,backgroundColor)",
+            "activeMatchBorder": "themed(#EAA549,backgroundColor)",
+            "activeMatchColorOverviewRuler": "themed(#EAA549,backgroundColor)",
+            "matchBackground": "themed(#515C6A,backgroundColor)",
+            "matchOverviewRuler": "themed(#515C6A,backgroundColor)"
+          },
+          "incremental": true,
+          "regex": false,
+          "wholeWord": true
+        }
+      ],
+      [
+        "SearchAddon.clearDecorations"
+      ],
+      [
+        "SearchAddon.findNext",
+        "abc",
+        {
+          "caseSensitive": true,
+          "decorations": {
+            "activeMatchBackground": "themed(#EAA549,backgroundColor)",
+            "activeMatchBorder": "themed(#EAA549,backgroundColor)",
+            "activeMatchColorOverviewRuler": "themed(#EAA549,backgroundColor)",
+            "matchBackground": "themed(#515C6A,backgroundColor)",
+            "matchOverviewRuler": "themed(#515C6A,backgroundColor)"
+          },
+          "incremental": true,
+          "regex": true,
+          "wholeWord": true
+        }
+      ]
+    ]
+  ],
+  [
+    "invalid regular expression",
+    "flex",
+    "a(",
+    "Invalid",
+    "Invalid regular expression: /a(/g: Unterminated group",
+    [
+      "matchCase",
+      "wholeWord",
+      "isRegex"
+    ],
+    true,
+    [
+      [
+        "SearchAddon.clearDecorations"
+      ]
+    ]
+  ],
+  [
+    "alt r: not a regex",
+    "flex",
+    "a(",
+    "1 of 3",
+    "",
+    [
+      "matchCase",
+      "wholeWord"
+    ],
+    false,
+    [
+      [
+        "SearchAddon.findNext",
+        "a(",
+        {
+          "caseSensitive": true,
+          "decorations": {
+            "activeMatchBackground": "themed(#EAA549,backgroundColor)",
+            "activeMatchBorder": "themed(#EAA549,backgroundColor)",
+            "activeMatchColorOverviewRuler": "themed(#EAA549,backgroundColor)",
+            "matchBackground": "themed(#515C6A,backgroundColor)",
+            "matchOverviewRuler": "themed(#515C6A,backgroundColor)"
+          },
+          "incremental": true,
+          "regex": false,
+          "wholeWord": true
+        }
+      ]
+    ]
+  ],
+  [
+    "no results",
+    "flex",
+    "none",
+    "No results",
+    "",
+    [
+      "matchCase",
+      "wholeWord"
+    ],
+    false,
+    [
+      [
+        "SearchAddon.findNext",
+        "none",
+        {
+          "caseSensitive": true,
+          "decorations": {
+            "activeMatchBackground": "themed(#EAA549,backgroundColor)",
+            "activeMatchBorder": "themed(#EAA549,backgroundColor)",
+            "activeMatchColorOverviewRuler": "themed(#EAA549,backgroundColor)",
+            "matchBackground": "themed(#515C6A,backgroundColor)",
+            "matchOverviewRuler": "themed(#515C6A,backgroundColor)"
+          },
+          "incremental": true,
+          "regex": false,
+          "wholeWord": true
+        }
+      ]
+    ]
+  ],
+  [
+    "cleared",
+    "flex",
+    "",
+    "",
+    "",
+    [
+      "matchCase",
+      "wholeWord"
+    ],
+    false,
+    [
+      [
+        "SearchAddon.clearDecorations"
+      ]
+    ]
+  ],
+  [
+    "escape",
+    "none",
+    "",
+    "",
+    "",
+    [
+      "matchCase",
+      "wholeWord"
+    ],
+    false,
+    [
+      [
+        "term#1.focus"
+      ]
+    ]
+  ],
+  [
+    "opened again",
+    "flex",
+    "needle",
+    "1 of 3",
+    "",
+    [
+      "matchCase",
+      "wholeWord"
+    ],
+    false,
+    [
+      [
+        "SearchAddon.findNext",
+        "needle",
+        {
+          "caseSensitive": true,
+          "decorations": {
+            "activeMatchBackground": "themed(#EAA549,backgroundColor)",
+            "activeMatchBorder": "themed(#EAA549,backgroundColor)",
+            "activeMatchColorOverviewRuler": "themed(#EAA549,backgroundColor)",
+            "matchBackground": "themed(#515C6A,backgroundColor)",
+            "matchOverviewRuler": "themed(#515C6A,backgroundColor)"
+          },
+          "incremental": true,
+          "regex": false,
+          "wholeWord": true
+        }
+      ]
+    ]
+  ],
+  [
+    "close button",
+    "none",
+    "needle",
+    "",
+    "",
+    [
+      "matchCase",
+      "wholeWord"
+    ],
+    false,
+    [
+      [
+        "SearchAddon.clearDecorations"
+      ],
+      [
+        "term#1.focus"
+      ]
+    ]
+  ]
+]

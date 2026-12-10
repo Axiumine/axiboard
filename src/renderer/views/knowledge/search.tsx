@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The Node Knowledge tab's Search view (legacy renderKnowledgeSearch, knSearchResultsHtml in
+// project-knowledge-explore.js): search_graph (names, BM25 text, meaning) or search_code (text
+// in the source), with the symbol panel beside the results.
+import { useLayoutEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { KnIcon } from './components';
+import { KN_LABELS, KnOpt, KnSymbolRow, knErrorText, useFullRedraw, useOnceAfterDraw, useRepaint, viewConnected, knField } from './explore-common';
+import { knOpenSymbolPanel, knRunSearch, knSearch } from './explore-state';
+import type { SearchPage, SearchView } from './explore-state';
+import type { KnowledgeViewProps } from './registry';
+import { KnSymbolPanel } from './symbol';
+import { knNumber, knOpenInFiles } from './state';
+import type { KnProject } from './state';
+
+/** What the page hands its parts: the results box repaints through it (legacy: paint()). */
+interface SearchApi {
+  paint: (() => void) | null;
+}
+
+const MORE = (onClick: () => void) => <button type="button" className="ws-ghost ws-ghost--sm kn-more" data-kn-act="more" onClick={onClick}>More</button>;
+
+/** What the results box holds (legacy knSearchResultsHtml, and wireResults). */
+function SearchResults({ project, folder, d, api, run }: { project: KnProject; folder: string; d: SearchView; api: SearchApi; run: (opts?: { more?: boolean }) => Promise<void> }) {
+  const repaint = useRepaint();
+  useLayoutEffect(() => {
+    api.paint = repaint;
+    return () => { if (api.paint === repaint) api.paint = null; };
+  }, [api, repaint]);
+  const open = (qn: string) => knOpenSymbolPanel(project, folder, qn);
+  if (d.error) return <div className="kn-notice-error">{knErrorText(d.error)}</div>;
+  if (d.loading && !d.results) return <div className="kn-loading">Searching…</div>;
+  const r: SearchPage | null = d.results;
+  if (!r) return <div className="kn-empty">Search the graph by name or words (“parse config”), by meaning, or the source text itself.</div>;
+  if (r.kind === 'code') {
+    const rows = r.items.map((item, i) => (
+      <KnSymbolRow item={item} id={i} key={i} onClick={() => open(item.qn)}
+        extra={item.matches ? <span className="kn-result-meta">{`${item.matches.length} match${item.matches.length === 1 ? '' : 'es'}`}</span> : undefined} />
+    ));
+    const raw = r.raw.map((m, i) => (
+      <button type="button" className="kn-result kn-result--raw" data-kn-raw={i} key={i} onClick={() => { void knOpenInFiles(project, folder, m.file, m.line); }}>
+        <span className="kn-result-name mono">{m.content.trim().slice(0, 160)}</span><span className="kn-result-where">{`${m.file}:${m.line}`}</span>
+      </button>
+    ));
+    return (
+      <>
+        <div className="kn-results-meta">{`${knNumber(r.total)} symbol${r.total === 1 ? '' : 's'} hold ${knNumber(r.matches)} match${r.matches === 1 ? '' : 'es'}`}</div>
+        {rows}{raw.length ? <><div className="kn-results-meta">Outside any symbol</div>{raw}</> : null}
+        {!rows.length && !raw.length ? <div className="kn-empty">Nothing found.</div> : null}
+        {r.hasMore ? MORE(() => { void run({ more: true }); }) : null}
+      </>
+    );
+  }
+  const rows = r.items.map((item, i) => <KnSymbolRow item={item} id={i} key={i} onClick={() => open(item.qn)} />);
+  const semantic = r.semantic.map((item, i) => <KnSymbolRow item={item} id={`s${i}`} key={i} onClick={() => open(item.qn)} />);
+  return (
+    <>
+      <div className="kn-results-meta">{`${knNumber(r.total)} found${r.mode ? ` · ${r.mode}` : ''}`}</div>
+      {rows.length ? rows : (semantic.length ? null : <div className="kn-empty">Nothing found.</div>)}
+      {r.hasMore ? MORE(() => { void run({ more: true }); }) : null}
+      {semantic.length ? <><div className="kn-results-meta">Close in meaning</div>{semantic}</> : null}
+    </>
+  );
+}
+
+function SearchPageView({ project, folder, state: s, hostRef, api, full }: KnowledgeViewProps & { api: SearchApi; full: (sync?: boolean) => void }) {
+  const d = knSearch(s, folder);
+  // What the page was written from: the markup of one draw does not follow the data after it.
+  const [init] = useState(() => ({ kind: d.kind, query: d.query, label: d.label, meaning: d.meaning, namePattern: d.namePattern, filePattern: d.filePattern, regex: d.regex, symbol: !!d.symbol }));
+  const queryRef = useRef<HTMLInputElement | null>(null);
+
+  const read = (): void => {
+    d.query = knField(hostRef, 'query')?.value || '';
+    const label = knField<HTMLSelectElement>(hostRef, 'label');
+    if (label) d.label = label.value;
+    const meaning = knField(hostRef, 'meaning');
+    if (meaning) d.meaning = meaning.checked;
+    const namePattern = knField(hostRef, 'namePattern');
+    if (namePattern) d.namePattern = namePattern.value;
+    const regex = knField(hostRef, 'regex');
+    if (regex) d.regex = regex.checked;
+    d.filePattern = knField(hostRef, 'filePattern')?.value || '';
+  };
+  const run = async (opts?: { more?: boolean }): Promise<void> => {
+    read();
+    const pending = knRunSearch(project, folder, d, opts);
+    api.paint?.();
+    await pending;
+    if (viewConnected(hostRef)) api.paint?.();
+  };
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); void run(); };
+  const pickKind = (kind: string) => () => {
+    if (d.kind === kind) return;
+    read();
+    d.kind = kind;
+    d.results = null;
+    full(true);
+    if (d.query.trim()) void run();
+  };
+
+  useOnceAfterDraw(() => {
+    if (d.autorun) { d.autorun = false; void run(); }
+    const input = queryRef.current;
+    if (input && !d.symbol) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+  });
+
+  return (
+    <div className={`kn-split${init.symbol ? ' kn-split--open' : ''}`}>
+      <div className="kn-split-list">
+        <form className="kn-search-bar" data-kn-form="" onSubmit={onSubmit}>
+          <div className="kn-seg" role="tablist" aria-label="Search in">
+            <button type="button" className={`kn-seg-btn${init.kind === 'symbols' ? ' active' : ''}`} data-kn-kind="symbols" onClick={pickKind('symbols')}>Symbols</button>
+            <button type="button" className={`kn-seg-btn${init.kind === 'code' ? ' active' : ''}`} data-kn-kind="code" onClick={pickKind('code')}>Code</button>
+          </div>
+          <input type="search" className="ws-input kn-search-input" data-kn-field="query" defaultValue={init.query} placeholder={init.kind === 'code' ? 'Text in the source' : 'Name or words, e.g. parse config'} spellCheck={false} aria-label="Search" ref={queryRef} />
+          <button type="submit" className="ws-btn ws-btn--primary"><KnIcon name="search" size={12} /><span>Search</span></button>
+        </form>
+        <div className="kn-search-options">
+          {init.kind === 'symbols'
+            ? (
+              <>
+                <select className="ws-select" data-kn-field="label" aria-label="Kind">{KN_LABELS.map(l => <KnOpt key={l} value={l} label={l || 'Any kind'} selected={l === init.label} />)}</select>
+                <label className="ws-check" title="Also find symbols whose code is about these words, not only named after them"><input type="checkbox" data-kn-field="meaning" defaultChecked={init.meaning} />By meaning</label>
+                <input type="text" className="ws-input mono" data-kn-field="namePattern" defaultValue={init.namePattern} placeholder="name regex" spellCheck={false} aria-label="Name pattern (regular expression)" />
+              </>
+            )
+            : <label className="ws-check"><input type="checkbox" data-kn-field="regex" defaultChecked={init.regex} />Regular expression</label>}
+          <input type="text" className="ws-input mono" data-kn-field="filePattern" defaultValue={init.filePattern} placeholder="files, e.g. src/**/*.ts" spellCheck={false} aria-label="File pattern" />
+        </div>
+        <div className="kn-results" data-kn-results=""><SearchResults project={project} folder={folder} d={d} api={api} run={run} /></div>
+      </div>
+      {init.symbol ? <div className="kn-split-detail" data-kn-symbol=""><KnSymbolPanel project={project} folder={folder} d={d} /></div> : null}
+    </div>
+  );
+}
+
+export function KnowledgeSearch(props: KnowledgeViewProps) {
+  const [gen, full] = useFullRedraw();
+  const api = useRef<SearchApi>({ paint: null });
+  return <SearchPageView key={gen} {...props} api={api.current} full={full} />;
+}

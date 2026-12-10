@@ -1,0 +1,139 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`benign Markdown: the preview shows what it showed before > blockquote 1`] = `
+"<blockquote>
+<p>quoted</p>
+<blockquote>
+<p>nested</p>
+</blockquote>
+</blockquote>
+<hr>
+<hr>
+"
+`;
+
+exports[`benign Markdown: the preview shows what it showed before > details 1`] = `
+"<details>
+<summary>More</summary>
+
+<p>Hidden <strong>text</strong></p>
+</details>
+"
+`;
+
+exports[`benign Markdown: the preview shows what it showed before > emptyAndSpaces 1`] = `""`;
+
+exports[`benign Markdown: the preview shows what it showed before > entities 1`] = `
+"<p>Tom &amp; Jerry © &lt;tag&gt; 5 &gt; 3 &lt; 4</p>
+"
+`;
+
+exports[`benign Markdown: the preview shows what it showed before > fencedCode 1`] = `
+"<pre><code class="language-js">const a = "&lt;b&gt;" &amp;&amp; 1 &lt; 2;
+console.log(a);
+</code></pre>
+<pre><code>plain block
+</code></pre>
+<pre><code>indented code
+</code></pre>
+"
+`;
+
+exports[`benign Markdown: the preview shows what it showed before > footnoteLike 1`] = `
+"<p>Text<a href="Note">^1</a></p>
+"
+`;
+
+exports[`benign Markdown: the preview shows what it showed before > headings 1`] = `
+"<h1>Title</h1>
+<h2>Second <em>level</em></h2>
+<h3>Third <code>code</code></h3>
+<h6>Sixth</h6>
+<h1>Setext</h1>
+"
+`;
+
+exports[`benign Markdown: the preview shows what it showed before > images 1`] = `
+"<p><img src="https://example.com/a.png" alt="alt" title="Img"> <img src="images/b.png" alt="rel"> <img src="file:///tmp/c.png" alt="file"> <img src="data:image/png;base64,iVBORw0KGgo=" alt="data"></p>
+"
+`;
+
+exports[`benign Markdown: the preview shows what it showed before > links 1`] = `
+"<p><a href="https://example.com" title="Title">web</a> <a href="docs/guide.md">relative</a> <a href="src/app.ts:12">line</a> <a href="#title">anchor</a> <a href="mailto:a@example.com">mail</a> <a href="https://example.org/auto">https://example.org/auto</a> <a href="file:///tmp/notes.md">file</a></p>
+"
+`;
+
+exports[`benign Markdown: the preview shows what it showed before > lists 1`] = `
+"<ul>
+<li>one</li>
+<li>two<ul>
+<li>nested<ol>
+<li>deep</li>
+<li>deeper</li>
+</ol>
+</li>
+</ul>
+</li>
+<li>three</li>
+</ul>
+<ol>
+<li><p>first</p>
+</li>
+<li><p>second</p>
+</li>
+<li><p>starts at five</p>
+</li>
+</ol>
+"
+`;
+
+exports[`benign Markdown: the preview shows what it showed before > paragraphs 1`] = `
+"<p>One line<br>with a break (breaks: true)</p>
+<p><strong>bold</strong>, <em>em</em>, <del>gone</del>, <code>inline &lt;code&gt;</code> &amp; "quotes" 'single'</p>
+"
+`;
+
+exports[`benign Markdown: the preview shows what it showed before > rawSafeHtml 1`] = `
+"<p>Press <kbd>Ctrl</kbd>+<kbd>C</kbd><br>x<sup>2</sup> H<sub>2</sub>O <mark>hi</mark> <abbr title="Hyper">HTML</abbr></p>
+<div align="center"><img src="logo.png" width="64" height="64" alt="logo"></div>
+
+<p><a name="top"></a><span id="here" class="note" style="color: red">styled</span></p>
+<p align="right">right</p>
+
+<table><tbody><tr><th colspan="2">h</th></tr><tr><td>1</td><td>2</td></tr></tbody></table>
+"
+`;
+
+exports[`benign Markdown: the preview shows what it showed before > table 1`] = `
+"<table>
+<thead>
+<tr>
+<th align="left">Left</th>
+<th align="center">Center</th>
+<th align="right">Right</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">a</td>
+<td align="center"><strong>b</strong></td>
+<td align="right"><code>c</code></td>
+</tr>
+<tr>
+<td align="left">d | pipe</td>
+<td align="center">e</td>
+<td align="right">f</td>
+</tr>
+</tbody></table>
+"
+`;
+
+exports[`benign Markdown: the preview shows what it showed before > taskList 1`] = `
+"<ul>
+<li><input disabled="" type="checkbox"> todo</li>
+<li><input checked="" disabled="" type="checkbox"> done<ul>
+<li><input disabled="" type="checkbox"> nested todo</li>
+</ul>
+</li>
+</ul>
+"
+`;

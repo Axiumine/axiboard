@@ -1,0 +1,9 @@
+{
+  "observed": [
+    "ResizeObserver"
+  ],
+  "callbackIsUpdate": "function",
+  "afterShow": "repeat(2, 1fr)",
+  "afterResize": "repeat(2, 1fr)",
+  "afterMutation": "repeat(2, 1fr)"
+}

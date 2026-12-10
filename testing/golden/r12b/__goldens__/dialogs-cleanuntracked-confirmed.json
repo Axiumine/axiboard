@@ -1,0 +1,130 @@
+{
+  "steps": [
+    {
+      "step": "open",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Clean untracked files</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field gg-field-checkbox\">",
+        "        <label>",
+        "          <input id=\"gg-clean-dirs\" type=\"checkbox\" @checked=\"false\">",
+        "          Also remove directories",
+        "        </label>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary gg-dialog-primary-danger\" type=\"button\">Clean</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-clean-dirs",
+      "listeners": 1
+    },
+    {
+      "step": "{\"check\":[\"#gg-clean-dirs\",true]}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Clean untracked files</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field gg-field-checkbox\">",
+        "        <label>",
+        "          <input id=\"gg-clean-dirs\" type=\"checkbox\" @checked=\"true\">",
+        "          Also remove directories",
+        "        </label>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary gg-dialog-primary-danger\" type=\"button\">Clean</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-clean-dirs",
+      "listeners": 1,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-primary\"}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-busy=\"true\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Clean untracked files</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field gg-field-checkbox\">",
+        "        <label>",
+        "          <input disabled=\"\" id=\"gg-clean-dirs\" type=\"checkbox\" @checked=\"true\">",
+        "          Also remove directories",
+        "        </label>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" disabled=\"\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary gg-dialog-primary-danger\" disabled=\"\" type=\"button\">",
+        "        <span aria-hidden=\"true\" class=\"gg-dialog-spinner\"></span>",
+        "        Clean",
+        "      </button>",
+        "    </div>",
+        "  </div>",
+        "</div>",
+        "<div class=\"add-project-overlay gg-confirm-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-confirm-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Are you sure?</h3>",
+        "    <div class=\"add-project-hint\">This permanently deletes untracked files. Continue?</div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary gg-dialog-primary-danger\" type=\"button\">Continue</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "button",
+      "listeners": 2,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"confirm\":true}",
+      "html": [
+        ""
+      ],
+      "focus": null,
+      "listeners": 0,
+      "outcome": {
+        "status": "resolved",
+        "value": {
+          "ok": true
+        }
+      }
+    }
+  ],
+  "calls": [
+    {
+      "projectId": "proj-1",
+      "folderPath": "/work/repo",
+      "actionId": "cleanUntracked",
+      "params": {
+        "removeDirectories": true
+      }
+    }
+  ],
+  "refreshes": 1,
+  "log": [],
+  "outcome": {
+    "status": "resolved",
+    "value": {
+      "ok": true
+    }
+  }
+}

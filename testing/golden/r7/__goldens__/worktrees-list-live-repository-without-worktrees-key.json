@@ -1,0 +1,32 @@
+{
+  "html": [
+    "<section class=\"git-section wt-repo\" data-repo=\"0\">",
+    "  <div class=\"git-section-heading wt-repo-head\">",
+    "    <button aria-expanded=\"true\" class=\"wt-repo-toggle\" data-act=\"toggle\" title=\"Hide its worktrees\" type=\"button\">",
+    "      <svg fill=\"none\" height=\"10\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"10\">",
+    "        <path d=\"m6 9 6 6 6-6\"></path>",
+    "      </svg>",
+    "      <span class=\"wt-repo-name\">bare</span>",
+    "    </button>",
+    "    <span class=\"mono wt-repo-path\" title=\"/home/demo/bare\">/home/demo/bare</span>",
+    "    <span class=\"git-heading-right\">",
+    "      <span class=\"git-section-meta\">0 worktrees</span>",
+    "      <button class=\"ws-btn ws-btn--icon ws-btn--sm\" data-act=\"repo-new\" title=\"New worktree in bare\" type=\"button\">",
+    "        <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"11\">",
+    "          <path d=\"M12 5v14\"></path>",
+    "          <path d=\"M5 12h14\"></path>",
+    "        </svg>",
+    "      </button>",
+    "      <button class=\"ws-btn ws-btn--icon ws-btn--sm\" data-act=\"repo-more\" title=\"More for bare\" type=\"button\">",
+    "        <svg fill=\"currentColor\" height=\"13\" viewBox=\"0 0 24 24\" width=\"13\">",
+    "          <circle cx=\"5\" cy=\"12\" r=\"2\"></circle>",
+    "          <circle cx=\"12\" cy=\"12\" r=\"2\"></circle>",
+    "          <circle cx=\"19\" cy=\"12\" r=\"2\"></circle>",
+    "        </svg>",
+    "      </button>",
+    "    </span>",
+    "  </div>",
+    "  <div class=\"wt-rows\"></div>",
+    "</section>"
+  ]
+}

@@ -1,0 +1,837 @@
+{
+  "steps": [
+    {
+      "step": "into a main layout: the window's panes replace the placeholder's leaf in the main layout (the window layout is gone); the layout drawn is refreshed; S1 is reattached",
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "S1",
+            120,
+            40
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons",
+        "tileStore.drop w1",
+        "graftTile {\"split\":\"row\",\"ratio\":0.5,\"a\":{\"session\":\"S1\"},\"b\":{\"session\":\"S4\"}} S1 {\"split\":\"row\",\"ratio\":0.5,\"a\":{\"session\":\"S1\"},\"b\":{\"session\":\"S2\"}}",
+        "tileStore.set m1 {\"split\":\"row\",\"ratio\":0.5,\"a\":{\"split\":\"row\",\"ratio\":0.5,\"a\":{\"session\":\"S1\"},\"b\":{\"session\":\"S2\"}},\"b\":{\"session\":\"S4\"}} main",
+        "refreshTileView",
+        "terminal S1 reset",
+        "terminalGpu.hold S1 false terminal",
+        "refreshTileHeaderButtons",
+        "setSessionMcpActive S1 true"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [
+        {
+          "id": "m1",
+          "scope": "main",
+          "tree": {
+            "split": "row",
+            "ratio": 0.5,
+            "a": {
+              "split": "row",
+              "ratio": 0.5,
+              "a": {
+                "session": "S1"
+              },
+              "b": {
+                "session": "S2"
+              }
+            },
+            "b": {
+              "session": "S4"
+            }
+          }
+        }
+      ],
+      "pendingTimers": 1
+    },
+    {
+      "step": "overview open: the overview open: it is refreshed, not the layout",
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "S1",
+            120,
+            40
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons",
+        "tileStore.drop w1",
+        "graftTile {\"split\":\"row\",\"ratio\":0.5,\"a\":{\"session\":\"S1\"},\"b\":{\"session\":\"S4\"}} S1 {\"split\":\"row\",\"ratio\":0.5,\"a\":{\"session\":\"S1\"},\"b\":{\"session\":\"S2\"}}",
+        "tileStore.set m1 {\"split\":\"row\",\"ratio\":0.5,\"a\":{\"split\":\"row\",\"ratio\":0.5,\"a\":{\"session\":\"S1\"},\"b\":{\"session\":\"S2\"}},\"b\":{\"session\":\"S4\"}} main",
+        "refreshSessionOverview",
+        "terminal S1 reset",
+        "terminalGpu.hold S1 false terminal",
+        "refreshTileHeaderButtons",
+        "setSessionMcpActive S1 true"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [
+        {
+          "id": "m1",
+          "scope": "main",
+          "tree": {
+            "split": "row",
+            "ratio": 0.5,
+            "a": {
+              "split": "row",
+              "ratio": 0.5,
+              "a": {
+                "session": "S1"
+              },
+              "b": {
+                "session": "S2"
+              }
+            },
+            "b": {
+              "session": "S4"
+            }
+          }
+        }
+      ],
+      "pendingTimers": 1
+    },
+    {
+      "step": "into the overview dock: no main layout has S1, the dock does: the panes graft into the dock, saved; the overview is refreshed",
+      "dock": {
+        "split": "row",
+        "ratio": 0.5,
+        "a": {
+          "split": "row",
+          "ratio": 0.5,
+          "a": {
+            "session": "S1"
+          },
+          "b": {
+            "session": "S2"
+          }
+        },
+        "b": {
+          "session": "S6"
+        }
+      },
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "S1",
+            120,
+            40
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons",
+        "tileStore.drop w1",
+        "graftTile {\"split\":\"row\",\"ratio\":0.5,\"a\":{\"session\":\"S1\"},\"b\":{\"session\":\"S6\"}} S1 {\"split\":\"row\",\"ratio\":0.5,\"a\":{\"session\":\"S1\"},\"b\":{\"session\":\"S2\"}}",
+        "saveOverviewDock {\"split\":\"row\",\"ratio\":0.5,\"a\":{\"split\":\"row\",\"ratio\":0.5,\"a\":{\"session\":\"S1\"},\"b\":{\"session\":\"S2\"}},\"b\":{\"session\":\"S6\"}}",
+        "refreshSessionOverview",
+        "terminal S1 reset",
+        "terminalGpu.hold S1 false terminal",
+        "refreshTileHeaderButtons",
+        "setSessionMcpActive S1 true"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 1
+    },
+    {
+      "step": "as a new layout, shown alone: nowhere to go: a layout of their own (main scope); S1 was shown alone: its layout is synced",
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container visible\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "S1",
+            120,
+            40
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons",
+        "tileStore.drop w1",
+        "tileStore.set L1 {\"split\":\"row\",\"ratio\":0.5,\"a\":{\"session\":\"S1\"},\"b\":{\"session\":\"S2\"}} main",
+        "syncTileLayout S1",
+        "terminal S1 reset",
+        "terminalGpu.hold S1 false terminal",
+        "refreshTileHeaderButtons",
+        "setSessionMcpActive S1 true"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": "S1",
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [
+            "visible"
+          ],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [
+        {
+          "id": "L1",
+          "scope": "main",
+          "tree": {
+            "split": "row",
+            "ratio": 0.5,
+            "a": {
+              "session": "S1"
+            },
+            "b": {
+              "session": "S2"
+            }
+          }
+        }
+      ],
+      "pendingTimers": 1
+    },
+    {
+      "step": "as a new layout, hidden: the session in focus is not on screen: nothing to refresh",
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "S1",
+            120,
+            40
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons",
+        "tileStore.drop w1",
+        "tileStore.set L1 {\"split\":\"row\",\"ratio\":0.5,\"a\":{\"session\":\"S1\"},\"b\":{\"session\":\"S2\"}} main",
+        "terminal S1 reset",
+        "terminalGpu.hold S1 false terminal",
+        "refreshTileHeaderButtons",
+        "setSessionMcpActive S1 true"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": "S1",
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [
+        {
+          "id": "L1",
+          "scope": "main",
+          "tree": {
+            "split": "row",
+            "ratio": 0.5,
+            "a": {
+              "session": "S1"
+            },
+            "b": {
+              "session": "S2"
+            }
+          }
+        }
+      ],
+      "pendingTimers": 1
+    },
+    {
+      "step": "dock without the session: a dock that has none of the window's sessions is left alone",
+      "dock": {
+        "split": "row",
+        "ratio": 0.5,
+        "a": {
+          "session": "S8"
+        },
+        "b": {
+          "session": "S9"
+        }
+      },
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "S1",
+            120,
+            40
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons",
+        "tileStore.drop w1",
+        "tileStore.set L1 {\"split\":\"row\",\"ratio\":0.5,\"a\":{\"session\":\"S1\"},\"b\":{\"session\":\"S2\"}} main",
+        "terminal S1 reset",
+        "terminalGpu.hold S1 false terminal",
+        "refreshTileHeaderButtons",
+        "setSessionMcpActive S1 true"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [
+        {
+          "id": "L1",
+          "scope": "main",
+          "tree": {
+            "split": "row",
+            "ratio": 0.5,
+            "a": {
+              "session": "S1"
+            },
+            "b": {
+              "session": "S2"
+            }
+          }
+        }
+      ],
+      "pendingTimers": 1
+    },
+    {
+      "step": "no window layout: no window layout holds S1: nothing is grafted, S1 is reattached",
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "S1",
+            120,
+            40
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons",
+        "terminal S1 reset",
+        "terminalGpu.hold S1 false terminal",
+        "refreshTileHeaderButtons",
+        "setSessionMcpActive S1 true"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [
+        {
+          "id": "m1",
+          "scope": "main",
+          "tree": {
+            "session": "S1"
+          }
+        },
+        {
+          "id": "w9",
+          "scope": "window:W",
+          "tree": {
+            "session": "S7"
+          }
+        }
+      ],
+      "pendingTimers": 1
+    },
+    {
+      "step": "no store: without tileStore: only the reattach",
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "S1",
+            120,
+            40
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons",
+        "terminal S1 reset",
+        "terminalGpu.hold S1 false terminal",
+        "refreshTileHeaderButtons",
+        "setSessionMcpActive S1 true"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 1
+    },
+    {
+      "step": "no graftTile: without graftTile: only the reattach",
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "S1",
+            120,
+            40
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons",
+        "terminal S1 reset",
+        "terminalGpu.hold S1 false terminal",
+        "refreshTileHeaderButtons",
+        "setSessionMcpActive S1 true"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [
+        {
+          "id": "w1",
+          "scope": "window:W",
+          "tree": {
+            "split": "row",
+            "ratio": 0.5,
+            "a": {
+              "session": "S1"
+            },
+            "b": {
+              "session": "S2"
+            }
+          }
+        }
+      ],
+      "pendingTimers": 1
+    }
+  ]
+}

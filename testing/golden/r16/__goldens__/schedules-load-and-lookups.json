@@ -1,0 +1,383 @@
+{
+  "steps": [
+    {
+      "label": "load",
+      "calls": [
+        {
+          "method": "onScheduleDue",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "before-load",
+      "value": []
+    },
+    {
+      "label": "loaded",
+      "value": [
+        {
+          "id": "s1",
+          "name": "Morning <digest>",
+          "prompt": "Summarize & report\nthe news",
+          "every": "day",
+          "atHour": 9,
+          "atMinute": 0,
+          "weekday": null,
+          "cron": null,
+          "enabled": true,
+          "catchUp": false,
+          "projectId": null,
+          "trackId": null,
+          "cwd": "/work/demo/shop",
+          "cli": null,
+          "lastRunAt": "2026-01-01T08:00:00.000Z",
+          "sessionConfig": {}
+        },
+        {
+          "id": "s2",
+          "name": "Weekly review",
+          "prompt": "Review the week",
+          "every": "week",
+          "atHour": 17,
+          "atMinute": 30,
+          "weekday": 5,
+          "cron": null,
+          "enabled": false,
+          "catchUp": true,
+          "projectId": null,
+          "trackId": null,
+          "cwd": "/work/demo/shop",
+          "cli": "claude",
+          "lastRunAt": null,
+          "sessionConfig": {
+            "claude": {
+              "model": "opus"
+            }
+          }
+        },
+        {
+          "id": "s3",
+          "name": "Hourly check",
+          "prompt": "Check the build",
+          "every": "hour",
+          "atHour": null,
+          "atMinute": 15,
+          "weekday": null,
+          "cron": null,
+          "enabled": true,
+          "catchUp": false,
+          "projectId": "p1",
+          "trackId": null,
+          "cwd": null,
+          "cli": null,
+          "lastRunAt": "not a date",
+          "sessionConfig": {}
+        },
+        {
+          "id": "s4",
+          "name": "Track standup",
+          "prompt": "Stand up",
+          "every": "weekdays",
+          "atHour": 8,
+          "atMinute": 45,
+          "weekday": null,
+          "cron": null,
+          "enabled": true,
+          "catchUp": false,
+          "projectId": "p1",
+          "trackId": "t1",
+          "cwd": null,
+          "cli": "codex",
+          "lastRunAt": "2025-12-31T08:45:00.000Z",
+          "sessionConfig": {}
+        },
+        {
+          "id": "s5",
+          "name": "On a done track",
+          "prompt": "x",
+          "every": "15m",
+          "atHour": null,
+          "atMinute": null,
+          "weekday": null,
+          "cron": null,
+          "enabled": true,
+          "catchUp": false,
+          "projectId": "p1",
+          "trackId": "t2",
+          "cwd": null,
+          "cli": null,
+          "lastRunAt": null,
+          "sessionConfig": {}
+        },
+        {
+          "id": "s6",
+          "name": "From a file",
+          "prompt": "Read .axiboard/schedules/nightly.md",
+          "every": "cron",
+          "atHour": null,
+          "atMinute": null,
+          "weekday": null,
+          "cron": "30 2 * * 1-5",
+          "enabled": true,
+          "catchUp": false,
+          "projectId": null,
+          "trackId": null,
+          "cwd": "/work/demo/shop",
+          "cli": "gemini",
+          "sourceFile": ".axiboard/schedules/nightly.md",
+          "lastRunAt": null,
+          "sessionConfig": {}
+        },
+        {
+          "id": "s7",
+          "name": "Impossible",
+          "prompt": "x",
+          "every": "cron",
+          "atHour": null,
+          "atMinute": null,
+          "weekday": null,
+          "cron": "0 0 31 2 *",
+          "enabled": true,
+          "catchUp": false,
+          "projectId": null,
+          "trackId": null,
+          "cwd": "/work/demo/shop",
+          "cli": null,
+          "lastRunAt": null,
+          "sessionConfig": {}
+        }
+      ]
+    },
+    {
+      "label": "by-id",
+      "value": {
+        "id": "s3",
+        "name": "Hourly check",
+        "prompt": "Check the build",
+        "every": "hour",
+        "atHour": null,
+        "atMinute": 15,
+        "weekday": null,
+        "cron": null,
+        "enabled": true,
+        "catchUp": false,
+        "projectId": "p1",
+        "trackId": null,
+        "cwd": null,
+        "cli": null,
+        "lastRunAt": "not a date",
+        "sessionConfig": {}
+      }
+    },
+    {
+      "label": "by-id-missing",
+      "value": null
+    },
+    {
+      "label": "for-folder",
+      "value": [
+        {
+          "id": "s1",
+          "name": "Morning <digest>",
+          "prompt": "Summarize & report\nthe news",
+          "every": "day",
+          "atHour": 9,
+          "atMinute": 0,
+          "weekday": null,
+          "cron": null,
+          "enabled": true,
+          "catchUp": false,
+          "projectId": null,
+          "trackId": null,
+          "cwd": "/work/demo/shop",
+          "cli": null,
+          "lastRunAt": "2026-01-01T08:00:00.000Z",
+          "sessionConfig": {}
+        },
+        {
+          "id": "s2",
+          "name": "Weekly review",
+          "prompt": "Review the week",
+          "every": "week",
+          "atHour": 17,
+          "atMinute": 30,
+          "weekday": 5,
+          "cron": null,
+          "enabled": false,
+          "catchUp": true,
+          "projectId": null,
+          "trackId": null,
+          "cwd": "/work/demo/shop",
+          "cli": "claude",
+          "lastRunAt": null,
+          "sessionConfig": {
+            "claude": {
+              "model": "opus"
+            }
+          }
+        },
+        {
+          "id": "s6",
+          "name": "From a file",
+          "prompt": "Read .axiboard/schedules/nightly.md",
+          "every": "cron",
+          "atHour": null,
+          "atMinute": null,
+          "weekday": null,
+          "cron": "30 2 * * 1-5",
+          "enabled": true,
+          "catchUp": false,
+          "projectId": null,
+          "trackId": null,
+          "cwd": "/work/demo/shop",
+          "cli": "gemini",
+          "sourceFile": ".axiboard/schedules/nightly.md",
+          "lastRunAt": null,
+          "sessionConfig": {}
+        },
+        {
+          "id": "s7",
+          "name": "Impossible",
+          "prompt": "x",
+          "every": "cron",
+          "atHour": null,
+          "atMinute": null,
+          "weekday": null,
+          "cron": "0 0 31 2 *",
+          "enabled": true,
+          "catchUp": false,
+          "projectId": null,
+          "trackId": null,
+          "cwd": "/work/demo/shop",
+          "cli": null,
+          "lastRunAt": null,
+          "sessionConfig": {}
+        }
+      ]
+    },
+    {
+      "label": "for-folder-other",
+      "value": []
+    },
+    {
+      "label": "for-project-cache",
+      "value": [
+        {
+          "id": "s3",
+          "name": "Hourly check",
+          "prompt": "Check the build",
+          "every": "hour",
+          "atHour": null,
+          "atMinute": 15,
+          "weekday": null,
+          "cron": null,
+          "enabled": true,
+          "catchUp": false,
+          "projectId": "p1",
+          "trackId": null,
+          "cwd": null,
+          "cli": null,
+          "lastRunAt": "not a date",
+          "sessionConfig": {}
+        },
+        {
+          "id": "s4",
+          "name": "Track standup",
+          "prompt": "Stand up",
+          "every": "weekdays",
+          "atHour": 8,
+          "atMinute": 45,
+          "weekday": null,
+          "cron": null,
+          "enabled": true,
+          "catchUp": false,
+          "projectId": "p1",
+          "trackId": "t1",
+          "cwd": null,
+          "cli": "codex",
+          "lastRunAt": "2025-12-31T08:45:00.000Z",
+          "sessionConfig": {}
+        },
+        {
+          "id": "s5",
+          "name": "On a done track",
+          "prompt": "x",
+          "every": "15m",
+          "atHour": null,
+          "atMinute": null,
+          "weekday": null,
+          "cron": null,
+          "enabled": true,
+          "catchUp": false,
+          "projectId": "p1",
+          "trackId": "t2",
+          "cwd": null,
+          "cli": null,
+          "lastRunAt": null,
+          "sessionConfig": {}
+        }
+      ]
+    },
+    {
+      "label": "for-project-node",
+      "value": [
+        {
+          "id": "s2",
+          "name": "Weekly review",
+          "prompt": "Review the week",
+          "every": "week",
+          "atHour": 17,
+          "atMinute": 30,
+          "weekday": 5,
+          "cron": null,
+          "enabled": false,
+          "catchUp": true,
+          "projectId": null,
+          "trackId": null,
+          "cwd": "/work/demo/shop",
+          "cli": "claude",
+          "lastRunAt": null,
+          "sessionConfig": {
+            "claude": {
+              "model": "opus"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "label": "for-project-none",
+      "value": []
+    },
+    {
+      "label": "for-project-null",
+      "value": []
+    },
+    {
+      "label": "end",
+      "html": null,
+      "calls": [
+        {
+          "method": "listSchedules",
+          "args": []
+        }
+      ],
+      "effects": [],
+      "dialogs": [],
+      "console": [],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "console": [],
+      "overlays": 0
+    }
+  ]
+}

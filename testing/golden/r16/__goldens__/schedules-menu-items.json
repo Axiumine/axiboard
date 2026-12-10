@@ -1,0 +1,336 @@
+{
+  "steps": [
+    {
+      "label": "load",
+      "calls": [
+        {
+          "method": "onScheduleDue",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "empty",
+      "value": [
+        {
+          "label": "New scheduled task…",
+          "icon": "<i class=\"picon-plus-13\"></i>",
+          "onClick": "[fn]"
+        }
+      ]
+    },
+    {
+      "label": "folder",
+      "value": [
+        {
+          "head": "Scheduled tasks"
+        },
+        {
+          "label": "Morning <digest>",
+          "icon": "<i class=\"picon-clock-13\"></i>",
+          "muted": false,
+          "hint": "tomorrow 9:00 AM",
+          "submenu": [
+            {
+              "head": "every day at 9:00 AM"
+            },
+            {
+              "label": "Edit…",
+              "icon": "<i class=\"picon-pencil-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "label": "Run now",
+              "icon": "<i class=\"picon-play-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "label": "Turn off",
+              "icon": "<i class=\"picon-check-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "sep": true
+            },
+            {
+              "label": "Delete…",
+              "icon": "<i class=\"picon-trash-13\"></i>",
+              "danger": true,
+              "onClick": "[fn]"
+            }
+          ]
+        },
+        {
+          "label": "Weekly review",
+          "icon": "<i class=\"picon-clock-13\"></i>",
+          "muted": true,
+          "hint": "off",
+          "submenu": [
+            {
+              "head": "Fridays at 5:30 PM"
+            },
+            {
+              "label": "Edit…",
+              "icon": "<i class=\"picon-pencil-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "label": "Run now",
+              "icon": "<i class=\"picon-play-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "label": "Turn on",
+              "icon": "<i class=\"picon-check-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "sep": true
+            },
+            {
+              "label": "Delete…",
+              "icon": "<i class=\"picon-trash-13\"></i>",
+              "danger": true,
+              "onClick": "[fn]"
+            }
+          ]
+        },
+        {
+          "sep": true
+        },
+        {
+          "label": "New scheduled task…",
+          "icon": "<i class=\"picon-plus-13\"></i>",
+          "onClick": "[fn]"
+        }
+      ]
+    },
+    {
+      "label": "project",
+      "value": [
+        {
+          "head": "Scheduled tasks"
+        },
+        {
+          "label": "Hourly check",
+          "icon": "<i class=\"picon-clock-13\"></i>",
+          "muted": false,
+          "hint": "in 15 min",
+          "submenu": [
+            {
+              "head": "every hour at :15"
+            },
+            {
+              "label": "Edit…",
+              "icon": "<i class=\"picon-pencil-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "label": "Run now",
+              "icon": "<i class=\"picon-play-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "label": "Turn off",
+              "icon": "<i class=\"picon-check-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "sep": true
+            },
+            {
+              "label": "Delete…",
+              "icon": "<i class=\"picon-trash-13\"></i>",
+              "danger": true,
+              "onClick": "[fn]"
+            }
+          ]
+        },
+        {
+          "label": "Track standup",
+          "icon": "<i class=\"picon-clock-13\"></i>",
+          "muted": false,
+          "hint": "tomorrow 8:45 AM",
+          "submenu": [
+            {
+              "head": "weekdays at 8:45 AM"
+            },
+            {
+              "label": "Edit…",
+              "icon": "<i class=\"picon-pencil-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "label": "Run now",
+              "icon": "<i class=\"picon-play-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "label": "Turn off",
+              "icon": "<i class=\"picon-check-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "sep": true
+            },
+            {
+              "label": "Delete…",
+              "icon": "<i class=\"picon-trash-13\"></i>",
+              "danger": true,
+              "onClick": "[fn]"
+            }
+          ]
+        },
+        {
+          "label": "On a done track",
+          "icon": "<i class=\"picon-clock-13\"></i>",
+          "muted": true,
+          "hint": "paused: track done",
+          "submenu": [
+            {
+              "head": "every 15 minutes"
+            },
+            {
+              "label": "Edit…",
+              "icon": "<i class=\"picon-pencil-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "label": "Run now",
+              "icon": "<i class=\"picon-play-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "label": "Turn off",
+              "icon": "<i class=\"picon-check-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "sep": true
+            },
+            {
+              "label": "Delete…",
+              "icon": "<i class=\"picon-trash-13\"></i>",
+              "danger": true,
+              "onClick": "[fn]"
+            }
+          ]
+        },
+        {
+          "label": "Impossible",
+          "icon": "<i class=\"picon-clock-13\"></i>",
+          "muted": false,
+          "hint": "never",
+          "submenu": [
+            {
+              "head": "cron 0 0 31 2 * (from file)"
+            },
+            {
+              "label": "Edit…",
+              "icon": "<i class=\"picon-pencil-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "label": "Run now",
+              "icon": "<i class=\"picon-play-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "label": "Turn off",
+              "icon": "<i class=\"picon-check-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "sep": true
+            },
+            {
+              "label": "Delete…",
+              "icon": "<i class=\"picon-trash-13\"></i>",
+              "danger": true,
+              "onClick": "[fn]"
+            }
+          ]
+        },
+        {
+          "sep": true
+        },
+        {
+          "label": "New scheduled task…",
+          "icon": "<i class=\"picon-plus-13\"></i>",
+          "onClick": "[fn]"
+        }
+      ]
+    },
+    {
+      "label": "project-done",
+      "value": [
+        {
+          "head": "Scheduled tasks"
+        },
+        {
+          "label": "Hourly check",
+          "icon": "<i class=\"picon-clock-13\"></i>",
+          "muted": true,
+          "hint": "paused: project done",
+          "submenu": [
+            {
+              "head": "every hour at :15"
+            },
+            {
+              "label": "Edit…",
+              "icon": "<i class=\"picon-pencil-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "label": "Run now",
+              "icon": "<i class=\"picon-play-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "label": "Turn off",
+              "icon": "<i class=\"picon-check-13\"></i>",
+              "onClick": "[fn]"
+            },
+            {
+              "sep": true
+            },
+            {
+              "label": "Delete…",
+              "icon": "<i class=\"picon-trash-13\"></i>",
+              "danger": true,
+              "onClick": "[fn]"
+            }
+          ]
+        },
+        {
+          "sep": true
+        },
+        {
+          "label": "New scheduled task…",
+          "icon": "<i class=\"picon-plus-13\"></i>",
+          "onClick": "[fn]"
+        }
+      ]
+    },
+    {
+      "label": "end",
+      "html": null,
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "console": [],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "console": [],
+      "overlays": 0
+    }
+  ]
+}

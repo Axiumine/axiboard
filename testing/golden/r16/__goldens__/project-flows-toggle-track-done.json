@@ -1,0 +1,77 @@
+{
+  "steps": [
+    {
+      "label": "no-schedules",
+      "html": [],
+      "calls": [],
+      "effects": [
+        {
+          "patch": {
+            "status": "done"
+          }
+        }
+      ],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "one-paused",
+      "html": [],
+      "calls": [],
+      "effects": [
+        {
+          "patch": {
+            "status": "done"
+          }
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "confirm",
+          "message": "Mark “Build” as done?\n\n1 scheduled task in it will pause until the track is reopened."
+        }
+      ],
+      "focus": null
+    },
+    {
+      "label": "two-paused",
+      "html": [],
+      "calls": [],
+      "effects": [
+        {
+          "patch": {
+            "status": "done"
+          }
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "confirm",
+          "message": "Mark “Build” as done?\n\n2 scheduled tasks in it will pause until the track is reopened."
+        }
+      ],
+      "focus": null
+    },
+    {
+      "label": "reopen",
+      "html": [],
+      "calls": [],
+      "effects": [
+        {
+          "patch": {
+            "status": "active"
+          }
+        }
+      ],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

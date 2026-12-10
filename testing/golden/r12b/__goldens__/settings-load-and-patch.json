@@ -1,0 +1,1412 @@
+{
+  "loadOk": {
+    "result": {
+      "repositories": [
+        {
+          "path": "/work/shop"
+        },
+        {
+          "path": "/work/api"
+        }
+      ],
+      "selectedRepo": "/work/shop",
+      "repoConfig": {
+        "customDisplayName": "Shop <app>",
+        "perRemoteVisibility": {
+          "fork": false
+        },
+        "issueLinking": {
+          "regex": "PROJ-(\\d+)",
+          "url": "https://issues.example.com/$1"
+        },
+        "pullRequestProvider": {
+          "kind": "github",
+          "name": "GitHub"
+        },
+        "showRemoteBranches": true,
+        "showStashes": false,
+        "commitsOrder": "topo",
+        "onLoadShowSpecificBranches": [],
+        "fetchAvatars": true,
+        "trustedExternalConfig": true,
+        "includeCommitsMentionedByReflogs": true,
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false,
+        "onLoadShowCheckedOutBranch": true
+      },
+      "remotes": [
+        {
+          "name": "origin",
+          "url": "https://github.com/acme/shop.git"
+        },
+        {
+          "name": "fork",
+          "url": "git@gitlab.com:me/shop.git <x>"
+        },
+        {
+          "name": "bare"
+        }
+      ],
+      "globalPrefs": {
+        "dateFormat": "iso",
+        "dateType": "commit",
+        "graphStyle": "angular",
+        "graphUncommittedChangesStyle": "openAtCheckedOutCommit",
+        "graphColours": [
+          "#111111",
+          "#222222"
+        ],
+        "columnVisibility": {
+          "date": false,
+          "author": true,
+          "commit": true
+        },
+        "referenceLabelAlignment": "branch-leading",
+        "combineLocalAndRemoteBranchLabels": false,
+        "markdownRendering": false,
+        "commitDetailsView": {
+          "location": "docked",
+          "autoCenter": false
+        },
+        "fileViewType": "list",
+        "compactFolders": false,
+        "initialLoad": 500,
+        "loadMore": 25,
+        "loadMoreAutomatically": false,
+        "fetchAvatars": true,
+        "repositoryDropdownOrder": "name",
+        "dialogDefaults": {
+          "merge": {
+            "squash": true
+          }
+        },
+        "contextMenuActionsVisibility": {
+          "commit": {
+            "checkout": false
+          }
+        },
+        "customBranchGlobPatterns": [
+          {
+            "name": "Mine",
+            "glob": "me/*"
+          }
+        ],
+        "customPullRequestProviders": [
+          {
+            "name": "Corp"
+          }
+        ],
+        "customEmojiShortcodeMappings": [
+          {
+            "shortcode": "x",
+            "emoji": "<"
+          }
+        ]
+      },
+      "headBranchName": "main",
+      "rawCommits": [
+        {
+          "subject": "c0"
+        },
+        {
+          "subject": "c1"
+        },
+        {
+          "subject": "c2"
+        },
+        {
+          "subject": "c3"
+        },
+        {
+          "subject": "c4"
+        },
+        {
+          "subject": "c5"
+        },
+        {
+          "subject": "c6"
+        },
+        {
+          "subject": "c7"
+        },
+        {
+          "subject": "c8"
+        },
+        {
+          "subject": "c9"
+        },
+        {
+          "subject": "c10"
+        },
+        {
+          "subject": "c11"
+        },
+        {
+          "subject": "c12"
+        },
+        {
+          "subject": "c13"
+        },
+        {
+          "subject": "c14"
+        },
+        {
+          "subject": "c15"
+        },
+        {
+          "subject": "c16"
+        },
+        {
+          "subject": "c17"
+        },
+        {
+          "subject": "c18"
+        },
+        {
+          "subject": "c19"
+        },
+        {
+          "subject": "c20"
+        },
+        {
+          "subject": "c21"
+        },
+        {
+          "subject": "c22"
+        },
+        {
+          "subject": "c23"
+        },
+        {
+          "subject": "c24"
+        },
+        {
+          "subject": "c25"
+        },
+        {
+          "subject": "c26"
+        },
+        {
+          "subject": "c27"
+        },
+        {
+          "subject": "c28"
+        },
+        {
+          "subject": "c29"
+        },
+        {
+          "subject": "c30"
+        },
+        {
+          "subject": "c31"
+        },
+        {
+          "subject": "c32"
+        },
+        {
+          "subject": "c33"
+        },
+        {
+          "subject": "c34"
+        },
+        {
+          "subject": "c35"
+        },
+        {
+          "subject": "c36"
+        },
+        {
+          "subject": "c37"
+        },
+        {
+          "subject": "c38"
+        },
+        {
+          "subject": "c39"
+        },
+        {
+          "subject": "c40"
+        },
+        {
+          "subject": "c41"
+        },
+        {
+          "subject": "c42"
+        },
+        {
+          "subject": "c43"
+        },
+        {
+          "subject": "c44"
+        }
+      ],
+      "settingsTab": "repository",
+      "avatarCache": {
+        "map": [
+          [
+            "a@x",
+            "u"
+          ]
+        ]
+      },
+      "branchSelection": "all",
+      "showRemoteBranches": true,
+      "order": "topo",
+      "columns": {
+        "date": false,
+        "author": true,
+        "commit": true
+      },
+      "firstParentOnly": true,
+      "muteMergeCommits": false,
+      "muteNonAncestors": false,
+      "includeReflogCommits": true,
+      "showTags": true,
+      "showStashesPref": false,
+      "showUncommittedChangesPref": true,
+      "dateFormat": "iso",
+      "dateType": "commit",
+      "graphStyle": "angular",
+      "graphColours": [
+        "#111111",
+        "#222222"
+      ],
+      "combineLocalAndRemote": false,
+      "uncommittedChangesStyle": "openAtCheckedOutCommit",
+      "detailsLocation": "docked",
+      "autoCenterDetails": false,
+      "fileViewType": "list",
+      "compactFolders": false,
+      "initialLoad": 500,
+      "loadMore": 25,
+      "loadMoreAutomatically": false,
+      "repositoryDropdownOrder": "name",
+      "markdownRendering": false,
+      "referenceLabelAlignment": "branch-leading",
+      "globalFetchAvatars": true
+    },
+    "calls": [
+      [
+        "gitGraphApi",
+        "getGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop"
+        ]
+      ],
+      [
+        "gitGraphApi",
+        "getGitGraphGlobalPreferences",
+        []
+      ]
+    ]
+  },
+  "loadNoRepo": {
+    "result": {
+      "repositories": [
+        {
+          "path": "/work/shop"
+        },
+        {
+          "path": "/work/api"
+        }
+      ],
+      "selectedRepo": "/work/shop",
+      "remotes": [
+        {
+          "name": "origin",
+          "url": "https://github.com/acme/shop.git"
+        },
+        {
+          "name": "fork",
+          "url": "git@gitlab.com:me/shop.git <x>"
+        },
+        {
+          "name": "bare"
+        }
+      ],
+      "headBranchName": "main",
+      "rawCommits": [
+        {
+          "subject": "c0"
+        },
+        {
+          "subject": "c1"
+        },
+        {
+          "subject": "c2"
+        },
+        {
+          "subject": "c3"
+        },
+        {
+          "subject": "c4"
+        },
+        {
+          "subject": "c5"
+        },
+        {
+          "subject": "c6"
+        },
+        {
+          "subject": "c7"
+        },
+        {
+          "subject": "c8"
+        },
+        {
+          "subject": "c9"
+        },
+        {
+          "subject": "c10"
+        },
+        {
+          "subject": "c11"
+        },
+        {
+          "subject": "c12"
+        },
+        {
+          "subject": "c13"
+        },
+        {
+          "subject": "c14"
+        },
+        {
+          "subject": "c15"
+        },
+        {
+          "subject": "c16"
+        },
+        {
+          "subject": "c17"
+        },
+        {
+          "subject": "c18"
+        },
+        {
+          "subject": "c19"
+        },
+        {
+          "subject": "c20"
+        },
+        {
+          "subject": "c21"
+        },
+        {
+          "subject": "c22"
+        },
+        {
+          "subject": "c23"
+        },
+        {
+          "subject": "c24"
+        },
+        {
+          "subject": "c25"
+        },
+        {
+          "subject": "c26"
+        },
+        {
+          "subject": "c27"
+        },
+        {
+          "subject": "c28"
+        },
+        {
+          "subject": "c29"
+        },
+        {
+          "subject": "c30"
+        },
+        {
+          "subject": "c31"
+        },
+        {
+          "subject": "c32"
+        },
+        {
+          "subject": "c33"
+        },
+        {
+          "subject": "c34"
+        },
+        {
+          "subject": "c35"
+        },
+        {
+          "subject": "c36"
+        },
+        {
+          "subject": "c37"
+        },
+        {
+          "subject": "c38"
+        },
+        {
+          "subject": "c39"
+        },
+        {
+          "subject": "c40"
+        },
+        {
+          "subject": "c41"
+        },
+        {
+          "subject": "c42"
+        },
+        {
+          "subject": "c43"
+        },
+        {
+          "subject": "c44"
+        }
+      ],
+      "settingsTab": "repository",
+      "avatarCache": {
+        "map": [
+          [
+            "a@x",
+            "u"
+          ]
+        ]
+      },
+      "branchSelection": "all",
+      "showRemoteBranches": false,
+      "order": "date",
+      "columns": {
+        "date": true
+      }
+    },
+    "calls": []
+  },
+  "loadFails": {
+    "result": {
+      "repositories": [
+        {
+          "path": "/work/shop"
+        },
+        {
+          "path": "/work/api"
+        }
+      ],
+      "selectedRepo": "/work/shop",
+      "remotes": [
+        {
+          "name": "origin",
+          "url": "https://github.com/acme/shop.git"
+        },
+        {
+          "name": "fork",
+          "url": "git@gitlab.com:me/shop.git <x>"
+        },
+        {
+          "name": "bare"
+        }
+      ],
+      "headBranchName": "main",
+      "rawCommits": [
+        {
+          "subject": "c0"
+        },
+        {
+          "subject": "c1"
+        },
+        {
+          "subject": "c2"
+        },
+        {
+          "subject": "c3"
+        },
+        {
+          "subject": "c4"
+        },
+        {
+          "subject": "c5"
+        },
+        {
+          "subject": "c6"
+        },
+        {
+          "subject": "c7"
+        },
+        {
+          "subject": "c8"
+        },
+        {
+          "subject": "c9"
+        },
+        {
+          "subject": "c10"
+        },
+        {
+          "subject": "c11"
+        },
+        {
+          "subject": "c12"
+        },
+        {
+          "subject": "c13"
+        },
+        {
+          "subject": "c14"
+        },
+        {
+          "subject": "c15"
+        },
+        {
+          "subject": "c16"
+        },
+        {
+          "subject": "c17"
+        },
+        {
+          "subject": "c18"
+        },
+        {
+          "subject": "c19"
+        },
+        {
+          "subject": "c20"
+        },
+        {
+          "subject": "c21"
+        },
+        {
+          "subject": "c22"
+        },
+        {
+          "subject": "c23"
+        },
+        {
+          "subject": "c24"
+        },
+        {
+          "subject": "c25"
+        },
+        {
+          "subject": "c26"
+        },
+        {
+          "subject": "c27"
+        },
+        {
+          "subject": "c28"
+        },
+        {
+          "subject": "c29"
+        },
+        {
+          "subject": "c30"
+        },
+        {
+          "subject": "c31"
+        },
+        {
+          "subject": "c32"
+        },
+        {
+          "subject": "c33"
+        },
+        {
+          "subject": "c34"
+        },
+        {
+          "subject": "c35"
+        },
+        {
+          "subject": "c36"
+        },
+        {
+          "subject": "c37"
+        },
+        {
+          "subject": "c38"
+        },
+        {
+          "subject": "c39"
+        },
+        {
+          "subject": "c40"
+        },
+        {
+          "subject": "c41"
+        },
+        {
+          "subject": "c42"
+        },
+        {
+          "subject": "c43"
+        },
+        {
+          "subject": "c44"
+        }
+      ],
+      "settingsTab": "repository",
+      "avatarCache": {
+        "map": [
+          [
+            "a@x",
+            "u"
+          ]
+        ]
+      },
+      "branchSelection": "all",
+      "showRemoteBranches": false,
+      "order": "date",
+      "columns": {
+        "date": true
+      }
+    },
+    "calls": [
+      [
+        "gitGraphApi",
+        "getGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop"
+        ]
+      ],
+      [
+        "gitGraphApi",
+        "getGitGraphGlobalPreferences",
+        []
+      ]
+    ]
+  },
+  "loadNullPrefs": {
+    "result": {
+      "repositories": [
+        {
+          "path": "/work/shop"
+        },
+        {
+          "path": "/work/api"
+        }
+      ],
+      "selectedRepo": "/work/shop",
+      "repoConfig": {
+        "showTags": false
+      },
+      "remotes": [
+        {
+          "name": "origin",
+          "url": "https://github.com/acme/shop.git"
+        },
+        {
+          "name": "fork",
+          "url": "git@gitlab.com:me/shop.git <x>"
+        },
+        {
+          "name": "bare"
+        }
+      ],
+      "headBranchName": "main",
+      "rawCommits": [
+        {
+          "subject": "c0"
+        },
+        {
+          "subject": "c1"
+        },
+        {
+          "subject": "c2"
+        },
+        {
+          "subject": "c3"
+        },
+        {
+          "subject": "c4"
+        },
+        {
+          "subject": "c5"
+        },
+        {
+          "subject": "c6"
+        },
+        {
+          "subject": "c7"
+        },
+        {
+          "subject": "c8"
+        },
+        {
+          "subject": "c9"
+        },
+        {
+          "subject": "c10"
+        },
+        {
+          "subject": "c11"
+        },
+        {
+          "subject": "c12"
+        },
+        {
+          "subject": "c13"
+        },
+        {
+          "subject": "c14"
+        },
+        {
+          "subject": "c15"
+        },
+        {
+          "subject": "c16"
+        },
+        {
+          "subject": "c17"
+        },
+        {
+          "subject": "c18"
+        },
+        {
+          "subject": "c19"
+        },
+        {
+          "subject": "c20"
+        },
+        {
+          "subject": "c21"
+        },
+        {
+          "subject": "c22"
+        },
+        {
+          "subject": "c23"
+        },
+        {
+          "subject": "c24"
+        },
+        {
+          "subject": "c25"
+        },
+        {
+          "subject": "c26"
+        },
+        {
+          "subject": "c27"
+        },
+        {
+          "subject": "c28"
+        },
+        {
+          "subject": "c29"
+        },
+        {
+          "subject": "c30"
+        },
+        {
+          "subject": "c31"
+        },
+        {
+          "subject": "c32"
+        },
+        {
+          "subject": "c33"
+        },
+        {
+          "subject": "c34"
+        },
+        {
+          "subject": "c35"
+        },
+        {
+          "subject": "c36"
+        },
+        {
+          "subject": "c37"
+        },
+        {
+          "subject": "c38"
+        },
+        {
+          "subject": "c39"
+        },
+        {
+          "subject": "c40"
+        },
+        {
+          "subject": "c41"
+        },
+        {
+          "subject": "c42"
+        },
+        {
+          "subject": "c43"
+        },
+        {
+          "subject": "c44"
+        }
+      ],
+      "settingsTab": "repository",
+      "avatarCache": {
+        "map": [
+          [
+            "a@x",
+            "u"
+          ]
+        ]
+      },
+      "branchSelection": "all",
+      "showRemoteBranches": false,
+      "order": "date",
+      "columns": {
+        "date": true
+      },
+      "firstParentOnly": false,
+      "muteNonAncestors": false,
+      "includeReflogCommits": false,
+      "showTags": false,
+      "showStashesPref": true,
+      "showUncommittedChangesPref": true
+    },
+    "calls": [
+      [
+        "gitGraphApi",
+        "getGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop"
+        ]
+      ],
+      [
+        "gitGraphApi",
+        "getGitGraphGlobalPreferences",
+        []
+      ]
+    ]
+  },
+  "patchPrimary": {
+    "result": [
+      {
+        "ok": true,
+        "config": {
+          "customDisplayName": "Shop <app>",
+          "perRemoteVisibility": {
+            "fork": false
+          },
+          "issueLinking": {
+            "regex": "PROJ-(\\d+)",
+            "url": "https://issues.example.com/$1"
+          },
+          "pullRequestProvider": {
+            "kind": "github",
+            "name": "GitHub"
+          },
+          "showRemoteBranches": true,
+          "showStashes": false,
+          "commitsOrder": "topo",
+          "onLoadShowSpecificBranches": [
+            "dev",
+            "release"
+          ],
+          "fetchAvatars": true,
+          "trustedExternalConfig": true,
+          "includeCommitsMentionedByReflogs": true,
+          "onlyFollowFirstParent": true,
+          "muteMergeCommits": false,
+          "showTags": false
+        }
+      },
+      {
+        "customDisplayName": "Shop <app>",
+        "perRemoteVisibility": {
+          "fork": false
+        },
+        "issueLinking": {
+          "regex": "PROJ-(\\d+)",
+          "url": "https://issues.example.com/$1"
+        },
+        "pullRequestProvider": {
+          "kind": "github",
+          "name": "GitHub"
+        },
+        "showRemoteBranches": true,
+        "showStashes": false,
+        "commitsOrder": "topo",
+        "onLoadShowSpecificBranches": [
+          "dev",
+          "release"
+        ],
+        "fetchAvatars": true,
+        "trustedExternalConfig": true,
+        "includeCommitsMentionedByReflogs": true,
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false,
+        "showTags": false
+      }
+    ],
+    "calls": [
+      [
+        "gitGraphApi",
+        "setGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop",
+          {
+            "showTags": false
+          }
+        ]
+      ]
+    ]
+  },
+  "patchNoRepo": {
+    "result": null,
+    "calls": []
+  },
+  "patchFails": {
+    "result": [
+      {
+        "ok": false,
+        "error": "e"
+      },
+      {
+        "customDisplayName": "Shop <app>",
+        "perRemoteVisibility": {
+          "fork": false
+        },
+        "issueLinking": {
+          "regex": "PROJ-(\\d+)",
+          "url": "https://issues.example.com/$1"
+        },
+        "pullRequestProvider": {
+          "kind": "github",
+          "name": "GitHub"
+        },
+        "showRemoteBranches": true,
+        "showStashes": false,
+        "commitsOrder": "topo",
+        "onLoadShowSpecificBranches": [
+          "dev",
+          "release"
+        ],
+        "fetchAvatars": true,
+        "trustedExternalConfig": true,
+        "includeCommitsMentionedByReflogs": true,
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false
+      }
+    ],
+    "calls": [
+      [
+        "gitGraphApi",
+        "setGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop",
+          {
+            "showTags": false
+          }
+        ]
+      ]
+    ]
+  },
+  "patchForPrimary": {
+    "result": [
+      {
+        "ok": true,
+        "config": {
+          "customDisplayName": "Shop <app>",
+          "perRemoteVisibility": {
+            "fork": false
+          },
+          "issueLinking": {
+            "regex": "PROJ-(\\d+)",
+            "url": "https://issues.example.com/$1"
+          },
+          "pullRequestProvider": {
+            "kind": "github",
+            "name": "GitHub"
+          },
+          "showRemoteBranches": true,
+          "showStashes": false,
+          "commitsOrder": "topo",
+          "onLoadShowSpecificBranches": [
+            "dev",
+            "release"
+          ],
+          "fetchAvatars": true,
+          "trustedExternalConfig": true,
+          "includeCommitsMentionedByReflogs": true,
+          "onlyFollowFirstParent": true,
+          "muteMergeCommits": false,
+          "showTags": false
+        }
+      },
+      {
+        "customDisplayName": "Shop <app>",
+        "perRemoteVisibility": {
+          "fork": false
+        },
+        "issueLinking": {
+          "regex": "PROJ-(\\d+)",
+          "url": "https://issues.example.com/$1"
+        },
+        "pullRequestProvider": {
+          "kind": "github",
+          "name": "GitHub"
+        },
+        "showRemoteBranches": true,
+        "showStashes": false,
+        "commitsOrder": "topo",
+        "onLoadShowSpecificBranches": [
+          "dev",
+          "release"
+        ],
+        "fetchAvatars": true,
+        "trustedExternalConfig": true,
+        "includeCommitsMentionedByReflogs": true,
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false,
+        "showTags": false
+      }
+    ],
+    "calls": [
+      [
+        "gitGraphApi",
+        "setGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop",
+          {
+            "showTags": false
+          }
+        ]
+      ]
+    ]
+  },
+  "patchForNoPath": {
+    "result": {
+      "ok": true,
+      "config": {
+        "customDisplayName": "Shop <app>",
+        "perRemoteVisibility": {
+          "fork": false
+        },
+        "issueLinking": {
+          "regex": "PROJ-(\\d+)",
+          "url": "https://issues.example.com/$1"
+        },
+        "pullRequestProvider": {
+          "kind": "github",
+          "name": "GitHub"
+        },
+        "showRemoteBranches": true,
+        "showStashes": false,
+        "commitsOrder": "topo",
+        "onLoadShowSpecificBranches": [
+          "dev",
+          "release"
+        ],
+        "fetchAvatars": true,
+        "trustedExternalConfig": true,
+        "includeCommitsMentionedByReflogs": true,
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false,
+        "showTags": false
+      }
+    },
+    "calls": [
+      [
+        "gitGraphApi",
+        "setGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop",
+          {
+            "showTags": false
+          }
+        ]
+      ]
+    ]
+  },
+  "patchForSlice": {
+    "result": [
+      {
+        "ok": true,
+        "config": {
+          "customDisplayName": "Shop <app>",
+          "perRemoteVisibility": {
+            "fork": false
+          },
+          "issueLinking": {
+            "regex": "PROJ-(\\d+)",
+            "url": "https://issues.example.com/$1"
+          },
+          "pullRequestProvider": {
+            "kind": "github",
+            "name": "GitHub"
+          },
+          "showRemoteBranches": true,
+          "showStashes": false,
+          "commitsOrder": "topo",
+          "onLoadShowSpecificBranches": [
+            "dev",
+            "release"
+          ],
+          "fetchAvatars": true,
+          "trustedExternalConfig": true,
+          "includeCommitsMentionedByReflogs": true,
+          "onlyFollowFirstParent": true,
+          "muteMergeCommits": false,
+          "showTags": false,
+          "branchDropdownSelection": [
+            "x"
+          ]
+        }
+      },
+      {
+        "map": [
+          [
+            "/work/api",
+            {
+              "branchSelection": [
+                "x"
+              ],
+              "repoConfig": {
+                "customDisplayName": "Shop <app>",
+                "perRemoteVisibility": {
+                  "fork": false
+                },
+                "issueLinking": {
+                  "regex": "PROJ-(\\d+)",
+                  "url": "https://issues.example.com/$1"
+                },
+                "pullRequestProvider": {
+                  "kind": "github",
+                  "name": "GitHub"
+                },
+                "showRemoteBranches": true,
+                "showStashes": false,
+                "commitsOrder": "topo",
+                "onLoadShowSpecificBranches": [
+                  "dev",
+                  "release"
+                ],
+                "fetchAvatars": true,
+                "trustedExternalConfig": true,
+                "includeCommitsMentionedByReflogs": true,
+                "onlyFollowFirstParent": true,
+                "muteMergeCommits": false,
+                "showTags": false,
+                "branchDropdownSelection": [
+                  "x"
+                ]
+              },
+              "showTags": false,
+              "showStashesPref": false,
+              "showUncommittedChangesPref": true,
+              "includeReflogCommits": true
+            }
+          ]
+        ]
+      }
+    ],
+    "calls": [
+      [
+        "gitGraphApi",
+        "setGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/api",
+          {
+            "showTags": false,
+            "branchDropdownSelection": [
+              "x"
+            ]
+          }
+        ]
+      ]
+    ]
+  },
+  "patchForUnknown": {
+    "result": [
+      {
+        "ok": true,
+        "config": {
+          "customDisplayName": "Shop <app>",
+          "perRemoteVisibility": {
+            "fork": false
+          },
+          "issueLinking": {
+            "regex": "PROJ-(\\d+)",
+            "url": "https://issues.example.com/$1"
+          },
+          "pullRequestProvider": {
+            "kind": "github",
+            "name": "GitHub"
+          },
+          "showRemoteBranches": true,
+          "showStashes": false,
+          "commitsOrder": "topo",
+          "onLoadShowSpecificBranches": [
+            "dev",
+            "release"
+          ],
+          "fetchAvatars": true,
+          "trustedExternalConfig": true,
+          "includeCommitsMentionedByReflogs": true,
+          "onlyFollowFirstParent": true,
+          "muteMergeCommits": false,
+          "showTags": false
+        }
+      },
+      {
+        "map": [
+          [
+            "/work/api",
+            {
+              "branchSelection": "all"
+            }
+          ]
+        ]
+      }
+    ],
+    "calls": [
+      [
+        "gitGraphApi",
+        "setGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/none",
+          {
+            "showTags": false
+          }
+        ]
+      ]
+    ]
+  },
+  "patchGlobal": {
+    "result": [
+      {
+        "ok": true,
+        "preferences": {
+          "dateFormat": "relative",
+          "dateType": "commit",
+          "graphStyle": "angular",
+          "graphUncommittedChangesStyle": "openAtCheckedOutCommit",
+          "graphColours": [
+            "#111111",
+            "#222222"
+          ],
+          "columnVisibility": {
+            "date": false,
+            "author": true,
+            "commit": true
+          },
+          "referenceLabelAlignment": "branch-leading",
+          "combineLocalAndRemoteBranchLabels": false,
+          "markdownRendering": false,
+          "commitDetailsView": {
+            "location": "docked",
+            "autoCenter": false
+          },
+          "fileViewType": "list",
+          "compactFolders": false,
+          "initialLoad": 500,
+          "loadMore": 25,
+          "loadMoreAutomatically": false,
+          "fetchAvatars": true,
+          "repositoryDropdownOrder": "name",
+          "dialogDefaults": {
+            "merge": {
+              "squash": true
+            }
+          },
+          "contextMenuActionsVisibility": {
+            "commit": {
+              "checkout": false
+            }
+          },
+          "customBranchGlobPatterns": [
+            {
+              "name": "Mine",
+              "glob": "me/*"
+            }
+          ],
+          "customPullRequestProviders": [
+            {
+              "name": "Corp"
+            }
+          ],
+          "customEmojiShortcodeMappings": [
+            {
+              "shortcode": "x",
+              "emoji": "<"
+            }
+          ]
+        }
+      },
+      "relative"
+    ],
+    "calls": [
+      [
+        "gitGraphApi",
+        "setGitGraphGlobalPreferences",
+        [
+          {
+            "dateFormat": "relative"
+          }
+        ]
+      ]
+    ]
+  },
+  "patchGlobalFails": {
+    "result": [
+      {
+        "ok": false
+      },
+      null
+    ],
+    "calls": [
+      [
+        "gitGraphApi",
+        "setGitGraphGlobalPreferences",
+        [
+          {
+            "dateFormat": "relative"
+          }
+        ]
+      ]
+    ]
+  },
+  "clearAvatars": {
+    "result": [
+      {
+        "map": []
+      }
+    ],
+    "calls": [
+      [
+        "gitGraphApi",
+        "clearGitGraphAvatarCache",
+        []
+      ],
+      [
+        "gitGraphPaint",
+        [
+          {}
+        ]
+      ]
+    ]
+  },
+  "clearAvatarsNoCache": {
+    "result": "ok",
+    "calls": [
+      [
+        "gitGraphApi",
+        "clearGitGraphAvatarCache",
+        []
+      ],
+      [
+        "gitGraphPaint",
+        [
+          {}
+        ]
+      ]
+    ]
+  }
+}

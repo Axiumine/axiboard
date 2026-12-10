@@ -1,0 +1,519 @@
+{
+  "steps": [
+    {
+      "step": "detached",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "parts": {
+        "#sidebar-drop-overlay": {
+          "in": "child",
+          "html": [
+            "<div hidden=\"\" id=\"sidebar-drop-overlay\">",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"here\">",
+            "    <svg size=\"22\" d=\"M9 3v18\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open here</span>",
+            "    <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+            "  </div>",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"window\">",
+            "    <svg size=\"22\" d=\"M14 3h7v7\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open in new window</span>",
+            "    <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+            "  </div>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSidebarWindowOnTop",
+          "args": []
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "closeContextMenu()",
+        "closeTaskPopover()",
+        "closeSessionsViewPopover()",
+        "hideSessionHoverPreview()"
+      ],
+      "opens": [
+        {
+          "url": "about:blank",
+          "target": "axiboard-sidebar"
+        }
+      ]
+    },
+    {
+      "step": "in the sidebar window: dragenter over the upper half",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "parts": {
+        "#sidebar-drop-overlay": {
+          "in": "child",
+          "html": [
+            "<div id=\"sidebar-drop-overlay\" style=\"height: 400px; left: 10px; top: 20px; width: 260px\">",
+            "  <div class=\"is-over sidebar-drop-half\" data-drop=\"here\">",
+            "    <svg size=\"22\" d=\"M9 3v18\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open here</span>",
+            "    <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+            "  </div>",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"window\">",
+            "    <svg size=\"22\" d=\"M14 3h7v7\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open in new window</span>",
+            "    <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+            "  </div>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "event": {
+        "prevented": true,
+        "dropEffect": "none"
+      }
+    },
+    {
+      "step": "dragover in the lower half",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "parts": {
+        "#sidebar-drop-overlay": {
+          "in": "child",
+          "html": [
+            "<div id=\"sidebar-drop-overlay\" style=\"height: 400px; left: 10px; top: 20px; width: 260px\">",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"here\">",
+            "    <svg size=\"22\" d=\"M9 3v18\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open here</span>",
+            "    <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+            "  </div>",
+            "  <div class=\"is-over sidebar-drop-half\" data-drop=\"window\">",
+            "    <svg size=\"22\" d=\"M14 3h7v7\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open in new window</span>",
+            "    <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+            "  </div>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "event": {
+        "prevented": true,
+        "dropEffect": "copy"
+      }
+    },
+    {
+      "step": "dragend in the sidebar window: the zone goes",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "parts": {
+        "#sidebar-drop-overlay": {
+          "in": "child",
+          "html": [
+            "<div hidden=\"\" id=\"sidebar-drop-overlay\" style=\"height: 400px; left: 10px; top: 20px; width: 260px\">",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"here\">",
+            "    <svg size=\"22\" d=\"M9 3v18\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open here</span>",
+            "    <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+            "  </div>",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"window\">",
+            "    <svg size=\"22\" d=\"M14 3h7v7\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open in new window</span>",
+            "    <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+            "  </div>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0
+    },
+    {
+      "step": "enters again",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "parts": {
+        "#sidebar-drop-overlay": {
+          "in": "child",
+          "html": [
+            "<div id=\"sidebar-drop-overlay\" style=\"height: 400px; left: 10px; top: 20px; width: 260px\">",
+            "  <div class=\"is-over sidebar-drop-half\" data-drop=\"here\">",
+            "    <svg size=\"22\" d=\"M9 3v18\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open here</span>",
+            "    <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+            "  </div>",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"window\">",
+            "    <svg size=\"22\" d=\"M14 3h7v7\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open in new window</span>",
+            "    <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+            "  </div>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "event": {
+        "prevented": true,
+        "dropEffect": "none"
+      }
+    },
+    {
+      "step": "blur of the sidebar window: the zone goes",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "parts": {
+        "#sidebar-drop-overlay": {
+          "in": "child",
+          "html": [
+            "<div hidden=\"\" id=\"sidebar-drop-overlay\" style=\"height: 400px; left: 10px; top: 20px; width: 260px\">",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"here\">",
+            "    <svg size=\"22\" d=\"M9 3v18\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open here</span>",
+            "    <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+            "  </div>",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"window\">",
+            "    <svg size=\"22\" d=\"M14 3h7v7\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open in new window</span>",
+            "    <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+            "  </div>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0
+    },
+    {
+      "step": "enters again",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "parts": {
+        "#sidebar-drop-overlay": {
+          "in": "child",
+          "html": [
+            "<div id=\"sidebar-drop-overlay\" style=\"height: 400px; left: 10px; top: 20px; width: 260px\">",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"here\">",
+            "    <svg size=\"22\" d=\"M9 3v18\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open here</span>",
+            "    <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+            "  </div>",
+            "  <div class=\"is-over sidebar-drop-half\" data-drop=\"window\">",
+            "    <svg size=\"22\" d=\"M14 3h7v7\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open in new window</span>",
+            "    <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+            "  </div>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "event": {
+        "prevented": true,
+        "dropEffect": "none"
+      }
+    },
+    {
+      "step": "a drop elsewhere in the sidebar window: the zone goes",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "parts": {
+        "#sidebar-drop-overlay": {
+          "in": "child",
+          "html": [
+            "<div hidden=\"\" id=\"sidebar-drop-overlay\" style=\"height: 400px; left: 10px; top: 20px; width: 260px\">",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"here\">",
+            "    <svg size=\"22\" d=\"M9 3v18\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open here</span>",
+            "    <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+            "  </div>",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"window\">",
+            "    <svg size=\"22\" d=\"M14 3h7v7\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open in new window</span>",
+            "    <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+            "  </div>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0
+    },
+    {
+      "step": "enters again",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "parts": {
+        "#sidebar-drop-overlay": {
+          "in": "child",
+          "html": [
+            "<div id=\"sidebar-drop-overlay\" style=\"height: 400px; left: 10px; top: 20px; width: 260px\">",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"here\">",
+            "    <svg size=\"22\" d=\"M9 3v18\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open here</span>",
+            "    <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+            "  </div>",
+            "  <div class=\"is-over sidebar-drop-half\" data-drop=\"window\">",
+            "    <svg size=\"22\" d=\"M14 3h7v7\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open in new window</span>",
+            "    <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+            "  </div>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 0,
+      "event": {
+        "prevented": true,
+        "dropEffect": "none"
+      }
+    },
+    {
+      "step": "dropped on the sidebar in its window",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "parts": {
+        "#sidebar-drop-overlay": {
+          "in": "child",
+          "html": [
+            "<div hidden=\"\" id=\"sidebar-drop-overlay\" style=\"height: 400px; left: 10px; top: 20px; width: 260px\">",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"here\">",
+            "    <svg size=\"22\" d=\"M9 3v18\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open here</span>",
+            "    <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+            "  </div>",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"window\">",
+            "    <svg size=\"22\" d=\"M14 3h7v7\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open in new window</span>",
+            "    <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+            "  </div>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "getPathForFile",
+          "args": [
+            {
+              "path": "/demo/d.txt"
+            }
+          ]
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "openDroppedFiles([\"/demo/d.txt\"], \"window\")"
+      ],
+      "event": {
+        "prevented": true,
+        "dropEffect": "none"
+      }
+    },
+    {
+      "step": "after the redock the zone works in the main window",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "main",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": true
+      },
+      "parts": {
+        "#sidebar-drop-overlay": {
+          "in": "main",
+          "html": [
+            "<div id=\"sidebar-drop-overlay\" style=\"height: 400px; left: 10px; top: 20px; width: 260px\">",
+            "  <div class=\"is-over sidebar-drop-half\" data-drop=\"here\">",
+            "    <svg size=\"22\" d=\"M9 3v18\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open here</span>",
+            "    <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+            "  </div>",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"window\">",
+            "    <svg size=\"22\" d=\"M14 3h7v7\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open in new window</span>",
+            "    <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+            "  </div>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [
+        {
+          "method": "closeSidebarWindow",
+          "args": []
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "closeContextMenu()",
+        "closeTaskPopover()",
+        "closeSessionsViewPopover()",
+        "hideSessionHoverPreview()"
+      ],
+      "event": {
+        "prevented": true,
+        "dropEffect": "none"
+      }
+    }
+  ],
+  "errors": []
+}

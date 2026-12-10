@@ -1,0 +1,243 @@
+{
+  "sort": [
+    [
+      "/z/beta",
+      "/a/alpha",
+      "/m/Alpha"
+    ],
+    [
+      "/a/alpha",
+      "/m/Alpha",
+      "/z/beta"
+    ],
+    [
+      "/a/alpha",
+      "/m/Alpha",
+      "/z/beta"
+    ],
+    [
+      "/z/beta",
+      "/a/alpha",
+      "/m/Alpha"
+    ],
+    [
+      "/z/beta",
+      "/a/alpha",
+      "/m/Alpha"
+    ]
+  ],
+  "sortEmpty": [
+    [],
+    []
+  ],
+  "visible": [
+    [
+      {
+        "remote": "origin",
+        "name": "main"
+      },
+      {
+        "remote": "fork",
+        "name": "main"
+      },
+      {
+        "name": "bare"
+      }
+    ],
+    [
+      {
+        "remote": "origin",
+        "name": "main"
+      },
+      {
+        "name": "bare"
+      }
+    ],
+    [
+      {
+        "remote": "origin",
+        "name": "main"
+      },
+      {
+        "remote": "fork",
+        "name": "main"
+      }
+    ],
+    [
+      {
+        "remote": "origin",
+        "name": "main"
+      },
+      {
+        "remote": "fork",
+        "name": "main"
+      },
+      {
+        "name": "bare"
+      }
+    ],
+    [
+      {
+        "remote": "origin",
+        "name": "main"
+      },
+      {
+        "remote": "fork",
+        "name": "main"
+      },
+      {
+        "name": "bare"
+      }
+    ],
+    [
+      {
+        "remote": "origin",
+        "name": "main"
+      },
+      {
+        "remote": "fork",
+        "name": "main"
+      },
+      {
+        "name": "bare"
+      }
+    ]
+  ],
+  "visibleNone": [],
+  "onLoad": [
+    {
+      "branchSelection": [
+        "dev",
+        "x"
+      ]
+    },
+    {
+      "branchSelection": [
+        "main"
+      ]
+    },
+    {
+      "branchSelection": "all"
+    },
+    {
+      "branchSelection": "all"
+    },
+    {
+      "branchSelection": "all"
+    }
+  ],
+  "summary": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    {
+      "issueLinking": {
+        "regex": "x"
+      },
+      "customDisplayName": "Foo"
+    },
+    {
+      "pullRequestProvider": null
+    }
+  ],
+  "reviewKey": [
+    null,
+    null,
+    "abc",
+    null,
+    null,
+    "a..b",
+    null,
+    "abc",
+    "a..b",
+    null
+  ],
+  "advanced": [
+    "{\n  \"dialogDefaults\": {\n    \"merge\": {\n      \"squash\": true\n    }\n  },\n  \"contextMenuActionsVisibility\": {\n    \"commit\": {\n      \"checkout\": false\n    }\n  },\n  \"customBranchGlobPatterns\": [\n    {\n      \"name\": \"Mine\",\n      \"glob\": \"me/*\"\n    }\n  ],\n  \"customPullRequestProviders\": [\n    {\n      \"name\": \"Corp\"\n    }\n  ],\n  \"customEmojiShortcodeMappings\": [\n    {\n      \"shortcode\": \"x\",\n      \"emoji\": \"<\"\n    }\n  ]\n}",
+    "{}",
+    "{\n  \"dialogDefaults\": {\n    \"a\": 1\n  }\n}"
+  ],
+  "selectedRepo": [
+    {
+      "path": "/work/shop"
+    },
+    null,
+    null,
+    null
+  ],
+  "constants": {
+    "file": ".axiboard-git-graph.json",
+    "fields": [
+      "issueLinking",
+      "pullRequestProvider",
+      "customDisplayName"
+    ],
+    "dateFormat": [
+      {
+        "value": "date-time",
+        "label": "Date & Time"
+      },
+      {
+        "value": "date-only",
+        "label": "Date Only"
+      },
+      {
+        "value": "iso",
+        "label": "ISO Date & Time"
+      },
+      {
+        "value": "iso-date-only",
+        "label": "ISO Date Only"
+      },
+      {
+        "value": "relative",
+        "label": "Relative"
+      }
+    ],
+    "order": [
+      {
+        "value": "date",
+        "label": "Date"
+      },
+      {
+        "value": "author-date",
+        "label": "Author Date"
+      },
+      {
+        "value": "topo",
+        "label": "Topological"
+      }
+    ],
+    "fetch": [
+      {
+        "value": "",
+        "label": "Inherit Global Preference"
+      },
+      {
+        "value": "on",
+        "label": "On"
+      },
+      {
+        "value": "off",
+        "label": "Off"
+      }
+    ],
+    "align": [
+      {
+        "value": "normal",
+        "label": "Normal"
+      },
+      {
+        "value": "branch-leading",
+        "label": "Branches Leading"
+      },
+      {
+        "value": "graph-aligned",
+        "label": "Aligned to Graph"
+      }
+    ]
+  }
+}

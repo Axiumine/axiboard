@@ -1,0 +1,135 @@
+{
+  "steps": [
+    {
+      "step": "loaded as a session window: SESSION_WINDOW from the address (decoded), body.session-window, four listeners in order, the page functions replaced on DOMContentLoaded",
+      "listeners": {
+        "onTerminalReplayed": 1,
+        "onMoveSessionToWindow": 1,
+        "onSessionOwnerChanged": 1,
+        "onProcessExited": 1,
+        "onSessionWindowRun": 0,
+        "onSessionDetected": 0,
+        "onSessionForked": 0
+      },
+      "untouched": {
+        "launchNewSession": false,
+        "openRawTerminalSession": false,
+        "showSession": false,
+        "navigateSession": false
+      },
+      "types": [
+        "beginTerminalReplay: function",
+        "endTerminalReplay: function",
+        "onTerminalReplayed: function",
+        "holdTerminalReplies: function",
+        "releaseTerminalReplies: function",
+        "muteTerminalInput: function",
+        "readSessionRekeys: function",
+        "rememberSessionRekey: function",
+        "currentSessionId: function",
+        "dropStaleWindowLayouts: function",
+        "sessionToOpen: function",
+        "startSessionWindow: function",
+        "installSessionWindowChrome: function",
+        "relayToMainWindow: function",
+        "launchFromSessionWindow: function",
+        "terminalFromSessionWindow: function",
+        "adoptMovedSession: function",
+        "leaveSessionWindow: function"
+      ],
+      "holdMs": 15000,
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\"></div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "onTerminalReplayed",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onMoveSessionToWindow",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionOwnerChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProcessExited",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1-0000/a b"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {}
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "navigateSession is a no-op, showSession passes its id on",
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\">S9</span>",
+        "    <span id=\"terminal-header-id\">S9</span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\"></div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [
+        "showSession S9"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": "S9",
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    }
+  ]
+}

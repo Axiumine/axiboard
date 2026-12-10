@@ -1,0 +1,126 @@
+{
+  "steps": [
+    {
+      "step": "the folder texts for in-place and worktree folders, with and without git state",
+      "html": [
+        "<div id=\"main\">",
+        "  <div id=\"placeholder\">",
+        "    <p>Select a session from the sidebar to begin.</p>",
+        "  </div>",
+        "  <div id=\"project-viewer\" style=\"display: none\"></div>",
+        "  <div id=\"jsonl-viewer\" style=\"display: none\"></div>",
+        "  <div id=\"terminal-area\">",
+        "    <div id=\"terminal-header\" style=\"display: none\">",
+        "      <span id=\"terminal-header-id\"></span>",
+        "    </div>",
+        "    <div id=\"terminals\">",
+        "      <div class=\"terminal-container\" data-session-id=\"s1\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s2\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s3\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s4\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s6\"></div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        }
+      ],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "values": {
+        "alpha-app": {
+          "git": {
+            "git": true,
+            "branch": "main",
+            "dirty": true
+          },
+          "branch": "main",
+          "chip": "alpha-app · main",
+          "chipHtml": [
+            "<span class=\"ws-chip-name\">alpha-app</span><span class=\"ws-chip-sep\"> · </span><b class=\"ws-chip-branch\">main</b>"
+          ],
+          "mode": "in place · main · modified",
+          "settings": "on main · modified · /demo/alpha-app"
+        },
+        "alpha-wt": {
+          "git": {
+            "git": true,
+            "branch": "feature-x",
+            "dirty": false
+          },
+          "branch": "feature-x",
+          "chip": "alpha-wt · feature-x",
+          "chipHtml": [
+            "<span class=\"ws-chip-name\">alpha-wt</span><span class=\"ws-chip-sep\"> · </span><b class=\"ws-chip-branch\">feature-x</b>"
+          ],
+          "mode": "worktree · feature-x",
+          "settings": "on feature-x · from /demo/alpha-app"
+        },
+        "plain": {
+          "git": {
+            "git": false
+          },
+          "branch": "",
+          "chip": "plain",
+          "chipHtml": [
+            "<span class=\"ws-chip-name\">plain</span>"
+          ],
+          "mode": "in place",
+          "settings": "/demo/plain"
+        },
+        "unread": {
+          "git": null,
+          "branch": "",
+          "chip": "unread",
+          "chipHtml": [
+            "<span class=\"ws-chip-name\">unread</span>"
+          ],
+          "mode": "in place",
+          "settings": "/demo/unread"
+        },
+        "unread-wt": {
+          "git": null,
+          "branch": "",
+          "chip": "unread-wt",
+          "chipHtml": [
+            "<span class=\"ws-chip-name\">unread-wt</span>"
+          ],
+          "mode": "worktree · ",
+          "settings": "on  · from "
+        }
+      },
+      "chipHtml": [
+        "<span class=\"ws-chip ws-chip--folder mono ws-chip--worktree\" data-path=\"/demo/a&amp;b\" title=\"/demo/a&amp;b\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3v12\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/></svg><span class=\"ws-chip-label\"><span class=\"ws-chip-name\">a&amp;b</span><span class=\"ws-chip-sep\"> · </span><b class=\"ws-chip-branch\">x&lt;y</b></span><span class=\"repo-web\" data-repo=\"/demo/a&b\"></span><button type=\"button\" class=\"ws-chip-x\" title=\"Detach from the project\" aria-label=\"Detach a&amp;b\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></button></span>"
+      ]
+    }
+  ],
+  "errors": []
+}

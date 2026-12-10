@@ -1,0 +1,67 @@
+{
+  "steps": [
+    {
+      "label": "stayed",
+      "html": [
+        "<div class=\"add-project-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog\" role=\"dialog\">",
+        "    <h3>Silent</h3>",
+        "    <div class=\"wt-dialog-body\">",
+        "      <input id=\"f-c\" type=\"checkbox\" @checked=\"false\">",
+        "    </div>",
+        "    <div class=\"wt-dialog-error\" hidden=\"\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn\" type=\"button\">Save</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogOpen": false,
+      "focus": "add-project-cancel-btn",
+      "overlays": 1
+    },
+    {
+      "label": "other-key",
+      "html": [
+        "<div class=\"add-project-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog\" role=\"dialog\">",
+        "    <h3>Silent</h3>",
+        "    <div class=\"wt-dialog-body\">",
+        "      <input id=\"f-c\" type=\"checkbox\" @checked=\"false\">",
+        "    </div>",
+        "    <div class=\"wt-dialog-error\" hidden=\"\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn\" type=\"button\">Save</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogOpen": false,
+      "focus": "add-project-cancel-btn",
+      "overlays": 1
+    },
+    {
+      "label": "closed",
+      "html": null,
+      "calls": [],
+      "effects": [],
+      "dialogOpen": false,
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogOpen": false,
+      "overlays": 0
+    }
+  ],
+  "result": null
+}

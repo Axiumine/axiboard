@@ -1,0 +1,1110 @@
+{
+  "steps": [
+    {
+      "label": "loaded",
+      "popoverCount": 0,
+      "popoverHtml": null,
+      "buttonsHtml": [
+        ""
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [
+        {
+          "method": "onTaskOutput",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTaskStateChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProjectTasksChanged",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": null
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "created",
+      "popoverCount": 0,
+      "popoverHtml": null,
+      "buttonsHtml": [
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/none\" title=\"Set up project tasks\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/empty\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"error project-task-btn\" data-project-path=\"/home/demo/broken\" title=\"Unexpected token } in tasks.json\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/one\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/two\" title=\"2 tasks running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">2</span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/idle\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn worktree-task-btn\" data-project-path=\"/home/demo/none\" title=\"Set up project tasks\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-id=\"proj1\" data-project-path=\"/home/demo/shop\" data-project-paths=\"/home/demo/shop",
+        "/home/demo/libs\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": null
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "apply-unknown-task",
+      "popoverCount": 0,
+      "popoverHtml": null,
+      "buttonsHtml": [
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/none\" title=\"Set up project tasks\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/empty\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"error project-task-btn\" data-project-path=\"/home/demo/broken\" title=\"Unexpected token } in tasks.json\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/one\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/two\" title=\"2 tasks running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">2</span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/idle\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn worktree-task-btn\" data-project-path=\"/home/demo/none\" title=\"Set up project tasks\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-id=\"proj1\" data-project-path=\"/home/demo/shop\" data-project-paths=\"/home/demo/shop",
+        "/home/demo/libs\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [
+        [
+          "updateProjectTaskIndicators",
+          "/home/demo/none"
+        ]
+      ],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": null
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "apply-new-run",
+      "popoverCount": 0,
+      "popoverHtml": null,
+      "buttonsHtml": [
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/none\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/empty\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"error project-task-btn\" data-project-path=\"/home/demo/broken\" title=\"Unexpected token } in tasks.json\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/one\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/two\" title=\"2 tasks running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">2</span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/idle\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn running worktree-task-btn\" data-project-path=\"/home/demo/none\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-id=\"proj1\" data-project-path=\"/home/demo/shop\" data-project-paths=\"/home/demo/shop",
+        "/home/demo/libs\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [
+        [
+          "updateProjectTaskIndicators",
+          "/home/demo/none"
+        ]
+      ],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": null
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "count-drops",
+      "popoverCount": 0,
+      "popoverHtml": null,
+      "buttonsHtml": [
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/none\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/empty\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"error project-task-btn\" data-project-path=\"/home/demo/broken\" title=\"Unexpected token } in tasks.json\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/one\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/two\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/idle\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn running worktree-task-btn\" data-project-path=\"/home/demo/none\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-id=\"proj1\" data-project-path=\"/home/demo/shop\" data-project-paths=\"/home/demo/shop",
+        "/home/demo/libs\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [
+        [
+          "updateProjectTaskIndicators",
+          "/home/demo/two"
+        ]
+      ],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": null
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "union-button-by-folder",
+      "popoverCount": 0,
+      "popoverHtml": null,
+      "buttonsHtml": [
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/none\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/empty\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"error project-task-btn\" data-project-path=\"/home/demo/broken\" title=\"Unexpected token } in tasks.json\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/one\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/two\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/idle\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn running worktree-task-btn\" data-project-path=\"/home/demo/none\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn running\" data-project-id=\"proj1\" data-project-path=\"/home/demo/shop\" data-project-paths=\"/home/demo/shop",
+        "/home/demo/libs\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [
+        [
+          "findTreeProject",
+          "proj1"
+        ],
+        [
+          "taskPseudoProject",
+          "proj1"
+        ],
+        [
+          "updateProjectTaskIndicators",
+          "/home/demo/libs"
+        ]
+      ],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": null
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "apply-ignored",
+      "popoverCount": 0,
+      "popoverHtml": null,
+      "buttonsHtml": [
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/none\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/empty\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"error project-task-btn\" data-project-path=\"/home/demo/broken\" title=\"Unexpected token } in tasks.json\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/one\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/two\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/idle\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn running worktree-task-btn\" data-project-path=\"/home/demo/none\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn running\" data-project-id=\"proj1\" data-project-path=\"/home/demo/shop\" data-project-paths=\"/home/demo/shop",
+        "/home/demo/libs\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": null
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "update-without-project",
+      "popoverCount": 0,
+      "popoverHtml": null,
+      "buttonsHtml": [
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/none\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/empty\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"error project-task-btn\" data-project-path=\"/home/demo/broken\" title=\"Unexpected token } in tasks.json\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/one\" title=\"Set up project tasks\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/two\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/idle\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn running worktree-task-btn\" data-project-path=\"/home/demo/none\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn running\" data-project-id=\"proj1\" data-project-path=\"/home/demo/shop\" data-project-paths=\"/home/demo/shop",
+        "/home/demo/libs\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": null
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "end",
+      "popoverCount": 0,
+      "popoverHtml": null,
+      "buttonsHtml": [
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/none\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/empty\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"error project-task-btn\" data-project-path=\"/home/demo/broken\" title=\"Unexpected token } in tasks.json\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/one\" title=\"Set up project tasks\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/two\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/idle\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>",
+        "<button class=\"project-task-btn running worktree-task-btn\" data-project-path=\"/home/demo/none\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>",
+        "<button class=\"project-task-btn running\" data-project-id=\"proj1\" data-project-path=\"/home/demo/shop\" data-project-paths=\"/home/demo/shop",
+        "/home/demo/libs\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": null
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    }
+  ]
+}

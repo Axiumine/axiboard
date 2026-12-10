@@ -1,0 +1,246 @@
+{
+  "steps": [
+    {
+      "step": "with no session in focus: adopted and shown quietly, no split",
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\">",
+        "    <div class=\"terminal-container\" data-session-id=\"M1\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "M1",
+            "/demo/app",
+            false,
+            null
+          ]
+        }
+      ],
+      "log": [
+        "openSession M1"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "M1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {}
+      },
+      "layouts": [],
+      "pendingTimers": 1
+    },
+    {
+      "step": "one nobody waits for goes beside the session in focus",
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\">",
+        "    <div class=\"terminal-container\" data-session-id=\"M1\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "    <div class=\"terminal-container\" data-session-id=\"M2\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "M2",
+            "/demo/app",
+            false,
+            null
+          ]
+        }
+      ],
+      "log": [
+        "openSession M2",
+        "placeTileSplit S1 M2"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": "S1",
+      "focus": "body",
+      "entries": {
+        "M1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        },
+        "M2": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        }
+      },
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 2
+    },
+    {
+      "step": "with no placeTileSplit: adopted, not placed",
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\">",
+        "    <div class=\"terminal-container\" data-session-id=\"M1\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "    <div class=\"terminal-container\" data-session-id=\"M2\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "    <div class=\"terminal-container\" data-session-id=\"M3\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "M3",
+            "/demo/app",
+            false,
+            null
+          ]
+        }
+      ],
+      "log": [
+        "openSession M3"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": "S1",
+      "focus": "body",
+      "entries": {
+        "M1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        },
+        "M2": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        },
+        "M3": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        }
+      },
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 3
+    }
+  ]
+}

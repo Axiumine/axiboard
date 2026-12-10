@@ -1,0 +1,338 @@
+{
+  "default": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 98, 82, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 98, 82, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "dark-modern": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(233, 107, 90, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(233, 107, 90, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "light-modern": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(114, 111, 0, 0.18); color: rgb(115, 111, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(114, 111, 0, 0.18); color: rgb(115, 111, 0);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(190, 66, 53, 0.18); color: rgb(173, 80, 68);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(190, 66, 53, 0.18); color: rgb(173, 80, 68);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(119, 110, 0, 0.18); color: rgb(119, 110, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(119, 110, 0, 0.18); color: rgb(119, 110, 0);"
+  ],
+  "dark-plus": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(232, 105, 88, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(232, 105, 88, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "light-plus": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(107, 105, 0, 0.18); color: rgb(108, 105, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(107, 105, 0, 0.18); color: rgb(108, 105, 0);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(182, 59, 47, 0.18); color: rgb(167, 73, 63);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(182, 59, 47, 0.18); color: rgb(167, 73, 63);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(112, 104, 0, 0.18); color: rgb(112, 104, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(112, 104, 0, 0.18); color: rgb(112, 104, 0);"
+  ],
+  "dark-vs": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(232, 105, 88, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(232, 105, 88, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "light-vs": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(107, 105, 0, 0.18); color: rgb(108, 105, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(107, 105, 0, 0.18); color: rgb(108, 105, 0);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(182, 59, 47, 0.18); color: rgb(167, 73, 63);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(182, 59, 47, 0.18); color: rgb(167, 73, 63);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(112, 104, 0, 0.18); color: rgb(112, 104, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(112, 104, 0, 0.18); color: rgb(112, 104, 0);"
+  ],
+  "hc-black": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 98, 82, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 98, 82, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "hc-light": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(116, 113, 0, 0.18); color: rgb(117, 113, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(116, 113, 0, 0.18); color: rgb(117, 113, 0);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(192, 68, 55, 0.18); color: rgb(176, 81, 70);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(192, 68, 55, 0.18); color: rgb(176, 81, 70);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(121, 112, 0, 0.18); color: rgb(121, 112, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(121, 112, 0, 0.18); color: rgb(121, 112, 0);"
+  ],
+  "abyss": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 98, 82, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 98, 82, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "kimbie-dark": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(227, 100, 84, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(227, 100, 84, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "monokai": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(247, 119, 101, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(247, 119, 101, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "monokai-dimmed": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(231, 104, 87, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(231, 104, 87, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "quietlight": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(107, 105, 0, 0.18); color: rgb(108, 105, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(107, 105, 0, 0.18); color: rgb(108, 105, 0);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(182, 59, 47, 0.18); color: rgb(167, 73, 63);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(182, 59, 47, 0.18); color: rgb(167, 73, 63);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(112, 104, 0, 0.18); color: rgb(112, 104, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(112, 104, 0, 0.18); color: rgb(112, 104, 0);"
+  ],
+  "red": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(227, 101, 84, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(227, 101, 84, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "solarized-dark": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(238, 110, 93, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(238, 110, 93, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "solarized-light": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(113, 110, 0, 0.18); color: rgb(113, 110, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(113, 110, 0, 0.18); color: rgb(113, 110, 0);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(187, 65, 51, 0.18); color: rgb(172, 78, 67);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(187, 65, 51, 0.18); color: rgb(172, 78, 67);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(116, 109, 0, 0.18); color: rgb(118, 108, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(116, 109, 0, 0.18); color: rgb(118, 108, 0);"
+  ],
+  "tomorrow-night-blue": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(245, 117, 99, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(245, 117, 99, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "one-dark-pro": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(246, 118, 100, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(246, 118, 100, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "dracula": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(251, 123, 105, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(251, 123, 105, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "github-dark": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 98, 82, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 98, 82, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "github-dark-dimmed": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(240, 113, 96, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(240, 113, 96, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "github-light": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(112, 109, 0, 0.18); color: rgb(112, 109, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(112, 109, 0, 0.18); color: rgb(112, 109, 0);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(187, 65, 51, 0.18); color: rgb(171, 78, 67);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(187, 65, 51, 0.18); color: rgb(171, 78, 67);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(116, 108, 0, 0.18); color: rgb(118, 108, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(116, 108, 0, 0.18); color: rgb(118, 108, 0);"
+  ],
+  "catppuccin-mocha": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(234, 107, 90, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(234, 107, 90, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "catppuccin-macchiato": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(245, 117, 99, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(245, 117, 99, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "catppuccin-frappe": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(255, 137, 120, 0.18); color: rgb(244, 143, 128);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(255, 137, 120, 0.18); color: rgb(244, 143, 128);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "catppuccin-latte": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(106, 105, 0, 0.18); color: rgb(107, 104, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(106, 105, 0, 0.18); color: rgb(107, 104, 0);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(181, 59, 46, 0.18); color: rgb(166, 72, 62);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(181, 59, 46, 0.18); color: rgb(166, 72, 62);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(111, 103, 0, 0.18); color: rgb(112, 103, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(111, 103, 0, 0.18); color: rgb(112, 103, 0);"
+  ],
+  "tokyo-night": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(227, 101, 84, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(227, 101, 84, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "tokyo-night-storm": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(244, 115, 98, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(244, 115, 98, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "tokyo-night-light": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(91, 89, 0, 0.18); color: rgb(92, 89, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(91, 89, 0, 0.18); color: rgb(92, 89, 0);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(163, 40, 30, 0.18); color: rgb(148, 56, 47);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(163, 40, 30, 0.18); color: rgb(148, 56, 47);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(95, 88, 0, 0.18); color: rgb(95, 88, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(95, 88, 0, 0.18); color: rgb(95, 88, 0);"
+  ],
+  "nord": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(255, 137, 120, 0.18); color: rgb(244, 143, 128);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(255, 137, 120, 0.18); color: rgb(244, 143, 128);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "gruvbox-dark": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(245, 117, 99, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(245, 117, 99, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "gruvbox-light": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(105, 103, 0, 0.18); color: rgb(105, 103, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(105, 103, 0, 0.18); color: rgb(105, 103, 0);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(179, 57, 44, 0.18); color: rgb(164, 71, 61);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(179, 57, 44, 0.18); color: rgb(164, 71, 61);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(109, 101, 0, 0.18); color: rgb(110, 101, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(109, 101, 0, 0.18); color: rgb(110, 101, 0);"
+  ],
+  "night-owl": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 98, 82, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 98, 82, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "light-owl": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(112, 110, 0, 0.18); color: rgb(112, 110, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(112, 110, 0, 0.18); color: rgb(112, 110, 0);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(187, 65, 51, 0.18); color: rgb(171, 78, 67);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(187, 65, 51, 0.18); color: rgb(171, 78, 67);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(116, 108, 0, 0.18); color: rgb(118, 108, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(116, 108, 0, 0.18); color: rgb(118, 108, 0);"
+  ],
+  "ayu-dark": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 98, 82, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 98, 82, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "ayu-mirage": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(239, 112, 95, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(239, 112, 95, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "ayu-light": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(113, 110, 0, 0.18); color: rgb(113, 110, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(113, 110, 0, 0.18); color: rgb(113, 110, 0);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(188, 65, 52, 0.18); color: rgb(172, 78, 67);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(188, 65, 52, 0.18); color: rgb(172, 78, 67);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(117, 109, 0, 0.18); color: rgb(118, 108, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(117, 109, 0, 0.18); color: rgb(118, 108, 0);"
+  ],
+  "rose-pine": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(227, 100, 84, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(227, 100, 84, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "rose-pine-dawn": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(109, 107, 0, 0.18); color: rgb(110, 107, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(109, 107, 0, 0.18); color: rgb(110, 107, 0);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(184, 62, 49, 0.18); color: rgb(169, 75, 64);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(184, 62, 49, 0.18); color: rgb(169, 75, 64);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(114, 106, 0, 0.18); color: rgb(114, 106, 0);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(114, 106, 0, 0.18); color: rgb(114, 106, 0);"
+  ],
+  "synthwave-84": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(245, 117, 99, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(245, 117, 99, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ],
+  "ghostty": [
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 222, 82, 0.18); color: rgb(241, 239, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(254, 124, 107, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(254, 124, 107, 0.18); color: rgb(241, 140, 126);",
+    "span.proj-mark | style=width: 28px; height: 28px; font-size: 11px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);",
+    "span.proj-mark.proj-mark--lg | style=width: 38px; height: 38px; font-size: 15px; background: rgba(224, 213, 82, 0.18); color: rgb(241, 231, 126);"
+  ]
+}

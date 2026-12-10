@@ -1,0 +1,106 @@
+{
+  "steps": [
+    {
+      "label": "off",
+      "tab": "overview",
+      "bodyClass": null,
+      "html": [
+        ""
+      ],
+      "cardHtml": [
+        "<div class=\"ws-card\" hidden=\"\" id=\"ws-kn-card\"></div>"
+      ],
+      "cardHidden": true,
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [
+        {
+          "method": "getKnowledgeSettings",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "effects": [],
+      "alerts": [],
+      "focus": null
+    },
+    {
+      "label": "unavailable",
+      "tab": "overview",
+      "bodyClass": null,
+      "html": [
+        ""
+      ],
+      "cardHtml": [
+        "<div class=\"ws-card\" id=\"ws-kn-card\">",
+        "  <div class=\"ws-card-h\">",
+        "    <span class=\"ws-card-title\">Code graph</span>",
+        "    <span class=\"ws-flex\"></span>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" data-kn-act=\"open\" type=\"button\">Open</button>",
+        "  </div>",
+        "  <div class=\"muted ws-card-text\">No folders attached.</div>",
+        "  <div class=\"muted ws-card-text\">codebase-memory-mcp is not available.</div>",
+        "</div>"
+      ],
+      "cardHidden": false,
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [
+        {
+          "method": "getKnowledgeSettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "getKnowledgeStatus",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "effects": [],
+      "alerts": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "tab": "overview",
+      "bodyClass": null,
+      "html": [
+        ""
+      ],
+      "cardHtml": [
+        "<div class=\"ws-card\" id=\"ws-kn-card\">",
+        "  <div class=\"ws-card-h\">",
+        "    <span class=\"ws-card-title\">Code graph</span>",
+        "    <span class=\"ws-flex\"></span>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" data-kn-act=\"open\" type=\"button\">Open</button>",
+        "  </div>",
+        "  <div class=\"muted ws-card-text\">No folders attached.</div>",
+        "  <div class=\"muted ws-card-text\">codebase-memory-mcp is not available.</div>",
+        "</div>"
+      ],
+      "cardHidden": false,
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [],
+      "effects": [],
+      "alerts": [],
+      "focus": null
+    }
+  ]
+}

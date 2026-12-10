@@ -1,0 +1,19 @@
+{
+  "result": null,
+  "picked": [],
+  "calls": [
+    [
+      "showContextMenu",
+      [
+        {
+          "fields": {
+            "head": "Repository"
+          }
+        }
+      ],
+      {
+        "anchor": "anchor-el"
+      }
+    ]
+  ]
+}

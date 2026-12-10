@@ -1,0 +1,38 @@
+{
+  "steps": [
+    {
+      "label": "load",
+      "calls": [
+        {
+          "method": "onScheduleDue",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "declined",
+      "html": null,
+      "calls": [],
+      "effects": [],
+      "dialogs": [
+        {
+          "type": "confirm",
+          "message": "Delete the scheduled task “Morning <digest>”?\n\nSessions it already started are kept."
+        }
+      ],
+      "console": [],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "console": [],
+      "overlays": 0
+    }
+  ]
+}

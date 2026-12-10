@@ -1,0 +1,60 @@
+{
+  "steps": [
+    {
+      "label": "an error in the window",
+      "html": [
+        null,
+        "<div id=\"note-window-body\">\n  <div class=\"note-window-body\">\n    <div></div>\n    <div class=\"note-window-error\">No folder</div>\n  </div>\n</div>",
+        null
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "block",
+        "terminal-area": "block",
+        "plan-viewer": "block",
+        "stats-viewer": "block",
+        "memory-viewer": "none",
+        "settings-viewer": "block",
+        "process-viewer": "block",
+        "jsonl-viewer": "block"
+      },
+      "storage": {
+        "files.filter": null,
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [
+        {
+          "what": "ViewerPanel.new",
+          "detail": {
+            "host": "note-window-body",
+            "options": [
+              "autosaveMs",
+              "copyContent",
+              "copyPath",
+              "language",
+              "onSave",
+              "openLinked",
+              "storageKey"
+            ]
+          }
+        }
+      ],
+      "calls": [
+        {
+          "method": "createProjectFile",
+          "args": [
+            "p1",
+            "note.md"
+          ]
+        }
+      ],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    }
+  ]
+}

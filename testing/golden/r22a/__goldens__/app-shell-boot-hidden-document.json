@@ -1,0 +1,531 @@
+{
+  "steps": [
+    {
+      "step": "document.hidden at start: the resource status waits for the page to be shown",
+      "statusBarHtml": [
+        "<div id=\"status-bar\">",
+        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
+        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
+        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "    <span class=\"quota-track\">",
+        "      <span class=\"quota-fill\"></span>",
+        "    </span>",
+        "    <span class=\"quota-pct\"></span>",
+        "  </span>",
+        "  <span id=\"status-bar-activity\"></span>",
+        "  <span id=\"status-bar-updater\"></span>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "onTaskManagerOpenOwner",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onCommandCatalogUpdated",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onPromptImproverSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onPromptImproverApplyRequest",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "licenseDocuments.onShow",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onRemoteAccessStatus",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "remoteAccessStatus",
+          "args": []
+        },
+        {
+          "method": "onSessionDetected",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionForked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onScheduleDue",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionDetected",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionForked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProcessExited",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onCliBusyState",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTaskOutput",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTaskStateChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProjectTasksChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onKnowledgeChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionDetected",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionForked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onCliBusyState",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProjectPlanChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProjectNoteChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTerminalReplayed",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionOwnerChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionWindowRun",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProcessExited",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionDetected",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionForked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSetting",
+          "args": [
+            "global"
+          ]
+        },
+        {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onFileChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onDraftChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "onTerminalData",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionDetected",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionForked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProcessExited",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTerminalNotification",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onCliBusyState",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onCliSubagentState",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSessionStates",
+          "args": []
+        },
+        {
+          "method": "onWindowVisibility",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onRemoteViewing",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onRemoteMarkRead",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSetting",
+          "args": [
+            "searchTitlesOnly"
+          ]
+        },
+        {
+          "method": "getSetting",
+          "args": [
+            "global"
+          ]
+        },
+        {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getProjects",
+          "args": [
+            false
+          ]
+        },
+        {
+          "method": "getProjects",
+          "args": [
+            true
+          ]
+        },
+        {
+          "method": "getProjectTree",
+          "args": [
+            false
+          ]
+        },
+        {
+          "method": "getProjectTree",
+          "args": [
+            true
+          ]
+        },
+        {
+          "method": "listSchedules",
+          "args": []
+        },
+        {
+          "method": "onProjectWindowRun",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onOpenSessionAlert",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onOpenedFilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProjectsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onStatusUpdate",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onUpdaterEvent",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getUsage",
+          "args": []
+        },
+        {
+          "method": "getCodexUsage",
+          "args": []
+        },
+        {
+          "method": "onHarnessesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onMcpOpenDiff",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onMcpOpenFile",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onMcpCloseAllDiffs",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onMcpCloseTab",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onMcpDiffResolved",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getCommandCatalogClis",
+          "args": []
+        },
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionDetected",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionForked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
+          "method": "getActiveTerminals",
+          "args": []
+        },
+        {
+          "method": "getPromptImproverSettings",
+          "args": []
+        },
+        {
+          "method": "listTasksForProjects",
+          "args": [
+            [
+              "/work/alpha"
+            ]
+          ]
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": null,
+        "activeTab": "sessions",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:1"
+        ],
+        "cachedProjectTree": [],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 9
+    }
+  ]
+}

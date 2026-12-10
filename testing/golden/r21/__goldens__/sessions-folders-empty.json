@@ -1,0 +1,33 @@
+{
+  "steps": [
+    {
+      "step": "no folders",
+      "html": [
+        "<div id=\"sidebar-content\"></div>"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "sortedOrder": [],
+      "searchShown": [],
+      "activeSessionId": null,
+      "focus": "body"
+    },
+    {
+      "step": "still none",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "sortedOrder": [],
+      "searchShown": [],
+      "activeSessionId": null,
+      "focus": "body"
+    }
+  ],
+  "errors": []
+}

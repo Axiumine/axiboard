@@ -1,0 +1,114 @@
+{
+  "steps": [
+    {
+      "label": "future",
+      "html": [],
+      "calls": [
+        {
+          "method": "updateProject",
+          "args": [
+            "p1",
+            {
+              "snoozedUntil": "2026-01-01T15:30:00.000Z"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "prompt": {
+            "title": "Snooze Shop <demo>",
+            "label": "Wake up at",
+            "confirm": "Snooze",
+            "type": "datetime-local",
+            "value": "2026-01-01T13:00",
+            "min": "2026-01-01T12:00",
+            "help": "The project moves to the Snoozed shelf until then. Its sessions keep running."
+          }
+        },
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "past",
+      "html": [],
+      "calls": [],
+      "effects": [
+        {
+          "prompt": {
+            "title": "Snooze Shop <demo>",
+            "label": "Wake up at",
+            "confirm": "Snooze",
+            "type": "datetime-local",
+            "value": "2026-01-01T13:00",
+            "min": "2026-01-01T12:00",
+            "help": "The project moves to the Snoozed shelf until then. Its sessions keep running."
+          }
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "Pick a time in the future."
+        }
+      ],
+      "focus": null
+    },
+    {
+      "label": "invalid",
+      "html": [],
+      "calls": [],
+      "effects": [
+        {
+          "prompt": {
+            "title": "Snooze Shop <demo>",
+            "label": "Wake up at",
+            "confirm": "Snooze",
+            "type": "datetime-local",
+            "value": "2026-01-01T13:00",
+            "min": "2026-01-01T12:00",
+            "help": "The project moves to the Snoozed shelf until then. Its sessions keep running."
+          }
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "Pick a time in the future."
+        }
+      ],
+      "focus": null
+    },
+    {
+      "label": "cancelled",
+      "html": [],
+      "calls": [],
+      "effects": [
+        {
+          "prompt": {
+            "title": "Snooze Shop <demo>",
+            "label": "Wake up at",
+            "confirm": "Snooze",
+            "type": "datetime-local",
+            "value": "2026-01-01T13:00",
+            "min": "2026-01-01T12:00",
+            "help": "The project moves to the Snoozed shelf until then. Its sessions keep running."
+          }
+        }
+      ],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

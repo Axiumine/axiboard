@@ -1,0 +1,47 @@
+{
+  "result": "(undefined)",
+  "api": [
+    {
+      "name": "getProjectWorktrees",
+      "args": [
+        "PROJECT"
+      ],
+      "notice": null,
+      "slot": ""
+    }
+  ],
+  "page": [],
+  "slotHtml": [
+    ""
+  ],
+  "bodyHtml": [
+    "<div id=\"wt-notice\"></div>",
+    "<div id=\"wt-list\"></div>"
+  ],
+  "state": {
+    "repositories": [
+      {
+        "id": "r1",
+        "name": "shop",
+        "mainPath": "/work/demo/shop",
+        "worktrees": []
+      }
+    ],
+    "selectedRepo": null,
+    "selectedRepos": [],
+    "tabsHtml": [
+      ""
+    ],
+    "settings": {
+      "sortOrder": "nameAsc"
+    },
+    "query": "",
+    "filter": "all",
+    "notice": null,
+    "request": 1,
+    "dialogOpen": false
+  },
+  "homeDir": "/home/demo",
+  "gitTab": [],
+  "gitGraph": []
+}

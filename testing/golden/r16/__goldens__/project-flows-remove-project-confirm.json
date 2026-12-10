@@ -1,0 +1,52 @@
+{
+  "steps": [
+    {
+      "label": "open",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">\n  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">\n    <h3>Remove Shop &lt;demo&gt; from Axiboard?</h3>\n    <div class=\"gg-dialog-body\">\n      <p class=\"ws-remove-text\">\n        The folder\n        <span class=\"mono\">/work/demo/&lt;shop&gt;</span>\n        and all its sessions stay on disk. The project's tracks and schedules are removed with it.\n      </p>\n      <label class=\"new-project-label\" for=\"ws-remove-word\">\n        Type\n        <strong>delete</strong>\n        to confirm\n      </label>\n      <div class=\"folder-input-row\">\n        <input aria-label=\"Type delete to confirm\" autocapitalize=\"off\" autocomplete=\"off\" id=\"ws-remove-word\" placeholder=\"delete\" spellcheck=\"false\" type=\"text\" @value=\"\">\n      </div>\n    </div>\n    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>\n      <button class=\"add-project-add-btn gg-dialog-primary gg-dialog-primary-danger\" disabled=\"\" type=\"button\">Remove project</button>\n    </div>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": "ws-remove-word"
+    },
+    {
+      "label": "partial",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">\n  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">\n    <h3>Remove Shop &lt;demo&gt; from Axiboard?</h3>\n    <div class=\"gg-dialog-body\">\n      <p class=\"ws-remove-text\">\n        The folder\n        <span class=\"mono\">/work/demo/&lt;shop&gt;</span>\n        and all its sessions stay on disk. The project's tracks and schedules are removed with it.\n      </p>\n      <label class=\"new-project-label\" for=\"ws-remove-word\">\n        Type\n        <strong>delete</strong>\n        to confirm\n      </label>\n      <div class=\"folder-input-row\">\n        <input aria-label=\"Type delete to confirm\" autocapitalize=\"off\" autocomplete=\"off\" id=\"ws-remove-word\" placeholder=\"delete\" spellcheck=\"false\" type=\"text\" @value=\"dele\">\n      </div>\n    </div>\n    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>\n      <button class=\"add-project-add-btn gg-dialog-primary gg-dialog-primary-danger\" disabled=\"\" type=\"button\">Remove project</button>\n    </div>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": "ws-remove-word"
+    },
+    {
+      "label": "typed",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">\n  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">\n    <h3>Remove Shop &lt;demo&gt; from Axiboard?</h3>\n    <div class=\"gg-dialog-body\">\n      <p class=\"ws-remove-text\">\n        The folder\n        <span class=\"mono\">/work/demo/&lt;shop&gt;</span>\n        and all its sessions stay on disk. The project's tracks and schedules are removed with it.\n      </p>\n      <label class=\"new-project-label\" for=\"ws-remove-word\">\n        Type\n        <strong>delete</strong>\n        to confirm\n      </label>\n      <div class=\"folder-input-row\">\n        <input aria-label=\"Type delete to confirm\" autocapitalize=\"off\" autocomplete=\"off\" id=\"ws-remove-word\" placeholder=\"delete\" spellcheck=\"false\" type=\"text\" @value=\" DELETE \">\n      </div>\n    </div>\n    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>\n      <button class=\"add-project-add-btn gg-dialog-primary gg-dialog-primary-danger\" type=\"button\">Remove project</button>\n    </div>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": "ws-remove-word"
+    },
+    {
+      "label": "confirmed",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "answer": true
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

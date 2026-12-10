@@ -1,0 +1,45 @@
+{
+  "steps": [
+    {
+      "step": "open",
+      "html": [
+        "<div class=\"add-project-overlay gg-confirm-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-confirm-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Are you sure?</h3>",
+        "    <div class=\"add-project-hint\">Really?</div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary gg-dialog-primary-danger\" type=\"button\">Continue</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "button",
+      "listeners": 1
+    },
+    {
+      "step": "{\"key\":\"Escape\"}",
+      "html": [
+        ""
+      ],
+      "focus": null,
+      "listeners": 0,
+      "outcome": {
+        "status": "resolved",
+        "value": false
+      }
+    }
+  ],
+  "calls": [],
+  "refreshes": 0,
+  "log": [
+    [
+      "answer",
+      false
+    ]
+  ],
+  "outcome": {
+    "status": "resolved",
+    "value": false
+  }
+}

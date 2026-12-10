@@ -1,0 +1,294 @@
+{
+  "mac": [
+    {
+      "label": "Cmd+Shift+[",
+      "isSessionNavKey": true,
+      "isLineJumpKey": false,
+      "handled": true,
+      "prevented": 1,
+      "log": [
+        [
+          "showSession",
+          "a1"
+        ]
+      ],
+      "active": "b1"
+    },
+    {
+      "label": "Cmd+Shift+]",
+      "isSessionNavKey": true,
+      "isLineJumpKey": false,
+      "handled": true,
+      "prevented": 1,
+      "log": [
+        [
+          "showSession",
+          "c1"
+        ]
+      ],
+      "active": "b1"
+    },
+    {
+      "label": "Cmd+Left",
+      "isSessionNavKey": true,
+      "isLineJumpKey": true,
+      "handled": true,
+      "prevented": 1,
+      "log": [
+        [
+          "showSession",
+          "a1"
+        ]
+      ],
+      "active": "b1"
+    },
+    {
+      "label": "Cmd+Right",
+      "isSessionNavKey": true,
+      "isLineJumpKey": true,
+      "handled": true,
+      "prevented": 1,
+      "log": [
+        [
+          "showSession",
+          "c1"
+        ]
+      ],
+      "active": "b1"
+    },
+    {
+      "label": "Cmd+Up",
+      "isSessionNavKey": true,
+      "isLineJumpKey": false,
+      "handled": true,
+      "prevented": 1,
+      "log": [
+        [
+          "showSession",
+          "a1"
+        ]
+      ],
+      "active": "b1"
+    },
+    {
+      "label": "Cmd+Down",
+      "isSessionNavKey": true,
+      "isLineJumpKey": false,
+      "handled": true,
+      "prevented": 1,
+      "log": [
+        [
+          "showSession",
+          "c1"
+        ]
+      ],
+      "active": "b1"
+    },
+    {
+      "label": "Cmd+Shift+Left",
+      "isSessionNavKey": false,
+      "isLineJumpKey": false,
+      "handled": false,
+      "prevented": 0,
+      "log": [],
+      "active": "b1"
+    },
+    {
+      "label": "Cmd+Alt+Left",
+      "isSessionNavKey": false,
+      "isLineJumpKey": false,
+      "handled": false,
+      "prevented": 0,
+      "log": [],
+      "active": "b1"
+    },
+    {
+      "label": "Cmd+K",
+      "isSessionNavKey": false,
+      "isLineJumpKey": false,
+      "handled": false,
+      "prevented": 0,
+      "log": [],
+      "active": "b1"
+    },
+    {
+      "label": "plain Left",
+      "isSessionNavKey": false,
+      "isLineJumpKey": false,
+      "handled": false,
+      "prevented": 0,
+      "log": [],
+      "active": "b1"
+    },
+    {
+      "label": "Cmd+Shift+[ keyup",
+      "isSessionNavKey": true,
+      "isLineJumpKey": false,
+      "handled": true,
+      "prevented": 1,
+      "log": [],
+      "active": "b1"
+    },
+    {
+      "label": "Cmd+Left keyup",
+      "isSessionNavKey": true,
+      "isLineJumpKey": true,
+      "handled": true,
+      "prevented": 1,
+      "log": [],
+      "active": "b1"
+    }
+  ],
+  "macGrid": [
+    "left",
+    "right",
+    "up",
+    "down"
+  ],
+  "other": [
+    {
+      "label": "Cmd+Shift+[",
+      "isSessionNavKey": true,
+      "isLineJumpKey": false,
+      "handled": true,
+      "prevented": 1,
+      "log": [
+        [
+          "showSession",
+          "a1"
+        ]
+      ],
+      "active": "b1"
+    },
+    {
+      "label": "Cmd+Shift+]",
+      "isSessionNavKey": true,
+      "isLineJumpKey": false,
+      "handled": true,
+      "prevented": 1,
+      "log": [
+        [
+          "showSession",
+          "c1"
+        ]
+      ],
+      "active": "b1"
+    },
+    {
+      "label": "Cmd+Left",
+      "isSessionNavKey": true,
+      "isLineJumpKey": true,
+      "handled": true,
+      "prevented": 1,
+      "log": [
+        [
+          "showSession",
+          "a1"
+        ]
+      ],
+      "active": "b1"
+    },
+    {
+      "label": "Cmd+Right",
+      "isSessionNavKey": true,
+      "isLineJumpKey": true,
+      "handled": true,
+      "prevented": 1,
+      "log": [
+        [
+          "showSession",
+          "c1"
+        ]
+      ],
+      "active": "b1"
+    },
+    {
+      "label": "Cmd+Up",
+      "isSessionNavKey": true,
+      "isLineJumpKey": false,
+      "handled": true,
+      "prevented": 1,
+      "log": [
+        [
+          "showSession",
+          "a1"
+        ]
+      ],
+      "active": "b1"
+    },
+    {
+      "label": "Cmd+Down",
+      "isSessionNavKey": true,
+      "isLineJumpKey": false,
+      "handled": true,
+      "prevented": 1,
+      "log": [
+        [
+          "showSession",
+          "c1"
+        ]
+      ],
+      "active": "b1"
+    },
+    {
+      "label": "Cmd+Shift+Left",
+      "isSessionNavKey": false,
+      "isLineJumpKey": false,
+      "handled": false,
+      "prevented": 0,
+      "log": [],
+      "active": "b1"
+    },
+    {
+      "label": "Cmd+Alt+Left",
+      "isSessionNavKey": false,
+      "isLineJumpKey": false,
+      "handled": false,
+      "prevented": 0,
+      "log": [],
+      "active": "b1"
+    },
+    {
+      "label": "Cmd+K",
+      "isSessionNavKey": false,
+      "isLineJumpKey": false,
+      "handled": false,
+      "prevented": 0,
+      "log": [],
+      "active": "b1"
+    },
+    {
+      "label": "plain Left",
+      "isSessionNavKey": false,
+      "isLineJumpKey": false,
+      "handled": false,
+      "prevented": 0,
+      "log": [],
+      "active": "b1"
+    },
+    {
+      "label": "Cmd+Shift+[ keyup",
+      "isSessionNavKey": true,
+      "isLineJumpKey": false,
+      "handled": true,
+      "prevented": 1,
+      "log": [],
+      "active": "b1"
+    },
+    {
+      "label": "Cmd+Left keyup",
+      "isSessionNavKey": true,
+      "isLineJumpKey": true,
+      "handled": true,
+      "prevented": 1,
+      "log": [],
+      "active": "b1"
+    }
+  ],
+  "otherGrid": [
+    "left",
+    "right",
+    "up",
+    "down"
+  ]
+}

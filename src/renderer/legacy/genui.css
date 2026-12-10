@@ -1,0 +1,283 @@
+/* genui.css — the Generative UI view (src/renderer/genui) in the app's colours.
+
+   OpenUI's components draw from `--openui-*` variables. Its stylesheet (react-ui's
+   index.css, loaded with the view's chunk) and its ThemeProvider both set them on a
+   light or dark default of their own; here they are set from the app's palette
+   (palette.css, `--axc-*`, which the app theme replaces), so the view follows the app's
+   look, a VS Code app theme and the accent. Everything is derived from a few of the
+   palette's colours, mixed with the text colour: a light theme and a dark one need no
+   rules of their own.
+
+   Scope. Nothing here selects anything outside `.genui-root` and the portals OpenUI's
+   components make (a select's list, a tooltip, a dialog: they go to <body>, with a class
+   `openui-theme-portal-…` the ThemeProvider gives them). `:root` in the selectors only
+   raises their specificity above the ThemeProvider's own `.genui-root, .openui-theme-portal-…`
+   rule, which comes later in the document. OpenUI's sheet is global for its `:root`
+   variables and a few keyframes only: no tag selector, no reset. */
+
+:root .genui-root,
+:root [class*="openui-theme-portal-"] {
+  /* The palette's colours this view draws from. */
+  --genui-fg: var(--axc-plain-e0e0e0);
+  --genui-bg: var(--axc-plain-111118);
+  --genui-surface: var(--axc-plain-1a1a2e);
+  --genui-accent: var(--accent, var(--axc-plain-8088ff));
+  --genui-on-accent: var(--axc-plain-ffffff-3);
+  --genui-danger: var(--axc-plain-e05070);
+  --genui-success: var(--axc-plain-3ecf5a);
+  --genui-warn: var(--axc-plain-e8a030);
+  --genui-purple: color-mix(in oklab, var(--genui-accent) 70%, var(--genui-danger));
+  --genui-pink: color-mix(in oklab, var(--genui-danger) 70%, var(--genui-accent));
+
+  /* Surfaces. */
+  --openui-background: var(--genui-bg);
+  --openui-foreground: var(--genui-surface);
+  --openui-popover-background: color-mix(in srgb, var(--genui-fg) 6%, var(--genui-surface));
+  --openui-sunk-light: color-mix(in srgb, var(--genui-fg) 2%, transparent);
+  --openui-sunk: color-mix(in srgb, var(--genui-fg) 4%, transparent);
+  --openui-sunk-deep: color-mix(in srgb, var(--genui-fg) 8%, transparent);
+  --openui-elevated-light: color-mix(in srgb, var(--genui-fg) 4%, transparent);
+  --openui-elevated: color-mix(in srgb, var(--genui-fg) 8%, transparent);
+  --openui-elevated-strong: color-mix(in srgb, var(--genui-fg) 16%, transparent);
+  --openui-elevated-intense: color-mix(in srgb, var(--genui-fg) 32%, transparent);
+  --openui-overlay: color-mix(in srgb, var(--axc-plain-000000) 55%, transparent);
+  --openui-highlight-subtle: color-mix(in srgb, var(--genui-fg) 2%, transparent);
+  --openui-highlight: color-mix(in srgb, var(--genui-fg) 4%, transparent);
+  --openui-highlight-strong: color-mix(in srgb, var(--genui-fg) 8%, transparent);
+  --openui-highlight-intense: color-mix(in srgb, var(--genui-fg) 30%, transparent);
+  --openui-inverted-background: var(--genui-fg);
+  --openui-info-background: color-mix(in srgb, var(--genui-accent) 14%, transparent);
+  --openui-success-background: color-mix(in srgb, var(--genui-success) 14%, transparent);
+  --openui-alert-background: color-mix(in srgb, var(--genui-warn) 16%, transparent);
+  --openui-danger-background: color-mix(in srgb, var(--genui-danger) 14%, transparent);
+  --openui-purple-background: color-mix(in srgb, var(--genui-purple) 14%, transparent);
+  --openui-pink-background: color-mix(in srgb, var(--genui-pink) 14%, transparent);
+
+  /* Text. The status colours are pulled towards the text colour: readable on a light theme and on a dark one. */
+  --openui-text-neutral-primary: var(--genui-fg);
+  --openui-text-neutral-secondary: color-mix(in srgb, var(--genui-fg) 62%, transparent);
+  --openui-text-neutral-tertiary: color-mix(in srgb, var(--genui-fg) 30%, transparent);
+  --openui-text-neutral-link: var(--genui-accent);
+  --openui-text-brand: var(--genui-accent);
+  --openui-text-white: var(--axc-plain-ffffff-3);
+  --openui-text-black: var(--axc-plain-000000-2);
+  --openui-text-accent-primary: var(--genui-on-accent);
+  --openui-text-accent-secondary: color-mix(in srgb, var(--genui-on-accent) 60%, transparent);
+  --openui-text-accent-tertiary: color-mix(in srgb, var(--genui-on-accent) 30%, transparent);
+  --openui-text-success-primary: color-mix(in oklab, var(--genui-success) 75%, var(--genui-fg));
+  --openui-text-success-inverted: var(--genui-bg);
+  --openui-text-alert-primary: color-mix(in oklab, var(--genui-warn) 75%, var(--genui-fg));
+  --openui-text-alert-inverted: var(--genui-bg);
+  --openui-text-danger-primary: color-mix(in oklab, var(--genui-danger) 75%, var(--genui-fg));
+  --openui-text-danger-secondary: color-mix(in oklab, var(--genui-danger) 55%, var(--genui-fg));
+  --openui-text-danger-tertiary: color-mix(in oklab, var(--genui-danger) 35%, var(--genui-fg));
+  --openui-text-danger-inverted-primary: var(--genui-on-accent);
+  --openui-text-danger-inverted-secondary: color-mix(in srgb, var(--genui-on-accent) 60%, transparent);
+  --openui-text-danger-inverted-tertiary: color-mix(in srgb, var(--genui-on-accent) 35%, transparent);
+  --openui-text-info-primary: color-mix(in oklab, var(--genui-accent) 75%, var(--genui-fg));
+  --openui-text-info-inverted: var(--genui-bg);
+  --openui-text-pink-primary: color-mix(in oklab, var(--genui-pink) 75%, var(--genui-fg));
+  --openui-text-pink-inverted: var(--genui-bg);
+  --openui-text-purple-primary: color-mix(in oklab, var(--genui-purple) 75%, var(--genui-fg));
+  --openui-text-purple-inverted: var(--genui-bg);
+
+  /* Buttons and controls. */
+  --openui-interactive-accent-default: var(--genui-accent);
+  --openui-interactive-accent-hover: color-mix(in srgb, var(--genui-accent) 82%, transparent);
+  --openui-interactive-accent-pressed: color-mix(in oklab, var(--genui-accent) 85%, var(--genui-fg));
+  --openui-interactive-accent-disabled: color-mix(in srgb, var(--genui-accent) 40%, transparent);
+  --openui-interactive-destructive-default: color-mix(in srgb, var(--genui-danger) 4%, transparent);
+  --openui-interactive-destructive-hover: color-mix(in srgb, var(--genui-danger) 12%, transparent);
+  --openui-interactive-destructive-pressed: color-mix(in srgb, var(--genui-danger) 16%, transparent);
+  --openui-interactive-destructive-disabled: color-mix(in srgb, var(--genui-danger) 4%, transparent);
+  --openui-interactive-destructive-accent-default: var(--genui-danger);
+  --openui-interactive-destructive-accent-hover: color-mix(in oklab, var(--genui-danger) 85%, var(--genui-fg));
+  --openui-interactive-destructive-accent-pressed: color-mix(in oklab, var(--genui-danger) 75%, var(--axc-plain-000000));
+  --openui-interactive-destructive-accent-disabled: color-mix(in srgb, var(--genui-danger) 40%, transparent);
+
+  /* Borders. */
+  --openui-border-default: color-mix(in srgb, var(--genui-fg) 10%, transparent);
+  --openui-border-interactive: color-mix(in srgb, var(--genui-fg) 16%, transparent);
+  --openui-border-interactive-emphasis: color-mix(in srgb, var(--genui-fg) 38%, transparent);
+  --openui-border-interactive-selected: var(--genui-fg);
+  --openui-border-accent: color-mix(in srgb, var(--genui-accent) 22%, transparent);
+  --openui-border-accent-emphasis: color-mix(in srgb, var(--genui-accent) 50%, transparent);
+  --openui-border-info: color-mix(in srgb, var(--genui-accent) 18%, transparent);
+  --openui-border-info-emphasis: var(--genui-accent);
+  --openui-border-alert: color-mix(in srgb, var(--genui-warn) 18%, transparent);
+  --openui-border-alert-emphasis: var(--genui-warn);
+  --openui-border-success: color-mix(in srgb, var(--genui-success) 18%, transparent);
+  --openui-border-success-emphasis: var(--genui-success);
+  --openui-border-danger: color-mix(in srgb, var(--genui-danger) 18%, transparent);
+  --openui-border-danger-emphasis: var(--genui-danger);
+
+  /* Shadows: on a dark surface they need more weight to show. */
+  --openui-shadow-s: 0 1px 3px -2px var(--axc-plain-00000040-2), 0 2px 5px -2px var(--axc-plain-0000004d-2);
+  --openui-shadow-m: 0 4px 6px -2px var(--axc-plain-00000040-2), 0 2px 2px -2px var(--axc-plain-0000004d-2);
+  --openui-shadow-l: 0 4px 4px -2px var(--axc-plain-0000004d-2), 0 4px 8px -2px var(--axc-plain-00000047);
+  --openui-shadow-xl: 0 8px 16px -4px var(--axc-plain-00000059-2), 0 16px 32px -6px var(--axc-plain-00000066-3);
+  --openui-shadow-2xl: 0 12px 24px -6px var(--axc-plain-00000066-3), 0 24px 48px -8px var(--axc-plain-00000073-2);
+
+  /* Type: the app's fonts, and a scale one step smaller than OpenUI's (the app's text is 12 to 13px). */
+  --genui-font: var(--ui-font, -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif);
+  --genui-mono: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace);
+  --openui-font-body: var(--genui-font);
+  --openui-font-heading: var(--genui-font);
+  --openui-font-label: var(--genui-font);
+  --openui-font-numbers: var(--genui-font);
+  --openui-font-code: var(--genui-mono);
+  --openui-font-size-2xs: 9px;
+  --openui-font-size-xs: 11px;
+  --openui-font-size-sm: 12px;
+  --openui-font-size-md: 13px;
+  --openui-font-size-lg: 15px;
+  --openui-font-size-xl: 17px;
+  --openui-font-size-2xl: 20px;
+  --openui-font-size-3xl: 24px;
+  --openui-font-size-4xl: 28px;
+  --openui-font-size-5xl: 32px;
+  --openui-text-body-xs: 400 11px/1.5 var(--genui-font);
+  --openui-text-body-xs-heavy: 560 11px/1.5 var(--genui-font);
+  --openui-text-body-sm: 400 12px/1.5 var(--genui-font);
+  --openui-text-body-sm-heavy: 560 12px/1.5 var(--genui-font);
+  --openui-text-body-default: 400 13px/1.5 var(--genui-font);
+  --openui-text-body-default-heavy: 560 13px/1.5 var(--genui-font);
+  --openui-text-body-lg: 400 15px/1.5 var(--genui-font);
+  --openui-text-body-lg-heavy: 560 15px/1.5 var(--genui-font);
+  --openui-text-heading-xs: 600 13px/1.25 var(--genui-font);
+  --openui-text-heading-sm: 600 15px/1.25 var(--genui-font);
+  --openui-text-heading-md: 600 18px/1.15 var(--genui-font);
+  --openui-text-heading-lg: 600 22px/1.1 var(--genui-font);
+  --openui-text-heading-xl: 700 26px/1.1 var(--genui-font);
+  --openui-text-label-xs: 400 11px/1.25 var(--genui-font);
+  --openui-text-label-xs-heavy: 560 11px/1.25 var(--genui-font);
+  --openui-text-label-sm: 400 12px/1.25 var(--genui-font);
+  --openui-text-label-sm-heavy: 560 12px/1.25 var(--genui-font);
+  --openui-text-label-default: 400 13px/1.25 var(--genui-font);
+  --openui-text-label-default-heavy: 560 13px/1.25 var(--genui-font);
+  --openui-text-label-lg: 400 15px/1.25 var(--genui-font);
+  --openui-text-label-lg-heavy: 560 15px/1.25 var(--genui-font);
+  --openui-text-numbers-xs: 400 11px/1.5 var(--genui-font);
+  --openui-text-numbers-xs-heavy: 560 11px/1.5 var(--genui-font);
+  --openui-text-numbers-sm: 400 12px/1.5 var(--genui-font);
+  --openui-text-numbers-sm-heavy: 560 12px/1.5 var(--genui-font);
+  --openui-text-numbers-default: 400 13px/1.5 var(--genui-font);
+  --openui-text-numbers-default-heavy: 560 13px/1.5 var(--genui-font);
+  --openui-text-numbers-lg: 400 15px/1.5 var(--genui-font);
+  --openui-text-numbers-lg-heavy: 560 15px/1.5 var(--genui-font);
+  --openui-text-numbers-heading-sm: 600 15px/1.25 var(--genui-font);
+  --openui-text-numbers-heading-md: 600 18px/1.15 var(--genui-font);
+  --openui-text-numbers-heading-lg: 600 22px/1.1 var(--genui-font);
+  --openui-text-numbers-heading-xl: 600 26px/1.1 var(--genui-font);
+  --openui-text-code-sm: 400 11px/1.5 var(--genui-mono);
+  --openui-text-code-sm-heavy: 700 11px/1.5 var(--genui-mono);
+  --openui-text-code-default: 400 12px/1.5 var(--genui-mono);
+  --openui-text-code-default-heavy: 700 12px/1.5 var(--genui-mono);
+}
+
+.genui-root {
+  color: var(--openui-text-neutral-primary);
+  font-family: var(--ui-font, -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+  min-width: 0;
+}
+
+/* Text on a solid accent (or danger) fill: written as the app writes its own primary buttons (a fill and
+   a white text in one rule), so scripts/css-vars gives the text what reads on the fill under each app
+   theme, as for style.css's. A variable could not carry it; the fills are the ones OpenUI's controls use
+   (their hover and pressed states keep OpenUI's own rules, which come later). */
+:is(.genui-root, [class*="openui-theme-portal-"]) :is(
+  .openui-button-base-primary,
+  .openui-icon-button-primary,
+  .openui-toggle-item[data-state="on"],
+  .openui-calendar-single-day-selected,
+  .openui-calendar-range-start,
+  .openui-calendar-range-end,
+  .openui-date-picker-single-day-selected,
+  .openui-date-picker-range-start,
+  .openui-date-picker-range-end
+) {
+  background-color: var(--accent);
+  color: var(--axc-onfill-ffffff-on-accent);
+}
+
+:is(.genui-root, [class*="openui-theme-portal-"]) :is(.openui-button-base-destructive-primary, .openui-icon-button-destructive-primary) {
+  background-color: var(--axc-plain-e05070);
+  color: var(--axc-onfill-ffffff-on-e05070);
+}
+
+/* ── States of the view itself (GenUiView, GenUiRenderer) ───────────────── */
+
+.genui-loading {
+  padding: 12px 4px;
+  font-size: 12px;
+  color: var(--openui-text-neutral-secondary);
+}
+
+.genui-error {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--openui-border-danger-emphasis);
+  border-radius: 6px;
+  background: var(--openui-danger-background);
+  font-size: 12px;
+}
+
+.genui-error-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.genui-error-title { font-weight: 600; color: var(--openui-text-danger-primary); }
+
+.genui-error-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.genui-error-item { display: flex; flex-direction: column; gap: 1px; }
+.genui-error-message { color: var(--openui-text-neutral-primary); overflow-wrap: anywhere; }
+.genui-error-hint { color: var(--openui-text-neutral-secondary); overflow-wrap: anywhere; }
+
+.genui-source-toggle {
+  padding: 2px 8px;
+  border: 1px solid var(--openui-border-interactive);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--openui-text-neutral-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.genui-source-toggle:hover,
+.genui-source-toggle[aria-pressed="true"] {
+  background: var(--openui-highlight-strong);
+  color: var(--openui-text-neutral-primary);
+}
+
+.genui-source {
+  max-height: 260px;
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+  border-radius: 4px;
+  background: var(--openui-sunk-deep);
+  color: var(--openui-text-neutral-primary);
+  font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

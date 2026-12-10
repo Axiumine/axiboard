@@ -1,0 +1,572 @@
+{
+  "steps": [
+    {
+      "label": "a track with sessions",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Resume latest",
+            "icon": "svg:f24e2a09",
+            "click": "fn"
+          },
+          {
+            "label": "New session",
+            "icon": "svg:28c3ba9f",
+            "submenu": [
+              {
+                "label": "Claude",
+                "icon": "svg:7ea47bcd",
+                "click": "fn"
+              },
+              {
+                "label": "Codex",
+                "icon": "svg:07f49e23",
+                "click": "fn"
+              },
+              {
+                "label": "OpenCode",
+                "icon": "svg:bc543a5b",
+                "click": "fn"
+              },
+              {
+                "label": "Terminal",
+                "hint": "in shop/app",
+                "icon": "svg:f739f819",
+                "click": "fn"
+              },
+              {
+                "label": "Terminal",
+                "hint": "",
+                "icon": "svg:f739f819",
+                "click": "fn"
+              },
+              {
+                "label": "Terminal",
+                "hint": "in shop.worktrees/feat",
+                "icon": "svg:f739f819",
+                "click": "fn"
+              },
+              {
+                "sep": true
+              },
+              {
+                "label": "Claude, configure…",
+                "muted": true,
+                "click": "fn"
+              },
+              {
+                "label": "Codex, configure…",
+                "muted": true,
+                "click": "fn"
+              },
+              {
+                "label": "OpenCode, configure…",
+                "muted": true,
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "label": "New scheduled task…",
+            "icon": "svg:a42d9361",
+            "click": "fn"
+          },
+          {
+            "label": "Show all sessions",
+            "icon": "svg:f16acd16",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Rename…",
+            "icon": "svg:43e6d258",
+            "click": "fn"
+          },
+          {
+            "label": "Sessions start in",
+            "hint": "app",
+            "icon": "svg:132cc6e4",
+            "submenu": [
+              {
+                "label": "Project default (shop)",
+                "muted": false,
+                "hint": "",
+                "click": "fn"
+              },
+              {
+                "label": "shop",
+                "muted": false,
+                "hint": "",
+                "click": "fn"
+              },
+              {
+                "label": "feat",
+                "muted": false,
+                "hint": "",
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "label": "CLI",
+            "hint": "Claude",
+            "icon": "svg:0c4ad20f",
+            "submenu": [
+              {
+                "label": "Ask each time",
+                "muted": false,
+                "click": "fn"
+              },
+              {
+                "label": "Claude",
+                "muted": true,
+                "icon": "svg:7ea47bcd",
+                "click": "fn"
+              },
+              {
+                "label": "Codex",
+                "muted": false,
+                "icon": "svg:07f49e23",
+                "click": "fn"
+              },
+              {
+                "label": "OpenCode",
+                "muted": false,
+                "icon": "svg:bc543a5b",
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Mark as done",
+            "icon": "svg:cf1ec97b",
+            "click": "fn"
+          },
+          {
+            "label": "Delete track…",
+            "danger": true,
+            "icon": "svg:d4de20b8",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "a finished track without a folder or a cli",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "New session",
+            "icon": "svg:28c3ba9f",
+            "submenu": [
+              {
+                "label": "Claude",
+                "icon": "svg:7ea47bcd",
+                "click": "fn"
+              },
+              {
+                "label": "Codex",
+                "icon": "svg:07f49e23",
+                "click": "fn"
+              },
+              {
+                "label": "OpenCode",
+                "icon": "svg:bc543a5b",
+                "click": "fn"
+              },
+              {
+                "label": "Terminal",
+                "hint": "in shop/lib",
+                "icon": "svg:f739f819",
+                "click": "fn"
+              },
+              {
+                "label": "Terminal",
+                "hint": "",
+                "icon": "svg:f739f819",
+                "click": "fn"
+              },
+              {
+                "label": "Terminal",
+                "hint": "in shop.worktrees/feat",
+                "icon": "svg:f739f819",
+                "click": "fn"
+              },
+              {
+                "sep": true
+              },
+              {
+                "label": "Claude, configure…",
+                "muted": true,
+                "click": "fn"
+              },
+              {
+                "label": "Codex, configure…",
+                "muted": true,
+                "click": "fn"
+              },
+              {
+                "label": "OpenCode, configure…",
+                "muted": true,
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "label": "New scheduled task…",
+            "icon": "svg:a42d9361",
+            "click": "fn"
+          },
+          {
+            "label": "Show all sessions",
+            "icon": "svg:f16acd16",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Rename…",
+            "icon": "svg:43e6d258",
+            "click": "fn"
+          },
+          {
+            "label": "Sessions start in",
+            "hint": "default",
+            "icon": "svg:132cc6e4",
+            "submenu": [
+              {
+                "label": "Project default (lib)",
+                "muted": true,
+                "hint": "current",
+                "click": "fn"
+              },
+              {
+                "label": "Project folder (shop)",
+                "muted": false,
+                "hint": "",
+                "click": "fn"
+              },
+              {
+                "label": "shop",
+                "muted": false,
+                "hint": "",
+                "click": "fn"
+              },
+              {
+                "label": "feat",
+                "muted": false,
+                "hint": "",
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "label": "CLI",
+            "hint": "ask",
+            "icon": "svg:0c4ad20f",
+            "submenu": [
+              {
+                "label": "Ask each time",
+                "muted": true,
+                "click": "fn"
+              },
+              {
+                "label": "Claude",
+                "muted": false,
+                "icon": "svg:7ea47bcd",
+                "click": "fn"
+              },
+              {
+                "label": "Codex",
+                "muted": false,
+                "icon": "svg:07f49e23",
+                "click": "fn"
+              },
+              {
+                "label": "OpenCode",
+                "muted": false,
+                "icon": "svg:bc543a5b",
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Reopen track",
+            "icon": "svg:cf1ec97b",
+            "click": "fn"
+          },
+          {
+            "label": "Delete track…",
+            "danger": true,
+            "icon": "svg:d4de20b8",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "click: Resume latest",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "openSession",
+          "args": [
+            "<session a1>"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: New session > Claude",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "resolveDefaultSessionOptions",
+          "args": [
+            {
+              "projectPath": "/work/demo/shop/app",
+              "projectId": "p1",
+              "trackId": "t1",
+              "projectName": "Shop <demo>"
+            }
+          ]
+        },
+        {
+          "name": "launchNewSession",
+          "args": [
+            {
+              "projectPath": "/work/demo/shop/app",
+              "projectId": "p1",
+              "trackId": "t1",
+              "projectName": "Shop <demo>"
+            },
+            {
+              "model": "demo",
+              "runtime": "claude"
+            }
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: New scheduled task…",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "showScheduleDialog",
+          "args": [
+            {
+              "projectId": "p1",
+              "trackId": "t1",
+              "project": "<project p1>"
+            }
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Show all sessions",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "showTrackInDrawer",
+          "args": [
+            "<project p1>",
+            "t1"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Rename…",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "renameTrackFlow",
+          "args": [
+            "<project p1>",
+            "<track t1>"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Mark as done",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "toggleTrackDone",
+          "args": [
+            "<project p1>",
+            "<track t1>",
+            "[fn]"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Delete track…",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "deleteTrackFlow",
+          "args": [
+            "<project p1>",
+            "<track t1>"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Sessions start in > Project default (shop)",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "updateTrack",
+          "args": [
+            "t1",
+            {
+              "cwd": null
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "name": "loadProjects",
+          "args": []
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Sessions start in > shop",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "updateTrack",
+          "args": [
+            "t1",
+            {
+              "cwd": "/work/demo/shop"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "name": "loadProjects",
+          "args": []
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: CLI > Ask each time",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "updateTrack",
+          "args": [
+            "t1",
+            {
+              "cli": null
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "name": "loadProjects",
+          "args": []
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: CLI > Codex",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "updateTrack",
+          "args": [
+            "t1",
+            {
+              "cli": "codex"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "name": "loadProjects",
+          "args": []
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

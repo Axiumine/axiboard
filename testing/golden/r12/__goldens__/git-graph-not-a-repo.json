@@ -1,0 +1,99 @@
+[
+  {
+    "step": "loaded",
+    "html": [
+      "<div class=\"git-workspace-body ws-body\" id=\"r12-git-root\">",
+      "  <div class=\"git-workspace-subnav\">",
+      "    <div aria-label=\"Git view\" class=\"git-workspace-nav\" role=\"tablist\">",
+      "      <button aria-controls=\"git-workspace-view\" aria-selected=\"true\" class=\"active git-workspace-nav-btn\" data-git-view=\"history\" id=\"git-workspace-history-tab\" role=\"tab\" type=\"button\">History</button>",
+      "      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"worktrees\" id=\"git-workspace-worktrees-tab\" role=\"tab\" type=\"button\">Worktrees</button>",
+      "      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"pulls\" id=\"git-workspace-pulls-tab\" role=\"tab\" type=\"button\">Pull Requests</button>",
+      "      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"actions\" id=\"git-workspace-actions-tab\" role=\"tab\" type=\"button\">Actions</button>",
+      "    </div>",
+      "  </div>",
+      "  <div aria-labelledby=\"git-workspace-history-tab\" class=\"gg-tab-body git-workspace-view\" id=\"git-workspace-view\" role=\"tabpanel\">",
+      "    <div class=\"gg-tab-shell\">",
+      "      <div class=\"gg-empty-state\">",
+      "        <div class=\"gg-empty-title\">Not a Git repository</div>",
+      "        <div>/work/shop</div>",
+      "      </div>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "overlayHtml": [
+      ""
+    ],
+    "calls": [
+      {
+        "method": "onGitGraphRepoChanged",
+        "args": [
+          "[fn]"
+        ]
+      },
+      {
+        "method": "onGitGraphActionProgress",
+        "args": [
+          "[fn]"
+        ]
+      },
+      {
+        "method": "getProjectGitInfo",
+        "args": [
+          "p1"
+        ]
+      },
+      {
+        "method": "getGitGraphRepoConfig",
+        "args": [
+          "p1",
+          "/work/shop"
+        ]
+      },
+      {
+        "method": "getGitGraphGlobalPreferences",
+        "args": []
+      },
+      {
+        "method": "getProjectGitGraph",
+        "args": [
+          "p1",
+          "/work/shop",
+          {
+            "branches": "all",
+            "tags": "all",
+            "order": "date",
+            "limit": 300,
+            "skip": 0,
+            "firstParentOnly": false,
+            "includeReflogCommits": false,
+            "showRemote": true,
+            "showTags": true,
+            "showStashes": true,
+            "refsUnchanged": false
+          }
+        ]
+      },
+      {
+        "method": "getGitGraphRemotes",
+        "args": [
+          "p1",
+          "/work/shop"
+        ]
+      },
+      {
+        "method": "getGitGraphRepoConfig",
+        "args": [
+          "p1",
+          "/work/shop"
+        ]
+      },
+      {
+        "method": "getGitGraphGlobalPreferences",
+        "args": []
+      }
+    ],
+    "stubCalls": [],
+    "localStorage": {}
+  }
+]

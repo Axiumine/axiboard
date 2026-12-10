@@ -1,0 +1,369 @@
+{
+  "tree": "<table class=\"gg-cmp-table\">\n  <thead>\n    <tr>\n      <th class=\"gg-cmp-file-head\">File</th>\n      <th class=\"gg-cmp-step mono\" title=\"a1a1a1a First → b2b2b2b Fix &lt;b>\">a1a1a1a → b2b2b2b</th>\n      <th class=\"gg-cmp-step mono\" title=\"b2b2b2b Fix &lt;b> → c3c3c3c Add cart\">b2b2b2b → c3c3c3c</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr class=\"gg-cmp-folder\" data-folder-key=\"docs\">\n      <td class=\"gg-cmp-file gg-cmp-indent\" colspan=\"3\" style=\"--depth: 0\">\n        <span class=\"gg-tree-folder-chevron\">\n          <i class=\"ic ic-chevronDown\" data-size=\"11\"></i>\n        </span>\n        <i class=\"ic ic-folder\" data-size=\"12\"></i>\n        <span class=\"mono\">docs</span>\n        <span class=\"gg-tree-folder-count\">2</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-row\" data-path=\"docs/&lt;guide>.md\">\n      <td class=\"gg-cmp-file gg-cmp-indent gg-cmp-indent-file mono\" style=\"--depth: 1\" title=\"docs/&lt;guide>.md\">&lt;guide&gt;.md</td>\n      <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"0\" title=\"No change in this step\">·</td>\n      <td class=\"gg-cmp-cell\" data-step=\"1\">\n        <span class=\"gg-file-status gg-file-status-deleted\">D</span>\n        <span class=\"stat\">+0 -9</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-folder\" data-folder-key=\"src\">\n      <td class=\"gg-cmp-file gg-cmp-indent\" colspan=\"3\" style=\"--depth: 0\">\n        <span class=\"gg-tree-folder-chevron\">\n          <i class=\"ic ic-chevronDown\" data-size=\"11\"></i>\n        </span>\n        <i class=\"ic ic-folder\" data-size=\"12\"></i>\n        <span class=\"mono\">src</span>\n        <span class=\"gg-tree-folder-count\">2</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-folder\" data-folder-key=\"src/cart\">\n      <td class=\"gg-cmp-file gg-cmp-indent\" colspan=\"3\" style=\"--depth: 1\">\n        <span class=\"gg-tree-folder-chevron\">\n          <i class=\"ic ic-chevronDown\" data-size=\"11\"></i>\n        </span>\n        <i class=\"ic ic-folder\" data-size=\"12\"></i>\n        <span class=\"mono\">cart</span>\n        <span class=\"gg-tree-folder-count\">2</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-row gg-cmp-row-selected\" data-path=\"src/cart/cart.ts\">\n      <td class=\"gg-cmp-file gg-cmp-indent gg-cmp-indent-file mono\" style=\"--depth: 2\" title=\"src/cart/cart.ts\">cart.ts</td>\n      <td class=\"gg-cmp-cell\" data-step=\"0\">\n        <span class=\"gg-file-status gg-file-status-modified\">M</span>\n        <span class=\"stat\">+5 -1</span>\n      </td>\n      <td class=\"gg-cmp-cell\" data-step=\"1\">\n        <span class=\"gg-file-status gg-file-status-modified\">M</span>\n        <span class=\"stat\">+1 -1</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-row\" data-path=\"src/cart/price.ts\">\n      <td class=\"gg-cmp-file gg-cmp-indent gg-cmp-indent-file mono\" style=\"--depth: 2\" title=\"src/cart/amount.ts → src/cart/price.ts\">price.ts</td>\n      <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"0\" title=\"No change in this step\">·</td>\n      <td class=\"gg-cmp-cell\" data-step=\"1\">\n        <span class=\"gg-file-status gg-file-status-renamed\">R</span>\n        <span class=\"stat\">+0 -0</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-row\" data-path=\"README.md\">\n      <td class=\"gg-cmp-file gg-cmp-indent gg-cmp-indent-file mono\" style=\"--depth: 0\" title=\"README.md\">README.md</td>\n      <td class=\"gg-cmp-cell\" data-step=\"0\">\n        <span class=\"gg-file-status gg-file-status-added\">A</span>\n        <span class=\"stat\">+3 -0</span>\n      </td>\n      <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"1\" title=\"No change in this step\">·</td>\n    </tr>\n  </tbody>\n</table>",
+  "treeSelectedNone": "<table class=\"gg-cmp-table\">\n  <thead>\n    <tr>\n      <th class=\"gg-cmp-file-head\">File</th>\n      <th class=\"gg-cmp-step mono\" title=\"a1a1a1a First → b2b2b2b Fix &lt;b>\">a1a1a1a → b2b2b2b</th>\n      <th class=\"gg-cmp-step mono\" title=\"b2b2b2b Fix &lt;b> → c3c3c3c Add cart\">b2b2b2b → c3c3c3c</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr class=\"gg-cmp-folder\" data-folder-key=\"docs\">\n      <td class=\"gg-cmp-file gg-cmp-indent\" colspan=\"3\" style=\"--depth: 0\">\n        <span class=\"gg-tree-folder-chevron\">\n          <i class=\"ic ic-chevronDown\" data-size=\"11\"></i>\n        </span>\n        <i class=\"ic ic-folder\" data-size=\"12\"></i>\n        <span class=\"mono\">docs</span>\n        <span class=\"gg-tree-folder-count\">2</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-row\" data-path=\"docs/&lt;guide>.md\">\n      <td class=\"gg-cmp-file gg-cmp-indent gg-cmp-indent-file mono\" style=\"--depth: 1\" title=\"docs/&lt;guide>.md\">&lt;guide&gt;.md</td>\n      <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"0\" title=\"No change in this step\">·</td>\n      <td class=\"gg-cmp-cell\" data-step=\"1\">\n        <span class=\"gg-file-status gg-file-status-deleted\">D</span>\n        <span class=\"stat\">+0 -9</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-folder\" data-folder-key=\"src\">\n      <td class=\"gg-cmp-file gg-cmp-indent\" colspan=\"3\" style=\"--depth: 0\">\n        <span class=\"gg-tree-folder-chevron\">\n          <i class=\"ic ic-chevronDown\" data-size=\"11\"></i>\n        </span>\n        <i class=\"ic ic-folder\" data-size=\"12\"></i>\n        <span class=\"mono\">src</span>\n        <span class=\"gg-tree-folder-count\">2</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-folder\" data-folder-key=\"src/cart\">\n      <td class=\"gg-cmp-file gg-cmp-indent\" colspan=\"3\" style=\"--depth: 1\">\n        <span class=\"gg-tree-folder-chevron\">\n          <i class=\"ic ic-chevronDown\" data-size=\"11\"></i>\n        </span>\n        <i class=\"ic ic-folder\" data-size=\"12\"></i>\n        <span class=\"mono\">cart</span>\n        <span class=\"gg-tree-folder-count\">2</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-row\" data-path=\"src/cart/cart.ts\">\n      <td class=\"gg-cmp-file gg-cmp-indent gg-cmp-indent-file mono\" style=\"--depth: 2\" title=\"src/cart/cart.ts\">cart.ts</td>\n      <td class=\"gg-cmp-cell\" data-step=\"0\">\n        <span class=\"gg-file-status gg-file-status-modified\">M</span>\n        <span class=\"stat\">+5 -1</span>\n      </td>\n      <td class=\"gg-cmp-cell\" data-step=\"1\">\n        <span class=\"gg-file-status gg-file-status-modified\">M</span>\n        <span class=\"stat\">+1 -1</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-row\" data-path=\"src/cart/price.ts\">\n      <td class=\"gg-cmp-file gg-cmp-indent gg-cmp-indent-file mono\" style=\"--depth: 2\" title=\"src/cart/amount.ts → src/cart/price.ts\">price.ts</td>\n      <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"0\" title=\"No change in this step\">·</td>\n      <td class=\"gg-cmp-cell\" data-step=\"1\">\n        <span class=\"gg-file-status gg-file-status-renamed\">R</span>\n        <span class=\"stat\">+0 -0</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-row\" data-path=\"README.md\">\n      <td class=\"gg-cmp-file gg-cmp-indent gg-cmp-indent-file mono\" style=\"--depth: 0\" title=\"README.md\">README.md</td>\n      <td class=\"gg-cmp-cell\" data-step=\"0\">\n        <span class=\"gg-file-status gg-file-status-added\">A</span>\n        <span class=\"stat\">+3 -0</span>\n      </td>\n      <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"1\" title=\"No change in this step\">·</td>\n    </tr>\n  </tbody>\n</table>",
+  "treeFolded": "<table class=\"gg-cmp-table\">\n  <thead>\n    <tr>\n      <th class=\"gg-cmp-file-head\">File</th>\n      <th class=\"gg-cmp-step mono\" title=\"a1a1a1a First → b2b2b2b Fix &lt;b>\">a1a1a1a → b2b2b2b</th>\n      <th class=\"gg-cmp-step mono\" title=\"b2b2b2b Fix &lt;b> → c3c3c3c Add cart\">b2b2b2b → c3c3c3c</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr class=\"gg-cmp-folder\" data-folder-key=\"docs\">\n      <td class=\"gg-cmp-file gg-cmp-indent\" colspan=\"3\" style=\"--depth: 0\">\n        <span class=\"gg-tree-folder-chevron\">\n          <i class=\"ic ic-chevronDown\" data-size=\"11\"></i>\n        </span>\n        <i class=\"ic ic-folder\" data-size=\"12\"></i>\n        <span class=\"mono\">docs</span>\n        <span class=\"gg-tree-folder-count\">2</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-row\" data-path=\"docs/&lt;guide>.md\">\n      <td class=\"gg-cmp-file gg-cmp-indent gg-cmp-indent-file mono\" style=\"--depth: 1\" title=\"docs/&lt;guide>.md\">&lt;guide&gt;.md</td>\n      <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"0\" title=\"No change in this step\">·</td>\n      <td class=\"gg-cmp-cell\" data-step=\"1\">\n        <span class=\"gg-file-status gg-file-status-deleted\">D</span>\n        <span class=\"stat\">+0 -9</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-folder\" data-folder-key=\"src\">\n      <td class=\"gg-cmp-file gg-cmp-indent\" colspan=\"3\" style=\"--depth: 0\">\n        <span class=\"gg-tree-folder-chevron\">\n          <i class=\"ic ic-chevronRight\" data-size=\"11\"></i>\n        </span>\n        <i class=\"ic ic-folder\" data-size=\"12\"></i>\n        <span class=\"mono\">src</span>\n        <span class=\"gg-tree-folder-count\">2</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-row\" data-path=\"README.md\">\n      <td class=\"gg-cmp-file gg-cmp-indent gg-cmp-indent-file mono\" style=\"--depth: 0\" title=\"README.md\">README.md</td>\n      <td class=\"gg-cmp-cell\" data-step=\"0\">\n        <span class=\"gg-file-status gg-file-status-added\">A</span>\n        <span class=\"stat\">+3 -0</span>\n      </td>\n      <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"1\" title=\"No change in this step\">·</td>\n    </tr>\n  </tbody>\n</table>",
+  "treeFoldedDeep": "<table class=\"gg-cmp-table\">\n  <thead>\n    <tr>\n      <th class=\"gg-cmp-file-head\">File</th>\n      <th class=\"gg-cmp-step mono\" title=\"a1a1a1a First → b2b2b2b Fix &lt;b>\">a1a1a1a → b2b2b2b</th>\n      <th class=\"gg-cmp-step mono\" title=\"b2b2b2b Fix &lt;b> → c3c3c3c Add cart\">b2b2b2b → c3c3c3c</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr class=\"gg-cmp-folder\" data-folder-key=\"docs\">\n      <td class=\"gg-cmp-file gg-cmp-indent\" colspan=\"3\" style=\"--depth: 0\">\n        <span class=\"gg-tree-folder-chevron\">\n          <i class=\"ic ic-chevronDown\" data-size=\"11\"></i>\n        </span>\n        <i class=\"ic ic-folder\" data-size=\"12\"></i>\n        <span class=\"mono\">docs</span>\n        <span class=\"gg-tree-folder-count\">2</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-row\" data-path=\"docs/&lt;guide>.md\">\n      <td class=\"gg-cmp-file gg-cmp-indent gg-cmp-indent-file mono\" style=\"--depth: 1\" title=\"docs/&lt;guide>.md\">&lt;guide&gt;.md</td>\n      <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"0\" title=\"No change in this step\">·</td>\n      <td class=\"gg-cmp-cell\" data-step=\"1\">\n        <span class=\"gg-file-status gg-file-status-deleted\">D</span>\n        <span class=\"stat\">+0 -9</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-folder\" data-folder-key=\"src\">\n      <td class=\"gg-cmp-file gg-cmp-indent\" colspan=\"3\" style=\"--depth: 0\">\n        <span class=\"gg-tree-folder-chevron\">\n          <i class=\"ic ic-chevronDown\" data-size=\"11\"></i>\n        </span>\n        <i class=\"ic ic-folder\" data-size=\"12\"></i>\n        <span class=\"mono\">src</span>\n        <span class=\"gg-tree-folder-count\">2</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-folder\" data-folder-key=\"src/cart\">\n      <td class=\"gg-cmp-file gg-cmp-indent\" colspan=\"3\" style=\"--depth: 1\">\n        <span class=\"gg-tree-folder-chevron\">\n          <i class=\"ic ic-chevronRight\" data-size=\"11\"></i>\n        </span>\n        <i class=\"ic ic-folder\" data-size=\"12\"></i>\n        <span class=\"mono\">cart</span>\n        <span class=\"gg-tree-folder-count\">2</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-row gg-cmp-row-selected\" data-path=\"README.md\">\n      <td class=\"gg-cmp-file gg-cmp-indent gg-cmp-indent-file mono\" style=\"--depth: 0\" title=\"README.md\">README.md</td>\n      <td class=\"gg-cmp-cell\" data-step=\"0\">\n        <span class=\"gg-file-status gg-file-status-added\">A</span>\n        <span class=\"stat\">+3 -0</span>\n      </td>\n      <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"1\" title=\"No change in this step\">·</td>\n    </tr>\n  </tbody>\n</table>",
+  "list": "<table class=\"gg-cmp-table\">\n  <thead>\n    <tr>\n      <th class=\"gg-cmp-file-head\">File</th>\n      <th class=\"gg-cmp-step mono\" title=\"a1a1a1a First → b2b2b2b Fix &lt;b>\">a1a1a1a → b2b2b2b</th>\n      <th class=\"gg-cmp-step mono\" title=\"b2b2b2b Fix &lt;b> → c3c3c3c Add cart\">b2b2b2b → c3c3c3c</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr class=\"gg-cmp-row\" data-path=\"docs/&lt;guide>.md\">\n      <td class=\"gg-cmp-file mono\" style=\"--depth: 0\" title=\"docs/&lt;guide>.md\">\n        <span class=\"gg-cmp-dir\">docs/</span>\n        &lt;guide&gt;.md\n      </td>\n      <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"0\" title=\"No change in this step\">·</td>\n      <td class=\"gg-cmp-cell\" data-step=\"1\">\n        <span class=\"gg-file-status gg-file-status-deleted\">D</span>\n        <span class=\"stat\">+0 -9</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-row gg-cmp-row-selected\" data-path=\"README.md\">\n      <td class=\"gg-cmp-file mono\" style=\"--depth: 0\" title=\"README.md\">\n        <span class=\"gg-cmp-dir\"></span>\n        README.md\n      </td>\n      <td class=\"gg-cmp-cell\" data-step=\"0\">\n        <span class=\"gg-file-status gg-file-status-added\">A</span>\n        <span class=\"stat\">+3 -0</span>\n      </td>\n      <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"1\" title=\"No change in this step\">·</td>\n    </tr>\n    <tr class=\"gg-cmp-row\" data-path=\"src/cart/cart.ts\">\n      <td class=\"gg-cmp-file mono\" style=\"--depth: 0\" title=\"src/cart/cart.ts\">\n        <span class=\"gg-cmp-dir\">src/cart/</span>\n        cart.ts\n      </td>\n      <td class=\"gg-cmp-cell\" data-step=\"0\">\n        <span class=\"gg-file-status gg-file-status-modified\">M</span>\n        <span class=\"stat\">+5 -1</span>\n      </td>\n      <td class=\"gg-cmp-cell\" data-step=\"1\">\n        <span class=\"gg-file-status gg-file-status-modified\">M</span>\n        <span class=\"stat\">+1 -1</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-row\" data-path=\"src/cart/price.ts\">\n      <td class=\"gg-cmp-file mono\" style=\"--depth: 0\" title=\"src/cart/amount.ts → src/cart/price.ts\">\n        <span class=\"gg-cmp-dir\">src/cart/</span>\n        price.ts\n      </td>\n      <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"0\" title=\"No change in this step\">·</td>\n      <td class=\"gg-cmp-cell\" data-step=\"1\">\n        <span class=\"gg-file-status gg-file-status-renamed\">R</span>\n        <span class=\"stat\">+0 -0</span>\n      </td>\n    </tr>\n  </tbody>\n</table>",
+  "noLabels": "<table class=\"gg-cmp-table\">\n  <thead>\n    <tr>\n      <th class=\"gg-cmp-file-head\">File</th>\n      <th class=\"gg-cmp-step mono\" title=\"a1 → b2\">a1 → b2</th>\n      <th class=\"gg-cmp-step mono\" title=\"b2 → c3\">b2 → c3</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr class=\"gg-cmp-row\" data-path=\"docs/&lt;guide>.md\">\n      <td class=\"gg-cmp-file mono\" style=\"--depth: 0\" title=\"docs/&lt;guide>.md\">\n        <span class=\"gg-cmp-dir\">docs/</span>\n        &lt;guide&gt;.md\n      </td>\n      <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"0\" title=\"No change in this step\">·</td>\n      <td class=\"gg-cmp-cell\" data-step=\"1\">\n        <span class=\"gg-file-status gg-file-status-deleted\">D</span>\n        <span class=\"stat\">+0 -9</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-row\" data-path=\"README.md\">\n      <td class=\"gg-cmp-file mono\" style=\"--depth: 0\" title=\"README.md\">\n        <span class=\"gg-cmp-dir\"></span>\n        README.md\n      </td>\n      <td class=\"gg-cmp-cell\" data-step=\"0\">\n        <span class=\"gg-file-status gg-file-status-added\">A</span>\n        <span class=\"stat\">+3 -0</span>\n      </td>\n      <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"1\" title=\"No change in this step\">·</td>\n    </tr>\n    <tr class=\"gg-cmp-row\" data-path=\"src/cart/cart.ts\">\n      <td class=\"gg-cmp-file mono\" style=\"--depth: 0\" title=\"src/cart/cart.ts\">\n        <span class=\"gg-cmp-dir\">src/cart/</span>\n        cart.ts\n      </td>\n      <td class=\"gg-cmp-cell\" data-step=\"0\">\n        <span class=\"gg-file-status gg-file-status-modified\">M</span>\n        <span class=\"stat\">+5 -1</span>\n      </td>\n      <td class=\"gg-cmp-cell\" data-step=\"1\">\n        <span class=\"gg-file-status gg-file-status-modified\">M</span>\n        <span class=\"stat\">+1 -1</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-row\" data-path=\"src/cart/price.ts\">\n      <td class=\"gg-cmp-file mono\" style=\"--depth: 0\" title=\"src/cart/amount.ts → src/cart/price.ts\">\n        <span class=\"gg-cmp-dir\">src/cart/</span>\n        price.ts\n      </td>\n      <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"0\" title=\"No change in this step\">·</td>\n      <td class=\"gg-cmp-cell\" data-step=\"1\">\n        <span class=\"gg-file-status gg-file-status-renamed\">R</span>\n        <span class=\"stat\">+0 -0</span>\n      </td>\n    </tr>\n  </tbody>\n</table>",
+  "empty": "<table class=\"gg-cmp-table\">\n  <thead>\n    <tr>\n      <th class=\"gg-cmp-file-head\">File</th>\n      <th class=\"gg-cmp-step mono\" title=\"a1a1a1a First → b2b2b2b Fix &lt;b>\">a1a1a1a → b2b2b2b</th>\n      <th class=\"gg-cmp-step mono\" title=\"b2b2b2b Fix &lt;b> → c3c3c3c Add cart\">b2b2b2b → c3c3c3c</th>\n    </tr>\n  </thead>\n  <tbody></tbody>\n</table>",
+  "title": "<span class=\"gg-cmp-commit\">\n  <span class=\"mono\">a1a1a1a</span>\n  <span class=\"gg-cmp-subject\" title=\"First\">First</span>\n</span>\n<span class=\"gg-cmp-arrow\">→</span>\n<span class=\"gg-cmp-commit\">\n  <span class=\"mono\">b2b2b2b</span>\n  <span class=\"gg-cmp-subject\" title=\"Fix &lt;b>\">Fix &lt;b&gt;</span>\n</span>\n<span class=\"gg-cmp-arrow\">→</span>\n<span class=\"gg-cmp-commit\">\n  <span class=\"mono\">c3c3c3c</span>\n  <span class=\"gg-cmp-subject\" title=\"Add cart\">Add cart</span>\n</span>",
+  "titleNoSubjects": "<span class=\"gg-cmp-commit\">\n  <span class=\"mono\">A</span>\n</span>\n<span class=\"gg-cmp-arrow\">→</span>\n<span class=\"gg-cmp-commit\">\n  <span class=\"mono\">B</span>\n</span>",
+  "titleEmpty": "",
+  "rowsTree": [
+    {
+      "kind": "folder",
+      "depth": 0,
+      "name": "docs",
+      "key": "docs",
+      "count": 2,
+      "collapsed": false
+    },
+    {
+      "kind": "file",
+      "depth": 1,
+      "name": "<guide>.md",
+      "row": {
+        "path": "docs/<guide>.md",
+        "cells": [
+          null,
+          {
+            "path": "docs/<guide>.md",
+            "status": "deleted",
+            "insertions": 0,
+            "deletions": 9
+          }
+        ]
+      }
+    },
+    {
+      "kind": "folder",
+      "depth": 0,
+      "name": "src",
+      "key": "src",
+      "count": 2,
+      "collapsed": false
+    },
+    {
+      "kind": "folder",
+      "depth": 1,
+      "name": "cart",
+      "key": "src/cart",
+      "count": 2,
+      "collapsed": false
+    },
+    {
+      "kind": "file",
+      "depth": 2,
+      "name": "cart.ts",
+      "row": {
+        "path": "src/cart/cart.ts",
+        "cells": [
+          {
+            "path": "src/cart/cart.ts",
+            "status": "modified",
+            "insertions": 5,
+            "deletions": 1
+          },
+          {
+            "path": "src/cart/cart.ts",
+            "status": "modified",
+            "insertions": 1,
+            "deletions": 1
+          }
+        ]
+      }
+    },
+    {
+      "kind": "file",
+      "depth": 2,
+      "name": "price.ts",
+      "row": {
+        "path": "src/cart/price.ts",
+        "cells": [
+          null,
+          {
+            "path": "src/cart/price.ts",
+            "oldPath": "src/cart/amount.ts",
+            "status": "renamed",
+            "insertions": 0,
+            "deletions": 0
+          }
+        ]
+      }
+    },
+    {
+      "kind": "file",
+      "depth": 0,
+      "name": "README.md",
+      "row": {
+        "path": "README.md",
+        "cells": [
+          {
+            "path": "README.md",
+            "status": "added",
+            "insertions": 3,
+            "deletions": 0
+          },
+          null
+        ]
+      }
+    }
+  ],
+  "rowsList": [
+    {
+      "kind": "file",
+      "depth": 0,
+      "name": "docs/<guide>.md",
+      "row": {
+        "path": "docs/<guide>.md",
+        "cells": [
+          null,
+          {
+            "path": "docs/<guide>.md",
+            "status": "deleted",
+            "insertions": 0,
+            "deletions": 9
+          }
+        ]
+      }
+    },
+    {
+      "kind": "file",
+      "depth": 0,
+      "name": "README.md",
+      "row": {
+        "path": "README.md",
+        "cells": [
+          {
+            "path": "README.md",
+            "status": "added",
+            "insertions": 3,
+            "deletions": 0
+          },
+          null
+        ]
+      }
+    },
+    {
+      "kind": "file",
+      "depth": 0,
+      "name": "src/cart/cart.ts",
+      "row": {
+        "path": "src/cart/cart.ts",
+        "cells": [
+          {
+            "path": "src/cart/cart.ts",
+            "status": "modified",
+            "insertions": 5,
+            "deletions": 1
+          },
+          {
+            "path": "src/cart/cart.ts",
+            "status": "modified",
+            "insertions": 1,
+            "deletions": 1
+          }
+        ]
+      }
+    },
+    {
+      "kind": "file",
+      "depth": 0,
+      "name": "src/cart/price.ts",
+      "row": {
+        "path": "src/cart/price.ts",
+        "cells": [
+          null,
+          {
+            "path": "src/cart/price.ts",
+            "oldPath": "src/cart/amount.ts",
+            "status": "renamed",
+            "insertions": 0,
+            "deletions": 0
+          }
+        ]
+      }
+    }
+  ],
+  "rowsFolded": [
+    {
+      "kind": "folder",
+      "depth": 0,
+      "name": "docs",
+      "key": "docs",
+      "count": 2,
+      "collapsed": true
+    },
+    {
+      "kind": "folder",
+      "depth": 0,
+      "name": "src",
+      "key": "src",
+      "count": 2,
+      "collapsed": false
+    },
+    {
+      "kind": "folder",
+      "depth": 1,
+      "name": "cart",
+      "key": "src/cart",
+      "count": 2,
+      "collapsed": false
+    },
+    {
+      "kind": "file",
+      "depth": 2,
+      "name": "cart.ts",
+      "row": {
+        "path": "src/cart/cart.ts",
+        "cells": [
+          {
+            "path": "src/cart/cart.ts",
+            "status": "modified",
+            "insertions": 5,
+            "deletions": 1
+          },
+          {
+            "path": "src/cart/cart.ts",
+            "status": "modified",
+            "insertions": 1,
+            "deletions": 1
+          }
+        ]
+      }
+    },
+    {
+      "kind": "file",
+      "depth": 2,
+      "name": "price.ts",
+      "row": {
+        "path": "src/cart/price.ts",
+        "cells": [
+          null,
+          {
+            "path": "src/cart/price.ts",
+            "oldPath": "src/cart/amount.ts",
+            "status": "renamed",
+            "insertions": 0,
+            "deletions": 0
+          }
+        ]
+      }
+    },
+    {
+      "kind": "file",
+      "depth": 0,
+      "name": "README.md",
+      "row": {
+        "path": "README.md",
+        "cells": [
+          {
+            "path": "README.md",
+            "status": "added",
+            "insertions": 3,
+            "deletions": 0
+          },
+          null
+        ]
+      }
+    }
+  ],
+  "firstTree": "docs/<guide>.md",
+  "firstList": "docs/<guide>.md",
+  "firstDefault": "docs/<guide>.md",
+  "firstEmpty": null,
+  "stepLabel": "a1a1a1a → zz",
+  "stepTitle": "a1a1a1a First → b2b2b2b Fix <b>",
+  "name": [
+    "b2b2b2b",
+    "q",
+    "Uncommitted"
+  ],
+  "status": [
+    "<span class=\"gg-file-status gg-file-status-added\">A</span>\n<span class=\"stat\">+1 -2</span>",
+    "<span class=\"gg-file-status gg-file-status-modified\">M</span>\n<span class=\"stat\">+1 -2</span>",
+    "<span class=\"gg-file-status gg-file-status-modified\">?</span>\n<span class=\"stat\">+1 -2</span>",
+    "<span class=\"gg-file-status gg-file-status-weird&lt;\">?</span>\n<span class=\"stat\">+1 -2</span>"
+  ],
+  "bare": {
+    "table": "<table class=\"gg-cmp-table\">\n  <thead>\n    <tr>\n      <th class=\"gg-cmp-file-head\">File</th>\n      <th class=\"gg-cmp-step mono\" title=\"a1a1a1a First → b2b2b2b Fix &lt;b>\">a1a1a1a → b2b2b2b</th>\n      <th class=\"gg-cmp-step mono\" title=\"b2b2b2b Fix &lt;b> → c3c3c3c Add cart\">b2b2b2b → c3c3c3c</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr class=\"gg-cmp-row\" data-path=\"docs/&lt;guide>.md\">\n      <td class=\"gg-cmp-file gg-cmp-indent gg-cmp-indent-file mono\" style=\"--depth: 0\" title=\"docs/&lt;guide>.md\">docs/&lt;guide&gt;.md</td>\n      <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"0\" title=\"No change in this step\">·</td>\n      <td class=\"gg-cmp-cell\" data-step=\"1\">\n        <span class=\"gg-file-status gg-file-status-deleted\">D</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-row gg-cmp-row-selected\" data-path=\"README.md\">\n      <td class=\"gg-cmp-file gg-cmp-indent gg-cmp-indent-file mono\" style=\"--depth: 0\" title=\"README.md\">README.md</td>\n      <td class=\"gg-cmp-cell\" data-step=\"0\">\n        <span class=\"gg-file-status gg-file-status-added\">A</span>\n      </td>\n      <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"1\" title=\"No change in this step\">·</td>\n    </tr>\n    <tr class=\"gg-cmp-row\" data-path=\"src/cart/cart.ts\">\n      <td class=\"gg-cmp-file gg-cmp-indent gg-cmp-indent-file mono\" style=\"--depth: 0\" title=\"src/cart/cart.ts\">src/cart/cart.ts</td>\n      <td class=\"gg-cmp-cell\" data-step=\"0\">\n        <span class=\"gg-file-status gg-file-status-modified\">M</span>\n      </td>\n      <td class=\"gg-cmp-cell\" data-step=\"1\">\n        <span class=\"gg-file-status gg-file-status-modified\">M</span>\n      </td>\n    </tr>\n    <tr class=\"gg-cmp-row\" data-path=\"src/cart/price.ts\">\n      <td class=\"gg-cmp-file gg-cmp-indent gg-cmp-indent-file mono\" style=\"--depth: 0\" title=\"src/cart/amount.ts → src/cart/price.ts\">src/cart/price.ts</td>\n      <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"0\" title=\"No change in this step\">·</td>\n      <td class=\"gg-cmp-cell\" data-step=\"1\">\n        <span class=\"gg-file-status gg-file-status-renamed\">R</span>\n      </td>\n    </tr>\n  </tbody>\n</table>",
+    "rows": [
+      {
+        "kind": "file",
+        "depth": 0,
+        "name": "docs/<guide>.md",
+        "row": {
+          "path": "docs/<guide>.md",
+          "cells": [
+            null,
+            {
+              "path": "docs/<guide>.md",
+              "status": "deleted",
+              "insertions": 0,
+              "deletions": 9
+            }
+          ]
+        }
+      },
+      {
+        "kind": "file",
+        "depth": 0,
+        "name": "README.md",
+        "row": {
+          "path": "README.md",
+          "cells": [
+            {
+              "path": "README.md",
+              "status": "added",
+              "insertions": 3,
+              "deletions": 0
+            },
+            null
+          ]
+        }
+      },
+      {
+        "kind": "file",
+        "depth": 0,
+        "name": "src/cart/cart.ts",
+        "row": {
+          "path": "src/cart/cart.ts",
+          "cells": [
+            {
+              "path": "src/cart/cart.ts",
+              "status": "modified",
+              "insertions": 5,
+              "deletions": 1
+            },
+            {
+              "path": "src/cart/cart.ts",
+              "status": "modified",
+              "insertions": 1,
+              "deletions": 1
+            }
+          ]
+        }
+      },
+      {
+        "kind": "file",
+        "depth": 0,
+        "name": "src/cart/price.ts",
+        "row": {
+          "path": "src/cart/price.ts",
+          "cells": [
+            null,
+            {
+              "path": "src/cart/price.ts",
+              "oldPath": "src/cart/amount.ts",
+              "status": "renamed",
+              "insertions": 0,
+              "deletions": 0
+            }
+          ]
+        }
+      }
+    ],
+    "status": "<span class=\"gg-file-status gg-file-status-added\">A</span>",
+    "statusNone": "<span class=\"gg-file-status gg-file-status-modified\"></span>"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "steps": [
+    {
+      "step": "the window loses focus: hidden",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div#sidebar-tip.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        ".sidebar-tip": {
+          "in": "main",
+          "html": [
+            "<div class=\"sidebar-tip\" hidden=\"\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 6px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Projects</span>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "resizes": 0,
+      "described": []
+    },
+    {
+      "step": "the window resizes: hidden",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div#sidebar-tip.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        ".sidebar-tip": {
+          "in": "main",
+          "html": [
+            "<div class=\"sidebar-tip\" hidden=\"\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 66px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Sessions</span>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [],
+      "resizes": 1,
+      "described": []
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,425 @@
+{
+  "diffPlain": [
+    "<span class=\"git-diff-line\"> </span>",
+    "<span class=\"git-diff-line header\">diff --git a/a.js b/a.js</span><span class=\"git-diff-line header\">index 1..2 100644</span><span class=\"git-diff-line header\">--- a/a.js</span><span class=\"git-diff-line header\">+++ b/a.js</span><span class=\"git-diff-line hunk\">@@ -1,3 +1,3 @@</span><span class=\"git-diff-line\"> const a = 1;</span><span class=\"git-diff-line remove\">-const b = &lt;2&gt;;</span><span class=\"git-diff-line add\">+const b = \"3\";</span><span class=\"git-diff-line\">\\ No newline at end of file</span>",
+    "<span class=\"git-diff-line header\">diff --git a/x b/y</span><span class=\"git-diff-line header\">similarity index 90%</span><span class=\"git-diff-line header\">rename from x</span><span class=\"git-diff-line header\">rename to y</span><span class=\"git-diff-line header\">new file mode 100644</span><span class=\"git-diff-line header\">deleted file mode 100644</span><span class=\"git-diff-line hunk\">@@ -0,0 +1 @@</span><span class=\"git-diff-line add\">+only &amp; added</span><span class=\"git-diff-line\"> </span><span class=\"git-diff-line hunk\">@@ -5 +5 @@</span><span class=\"git-diff-line remove\">-gone</span><span class=\"git-diff-line\"> </span>"
+  ],
+  "diffNamedNoHighlighter": "<span class=\"git-diff-line header\">diff --git a/a.js b/a.js</span><span class=\"git-diff-line header\">index 1..2 100644</span><span class=\"git-diff-line header\">--- a/a.js</span><span class=\"git-diff-line header\">+++ b/a.js</span><span class=\"git-diff-line hunk\">@@ -1,3 +1,3 @@</span><span class=\"git-diff-line\"> const a = 1;</span><span class=\"git-diff-line remove\">-const b = &lt;2&gt;;</span><span class=\"git-diff-line add\">+const b = \"3\";</span><span class=\"git-diff-line\">\\ No newline at end of file</span>",
+  "diffNamedHighlighted": [
+    "<span class=\"git-diff-line\"> </span>",
+    "<span class=\"git-diff-line header\">diff --git a/a.js b/a.js</span><span class=\"git-diff-line header\">index 1..2 100644</span><span class=\"git-diff-line header\">--- a/a.js</span><span class=\"git-diff-line header\">+++ b/a.js</span><span class=\"git-diff-line hunk\">@@ -1,3 +1,3 @@</span><span class=\"git-diff-line code\"><span class=\"git-diff-sign\"> </span><i data-f=\"a.js\">0:const a = 1;</i></span><span class=\"git-diff-line code remove\"><span class=\"git-diff-sign\">-</span><i data-f=\"a.js\">1:const b = &lt;2>;</i></span><span class=\"git-diff-line code add\"><span class=\"git-diff-sign\">+</span><i data-f=\"a.js\">1:const b = \"3\";</i></span><span class=\"git-diff-line\">\\ No newline at end of file</span>",
+    "<span class=\"git-diff-line header\">diff --git a/x b/y</span><span class=\"git-diff-line header\">similarity index 90%</span><span class=\"git-diff-line header\">rename from x</span><span class=\"git-diff-line header\">rename to y</span><span class=\"git-diff-line header\">new file mode 100644</span><span class=\"git-diff-line header\">deleted file mode 100644</span><span class=\"git-diff-line hunk\">@@ -0,0 +1 @@</span><span class=\"git-diff-line code add\"><span class=\"git-diff-sign\">+</span><i data-f=\"a.js\">0:only & added</i></span><span class=\"git-diff-line code\"><span class=\"git-diff-sign\"> </span><i data-f=\"a.js\">1:</i></span><span class=\"git-diff-line hunk\">@@ -5 +5 @@</span><span class=\"git-diff-line code remove\"><span class=\"git-diff-sign\">-</span><i data-f=\"a.js\">0:gone</i></span><span class=\"git-diff-line code\"><span class=\"git-diff-sign\"> </span><i data-f=\"a.js\">0:</i></span>"
+  ],
+  "diffHighlighterRefuses": "<span class=\"git-diff-line header\">diff --git a/a.js b/a.js</span><span class=\"git-diff-line header\">index 1..2 100644</span><span class=\"git-diff-line header\">--- a/a.js</span><span class=\"git-diff-line header\">+++ b/a.js</span><span class=\"git-diff-line hunk\">@@ -1,3 +1,3 @@</span><span class=\"git-diff-line\"> const a = 1;</span><span class=\"git-diff-line remove\">-const b = &lt;2&gt;;</span><span class=\"git-diff-line add\">+const b = \"3\";</span><span class=\"git-diff-line\">\\ No newline at end of file</span>",
+  "tree": [
+    {
+      "kind": "folder",
+      "name": "assets/img",
+      "children": [
+        {
+          "kind": "file",
+          "name": "logo.png",
+          "change": {
+            "path": "assets/img/logo.png",
+            "status": "added"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "folder",
+      "name": "deep/one/two",
+      "children": [
+        {
+          "kind": "file",
+          "name": "three.txt",
+          "change": {
+            "path": "deep/one/two/three.txt",
+            "status": "untracked"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "folder",
+      "name": "docs",
+      "children": [
+        {
+          "kind": "file",
+          "name": "new.md",
+          "change": {
+            "path": "docs/new.md",
+            "status": "renamed",
+            "oldPath": "docs/old.md"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "folder",
+      "name": "src",
+      "children": [
+        {
+          "kind": "file",
+          "name": "A.js",
+          "change": {
+            "path": "src/A.js",
+            "status": "added"
+          }
+        },
+        {
+          "kind": "file",
+          "name": "b.js",
+          "change": {
+            "path": "src/b.js",
+            "status": "modified"
+          }
+        },
+        {
+          "kind": "file",
+          "name": "file2.js",
+          "change": {
+            "path": "src/file2.js",
+            "status": "modified"
+          }
+        },
+        {
+          "kind": "file",
+          "name": "file10.js",
+          "change": {
+            "path": "src/file10.js",
+            "status": "modified"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "file",
+      "name": "",
+      "change": {
+        "path": "",
+        "status": "modified"
+      }
+    },
+    {
+      "kind": "file",
+      "name": "readme.md",
+      "change": {
+        "path": "readme.md",
+        "status": "modified"
+      }
+    }
+  ],
+  "treeRowsOpen": [
+    {
+      "kind": "folder",
+      "depth": 0,
+      "name": "assets/img",
+      "key": "assets/img",
+      "count": 1,
+      "collapsed": false
+    },
+    {
+      "kind": "file",
+      "depth": 1,
+      "name": "logo.png",
+      "key": "assets/img/logo.png",
+      "change": {
+        "path": "assets/img/logo.png",
+        "status": "added"
+      }
+    },
+    {
+      "kind": "folder",
+      "depth": 0,
+      "name": "deep/one/two",
+      "key": "deep/one/two",
+      "count": 1,
+      "collapsed": false
+    },
+    {
+      "kind": "file",
+      "depth": 1,
+      "name": "three.txt",
+      "key": "deep/one/two/three.txt",
+      "change": {
+        "path": "deep/one/two/three.txt",
+        "status": "untracked"
+      }
+    },
+    {
+      "kind": "folder",
+      "depth": 0,
+      "name": "docs",
+      "key": "docs",
+      "count": 1,
+      "collapsed": false
+    },
+    {
+      "kind": "file",
+      "depth": 1,
+      "name": "new.md",
+      "key": "docs/new.md",
+      "change": {
+        "path": "docs/new.md",
+        "status": "renamed",
+        "oldPath": "docs/old.md"
+      }
+    },
+    {
+      "kind": "folder",
+      "depth": 0,
+      "name": "src",
+      "key": "src",
+      "count": 4,
+      "collapsed": false
+    },
+    {
+      "kind": "file",
+      "depth": 1,
+      "name": "A.js",
+      "key": "src/A.js",
+      "change": {
+        "path": "src/A.js",
+        "status": "added"
+      }
+    },
+    {
+      "kind": "file",
+      "depth": 1,
+      "name": "b.js",
+      "key": "src/b.js",
+      "change": {
+        "path": "src/b.js",
+        "status": "modified"
+      }
+    },
+    {
+      "kind": "file",
+      "depth": 1,
+      "name": "file2.js",
+      "key": "src/file2.js",
+      "change": {
+        "path": "src/file2.js",
+        "status": "modified"
+      }
+    },
+    {
+      "kind": "file",
+      "depth": 1,
+      "name": "file10.js",
+      "key": "src/file10.js",
+      "change": {
+        "path": "src/file10.js",
+        "status": "modified"
+      }
+    },
+    {
+      "kind": "file",
+      "depth": 0,
+      "name": "",
+      "key": "",
+      "change": {
+        "path": "",
+        "status": "modified"
+      }
+    },
+    {
+      "kind": "file",
+      "depth": 0,
+      "name": "readme.md",
+      "key": "readme.md",
+      "change": {
+        "path": "readme.md",
+        "status": "modified"
+      }
+    }
+  ],
+  "treeRowsCollapsed": [
+    {
+      "kind": "folder",
+      "depth": 2,
+      "name": "assets/img",
+      "key": "repo/assets/img",
+      "count": 1,
+      "collapsed": false
+    },
+    {
+      "kind": "file",
+      "depth": 3,
+      "name": "logo.png",
+      "key": "repo/assets/img/logo.png",
+      "change": {
+        "path": "assets/img/logo.png",
+        "status": "added"
+      }
+    },
+    {
+      "kind": "folder",
+      "depth": 2,
+      "name": "deep/one/two",
+      "key": "repo/deep/one/two",
+      "count": 1,
+      "collapsed": false
+    },
+    {
+      "kind": "file",
+      "depth": 3,
+      "name": "three.txt",
+      "key": "repo/deep/one/two/three.txt",
+      "change": {
+        "path": "deep/one/two/three.txt",
+        "status": "untracked"
+      }
+    },
+    {
+      "kind": "folder",
+      "depth": 2,
+      "name": "docs",
+      "key": "repo/docs",
+      "count": 1,
+      "collapsed": false
+    },
+    {
+      "kind": "file",
+      "depth": 3,
+      "name": "new.md",
+      "key": "repo/docs/new.md",
+      "change": {
+        "path": "docs/new.md",
+        "status": "renamed",
+        "oldPath": "docs/old.md"
+      }
+    },
+    {
+      "kind": "folder",
+      "depth": 2,
+      "name": "src",
+      "key": "repo/src",
+      "count": 4,
+      "collapsed": false
+    },
+    {
+      "kind": "file",
+      "depth": 3,
+      "name": "A.js",
+      "key": "repo/src/A.js",
+      "change": {
+        "path": "src/A.js",
+        "status": "added"
+      }
+    },
+    {
+      "kind": "file",
+      "depth": 3,
+      "name": "b.js",
+      "key": "repo/src/b.js",
+      "change": {
+        "path": "src/b.js",
+        "status": "modified"
+      }
+    },
+    {
+      "kind": "file",
+      "depth": 3,
+      "name": "file2.js",
+      "key": "repo/src/file2.js",
+      "change": {
+        "path": "src/file2.js",
+        "status": "modified"
+      }
+    },
+    {
+      "kind": "file",
+      "depth": 3,
+      "name": "file10.js",
+      "key": "repo/src/file10.js",
+      "change": {
+        "path": "src/file10.js",
+        "status": "modified"
+      }
+    },
+    {
+      "kind": "file",
+      "depth": 2,
+      "name": "",
+      "key": "repo/",
+      "change": {
+        "path": "",
+        "status": "modified"
+      }
+    },
+    {
+      "kind": "file",
+      "depth": 2,
+      "name": "readme.md",
+      "key": "repo/readme.md",
+      "change": {
+        "path": "readme.md",
+        "status": "modified"
+      }
+    }
+  ],
+  "viewDefault": "history",
+  "viewNone": [
+    "history",
+    "history",
+    "history"
+  ],
+  "stateFresh": {
+    "workspaceView": "history",
+    "repositories": null,
+    "selectedRepo": null,
+    "selectedFiles": {
+      "map": []
+    },
+    "selectionHint": {
+      "map": []
+    },
+    "diffs": {
+      "map": []
+    },
+    "picked": {
+      "map": []
+    },
+    "editors": {
+      "map": []
+    },
+    "busy": false,
+    "collapsedFolders": {
+      "map": []
+    },
+    "request": 0,
+    "error": ""
+  },
+  "viewAfterSet": "history",
+  "viewAfterMoves": "worktrees",
+  "stateAfterMoves": {
+    "workspaceView": "worktrees",
+    "selectedRepo": "/work/api"
+  },
+  "shellPulls": "<div class=\"git-workspace-body ws-body\" id=\"r11-ws-root\">\n  <div class=\"git-workspace-subnav\">\n    <div aria-label=\"Git view\" class=\"git-workspace-nav\" role=\"tablist\">\n      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"history\" id=\"git-workspace-history-tab\" role=\"tab\" type=\"button\">History</button>\n      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"worktrees\" id=\"git-workspace-worktrees-tab\" role=\"tab\" type=\"button\">Worktrees</button>\n      <button aria-controls=\"git-workspace-view\" aria-selected=\"true\" class=\"active git-workspace-nav-btn\" data-git-view=\"pulls\" id=\"git-workspace-pulls-tab\" role=\"tab\" type=\"button\">Pull Requests</button>\n      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"actions\" id=\"git-workspace-actions-tab\" role=\"tab\" type=\"button\">Actions</button>\n    </div>\n  </div>\n  <div aria-labelledby=\"git-workspace-pulls-tab\" class=\"git-workspace-view\" data-drawn-by=\"renderProjectPullRequestsTab\" id=\"git-workspace-view\" role=\"tabpanel\">renderProjectPullRequestsTab(p2)</div>\n</div>",
+  "shellSameClick": "<div class=\"git-workspace-body ws-body\" id=\"r11-ws-root\">\n  <div class=\"git-workspace-subnav\">\n    <div aria-label=\"Git view\" class=\"git-workspace-nav\" role=\"tablist\">\n      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"history\" id=\"git-workspace-history-tab\" role=\"tab\" type=\"button\">History</button>\n      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"worktrees\" id=\"git-workspace-worktrees-tab\" role=\"tab\" type=\"button\">Worktrees</button>\n      <button aria-controls=\"git-workspace-view\" aria-selected=\"true\" class=\"active git-workspace-nav-btn\" data-git-view=\"pulls\" id=\"git-workspace-pulls-tab\" role=\"tab\" type=\"button\">Pull Requests</button>\n      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"actions\" id=\"git-workspace-actions-tab\" role=\"tab\" type=\"button\">Actions</button>\n    </div>\n  </div>\n  <div aria-labelledby=\"git-workspace-pulls-tab\" class=\"git-workspace-view\" data-drawn-by=\"renderProjectPullRequestsTab\" id=\"git-workspace-view\" role=\"tabpanel\">renderProjectPullRequestsTab(p2)</div>\n</div>",
+  "shell-worktrees": "<div class=\"git-workspace-body ws-body\" id=\"r11-ws-root\">\n  <div class=\"git-workspace-subnav\">\n    <div aria-label=\"Git view\" class=\"git-workspace-nav\" role=\"tablist\">\n      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"history\" id=\"git-workspace-history-tab\" role=\"tab\" type=\"button\">History</button>\n      <button aria-controls=\"git-workspace-view\" aria-selected=\"true\" class=\"active git-workspace-nav-btn\" data-git-view=\"worktrees\" id=\"git-workspace-worktrees-tab\" role=\"tab\" type=\"button\">Worktrees</button>\n      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"pulls\" id=\"git-workspace-pulls-tab\" role=\"tab\" type=\"button\">Pull Requests</button>\n      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"actions\" id=\"git-workspace-actions-tab\" role=\"tab\" type=\"button\">Actions</button>\n    </div>\n  </div>\n  <div aria-labelledby=\"git-workspace-worktrees-tab\" class=\"git-workspace-view\" data-drawn-by=\"renderProjectWorktreesTab\" id=\"git-workspace-view\" role=\"tabpanel\">renderProjectWorktreesTab(p2)</div>\n</div>",
+  "shell-actions": "<div class=\"git-workspace-body ws-body\" id=\"r11-ws-root\">\n  <div class=\"git-workspace-subnav\">\n    <div aria-label=\"Git view\" class=\"git-workspace-nav\" role=\"tablist\">\n      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"history\" id=\"git-workspace-history-tab\" role=\"tab\" type=\"button\">History</button>\n      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"worktrees\" id=\"git-workspace-worktrees-tab\" role=\"tab\" type=\"button\">Worktrees</button>\n      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"pulls\" id=\"git-workspace-pulls-tab\" role=\"tab\" type=\"button\">Pull Requests</button>\n      <button aria-controls=\"git-workspace-view\" aria-selected=\"true\" class=\"active git-workspace-nav-btn\" data-git-view=\"actions\" id=\"git-workspace-actions-tab\" role=\"tab\" type=\"button\">Actions</button>\n    </div>\n  </div>\n  <div aria-labelledby=\"git-workspace-actions-tab\" class=\"git-workspace-view\" data-drawn-by=\"renderProjectActionsTab\" id=\"git-workspace-view\" role=\"tabpanel\">renderProjectActionsTab(p2)</div>\n</div>",
+  "shell-history": "<div class=\"git-workspace-body ws-body\" id=\"r11-ws-root\">\n  <div class=\"git-workspace-subnav\">\n    <div aria-label=\"Git view\" class=\"git-workspace-nav\" role=\"tablist\">\n      <button aria-controls=\"git-workspace-view\" aria-selected=\"true\" class=\"active git-workspace-nav-btn\" data-git-view=\"history\" id=\"git-workspace-history-tab\" role=\"tab\" type=\"button\">History</button>\n      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"worktrees\" id=\"git-workspace-worktrees-tab\" role=\"tab\" type=\"button\">Worktrees</button>\n      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"pulls\" id=\"git-workspace-pulls-tab\" role=\"tab\" type=\"button\">Pull Requests</button>\n      <button aria-controls=\"git-workspace-view\" aria-selected=\"false\" class=\"git-workspace-nav-btn\" data-git-view=\"actions\" id=\"git-workspace-actions-tab\" role=\"tab\" type=\"button\">Actions</button>\n    </div>\n  </div>\n  <div aria-labelledby=\"git-workspace-history-tab\" class=\"git-workspace-view\" data-drawn-by=\"renderProjectGitGraphTab\" id=\"git-workspace-view\" role=\"tabpanel\">renderProjectGitGraphTab(p2)</div>\n</div>",
+  "confirmEscape": {
+    "shown": "<div class=\"add-project-overlay gg-confirm-overlay gg-dialog-overlay\">\n  <div aria-modal=\"true\" class=\"add-project-dialog gg-confirm-dialog gg-dialog\" role=\"alertdialog\">\n    <h3>Discard &lt;all&gt;?</h3>\n    <div class=\"add-project-hint\">It goes to the \"Trash\".</div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n      <button class=\"add-project-add-btn gg-dialog-primary gg-dialog-primary-danger\" type=\"button\">Discard &amp; go</button>\n    </div>\n  </div>\n</div>",
+    "focused": "add-project-cancel-btn",
+    "answer": false,
+    "left": 0
+  },
+  "confirmCancel": {
+    "shown": "<div class=\"add-project-overlay gg-confirm-overlay gg-dialog-overlay\">\n  <div aria-modal=\"true\" class=\"add-project-dialog gg-confirm-dialog gg-dialog\" role=\"alertdialog\">\n    <h3>Discard &lt;all&gt;?</h3>\n    <div class=\"add-project-hint\">It goes to the \"Trash\".</div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n      <button class=\"add-project-add-btn gg-dialog-primary gg-dialog-primary-danger\" type=\"button\">Discard &amp; go</button>\n    </div>\n  </div>\n</div>",
+    "focused": "add-project-cancel-btn",
+    "answer": false,
+    "left": 0
+  },
+  "confirmYes": {
+    "shown": "<div class=\"add-project-overlay gg-confirm-overlay gg-dialog-overlay\">\n  <div aria-modal=\"true\" class=\"add-project-dialog gg-confirm-dialog gg-dialog\" role=\"alertdialog\">\n    <h3>Discard &lt;all&gt;?</h3>\n    <div class=\"add-project-hint\">It goes to the \"Trash\".</div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n      <button class=\"add-project-add-btn gg-dialog-primary gg-dialog-primary-danger\" type=\"button\">Discard &amp; go</button>\n    </div>\n  </div>\n</div>",
+    "focused": "add-project-cancel-btn",
+    "answer": true,
+    "left": 0
+  },
+  "calls": []
+}

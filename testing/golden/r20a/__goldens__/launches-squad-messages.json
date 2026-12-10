@@ -1,0 +1,45 @@
+{
+  "steps": [
+    {
+      "label": "opens the story",
+      "calls": [
+        {
+          "method": "getSquadStory",
+          "args": [
+            "lone"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "openFileInWindow": "/work/demo/data/squads/sq/story.md"
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "shows the error",
+      "calls": [
+        {
+          "method": "getSquadStory",
+          "args": [
+            "g"
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "This session is not in a squad."
+        }
+      ]
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

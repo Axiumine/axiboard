@@ -1,0 +1,16 @@
+{
+  "main": {
+    "path": "/home/demo/projects/shop"
+  },
+  "feat": {
+    "path": "/home/demo/links/shop-feat"
+  },
+  "plain": null,
+  "locked": {
+    "path": "/home/demo/projects/shop.worktrees/locked"
+  },
+  "gone": null,
+  "detached": null,
+  "bare": null,
+  "noFolders": null
+}

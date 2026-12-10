@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>File</title>
+  <!-- The app's colours, as variables the sheets draw from (scripts/css-vars). -->
+  <link rel="stylesheet" href="palette.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="app-font.css">
+  <!-- The app theme, accent and fonts (src/renderer/theme): its own rules after the app's sheets, then, before the first paint, the theme. -->
+  <link rel="stylesheet" href="app-theme.css">
+  <script src="theme-boot.js"></script>
+</head>
+<!-- A file in a window of its own (main.js openFileWindow): the editor of the
+     sidebar's Files tab for that file alone, with the islands bundle (views/viewer/file-window.tsx)
+     in place of the main page's shell (app/shell/). -->
+<body class="tm-window file-window">
+  <div id="file-window"></div>
+  <button id="tool-window-pin" class="tool-window-btn" type="button" aria-pressed="false"></button>
+  <!-- The terminals' text size (src/renderer/terminal/terminal-zoom.ts), whose wheel the viewers share,
+       the viewers (src/renderer/views/viewer) and this window's file (file-window.tsx). -->
+  <script type="module" src="./islands/file-window.tsx"></script>
+</body>
+</html>

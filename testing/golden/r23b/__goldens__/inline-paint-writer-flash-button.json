@@ -1,0 +1,170 @@
+{
+  "default": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "dark-modern": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "light-modern": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 126, 40); border-color: rgba(0, 126, 40, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(0, 126, 40); border-color: rgba(0, 126, 40, 0.4);"
+  ],
+  "dark-plus": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "light-plus": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 119, 38); border-color: rgba(0, 119, 38, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(0, 119, 38); border-color: rgba(0, 119, 38, 0.4);"
+  ],
+  "dark-vs": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "light-vs": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 119, 38); border-color: rgba(0, 119, 38, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(0, 119, 38); border-color: rgba(0, 119, 38, 0.4);"
+  ],
+  "hc-black": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "hc-light": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 128, 41); border-color: rgba(0, 128, 41, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(0, 128, 41); border-color: rgba(0, 128, 41, 0.4);"
+  ],
+  "abyss": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "kimbie-dark": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "monokai": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "monokai-dimmed": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "quietlight": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 119, 38); border-color: rgba(0, 119, 38, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(0, 119, 38); border-color: rgba(0, 119, 38, 0.4);"
+  ],
+  "red": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "solarized-dark": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "solarized-light": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 124, 40); border-color: rgba(0, 124, 40, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(0, 124, 40); border-color: rgba(0, 124, 40, 0.4);"
+  ],
+  "tomorrow-night-blue": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "one-dark-pro": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "dracula": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "github-dark": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "github-dark-dimmed": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "github-light": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 124, 40); border-color: rgba(0, 124, 40, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(0, 124, 40); border-color: rgba(0, 124, 40, 0.4);"
+  ],
+  "catppuccin-mocha": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "catppuccin-macchiato": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "catppuccin-frappe": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "catppuccin-latte": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 118, 37); border-color: rgba(0, 118, 37, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(0, 118, 37); border-color: rgba(0, 118, 37, 0.4);"
+  ],
+  "tokyo-night": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "tokyo-night-storm": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "tokyo-night-light": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 101, 31); border-color: rgba(0, 101, 31, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(0, 101, 31); border-color: rgba(0, 101, 31, 0.4);"
+  ],
+  "nord": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "gruvbox-dark": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "gruvbox-light": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 116, 36); border-color: rgba(0, 116, 36, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(0, 116, 36); border-color: rgba(0, 116, 36, 0.4);"
+  ],
+  "night-owl": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "light-owl": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 124, 40); border-color: rgba(0, 124, 40, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(0, 124, 40); border-color: rgba(0, 124, 40, 0.4);"
+  ],
+  "ayu-dark": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "ayu-mirage": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "ayu-light": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 124, 40); border-color: rgba(0, 124, 40, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(0, 124, 40); border-color: rgba(0, 124, 40, 0.4);"
+  ],
+  "rose-pine": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "rose-pine-dawn": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 121, 38); border-color: rgba(0, 121, 38, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(0, 121, 38); border-color: rgba(0, 121, 38, 0.4);"
+  ],
+  "synthwave-84": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ],
+  "ghostty": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn.fp-save-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);"
+  ]
+}

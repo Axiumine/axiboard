@@ -1,0 +1,48 @@
+{
+  "steps": [
+    {
+      "label": "saved",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "storage": {
+          "local": {
+            "projects.groupMode": "track"
+          },
+          "session": {
+            "projects.archivedOpen": "{\"card:p1:t1\":true}",
+            "projects.expanded": "{\"p1\":true}",
+            "projects.otherOpen": "1",
+            "projects.selected": "p1",
+            "projects.track": "{\"p1\":\"t2\"}"
+          }
+        }
+      }
+    },
+    {
+      "label": "cleared",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "storage": {
+          "local": {
+            "projects.groupMode": "track"
+          },
+          "session": {
+            "projects.archivedOpen": "{\"card:p1:t1\":true}",
+            "projects.expanded": "{\"p1\":true}",
+            "projects.track": "{\"p1\":\"t2\"}"
+          }
+        }
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

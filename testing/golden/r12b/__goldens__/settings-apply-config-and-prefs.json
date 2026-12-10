@@ -1,0 +1,449 @@
+{
+  "state": [
+    {
+      "branchSelection": [
+        "main"
+      ],
+      "showRemoteBranches": false,
+      "order": "topo",
+      "firstParentOnly": true,
+      "muteMergeCommits": false,
+      "muteNonAncestors": true,
+      "columnWidths": {
+        "date": 90
+      },
+      "repoConfig": {
+        "branchDropdownSelection": [
+          "main"
+        ],
+        "showRemoteBranches": false,
+        "commitsOrder": "topo",
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false,
+        "muteNonAncestors": true,
+        "columnWidths": {
+          "date": 90
+        },
+        "showTags": false,
+        "showStashes": false,
+        "showUncommittedChanges": false,
+        "includeCommitsMentionedByReflogs": true
+      },
+      "includeReflogCommits": true,
+      "showTags": false,
+      "showStashesPref": false,
+      "showUncommittedChangesPref": false
+    },
+    {
+      "branchSelection": "all",
+      "showRemoteBranches": true,
+      "order": "date",
+      "firstParentOnly": false,
+      "muteMergeCommits": true,
+      "muteNonAncestors": false,
+      "columnWidths": {
+        "a": 1
+      },
+      "repoConfig": {},
+      "includeReflogCommits": false,
+      "showTags": true,
+      "showStashesPref": true,
+      "showUncommittedChangesPref": true
+    },
+    {
+      "branchSelection": "all",
+      "showRemoteBranches": true,
+      "order": "date",
+      "firstParentOnly": false,
+      "muteMergeCommits": true,
+      "muteNonAncestors": false,
+      "columnWidths": {
+        "a": 1
+      }
+    },
+    {
+      "branchSelection": "all",
+      "showRemoteBranches": true,
+      "order": "date",
+      "firstParentOnly": false,
+      "muteMergeCommits": true,
+      "muteNonAncestors": false,
+      "columnWidths": {
+        "a": 1
+      }
+    },
+    {
+      "branchSelection": "all",
+      "showRemoteBranches": true,
+      "order": "date",
+      "firstParentOnly": false,
+      "muteMergeCommits": true,
+      "muteNonAncestors": false,
+      "columnWidths": {
+        "a": 1
+      },
+      "repoConfig": {
+        "showTags": true,
+        "showStashes": true,
+        "showUncommittedChanges": true
+      },
+      "includeReflogCommits": false,
+      "showTags": true,
+      "showStashesPref": true,
+      "showUncommittedChangesPref": true
+    }
+  ],
+  "slice": [
+    {
+      "branchSelection": [
+        "main"
+      ],
+      "showRemoteBranches": false,
+      "order": "topo",
+      "firstParentOnly": true,
+      "muteMergeCommits": false,
+      "muteNonAncestors": true,
+      "columnWidths": {
+        "date": 90
+      },
+      "selectedRepo": "/work/shop",
+      "slices": {
+        "map": [
+          [
+            "/work/shop",
+            {
+              "branchSelection": [
+                "main"
+              ],
+              "repoConfig": {
+                "branchDropdownSelection": [
+                  "main"
+                ],
+                "showRemoteBranches": false,
+                "commitsOrder": "topo",
+                "onlyFollowFirstParent": true,
+                "muteMergeCommits": false,
+                "muteNonAncestors": true,
+                "columnWidths": {
+                  "date": 90
+                },
+                "showTags": false,
+                "showStashes": false,
+                "showUncommittedChanges": false,
+                "includeCommitsMentionedByReflogs": true
+              },
+              "showTags": false,
+              "showStashesPref": false,
+              "showUncommittedChangesPref": false,
+              "includeReflogCommits": true
+            }
+          ],
+          [
+            "/work/api",
+            {
+              "branchSelection": "all",
+              "repoConfig": null
+            }
+          ]
+        ]
+      },
+      "repoConfig": {
+        "branchDropdownSelection": [
+          "main"
+        ],
+        "showRemoteBranches": false,
+        "commitsOrder": "topo",
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false,
+        "muteNonAncestors": true,
+        "columnWidths": {
+          "date": 90
+        },
+        "showTags": false,
+        "showStashes": false,
+        "showUncommittedChanges": false,
+        "includeCommitsMentionedByReflogs": true
+      },
+      "includeReflogCommits": true,
+      "showTags": false,
+      "showStashesPref": false,
+      "showUncommittedChangesPref": false
+    },
+    {
+      "branchSelection": [
+        "main"
+      ],
+      "showRemoteBranches": false,
+      "order": "topo",
+      "firstParentOnly": true,
+      "muteMergeCommits": false,
+      "muteNonAncestors": true,
+      "columnWidths": {
+        "date": 90
+      },
+      "selectedRepo": "/work/shop",
+      "slices": {
+        "map": [
+          [
+            "/work/shop",
+            {
+              "branchSelection": [
+                "main"
+              ],
+              "repoConfig": {
+                "branchDropdownSelection": [
+                  "main"
+                ],
+                "showRemoteBranches": false,
+                "commitsOrder": "topo",
+                "onlyFollowFirstParent": true,
+                "muteMergeCommits": false,
+                "muteNonAncestors": true,
+                "columnWidths": {
+                  "date": 90
+                },
+                "showTags": false,
+                "showStashes": false,
+                "showUncommittedChanges": false,
+                "includeCommitsMentionedByReflogs": true
+              },
+              "showTags": false,
+              "showStashesPref": false,
+              "showUncommittedChangesPref": false,
+              "includeReflogCommits": true
+            }
+          ],
+          [
+            "/work/api",
+            {
+              "branchSelection": "all",
+              "repoConfig": null
+            }
+          ]
+        ]
+      },
+      "repoConfig": {
+        "branchDropdownSelection": [
+          "main"
+        ],
+        "showRemoteBranches": false,
+        "commitsOrder": "topo",
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false,
+        "muteNonAncestors": true,
+        "columnWidths": {
+          "date": 90
+        },
+        "showTags": false,
+        "showStashes": false,
+        "showUncommittedChanges": false,
+        "includeCommitsMentionedByReflogs": true
+      },
+      "includeReflogCommits": true,
+      "showTags": false,
+      "showStashesPref": false,
+      "showUncommittedChangesPref": false
+    }
+  ],
+  "sliceDirect": [
+    {
+      "branchSelection": [
+        "main"
+      ],
+      "repoConfig": {
+        "branchDropdownSelection": [
+          "main"
+        ],
+        "showRemoteBranches": false,
+        "commitsOrder": "topo",
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false,
+        "muteNonAncestors": true,
+        "columnWidths": {
+          "date": 90
+        },
+        "showTags": false,
+        "showStashes": false,
+        "showUncommittedChanges": false,
+        "includeCommitsMentionedByReflogs": true
+      },
+      "showTags": false,
+      "showStashesPref": false,
+      "showUncommittedChangesPref": false,
+      "includeReflogCommits": true
+    },
+    {
+      "branchSelection": "all",
+      "repoConfig": {},
+      "showTags": true,
+      "showStashesPref": true,
+      "showUncommittedChangesPref": true,
+      "includeReflogCommits": false
+    },
+    {
+      "branchSelection": "all",
+      "repoConfig": null
+    }
+  ],
+  "prefs": [
+    {
+      "dateFormat": "iso",
+      "dateType": "commit",
+      "graphStyle": "angular",
+      "graphColours": [
+        "#111111",
+        "#222222"
+      ],
+      "columns": {
+        "date": false,
+        "author": true,
+        "commit": true
+      },
+      "uncommittedChangesStyle": "openAtCheckedOutCommit",
+      "detailsLocation": "docked",
+      "fileViewType": "list",
+      "initialLoad": 500,
+      "loadMore": 25,
+      "globalPrefs": {
+        "dateFormat": "iso",
+        "dateType": "commit",
+        "graphStyle": "angular",
+        "graphUncommittedChangesStyle": "openAtCheckedOutCommit",
+        "graphColours": [
+          "#111111",
+          "#222222"
+        ],
+        "columnVisibility": {
+          "date": false,
+          "author": true,
+          "commit": true
+        },
+        "referenceLabelAlignment": "branch-leading",
+        "combineLocalAndRemoteBranchLabels": false,
+        "markdownRendering": false,
+        "commitDetailsView": {
+          "location": "docked",
+          "autoCenter": false
+        },
+        "fileViewType": "list",
+        "compactFolders": false,
+        "initialLoad": 500,
+        "loadMore": 25,
+        "loadMoreAutomatically": false,
+        "fetchAvatars": true,
+        "repositoryDropdownOrder": "name",
+        "dialogDefaults": {
+          "merge": {
+            "squash": true
+          }
+        },
+        "contextMenuActionsVisibility": {
+          "commit": {
+            "checkout": false
+          }
+        },
+        "customBranchGlobPatterns": [
+          {
+            "name": "Mine",
+            "glob": "me/*"
+          }
+        ],
+        "customPullRequestProviders": [
+          {
+            "name": "Corp"
+          }
+        ],
+        "customEmojiShortcodeMappings": [
+          {
+            "shortcode": "x",
+            "emoji": "<"
+          }
+        ]
+      },
+      "combineLocalAndRemote": false,
+      "autoCenterDetails": false,
+      "compactFolders": false,
+      "loadMoreAutomatically": false,
+      "repositoryDropdownOrder": "name",
+      "markdownRendering": false,
+      "referenceLabelAlignment": "branch-leading",
+      "globalFetchAvatars": true
+    },
+    {
+      "dateFormat": "date-time",
+      "dateType": "author",
+      "graphStyle": "rounded",
+      "graphColours": [
+        "#000"
+      ],
+      "columns": {
+        "date": true,
+        "author": true
+      },
+      "uncommittedChangesStyle": "x",
+      "detailsLocation": "inline",
+      "fileViewType": "tree",
+      "initialLoad": 300,
+      "loadMore": 100,
+      "globalPrefs": {},
+      "combineLocalAndRemote": true,
+      "autoCenterDetails": true,
+      "compactFolders": true,
+      "loadMoreAutomatically": true,
+      "repositoryDropdownOrder": "attachmentOrder",
+      "markdownRendering": true,
+      "referenceLabelAlignment": "normal",
+      "globalFetchAvatars": false
+    },
+    {
+      "dateFormat": "date-time",
+      "dateType": "author",
+      "graphStyle": "rounded",
+      "graphColours": [
+        "#000"
+      ],
+      "columns": {
+        "date": true,
+        "author": true
+      },
+      "uncommittedChangesStyle": "x",
+      "detailsLocation": "inline",
+      "fileViewType": "tree",
+      "initialLoad": 300,
+      "loadMore": 100
+    },
+    {
+      "dateFormat": "date-time",
+      "dateType": "author",
+      "graphStyle": "rounded",
+      "graphColours": [
+        "#000"
+      ],
+      "columns": {
+        "date": true,
+        "author": true
+      },
+      "uncommittedChangesStyle": "x",
+      "detailsLocation": "inline",
+      "fileViewType": "tree",
+      "initialLoad": 300,
+      "loadMore": 100,
+      "globalPrefs": {
+        "dateType": "weird",
+        "commitDetailsView": {},
+        "compactFolders": true,
+        "combineLocalAndRemoteBranchLabels": true,
+        "markdownRendering": true,
+        "loadMoreAutomatically": true
+      },
+      "combineLocalAndRemote": true,
+      "autoCenterDetails": true,
+      "compactFolders": true,
+      "loadMoreAutomatically": true,
+      "repositoryDropdownOrder": "attachmentOrder",
+      "markdownRendering": true,
+      "referenceLabelAlignment": "normal",
+      "globalFetchAvatars": false
+    }
+  ]
+}

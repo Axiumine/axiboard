@@ -1,0 +1,99 @@
+{
+  "result": {
+    "ok": true,
+    "settings": {
+      "pathTemplate": "/x",
+      "copyPatterns": [
+        ".env*",
+        "config/local.json"
+      ],
+      "copyIgnores": [
+        ".env.example"
+      ],
+      "postCreateCmd": "npm i \"x\"",
+      "preRemoveCmd": "npm run <down>",
+      "startAfterCreate": "codex",
+      "sortOrder": "nameAsc"
+    }
+  },
+  "steps": [
+    {
+      "label": "closed",
+      "dialog": null,
+      "dialogOpen": false
+    }
+  ],
+  "api": [
+    {
+      "name": "setWorktreeSettings",
+      "args": [
+        "PROJECT",
+        {
+          "pathTemplate": "/work/demo/$REF_NAME",
+          "copyPatterns": ".env\n.npmrc",
+          "copyIgnores": "",
+          "postCreateCmd": "make",
+          "preRemoveCmd": "make clean",
+          "startAfterCreate": "terminal"
+        }
+      ],
+      "notice": null,
+      "dialogOpen": true,
+      "slot": "",
+      "confirm": "Working…"
+    }
+  ],
+  "page": [],
+  "slotHtml": [
+    "<div class=\"wt-notice wt-notice--ok\" role=\"status\">",
+    "  <span class=\"wt-notice-text\">Saved the worktree settings</span>",
+    "  <button aria-label=\"Dismiss\" class=\"wt-notice-close\" title=\"Dismiss\" type=\"button\">",
+    "    <svg fill=\"none\" height=\"10\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"10\">",
+    "      <path d=\"M18 6 6 18\"></path>",
+    "      <path d=\"m6 6 12 12\"></path>",
+    "    </svg>",
+    "  </button>",
+    "</div>"
+  ],
+  "overlays": 0,
+  "state": {
+    "repositories": [
+      {
+        "id": "/work/demo/shop/.git",
+        "name": "shop",
+        "mainPath": "/work/demo/shop",
+        "attachedFolders": [
+          "/work/demo/shop"
+        ],
+        "worktrees": []
+      }
+    ],
+    "selectedRepo": null,
+    "selectedRepos": [],
+    "tabsHtml": [
+      ""
+    ],
+    "settings": {
+      "pathTemplate": "/x",
+      "copyPatterns": [
+        ".env*",
+        "config/local.json"
+      ],
+      "copyIgnores": [
+        ".env.example"
+      ],
+      "postCreateCmd": "npm i \"x\"",
+      "preRemoveCmd": "npm run <down>",
+      "startAfterCreate": "codex",
+      "sortOrder": "nameAsc"
+    },
+    "query": "",
+    "filter": "all",
+    "notice": {
+      "kind": "ok",
+      "text": "Saved the worktree settings"
+    },
+    "request": 0,
+    "dialogOpen": false
+  }
+}

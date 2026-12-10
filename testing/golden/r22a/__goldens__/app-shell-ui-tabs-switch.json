@@ -1,0 +1,1219 @@
+{
+  "steps": [
+    {
+      "step": "the projects tab clicked",
+      "shown": {
+        "main": {
+          "placeholder": "shown",
+          "terminal-area": "shown",
+          "terminal-header": "display:none",
+          "grid-viewer": "display:none",
+          "stats-viewer": "display:none",
+          "memory-viewer": "display:none",
+          "plan-viewer": "display:none",
+          "project-viewer": "display:none",
+          "settings-viewer": "display:none",
+          "process-viewer": "display:none",
+          "jsonl-viewer": "display:none",
+          "stopped-session": "hidden"
+        },
+        "sidebar": {
+          "sidebar-content": "display:none",
+          "projects-content": "shown",
+          "plans-content": "display:none",
+          "stats-content": "display:none",
+          "memory-content": "display:none",
+          "session-filters": "display:none",
+          "search-bar": "shown",
+          "overview-panel": "hidden",
+          "files-filters": "display:none",
+          "plans-filters": "display:none",
+          "donate-bar": "shown",
+          "search-actions": "hidden"
+        },
+        "sidebarClass": "",
+        "sidebarWidth": "",
+        "tabs": [
+          "projects:active",
+          "sessions:",
+          "plans:",
+          "memory:",
+          "stats:",
+          "task-manager-tab:",
+          "global-settings-btn:"
+        ],
+        "searchPlaceholder": "Search projects and sessions...",
+        "searchValue": "",
+        "searchBar": "with-group"
+      },
+      "sidebarTabsHtml": [
+        "<div id=\"sidebar-tabs\">",
+        "  <button aria-label=\"Projects\" class=\"active sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\"></button>",
+        "  <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\"></button>",
+        "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
+        "  <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
+        "  <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
+        "  <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
+        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\"></button>",
+        "  <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
+        "    <span class=\"none-connected remote-access-count\"></span>",
+        "  </button>",
+        "  <button aria-label=\"Keep above other windows\" class=\"sidebar-window-btn\" id=\"sidebar-pin-btn\" title=\"Keep above other windows\" type=\"button\"></button>",
+        "  <button aria-label=\"Detach sidebar into its own window\" class=\"sidebar-window-btn\" id=\"sidebar-detach-btn\" title=\"Detach sidebar into its own window\" type=\"button\"></button>",
+        "  <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
+        "</div>"
+      ],
+      "searchBarHtml": [
+        "<div class=\"with-group\" id=\"search-bar\">",
+        "  <input id=\"search-input\" placeholder=\"Search projects and sessions...\" type=\"text\" @value=\"\">",
+        "  <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
+        "  <button aria-label=\"Search titles only\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
+        "  <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",
+        "    <option value=\"time\">Time</option>",
+        "    <option value=\"track\">Track</option>",
+        "    <option value=\"state\">State</option>",
+        "    <option value=\"launcher\">Launched by</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": null,
+        "activeTab": "projects",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": {
+        "local": {
+          "lastTab": "projects"
+        },
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 8
+    },
+    {
+      "step": "the plans tab clicked",
+      "shown": {
+        "main": {
+          "placeholder": "shown",
+          "terminal-area": "shown",
+          "terminal-header": "display:none",
+          "grid-viewer": "display:none",
+          "stats-viewer": "display:none",
+          "memory-viewer": "display:none",
+          "plan-viewer": "display:none",
+          "project-viewer": "display:none",
+          "settings-viewer": "display:none",
+          "process-viewer": "display:none",
+          "jsonl-viewer": "display:none",
+          "stopped-session": "hidden"
+        },
+        "sidebar": {
+          "sidebar-content": "display:none",
+          "projects-content": "display:none",
+          "plans-content": "shown",
+          "stats-content": "display:none",
+          "memory-content": "display:none",
+          "session-filters": "display:none",
+          "search-bar": "shown",
+          "overview-panel": "hidden",
+          "files-filters": "display:none",
+          "plans-filters": "shown",
+          "donate-bar": "hidden",
+          "search-actions": "hidden"
+        },
+        "sidebarClass": "",
+        "sidebarWidth": "",
+        "tabs": [
+          "projects:",
+          "sessions:",
+          "plans:active",
+          "memory:",
+          "stats:",
+          "task-manager-tab:",
+          "global-settings-btn:"
+        ],
+        "searchPlaceholder": "Search plans...",
+        "searchValue": "",
+        "searchBar": ""
+      },
+      "sidebarTabsHtml": [
+        "<div id=\"sidebar-tabs\">",
+        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\"></button>",
+        "  <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\"></button>",
+        "  <button aria-label=\"Plans\" class=\"active sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
+        "  <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
+        "  <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
+        "  <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
+        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\"></button>",
+        "  <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
+        "    <span class=\"none-connected remote-access-count\"></span>",
+        "  </button>",
+        "  <button aria-label=\"Keep above other windows\" class=\"sidebar-window-btn\" id=\"sidebar-pin-btn\" title=\"Keep above other windows\" type=\"button\"></button>",
+        "  <button aria-label=\"Detach sidebar into its own window\" class=\"sidebar-window-btn\" id=\"sidebar-detach-btn\" title=\"Detach sidebar into its own window\" type=\"button\"></button>",
+        "  <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
+        "</div>"
+      ],
+      "searchBarHtml": [
+        "<div id=\"search-bar\">",
+        "  <input id=\"search-input\" placeholder=\"Search plans...\" type=\"text\" @value=\"\">",
+        "  <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
+        "  <button aria-label=\"Search titles only\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
+        "  <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",
+        "    <option value=\"time\">Time</option>",
+        "    <option value=\"track\">Track</option>",
+        "    <option value=\"state\">State</option>",
+        "    <option value=\"launcher\">Launched by</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getPlans",
+          "args": []
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": null,
+        "activeTab": "plans",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 8
+    },
+    {
+      "step": "the memory tab clicked",
+      "shown": {
+        "main": {
+          "placeholder": "shown",
+          "terminal-area": "shown",
+          "terminal-header": "display:none",
+          "grid-viewer": "display:none",
+          "stats-viewer": "display:none",
+          "memory-viewer": "display:none",
+          "plan-viewer": "display:none",
+          "project-viewer": "display:none",
+          "settings-viewer": "display:none",
+          "process-viewer": "display:none",
+          "jsonl-viewer": "display:none",
+          "stopped-session": "hidden"
+        },
+        "sidebar": {
+          "sidebar-content": "display:none",
+          "projects-content": "display:none",
+          "plans-content": "display:none",
+          "stats-content": "display:none",
+          "memory-content": "shown",
+          "session-filters": "display:none",
+          "search-bar": "shown",
+          "overview-panel": "hidden",
+          "files-filters": "shown",
+          "plans-filters": "display:none",
+          "donate-bar": "hidden",
+          "search-actions": "hidden"
+        },
+        "sidebarClass": "",
+        "sidebarWidth": "",
+        "tabs": [
+          "projects:",
+          "sessions:",
+          "plans:",
+          "memory:active",
+          "stats:",
+          "task-manager-tab:",
+          "global-settings-btn:"
+        ],
+        "searchPlaceholder": "Search files...",
+        "searchValue": "",
+        "searchBar": ""
+      },
+      "sidebarTabsHtml": [
+        "<div id=\"sidebar-tabs\">",
+        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\"></button>",
+        "  <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\"></button>",
+        "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
+        "  <button aria-label=\"Files\" class=\"active sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
+        "  <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
+        "  <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
+        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\"></button>",
+        "  <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
+        "    <span class=\"none-connected remote-access-count\"></span>",
+        "  </button>",
+        "  <button aria-label=\"Keep above other windows\" class=\"sidebar-window-btn\" id=\"sidebar-pin-btn\" title=\"Keep above other windows\" type=\"button\"></button>",
+        "  <button aria-label=\"Detach sidebar into its own window\" class=\"sidebar-window-btn\" id=\"sidebar-detach-btn\" title=\"Detach sidebar into its own window\" type=\"button\"></button>",
+        "  <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
+        "</div>"
+      ],
+      "searchBarHtml": [
+        "<div id=\"search-bar\">",
+        "  <input id=\"search-input\" placeholder=\"Search files...\" type=\"text\" @value=\"\">",
+        "  <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
+        "  <button aria-label=\"Search titles only\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
+        "  <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",
+        "    <option value=\"time\">Time</option>",
+        "    <option value=\"track\">Track</option>",
+        "    <option value=\"state\">State</option>",
+        "    <option value=\"launcher\">Launched by</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getMemories",
+          "args": []
+        },
+        {
+          "method": "getOpenedFiles",
+          "args": []
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": null,
+        "activeTab": "memory",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 8
+    },
+    {
+      "step": "the sessions tab clicked",
+      "shown": {
+        "main": {
+          "placeholder": "display:none",
+          "terminal-area": "display:none",
+          "terminal-header": "display:none",
+          "grid-viewer": "display:none",
+          "stats-viewer": "display:none",
+          "memory-viewer": "display:none",
+          "plan-viewer": "display:none",
+          "project-viewer": "display:none",
+          "settings-viewer": "display:none",
+          "process-viewer": "display:none",
+          "jsonl-viewer": "display:none",
+          "stopped-session": "hidden"
+        },
+        "sidebar": {
+          "sidebar-content": "display:none",
+          "projects-content": "display:none",
+          "plans-content": "display:none",
+          "stats-content": "display:none",
+          "memory-content": "display:none",
+          "session-filters": "display:none",
+          "search-bar": "display:none",
+          "overview-panel": "shown",
+          "files-filters": "display:none",
+          "plans-filters": "display:none",
+          "donate-bar": "hidden",
+          "search-actions": "hidden"
+        },
+        "sidebarClass": "",
+        "sidebarWidth": "",
+        "tabs": [
+          "projects:",
+          "sessions:active",
+          "plans:",
+          "memory:",
+          "stats:",
+          "task-manager-tab:",
+          "global-settings-btn:"
+        ],
+        "searchPlaceholder": "Search files...",
+        "searchValue": "",
+        "searchBar": ""
+      },
+      "sidebarTabsHtml": [
+        "<div id=\"sidebar-tabs\">",
+        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\"></button>",
+        "  <button aria-label=\"Sessions\" class=\"active sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\"></button>",
+        "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
+        "  <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
+        "  <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
+        "  <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
+        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\"></button>",
+        "  <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
+        "    <span class=\"none-connected remote-access-count\"></span>",
+        "  </button>",
+        "  <button aria-label=\"Keep above other windows\" class=\"sidebar-window-btn\" id=\"sidebar-pin-btn\" title=\"Keep above other windows\" type=\"button\"></button>",
+        "  <button aria-label=\"Detach sidebar into its own window\" class=\"sidebar-window-btn\" id=\"sidebar-detach-btn\" title=\"Detach sidebar into its own window\" type=\"button\"></button>",
+        "  <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
+        "</div>"
+      ],
+      "searchBarHtml": [
+        "<div id=\"search-bar\" style=\"display: none\">",
+        "  <input id=\"search-input\" placeholder=\"Search files...\" type=\"text\" @value=\"\">",
+        "  <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
+        "  <button aria-label=\"Search titles only\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
+        "  <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",
+        "    <option value=\"time\">Time</option>",
+        "    <option value=\"track\">Track</option>",
+        "    <option value=\"state\">State</option>",
+        "    <option value=\"launcher\">Launched by</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": null,
+        "activeTab": "sessions",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": {
+        "local": {
+          "lastTab": "sessions"
+        },
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 9
+    },
+    {
+      "step": "the Stats tab opens its page",
+      "shown": {
+        "main": {
+          "placeholder": "display:none",
+          "terminal-area": "display:none",
+          "terminal-header": "display:none",
+          "grid-viewer": "display:none",
+          "stats-viewer": "display:flex",
+          "memory-viewer": "display:none",
+          "plan-viewer": "display:none",
+          "project-viewer": "display:none",
+          "settings-viewer": "display:none",
+          "process-viewer": "display:none",
+          "jsonl-viewer": "display:none",
+          "stopped-session": "hidden"
+        },
+        "sidebar": {
+          "sidebar-content": "display:none",
+          "projects-content": "display:none",
+          "plans-content": "display:none",
+          "stats-content": "shown",
+          "memory-content": "display:none",
+          "session-filters": "display:none",
+          "search-bar": "display:none",
+          "overview-panel": "hidden",
+          "files-filters": "display:none",
+          "plans-filters": "display:none",
+          "donate-bar": "hidden",
+          "search-actions": "hidden"
+        },
+        "sidebarClass": "",
+        "sidebarWidth": "",
+        "tabs": [
+          "projects:",
+          "sessions:",
+          "plans:",
+          "memory:",
+          "stats:active",
+          "task-manager-tab:",
+          "global-settings-btn:"
+        ],
+        "searchPlaceholder": "Search files...",
+        "searchValue": "",
+        "searchBar": ""
+      },
+      "sidebarTabsHtml": [
+        "<div id=\"sidebar-tabs\">",
+        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\"></button>",
+        "  <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\"></button>",
+        "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
+        "  <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
+        "  <button aria-label=\"Stats\" class=\"active sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
+        "  <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
+        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\"></button>",
+        "  <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
+        "    <span class=\"none-connected remote-access-count\"></span>",
+        "  </button>",
+        "  <button aria-label=\"Keep above other windows\" class=\"sidebar-window-btn\" id=\"sidebar-pin-btn\" title=\"Keep above other windows\" type=\"button\"></button>",
+        "  <button aria-label=\"Detach sidebar into its own window\" class=\"sidebar-window-btn\" id=\"sidebar-detach-btn\" title=\"Detach sidebar into its own window\" type=\"button\"></button>",
+        "  <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getCodexUsage",
+          "args": []
+        },
+        {
+          "method": "refreshStats",
+          "args": []
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": null,
+        "activeTab": "stats",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 8
+    },
+    {
+      "step": "the Task Manager tab opens its page and lights while it shows",
+      "shown": {
+        "main": {
+          "placeholder": "display:none",
+          "terminal-area": "display:none",
+          "terminal-header": "display:none",
+          "grid-viewer": "display:none",
+          "stats-viewer": "display:none",
+          "memory-viewer": "display:none",
+          "plan-viewer": "display:none",
+          "project-viewer": "display:none",
+          "settings-viewer": "display:none",
+          "process-viewer": "display:flex",
+          "jsonl-viewer": "display:none",
+          "stopped-session": "hidden"
+        },
+        "sidebar": {
+          "sidebar-content": "display:none",
+          "projects-content": "display:none",
+          "plans-content": "display:none",
+          "stats-content": "shown",
+          "memory-content": "display:none",
+          "session-filters": "display:none",
+          "search-bar": "display:none",
+          "overview-panel": "hidden",
+          "files-filters": "display:none",
+          "plans-filters": "display:none",
+          "donate-bar": "hidden",
+          "search-actions": "hidden"
+        },
+        "sidebarClass": "",
+        "sidebarWidth": "",
+        "tabs": [
+          "projects:",
+          "sessions:",
+          "plans:",
+          "memory:",
+          "stats:active",
+          "task-manager-tab:open.selected",
+          "global-settings-btn:"
+        ],
+        "searchPlaceholder": "Search files...",
+        "searchValue": "",
+        "searchBar": ""
+      },
+      "sidebarTabsHtml": [
+        "<div id=\"sidebar-tabs\">",
+        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\"></button>",
+        "  <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\"></button>",
+        "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
+        "  <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
+        "  <button aria-label=\"Stats\" class=\"active sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
+        "  <button aria-label=\"Task Manager\" class=\"open selected sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
+        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\"></button>",
+        "  <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
+        "    <span class=\"none-connected remote-access-count\"></span>",
+        "  </button>",
+        "  <button aria-label=\"Keep above other windows\" class=\"sidebar-window-btn\" id=\"sidebar-pin-btn\" title=\"Keep above other windows\" type=\"button\"></button>",
+        "  <button aria-label=\"Detach sidebar into its own window\" class=\"sidebar-window-btn\" id=\"sidebar-detach-btn\" title=\"Detach sidebar into its own window\" type=\"button\"></button>",
+        "  <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getProjectDiskUsage",
+          "args": []
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 9
+    },
+    {
+      "step": "the gear opens the global settings and lights while they show",
+      "shown": {
+        "main": {
+          "placeholder": "display:none",
+          "terminal-area": "display:none",
+          "terminal-header": "display:none",
+          "grid-viewer": "display:none",
+          "stats-viewer": "display:none",
+          "memory-viewer": "display:none",
+          "plan-viewer": "display:none",
+          "project-viewer": "display:none",
+          "settings-viewer": "display:flex",
+          "process-viewer": "display:none",
+          "jsonl-viewer": "display:none",
+          "stopped-session": "hidden"
+        },
+        "sidebar": {
+          "sidebar-content": "display:none",
+          "projects-content": "display:none",
+          "plans-content": "display:none",
+          "stats-content": "shown",
+          "memory-content": "display:none",
+          "session-filters": "display:none",
+          "search-bar": "display:none",
+          "overview-panel": "hidden",
+          "files-filters": "display:none",
+          "plans-filters": "display:none",
+          "donate-bar": "hidden",
+          "search-actions": "hidden"
+        },
+        "sidebarClass": "",
+        "sidebarWidth": "",
+        "tabs": [
+          "projects:",
+          "sessions:",
+          "plans:",
+          "memory:",
+          "stats:active",
+          "task-manager-tab:",
+          "global-settings-btn:open.selected"
+        ],
+        "searchPlaceholder": "Search files...",
+        "searchValue": "",
+        "searchBar": ""
+      },
+      "sidebarTabsHtml": [
+        "<div id=\"sidebar-tabs\">",
+        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\"></button>",
+        "  <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\"></button>",
+        "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
+        "  <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
+        "  <button aria-label=\"Stats\" class=\"active sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
+        "  <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
+        "  <button aria-label=\"Global settings\" class=\"open selected sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\"></button>",
+        "  <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
+        "    <span class=\"none-connected remote-access-count\"></span>",
+        "  </button>",
+        "  <button aria-label=\"Keep above other windows\" class=\"sidebar-window-btn\" id=\"sidebar-pin-btn\" title=\"Keep above other windows\" type=\"button\"></button>",
+        "  <button aria-label=\"Detach sidebar into its own window\" class=\"sidebar-window-btn\" id=\"sidebar-detach-btn\" title=\"Detach sidebar into its own window\" type=\"button\"></button>",
+        "  <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getSetting",
+          "args": [
+            "global"
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            null
+          ]
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
+          "method": "getShellProfiles",
+          "args": []
+        },
+        {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "listTemplates",
+          "args": []
+        },
+        {
+          "method": "getTerminalEngine",
+          "args": []
+        },
+        {
+          "method": "getKnowledgeBinary",
+          "args": []
+        },
+        {
+          "method": "getPromptImproverSettings",
+          "args": []
+        },
+        {
+          "method": "getAppVersion",
+          "args": []
+        },
+        {
+          "method": "onUpdaterEvent",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onKnowledgeChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onPromptImproverSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [
+        "error: TypeError: Cannot read properties of undefined (reading 'engine')"
+      ],
+      "errors": [],
+      "state": "= the step before",
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 9
+    },
+    {
+      "step": "back to Sessions",
+      "shown": {
+        "main": {
+          "placeholder": "display:none",
+          "terminal-area": "display:none",
+          "terminal-header": "display:none",
+          "grid-viewer": "display:none",
+          "stats-viewer": "display:none",
+          "memory-viewer": "display:none",
+          "plan-viewer": "display:none",
+          "project-viewer": "display:none",
+          "settings-viewer": "display:none",
+          "process-viewer": "display:none",
+          "jsonl-viewer": "display:none",
+          "stopped-session": "hidden"
+        },
+        "sidebar": {
+          "sidebar-content": "display:none",
+          "projects-content": "display:none",
+          "plans-content": "display:none",
+          "stats-content": "display:none",
+          "memory-content": "display:none",
+          "session-filters": "display:none",
+          "search-bar": "display:none",
+          "overview-panel": "shown",
+          "files-filters": "display:none",
+          "plans-filters": "display:none",
+          "donate-bar": "hidden",
+          "search-actions": "hidden"
+        },
+        "sidebarClass": "",
+        "sidebarWidth": "",
+        "tabs": [
+          "projects:",
+          "sessions:active",
+          "plans:",
+          "memory:",
+          "stats:",
+          "task-manager-tab:",
+          "global-settings-btn:"
+        ],
+        "searchPlaceholder": "Search files...",
+        "searchValue": "",
+        "searchBar": ""
+      },
+      "sidebarTabsHtml": [
+        "<div id=\"sidebar-tabs\">",
+        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\"></button>",
+        "  <button aria-label=\"Sessions\" class=\"active sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\"></button>",
+        "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
+        "  <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
+        "  <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
+        "  <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
+        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\"></button>",
+        "  <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
+        "    <span class=\"none-connected remote-access-count\"></span>",
+        "  </button>",
+        "  <button aria-label=\"Keep above other windows\" class=\"sidebar-window-btn\" id=\"sidebar-pin-btn\" title=\"Keep above other windows\" type=\"button\"></button>",
+        "  <button aria-label=\"Detach sidebar into its own window\" class=\"sidebar-window-btn\" id=\"sidebar-detach-btn\" title=\"Detach sidebar into its own window\" type=\"button\"></button>",
+        "  <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": null,
+        "activeTab": "sessions",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 10
+    }
+  ]
+}

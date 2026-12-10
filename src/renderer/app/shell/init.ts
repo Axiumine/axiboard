@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// Boot: restore the saved settings, follow settings changed elsewhere, load the
+// projects and restore what the user was working on (tab, task view, raw
+// terminals, grid, active session), take a session another window opens or a
+// notification click, and reload the sidebar when the files change.
+//
+// Was legacy app.js lines 1599-1718 (R22a). app.js's state (the active tab and
+// session, openSessions, sessionMap, sidebarContent, the window's mode) is
+// state.ts's; the other modules' functions are imported (R23c): showSession,
+// openSession and launchNewSession go through the chains a session or project
+// window replaces (replaceable.ts), as do selectSession and
+// openRawTerminalSession. The head scripts' window.AccentColor,
+// window.AppTheme and window.AppFont are looked up when used; the editor's
+// preferences come from the editor registry (app/page-vendors.ts).
+import type { AppSession } from './state';
+import { byIdInPage, queryInPage } from '../../views/sidebar/page-lookups';
+import { app, el, openSessions, projectWindow, sessionMap, sessionWindow } from './state';
+import { showProjectWindow } from '../../views/project-page/project-window';
+import { startSessionWindow } from '../../views/session-window/session-window';
+import { rememberedTab, saveExpandedSlugs, setActiveSession } from './core';
+import { activeTaskView, restoreActiveTaskView } from '../../views/task-runner/task-runner';
+import { showGridView } from '../../views/grid/grid-view';
+import { onAppRestored } from '../../views/overview/overview';
+import { revealSessionInProjects } from '../../views/project-page/reveal';
+import { refreshSidebar } from './sidebar-controls';
+import { loadProjects, restorePersistedTerminalProcesses } from './projects';
+import { showSession } from '../../terminal/terminal-manager';
+import { selectSession } from '../../views/stopped-session/stopped-session';
+import { openRawTerminalSession } from '../../views/dialogs/session-launch';
+import { loadFiles } from '../../views/files/files-view';
+import { launchNewSession, openSession } from './open-session';
+import { pageEditor } from '../page-vendors';
+
+
+type Rec = Record<string, unknown>;
+
+/** What the head's theme scripts put on window (other bundles: read when used). */
+interface SettingsSyncs {
+  AccentColor?: { sync(global: Rec): void };
+  AppTheme?: { sync(global: Rec): void };
+  AppFont?: { sync(global: Rec): void };
+}
+const w = (): SettingsSyncs => window as unknown as SettingsSyncs;
+
+/**
+ * At start, the session opened again is in sight in the sidebar: its project's
+ * drawer open in Projects, its folder open in Sessions.
+ */
+export function revealActiveSessionInSidebar(): void {
+  if (!app.activeSessionId) return;
+  revealSessionInProjects(app.activeSessionId);
+  const item = el('sidebarContent')?.querySelector(`.session-item[data-session-id="${CSS.escape(app.activeSessionId)}"]`);
+  if (!item) return;
+  const list = item.closest('.project-sessions');
+  const header = list?.previousElementSibling;
+  if (header?.classList.contains('collapsed')) header.classList.remove('collapsed');
+  const slug = item.closest('.slug-group.collapsed');
+  if (slug) { slug.classList.remove('collapsed'); saveExpandedSlugs(); }
+  item.scrollIntoView({ block: 'nearest' });
+}
+
+/** This module's functions by name, for the tests' page globals (testing/page-names/app/shell/install.ts); nothing publishes them in the app. */
+export const globals = { revealActiveSessionInSidebar };
+
+// Live-reload sidebar when filesystem changes are detected
+let projectsChangedTimer: ReturnType<typeof setTimeout> | null = null;
+// The strongest reason seen while the debounce window is open: projectsChangedReason (state.ts).
+// projectsChangedWhileAway is projectsChangedWhileAway.
+
+/**
+ * Runs the statements of app.js's lines 1599-1718 that are not declarations,
+ * in order: the settings restore, the settings-changed listener, the boot
+ * restore after loadProjects, the main-window-only listeners and the
+ * projects-changed listener.
+ */
+export function startInit(): void {
+  // --- Init: restore settings ---
+  (async () => {
+    const global = (await window.api.getSetting('global')) as Rec | null;
+    // The saved app theme, accent colour and fonts win over the copies the page was painted with.
+    w().AccentColor?.sync(global || {});
+    w().AppTheme?.sync(global || {});
+    w().AppFont?.sync(global || {});
+    // The editor's choices (localStorage) meet the saved ones: the first time, they are saved.
+    pageEditor()?.cmEditorPrefs?.sync(global || {});
+    if (global) {
+      if (global.sidebarWidth) {
+        byIdInPage('sidebar')!.style.width = global.sidebarWidth + 'px';
+      }
+      if (global.visibleSessionCount) {
+        app.visibleSessionCount = global.visibleSessionCount as number;
+      }
+      if (global.sessionMaxAgeDays) {
+        app.sessionMaxAgeDays = global.sessionMaxAgeDays as number;
+      }
+    }
+  })();
+
+  // A setting changed elsewhere (Settings here, the phone): follow it. `changed` names what the patch touched.
+  window.api.onGlobalSettingsChanged?.((payload) => {
+    const { settings, changed } = payload as { settings?: Rec | null; changed?: string[] | null };
+    const global = settings || {};
+    const touched = new Set(changed || []);
+    if (touched.has('visibleSessionCount') && global.visibleSessionCount) app.visibleSessionCount = global.visibleSessionCount as number;
+    if (touched.has('sessionMaxAgeDays') && global.sessionMaxAgeDays) app.sessionMaxAgeDays = global.sessionMaxAgeDays as number;
+    if (touched.has('accentColor')) w().AccentColor?.sync(global);
+    if (touched.has('appTheme')) w().AppTheme?.sync(global);
+    if (touched.has('uiFont') || touched.has('codeFont')) w().AppFont?.sync(global);
+    if (touched.has('editorPrefs')) pageEditor()?.cmEditorPrefs?.sync(global);
+    if (['visibleSessionCount', 'sessionMaxAgeDays', 'disabledHarnesses'].some(k => touched.has(k))) refreshSidebar();
+  });
+
+  loadProjects().then(async () => {
+    if (projectWindow()) { showProjectWindow(); return; }
+    if (sessionWindow()) { startSessionWindow(); return; }
+    // Open the tab the user was last working in.
+    const lastTab = rememberedTab();
+    if (lastTab !== app.activeTab) queryInPage<HTMLElement>(`.sidebar-tab[data-tab="${lastTab}"]`)?.click();
+    await restoreActiveTaskView();
+    await restorePersistedTerminalProcesses();
+    // Restore grid view preference before opening sessions so they enter grid mode
+    if (!activeTaskView() && app.gridViewActive) {
+      showGridView();
+    }
+    // Restore the active session after a renderer reload or full app restart:
+    // its terminal if it still runs, else its messages (it is not started again).
+    // Raw terminals were reopened above but deliberately left hidden until this
+    // point, so an already-open entry still needs showSession().
+    if (app.activeSessionId) {
+      const session = sessionMap().get(app.activeSessionId);
+      if (session?.archived) {
+        setActiveSession(null);
+      } else if (session) {
+        if (openSessions.has(app.activeSessionId)) showSession(app.activeSessionId);
+        else selectSession(session);
+        revealActiveSessionInSidebar();
+      }
+      else setActiveSession(null);
+    }
+    onAppRestored();
+  });
+
+  // A session a project window opens or starts: here, where the terminals are
+  // (project-window.js, main.js project-window-run).
+  if (!projectWindow() && !sessionWindow()) {
+    window.api.onProjectWindowRun((name, args) => {
+      const run = ({
+        openSession,
+        selectSession,
+        showSession,
+        launchNewSession,
+        openRawTerminalSession,
+      } as Rec)[name as string];
+      if (typeof run === 'function' && Array.isArray(args)) run(...args);
+    });
+    // A session's system notification was clicked (main.js, openAlertSession).
+    window.api.onOpenSessionAlert?.((sessionId) => {
+      const session = sessionMap().get(sessionId as string);
+      if (session) selectSession(session);
+      else if (openSessions.has(sessionId as string)) showSession(sessionId as string);
+    });
+    // A file opened with Axiboard from the system went into the opened files (main.js, app/open-with.ts):
+    // the Files tab shows it at once when it is in sight; a later visit reloads it anyway.
+    window.api.onOpenedFilesChanged?.(() => {
+      if (app.activeTab === 'memory') void loadFiles({ keepSearch: true });
+    });
+  }
+
+  window.api.onProjectsChanged((reason) => {
+    // Debounce to avoid rapid re-renders during bulk changes
+    if (projectsChangedTimer) clearTimeout(projectsChangedTimer);
+    if (app.activeTab !== 'sessions' && app.activeTab !== 'projects') {
+      app.projectsChangedWhileAway = true;
+      return;
+    }
+    // A batch that mixes both is a project change: the wider refresh covers both.
+    if (reason !== 'sessions') app.projectsChangedReason = 'project';
+    projectsChangedTimer = setTimeout(() => {
+      projectsChangedTimer = null;
+      const only = app.projectsChangedReason;
+      app.projectsChangedReason = 'sessions';
+      loadProjects({ reason: only });
+    }, 300);
+  });
+}

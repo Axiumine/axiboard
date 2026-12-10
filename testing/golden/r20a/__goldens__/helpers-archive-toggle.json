@@ -1,0 +1,88 @@
+{
+  "steps": [
+    {
+      "label": "archived a live session",
+      "calls": [
+        {
+          "method": "stopSession",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "method": "archiveSession",
+          "args": [
+            "s1",
+            1
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "pollActiveSessions": true
+        },
+        {
+          "forgetTerminalHistory": "s1"
+        },
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "archived": 1
+      }
+    },
+    {
+      "label": "unarchived",
+      "calls": [
+        {
+          "method": "archiveSession",
+          "args": [
+            "s1",
+            0
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "archived": 0
+      }
+    },
+    {
+      "label": "archived an idle one",
+      "calls": [
+        {
+          "method": "archiveSession",
+          "args": [
+            "s3",
+            1
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "forgetTerminalHistory": "s3"
+        },
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "archived": 1
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

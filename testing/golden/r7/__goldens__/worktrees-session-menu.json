@@ -1,0 +1,248 @@
+{
+  "active s2": {
+    "titles": [
+      "Fix total",
+      "Refactor checkout",
+      "Cart totals",
+      "Login",
+      "Through a symlink",
+      "No folder",
+      "Elsewhere",
+      "New session",
+      "Not running"
+    ],
+    "activity": [
+      "attention",
+      "running",
+      "ready",
+      "idle",
+      "",
+      "",
+      "",
+      "subagent",
+      "running"
+    ],
+    "hints": [
+      "Needs you · Invalid Date",
+      "Working · current · 2h ago",
+      "Finished, not read yet · 15h ago",
+      "Open",
+      "2d ago",
+      "",
+      "",
+      "",
+      "Working"
+    ],
+    "items": [
+      {
+        "label": "New session",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": ""
+      },
+      {
+        "label": "Fix total",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": "Needs you · Invalid Date"
+      },
+      {
+        "label": "Cart totals",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": "Finished, not read yet · 15h ago"
+      },
+      {
+        "label": "Refactor checkout",
+        "icon": "<i data-cli=\"codex\" data-size=\"14\"></i>",
+        "hint": "Working · current · 2h ago"
+      },
+      {
+        "label": "Not running",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": "Working"
+      },
+      {
+        "label": "Login",
+        "icon": "<i data-cli=\"opencode\" data-size=\"14\"></i>",
+        "hint": "Open"
+      },
+      {
+        "label": "Through a symlink",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": "2d ago"
+      },
+      {
+        "label": "No folder",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": ""
+      },
+      {
+        "label": "Elsewhere",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": ""
+      }
+    ]
+  },
+  "active s1": {
+    "titles": [
+      "Fix total",
+      "Refactor checkout",
+      "Cart totals",
+      "Login",
+      "Through a symlink",
+      "No folder",
+      "Elsewhere",
+      "New session",
+      "Not running"
+    ],
+    "activity": [
+      "attention",
+      "running",
+      "ready",
+      "idle",
+      "",
+      "",
+      "",
+      "subagent",
+      "running"
+    ],
+    "hints": [
+      "Needs you · current · Invalid Date",
+      "Working · 2h ago",
+      "Finished, not read yet · 15h ago",
+      "Open",
+      "2d ago",
+      "",
+      "",
+      "",
+      "Working"
+    ],
+    "items": [
+      {
+        "label": "New session",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": ""
+      },
+      {
+        "label": "Fix total",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": "Needs you · current · Invalid Date"
+      },
+      {
+        "label": "Cart totals",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": "Finished, not read yet · 15h ago"
+      },
+      {
+        "label": "Refactor checkout",
+        "icon": "<i data-cli=\"codex\" data-size=\"14\"></i>",
+        "hint": "Working · 2h ago"
+      },
+      {
+        "label": "Not running",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": "Working"
+      },
+      {
+        "label": "Login",
+        "icon": "<i data-cli=\"opencode\" data-size=\"14\"></i>",
+        "hint": "Open"
+      },
+      {
+        "label": "Through a symlink",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": "2d ago"
+      },
+      {
+        "label": "No folder",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": ""
+      },
+      {
+        "label": "Elsewhere",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": ""
+      }
+    ]
+  },
+  "active null": {
+    "titles": [
+      "Fix total",
+      "Refactor checkout",
+      "Cart totals",
+      "Login",
+      "Through a symlink",
+      "No folder",
+      "Elsewhere",
+      "New session",
+      "Not running"
+    ],
+    "activity": [
+      "attention",
+      "running",
+      "ready",
+      "idle",
+      "",
+      "",
+      "",
+      "subagent",
+      "running"
+    ],
+    "hints": [
+      "Needs you · Invalid Date",
+      "Working · 2h ago",
+      "Finished, not read yet · 15h ago",
+      "Open",
+      "2d ago",
+      "",
+      "",
+      "",
+      "Working"
+    ],
+    "items": [
+      {
+        "label": "New session",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": ""
+      },
+      {
+        "label": "Fix total",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": "Needs you · Invalid Date"
+      },
+      {
+        "label": "Cart totals",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": "Finished, not read yet · 15h ago"
+      },
+      {
+        "label": "Refactor checkout",
+        "icon": "<i data-cli=\"codex\" data-size=\"14\"></i>",
+        "hint": "Working · 2h ago"
+      },
+      {
+        "label": "Not running",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": "Working"
+      },
+      {
+        "label": "Login",
+        "icon": "<i data-cli=\"opencode\" data-size=\"14\"></i>",
+        "hint": "Open"
+      },
+      {
+        "label": "Through a symlink",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": "2d ago"
+      },
+      {
+        "label": "No folder",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": ""
+      },
+      {
+        "label": "Elsewhere",
+        "icon": "<i data-cli=\"claude\" data-size=\"14\"></i>",
+        "hint": ""
+      }
+    ]
+  }
+}

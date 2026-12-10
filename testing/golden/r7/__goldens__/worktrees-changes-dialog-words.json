@@ -1,0 +1,55 @@
+{
+  "letters": [
+    "M",
+    "M",
+    "M",
+    "U",
+    "A",
+    "D",
+    "R",
+    "!",
+    "M",
+    "M"
+  ],
+  "states": [
+    "Staged",
+    "Unstaged",
+    "Staged + unstaged",
+    "Untracked",
+    "Staged",
+    "Unstaged",
+    "Staged",
+    "Conflicted",
+    "Unstaged",
+    "Unstaged"
+  ],
+  "stats": [
+    "",
+    "",
+    "",
+    "",
+    "+3 −0",
+    "+0 −2",
+    "+3 −2"
+  ],
+  "patterns": [
+    "",
+    "",
+    "",
+    ".env*",
+    ".env*\nconfig/local.json"
+  ],
+  "bases": [
+    "",
+    "origin/feat",
+    "origin/feat",
+    "origin/feat",
+    "any remote branch",
+    "any remote branch",
+    "main",
+    "main",
+    "",
+    "",
+    ""
+  ]
+}

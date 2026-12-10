@@ -1,0 +1,220 @@
+{
+  "shop": {
+    "default": [
+      "/home/demo/projects/shop",
+      "/home/demo/projects/shop.worktrees/feat-cart",
+      "/home/demo/projects/shop/.claude/worktrees/fix-login",
+      "/home/demo/.codex/worktrees/ab12/shop",
+      "/home/demo/projects/shop.worktrees/sa-1",
+      "/home/demo/projects/shop.worktrees/gone",
+      "/home/demo/projects/shop.worktrees/locked-quiet",
+      "/home/demo/projects/shop.git",
+      "/srv/demo/elsewhere/shop-hotfix",
+      "/home/demo/projects/shop.worktrees/Feat-10",
+      "/home/demo/projects/shop.worktrees/feat-9"
+    ],
+    "modifiedDesc": [
+      "/home/demo/projects/shop",
+      "/home/demo/projects/shop.worktrees/feat-cart",
+      "/home/demo/projects/shop.worktrees/Feat-10",
+      "/home/demo/projects/shop.worktrees/feat-9",
+      "/home/demo/projects/shop.worktrees/locked-quiet",
+      "/home/demo/projects/shop/.claude/worktrees/fix-login",
+      "/srv/demo/elsewhere/shop-hotfix",
+      "/home/demo/projects/shop.worktrees/sa-1",
+      "/home/demo/.codex/worktrees/ab12/shop",
+      "/home/demo/projects/shop.worktrees/gone",
+      "/home/demo/projects/shop.git"
+    ],
+    "modifiedAsc": [
+      "/home/demo/projects/shop",
+      "/home/demo/projects/shop.worktrees/sa-1",
+      "/srv/demo/elsewhere/shop-hotfix",
+      "/home/demo/projects/shop/.claude/worktrees/fix-login",
+      "/home/demo/projects/shop.worktrees/locked-quiet",
+      "/home/demo/projects/shop.worktrees/Feat-10",
+      "/home/demo/projects/shop.worktrees/feat-9",
+      "/home/demo/projects/shop.worktrees/feat-cart",
+      "/home/demo/.codex/worktrees/ab12/shop",
+      "/home/demo/projects/shop.worktrees/gone",
+      "/home/demo/projects/shop.git"
+    ],
+    "createdDesc": [
+      "/home/demo/projects/shop",
+      "/home/demo/projects/shop.worktrees/Feat-10",
+      "/home/demo/projects/shop.worktrees/locked-quiet",
+      "/home/demo/.codex/worktrees/ab12/shop",
+      "/home/demo/projects/shop/.claude/worktrees/fix-login",
+      "/home/demo/projects/shop.worktrees/feat-9",
+      "/home/demo/projects/shop.worktrees/feat-cart",
+      "/srv/demo/elsewhere/shop-hotfix",
+      "/home/demo/projects/shop.worktrees/sa-1",
+      "/home/demo/projects/shop.worktrees/gone",
+      "/home/demo/projects/shop.git"
+    ],
+    "createdAsc": [
+      "/home/demo/projects/shop",
+      "/home/demo/projects/shop.worktrees/sa-1",
+      "/srv/demo/elsewhere/shop-hotfix",
+      "/home/demo/projects/shop.worktrees/feat-cart",
+      "/home/demo/projects/shop/.claude/worktrees/fix-login",
+      "/home/demo/projects/shop.worktrees/feat-9",
+      "/home/demo/.codex/worktrees/ab12/shop",
+      "/home/demo/projects/shop.worktrees/locked-quiet",
+      "/home/demo/projects/shop.worktrees/Feat-10",
+      "/home/demo/projects/shop.worktrees/gone",
+      "/home/demo/projects/shop.git"
+    ],
+    "nameAsc": [
+      "/home/demo/projects/shop",
+      "/home/demo/.codex/worktrees/ab12/shop",
+      "/home/demo/projects/shop.git",
+      "/home/demo/projects/shop.worktrees/feat-9",
+      "/home/demo/projects/shop.worktrees/Feat-10",
+      "/home/demo/projects/shop.worktrees/feat-cart",
+      "/home/demo/projects/shop/.claude/worktrees/fix-login",
+      "/srv/demo/elsewhere/shop-hotfix",
+      "/home/demo/projects/shop.worktrees/gone",
+      "/home/demo/projects/shop.worktrees/locked-quiet",
+      "/home/demo/projects/shop.worktrees/sa-1"
+    ],
+    "nameDesc": [
+      "/home/demo/projects/shop",
+      "/home/demo/projects/shop.worktrees/sa-1",
+      "/home/demo/projects/shop.worktrees/locked-quiet",
+      "/home/demo/projects/shop.worktrees/gone",
+      "/srv/demo/elsewhere/shop-hotfix",
+      "/home/demo/projects/shop/.claude/worktrees/fix-login",
+      "/home/demo/projects/shop.worktrees/feat-cart",
+      "/home/demo/projects/shop.worktrees/Feat-10",
+      "/home/demo/projects/shop.worktrees/feat-9",
+      "/home/demo/projects/shop.git",
+      "/home/demo/.codex/worktrees/ab12/shop"
+    ],
+    "changesFirst": [
+      "/home/demo/projects/shop",
+      "/home/demo/projects/shop.worktrees/feat-cart",
+      "/home/demo/projects/shop.worktrees/sa-1",
+      "/home/demo/projects/shop.worktrees/Feat-10",
+      "/home/demo/projects/shop.worktrees/feat-9",
+      "/home/demo/projects/shop.worktrees/locked-quiet",
+      "/home/demo/projects/shop/.claude/worktrees/fix-login",
+      "/srv/demo/elsewhere/shop-hotfix",
+      "/home/demo/.codex/worktrees/ab12/shop",
+      "/home/demo/projects/shop.worktrees/gone",
+      "/home/demo/projects/shop.git"
+    ],
+    "unknown": [
+      "/home/demo/projects/shop",
+      "/home/demo/projects/shop.worktrees/feat-cart",
+      "/home/demo/projects/shop/.claude/worktrees/fix-login",
+      "/home/demo/.codex/worktrees/ab12/shop",
+      "/home/demo/projects/shop.worktrees/sa-1",
+      "/home/demo/projects/shop.worktrees/gone",
+      "/home/demo/projects/shop.worktrees/locked-quiet",
+      "/home/demo/projects/shop.git",
+      "/srv/demo/elsewhere/shop-hotfix",
+      "/home/demo/projects/shop.worktrees/Feat-10",
+      "/home/demo/projects/shop.worktrees/feat-9"
+    ],
+    "undefined": [
+      "/home/demo/projects/shop",
+      "/home/demo/projects/shop.worktrees/feat-cart",
+      "/home/demo/projects/shop/.claude/worktrees/fix-login",
+      "/home/demo/.codex/worktrees/ab12/shop",
+      "/home/demo/projects/shop.worktrees/sa-1",
+      "/home/demo/projects/shop.worktrees/gone",
+      "/home/demo/projects/shop.worktrees/locked-quiet",
+      "/home/demo/projects/shop.git",
+      "/srv/demo/elsewhere/shop-hotfix",
+      "/home/demo/projects/shop.worktrees/Feat-10",
+      "/home/demo/projects/shop.worktrees/feat-9"
+    ]
+  },
+  "api": {
+    "default": [
+      "/home/demo/projects/api",
+      "/home/demo/projects/api.worktrees/v2"
+    ],
+    "modifiedDesc": [
+      "/home/demo/projects/api",
+      "/home/demo/projects/api.worktrees/v2"
+    ],
+    "modifiedAsc": [
+      "/home/demo/projects/api",
+      "/home/demo/projects/api.worktrees/v2"
+    ],
+    "createdDesc": [
+      "/home/demo/projects/api",
+      "/home/demo/projects/api.worktrees/v2"
+    ],
+    "createdAsc": [
+      "/home/demo/projects/api",
+      "/home/demo/projects/api.worktrees/v2"
+    ],
+    "nameAsc": [
+      "/home/demo/projects/api",
+      "/home/demo/projects/api.worktrees/v2"
+    ],
+    "nameDesc": [
+      "/home/demo/projects/api",
+      "/home/demo/projects/api.worktrees/v2"
+    ],
+    "changesFirst": [
+      "/home/demo/projects/api",
+      "/home/demo/projects/api.worktrees/v2"
+    ],
+    "unknown": [
+      "/home/demo/projects/api",
+      "/home/demo/projects/api.worktrees/v2"
+    ],
+    "undefined": [
+      "/home/demo/projects/api",
+      "/home/demo/projects/api.worktrees/v2"
+    ]
+  },
+  "lib": {
+    "default": [],
+    "modifiedDesc": [],
+    "modifiedAsc": [],
+    "createdDesc": [],
+    "createdAsc": [],
+    "nameAsc": [],
+    "nameDesc": [],
+    "changesFirst": [],
+    "unknown": [],
+    "undefined": []
+  },
+  "pkg": {
+    "default": [
+      "/home/demo/projects/mono/pkg"
+    ],
+    "modifiedDesc": [
+      "/home/demo/projects/mono/pkg"
+    ],
+    "modifiedAsc": [
+      "/home/demo/projects/mono/pkg"
+    ],
+    "createdDesc": [
+      "/home/demo/projects/mono/pkg"
+    ],
+    "createdAsc": [
+      "/home/demo/projects/mono/pkg"
+    ],
+    "nameAsc": [
+      "/home/demo/projects/mono/pkg"
+    ],
+    "nameDesc": [
+      "/home/demo/projects/mono/pkg"
+    ],
+    "changesFirst": [
+      "/home/demo/projects/mono/pkg"
+    ],
+    "unknown": [
+      "/home/demo/projects/mono/pkg"
+    ],
+    "undefined": [
+      "/home/demo/projects/mono/pkg"
+    ]
+  }
+}

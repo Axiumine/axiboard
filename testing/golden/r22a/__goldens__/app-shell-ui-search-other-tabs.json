@@ -1,0 +1,430 @@
+{
+  "steps": [
+    {
+      "step": "on Plans: search(plan) and the plans list filtered",
+      "searchBarHtml": [
+        "<div class=\"has-query\" id=\"search-bar\">",
+        "  <input id=\"search-input\" placeholder=\"Search plans...\" type=\"text\" @value=\"plan\">",
+        "  <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
+        "  <button aria-label=\"Search titles only\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
+        "  <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",
+        "    <option value=\"time\">Time</option>",
+        "    <option value=\"track\">Track</option>",
+        "    <option value=\"state\">State</option>",
+        "    <option value=\"launcher\">Launched by</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getPlans",
+          "args": []
+        },
+        {
+          "method": "listDrafts",
+          "args": []
+        },
+        {
+          "method": "search",
+          "args": [
+            "plan",
+            "plan",
+            false
+          ]
+        }
+      ],
+      "terminal": [
+        "term#1 created",
+        "term#1 write \" \"",
+        "term#1 disposed"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": null,
+        "activeTab": "plans",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 6
+    },
+    {
+      "step": "cleared on Plans",
+      "searchBarHtml": [
+        "<div id=\"search-bar\">",
+        "  <input id=\"search-input\" placeholder=\"Search plans...\" type=\"text\" @value=\"\">",
+        "  <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
+        "  <button aria-label=\"Search titles only\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
+        "  <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",
+        "    <option value=\"time\">Time</option>",
+        "    <option value=\"track\">Track</option>",
+        "    <option value=\"state\">State</option>",
+        "    <option value=\"launcher\">Launched by</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 7
+    },
+    {
+      "step": "on Files: memory and opened files searched together",
+      "searchBarHtml": [
+        "<div class=\"has-query\" id=\"search-bar\">",
+        "  <input id=\"search-input\" placeholder=\"Search files...\" type=\"text\" @value=\"notes\">",
+        "  <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
+        "  <button aria-label=\"Search titles only\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
+        "  <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",
+        "    <option value=\"time\">Time</option>",
+        "    <option value=\"track\">Track</option>",
+        "    <option value=\"state\">State</option>",
+        "    <option value=\"launcher\">Launched by</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getMemories",
+          "args": []
+        },
+        {
+          "method": "getOpenedFiles",
+          "args": []
+        },
+        {
+          "method": "search",
+          "args": [
+            "memory",
+            "notes",
+            false
+          ]
+        },
+        {
+          "method": "search",
+          "args": [
+            "opened",
+            "notes",
+            false
+          ]
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": null,
+        "activeTab": "memory",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 6
+    },
+    {
+      "step": "cleared on Files",
+      "searchBarHtml": [
+        "<div id=\"search-bar\">",
+        "  <input id=\"search-input\" placeholder=\"Search files...\" type=\"text\" @value=\"\">",
+        "  <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
+        "  <button aria-label=\"Search titles only\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
+        "  <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",
+        "    <option value=\"time\">Time</option>",
+        "    <option value=\"track\">Track</option>",
+        "    <option value=\"state\">State</option>",
+        "    <option value=\"launcher\">Launched by</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 7
+    },
+    {
+      "step": "on Projects: the session search",
+      "searchBarHtml": [
+        "<div class=\"has-query with-group\" id=\"search-bar\">",
+        "  <input id=\"search-input\" placeholder=\"Search projects and sessions...\" type=\"text\" @value=\"search\">",
+        "  <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
+        "  <button aria-label=\"Search titles only\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
+        "  <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",
+        "    <option value=\"time\">Time</option>",
+        "    <option value=\"track\">Track</option>",
+        "    <option value=\"state\">State</option>",
+        "    <option value=\"launcher\">Launched by</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "searchActionsHtml": [
+        "<div id=\"search-actions\">",
+        "  <span id=\"search-actions-count\">1 session</span>",
+        "  <button hidden=\"\" id=\"search-restore-btn\" title=\"Bring back what was left out of this search\" type=\"button\">0 left out</button>",
+        "  <button disabled=\"\" id=\"search-stop-btn\" title=\"No session shown is running\" type=\"button\">None running</button>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "search",
+          "args": [
+            "session",
+            "search",
+            false
+          ]
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": null,
+        "activeTab": "projects",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": [
+          "a2"
+        ],
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": "search",
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a2"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": {
+        "local": {
+          "lastTab": "projects"
+        },
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 5
+    }
+  ]
+}

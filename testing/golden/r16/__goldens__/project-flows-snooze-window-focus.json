@@ -1,0 +1,31 @@
+{
+  "steps": [
+    {
+      "label": "empty-tree",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "snoozed-in-tree",
+      "html": [],
+      "calls": [],
+      "effects": [
+        {
+          "renderProjectList": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "steps": [
+    {
+      "label": "load",
+      "calls": [
+        {
+          "method": "onScheduleDue",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "subscribed",
+      "html": null,
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "console": [],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "launched-unattended",
+      "html": null,
+      "calls": [
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/demo/shop"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "launchNewSession": {
+            "target": {
+              "projectPath": "/work/demo/shop"
+            },
+            "options": {
+              "permissionMode": "plan",
+              "dangerouslySkipPermissions": false,
+              "model": "",
+              "effort": "",
+              "allowedTools": "",
+              "customArgs": "",
+              "appendSystemPrompt": "",
+              "worktree": false,
+              "worktreeName": "",
+              "chrome": false,
+              "mcpEmulation": true,
+              "preLaunchCmd": "",
+              "addDirs": "",
+              "runtime": "claude",
+              "initialPrompt": "Summarize & report\nthe news",
+              "scheduleId": "s1",
+              "unattended": true
+            },
+            "behavior": {
+              "focus": false
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "console": [],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "ignored",
+      "html": null,
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "console": [],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "failed",
+      "html": null,
+      "calls": [
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/boom"
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": [],
+      "console": [
+        {
+          "level": "error",
+          "args": [
+            "[schedule] launch failed",
+            "Error: settings down"
+          ]
+        }
+      ],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "console": [],
+      "overlays": 0
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "result": "(undefined)",
+  "api": [
+    {
+      "name": "getProjectWorktrees",
+      "args": [
+        "PROJECT"
+      ],
+      "notice": null,
+      "slot": ""
+    }
+  ],
+  "page": [
+    [
+      "paint",
+      "list",
+      {
+        "repositories": [],
+        "selectedRepo": null,
+        "selectedRepos": [],
+        "tabsHtml": [
+          ""
+        ],
+        "settings": {
+          "collapsedGroups": [
+            "a"
+          ]
+        },
+        "query": "",
+        "filter": "all",
+        "notice": null,
+        "request": 1,
+        "dialogOpen": false
+      },
+      "list-present"
+    ]
+  ],
+  "slotHtml": [
+    ""
+  ],
+  "bodyHtml": [
+    "<div id=\"wt-notice\"></div>",
+    "<div id=\"wt-list\"></div>"
+  ],
+  "state": {
+    "repositories": [],
+    "selectedRepo": null,
+    "selectedRepos": [],
+    "tabsHtml": [
+      ""
+    ],
+    "settings": {
+      "collapsedGroups": [
+        "a"
+      ]
+    },
+    "query": "",
+    "filter": "all",
+    "notice": null,
+    "request": 1,
+    "dialogOpen": false
+  },
+  "homeDir": "/home/demo",
+  "gitTab": [],
+  "gitGraph": []
+}

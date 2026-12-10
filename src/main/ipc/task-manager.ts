@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The Task Manager window's actions on what runs: a session or a task shown
+// in the main window, stopped with nothing of its process tree left behind,
+// one process of the tree killed, or the whole tree killed when Stop is not
+// enough (process-monitor.js). Moved from main.js unchanged; register() is
+// called where main.js registered the handlers, and main.js's state is read
+// through `get` when the window asks.
+
+import type { BrowserWindow } from 'electron';
+import type { IpcMainLike } from './handler-types';
+
+interface Owner {
+  kind: string;
+  id: unknown;
+  projectPath: unknown;
+  label: unknown;
+}
+
+interface OwnedSession {
+  stopRequested: boolean;
+  pty: { kill(): unknown };
+}
+
+export interface TaskManagerDeps {
+  isProcessOwner(owner: unknown): boolean;
+  mainWindow: BrowserWindow | null;
+  ownerRootPid(owner: Owner): number | null | undefined;
+  processMonitor: {
+    stopTree(rootPid: number, stop: () => unknown): unknown;
+    killInTree(rootPid: number, pid: number, signal: string): unknown;
+    killTree(rootPid: number): unknown;
+  };
+  taskManager: { stopTask(projectPath: unknown, label: unknown): unknown };
+  ownedSession(id: unknown): OwnedSession;
+}
+
+export function register(ipcMain: IpcMainLike, get: () => TaskManagerDeps): void {
+  // Open from the Task Manager's window: the main window comes forward and shows
+  // the session or the task's output (process-viewer.js onTaskManagerOpenOwner).
+  ipcMain.handle('task-manager-open-owner', (_event: unknown, owner: unknown) => {
+    const { isProcessOwner, mainWindow } = get();
+    if (!isProcessOwner(owner) || !mainWindow || mainWindow.isDestroyed()) return false;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+    mainWindow.webContents.send('task-manager-open-owner', owner);
+    return true;
+  });
+
+  // The Task Manager's Stop: the usual stop, then nothing of the tree left behind,
+  // not even a child that ignored the hangup (see stopTree).
+  ipcMain.handle('stop-owner', async (_event: unknown, owner: Owner) => {
+    const { ownerRootPid, processMonitor, taskManager, ownedSession } = get();
+    const rootPid = ownerRootPid(owner);
+    if (!rootPid) return { ok: false, error: 'Not running' };
+    return processMonitor.stopTree(rootPid, () => {
+      if (owner.kind === 'task') return taskManager.stopTask(owner.projectPath, owner.label);
+      const session = ownedSession(owner.id);
+      if (!session) return null;
+      session.stopRequested = true;
+      return session.pty.kill();
+    });
+  });
+
+  // One process inside a session's or task's tree: SIGTERM, or SIGKILL when forced.
+  ipcMain.handle('kill-owned-process', async (_event: unknown, owner: Owner, pid: unknown, force: unknown) => {
+    const { ownerRootPid, processMonitor } = get();
+    const rootPid = ownerRootPid(owner);
+    if (!rootPid) return { ok: false, error: 'Not running' };
+    return processMonitor.killInTree(rootPid, Number(pid), force ? 'SIGKILL' : 'SIGTERM');
+  });
+
+  // The way out when Stop is not enough: SIGKILL the whole tree, still counted as stopped by the user.
+  ipcMain.handle('force-stop-owner', async (_event: unknown, owner: Owner) => {
+    const { ownerRootPid, ownedSession, taskManager, processMonitor } = get();
+    const rootPid = ownerRootPid(owner);
+    if (!rootPid) return { ok: false, error: 'Not running' };
+    if (owner.kind === 'session') ownedSession(owner.id).stopRequested = true;
+    else taskManager.stopTask(owner.projectPath, owner.label);
+    return processMonitor.killTree(rootPid);
+  });
+}

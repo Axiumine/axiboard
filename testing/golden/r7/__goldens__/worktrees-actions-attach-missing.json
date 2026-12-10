@@ -1,0 +1,103 @@
+{
+  "result": null,
+  "api": [
+    {
+      "name": "getProjectWorktrees",
+      "args": [
+        "PROJECT"
+      ],
+      "notice": {
+        "kind": "error",
+        "text": "This version of Axiboard cannot do that."
+      },
+      "slot": "<div class=\"wt-notice wt-notice--error\" role=\"status\">\n  <span class=\"wt-notice-text\">This version of Axiboard cannot do that.</span>\n  <button aria-label=\"Dismiss\" class=\"wt-notice-close\" title=\"Dismiss\" type=\"button\">\n    <svg fill=\"none\" height=\"10\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"10\">\n      <path d=\"M18 6 6 18\"></path>\n      <path d=\"m6 6 12 12\"></path>\n    </svg>\n  </button>\n</div>"
+    }
+  ],
+  "page": [
+    [
+      "paint",
+      "list",
+      {
+        "repositories": [
+          {
+            "id": "r1",
+            "name": "shop",
+            "mainPath": "/work/demo/shop",
+            "worktrees": []
+          }
+        ],
+        "selectedRepo": null,
+        "selectedRepos": [],
+        "tabsHtml": [
+          ""
+        ],
+        "settings": {
+          "sortOrder": "nameAsc"
+        },
+        "query": "",
+        "filter": "all",
+        "notice": {
+          "kind": "error",
+          "text": "This version of Axiboard cannot do that."
+        },
+        "request": 1,
+        "dialogOpen": false
+      },
+      "list-present"
+    ]
+  ],
+  "slotHtml": [
+    "<div class=\"wt-notice wt-notice--error\" role=\"status\">",
+    "  <span class=\"wt-notice-text\">This version of Axiboard cannot do that.</span>",
+    "  <button aria-label=\"Dismiss\" class=\"wt-notice-close\" title=\"Dismiss\" type=\"button\">",
+    "    <svg fill=\"none\" height=\"10\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"10\">",
+    "      <path d=\"M18 6 6 18\"></path>",
+    "      <path d=\"m6 6 12 12\"></path>",
+    "    </svg>",
+    "  </button>",
+    "</div>"
+  ],
+  "bodyHtml": [
+    "<div id=\"wt-notice\">",
+    "  <div class=\"wt-notice wt-notice--error\" role=\"status\">",
+    "    <span class=\"wt-notice-text\">This version of Axiboard cannot do that.</span>",
+    "    <button aria-label=\"Dismiss\" class=\"wt-notice-close\" title=\"Dismiss\" type=\"button\">",
+    "      <svg fill=\"none\" height=\"10\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"10\">",
+    "        <path d=\"M18 6 6 18\"></path>",
+    "        <path d=\"m6 6 12 12\"></path>",
+    "      </svg>",
+    "    </button>",
+    "  </div>",
+    "</div>",
+    "<div id=\"wt-list\"></div>"
+  ],
+  "state": {
+    "repositories": [
+      {
+        "id": "r1",
+        "name": "shop",
+        "mainPath": "/work/demo/shop",
+        "worktrees": []
+      }
+    ],
+    "selectedRepo": null,
+    "selectedRepos": [],
+    "tabsHtml": [
+      ""
+    ],
+    "settings": {
+      "sortOrder": "nameAsc"
+    },
+    "query": "",
+    "filter": "all",
+    "notice": {
+      "kind": "error",
+      "text": "This version of Axiboard cannot do that."
+    },
+    "request": 1,
+    "dialogOpen": false
+  },
+  "homeDir": "/home/demo",
+  "gitTab": [],
+  "gitGraph": []
+}

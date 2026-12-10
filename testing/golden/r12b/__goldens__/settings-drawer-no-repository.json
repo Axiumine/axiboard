@@ -1,0 +1,22 @@
+[
+  {
+    "step": "opened",
+    "html": [
+      "<div class=\"gg-settings-header\">",
+      "  Repository Settings",
+      "  <button id=\"gg-settings-close\" type=\"button\">×</button>",
+      "</div>",
+      "<div class=\"gg-settings-tabs\">",
+      "  <button class=\"active gg-settings-tab\" data-tab=\"repository\" type=\"button\">This Repository</button>",
+      "  <button class=\"gg-settings-tab\" data-tab=\"global\" type=\"button\">Global Preferences</button>",
+      "</div>",
+      "<div class=\"gg-empty-row\">No repository selected.</div>"
+    ],
+    "style": {
+      "display": "block",
+      "top": "6px",
+      "maxHeight": "calc(100% - 18px)"
+    },
+    "calls": []
+  }
+]

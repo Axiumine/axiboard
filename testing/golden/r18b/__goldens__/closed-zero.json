@@ -1,0 +1,134 @@
+{
+  "steps": [
+    {
+      "step": "Include closed with no session at all: no card",
+      "drawn": [],
+      "html": [
+        "<div class=\"ov-cards ov-flow-down ov-layout-grid-down\">",
+        "  <div class=\"ov-empty\">No sessions.</div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [
+        "leaveTaskLogView",
+        "hideAllViewers",
+        "updateRunningIndicators"
+      ],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": true,
+        "isOpen": true,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": {
+          "total": 0,
+          "runningIds": []
+        },
+        "cards": [],
+        "groups": [],
+        "layout": {
+          "grouped": false,
+          "carousels": false,
+          "paged": false,
+          "shown": []
+        },
+        "timer": true,
+        "frame": false,
+        "observers": {
+          "terminals": true,
+          "cards": true,
+          "resize": true
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {},
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": "{\"includeClosed\":true,\"layout\":{\"mode\":\"grid-down\"}}",
+        "project": null
+      }
+    },
+    {
+      "step": "a search with no result",
+      "drawn": [],
+      "html": [
+        "<div class=\"ov-cards ov-flow-down ov-layout-grid-down\">",
+        "  <div class=\"ov-empty\">No session matches the search.</div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [
+        "updateRunningIndicators"
+      ],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": true,
+        "isOpen": true,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": {
+          "total": 0,
+          "runningIds": []
+        },
+        "cards": [],
+        "groups": [],
+        "layout": {
+          "grouped": false,
+          "carousels": false,
+          "paged": false,
+          "shown": []
+        },
+        "timer": true,
+        "frame": false,
+        "observers": {
+          "terminals": true,
+          "cards": true,
+          "resize": true
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {},
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": {
+          "count": "0 results",
+          "restore": null,
+          "stop": null
+        }
+      },
+      "storage": {
+        "page": "{\"includeClosed\":true,\"layout\":{\"mode\":\"grid-down\"}}",
+        "project": null
+      }
+    }
+  ]
+}

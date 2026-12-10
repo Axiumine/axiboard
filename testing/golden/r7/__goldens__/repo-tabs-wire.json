@@ -1,0 +1,3170 @@
+{
+  "two / one / multiFalse / toggle true / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / one / multiFalse / toggle true / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / one / multiFalse / toggle false / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / one / multiFalse / toggle false / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / one / multiFalse / toggle undefined / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / one / multiFalse / toggle undefined / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / one / multiFalse / toggle absent / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / one / multiFalse / toggle absent / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / one / multi / toggle true / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      true
+    ]
+  },
+  "two / one / multi / toggle true / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      true
+    ]
+  },
+  "two / one / multi / toggle false / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      false
+    ]
+  },
+  "two / one / multi / toggle false / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      false
+    ]
+  },
+  "two / one / multi / toggle undefined / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      true
+    ]
+  },
+  "two / one / multi / toggle undefined / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      true
+    ]
+  },
+  "two / one / multi / toggle absent / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      false
+    ]
+  },
+  "two / one / multi / toggle absent / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      false
+    ]
+  },
+  "two / one / multiColors / toggle true / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      true
+    ]
+  },
+  "two / one / multiColors / toggle true / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      true
+    ]
+  },
+  "two / one / multiColors / toggle false / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      false
+    ]
+  },
+  "two / one / multiColors / toggle false / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      false
+    ]
+  },
+  "two / one / multiColors / toggle undefined / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      true
+    ]
+  },
+  "two / one / multiColors / toggle undefined / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      true
+    ]
+  },
+  "two / one / multiColors / toggle absent / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      false
+    ]
+  },
+  "two / one / multiColors / toggle absent / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      false
+    ]
+  },
+  "two / two / multiFalse / toggle true / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / two / multiFalse / toggle true / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / two / multiFalse / toggle false / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / two / multiFalse / toggle false / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / two / multiFalse / toggle undefined / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / two / multiFalse / toggle undefined / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / two / multiFalse / toggle absent / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / two / multiFalse / toggle absent / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / two / multi / toggle true / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      false
+    ]
+  },
+  "two / two / multi / toggle true / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      false
+    ]
+  },
+  "two / two / multi / toggle false / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      true
+    ]
+  },
+  "two / two / multi / toggle false / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      true
+    ]
+  },
+  "two / two / multi / toggle undefined / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      false
+    ]
+  },
+  "two / two / multi / toggle undefined / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      false
+    ]
+  },
+  "two / two / multi / toggle absent / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      true
+    ]
+  },
+  "two / two / multi / toggle absent / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      true
+    ]
+  },
+  "two / two / multiColors / toggle true / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      false
+    ]
+  },
+  "two / two / multiColors / toggle true / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      false
+    ]
+  },
+  "two / two / multiColors / toggle false / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      true
+    ]
+  },
+  "two / two / multiColors / toggle false / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      true
+    ]
+  },
+  "two / two / multiColors / toggle undefined / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      false
+    ]
+  },
+  "two / two / multiColors / toggle undefined / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      false
+    ]
+  },
+  "two / two / multiColors / toggle absent / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      true
+    ]
+  },
+  "two / two / multiColors / toggle absent / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      true
+    ]
+  },
+  "two / all / multiFalse / toggle true / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / all / multiFalse / toggle true / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / all / multiFalse / toggle false / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / all / multiFalse / toggle false / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / all / multiFalse / toggle undefined / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / all / multiFalse / toggle undefined / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / all / multiFalse / toggle absent / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / all / multiFalse / toggle absent / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": []
+  },
+  "two / all / multi / toggle true / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      false
+    ]
+  },
+  "two / all / multi / toggle true / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      false
+    ]
+  },
+  "two / all / multi / toggle false / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      true
+    ]
+  },
+  "two / all / multi / toggle false / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      true
+    ]
+  },
+  "two / all / multi / toggle undefined / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      false
+    ]
+  },
+  "two / all / multi / toggle undefined / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      false
+    ]
+  },
+  "two / all / multi / toggle absent / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      true
+    ]
+  },
+  "two / all / multi / toggle absent / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      true
+    ]
+  },
+  "two / all / multiColors / toggle true / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      false
+    ]
+  },
+  "two / all / multiColors / toggle true / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      false
+    ]
+  },
+  "two / all / multiColors / toggle false / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      true
+    ]
+  },
+  "two / all / multiColors / toggle false / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      true
+    ]
+  },
+  "two / all / multiColors / toggle undefined / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      false
+    ]
+  },
+  "two / all / multiColors / toggle undefined / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "parentClicks": 2,
+    "boxes": [
+      false,
+      false
+    ]
+  },
+  "two / all / multiColors / toggle absent / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      true
+    ]
+  },
+  "two / all / multiColors / toggle absent / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta"
+    ],
+    "toggle": [],
+    "parentClicks": 2,
+    "boxes": [
+      true,
+      true
+    ]
+  },
+  "four / one / multiFalse / toggle true / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / one / multiFalse / toggle true / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / one / multiFalse / toggle false / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / one / multiFalse / toggle false / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / one / multiFalse / toggle undefined / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / one / multiFalse / toggle undefined / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / one / multiFalse / toggle absent / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / one / multiFalse / toggle absent / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / one / multi / toggle true / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "four / one / multi / toggle true / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "four / one / multi / toggle false / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "four / one / multi / toggle false / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "four / one / multi / toggle undefined / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "four / one / multi / toggle undefined / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "four / one / multi / toggle absent / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "four / one / multi / toggle absent / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "four / one / multiColors / toggle true / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "four / one / multiColors / toggle true / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "four / one / multiColors / toggle false / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "four / one / multiColors / toggle false / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "four / one / multiColors / toggle undefined / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "four / one / multiColors / toggle undefined / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "four / one / multiColors / toggle absent / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "four / one / multiColors / toggle absent / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "four / two / multiFalse / toggle true / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / two / multiFalse / toggle true / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / two / multiFalse / toggle false / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / two / multiFalse / toggle false / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / two / multiFalse / toggle undefined / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / two / multiFalse / toggle undefined / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / two / multiFalse / toggle absent / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / two / multiFalse / toggle absent / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / two / multi / toggle true / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "four / two / multi / toggle true / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "four / two / multi / toggle false / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "four / two / multi / toggle false / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "four / two / multi / toggle undefined / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "four / two / multi / toggle undefined / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "four / two / multi / toggle absent / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "four / two / multi / toggle absent / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "four / two / multiColors / toggle true / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "four / two / multiColors / toggle true / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "four / two / multiColors / toggle false / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "four / two / multiColors / toggle false / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "four / two / multiColors / toggle undefined / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "four / two / multiColors / toggle undefined / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "four / two / multiColors / toggle absent / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "four / two / multiColors / toggle absent / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "four / all / multiFalse / toggle true / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / all / multiFalse / toggle true / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / all / multiFalse / toggle false / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / all / multiFalse / toggle false / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / all / multiFalse / toggle undefined / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / all / multiFalse / toggle undefined / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / all / multiFalse / toggle absent / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / all / multiFalse / toggle absent / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": []
+  },
+  "four / all / multi / toggle true / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "four / all / multi / toggle true / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "four / all / multi / toggle false / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "four / all / multi / toggle false / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "four / all / multi / toggle undefined / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "four / all / multi / toggle undefined / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "four / all / multi / toggle absent / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "four / all / multi / toggle absent / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "four / all / multiColors / toggle true / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "four / all / multiColors / toggle true / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "four / all / multiColors / toggle false / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "four / all / multiColors / toggle false / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "four / all / multiColors / toggle undefined / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "four / all / multiColors / toggle undefined / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "parentClicks": 4,
+    "boxes": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "four / all / multiColors / toggle absent / names first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "four / all / multiColors / toggle absent / boxes first": {
+    "only": [
+      "/work/alpha",
+      "/work/beta",
+      "/work/gamma",
+      "/work/delta/"
+    ],
+    "toggle": [],
+    "parentClicks": 4,
+    "boxes": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / one / multiFalse / toggle true / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / one / multiFalse / toggle true / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / one / multiFalse / toggle false / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / one / multiFalse / toggle false / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / one / multiFalse / toggle undefined / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / one / multiFalse / toggle undefined / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / one / multiFalse / toggle absent / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / one / multiFalse / toggle absent / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / one / multi / toggle true / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / one / multi / toggle true / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / one / multi / toggle false / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / one / multi / toggle false / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / one / multi / toggle undefined / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / one / multi / toggle undefined / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / one / multi / toggle absent / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / one / multi / toggle absent / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / one / multiColors / toggle true / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / one / multiColors / toggle true / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / one / multiColors / toggle false / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / one / multiColors / toggle false / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / one / multiColors / toggle undefined / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / one / multiColors / toggle undefined / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / one / multiColors / toggle absent / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / one / multiColors / toggle absent / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / two / multiFalse / toggle true / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / two / multiFalse / toggle true / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / two / multiFalse / toggle false / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / two / multiFalse / toggle false / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / two / multiFalse / toggle undefined / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / two / multiFalse / toggle undefined / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / two / multiFalse / toggle absent / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / two / multiFalse / toggle absent / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / two / multi / toggle true / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / two / multi / toggle true / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / two / multi / toggle false / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / two / multi / toggle false / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / two / multi / toggle undefined / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / two / multi / toggle undefined / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / two / multi / toggle absent / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / two / multi / toggle absent / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / two / multiColors / toggle true / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / two / multiColors / toggle true / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / two / multiColors / toggle false / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / two / multiColors / toggle false / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / two / multiColors / toggle undefined / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / two / multiColors / toggle undefined / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / two / multiColors / toggle absent / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / two / multiColors / toggle absent / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / all / multiFalse / toggle true / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / all / multiFalse / toggle true / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / all / multiFalse / toggle false / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / all / multiFalse / toggle false / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / all / multiFalse / toggle undefined / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / all / multiFalse / toggle undefined / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / all / multiFalse / toggle absent / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / all / multiFalse / toggle absent / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": []
+  },
+  "escaping / all / multi / toggle true / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / all / multi / toggle true / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / all / multi / toggle false / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / all / multi / toggle false / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / all / multi / toggle undefined / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / all / multi / toggle undefined / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / all / multi / toggle absent / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / all / multi / toggle absent / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / all / multiColors / toggle true / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / all / multiColors / toggle true / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / all / multiColors / toggle false / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / all / multiColors / toggle false / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / all / multiColors / toggle undefined / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / all / multiColors / toggle undefined / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "parentClicks": 3,
+    "boxes": [
+      true,
+      true,
+      true
+    ]
+  },
+  "escaping / all / multiColors / toggle absent / names first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  },
+  "escaping / all / multiColors / toggle absent / boxes first": {
+    "only": [
+      "/w/a<b>&\"q'",
+      "/w/b&amp;c",
+      "/w/c"
+    ],
+    "toggle": [],
+    "parentClicks": 3,
+    "boxes": [
+      false,
+      false,
+      false
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+# The candidate suite: every push to staging, after a promotion. A promotion
+# staging -> main inherits this check from the head commit.
+name: Candidate suite
+
+on:
+  push:
+    branches: [staging]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  candidate:
+    name: candidate
+    # Our private runners.
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/checks
+      # Known vulnerabilities in what the app ships.
+      - run: npm audit --omit=dev --audit-level=high
+      # The build the release packs.
+      - run: npm run bundle

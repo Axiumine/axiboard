@@ -1,0 +1,211 @@
+{
+  "buttons": {
+    "wt 0": {
+      "html": [
+        "<button aria-label=\"Uncommitted files and unpushed commits\" class=\"ws-btn ws-btn--icon ws-btn--sm wt-changes-btn\" data-act=\"changes\" title=\"Uncommitted files and unpushed commits",
+        "Nothing to commit\" type=\"button\">",
+        "  <svg aria-hidden=\"true\" fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "    <circle cx=\"5\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M5 9v6\"></path>",
+        "    <circle cx=\"5\" cy=\"18\" r=\"3\"></circle>",
+        "    <path d=\"M12 3v18\"></path>",
+        "    <circle cx=\"19\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M16 15.7A9 9 0 0 0 19 9\"></path>",
+        "  </svg>",
+        "</button>"
+      ]
+    },
+    "wt 1": {
+      "html": [
+        "<button aria-label=\"Uncommitted files and unpushed commits\" class=\"has-pending ws-btn ws-btn--icon ws-btn--sm wt-changes-btn\" data-act=\"changes\" title=\"Uncommitted files and unpushed commits",
+        "Uncommitted changes · 2 commits not pushed\" type=\"button\">",
+        "  <svg aria-hidden=\"true\" fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "    <circle cx=\"5\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M5 9v6\"></path>",
+        "    <circle cx=\"5\" cy=\"18\" r=\"3\"></circle>",
+        "    <path d=\"M12 3v18\"></path>",
+        "    <circle cx=\"19\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M16 15.7A9 9 0 0 0 19 9\"></path>",
+        "  </svg>",
+        "</button>"
+      ]
+    },
+    "wt 2": {
+      "html": [
+        "<button aria-label=\"Uncommitted files and unpushed commits\" class=\"has-pending ws-btn ws-btn--icon ws-btn--sm wt-changes-btn\" data-act=\"changes\" title=\"Uncommitted files and unpushed commits",
+        "Nothing to commit · 3 commits not pushed\" type=\"button\">",
+        "  <svg aria-hidden=\"true\" fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "    <circle cx=\"5\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M5 9v6\"></path>",
+        "    <circle cx=\"5\" cy=\"18\" r=\"3\"></circle>",
+        "    <path d=\"M12 3v18\"></path>",
+        "    <circle cx=\"19\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M16 15.7A9 9 0 0 0 19 9\"></path>",
+        "  </svg>",
+        "</button>"
+      ]
+    },
+    "wt 3": {
+      "html": [
+        "<button aria-label=\"Uncommitted files and unpushed commits\" class=\"ws-btn ws-btn--icon ws-btn--sm wt-changes-btn\" data-act=\"changes\" title=\"Uncommitted files and unpushed commits\" type=\"button\">",
+        "  <svg aria-hidden=\"true\" fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "    <circle cx=\"5\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M5 9v6\"></path>",
+        "    <circle cx=\"5\" cy=\"18\" r=\"3\"></circle>",
+        "    <path d=\"M12 3v18\"></path>",
+        "    <circle cx=\"19\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M16 15.7A9 9 0 0 0 19 9\"></path>",
+        "  </svg>",
+        "</button>"
+      ]
+    },
+    "wt 4": {
+      "html": [
+        "<button aria-label=\"Uncommitted files and unpushed commits\" class=\"has-pending ws-btn ws-btn--icon ws-btn--sm wt-changes-btn\" data-act=\"changes\" title=\"Uncommitted files and unpushed commits",
+        "Uncommitted changes\" type=\"button\">",
+        "  <svg aria-hidden=\"true\" fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "    <circle cx=\"5\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M5 9v6\"></path>",
+        "    <circle cx=\"5\" cy=\"18\" r=\"3\"></circle>",
+        "    <path d=\"M12 3v18\"></path>",
+        "    <circle cx=\"19\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M16 15.7A9 9 0 0 0 19 9\"></path>",
+        "  </svg>",
+        "</button>"
+      ]
+    },
+    "wt 5": {
+      "html": [
+        "<button aria-label=\"Uncommitted files and unpushed commits\" class=\"ws-btn ws-btn--icon ws-btn--sm wt-changes-btn\" data-act=\"changes\" title=\"Uncommitted files and unpushed commits\" type=\"button\">",
+        "  <svg aria-hidden=\"true\" fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "    <circle cx=\"5\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M5 9v6\"></path>",
+        "    <circle cx=\"5\" cy=\"18\" r=\"3\"></circle>",
+        "    <path d=\"M12 3v18\"></path>",
+        "    <circle cx=\"19\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M16 15.7A9 9 0 0 0 19 9\"></path>",
+        "  </svg>",
+        "</button>"
+      ]
+    },
+    "wt 6": {
+      "html": [
+        "<button aria-label=\"Uncommitted files and unpushed commits\" class=\"ws-btn ws-btn--icon ws-btn--sm wt-changes-btn\" data-act=\"changes\" title=\"Uncommitted files and unpushed commits",
+        "Nothing to commit\" type=\"button\">",
+        "  <svg aria-hidden=\"true\" fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "    <circle cx=\"5\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M5 9v6\"></path>",
+        "    <circle cx=\"5\" cy=\"18\" r=\"3\"></circle>",
+        "    <path d=\"M12 3v18\"></path>",
+        "    <circle cx=\"19\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M16 15.7A9 9 0 0 0 19 9\"></path>",
+        "  </svg>",
+        "</button>"
+      ]
+    },
+    "wt 7": {
+      "html": [
+        "<button aria-label=\"Uncommitted files and unpushed commits\" class=\"ws-btn ws-btn--icon ws-btn--sm wt-changes-btn\" data-act=\"changes\" title=\"Uncommitted files and unpushed commits\" type=\"button\">",
+        "  <svg aria-hidden=\"true\" fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "    <circle cx=\"5\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M5 9v6\"></path>",
+        "    <circle cx=\"5\" cy=\"18\" r=\"3\"></circle>",
+        "    <path d=\"M12 3v18\"></path>",
+        "    <circle cx=\"19\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M16 15.7A9 9 0 0 0 19 9\"></path>",
+        "  </svg>",
+        "</button>"
+      ]
+    },
+    "wt 8": {
+      "html": [
+        "<button aria-label=\"Uncommitted files and unpushed commits\" class=\"ws-btn ws-btn--icon ws-btn--sm wt-changes-btn\" data-act=\"changes\" title=\"Uncommitted files and unpushed commits",
+        "Nothing to commit\" type=\"button\">",
+        "  <svg aria-hidden=\"true\" fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "    <circle cx=\"5\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M5 9v6\"></path>",
+        "    <circle cx=\"5\" cy=\"18\" r=\"3\"></circle>",
+        "    <path d=\"M12 3v18\"></path>",
+        "    <circle cx=\"19\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M16 15.7A9 9 0 0 0 19 9\"></path>",
+        "  </svg>",
+        "</button>"
+      ]
+    },
+    "wt 9": {
+      "html": [
+        "<button aria-label=\"Uncommitted files and unpushed commits\" class=\"ws-btn ws-btn--icon ws-btn--sm wt-changes-btn\" data-act=\"changes\" title=\"Uncommitted files and unpushed commits",
+        "Nothing to commit\" type=\"button\">",
+        "  <svg aria-hidden=\"true\" fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "    <circle cx=\"5\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M5 9v6\"></path>",
+        "    <circle cx=\"5\" cy=\"18\" r=\"3\"></circle>",
+        "    <path d=\"M12 3v18\"></path>",
+        "    <circle cx=\"19\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M16 15.7A9 9 0 0 0 19 9\"></path>",
+        "  </svg>",
+        "</button>"
+      ]
+    },
+    "wt 10": {
+      "html": [
+        "<button aria-label=\"Uncommitted files and unpushed commits\" class=\"ws-btn ws-btn--icon ws-btn--sm wt-changes-btn\" data-act=\"changes\" title=\"Uncommitted files and unpushed commits",
+        "Nothing to commit\" type=\"button\">",
+        "  <svg aria-hidden=\"true\" fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "    <circle cx=\"5\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M5 9v6\"></path>",
+        "    <circle cx=\"5\" cy=\"18\" r=\"3\"></circle>",
+        "    <path d=\"M12 3v18\"></path>",
+        "    <circle cx=\"19\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M16 15.7A9 9 0 0 0 19 9\"></path>",
+        "  </svg>",
+        "</button>"
+      ]
+    },
+    "wt 11": {
+      "html": [
+        "<button aria-label=\"Uncommitted files and unpushed commits\" class=\"has-pending ws-btn ws-btn--icon ws-btn--sm wt-changes-btn\" data-act=\"changes\" title=\"Uncommitted files and unpushed commits",
+        "Uncommitted changes · 1 commit not pushed\" type=\"button\">",
+        "  <svg aria-hidden=\"true\" fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "    <circle cx=\"5\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M5 9v6\"></path>",
+        "    <circle cx=\"5\" cy=\"18\" r=\"3\"></circle>",
+        "    <path d=\"M12 3v18\"></path>",
+        "    <circle cx=\"19\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M16 15.7A9 9 0 0 0 19 9\"></path>",
+        "  </svg>",
+        "</button>"
+      ]
+    },
+    "wt 12": {
+      "html": [
+        "<button aria-label=\"Uncommitted files and unpushed commits\" class=\"ws-btn ws-btn--icon ws-btn--sm wt-changes-btn\" data-act=\"changes\" title=\"Uncommitted files and unpushed commits",
+        "Nothing to commit\" type=\"button\">",
+        "  <svg aria-hidden=\"true\" fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "    <circle cx=\"5\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M5 9v6\"></path>",
+        "    <circle cx=\"5\" cy=\"18\" r=\"3\"></circle>",
+        "    <path d=\"M12 3v18\"></path>",
+        "    <circle cx=\"19\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M16 15.7A9 9 0 0 0 19 9\"></path>",
+        "  </svg>",
+        "</button>"
+      ]
+    },
+    "wt 13": {
+      "html": [
+        "<button aria-label=\"Uncommitted files and unpushed commits\" class=\"ws-btn ws-btn--icon ws-btn--sm wt-changes-btn\" data-act=\"changes\" title=\"Uncommitted files and unpushed commits",
+        "Nothing to commit\" type=\"button\">",
+        "  <svg aria-hidden=\"true\" fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "    <circle cx=\"5\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M5 9v6\"></path>",
+        "    <circle cx=\"5\" cy=\"18\" r=\"3\"></circle>",
+        "    <path d=\"M12 3v18\"></path>",
+        "    <circle cx=\"19\" cy=\"6\" r=\"3\"></circle>",
+        "    <path d=\"M16 15.7A9 9 0 0 0 19 9\"></path>",
+        "  </svg>",
+        "</button>"
+      ]
+    }
+  }
+}

@@ -1,0 +1,97 @@
+[
+  {
+    "note": "full",
+    "html": [
+      "<div id=\"host\"></div>",
+      "<div class=\"add-project-overlay\">",
+      "  <div class=\"add-project-dialog ws-prompt\">",
+      "    <h3>Rename &lt;project&gt;</h3>",
+      "    <label class=\"new-project-label\">Name &amp; title</label>",
+      "    <div class=\"folder-input-row\">",
+      "      <input autocomplete=\"off\" id=\"ws-prompt-input\" min=\"2\" placeholder=\"e.g. &lt;api>\" spellcheck=\"false\" type=\"number\" value=\"  Shop &lt;one> &amp; co  \" @value=\"\">",
+      "    </div>",
+      "    <div class=\"add-project-hint\" style=\"margin-top: 8px\">Shown in the sidebar &amp; tabs.</div>",
+      "    <div class=\"add-project-actions\">",
+      "      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>",
+      "      <button class=\"add-project-add-btn\" type=\"button\">Rename</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "focused": "ws-prompt-input",
+    "value": "",
+    "selection": [
+      null,
+      null
+    ]
+  },
+  {
+    "note": "full: Escape",
+    "result": null,
+    "html": [
+      "<div id=\"host\"></div>"
+    ]
+  },
+  {
+    "note": "title only",
+    "html": [
+      "<div id=\"host\"></div>",
+      "<div class=\"add-project-overlay\">",
+      "  <div class=\"add-project-dialog ws-prompt\">",
+      "    <h3>New track</h3>",
+      "    <div class=\"folder-input-row\">",
+      "      <input autocomplete=\"off\" id=\"ws-prompt-input\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+      "    </div>",
+      "    <div class=\"add-project-actions\">",
+      "      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>",
+      "      <button class=\"add-project-add-btn\" type=\"button\">Save</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "focused": "ws-prompt-input",
+    "value": "",
+    "selection": [
+      0,
+      0
+    ]
+  },
+  {
+    "note": "title only: Escape",
+    "result": null,
+    "html": [
+      "<div id=\"host\"></div>"
+    ]
+  },
+  {
+    "note": "empty strings",
+    "html": [
+      "<div id=\"host\"></div>",
+      "<div class=\"add-project-overlay\">",
+      "  <div class=\"add-project-dialog ws-prompt\">",
+      "    <h3></h3>",
+      "    <div class=\"folder-input-row\">",
+      "      <input autocomplete=\"off\" id=\"ws-prompt-input\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+      "    </div>",
+      "    <div class=\"add-project-actions\">",
+      "      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>",
+      "      <button class=\"add-project-add-btn\" type=\"button\">Save</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "focused": "ws-prompt-input",
+    "value": "",
+    "selection": [
+      0,
+      0
+    ]
+  },
+  {
+    "note": "empty strings: Escape",
+    "result": null,
+    "html": [
+      "<div id=\"host\"></div>"
+    ]
+  }
+]

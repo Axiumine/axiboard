@@ -1,0 +1,36 @@
+{
+  "field": [
+    "<div class=\"gg-settings-field\">\n  <label class=\"gg-settings-field-label\" for=\"id1\">Label &lt;b&gt;</label>\n  <input id=\"id1\" @value=\"\">\n  <div class=\"gg-field-hint\">A \"hint\" &amp; more</div>\n</div>",
+    "<div class=\"gg-settings-field\">\n  <label class=\"gg-settings-field-label\" for=\"id2\">L</label>\n  <x></x>\n</div>"
+  ],
+  "select": [
+    "<select class=\"gg-field-input\" id=\"s1\" @value=\"b&quot;q\">\n  <option value=\"a\">A &lt;1&gt;</option>\n  <option selected=\"\" value=\"b&quot;q\">B</option>\n</select>",
+    "<select class=\"gg-field-input\" id=\"s2\" @value=\"\">\n  <option selected=\"\" value=\"\">None</option>\n  <option value=\"x\">X</option>\n</select>",
+    "<select class=\"gg-field-input\" id=\"s3\" @value=\"a\">\n  <option value=\"a\">A</option>\n</select>",
+    "<select class=\"gg-field-input\" id=\"s4\" @value=\"\"></select>"
+  ],
+  "text": [
+    "<input autocomplete=\"off\" class=\"gg-field-input\" id=\"t1\" placeholder=\"ph &amp; &lt;2>\" spellcheck=\"false\" type=\"text\" value=\"va&quot;lue &lt;1>\" @value=\"va&quot;lue &lt;1>\">",
+    "<input autocomplete=\"off\" class=\"gg-field-input\" id=\"t2\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+    "<input autocomplete=\"off\" class=\"gg-field-input\" id=\"t3\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"0\" @value=\"0\">",
+    "<input autocomplete=\"off\" class=\"gg-field-input\" id=\"t4\" placeholder=\"p\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">"
+  ],
+  "number": [
+    "<input class=\"gg-field-input gg-field-input-number\" id=\"n1\" min=\"1\" type=\"number\" value=\"300\" @value=\"300\">",
+    "<input class=\"gg-field-input gg-field-input-number\" id=\"n2\" min=\"0\" type=\"number\" value=\"\" @value=\"\">",
+    "<input class=\"gg-field-input gg-field-input-number\" id=\"n3\" min=\"5\" type=\"number\" value=\"\" @value=\"\">",
+    "<input class=\"gg-field-input gg-field-input-number\" id=\"n4\" min=\"0\" type=\"number\" value=\"0\" @value=\"0\">",
+    "<input class=\"gg-field-input gg-field-input-number\" id=\"n5\" min=\"2\" type=\"number\" value=\"\" @value=\"\">"
+  ],
+  "checkbox": [
+    "<label class=\"gg-checkbox gg-settings-checkbox-row\">\n  <input checked=\"\" id=\"c1\" type=\"checkbox\" @checked=\"true\">\n  Show &lt;x&gt; &amp; y\n</label>",
+    "<label class=\"gg-checkbox gg-settings-checkbox-row\">\n  <input id=\"c2\" type=\"checkbox\" @checked=\"false\">\n  Off\n</label>",
+    "<label class=\"gg-checkbox gg-settings-checkbox-row\">\n  <input id=\"c3\" type=\"checkbox\" @checked=\"false\">\n  Undef\n</label>"
+  ],
+  "textarea": [
+    "<textarea class=\"gg-field-input\" id=\"a1\" placeholder=\"ph\" @value=\"line 1\nline &lt;2> &amp; &quot;3&quot;\">line 1 line &lt;2&gt; &amp; \"3\"</textarea>",
+    "<textarea class=\"gg-field-input\" id=\"a2\" placeholder=\"\" @value=\"\"></textarea>",
+    "<textarea class=\"gg-field-input\" id=\"a3\" placeholder=\"\" @value=\"\"></textarea>",
+    "<textarea class=\"gg-field-input\" id=\"a4\" placeholder=\"p\" @value=\"starts with newline\">starts with newline</textarea>"
+  ]
+}

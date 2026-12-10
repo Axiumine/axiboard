@@ -1,0 +1,69 @@
+{
+  "steps": [
+    {
+      "label": "the combo shows the mode of the page at load",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "value": "time"
+      }
+    },
+    {
+      "label": "changed to track",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "saveProjectsUi",
+          "args": []
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "mode": "track"
+      }
+    },
+    {
+      "label": "a mode that does not exist is ignored",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "mode": "track"
+      }
+    },
+    {
+      "label": "set by code",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "saveProjectsUi",
+          "args": []
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "mode": "launcher",
+        "select": "launcher"
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

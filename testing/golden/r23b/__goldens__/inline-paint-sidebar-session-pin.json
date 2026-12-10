@@ -1,0 +1,254 @@
+{
+  "default": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "dark-modern": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "light-modern": [
+    "button.session-pin.pinned | style=color: rgb(138, 103, 0);",
+    "button.session-pin.pinned | style=color: rgb(131, 84, 194);",
+    "button.session-pin.pinned | style=color: rgb(0, 116, 159);",
+    "button.session-pin | style="
+  ],
+  "dark-plus": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "light-plus": [
+    "button.session-pin.pinned | style=color: rgb(131, 96, 0);",
+    "button.session-pin.pinned | style=color: rgb(124, 78, 187);",
+    "button.session-pin.pinned | style=color: rgb(0, 109, 150);",
+    "button.session-pin | style="
+  ],
+  "dark-vs": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "light-vs": [
+    "button.session-pin.pinned | style=color: rgb(131, 96, 0);",
+    "button.session-pin.pinned | style=color: rgb(124, 78, 187);",
+    "button.session-pin.pinned | style=color: rgb(0, 109, 150);",
+    "button.session-pin | style="
+  ],
+  "hc-black": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "hc-light": [
+    "button.session-pin.pinned | style=color: rgb(141, 104, 0);",
+    "button.session-pin.pinned | style=color: rgb(132, 86, 196);",
+    "button.session-pin.pinned | style=color: rgb(0, 118, 161);",
+    "button.session-pin | style="
+  ],
+  "abyss": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "kimbie-dark": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "monokai": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "monokai-dimmed": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "quietlight": [
+    "button.session-pin.pinned | style=color: rgb(131, 96, 0);",
+    "button.session-pin.pinned | style=color: rgb(124, 78, 187);",
+    "button.session-pin.pinned | style=color: rgb(0, 109, 150);",
+    "button.session-pin | style="
+  ],
+  "red": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "solarized-dark": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "solarized-light": [
+    "button.session-pin.pinned | style=color: rgb(137, 101, 0);",
+    "button.session-pin.pinned | style=color: rgb(129, 83, 192);",
+    "button.session-pin.pinned | style=color: rgb(0, 115, 156);",
+    "button.session-pin | style="
+  ],
+  "tomorrow-night-blue": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "one-dark-pro": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "dracula": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "github-dark": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "github-dark-dimmed": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "github-light": [
+    "button.session-pin.pinned | style=color: rgb(136, 101, 0);",
+    "button.session-pin.pinned | style=color: rgb(129, 82, 192);",
+    "button.session-pin.pinned | style=color: rgb(0, 114, 156);",
+    "button.session-pin | style="
+  ],
+  "catppuccin-mocha": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "catppuccin-macchiato": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "catppuccin-frappe": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(191, 151, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "catppuccin-latte": [
+    "button.session-pin.pinned | style=color: rgb(130, 96, 0);",
+    "button.session-pin.pinned | style=color: rgb(124, 77, 187);",
+    "button.session-pin.pinned | style=color: rgb(0, 109, 150);",
+    "button.session-pin | style="
+  ],
+  "tokyo-night": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "tokyo-night-storm": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "tokyo-night-light": [
+    "button.session-pin.pinned | style=color: rgb(111, 82, 0);",
+    "button.session-pin.pinned | style=color: rgb(108, 61, 169);",
+    "button.session-pin.pinned | style=color: rgb(0, 93, 128);",
+    "button.session-pin | style="
+  ],
+  "nord": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(191, 151, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "gruvbox-dark": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "gruvbox-light": [
+    "button.session-pin.pinned | style=color: rgb(128, 94, 0);",
+    "button.session-pin.pinned | style=color: rgb(122, 75, 184);",
+    "button.session-pin.pinned | style=color: rgb(0, 107, 147);",
+    "button.session-pin | style="
+  ],
+  "night-owl": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "light-owl": [
+    "button.session-pin.pinned | style=color: rgb(136, 101, 0);",
+    "button.session-pin.pinned | style=color: rgb(129, 82, 192);",
+    "button.session-pin.pinned | style=color: rgb(0, 114, 156);",
+    "button.session-pin | style="
+  ],
+  "ayu-dark": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "ayu-mirage": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "ayu-light": [
+    "button.session-pin.pinned | style=color: rgb(137, 101, 0);",
+    "button.session-pin.pinned | style=color: rgb(129, 83, 193);",
+    "button.session-pin.pinned | style=color: rgb(0, 115, 157);",
+    "button.session-pin | style="
+  ],
+  "rose-pine": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "rose-pine-dawn": [
+    "button.session-pin.pinned | style=color: rgb(133, 98, 0);",
+    "button.session-pin.pinned | style=color: rgb(126, 80, 190);",
+    "button.session-pin.pinned | style=color: rgb(0, 112, 153);",
+    "button.session-pin | style="
+  ],
+  "synthwave-84": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 140, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ],
+  "ghostty": [
+    "button.session-pin.pinned | style=color: rgb(245, 190, 60);",
+    "button.session-pin.pinned | style=color: rgb(185, 141, 255);",
+    "button.session-pin.pinned | style=color: rgb(92, 191, 240);",
+    "button.session-pin | style="
+  ]
+}

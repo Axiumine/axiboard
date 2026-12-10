@@ -1,0 +1,279 @@
+{
+  "cli": [
+    [
+      "claude",
+      "codex",
+      "opencode",
+      "terminal"
+    ],
+    [
+      "claude",
+      "terminal"
+    ],
+    [
+      "claude",
+      "opencode",
+      "terminal"
+    ],
+    [
+      "terminal"
+    ]
+  ],
+  "place": [
+    {
+      "projects": [
+        [
+          "project:p1",
+          "Alpha app"
+        ],
+        [
+          "project:p2",
+          "Beta site"
+        ],
+        [
+          "project:p3",
+          "Gamma tools"
+        ]
+      ],
+      "folders": [
+        [
+          "folder:/demo/beta/web",
+          "beta/web"
+        ],
+        [
+          "folder:/demo/alpha",
+          "demo/alpha"
+        ],
+        [
+          "folder:/demo/alpha/.claude/worktrees/spike",
+          "demo/alpha · worktree spike"
+        ],
+        [
+          "folder:/demo/beta",
+          "demo/beta"
+        ],
+        [
+          "folder:/demo/gamma",
+          "demo/gamma"
+        ]
+      ]
+    },
+    {
+      "projects": [
+        [
+          "project:p1",
+          "Alpha app"
+        ],
+        [
+          "project:p2",
+          "Beta site"
+        ],
+        [
+          "project:p3",
+          "Gamma tools"
+        ]
+      ],
+      "folders": [
+        [
+          "folder:/demo/beta/web",
+          "beta/web"
+        ],
+        [
+          "folder:/demo/alpha",
+          "demo/alpha"
+        ],
+        [
+          "folder:/demo/alpha/.claude/worktrees/spike",
+          "demo/alpha · worktree spike"
+        ],
+        [
+          "folder:/demo/beta",
+          "demo/beta"
+        ],
+        [
+          "folder:/demo/gamma",
+          "demo/gamma"
+        ],
+        [
+          "folder:/demo/gone/away",
+          "gone/away"
+        ]
+      ]
+    },
+    {
+      "projects": [
+        [
+          "project:p1",
+          "Alpha app"
+        ],
+        [
+          "project:p2",
+          "Beta site"
+        ],
+        [
+          "project:p3",
+          "Gamma tools"
+        ],
+        [
+          "project:p9",
+          "Project"
+        ]
+      ],
+      "folders": [
+        [
+          "folder:/demo/beta/web",
+          "beta/web"
+        ],
+        [
+          "folder:/demo/alpha",
+          "demo/alpha"
+        ],
+        [
+          "folder:/demo/alpha/.claude/worktrees/spike",
+          "demo/alpha · worktree spike"
+        ],
+        [
+          "folder:/demo/beta",
+          "demo/beta"
+        ],
+        [
+          "folder:/demo/gamma",
+          "demo/gamma"
+        ]
+      ]
+    },
+    {
+      "projects": [
+        [
+          "project:p1",
+          "Alpha app"
+        ],
+        [
+          "project:p2",
+          "Beta site"
+        ],
+        [
+          "project:p3",
+          "Gamma tools"
+        ]
+      ],
+      "folders": [
+        [
+          "folder:/demo/beta/web",
+          "beta/web"
+        ],
+        [
+          "folder:/demo/alpha",
+          "demo/alpha"
+        ],
+        [
+          "folder:/demo/alpha/.claude/worktrees/spike",
+          "demo/alpha · worktree spike"
+        ],
+        [
+          "folder:/demo/beta",
+          "demo/beta"
+        ],
+        [
+          "folder:/demo/gamma",
+          "demo/gamma"
+        ]
+      ]
+    }
+  ],
+  "value": [
+    "all",
+    "folder:/a/b",
+    "project:p1",
+    null,
+    {
+      "kind": "folder",
+      "path": "/a/b"
+    },
+    {
+      "kind": "project",
+      "id": "p1"
+    },
+    {
+      "kind": "folder",
+      "path": ""
+    }
+  ],
+  "summary": [
+    null,
+    {
+      "count": 0,
+      "running": 0
+    },
+    {
+      "count": 3,
+      "running": 2
+    }
+  ],
+  "folderFor": [
+    {
+      "projectPath": "/demo/alpha",
+      "folder": "-demo-alpha",
+      "sessions": [
+        {
+          "sessionId": "s1",
+          "name": "Fix the login bug",
+          "projectPath": "/demo/alpha",
+          "runtime": "claude",
+          "modified": "2026-06-01T10:00:00.000Z"
+        },
+        {
+          "sessionId": "s2",
+          "name": "Refactor billing",
+          "projectPath": "/demo/alpha",
+          "runtime": "codex",
+          "modified": "2026-06-01T09:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "projectPath": "/demo/other/new",
+      "folder": "-demo-other-new",
+      "sessions": []
+    }
+  ],
+  "constants": {
+    "debounce": 200,
+    "min": 3,
+    "projects": 12,
+    "folders": 6
+  },
+  "search": {
+    "al": {
+      "query": "al",
+      "ids": [
+        "s1",
+        "s2",
+        "s4",
+        "s6"
+      ]
+    },
+    "alpha": {
+      "query": "Alpha",
+      "ids": [
+        "s1",
+        "s2",
+        "s4",
+        "s6"
+      ]
+    },
+    "folder": {
+      "query": "beta",
+      "ids": [
+        "s3",
+        "s4"
+      ]
+    },
+    "none": {
+      "query": "zzz",
+      "ids": []
+    },
+    "empty": null
+  },
+  "steps": []
+}

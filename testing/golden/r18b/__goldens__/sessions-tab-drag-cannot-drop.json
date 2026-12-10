@@ -1,0 +1,477 @@
+{
+  "steps": [
+    {
+      "step": "a session of another project (S2 onto S1): no hint, nothing placed",
+      "data": {
+        "application/x-axiboard-session": "S2-0000-aaaa-bbbb",
+        "text/plain": "Session 2"
+      },
+      "overPrevented": false,
+      "dropPrevented": false,
+      "layouts": null,
+      "hint": null,
+      "html": [
+        "<div id=\"sidebar-content\" style=\"display: none\">",
+        "  <div class=\"pane-session\" data-session-id=\"S2-0000-aaaa-bbbb\">",
+        "    <span class=\"pane-title\">Row</span>",
+        "    <button class=\"pane-btn\" type=\"button\">x</button>",
+        "  </div>",
+        "  <div class=\"pane-session\" data-session-id=\"S3-0000-aaaa-bbbb\">",
+        "    <span class=\"pane-title\">Row</span>",
+        "    <button class=\"pane-btn\" type=\"button\">x</button>",
+        "  </div>",
+        "  <div class=\"pane-session\" data-session-id=\"S4-0000-aaaa-bbbb\">",
+        "    <span class=\"pane-title\">Row</span>",
+        "    <button class=\"pane-btn\" type=\"button\">x</button>",
+        "  </div>",
+        "  <div class=\"pane-session\" data-session-id=\"S6-0000-aaaa-bbbb\">",
+        "    <span class=\"pane-title\">Row</span>",
+        "    <button class=\"pane-btn\" type=\"button\">x</button>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": "S1-0000-aaaa-bbbb",
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals [visible]",
+        "S2": "terminals []",
+        "S3": "terminals []",
+        "S4": "terminals []",
+        "S5": "terminals []",
+        "S6": "terminals []",
+        "S7": "terminals []",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "a session of no project (S4)",
+      "data": {
+        "application/x-axiboard-session": "S4-0000-aaaa-bbbb",
+        "text/plain": "Session 4"
+      },
+      "overPrevented": false,
+      "dropPrevented": false,
+      "layouts": null,
+      "hint": null,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": "S1-0000-aaaa-bbbb",
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals [visible]",
+        "S2": "terminals []",
+        "S3": "terminals []",
+        "S4": "terminals []",
+        "S5": "terminals []",
+        "S6": "terminals []",
+        "S7": "terminals []",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "a stopped session: no drag starts at all",
+      "data": {},
+      "overPrevented": false,
+      "dropPrevented": false,
+      "layouts": null,
+      "hint": null,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": "S1-0000-aaaa-bbbb",
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals [visible]",
+        "S2": "terminals []",
+        "S3": "terminals []",
+        "S4": "terminals []",
+        "S5": "terminals []",
+        "S6": "terminals []",
+        "S7": "terminals []",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "a session in a window of its own",
+      "data": {},
+      "overPrevented": false,
+      "dropPrevented": false,
+      "layouts": null,
+      "hint": null,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": "S1-0000-aaaa-bbbb",
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals [visible]",
+        "S2": "terminals []",
+        "S3": "terminals []",
+        "S4": "terminals []",
+        "S5": "terminals []",
+        "S6": "terminals []",
+        "S7": "terminals []",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "an archived session",
+      "data": {
+        "application/x-axiboard-session": "S3-0000-aaaa-bbbb",
+        "text/plain": "Session 3"
+      },
+      "overPrevented": false,
+      "dropPrevented": false,
+      "layouts": null,
+      "hint": null,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": "S1-0000-aaaa-bbbb",
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals [visible]",
+        "S2": "terminals []",
+        "S3": "terminals []",
+        "S4": "terminals []",
+        "S5": "terminals []",
+        "S6": "terminals []",
+        "S7": "terminals []",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "nothing shown to drop on",
+      "data": {
+        "application/x-axiboard-session": "S3-0000-aaaa-bbbb",
+        "text/plain": "Session 3"
+      },
+      "overPrevented": false,
+      "dropPrevented": false,
+      "layouts": null,
+      "hint": null,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals [visible]",
+        "S2": "terminals []",
+        "S3": "terminals []",
+        "S4": "terminals []",
+        "S5": "terminals []",
+        "S6": "terminals []",
+        "S7": "terminals []",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "a session onto itself",
+      "data": {
+        "application/x-axiboard-session": "S3-0000-aaaa-bbbb",
+        "text/plain": "Session 3"
+      },
+      "overPrevented": false,
+      "dropPrevented": false,
+      "layouts": null,
+      "hint": null,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": "S3-0000-aaaa-bbbb",
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals [visible]",
+        "S2": "terminals []",
+        "S3": "terminals []",
+        "S4": "terminals []",
+        "S5": "terminals []",
+        "S6": "terminals []",
+        "S7": "terminals []",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    }
+  ]
+}

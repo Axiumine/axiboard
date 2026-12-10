@@ -1,0 +1,86 @@
+{
+  "steps": [
+    {
+      "label": "remove declined",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [
+        {
+          "type": "confirm",
+          "message": "Remove Work on a3 from Shop <demo>?\n\nThe session stays in the Sessions tab under its folder."
+        }
+      ]
+    },
+    {
+      "label": "move refused: the alert",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "setSessionAssignment",
+          "args": [
+            "a3",
+            "p1",
+            "t1"
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "Cannot move"
+        }
+      ],
+      "extra": {
+        "track": "<undefined>"
+      }
+    },
+    {
+      "label": "track not created: the alert",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "createTrack",
+          "args": [
+            "p1",
+            {
+              "name": "Fresh",
+              "cwd": null
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "name": "showPromptDialog",
+          "args": [
+            {
+              "title": "New track",
+              "label": "Name",
+              "placeholder": "Build"
+            }
+          ]
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "Cannot create"
+        }
+      ]
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

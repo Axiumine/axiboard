@@ -1,0 +1,73 @@
+{
+  "steps": [
+    {
+      "label": "a session of a track",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "forkSession",
+          "args": [
+            "<session a1>",
+            {
+              "projectPath": "/work/demo/shop/app",
+              "projectId": "p1",
+              "trackId": "t1",
+              "projectName": "Shop <demo>"
+            }
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "a session of the project",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "forkSession",
+          "args": [
+            "<session a3>",
+            {
+              "projectPath": "/work/demo/shop",
+              "projectId": "p1",
+              "trackId": null,
+              "projectName": "Shop <demo>"
+            }
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "a session outside every project",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "forkSession",
+          "args": [
+            "<session o1>",
+            {
+              "projectPath": "/work/demo/loose"
+            }
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "shown": [
+    [
+      "leaveTaskLogView"
+    ],
+    [
+      "setActiveSession",
+      "s1"
+    ],
+    [
+      "clearNotifications",
+      "s1"
+    ],
+    [
+      "hidePlanViewer"
+    ],
+    [
+      "showTerminalHeader",
+      {
+        "projectPath": "/work/app",
+        "sessionId": "s1",
+        "type": "claude"
+      }
+    ],
+    [
+      "term#1.focus"
+    ],
+    [
+      "syncTileLayout",
+      "s1"
+    ],
+    [
+      "onSessionShown",
+      "s1"
+    ],
+    [
+      "noteScreen"
+    ]
+  ],
+  "fitted": [
+    [
+      "FitAddon.proposeDimensions"
+    ],
+    [
+      "term#1.resize",
+      100,
+      30
+    ],
+    [
+      "api.resizeTerminal",
+      "s1",
+      100,
+      30
+    ],
+    [
+      "term#1.scrollToBottom"
+    ]
+  ],
+  "moved": [
+    [
+      "FitAddon.proposeDimensions"
+    ],
+    [
+      "term#1.resize",
+      100,
+      30
+    ],
+    [
+      "api.resizeTerminal",
+      "s1",
+      100,
+      30
+    ],
+    [
+      "term#1.scrollToBottom"
+    ]
+  ],
+  "scrolledUp": [
+    [
+      "FitAddon.proposeDimensions"
+    ],
+    [
+      "term#1.resize",
+      100,
+      30
+    ],
+    [
+      "api.resizeTerminal",
+      "s1",
+      100,
+      30
+    ]
+  ],
+  "detached": [],
+  "small": [
+    [
+      "FitAddon.proposeDimensions"
+    ],
+    [
+      "FitAddon.fit"
+    ]
+  ],
+  "classes": [
+    "terminal-container visible",
+    "terminal-container"
+  ],
+  "placeholder": "none",
+  "active": [
+    "s1"
+  ],
+  "sameTerminal": true
+}

@@ -1,0 +1,331 @@
+{
+  "steps": [
+    {
+      "step": "agent session: a session only main knows is made from its state",
+      "outcome": {
+        "resolved": "undefined"
+      },
+      "session": {
+        "sessionId": "S1",
+        "summary": "New session",
+        "firstPrompt": "",
+        "projectPath": "/demo/app",
+        "projectId": "p1",
+        "trackId": "t9",
+        "name": null,
+        "starred": 0,
+        "archived": 0,
+        "messageCount": 0,
+        "modified": "2026-01-01T00:00:00.000Z",
+        "created": "2026-01-01T00:00:00.000Z",
+        "runtime": "codex"
+      },
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\">New session</span>",
+        "    <span id=\"terminal-header-id\">S1</span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "      <button class=\"tool-window-btn\" data-pin=\"set up\" id=\"session-window-pin\" type=\"button\"></button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\">",
+        "    <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            null
+          ]
+        },
+        {
+          "method": "getSessionStates",
+          "args": []
+        },
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            "S1"
+          ]
+        }
+      ],
+      "log": [
+        "setupWindowPin session-window-pin",
+        "openSession S1",
+        "showSession S1"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "New session",
+      "tileScope": "window:S1",
+      "activeSessionId": "S1",
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "terminal: a terminal state: summary Terminal, type terminal, no runtime",
+      "outcome": {
+        "resolved": "undefined"
+      },
+      "session": {
+        "sessionId": "S1",
+        "summary": "Terminal",
+        "firstPrompt": "",
+        "projectPath": "/demo/app",
+        "projectId": null,
+        "trackId": null,
+        "name": null,
+        "starred": 0,
+        "archived": 0,
+        "messageCount": 0,
+        "modified": "2026-01-01T00:00:00.000Z",
+        "created": "2026-01-01T00:00:00.000Z",
+        "type": "terminal"
+      },
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\">Terminal</span>",
+        "    <span id=\"terminal-header-id\">S1</span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "      <button class=\"tool-window-btn\" data-pin=\"set up\" id=\"session-window-pin\" type=\"button\"></button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\">",
+        "    <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            null
+          ]
+        },
+        {
+          "method": "getSessionStates",
+          "args": []
+        },
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            "S1"
+          ]
+        }
+      ],
+      "log": [
+        "setupWindowPin session-window-pin",
+        "openSession S1",
+        "showSession S1"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "Terminal",
+      "tileScope": "window:S1",
+      "activeSessionId": "S1",
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "plain state: no runtime and no ids: claude, null ids",
+      "outcome": {
+        "resolved": "undefined"
+      },
+      "session": {
+        "sessionId": "S1",
+        "summary": "New session",
+        "firstPrompt": "",
+        "projectPath": "/demo/app",
+        "projectId": null,
+        "trackId": null,
+        "name": null,
+        "starred": 0,
+        "archived": 0,
+        "messageCount": 0,
+        "modified": "2026-01-01T00:00:00.000Z",
+        "created": "2026-01-01T00:00:00.000Z",
+        "runtime": "claude"
+      },
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\">New session</span>",
+        "    <span id=\"terminal-header-id\">S1</span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "      <button class=\"tool-window-btn\" data-pin=\"set up\" id=\"session-window-pin\" type=\"button\"></button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\">",
+        "    <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            null
+          ]
+        },
+        {
+          "method": "getSessionStates",
+          "args": []
+        },
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            "S1"
+          ]
+        }
+      ],
+      "log": [
+        "setupWindowPin session-window-pin",
+        "openSession S1",
+        "showSession S1"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "New session",
+      "tileScope": "window:S1",
+      "activeSessionId": "S1",
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    }
+  ]
+}

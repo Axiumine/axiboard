@@ -1,0 +1,112 @@
+{
+  "steps": [
+    {
+      "step": "loaded in the main window: the stale window layouts dropped once, then the listeners in order (the replay end is session-window.js's)",
+      "listeners": {
+        "onTerminalReplayed": 1,
+        "onMoveSessionToWindow": 0,
+        "onSessionOwnerChanged": 1,
+        "onProcessExited": 1,
+        "onSessionWindowRun": 1,
+        "onSessionDetected": 1,
+        "onSessionForked": 1
+      },
+      "types": [
+        "sessionWindowsHere: function",
+        "runSessionWindowAction: function",
+        "popOutSession: function",
+        "showSessionWindow: function",
+        "bringBackSession: function",
+        "sessionWindowMenuItems: function",
+        "popOutButton: function",
+        "buildPopOutPlaceholder: function",
+        "markPoppedOut: function",
+        "clearPoppedOut: function",
+        "terminalHere: function",
+        "markUnfitted: function",
+        "reattachHere: function",
+        "graftSessionWindowLayout: function",
+        "showReturnedPanes: function",
+        "onSessionReturning: function",
+        "onSessionOwnerChangedHere: function",
+        "runForSessionWindow: function"
+      ],
+      "gate": true,
+      "html": [
+        "<div id=\"terminals\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "onTerminalReplayed",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionOwnerChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionWindowRun",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProcessExited",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionDetected",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionForked",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "log": [
+        "tileStore.drop w1",
+        "tileStore.drop w2"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [
+        {
+          "id": "m1",
+          "scope": "main",
+          "tree": {
+            "session": "S2"
+          }
+        }
+      ],
+      "pendingTimers": 0
+    }
+  ]
+}

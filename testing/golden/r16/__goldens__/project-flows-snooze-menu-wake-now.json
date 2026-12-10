@@ -1,0 +1,33 @@
+{
+  "steps": [
+    {
+      "label": "woken",
+      "html": [],
+      "calls": [
+        {
+          "method": "updateProject",
+          "args": [
+            "p1",
+            {
+              "snoozedUntil": null
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

@@ -1,0 +1,846 @@
+{
+ "add-project-file-bytes": {
+  "params": 3,
+  "kind": "local"
+ },
+ "append-plan-item": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "archive-session": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "attach-project-folder": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "attach-terminal": {
+  "params": 2,
+  "kind": "local"
+ },
+ "cancel-git-graph-action": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "cancel-prompt-improvement": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "clear-git-graph-avatar-cache": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "commit-project-git-staged": {
+  "params": 4,
+  "kind": "run"
+ },
+ "create-folder": {
+  "params": 2,
+  "kind": "local"
+ },
+ "create-git-graph-archive": {
+  "params": 3,
+  "kind": "run"
+ },
+ "create-project": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "create-project-entry": {
+  "params": 4,
+  "kind": "local"
+ },
+ "create-project-env-file": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "create-project-file": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "create-schedule": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "create-track": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "delete-project": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "delete-schedule": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "delete-track": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "detach-project-folder": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "detach-terminal": {
+  "params": 1,
+  "kind": "local"
+ },
+ "discard-project-git-files": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "duplicate-project-entry": {
+  "params": 2,
+  "kind": "local"
+ },
+ "edit-actions": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "edit-plan-item": {
+  "params": 5,
+  "kind": "local"
+ },
+ "edit-pull-request": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "exclude-project-env-file": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "export-git-graph-repo-config": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "fit-terminal": {
+  "params": 3,
+  "kind": "local"
+ },
+ "force-stop-owner": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-actions-caches": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-actions-deployments": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-actions-dispatch-form": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-actions-job": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-actions-job-log": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-actions-refs": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-actions-run": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-actions-runners": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-actions-runs": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-actions-step-log": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-actions-workflow-file": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-actions-workflows": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-active-sessions": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-active-terminals": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-app-version": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-codex-models": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-codex-usage": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-command-catalog": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "get-command-catalog-clis": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-effective-settings": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-file-timeline": {
+  "params": 2,
+  "kind": "local"
+ },
+ "get-file-timeline-diff": {
+  "params": 5,
+  "kind": "local"
+ },
+ "get-git-graph-avatar-url": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-git-graph-commit-detail": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-git-graph-compare-detail": {
+  "params": 4,
+  "kind": "channel"
+ },
+ "get-git-graph-file-at-revision": {
+  "params": 4,
+  "kind": "channel"
+ },
+ "get-git-graph-file-diff-between": {
+  "params": 5,
+  "kind": "channel"
+ },
+ "get-git-graph-global-preferences": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-git-graph-remotes": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "get-git-graph-repo-config": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "get-git-graph-tag-details": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-git-graph-user-details": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "get-global-settings": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-harnesses": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-knowledge-binary": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-knowledge-config": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-knowledge-settings": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-knowledge-status": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-memories": {
+  "params": 0,
+  "kind": "local"
+ },
+ "get-opened-files": {
+  "params": 0,
+  "kind": "local"
+ },
+ "get-plans": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-process-usage": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-project-disk-usage": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-project-git-diff": {
+  "params": 4,
+  "kind": "channel"
+ },
+ "get-project-git-graph": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-project-git-info": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-project-git-status": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "get-project-icon": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-project-plan": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-project-tree": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-project-worktrees": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-projects": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-projects-root": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-prompt-improver-settings": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-pull-request-branches": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-pull-request-candidates": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-pull-request-checks": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-pull-request-commit-files": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-pull-request-commits": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-pull-request-conversation": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-pull-request-files": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-pull-request-job-log": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-pull-request-viewed": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-pull-requests": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-pull-requests-page": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-schedule-context": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-session-alerts": {
+  "params": 0,
+  "kind": "local"
+ },
+ "get-session-last-message": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-session-notices": {
+  "params": 0,
+  "kind": "local"
+ },
+ "get-session-previews": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-session-states": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-stats": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-task-run": {
+  "params": 2,
+  "kind": "local"
+ },
+ "get-usage": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-worktree-settings": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "ignore-project-git-paths": {
+  "params": 4,
+  "kind": "channel"
+ },
+ "import-project-icon": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "improve-prompt": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "kill-owned-process": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "knowledge-adr": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "knowledge-compare": {
+  "params": 4,
+  "kind": "channel"
+ },
+ "knowledge-delete-index": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "knowledge-delete-inner-graph": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "knowledge-index": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "knowledge-index-all": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "knowledge-ingest-traces": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "knowledge-link-cross-repo": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "knowledge-modules": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "knowledge-prompt": {
+  "params": 4,
+  "kind": "channel"
+ },
+ "knowledge-query": {
+  "params": 4,
+  "kind": "channel"
+ },
+ "launch-session": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "list-env-files": {
+  "params": 2,
+  "kind": "run"
+ },
+ "list-folders": {
+  "params": 2,
+  "kind": "local"
+ },
+ "list-pending-diffs": {
+  "params": 0,
+  "kind": "local"
+ },
+ "list-project-directory": {
+  "params": 2,
+  "kind": "local"
+ },
+ "list-project-tasks": {
+  "params": 1,
+  "kind": "local"
+ },
+ "list-recent-project-files": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "list-schedules": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "list-templates": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "list-worktree-branches": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "locate-file": {
+  "params": 2,
+  "kind": "local"
+ },
+ "manage-project-entry": {
+  "params": 4,
+  "kind": "local"
+ },
+ "mark-read": {
+  "params": 1,
+  "kind": "local"
+ },
+ "mark-unread": {
+  "params": 1,
+  "kind": "local"
+ },
+ "mcp-diff-response": {
+  "params": 3,
+  "kind": "local"
+ },
+ "paste-project-entry": {
+  "params": 5,
+  "kind": "local"
+ },
+ "project-env-files": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "pull-project-git-branch": {
+  "params": 3,
+  "kind": "run"
+ },
+ "read-listed-file": {
+  "params": 1,
+  "kind": "local"
+ },
+ "read-project-file": {
+  "params": 2,
+  "kind": "local"
+ },
+ "read-project-file-chunk": {
+  "params": 3,
+  "kind": "local"
+ },
+ "read-project-git-edit-file": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "read-session-before": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "read-session-entries": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "read-session-tail": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "remove-opened-file": {
+  "params": 1,
+  "kind": "local"
+ },
+ "rename-session": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "render-pull-request-markdown": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "replace-in-project-files": {
+  "params": 2,
+  "kind": "local"
+ },
+ "resolve-schedule-launch": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "restart-task": {
+  "params": 2,
+  "kind": "local"
+ },
+ "run-git-graph-action": {
+  "params": 4,
+  "kind": "run"
+ },
+ "run-pull-request-action": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "run-schedule": {
+  "params": 1,
+  "kind": "local"
+ },
+ "save-listed-file": {
+  "params": 3,
+  "kind": "local"
+ },
+ "save-project-brief": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "save-project-file": {
+  "params": 4,
+  "kind": "local"
+ },
+ "save-project-git-edit-file": {
+  "params": 5,
+  "kind": "channel"
+ },
+ "save-session-attachment": {
+  "params": 3,
+  "kind": "local"
+ },
+ "search": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "search-project-files": {
+  "params": 2,
+  "kind": "local"
+ },
+ "search-session-ids": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "search-sessions": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "set-file-pinned": {
+  "params": 2,
+  "kind": "local"
+ },
+ "set-git-graph-avatars-gitlab-host": {
+  "params": 3,
+  "kind": "run"
+ },
+ "set-git-graph-global-preferences": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "set-git-graph-repo-config": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "set-global-settings": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "set-knowledge-config": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "set-knowledge-settings": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "set-pinned-order": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "set-plan-item": {
+  "params": 5,
+  "kind": "local"
+ },
+ "set-prompt-improver-settings": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "set-session-assignment": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "set-starred-order": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "set-viewing": {
+  "params": 1,
+  "kind": "local"
+ },
+ "set-worktree-settings": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "stage-project-git-files": {
+  "params": 4,
+  "kind": "channel"
+ },
+ "stage-project-git-lines": {
+  "params": 6,
+  "kind": "channel"
+ },
+ "start-task": {
+  "params": 2,
+  "kind": "local"
+ },
+ "stop-all-tasks": {
+  "params": 1,
+  "kind": "local"
+ },
+ "stop-owner": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "stop-session": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "stop-task": {
+  "params": 2,
+  "kind": "local"
+ },
+ "suggest-worktree-path": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "task-input": {
+  "params": 3,
+  "kind": "local"
+ },
+ "terminal-input": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "toggle-star": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "trash-project-entries": {
+  "params": 2,
+  "kind": "local"
+ },
+ "trust-git-graph-repo-config": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "unfit-terminal": {
+  "params": 1,
+  "kind": "local"
+ },
+ "update-project": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "update-schedule": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "update-track": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "upload-project-file-chunk": {
+  "params": 4,
+  "kind": "local"
+ },
+ "worktree-attach": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "worktree-changes": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "worktree-create": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "worktree-delete-branch": {
+  "params": 4,
+  "kind": "channel"
+ },
+ "worktree-detach": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "worktree-file-diff": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "worktree-lock": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "worktree-merged": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "worktree-move": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "worktree-prune": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "worktree-prune-preview": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "worktree-remove": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "worktree-repair": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "worktree-run-post-create": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "worktree-unlock": {
+  "params": 2,
+  "kind": "channel"
+ }
+}

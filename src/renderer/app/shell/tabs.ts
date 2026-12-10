@@ -1,0 +1,287 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The main area and the sidebar's tabs: restoreTerminalArea (the grid, the
+// active terminal or the placeholder), the Stats page, the click on a sidebar
+// tab, the sidebar's collapse button and resize handle, the global keyboard
+// shortcuts (the Session Overview, session navigation) and the xterm.js
+// warm-up.
+//
+// Was legacy app.js lines 1362-1598 (R22a). app.js's state (the caches, the
+// active tab and session, openSessions, the elements) is state.ts's; the other
+// modules' functions are imported (R23c), loadStats the Stats island's; Terminal
+// and FitAddon are xterm's packages (R23g).
+import { FitAddon } from '@xterm/addon-fit';
+import { Terminal } from '@xterm/xterm';
+import { byIdInPage, queryInPage, queryAllInPage, listenOnBothWindows } from '../../views/sidebar/page-lookups';
+import { appendToPageBody } from '../../ui/overlay-target';
+import { registerKeys } from '../keymap/keymap';
+import { LAST_TAB_KEY, REMEMBERED_TABS, SIDEBAR_MIN_WIDTH, app, el, openSessions } from './state';
+import { hideAllViewers, loadPlans } from '../../views/plans/controller';
+import { fitAndScroll, safeFit } from '../../terminal/terminal-manager';
+import { closeSessionOverview } from '../../views/overview/overview';
+import { leaveProjectViews, showProjectHome } from '../../views/project-page/routing';
+import { renderProjectList } from '../../views/projects/list-render';
+import { loadFiles, restoreFilesEditor } from '../../views/files/files-view';
+import { handleSessionNavKey, initGridObservers, isSessionNavKey, isTextEditingTarget, toggleGridView } from '../../views/grid/grid-view';
+import { resetSearchExclusions, updateSearchActions } from './sidebar-controls';
+import { loadProjects } from './projects';
+import { showSession } from '../../terminal/terminal-manager';
+import { isMac } from '../../terminal/platform';
+import { showOverviewTab } from '../../views/overview/panel';
+import { withReveal } from '../../views/sidebar/reveal';
+import { loadStats } from '../../views/stats/island';
+
+// --- Tab switching ---
+// Sessions and Projects share the main area: the grid, the active terminal,
+// or the placeholder.
+export function restoreTerminalArea(): void {
+  hideAllViewers();
+  if (app.gridViewActive) {
+    // Grid is still set up — just re-show it and refit
+    el('placeholder').style.display = 'none';
+    el('terminalHeader').style.display = 'none';
+    el('gridViewer').style.display = 'block';
+    for (const entry of openSessions.values()) {
+      if (!entry.closed) fitAndScroll(entry);
+    }
+  } else if (app.activeSessionId && openSessions.has(app.activeSessionId)) {
+    showSession(app.activeSessionId);
+  } else {
+    el('placeholder').style.display = '';
+  }
+}
+
+function showStatsPageNow(): void {
+  closeSessionOverview('page');
+  el('placeholder').style.display = 'none';
+  el('terminalArea').style.display = 'none';
+  el('planViewer').style.display = 'none';
+  el('memoryViewer').style.display = 'none';
+  el('settingsViewer').style.display = 'none';
+  el('processViewer').style.display = 'none';
+  el('statsViewer').style.display = 'flex';
+  void loadStats();
+}
+
+/** showStatsPage as the page calls it: the detached sidebar's press first brings the main window forward. */
+export function showStatsPage(): void {
+  withReveal('showStatsPage', showStatsPageNow)();
+}
+
+/** This module's functions by name, for the tests' page globals (testing/page-names/app/shell/install.ts, which adds the reveal); nothing publishes them in the app. */
+export const globals = { restoreTerminalArea, showStatsPage: showStatsPageNow };
+
+/**
+ * Runs the statements of app.js's lines 1362-1598 that are not declarations,
+ * in order: the sidebar tab clicks, initGridObservers, the sidebar toggle and
+ * resize, the keyboard shortcuts and the xterm.js warm-up timeout.
+ */
+export function startTabs(): void {
+  queryAllInPage<HTMLElement>('.sidebar-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const tabName = tab.dataset.tab;
+      // The Task Manager and Global settings share the tab styling but open a page instead.
+      if (!tabName) return;
+      // Any other tab of the strip takes the underline back from their page.
+      const pageHadUnderline = !!queryInPage('#sidebar-tabs .sidebar-tab.open.selected');
+      queryAllInPage('#sidebar-tabs .sidebar-tab.selected').forEach(t => t.classList.remove('selected'));
+      if (tabName === app.activeTab) {
+        // Already the sidebar's tab. Sessions: its page comes back over whatever
+        // covers it (a session's messages, a task's log, Settings), and one on
+        // screen stays as it is. Projects and Stats: their own page comes back
+        // over the Task Manager or Global settings. Plans and Files leave the
+        // main area as it is, as when they are picked from another tab.
+        if (tabName === 'sessions') showOverviewTab();
+        else if (pageHadUnderline) {
+          if (tabName === 'projects') showProjectHome();
+          else if (tabName === 'stats') showStatsPageNow();
+        }
+        return;
+      }
+      // Leaving the Projects tab takes its page and Session tab with it; so does
+      // leaving the Sessions tab, where a project's session opens on that tab too.
+      if (app.activeTab === 'projects' || app.activeTab === 'sessions') leaveProjectViews();
+      app.activeTab = tabName;
+      if (REMEMBERED_TABS.includes(tabName)) { try { localStorage.setItem(LAST_TAB_KEY, tabName); } catch {} }
+      queryAllInPage<HTMLElement>('.sidebar-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+
+      // Clear search on tab switch
+      el<HTMLInputElement>('searchInput').value = '';
+      el('searchBar').classList.remove('has-query');
+      app.searchMatchIds = null;
+      app.searchMatchProjectPaths = null;
+      resetSearchExclusions();
+      updateSearchActions();
+
+      // Hide all sidebar content areas
+      el('sidebarContent').style.display = 'none';
+      el('projectsContent').style.display = 'none';
+      el('plansContent').style.display = 'none';
+      el('statsContent').style.display = 'none';
+      el('memoryContent').style.display = 'none';
+      if (el('filesFilters')) el('filesFilters').style.display = 'none';
+      if (el('plansFilters')) el('plansFilters').style.display = 'none';
+      el('sessionFilters').style.display = 'none';
+      byIdInPage('overview-panel')?.setAttribute('hidden', '');
+      el('searchBar').style.display = 'none';
+      // The grouping combo beside the field belongs to the Projects tab.
+      el('searchBar').classList.remove('with-group');
+      // So does the donation box at its foot (donate-box.js).
+      const donateBar = el('donateBar') as HTMLElement | null;
+      if (donateBar) donateBar.hidden = tabName !== 'projects';
+
+      if (tabName === 'sessions') {
+        showOverviewTab();
+        // Catch up on changes that happened while on another tab
+        if (app.projectsChangedWhileAway) {
+          app.projectsChangedWhileAway = false;
+          loadProjects();
+        }
+      } else if (tabName === 'projects') {
+        el('searchBar').style.display = '';
+        el('searchBar').classList.add('with-group');
+        el<HTMLInputElement>('searchInput').placeholder = 'Search projects and sessions...';
+        el('projectsContent').style.display = '';
+        if (app.projectsChangedWhileAway) {
+          app.projectsChangedWhileAway = false;
+          loadProjects().then(() => showProjectHome());
+        } else {
+          renderProjectList();
+          showProjectHome();
+        }
+      } else if (tabName === 'plans') {
+        el('searchBar').style.display = '';
+        el<HTMLInputElement>('searchInput').placeholder = 'Search plans...';
+        if (el('plansFilters')) el('plansFilters').style.display = '';
+        el('plansContent').style.display = '';
+        loadPlans();
+      } else if (tabName === 'stats') {
+        el('statsContent').style.display = '';
+        // Immediately show stats viewer in main area
+        showStatsPageNow();
+      } else if (tabName === 'memory') {
+        // The Files tab (files-view.js): agent files, opened and pinned files.
+        el('searchBar').style.display = '';
+        el<HTMLInputElement>('searchInput').placeholder = 'Search files...';
+        if (el('filesFilters')) el('filesFilters').style.display = '';
+        el('memoryContent').style.display = '';
+        loadFiles();
+        restoreFilesEditor();
+      }
+    });
+  });
+
+  // Plans & viewer helpers → views/plans/controller.tsx
+
+
+  // Grid view → grid-view.js
+  // Initialize grid observers now that DOM refs are ready
+  initGridObservers();
+
+  // JSONL viewer (renderJsonlText, formatDuration, makeCollapsible, renderJsonlEntry, showJsonlViewer) → jsonl-viewer.js
+
+  // Stats view (loadStats, buildUsageSection, buildDailyBarChart, buildHeatmap, calculateStreak, buildStatsSummary) → stats-view.js
+
+  // Files tab and its editor → files-view.js; files dropped on the sidebar → files-drop.js
+
+
+  // Dialogs (resolveDefaultSessionOptions, forkSession, showNewSessionPopover,
+  // showNewSessionDialog, showResumeSessionDialog, showAddProjectDialog, launchTerminalSession) → dialogs.js
+
+
+  // --- Sidebar toggle ---
+  {
+    const sidebar = byIdInPage('sidebar')!;
+    const collapseBtn = byIdInPage('sidebar-collapse-btn')!;
+    const expandBtn = byIdInPage('sidebar-expand-btn')!;
+
+    collapseBtn.addEventListener('click', () => sidebar.classList.add('collapsed'));
+    expandBtn.addEventListener('click', () => sidebar.classList.remove('collapsed'));
+  }
+
+  // --- Sidebar resize ---
+  // The narrowest sidebar that still holds the whole tab strip (style.css #sidebar min-width): SIDEBAR_MIN_WIDTH (state.ts).
+  {
+    const sidebar = byIdInPage('sidebar')!;
+    const handle = byIdInPage('sidebar-resize-handle')!;
+    let dragging = false;
+
+    handle.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      dragging = true;
+      handle.classList.add('dragging');
+      document.body.style.cursor = 'col-resize';
+      document.body.style.userSelect = 'none';
+    });
+
+    // Registered after the bridge existed, the drag has always been heard in the sidebar's window too.
+    listenOnBothWindows('window', 'mousemove', (event) => {
+      const e = event as MouseEvent;
+      if (!dragging) return;
+      // Never narrower than the tab strip: all seven tabs, the phone and the collapse button.
+      const width = Math.min(600, Math.max(SIDEBAR_MIN_WIDTH, e.clientX));
+      sidebar.style.width = width + 'px';
+    });
+
+    listenOnBothWindows('window', 'mouseup', () => {
+      if (!dragging) return;
+      dragging = false;
+      handle.classList.remove('dragging');
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      // Refit active terminal
+      if (!app.gridViewActive && app.activeSessionId && openSessions.has(app.activeSessionId)) {
+        const entry = openSessions.get(app.activeSessionId)!;
+        safeFit(entry);
+      }
+      // Save sidebar width to settings
+      const width = parseInt(sidebar.style.width);
+      if (width) {
+        (window.api.getSetting('global') as Promise<Record<string, unknown> | null>).then(g => {
+          const global = g || {};
+          global.sidebarWidth = width;
+          window.api.setSetting('global', global);
+        });
+      }
+    });
+  }
+
+  // --- Keyboard shortcuts: the Session Overview, session navigation ---
+  {
+    // Global keyboard shortcuts (covers non-terminal focus)
+    // When a terminal is focused, xterm's customKeyEventHandler fires first and sets
+    // e._handled to prevent the document listener from double-firing the same action.
+    // Registered after the bridge existed: heard in the detached sidebar's window too.
+    registerKeys({ id: 'session-shortcuts', target: 'document', phase: 'bubble', windows: 'both', handler: (e) => {
+      if ((e as KeyboardEvent & { _handled?: boolean })._handled) return;
+      // Cmd/Ctrl+Shift+G → the Session Overview
+      const mod = isMac() ? e.metaKey : e.ctrlKey;
+      if (e.key === 'g' && mod && e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        toggleGridView();
+        return;
+      }
+      // Session navigation: Cmd+Shift+[/], Cmd+Arrow. Arrows typed into a text
+      // field or editor move its cursor instead.
+      if (isTextEditingTarget(e.target as Element | null) && isSessionNavKey(e) && !e.shiftKey) return;
+      handleSessionNavKey(e);
+    } });
+  }
+
+  // Warm up xterm.js renderer so first terminal open is fast
+  setTimeout(() => {
+    // R22a: becomes React in the next step.
+    const warmEl = document.createElement('div');
+    warmEl.style.cssText = 'position:absolute;left:-9999px;width:400px;height:200px;';
+    appendToPageBody(warmEl);
+    const warmTerm = new Terminal({ cols: 80, rows: 10 });
+    const warmFit = new FitAddon();
+    warmTerm.loadAddon(warmFit);
+    warmTerm.open(warmEl);
+    warmTerm.write(' ');
+    requestAnimationFrame(() => {
+      warmTerm.dispose();
+      warmEl.remove();
+    });
+  }, 100);
+}

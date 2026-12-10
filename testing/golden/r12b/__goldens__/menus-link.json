@@ -1,0 +1,30 @@
+{
+  "link": [
+    {
+      "fields": {
+        "label": "Copy Link to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "https://example.com/a?b=1"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "none": [
+    {
+      "fields": {
+        "label": "Copy Link to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          ""
+        ]
+      ],
+      "result": null
+    }
+  ]
+}

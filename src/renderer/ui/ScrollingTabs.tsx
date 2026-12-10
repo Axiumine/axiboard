@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// A bar of tabs that scrolls sideways, for React code: the same box, arrows,
+// fades and behaviour as bindScrollingTabs (scrolling-tabs.ts, projects-view.js's
+// twin). The bar is the element the children go in:
+//
+//   <ScrollingTabs className="ws-tabs" activeSelector=".ws-tab.active" scrollLeft={kept}>{tabs}</ScrollingTabs>
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import type { ReactElement, ReactNode } from 'react';
+import { chevronLeft, chevronRight, revealActiveTab, scrollByArrow, syncScrollFades, wheelSideways } from './scrolling-tabs';
+
+export interface ScrollingTabsProps {
+  /** The bar's class (ws-tabs, editor-tabs…), and any other attributes it needs. */
+  className?: string;
+  role?: string;
+  /** The open tab, kept in sight. */
+  activeSelector: string;
+  /** Where the bar starts (the scroll it had before it was drawn again). */
+  scrollLeft?: number;
+  children?: ReactNode;
+  /** The bar's element, for the parent. */
+  barRef?: (el: HTMLDivElement | null) => void;
+  /** A value that changes when the bar is drawn again in place: it then starts from `scrollLeft` and shows the open tab again, as a new bar did. */
+  revealKey?: unknown;
+}
+
+export function ScrollingTabs({ className, role, activeSelector, scrollLeft = 0, children, barRef, revealKey }: ScrollingTabsProps): ReactElement {
+  const bar = useRef<HTMLDivElement | null>(null);
+
+  useLayoutEffect(() => {
+    const tabs = bar.current;
+    if (!tabs) return;
+    tabs.scrollLeft = scrollLeft;
+    revealActiveTab(tabs, activeSelector);
+    syncScrollFades(tabs);
+  }, [activeSelector, revealKey]); // scrollLeft is where the bar starts, not a value it follows
+
+  // A render gives the bar its className again: the fades follow what it has now.
+  useLayoutEffect(() => { if (bar.current) syncScrollFades(bar.current); });
+
+  useEffect(() => {
+    const tabs = bar.current;
+    if (!tabs) return undefined;
+    const onWheel = (e: WheelEvent) => wheelSideways(tabs, e);
+    tabs.addEventListener('wheel', onWheel, { passive: false });
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => { revealActiveTab(tabs, activeSelector); syncScrollFades(tabs); });
+      observer.observe(tabs);
+      for (const item of tabs.children) observer.observe(item);
+    }
+    return () => { tabs.removeEventListener('wheel', onWheel); observer?.disconnect(); };
+  }, [activeSelector]);
+
+  const arrow = (side: 'left' | 'right', step: number, icon: (s?: number) => string) => (
+    <button
+      type="button"
+      className={`tabs-arrow tabs-arrow--${side}`}
+      tabIndex={-1}
+      title={`Scroll the tabs ${side}`}
+      aria-label={`Scroll the tabs ${side}`}
+      dangerouslySetInnerHTML={{ __html: icon(12) }}
+      onClick={() => { if (bar.current) scrollByArrow(bar.current, step); }}
+    />
+  );
+
+  return (
+    <div className="tabs-scroll">
+      <div
+        className={className}
+        role={role}
+        ref={(el) => { bar.current = el; barRef?.(el); }}
+        onScroll={() => { if (bar.current) syncScrollFades(bar.current); }}
+      >
+        {children}
+      </div>
+      {arrow('left', -1, chevronLeft)}
+      {arrow('right', 1, chevronRight)}
+    </div>
+  );
+}

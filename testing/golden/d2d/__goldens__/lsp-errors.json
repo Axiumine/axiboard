@@ -1,0 +1,54 @@
+[
+  {
+    "step": "error reply",
+    "html": [
+      "<div class=\"ws-item ws-item--empty\">No &lt;servers&gt;</div>"
+    ],
+    "detectDisabled": false,
+    "calls": [
+      [
+        "getLanguageServers"
+      ],
+      [
+        "lspProjectServers",
+        "p1"
+      ]
+    ]
+  },
+  {
+    "step": "thrown, off",
+    "html": [
+      "<div class=\"ws-item ws-lsp-off\">",
+      "  <span>Language servers are switched off for the whole app: none starts in any project.</span>",
+      "  <button class=\"ws-ghost ws-ghost--accent ws-ghost--sm\" type=\"button\">Switch On</button>",
+      "</div>",
+      "<div class=\"ws-item ws-item--empty\">boom</div>"
+    ],
+    "detectDisabled": false,
+    "calls": [
+      [
+        "getLanguageServers"
+      ],
+      [
+        "lspProjectServers",
+        "p1"
+      ]
+    ]
+  },
+  {
+    "step": "empty error",
+    "html": [
+      "<div class=\"ws-item ws-item--empty\">Could not read the language servers.</div>"
+    ],
+    "detectDisabled": false,
+    "calls": [
+      [
+        "getLanguageServers"
+      ],
+      [
+        "lspProjectServers",
+        "p1"
+      ]
+    ]
+  }
+]

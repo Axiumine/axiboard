@@ -1,0 +1,42 @@
+{
+  "steps": [
+    {
+      "label": "no projects",
+      "html": [
+        "<div id=\"projects-content\">\n  <div class=\"proj-toolbar\" id=\"proj-toolbar\">\n    <button class=\"proj-new-btn\" id=\"proj-new-btn\" type=\"button\">\n      <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n        <path d=\"M12 5v14\"></path>\n        <path d=\"M5 12h14\"></path>\n      </svg>\n      <span>New project</span>\n    </button>\n  </div>\n  <div class=\"projects-empty\" id=\"projects-empty\">\n    <div class=\"projects-empty-text\">No projects yet. A project is a folder that holds a brief, a plan, and the sessions that work on it.</div>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "armProjectWakeTimer",
+          "args": [
+            []
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "nothing matches the search",
+      "html": [
+        "<div id=\"projects-content\">\n  <div class=\"proj-toolbar\" id=\"proj-toolbar\">\n    <button class=\"proj-new-btn\" id=\"proj-new-btn\" type=\"button\">\n      <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">\n        <path d=\"M12 5v14\"></path>\n        <path d=\"M5 12h14\"></path>\n      </svg>\n      <span>New project</span>\n    </button>\n  </div>\n  <div class=\"projects-empty\" id=\"projects-empty\">\n    <div class=\"projects-empty-text\">No project matches.</div>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "armProjectWakeTimer",
+          "args": [
+            []
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

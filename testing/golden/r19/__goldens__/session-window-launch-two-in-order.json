@@ -1,0 +1,251 @@
+{
+  "steps": [
+    {
+      "step": "two starts wait",
+      "first": "pending",
+      "second": "pending",
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\"></div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "sessionWindowRun",
+          "args": [
+            "launchNewSession",
+            [
+              {
+                "projectPath": "/demo/app",
+                "name": "App"
+              },
+              null,
+              {
+                "focus": false
+              }
+            ]
+          ]
+        },
+        {
+          "method": "sessionWindowRun",
+          "args": [
+            "launchNewSession",
+            [
+              {
+                "projectPath": "/demo/two"
+              },
+              null,
+              {
+                "focus": false
+              }
+            ]
+          ]
+        }
+      ],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": [
+          null,
+          null
+        ]
+      },
+      "storage": {
+        "local": {},
+        "session": {}
+      },
+      "layouts": [],
+      "pendingTimers": 2
+    },
+    {
+      "step": "the first session handed over settles the oldest relay",
+      "first": {
+        "resolved": "N1"
+      },
+      "second": "pending",
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\">",
+        "    <div class=\"terminal-container\" data-session-id=\"N1\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getSessionStates",
+          "args": []
+        },
+        {
+          "method": "openTerminal",
+          "args": [
+            "N1",
+            "/demo/app",
+            false,
+            null
+          ]
+        }
+      ],
+      "log": [
+        "openSession N1"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "N1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": [
+          null
+        ]
+      },
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 2
+    },
+    {
+      "step": "the second settles the other",
+      "first": {
+        "resolved": "N1"
+      },
+      "second": {
+        "resolved": "N2"
+      },
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\">",
+        "    <div class=\"terminal-container\" data-session-id=\"N1\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "    <div class=\"terminal-container\" data-session-id=\"N2\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getSessionStates",
+          "args": []
+        },
+        {
+          "method": "openTerminal",
+          "args": [
+            "N2",
+            "/demo/app",
+            false,
+            null
+          ]
+        }
+      ],
+      "log": [
+        "openSession N2"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "N1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        },
+        "N2": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 2
+    }
+  ]
+}

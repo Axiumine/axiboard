@@ -1,0 +1,65 @@
+{
+  "steps": [
+    {
+      "label": "open",
+      "html": [
+        "<div class=\"add-project-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog\" role=\"dialog\">",
+        "    <h3>Lock feat/cart</h3>",
+        "    <div class=\"wt-dialog-body\">",
+        "      <div class=\"add-project-hint\">A locked worktree is not pruned, moved or removed until you unlock it. Useful for one on a removable drive or a network share.</div>",
+        "      <label class=\"new-project-label\">Reason (optional)</label>",
+        "      <input autocomplete=\"off\" class=\"ws-input wt-field\" id=\"wt-l-reason\" maxlength=\"200\" placeholder=\"on the USB drive\" type=\"text\" @value=\"\">",
+        "    </div>",
+        "    <div class=\"wt-dialog-error\" hidden=\"\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn\" type=\"button\">Lock</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogOpen": true,
+      "focus": "wt-l-reason",
+      "overlays": 1
+    },
+    {
+      "label": "done",
+      "html": null,
+      "calls": [
+        {
+          "method": "lockWorktree",
+          "args": [
+            "p1",
+            "/work/demo/shop.worktrees/feat-cart",
+            "on the USB drive"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "notice": {
+            "kind": "ok",
+            "text": "Locked feat/cart"
+          }
+        },
+        {
+          "reload": true
+        }
+      ],
+      "dialogOpen": false,
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogOpen": false,
+      "overlays": 0
+    }
+  ],
+  "result": true
+}

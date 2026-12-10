@@ -1,0 +1,70 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`renderJsonlText with marked > benign: code 1`] = `
+"<pre><code class="language-ts">const a = "&amp;lt;b&amp;gt;" &amp;&amp; 1 &lt; 2;
+</code></pre>
+<pre><code class="language-html">&amp;lt;img src=x onerror=alert(1)&amp;gt;
+</code></pre>
+"
+`;
+
+exports[`renderJsonlText with marked > benign: headings 1`] = `
+"<h1>Plan</h1>
+<h2>Step 1</h2>
+<blockquote>
+<p>quoted</p>
+</blockquote>
+<hr>
+"
+`;
+
+exports[`renderJsonlText with marked > benign: links 1`] = `
+"<p><a href="https://example.com/docs">docs</a> <a href="src/app.ts:12">file</a> <a href="https://example.org">https://example.org</a> <img src="https://example.com/a.png" alt="img"></p>
+"
+`;
+
+exports[`renderJsonlText with marked > benign: lists 1`] = `
+"<ul>
+<li>one</li>
+<li>two<ul>
+<li>nested</li>
+</ul>
+</li>
+</ul>
+<ol>
+<li>first</li>
+<li>second</li>
+</ol>
+<ul>
+<li><input disabled="" type="checkbox"> todo</li>
+<li><input checked="" disabled="" type="checkbox"> done</li>
+</ul>
+"
+`;
+
+exports[`renderJsonlText with marked > benign: prose 1`] = `
+"<p>I read the file.<br>Next line (breaks: true)</p>
+<p><strong>bold</strong>, <em>em</em>, <code>inline &amp;lt;code&amp;gt;</code> &amp; "quotes"</p>
+"
+`;
+
+exports[`renderJsonlText with marked > benign: table 1`] = `
+"<table>
+<thead>
+<tr>
+<th>File</th>
+<th align="right">Lines</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>a.ts</code></td>
+<td align="right">12</td>
+</tr>
+</tbody></table>
+"
+`;
+
+exports[`renderJsonlText with marked > benign: xmlTags 1`] = `
+"<p>The tag &lt;system-reminder&gt;keep this&lt;/system-reminder&gt; and &lt;br&gt; and &lt;/div&gt; show as text.</p>
+"
+`;

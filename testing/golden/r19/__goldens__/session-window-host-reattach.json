@@ -1,0 +1,1241 @@
+{
+  "steps": [
+    {
+      "step": "laid out: before: a pending write buffer and a timer and a frame of it",
+      "buffers": 1,
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"popped-out terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    <div class=\"session-popout-placeholder\">",
+        "      <span class=\"session-popout-text\">In its own window</span>",
+        "      <div class=\"session-popout-actions\">",
+        "        <button class=\"session-popout-back tile-resume-btn\" type=\"button\">Bring back</button>",
+        "        <button class=\"session-popout-show tile-resume-btn\" type=\"button\">Show window</button>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": true,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [
+            "popped-out"
+          ],
+          "placeholder": true,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 2
+    },
+    {
+      "step": "laid out: the buffer is dropped (timer and frame cleared), the terminal reset, held, reattached (replay coming), unshadowed, fitted and the PTY sized",
+      "result": {
+        "ok": true,
+        "reattached": true,
+        "mcpActive": true
+      },
+      "buffers": 0,
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "S1",
+            120,
+            40
+          ]
+        }
+      ],
+      "log": [
+        "terminal S1 reset",
+        "terminalGpu.hold S1 false terminal",
+        "refreshTileHeaderButtons",
+        "setSessionMcpActive S1 true",
+        "safeFit S1"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 1
+    },
+    {
+      "step": "laid out: 100 ms later the cleared timer and frame never ran",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 1
+    },
+    {
+      "step": "laid out: the replay ended: it answers",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [
+        "flushTerminalBuffer S1",
+        "terminal S1 write \"\" (with callback)"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "plain terminal: a plain terminal: plain true and its type, project and track",
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"T1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "T1",
+            "/demo/app",
+            true,
+            {
+              "type": "terminal",
+              "projectId": "p2",
+              "trackId": "t3"
+            }
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "T1",
+            120,
+            40
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold T1 true terminal",
+        "refreshTileHeaderButtons",
+        "terminal T1 reset",
+        "terminalGpu.hold T1 false terminal",
+        "refreshTileHeaderButtons",
+        "setSessionMcpActive T1 true",
+        "safeFit T1"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "T1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 1
+    },
+    {
+      "step": "plain terminal: with no project or track: null for both",
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"T1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "  <div class=\"terminal-container\" data-session-id=\"T2\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "T2",
+            "/demo/app",
+            true,
+            {
+              "type": "terminal",
+              "projectId": null,
+              "trackId": null
+            }
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "T2",
+            120,
+            40
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold T2 true terminal",
+        "refreshTileHeaderButtons",
+        "terminal T2 reset",
+        "terminalGpu.hold T2 false terminal",
+        "refreshTileHeaderButtons",
+        "setSessionMcpActive T2 true",
+        "safeFit T2"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "T1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        },
+        "T2": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 2
+    },
+    {
+      "step": "started again: it had ended and main started it again: no replay to wait for, no mcp, answers at once",
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "S1",
+            120,
+            40
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons",
+        "terminal S1 reset",
+        "terminalGpu.hold S1 false terminal",
+        "refreshTileHeaderButtons",
+        "setSessionMcpActive S1 false",
+        "safeFit S1"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "hidden: hidden (no box) but laid out before: the PTY is sized now, not fitted",
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "S1",
+            90,
+            30
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons",
+        "terminal S1 reset",
+        "terminalGpu.hold S1 false terminal",
+        "refreshTileHeaderButtons",
+        "setSessionMcpActive S1 true"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 1
+    },
+    {
+      "step": "never fitted: a terminal made here and never fitted: no resize, waiting for its first fit",
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        }
+      ],
+      "log": [
+        "createTerminalEntry S1",
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons",
+        "terminal S1 reset",
+        "terminalGpu.hold S1 false terminal",
+        "refreshTileHeaderButtons",
+        "setSessionMcpActive S1 true"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": true,
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 1,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 1
+    },
+    {
+      "step": "never fitted: its first fit changes its size: laid out",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": false,
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 1
+    },
+    {
+      "step": "never fitted but visible: never fitted but on screen now: fitted and sized",
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "S1",
+            80,
+            24
+          ]
+        }
+      ],
+      "log": [
+        "createTerminalEntry S1",
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons",
+        "terminal S1 reset",
+        "terminalGpu.hold S1 false terminal",
+        "refreshTileHeaderButtons",
+        "setSessionMcpActive S1 true",
+        "safeFit S1"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": true,
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 1,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 1
+    },
+    {
+      "step": "fails: main cannot reattach: said in a warning and in the terminal, closed, unshadowed",
+      "result": {
+        "ok": false,
+        "error": "the session is gone"
+      },
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons",
+        "terminal S1 reset",
+        "terminal S1 write \"\\r\\nError: the session is gone\\r\\n\"",
+        "terminalGpu.hold S1 false terminal",
+        "refreshTileHeaderButtons"
+      ],
+      "warnings": [
+        "warn: [session window] Bring back failed for S1 the session is gone"
+      ],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": true,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 1
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "fails: no reason: the default",
+      "closed": true,
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "  <div class=\"terminal-container\" data-session-id=\"S2\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S2",
+            "/demo/app",
+            false,
+            null
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold S2 true terminal",
+        "refreshTileHeaderButtons",
+        "terminal S2 reset",
+        "terminal S2 write \"\\r\\nError: it could not be reattached\\r\\n\"",
+        "terminalGpu.hold S2 false terminal",
+        "refreshTileHeaderButtons"
+      ],
+      "warnings": [
+        "warn: [session window] Bring back failed for S2 it could not be reattached"
+      ],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": true,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 1
+        },
+        "S2": {
+          "shadow": false,
+          "closed": true,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 1
+        }
+      },
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "fails: no answer at all: the same",
+      "closed": true,
+      "first": true,
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "  <div class=\"terminal-container\" data-session-id=\"S2\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "  <div class=\"terminal-container\" data-session-id=\"S3\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S3",
+            "/demo/app",
+            false,
+            null
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold S3 true terminal",
+        "refreshTileHeaderButtons",
+        "terminal S3 reset",
+        "terminal S3 write \"\\r\\nError: it could not be reattached\\r\\n\"",
+        "terminalGpu.hold S3 false terminal",
+        "refreshTileHeaderButtons"
+      ],
+      "warnings": [
+        "warn: [session window] Bring back failed for S3 it could not be reattached"
+      ],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": true,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 1
+        },
+        "S2": {
+          "shadow": false,
+          "closed": true,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 1
+        },
+        "S3": {
+          "shadow": false,
+          "closed": true,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 1
+        }
+      },
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "twice at once: the second call while one is under way does nothing",
+      "first": "pending",
+      "second": {
+        "resolved": null
+      },
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"popped-out terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    <div class=\"session-popout-placeholder\">",
+        "      <span class=\"session-popout-text\">In its own window</span>",
+        "      <div class=\"session-popout-actions\">",
+        "        <button class=\"session-popout-back tile-resume-btn\" type=\"button\">Bring back</button>",
+        "        <button class=\"session-popout-show tile-resume-btn\" type=\"button\">Show window</button>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons",
+        "terminal S1 reset"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": true,
+          "closed": false,
+          "replaying": true,
+          "reattaching": true,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [
+            "popped-out"
+          ],
+          "placeholder": true,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 1
+    },
+    {
+      "step": "twice at once: the first finishes and lets the guard go",
+      "first": {
+        "resolved": {
+          "ok": true,
+          "reattached": true
+        }
+      },
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "S1",
+            120,
+            40
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold S1 false terminal",
+        "refreshTileHeaderButtons",
+        "setSessionMcpActive S1 false"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 1
+    },
+    {
+      "step": "unknown: a session nobody knows: nothing",
+      "result": null,
+      "html": [
+        "<div id=\"terminals\"></div>"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "mcp off: no mcpActive in the answer: false",
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "S1",
+            120,
+            40
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons",
+        "terminal S1 reset",
+        "terminalGpu.hold S1 false terminal",
+        "refreshTileHeaderButtons",
+        "setSessionMcpActive S1 false",
+        "safeFit S1"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 1
+    },
+    {
+      "step": "no setSessionMcpActive: without it: skipped",
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "S1",
+            120,
+            40
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold S1 true terminal",
+        "refreshTileHeaderButtons",
+        "terminal S1 reset",
+        "terminalGpu.hold S1 false terminal",
+        "refreshTileHeaderButtons",
+        "safeFit S1"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 1
+    }
+  ]
+}

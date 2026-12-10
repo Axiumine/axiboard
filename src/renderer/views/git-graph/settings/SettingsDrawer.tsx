@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The Repository Settings drawer's content (D2b): the header and tabs, then the
+// panel of the open tab (the Repository Settings, the Global Preferences, or a
+// note when no repository is selected).
+// Drawn by settings.ts's gitGraphRenderSettingsDrawer as the live React root of
+// the drawer.
+import { GlobalPreferences, RepositorySettings, SettingsHeader } from './SettingsPanels';
+import type { GlobalPrefsView, RepositorySettingsProps } from './SettingsPanels';
+
+export type DrawerPanel =
+  | { kind: 'repository'; props: RepositorySettingsProps }
+  | { kind: 'global'; prefs: GlobalPrefsView; advancedJson: string }
+  | { kind: 'none' };
+
+export interface SettingsDrawerProps {
+  /** The drawer's element, where the Advanced textarea's parse error is kept. */
+  host?: Element;
+  title: string;
+  tab: string;
+  panel: DrawerPanel;
+}
+
+export function SettingsDrawerContent({ host, title, tab, panel }: SettingsDrawerProps) {
+  return (
+    <>
+      <SettingsHeader title={title} tab={tab} />
+      {panel.kind === 'global'
+        ? <GlobalPreferences prefs={panel.prefs} advancedJson={panel.advancedJson} host={host} />
+        : panel.kind === 'repository'
+          ? <RepositorySettings {...panel.props} />
+          : <div className="gg-empty-row">No repository selected.</div>}
+    </>
+  );
+}

@@ -1,0 +1,59 @@
+{
+  "steps": [
+    {
+      "label": "empty",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "state": ""
+      }
+    },
+    {
+      "label": "working beats unread",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "a": "running",
+        "b": "running",
+        "idleOnly": "idle",
+        "none": ""
+      }
+    },
+    {
+      "label": "attention first",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "state": "attention"
+      }
+    },
+    {
+      "label": "project dot",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "project": "attention",
+        "p2": ""
+      }
+    },
+    {
+      "label": "woke",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "project": "woke"
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

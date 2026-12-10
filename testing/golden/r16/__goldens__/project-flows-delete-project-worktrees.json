@@ -1,0 +1,59 @@
+{
+  "steps": [
+    {
+      "label": "done",
+      "html": [],
+      "calls": [
+        {
+          "method": "detachProjectFolder",
+          "args": [
+            "p2",
+            "/work/demo/web.worktrees/a",
+            {
+              "removeWorktree": true,
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "detachProjectFolder",
+          "args": [
+            "p2",
+            "/work/demo/web.worktrees/b",
+            {
+              "removeWorktree": true,
+              "force": true
+            }
+          ]
+        },
+        {
+          "method": "detachProjectFolder",
+          "args": [
+            "p2",
+            "/work/demo/web.worktrees/c",
+            {
+              "removeWorktree": true,
+              "force": true
+            }
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "kept": [
+          "/work/demo/web.worktrees/a\n  Failed <a>",
+          "/work/demo/web.worktrees/b\n  It has uncommitted changes."
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

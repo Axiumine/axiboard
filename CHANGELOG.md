@@ -1,0 +1,42 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.3.1] - 2026-12-10
+
+### Added
+
+- The sessions' IDE servers live in the IDE bridge, a process of its own that outlives a restart of Axiboard: a Claude session kept running stays connected to its IDE, and its diffs reach the file panel again. Settings › Application has the first port it uses (IDE Port, under IDE Emulation).
+- A find bar like VS Code's in the terminal, the Chat and the message viewer: Match Case, Match Whole Word and Use Regular Expression, the count of matches, the previous and next match, and a history. In the Chat it also finds text in closed blocks, which open when a match is reached.
+
+## [1.2.3] - 2026-12-09
+
+### Changed
+
+- The Env tab is now the Preload tab, and its file `local.env.sh` is now `local.sh`. An existing `local.env.sh` is renamed at startup (kept out of Git when the old one was), and a phone that still asks for `local.env.sh` is given `local.sh`.
+
+## [1.2.2] - 2026-12-08
+
+### Added
+
+- Contributor License Agreement (`CLA.md`), `CONTRIBUTING.md`, `SECURITY.md` and this changelog.
+- Branches `dev` -> `staging` -> `main`, with a promotion runbook (`docs/promotion.md`) and rulesets that require the checks and signed commits.
+
+### Changed
+
+- Axiboard is now licensed under the GNU General Public License, version 3 (GPL-3.0-only).
+- Building the app needs Node 24 (24.23.0 or newer, below 25); `npm install` stops on any other.
+- The checks run on private runners; the tests run in UTC and in English, whatever the computer is set to.
+- Updated the editor (CodeMirror), electron-log, electron-updater, dotenv 18 and the file icon theme package.
+- Electron, better-sqlite3 and TypeScript majors, and pptx-renderer 1.3 or later (it needs an MPL-2.0 package), are held back; the licence PSF-2.0 is accepted.
+- Axiboard Mobile is described as a separate paid app that is not available yet.
+
+### Security
+
+- Every file of a release carries a signed build provenance attestation: `gh attestation verify <file> --repo Axiumine/axiboard`.
+- Dependency review of pull requests, secret scanning with push protection, Dependabot updates, private vulnerability reporting, and every action of a workflow pinned to a commit.

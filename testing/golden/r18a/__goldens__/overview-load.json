@@ -1,0 +1,264 @@
+{
+  "steps": [
+    {
+      "step": "the page loaded: what the scripts called at load, and the Sessions tab's sidebar",
+      "html": [
+        "<div id=\"main\">",
+        "  <div id=\"placeholder\"></div>",
+        "  <div id=\"jsonl-viewer\" style=\"display: none\"></div>",
+        "  <div id=\"terminal-area\">",
+        "    <div id=\"terminal-header\" style=\"display: none\">",
+        "      <span id=\"terminal-header-id\"></span>",
+        "      <div id=\"terminal-header-controls\">",
+        "        <button aria-label=\"Split\" hidden=\"\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\">",
+        "          <svg data-icon=\"73651fa6\"></svg>",
+        "        </button>",
+        "        <button aria-label=\"Open in new window\" hidden=\"\" id=\"terminal-popout-btn\" title=\"Open in new window\" type=\"button\">",
+        "          <svg data-icon=\"e715f17d\"></svg>",
+        "        </button>",
+        "        <button id=\"terminal-stop-btn\">Stop</button>",
+        "        <button aria-label=\"More\" hidden=\"\" id=\"terminal-more-btn\" title=\"More\" type=\"button\">",
+        "          <svg data-icon=\"dc70875d\"></svg>",
+        "        </button>",
+        "      </div>",
+        "    </div>",
+        "    <div id=\"terminals\">",
+        "      <div class=\"terminal-container\" data-session-id=\"S1-0000-aaaa-bbbb\">",
+        "        <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "      </div>",
+        "      <div class=\"terminal-container\" data-session-id=\"S2-0000-aaaa-bbbb\">",
+        "        <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "onSessionDetected",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionForked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProcessExited",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onCliBusyState",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionDetected",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionForked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onCliBusyState",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionDetected",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionForked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
+      "log": [
+        "refreshSessionsBar"
+      ],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": false
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals []",
+        "S2": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "the globals the other scripts use",
+      "names": [
+        "openSessionOverview: function",
+        "closeSessionOverview: function",
+        "toggleSessionOverview: function",
+        "refreshSessionOverview: function",
+        "isSessionOverviewOpen: function",
+        "setOverviewPrefs: function",
+        "ensureOverviewPrefs: function",
+        "overviewPrefsKey: function",
+        "overviewProjectScope: function",
+        "overviewAppliedPrefs: function",
+        "overviewLastResults: function",
+        "reopenCoveredOverview: function",
+        "onAppRestored: function",
+        "overviewAdopt: function",
+        "overviewFocus: function",
+        "selectOverviewCard: function",
+        "toggleOverviewMaximize: function",
+        "overviewCardMenuItems: function",
+        "fillOverviewCardHeader: function",
+        "overviewHeaderButton: function",
+        "noteNewTerminals: function",
+        "scheduleOverviewRefresh: function",
+        "overviewFolderOf: function",
+        "overviewFolderLabel: function",
+        "overviewProjectOf: function",
+        "overviewSessions: function",
+        "drawOverviewCards: function",
+        "turnOverviewPage: function",
+        "layoutSessionOverview: function",
+        "openSessionNormally: function",
+        "sessionOverviewUnavailable: function",
+        "overviewOwnsSessionsTab: function",
+        "setOverviewScope: function",
+        "mountSessionOverview: function",
+        "unmountSessionOverview: function",
+        "onOverviewKeydown: function",
+        "navigateOverview: function",
+        "cycleOverview: function",
+        "overviewMaximizedId: function",
+        "overviewHolderOf: function",
+        "overviewCurrentCard: function",
+        "overviewContext: function",
+        "renderSessionOverview: function",
+        "drawOverviewHeader: function",
+        "overviewFilterChips: function",
+        "ensureOverviewGroup: function",
+        "toggleOverviewGroup: function",
+        "ensureOverviewCard: function",
+        "releaseOverviewCard: function",
+        "buildOverviewCard: function",
+        "placeOverviewNode: function",
+        "mergeOverviewPrefs: function",
+        "OV_WORKTREE_PATH: object",
+        "OV_GAP: number",
+        "OV_GROUP_GAP: number",
+        "OV_REFRESH_MS: number",
+        "OV_MIN_CARD_HEIGHT: number",
+        "OV_ICONS: object",
+        "ovState: object",
+        "ovScopes: object",
+        "overviewPrefs: object",
+        "overviewScope: object",
+        "overviewLifecycle: object",
+        "sessionOverviewReady: boolean"
+      ],
+      "initial": "{\"prefs\":{\"includeClosed\":false,\"showArchived\":false,\"filters\":{\"status\":\"all\",\"pinned\":\"all\",\"clis\":[],\"period\":\"any\",\"place\":null},\"sort\":{\"by\":\"activity\",\"dir\":\"desc\"},\"group\":{\"by\":\"none\",\"display\":\"sections\",\"axis\":\"across\",\"fit\":false,\"collapsed\":[]},\"layout\":{\"mode\":\"grid-fit\",\"cols\":2,\"rows\":2,\"cardWidth\":560,\"cardHeight\":450},\"search\":{\"inMessages\":false,\"which\":\"first\",\"n\":1},\"dock\":null},\"scope\":null,\"lifecycle\":null,\"ready\":false,\"scopes\":{\"key\":\"all\",\"saved\":{},\"projectId\":null}}",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": false
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals []",
+        "S2": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    }
+  ]
+}

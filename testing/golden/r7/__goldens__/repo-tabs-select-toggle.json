@@ -1,0 +1,4586 @@
+{
+  "empty / undefined / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "empty / null / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "empty / empty / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "empty / one / /work/alpha": {
+    "only": false,
+    "onlyState": {},
+    "toggle": false,
+    "toggleState": {}
+  },
+  "empty / one / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/not/listed"
+      ]
+    }
+  },
+  "empty / two / /work/alpha": {
+    "only": false,
+    "onlyState": {},
+    "toggle": false,
+    "toggleState": {}
+  },
+  "empty / two / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    }
+  },
+  "empty / two / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/not/listed"
+      ]
+    }
+  },
+  "empty / three / /work/alpha": {
+    "only": false,
+    "onlyState": {},
+    "toggle": false,
+    "toggleState": {}
+  },
+  "empty / three / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    }
+  },
+  "empty / three / /work/gamma": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/gamma"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/gamma"
+      ]
+    }
+  },
+  "empty / three / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/not/listed"
+      ]
+    }
+  },
+  "empty / four / /work/alpha": {
+    "only": false,
+    "onlyState": {},
+    "toggle": false,
+    "toggleState": {}
+  },
+  "empty / four / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    }
+  },
+  "empty / four / /work/gamma": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/gamma"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/gamma"
+      ]
+    }
+  },
+  "empty / four / /work/delta/": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/delta/",
+      "selectedRepos": [
+        "/work/delta/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/delta/"
+      ]
+    }
+  },
+  "empty / four / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/not/listed"
+      ]
+    }
+  },
+  "empty / longNames / /a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-": {
+    "only": false,
+    "onlyState": {},
+    "toggle": false,
+    "toggleState": {}
+  },
+  "empty / longNames / /b": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/b",
+      "selectedRepos": [
+        "/b"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/b"
+      ]
+    }
+  },
+  "empty / longNames / /c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/c",
+      "selectedRepos": [
+        "/c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/c"
+      ]
+    }
+  },
+  "empty / longNames / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/not/listed"
+      ]
+    }
+  },
+  "empty / escaping / /w/a<b>&\"q'": {
+    "only": false,
+    "onlyState": {},
+    "toggle": false,
+    "toggleState": {}
+  },
+  "empty / escaping / /w/b&amp;c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/w/b&amp;c",
+      "selectedRepos": [
+        "/w/b&amp;c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/w/b&amp;c"
+      ]
+    }
+  },
+  "empty / escaping / /w/c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/w/c",
+      "selectedRepos": [
+        "/w/c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/w/c"
+      ]
+    }
+  },
+  "empty / escaping / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/not/listed"
+      ]
+    }
+  },
+  "empty / paths / C:\\Users\\me\\proj": {
+    "only": false,
+    "onlyState": {},
+    "toggle": false,
+    "toggleState": {}
+  },
+  "empty / paths / /": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/",
+      "selectedRepos": [
+        "/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/"
+      ]
+    }
+  },
+  "empty / paths / /trailing/slash///": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/trailing/slash///",
+      "selectedRepos": [
+        "/trailing/slash///"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/trailing/slash///"
+      ]
+    }
+  },
+  "empty / paths / relative/name": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "relative/name",
+      "selectedRepos": [
+        "relative/name"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "relative/name"
+      ]
+    }
+  },
+  "empty / paths / /üñí/çödé repo": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/üñí/çödé repo",
+      "selectedRepos": [
+        "/üñí/çödé repo"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/üñí/çödé repo"
+      ]
+    }
+  },
+  "empty / paths / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/not/listed"
+      ]
+    }
+  },
+  "empty / labelsFallback / /x": {
+    "only": false,
+    "onlyState": {},
+    "toggle": false,
+    "toggleState": {}
+  },
+  "empty / labelsFallback / /y": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/y",
+      "selectedRepos": [
+        "/y"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/y"
+      ]
+    }
+  },
+  "empty / labelsFallback / /z/": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/z/",
+      "selectedRepos": [
+        "/z/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/z/"
+      ]
+    }
+  },
+  "empty / labelsFallback / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryOnly / undefined / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryOnly / null / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryOnly / empty / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryOnly / one / /work/alpha": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/beta"
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/beta"
+    }
+  },
+  "primaryOnly / one / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryOnly / two / /work/alpha": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    }
+  },
+  "primaryOnly / two / /work/beta": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/beta"
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/beta"
+    }
+  },
+  "primaryOnly / two / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryOnly / three / /work/alpha": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    }
+  },
+  "primaryOnly / three / /work/beta": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/beta"
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/beta"
+    }
+  },
+  "primaryOnly / three / /work/gamma": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/gamma"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta",
+        "/work/gamma"
+      ]
+    }
+  },
+  "primaryOnly / three / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryOnly / four / /work/alpha": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    }
+  },
+  "primaryOnly / four / /work/beta": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/beta"
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/beta"
+    }
+  },
+  "primaryOnly / four / /work/gamma": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/gamma"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta",
+        "/work/gamma"
+      ]
+    }
+  },
+  "primaryOnly / four / /work/delta/": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/delta/",
+      "selectedRepos": [
+        "/work/delta/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta",
+        "/work/delta/"
+      ]
+    }
+  },
+  "primaryOnly / four / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryOnly / longNames / /a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/beta"
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/beta"
+    }
+  },
+  "primaryOnly / longNames / /b": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/b",
+      "selectedRepos": [
+        "/b"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/b"
+      ]
+    }
+  },
+  "primaryOnly / longNames / /c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/c",
+      "selectedRepos": [
+        "/c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/c"
+      ]
+    }
+  },
+  "primaryOnly / longNames / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryOnly / escaping / /w/a<b>&\"q'": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/beta"
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/beta"
+    }
+  },
+  "primaryOnly / escaping / /w/b&amp;c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/w/b&amp;c",
+      "selectedRepos": [
+        "/w/b&amp;c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/w/b&amp;c"
+      ]
+    }
+  },
+  "primaryOnly / escaping / /w/c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/w/c",
+      "selectedRepos": [
+        "/w/c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/w/c"
+      ]
+    }
+  },
+  "primaryOnly / escaping / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryOnly / paths / C:\\Users\\me\\proj": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/beta"
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/beta"
+    }
+  },
+  "primaryOnly / paths / /": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/",
+      "selectedRepos": [
+        "/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/"
+      ]
+    }
+  },
+  "primaryOnly / paths / /trailing/slash///": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/trailing/slash///",
+      "selectedRepos": [
+        "/trailing/slash///"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/trailing/slash///"
+      ]
+    }
+  },
+  "primaryOnly / paths / relative/name": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "relative/name",
+      "selectedRepos": [
+        "relative/name"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "relative/name"
+      ]
+    }
+  },
+  "primaryOnly / paths / /üñí/çödé repo": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/üñí/çödé repo",
+      "selectedRepos": [
+        "/üñí/çödé repo"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/üñí/çödé repo"
+      ]
+    }
+  },
+  "primaryOnly / paths / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryOnly / labelsFallback / /x": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/beta"
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/beta"
+    }
+  },
+  "primaryOnly / labelsFallback / /y": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/y",
+      "selectedRepos": [
+        "/y"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/y"
+      ]
+    }
+  },
+  "primaryOnly / labelsFallback / /z/": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/z/",
+      "selectedRepos": [
+        "/z/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/z/"
+      ]
+    }
+  },
+  "primaryOnly / labelsFallback / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryAndPaths / undefined / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryAndPaths / null / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryAndPaths / empty / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryAndPaths / one / /work/alpha": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    }
+  },
+  "primaryAndPaths / one / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryAndPaths / two / /work/alpha": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    }
+  },
+  "primaryAndPaths / two / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    }
+  },
+  "primaryAndPaths / two / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryAndPaths / three / /work/alpha": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    }
+  },
+  "primaryAndPaths / three / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    }
+  },
+  "primaryAndPaths / three / /work/gamma": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/gamma"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma"
+      ]
+    }
+  },
+  "primaryAndPaths / three / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryAndPaths / four / /work/alpha": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    }
+  },
+  "primaryAndPaths / four / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    }
+  },
+  "primaryAndPaths / four / /work/gamma": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/gamma"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma"
+      ]
+    }
+  },
+  "primaryAndPaths / four / /work/delta/": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/delta/",
+      "selectedRepos": [
+        "/work/delta/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/delta/"
+      ]
+    }
+  },
+  "primaryAndPaths / four / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryAndPaths / longNames / /a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    }
+  },
+  "primaryAndPaths / longNames / /b": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/b",
+      "selectedRepos": [
+        "/b"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/b"
+      ]
+    }
+  },
+  "primaryAndPaths / longNames / /c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/c",
+      "selectedRepos": [
+        "/c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/c"
+      ]
+    }
+  },
+  "primaryAndPaths / longNames / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryAndPaths / escaping / /w/a<b>&\"q'": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    }
+  },
+  "primaryAndPaths / escaping / /w/b&amp;c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/w/b&amp;c",
+      "selectedRepos": [
+        "/w/b&amp;c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/w/b&amp;c"
+      ]
+    }
+  },
+  "primaryAndPaths / escaping / /w/c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/w/c",
+      "selectedRepos": [
+        "/w/c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/w/c"
+      ]
+    }
+  },
+  "primaryAndPaths / escaping / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryAndPaths / paths / C:\\Users\\me\\proj": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    }
+  },
+  "primaryAndPaths / paths / /": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/",
+      "selectedRepos": [
+        "/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/"
+      ]
+    }
+  },
+  "primaryAndPaths / paths / /trailing/slash///": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/trailing/slash///",
+      "selectedRepos": [
+        "/trailing/slash///"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/trailing/slash///"
+      ]
+    }
+  },
+  "primaryAndPaths / paths / relative/name": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "relative/name",
+      "selectedRepos": [
+        "relative/name"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "relative/name"
+      ]
+    }
+  },
+  "primaryAndPaths / paths / /üñí/çödé repo": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/üñí/çödé repo",
+      "selectedRepos": [
+        "/üñí/çödé repo"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/üñí/çödé repo"
+      ]
+    }
+  },
+  "primaryAndPaths / paths / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryAndPaths / labelsFallback / /x": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    }
+  },
+  "primaryAndPaths / labelsFallback / /y": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/y",
+      "selectedRepos": [
+        "/y"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/y"
+      ]
+    }
+  },
+  "primaryAndPaths / labelsFallback / /z/": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/z/",
+      "selectedRepos": [
+        "/z/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/z/"
+      ]
+    }
+  },
+  "primaryAndPaths / labelsFallback / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/not/listed"
+      ]
+    }
+  },
+  "pathsOnly / undefined / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "pathsOnly / null / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "pathsOnly / empty / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "pathsOnly / one / /work/alpha": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": null,
+      "selectedRepos": [
+        "/work/gamma",
+        "/work/alpha"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": null,
+      "selectedRepos": [
+        "/work/gamma",
+        "/work/alpha"
+      ]
+    }
+  },
+  "pathsOnly / one / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/not/listed"
+      ]
+    }
+  },
+  "pathsOnly / two / /work/alpha": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": null,
+      "selectedRepos": [
+        "/work/gamma",
+        "/work/alpha"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": null,
+      "selectedRepos": [
+        "/work/gamma",
+        "/work/alpha"
+      ]
+    }
+  },
+  "pathsOnly / two / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    }
+  },
+  "pathsOnly / two / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/not/listed"
+      ]
+    }
+  },
+  "pathsOnly / three / /work/alpha": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/gamma"
+      ]
+    }
+  },
+  "pathsOnly / three / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma"
+      ]
+    }
+  },
+  "pathsOnly / three / /work/gamma": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/gamma"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    }
+  },
+  "pathsOnly / three / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/gamma",
+        "/not/listed"
+      ]
+    }
+  },
+  "pathsOnly / four / /work/alpha": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/gamma"
+      ]
+    }
+  },
+  "pathsOnly / four / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma"
+      ]
+    }
+  },
+  "pathsOnly / four / /work/gamma": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/gamma"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    }
+  },
+  "pathsOnly / four / /work/delta/": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/delta/",
+      "selectedRepos": [
+        "/work/delta/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/gamma",
+        "/work/delta/"
+      ]
+    }
+  },
+  "pathsOnly / four / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/gamma",
+        "/not/listed"
+      ]
+    }
+  },
+  "pathsOnly / longNames / /a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": null,
+      "selectedRepos": [
+        "/work/gamma",
+        "/work/alpha"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": null,
+      "selectedRepos": [
+        "/work/gamma",
+        "/work/alpha"
+      ]
+    }
+  },
+  "pathsOnly / longNames / /b": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/b",
+      "selectedRepos": [
+        "/b"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/b"
+      ]
+    }
+  },
+  "pathsOnly / longNames / /c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/c",
+      "selectedRepos": [
+        "/c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/c"
+      ]
+    }
+  },
+  "pathsOnly / longNames / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/not/listed"
+      ]
+    }
+  },
+  "pathsOnly / escaping / /w/a<b>&\"q'": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": null,
+      "selectedRepos": [
+        "/work/gamma",
+        "/work/alpha"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": null,
+      "selectedRepos": [
+        "/work/gamma",
+        "/work/alpha"
+      ]
+    }
+  },
+  "pathsOnly / escaping / /w/b&amp;c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/w/b&amp;c",
+      "selectedRepos": [
+        "/w/b&amp;c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/w/b&amp;c"
+      ]
+    }
+  },
+  "pathsOnly / escaping / /w/c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/w/c",
+      "selectedRepos": [
+        "/w/c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/w/c"
+      ]
+    }
+  },
+  "pathsOnly / escaping / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/not/listed"
+      ]
+    }
+  },
+  "pathsOnly / paths / C:\\Users\\me\\proj": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": null,
+      "selectedRepos": [
+        "/work/gamma",
+        "/work/alpha"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": null,
+      "selectedRepos": [
+        "/work/gamma",
+        "/work/alpha"
+      ]
+    }
+  },
+  "pathsOnly / paths / /": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/",
+      "selectedRepos": [
+        "/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/"
+      ]
+    }
+  },
+  "pathsOnly / paths / /trailing/slash///": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/trailing/slash///",
+      "selectedRepos": [
+        "/trailing/slash///"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/trailing/slash///"
+      ]
+    }
+  },
+  "pathsOnly / paths / relative/name": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "relative/name",
+      "selectedRepos": [
+        "relative/name"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "relative/name"
+      ]
+    }
+  },
+  "pathsOnly / paths / /üñí/çödé repo": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/üñí/çödé repo",
+      "selectedRepos": [
+        "/üñí/çödé repo"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/üñí/çödé repo"
+      ]
+    }
+  },
+  "pathsOnly / paths / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/not/listed"
+      ]
+    }
+  },
+  "pathsOnly / labelsFallback / /x": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": null,
+      "selectedRepos": [
+        "/work/gamma",
+        "/work/alpha"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": null,
+      "selectedRepos": [
+        "/work/gamma",
+        "/work/alpha"
+      ]
+    }
+  },
+  "pathsOnly / labelsFallback / /y": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/y",
+      "selectedRepos": [
+        "/y"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/y"
+      ]
+    }
+  },
+  "pathsOnly / labelsFallback / /z/": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/z/",
+      "selectedRepos": [
+        "/z/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/z/"
+      ]
+    }
+  },
+  "pathsOnly / labelsFallback / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/not/listed"
+      ]
+    }
+  },
+  "unknown / undefined / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "unknown / null / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "unknown / empty / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "unknown / one / /work/alpha": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/nope",
+      "selectedRepos": [
+        "/nope"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/nope",
+      "selectedRepos": [
+        "/nope"
+      ]
+    }
+  },
+  "unknown / one / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/not/listed"
+      ]
+    }
+  },
+  "unknown / two / /work/alpha": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/nope",
+      "selectedRepos": [
+        "/nope"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/nope",
+      "selectedRepos": [
+        "/nope"
+      ]
+    }
+  },
+  "unknown / two / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    }
+  },
+  "unknown / two / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/not/listed"
+      ]
+    }
+  },
+  "unknown / three / /work/alpha": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/nope",
+      "selectedRepos": [
+        "/nope"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/nope",
+      "selectedRepos": [
+        "/nope"
+      ]
+    }
+  },
+  "unknown / three / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    }
+  },
+  "unknown / three / /work/gamma": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/gamma"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/gamma"
+      ]
+    }
+  },
+  "unknown / three / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/not/listed"
+      ]
+    }
+  },
+  "unknown / four / /work/alpha": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/nope",
+      "selectedRepos": [
+        "/nope"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/nope",
+      "selectedRepos": [
+        "/nope"
+      ]
+    }
+  },
+  "unknown / four / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    }
+  },
+  "unknown / four / /work/gamma": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/gamma"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/gamma"
+      ]
+    }
+  },
+  "unknown / four / /work/delta/": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/delta/",
+      "selectedRepos": [
+        "/work/delta/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/delta/"
+      ]
+    }
+  },
+  "unknown / four / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/not/listed"
+      ]
+    }
+  },
+  "unknown / longNames / /a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/nope",
+      "selectedRepos": [
+        "/nope"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/nope",
+      "selectedRepos": [
+        "/nope"
+      ]
+    }
+  },
+  "unknown / longNames / /b": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/b",
+      "selectedRepos": [
+        "/b"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/b"
+      ]
+    }
+  },
+  "unknown / longNames / /c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/c",
+      "selectedRepos": [
+        "/c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/c"
+      ]
+    }
+  },
+  "unknown / longNames / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/not/listed"
+      ]
+    }
+  },
+  "unknown / escaping / /w/a<b>&\"q'": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/nope",
+      "selectedRepos": [
+        "/nope"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/nope",
+      "selectedRepos": [
+        "/nope"
+      ]
+    }
+  },
+  "unknown / escaping / /w/b&amp;c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/w/b&amp;c",
+      "selectedRepos": [
+        "/w/b&amp;c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/w/b&amp;c"
+      ]
+    }
+  },
+  "unknown / escaping / /w/c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/w/c",
+      "selectedRepos": [
+        "/w/c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/w/c"
+      ]
+    }
+  },
+  "unknown / escaping / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/not/listed"
+      ]
+    }
+  },
+  "unknown / paths / C:\\Users\\me\\proj": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/nope",
+      "selectedRepos": [
+        "/nope"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/nope",
+      "selectedRepos": [
+        "/nope"
+      ]
+    }
+  },
+  "unknown / paths / /": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/",
+      "selectedRepos": [
+        "/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/"
+      ]
+    }
+  },
+  "unknown / paths / /trailing/slash///": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/trailing/slash///",
+      "selectedRepos": [
+        "/trailing/slash///"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/trailing/slash///"
+      ]
+    }
+  },
+  "unknown / paths / relative/name": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "relative/name",
+      "selectedRepos": [
+        "relative/name"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "relative/name"
+      ]
+    }
+  },
+  "unknown / paths / /üñí/çödé repo": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/üñí/çödé repo",
+      "selectedRepos": [
+        "/üñí/çödé repo"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/üñí/çödé repo"
+      ]
+    }
+  },
+  "unknown / paths / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/not/listed"
+      ]
+    }
+  },
+  "unknown / labelsFallback / /x": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/nope",
+      "selectedRepos": [
+        "/nope"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/nope",
+      "selectedRepos": [
+        "/nope"
+      ]
+    }
+  },
+  "unknown / labelsFallback / /y": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/y",
+      "selectedRepos": [
+        "/y"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/y"
+      ]
+    }
+  },
+  "unknown / labelsFallback / /z/": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/z/",
+      "selectedRepos": [
+        "/z/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/z/"
+      ]
+    }
+  },
+  "unknown / labelsFallback / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/not/listed"
+      ]
+    }
+  },
+  "notArray / undefined / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "notArray / null / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "notArray / empty / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "notArray / one / /work/alpha": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": "x"
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": "x"
+    }
+  },
+  "notArray / one / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/not/listed"
+      ]
+    }
+  },
+  "notArray / two / /work/alpha": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": "x"
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": "x"
+    }
+  },
+  "notArray / two / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    }
+  },
+  "notArray / two / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/not/listed"
+      ]
+    }
+  },
+  "notArray / three / /work/alpha": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": "x"
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": "x"
+    }
+  },
+  "notArray / three / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    }
+  },
+  "notArray / three / /work/gamma": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/gamma"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/gamma"
+      ]
+    }
+  },
+  "notArray / three / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/not/listed"
+      ]
+    }
+  },
+  "notArray / four / /work/alpha": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": "x"
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": "x"
+    }
+  },
+  "notArray / four / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    }
+  },
+  "notArray / four / /work/gamma": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/gamma"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/gamma"
+      ]
+    }
+  },
+  "notArray / four / /work/delta/": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/delta/",
+      "selectedRepos": [
+        "/work/delta/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/delta/"
+      ]
+    }
+  },
+  "notArray / four / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/not/listed"
+      ]
+    }
+  },
+  "notArray / longNames / /a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": "x"
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": "x"
+    }
+  },
+  "notArray / longNames / /b": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/b",
+      "selectedRepos": [
+        "/b"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/b"
+      ]
+    }
+  },
+  "notArray / longNames / /c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/c",
+      "selectedRepos": [
+        "/c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/c"
+      ]
+    }
+  },
+  "notArray / longNames / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/not/listed"
+      ]
+    }
+  },
+  "notArray / escaping / /w/a<b>&\"q'": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": "x"
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": "x"
+    }
+  },
+  "notArray / escaping / /w/b&amp;c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/w/b&amp;c",
+      "selectedRepos": [
+        "/w/b&amp;c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/w/b&amp;c"
+      ]
+    }
+  },
+  "notArray / escaping / /w/c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/w/c",
+      "selectedRepos": [
+        "/w/c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/w/c"
+      ]
+    }
+  },
+  "notArray / escaping / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/not/listed"
+      ]
+    }
+  },
+  "notArray / paths / C:\\Users\\me\\proj": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": "x"
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": "x"
+    }
+  },
+  "notArray / paths / /": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/",
+      "selectedRepos": [
+        "/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/"
+      ]
+    }
+  },
+  "notArray / paths / /trailing/slash///": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/trailing/slash///",
+      "selectedRepos": [
+        "/trailing/slash///"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/trailing/slash///"
+      ]
+    }
+  },
+  "notArray / paths / relative/name": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "relative/name",
+      "selectedRepos": [
+        "relative/name"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "relative/name"
+      ]
+    }
+  },
+  "notArray / paths / /üñí/çödé repo": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/üñí/çödé repo",
+      "selectedRepos": [
+        "/üñí/çödé repo"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/üñí/çödé repo"
+      ]
+    }
+  },
+  "notArray / paths / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/not/listed"
+      ]
+    }
+  },
+  "notArray / labelsFallback / /x": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": "x"
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": "x"
+    }
+  },
+  "notArray / labelsFallback / /y": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/y",
+      "selectedRepos": [
+        "/y"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/y"
+      ]
+    }
+  },
+  "notArray / labelsFallback / /z/": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/z/",
+      "selectedRepos": [
+        "/z/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/z/"
+      ]
+    }
+  },
+  "notArray / labelsFallback / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryNotInPaths / undefined / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryNotInPaths / null / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryNotInPaths / empty / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryNotInPaths / one / /work/alpha": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    }
+  },
+  "primaryNotInPaths / one / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryNotInPaths / two / /work/alpha": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    }
+  },
+  "primaryNotInPaths / two / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    }
+  },
+  "primaryNotInPaths / two / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryNotInPaths / three / /work/alpha": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/gamma"
+      ]
+    }
+  },
+  "primaryNotInPaths / three / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma"
+      ]
+    }
+  },
+  "primaryNotInPaths / three / /work/gamma": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/gamma"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    }
+  },
+  "primaryNotInPaths / three / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/gamma",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryNotInPaths / four / /work/alpha": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/gamma"
+      ]
+    }
+  },
+  "primaryNotInPaths / four / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma"
+      ]
+    }
+  },
+  "primaryNotInPaths / four / /work/gamma": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/gamma"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    }
+  },
+  "primaryNotInPaths / four / /work/delta/": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/delta/",
+      "selectedRepos": [
+        "/work/delta/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/gamma",
+        "/work/delta/"
+      ]
+    }
+  },
+  "primaryNotInPaths / four / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/gamma",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryNotInPaths / longNames / /a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    }
+  },
+  "primaryNotInPaths / longNames / /b": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/b",
+      "selectedRepos": [
+        "/b"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/b"
+      ]
+    }
+  },
+  "primaryNotInPaths / longNames / /c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/c",
+      "selectedRepos": [
+        "/c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/c"
+      ]
+    }
+  },
+  "primaryNotInPaths / longNames / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryNotInPaths / escaping / /w/a<b>&\"q'": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    }
+  },
+  "primaryNotInPaths / escaping / /w/b&amp;c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/w/b&amp;c",
+      "selectedRepos": [
+        "/w/b&amp;c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/w/b&amp;c"
+      ]
+    }
+  },
+  "primaryNotInPaths / escaping / /w/c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/w/c",
+      "selectedRepos": [
+        "/w/c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/w/c"
+      ]
+    }
+  },
+  "primaryNotInPaths / escaping / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryNotInPaths / paths / C:\\Users\\me\\proj": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    }
+  },
+  "primaryNotInPaths / paths / /": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/",
+      "selectedRepos": [
+        "/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/"
+      ]
+    }
+  },
+  "primaryNotInPaths / paths / /trailing/slash///": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/trailing/slash///",
+      "selectedRepos": [
+        "/trailing/slash///"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/trailing/slash///"
+      ]
+    }
+  },
+  "primaryNotInPaths / paths / relative/name": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "relative/name",
+      "selectedRepos": [
+        "relative/name"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "relative/name"
+      ]
+    }
+  },
+  "primaryNotInPaths / paths / /üñí/çödé repo": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/üñí/çödé repo",
+      "selectedRepos": [
+        "/üñí/çödé repo"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/üñí/çödé repo"
+      ]
+    }
+  },
+  "primaryNotInPaths / paths / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/not/listed"
+      ]
+    }
+  },
+  "primaryNotInPaths / labelsFallback / /x": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    }
+  },
+  "primaryNotInPaths / labelsFallback / /y": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/y",
+      "selectedRepos": [
+        "/y"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/y"
+      ]
+    }
+  },
+  "primaryNotInPaths / labelsFallback / /z/": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/z/",
+      "selectedRepos": [
+        "/z/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/z/"
+      ]
+    }
+  },
+  "primaryNotInPaths / labelsFallback / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/not/listed"
+      ]
+    }
+  },
+  "all / undefined / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "all / null / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "all / empty / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    }
+  },
+  "all / one / /work/alpha": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma",
+        "/work/delta/"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma",
+        "/work/delta/"
+      ]
+    }
+  },
+  "all / one / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/not/listed"
+      ]
+    }
+  },
+  "all / two / /work/alpha": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    }
+  },
+  "all / two / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    }
+  },
+  "all / two / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/not/listed"
+      ]
+    }
+  },
+  "all / three / /work/alpha": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta",
+        "/work/gamma"
+      ]
+    }
+  },
+  "all / three / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/gamma"
+      ]
+    }
+  },
+  "all / three / /work/gamma": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/gamma"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta"
+      ]
+    }
+  },
+  "all / three / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma",
+        "/not/listed"
+      ]
+    }
+  },
+  "all / four / /work/alpha": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta",
+        "/work/gamma",
+        "/work/delta/"
+      ]
+    }
+  },
+  "all / four / /work/beta": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/beta",
+      "selectedRepos": [
+        "/work/beta"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/gamma",
+        "/work/delta/"
+      ]
+    }
+  },
+  "all / four / /work/gamma": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/gamma",
+      "selectedRepos": [
+        "/work/gamma"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/delta/"
+      ]
+    }
+  },
+  "all / four / /work/delta/": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/work/delta/",
+      "selectedRepos": [
+        "/work/delta/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma"
+      ]
+    }
+  },
+  "all / four / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma",
+        "/work/delta/",
+        "/not/listed"
+      ]
+    }
+  },
+  "all / longNames / /a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma",
+        "/work/delta/"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma",
+        "/work/delta/"
+      ]
+    }
+  },
+  "all / longNames / /b": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/b",
+      "selectedRepos": [
+        "/b"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/b"
+      ]
+    }
+  },
+  "all / longNames / /c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/c",
+      "selectedRepos": [
+        "/c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/c"
+      ]
+    }
+  },
+  "all / longNames / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+      "selectedRepos": [
+        "/a/very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-very-long-repository-name-",
+        "/not/listed"
+      ]
+    }
+  },
+  "all / escaping / /w/a<b>&\"q'": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma",
+        "/work/delta/"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma",
+        "/work/delta/"
+      ]
+    }
+  },
+  "all / escaping / /w/b&amp;c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/w/b&amp;c",
+      "selectedRepos": [
+        "/w/b&amp;c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/w/b&amp;c"
+      ]
+    }
+  },
+  "all / escaping / /w/c": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/w/c",
+      "selectedRepos": [
+        "/w/c"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/w/c"
+      ]
+    }
+  },
+  "all / escaping / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/w/a<b>&\"q'",
+      "selectedRepos": [
+        "/w/a<b>&\"q'",
+        "/not/listed"
+      ]
+    }
+  },
+  "all / paths / C:\\Users\\me\\proj": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma",
+        "/work/delta/"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma",
+        "/work/delta/"
+      ]
+    }
+  },
+  "all / paths / /": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/",
+      "selectedRepos": [
+        "/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/"
+      ]
+    }
+  },
+  "all / paths / /trailing/slash///": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/trailing/slash///",
+      "selectedRepos": [
+        "/trailing/slash///"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/trailing/slash///"
+      ]
+    }
+  },
+  "all / paths / relative/name": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "relative/name",
+      "selectedRepos": [
+        "relative/name"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "relative/name"
+      ]
+    }
+  },
+  "all / paths / /üñí/çödé repo": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/üñí/çödé repo",
+      "selectedRepos": [
+        "/üñí/çödé repo"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/üñí/çödé repo"
+      ]
+    }
+  },
+  "all / paths / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "C:\\Users\\me\\proj",
+      "selectedRepos": [
+        "C:\\Users\\me\\proj",
+        "/not/listed"
+      ]
+    }
+  },
+  "all / labelsFallback / /x": {
+    "only": false,
+    "onlyState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma",
+        "/work/delta/"
+      ]
+    },
+    "toggle": false,
+    "toggleState": {
+      "selectedRepo": "/work/alpha",
+      "selectedRepos": [
+        "/work/alpha",
+        "/work/beta",
+        "/work/gamma",
+        "/work/delta/"
+      ]
+    }
+  },
+  "all / labelsFallback / /y": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/y",
+      "selectedRepos": [
+        "/y"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/y"
+      ]
+    }
+  },
+  "all / labelsFallback / /z/": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/z/",
+      "selectedRepos": [
+        "/z/"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/z/"
+      ]
+    }
+  },
+  "all / labelsFallback / /not/listed": {
+    "only": true,
+    "onlyState": {
+      "selectedRepo": "/not/listed",
+      "selectedRepos": [
+        "/not/listed"
+      ]
+    },
+    "toggle": true,
+    "toggleState": {
+      "selectedRepo": "/x",
+      "selectedRepos": [
+        "/x",
+        "/not/listed"
+      ]
+    }
+  }
+}

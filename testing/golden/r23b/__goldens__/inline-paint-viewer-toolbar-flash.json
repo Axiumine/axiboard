@@ -1,0 +1,296 @@
+{
+  "default": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "dark-modern": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "light-modern": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 126, 40); border-color: rgba(0, 126, 40, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(0, 126, 40); border-color: rgba(0, 126, 40, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "dark-plus": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "light-plus": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 119, 38); border-color: rgba(0, 119, 38, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(0, 119, 38); border-color: rgba(0, 119, 38, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "dark-vs": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "light-vs": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 119, 38); border-color: rgba(0, 119, 38, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(0, 119, 38); border-color: rgba(0, 119, 38, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "hc-black": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "hc-light": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 128, 41); border-color: rgba(0, 128, 41, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(0, 128, 41); border-color: rgba(0, 128, 41, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "abyss": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "kimbie-dark": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "monokai": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "monokai-dimmed": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "quietlight": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 119, 38); border-color: rgba(0, 119, 38, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(0, 119, 38); border-color: rgba(0, 119, 38, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "red": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "solarized-dark": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "solarized-light": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 124, 40); border-color: rgba(0, 124, 40, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(0, 124, 40); border-color: rgba(0, 124, 40, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "tomorrow-night-blue": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "one-dark-pro": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "dracula": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "github-dark": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "github-dark-dimmed": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "github-light": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 124, 40); border-color: rgba(0, 124, 40, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(0, 124, 40); border-color: rgba(0, 124, 40, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "catppuccin-mocha": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "catppuccin-macchiato": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "catppuccin-frappe": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "catppuccin-latte": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 118, 37); border-color: rgba(0, 118, 37, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(0, 118, 37); border-color: rgba(0, 118, 37, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "tokyo-night": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "tokyo-night-storm": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "tokyo-night-light": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 101, 31); border-color: rgba(0, 101, 31, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(0, 101, 31); border-color: rgba(0, 101, 31, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "nord": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "gruvbox-dark": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "gruvbox-light": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 116, 36); border-color: rgba(0, 116, 36, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(0, 116, 36); border-color: rgba(0, 116, 36, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "night-owl": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "light-owl": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 124, 40); border-color: rgba(0, 124, 40, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(0, 124, 40); border-color: rgba(0, 124, 40, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "ayu-dark": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "ayu-mirage": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "ayu-light": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 124, 40); border-color: rgba(0, 124, 40, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(0, 124, 40); border-color: rgba(0, 124, 40, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "rose-pine": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "rose-pine-dawn": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(0, 121, 38); border-color: rgba(0, 121, 38, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(0, 121, 38); border-color: rgba(0, 121, 38, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "synthwave-84": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ],
+  "ghostty": [
+    "button.fp-toolbar-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-icon-btn | style=",
+    "button.fp-toolbar-btn.fp-save-btn.fp-icon-btn | style=color: rgb(62, 207, 90); border-color: rgba(62, 207, 90, 0.4);",
+    "button.fp-toolbar-btn.fp-close-btn.fp-icon-btn | style="
+  ]
+}

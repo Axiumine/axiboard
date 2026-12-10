@@ -1,0 +1,79 @@
+{
+  "steps": [
+    {
+      "label": "load",
+      "calls": [
+        {
+          "method": "onScheduleDue",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "error",
+      "html": null,
+      "calls": [
+        {
+          "method": "deleteSchedule",
+          "args": [
+            "bad"
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": [
+        {
+          "type": "confirm",
+          "message": "Delete the scheduled task “Bad <one>”?\n\nSessions it already started are kept."
+        },
+        {
+          "type": "alert",
+          "message": "Locked"
+        }
+      ],
+      "console": [],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "deleted",
+      "html": null,
+      "calls": [
+        {
+          "method": "deleteSchedule",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "method": "listSchedules",
+          "args": []
+        }
+      ],
+      "effects": [
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "confirm",
+          "message": "Delete the scheduled task “Morning <digest>”?\n\nSessions it already started are kept."
+        }
+      ],
+      "console": [],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "console": [],
+      "overlays": 0
+    }
+  ]
+}

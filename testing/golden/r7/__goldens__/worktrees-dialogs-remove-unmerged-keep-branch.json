@@ -1,0 +1,71 @@
+{
+  "steps": [
+    {
+      "label": "force-dialog",
+      "html": [
+        "<div class=\"add-project-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog\" role=\"dialog\">",
+        "    <h3>Delete feat/cart anyway?</h3>",
+        "    <div class=\"wt-dialog-body\">",
+        "      <div class=\"add-project-hint\">The worktree is gone, but the branch has commits that are not merged. Deleting it loses them unless another branch or tag points at them.</div>",
+        "    </div>",
+        "    <div class=\"wt-dialog-error\" hidden=\"\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn wt-danger\" type=\"button\">Delete the branch</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "removeWorktree",
+          "args": [
+            "p1",
+            "/work/demo/shop.worktrees/feat-cart",
+            {
+              "unlock": false,
+              "force": false,
+              "deleteBranch": false
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "notice": {
+            "kind": "ok",
+            "text": "Removed feat/cart"
+          }
+        },
+        {
+          "reload": true
+        }
+      ],
+      "dialogOpen": true,
+      "focus": "add-project-cancel-btn",
+      "overlays": 1
+    },
+    {
+      "label": "kept",
+      "html": null,
+      "calls": [],
+      "effects": [],
+      "dialogOpen": false,
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogOpen": false,
+      "overlays": 0
+    }
+  ],
+  "result": {
+    "ok": true,
+    "unmerged": true,
+    "branch": "feat/cart"
+  }
+}

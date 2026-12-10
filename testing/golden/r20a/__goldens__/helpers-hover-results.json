@@ -1,0 +1,113 @@
+{
+  "steps": [
+    {
+      "label": "an error",
+      "calls": [
+        {
+          "method": "getSessionLastMessage",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "paintSessionMemory": "s1"
+        },
+        {
+          "case": "an error"
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "preview": null,
+        "result": {
+          "error": "no transcript"
+        }
+      }
+    },
+    {
+      "label": "no text",
+      "calls": [
+        {
+          "method": "getSessionLastMessage",
+          "args": [
+            "s3"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "paintSessionMemory": "s3"
+        },
+        {
+          "case": "no text"
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "preview": null,
+        "result": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "label": "nothing",
+      "calls": [
+        {
+          "method": "getSessionLastMessage",
+          "args": [
+            "s4"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "paintSessionMemory": "s4"
+        },
+        {
+          "case": "nothing"
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "preview": null,
+        "result": null
+      }
+    },
+    {
+      "label": "truncated",
+      "calls": [
+        {
+          "method": "getSessionLastMessage",
+          "args": [
+            "s6"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "paintSessionMemory": "s6"
+        },
+        {
+          "case": "truncated"
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "preview": null,
+        "result": {
+          "text": "Long message",
+          "truncated": true
+        }
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

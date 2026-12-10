@@ -1,0 +1,257 @@
+{
+  "steps": [
+    {
+      "step": "the note button without a dot",
+      "html": [
+        "<button class=\"ws-btn\" id=\"ws-note\" title=\"The project's notes (note.md), in a panel over the app\" type=\"button\">",
+        "  <svg data-icon=\"ce9d239b\"></svg>",
+        "  <span>Note</span>",
+        "  <span aria-label=\"The note has text\" class=\"ws-note-dot\" hidden=\"\" role=\"img\"></span>",
+        "</button>"
+      ],
+      "calls": [
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "listRecentProjectFiles",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "log": [
+        "hideAllViewers()",
+        "bindRepoWebLinks(<div.ws-chips>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "overview",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "a note was written: the dot shows",
+      "html": [
+        "<button class=\"ws-btn\" id=\"ws-note\" title=\"The project's notes (note.md), in a panel over the app\" type=\"button\">",
+        "  <svg data-icon=\"ce9d239b\"></svg>",
+        "  <span>Note</span>",
+        "  <span aria-label=\"The note has text\" class=\"ws-note-dot\" role=\"img\"></span>",
+        "</button>"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "overview",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "has": true,
+      "copy": true
+    },
+    {
+      "step": "another project's note moves only its own flag",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "overview",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "p2": true
+    },
+    {
+      "step": "the note emptied: the dot hides",
+      "html": [
+        "<button class=\"ws-btn\" id=\"ws-note\" title=\"The project's notes (note.md), in a panel over the app\" type=\"button\">",
+        "  <svg data-icon=\"ce9d239b\"></svg>",
+        "  <span>Note</span>",
+        "  <span aria-label=\"The note has text\" class=\"ws-note-dot\" hidden=\"\" role=\"img\"></span>",
+        "</button>"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "overview",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "an unknown project changes nothing",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "overview",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "nothing selected: no dot to move",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    }
+  ],
+  "errors": []
+}

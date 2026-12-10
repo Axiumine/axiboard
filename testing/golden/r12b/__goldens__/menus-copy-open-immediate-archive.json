@@ -1,0 +1,336 @@
+{
+  "copy": {
+    "result": null,
+    "calls": [
+      [
+        "writeClipboard",
+        "hello"
+      ],
+      [
+        "writeClipboard",
+        ""
+      ],
+      [
+        "writeClipboard",
+        "42"
+      ]
+    ]
+  },
+  "open": {
+    "result": null,
+    "calls": [
+      [
+        "openExternal",
+        "https://example.com"
+      ]
+    ]
+  },
+  "copyNoApi": {
+    "result": null,
+    "calls": []
+  },
+  "openNoApi": {
+    "result": null,
+    "calls": []
+  },
+  "immediateNoApi": {
+    "result": null,
+    "calls": []
+  },
+  "archiveNoApi": {
+    "result": null,
+    "calls": []
+  },
+  "immediate-ok": {
+    "result": {
+      "ok": true,
+      "n": 1
+    },
+    "calls": [
+      [
+        "runGitGraphAction",
+        [
+          "p1",
+          "/work/shop",
+          "checkoutBranchImmediate",
+          {
+            "name": "dev"
+          }
+        ]
+      ],
+      [
+        "refresh",
+        []
+      ]
+    ]
+  },
+  "immediate-ok-bare-ctx": {
+    "result": {
+      "ok": true,
+      "n": 1
+    },
+    "calls": [
+      [
+        "runGitGraphAction",
+        [
+          "p",
+          "/f",
+          "x",
+          null
+        ]
+      ]
+    ]
+  },
+  "archive-ok": {
+    "result": {
+      "ok": true,
+      "n": 1
+    },
+    "calls": [
+      [
+        "saveGitGraphArchive",
+        [
+          "p1",
+          "/work/shop",
+          {
+            "ref": "v1",
+            "refType": "tag",
+            "remote": "origin",
+            "suggestedName": "v1"
+          }
+        ]
+      ]
+    ]
+  },
+  "archive-ok-bare-ctx": {
+    "result": {
+      "ok": true,
+      "n": 1
+    },
+    "calls": [
+      [
+        "saveGitGraphArchive",
+        [
+          "p",
+          "/f",
+          {
+            "ref": "v1"
+          }
+        ]
+      ]
+    ]
+  },
+  "immediate-cancelled": {
+    "result": {
+      "cancelled": true
+    },
+    "calls": [
+      [
+        "runGitGraphAction",
+        [
+          "p1",
+          "/work/shop",
+          "checkoutBranchImmediate",
+          {
+            "name": "dev"
+          }
+        ]
+      ]
+    ]
+  },
+  "immediate-cancelled-bare-ctx": {
+    "result": {
+      "cancelled": true
+    },
+    "calls": [
+      [
+        "runGitGraphAction",
+        [
+          "p",
+          "/f",
+          "x",
+          null
+        ]
+      ]
+    ]
+  },
+  "archive-cancelled": {
+    "result": {
+      "cancelled": true
+    },
+    "calls": [
+      [
+        "saveGitGraphArchive",
+        [
+          "p1",
+          "/work/shop",
+          {
+            "ref": "v1",
+            "refType": "tag",
+            "remote": "origin",
+            "suggestedName": "v1"
+          }
+        ]
+      ]
+    ]
+  },
+  "archive-cancelled-bare-ctx": {
+    "result": {
+      "cancelled": true
+    },
+    "calls": [
+      [
+        "saveGitGraphArchive",
+        [
+          "p",
+          "/f",
+          {
+            "ref": "v1"
+          }
+        ]
+      ]
+    ]
+  },
+  "immediate-error": {
+    "result": null,
+    "calls": [
+      [
+        "runGitGraphAction",
+        [
+          "p1",
+          "/work/shop",
+          "checkoutBranchImmediate",
+          {
+            "name": "dev"
+          }
+        ]
+      ],
+      [
+        "onActionError",
+        [
+          "boom: <x>"
+        ]
+      ]
+    ]
+  },
+  "immediate-error-bare-ctx": {
+    "result": null,
+    "calls": [
+      [
+        "runGitGraphAction",
+        [
+          "p",
+          "/f",
+          "x",
+          null
+        ]
+      ]
+    ]
+  },
+  "archive-error": {
+    "result": null,
+    "calls": [
+      [
+        "saveGitGraphArchive",
+        [
+          "p1",
+          "/work/shop",
+          {
+            "ref": "v1",
+            "refType": "tag",
+            "remote": "origin",
+            "suggestedName": "v1"
+          }
+        ]
+      ],
+      [
+        "onActionError",
+        [
+          "boom: <x>"
+        ]
+      ]
+    ]
+  },
+  "archive-error-bare-ctx": {
+    "result": null,
+    "calls": [
+      [
+        "saveGitGraphArchive",
+        [
+          "p",
+          "/f",
+          {
+            "ref": "v1"
+          }
+        ]
+      ]
+    ]
+  },
+  "immediate-empty": {
+    "result": null,
+    "calls": [
+      [
+        "runGitGraphAction",
+        [
+          "p1",
+          "/work/shop",
+          "checkoutBranchImmediate",
+          {
+            "name": "dev"
+          }
+        ]
+      ]
+    ]
+  },
+  "immediate-empty-bare-ctx": {
+    "result": null,
+    "calls": [
+      [
+        "runGitGraphAction",
+        [
+          "p",
+          "/f",
+          "x",
+          null
+        ]
+      ]
+    ]
+  },
+  "archive-empty": {
+    "result": null,
+    "calls": [
+      [
+        "saveGitGraphArchive",
+        [
+          "p1",
+          "/work/shop",
+          {
+            "ref": "v1",
+            "refType": "tag",
+            "remote": "origin",
+            "suggestedName": "v1"
+          }
+        ]
+      ]
+    ]
+  },
+  "archive-empty-bare-ctx": {
+    "result": null,
+    "calls": [
+      [
+        "saveGitGraphArchive",
+        [
+          "p",
+          "/f",
+          {
+            "ref": "v1"
+          }
+        ]
+      ]
+    ]
+  },
+  "copyNoClipboard": {
+    "result": null,
+    "calls": []
+  }
+}

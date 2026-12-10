@@ -1,0 +1,128 @@
+{
+  "steps": [
+    {
+      "step": "main window: the first call drops the layouts whose scope is stale and marks the page",
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\"></div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [
+        "tileStore.drop l1",
+        "tileStore.drop l3"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [
+        {
+          "id": "l2",
+          "scope": "main",
+          "tree": {
+            "session": "S2"
+          }
+        }
+      ],
+      "pendingTimers": 0
+    },
+    {
+      "step": "main window: the second call does nothing",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": [
+        {
+          "id": "l2",
+          "scope": "main",
+          "tree": {
+            "session": "S2"
+          }
+        },
+        {
+          "id": "l4",
+          "scope": "window:S9",
+          "tree": {
+            "session": "S9"
+          }
+        }
+      ],
+      "pendingTimers": 0
+    },
+    {
+      "step": "no store: with no tileStore: marked, nothing dropped",
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\"></div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+[
+  {
+    "note": "full",
+    "html": [
+      "<div class=\"add-project-overlay gg-dialog-overlay\">",
+      "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+      "    <h3>Rename &lt;branch&gt;</h3>",
+      "    <div class=\"gg-dialog-body\">",
+      "      <div class=\"gg-field\">",
+      "        <label class=\"gg-field-label\" for=\"f-name\">Name</label>",
+      "        <input class=\"gg-field-input\" id=\"f-name\" type=\"text\" value=\"feat/x\" @value=\"feat/x\">",
+      "      </div>",
+      "      <div class=\"gg-field\">",
+      "        <textarea class=\"gg-field-input\" id=\"f-msg\" @value=\"msg\">msg</textarea>",
+      "      </div>",
+      "      <button class=\"gg-extra\" disabled=\"\" type=\"button\">Off</button>",
+      "    </div>",
+      "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+      "    <div class=\"add-project-actions\">",
+      "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Back &lt;</button>",
+      "      <button class=\"add-project-add-btn gg-dialog-primary gg-dialog-primary-danger\" type=\"button\">Rename &amp; go</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "focused": "f-name",
+    "log": []
+  },
+  {
+    "note": "closed by the caller",
+    "html": [
+      ""
+    ],
+    "focused": null,
+    "log": []
+  },
+  {
+    "note": "single button, nothing to focus",
+    "html": [
+      "<div class=\"add-project-overlay gg-dialog-overlay\">",
+      "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+      "    <h3>Info</h3>",
+      "    <div class=\"gg-dialog-body\">",
+      "      <p>Done.</p>",
+      "    </div>",
+      "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+      "    <div class=\"add-project-actions\">",
+      "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">OK</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "focused": null,
+    "log": []
+  },
+  {
+    "note": "focusSelector",
+    "html": [
+      "<div class=\"add-project-overlay gg-dialog-overlay\">",
+      "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+      "    <h3>Focus</h3>",
+      "    <div class=\"gg-dialog-body\">",
+      "      <div class=\"gg-field\">",
+      "        <label class=\"gg-field-label\" for=\"f-name\">Name</label>",
+      "        <input class=\"gg-field-input\" id=\"f-name\" type=\"text\" value=\"feat/x\" @value=\"feat/x\">",
+      "      </div>",
+      "      <div class=\"gg-field\">",
+      "        <textarea class=\"gg-field-input\" id=\"f-msg\" @value=\"msg\">msg</textarea>",
+      "      </div>",
+      "      <button class=\"gg-extra\" disabled=\"\" type=\"button\">Off</button>",
+      "    </div>",
+      "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+      "    <div class=\"add-project-actions\">",
+      "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+      "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">OK</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "focused": "f-msg",
+    "log": []
+  },
+  {
+    "note": "Escape cancels",
+    "html": [
+      ""
+    ],
+    "focused": null,
+    "log": [
+      "cancel"
+    ]
+  },
+  {
+    "note": "Cancel button",
+    "html": [
+      ""
+    ],
+    "focused": null,
+    "log": [
+      "cancel"
+    ]
+  }
+]

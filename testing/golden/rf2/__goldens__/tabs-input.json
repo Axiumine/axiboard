@@ -1,0 +1,55 @@
+[
+  {
+    "note": "wheel down",
+    "prevented": true,
+    "scrollLeft": 108,
+    "classes": "ws-tabs more-left more-right",
+    "observers": [
+      {
+        "observed": 7,
+        "disconnected": false
+      }
+    ]
+  },
+  {
+    "note": "sideways swipe",
+    "prevented": false,
+    "scrollLeft": 108,
+    "classes": "ws-tabs more-left more-right",
+    "observers": [
+      {
+        "observed": 7,
+        "disconnected": false
+      }
+    ]
+  },
+  {
+    "note": "arrows",
+    "scrolled": [
+      {
+        "left": 150,
+        "behavior": "smooth"
+      },
+      {
+        "left": -150,
+        "behavior": "auto"
+      }
+    ]
+  },
+  {
+    "note": "wheel on a bar that fits",
+    "prevented": false,
+    "scrollLeft": 0,
+    "classes": "ws-tabs",
+    "observers": [
+      {
+        "observed": 7,
+        "disconnected": true
+      },
+      {
+        "observed": 7,
+        "disconnected": false
+      }
+    ]
+  }
+]

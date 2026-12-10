@@ -1,0 +1,89 @@
+{
+  "steps": [
+    {
+      "step": "past the edge",
+      "html": [
+        "<div class=\"new-session-popover\" style=\"left: 792px\"></div>"
+      ],
+      "log": [
+        "showNewSessionPopover /demo/alpha anchor=main"
+      ],
+      "calls": [
+        {
+          "method": "onSessionDetected",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionForked",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "prefs": null,
+      "projectPrefs": null,
+      "search": null,
+      "leftOut": [],
+      "kept": [],
+      "sidebar": "session-filters: search-bar: sidebar-content:"
+    },
+    {
+      "step": "laid out again when its style changes",
+      "html": [
+        "<div class=\"new-session-popover\" style=\"left: 792px\"></div>"
+      ],
+      "log": [],
+      "calls": [],
+      "prefs": null,
+      "projectPrefs": null,
+      "search": null,
+      "leftOut": [],
+      "kept": [],
+      "sidebar": "session-filters: search-bar: sidebar-content:"
+    },
+    {
+      "step": "one that fits stays",
+      "html": [
+        "<div class=\"new-session-popover\" style=\"left: 300px\"></div>"
+      ],
+      "log": [],
+      "calls": [],
+      "prefs": null,
+      "projectPrefs": null,
+      "search": null,
+      "leftOut": [],
+      "kept": [],
+      "sidebar": "session-filters: search-bar: sidebar-content:"
+    },
+    {
+      "step": "a narrow window: 8px",
+      "html": [
+        "<div class=\"new-session-popover\" style=\"left: 300px\"></div>"
+      ],
+      "log": [],
+      "calls": [],
+      "prefs": null,
+      "projectPrefs": null,
+      "search": null,
+      "leftOut": [],
+      "kept": [],
+      "sidebar": "session-filters: search-bar: sidebar-content:"
+    },
+    {
+      "step": "no popover made: nothing to keep inside",
+      "html": [
+        "<div hidden=\"\" id=\"overview-panel\"></div>"
+      ],
+      "log": [],
+      "calls": [],
+      "prefs": null,
+      "projectPrefs": null,
+      "search": null,
+      "leftOut": [],
+      "kept": [],
+      "sidebar": "session-filters: search-bar: sidebar-content:"
+    }
+  ]
+}

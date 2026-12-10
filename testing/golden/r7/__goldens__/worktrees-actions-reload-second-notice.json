@@ -1,0 +1,79 @@
+{
+  "result": null,
+  "api": [
+    {
+      "name": "getProjectWorktrees",
+      "args": [
+        "PROJECT"
+      ],
+      "notice": {
+        "kind": "busy",
+        "text": "Reading worktrees…"
+      },
+      "slot": "<div class=\"wt-notice wt-notice--busy\" role=\"status\">\n  <span class=\"git-loading-dot\"></span>\n  <span class=\"wt-notice-text\">Reading worktrees…</span>\n</div>"
+    }
+  ],
+  "page": [
+    [
+      "paint",
+      "list",
+      {
+        "repositories": [
+          {
+            "id": "r1",
+            "name": "shop",
+            "mainPath": "/work/demo/shop",
+            "worktrees": []
+          }
+        ],
+        "selectedRepo": null,
+        "selectedRepos": [],
+        "tabsHtml": [
+          ""
+        ],
+        "settings": {
+          "sortOrder": "nameAsc"
+        },
+        "query": "",
+        "filter": "all",
+        "notice": null,
+        "request": 1,
+        "dialogOpen": false
+      },
+      "list-present"
+    ]
+  ],
+  "slotHtml": [
+    ""
+  ],
+  "bodyHtml": [
+    "<div id=\"wt-notice\"></div>",
+    "<div id=\"wt-list\"></div>"
+  ],
+  "state": {
+    "repositories": [
+      {
+        "id": "r1",
+        "name": "shop",
+        "mainPath": "/work/demo/shop",
+        "worktrees": []
+      }
+    ],
+    "selectedRepo": null,
+    "selectedRepos": [],
+    "tabsHtml": [
+      ""
+    ],
+    "settings": {
+      "sortOrder": "nameAsc"
+    },
+    "query": "",
+    "filter": "all",
+    "notice": null,
+    "request": 1,
+    "dialogOpen": false
+  },
+  "homeDir": "/home/demo",
+  "gitTab": [],
+  "gitGraph": []
+}

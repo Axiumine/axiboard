@@ -1,0 +1,102 @@
+{
+  "steps": [
+    {
+      "step": "a reload keeps the layouts (sessionStorage says they were checked)",
+      "outcome": {
+        "resolved": "undefined"
+      },
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\">Demo S1</span>",
+        "    <span id=\"terminal-header-id\">S1</span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "      <button class=\"tool-window-btn\" data-pin=\"set up\" id=\"session-window-pin\" type=\"button\"></button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\">",
+        "    <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            null
+          ]
+        },
+        {
+          "method": "openTerminal",
+          "args": [
+            "S1",
+            "/demo/app",
+            false,
+            null
+          ]
+        },
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            "S1"
+          ]
+        }
+      ],
+      "log": [
+        "setupWindowPin session-window-pin",
+        "openSession S1",
+        "showSession S1"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "Demo S1",
+      "tileScope": "window:S1",
+      "activeSessionId": "S1",
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [
+        {
+          "id": "l1",
+          "scope": "window:S1",
+          "tree": {
+            "session": "S1"
+          }
+        }
+      ],
+      "pendingTimers": 0
+    }
+  ]
+}

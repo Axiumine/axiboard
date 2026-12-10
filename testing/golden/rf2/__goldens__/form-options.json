@@ -1,0 +1,187 @@
+[
+  {
+    "note": "canSubmit false",
+    "html": [
+      "<div class=\"add-project-overlay gg-dialog-overlay\">",
+      "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+      "    <h3>Guarded</h3>",
+      "    <div class=\"gg-dialog-body\">",
+      "      <div class=\"gg-field\">",
+      "        <label class=\"gg-field-label\" for=\"f-name\">Name</label>",
+      "        <input class=\"gg-field-input\" id=\"f-name\" type=\"text\" value=\"feat/x\" @value=\"feat/x\">",
+      "      </div>",
+      "      <div class=\"gg-field\">",
+      "        <textarea class=\"gg-field-input\" id=\"f-msg\" @value=\"msg\">msg</textarea>",
+      "      </div>",
+      "      <button class=\"gg-extra\" disabled=\"\" type=\"button\">Off</button>",
+      "    </div>",
+      "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+      "    <div class=\"add-project-actions\">",
+      "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+      "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">OK</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "focused": "f-name",
+    "log": []
+  },
+  {
+    "note": "modifierEnterOnly: a plain Enter does not submit",
+    "html": [
+      "<div class=\"add-project-overlay gg-dialog-overlay\">",
+      "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+      "    <h3>Guarded</h3>",
+      "    <div class=\"gg-dialog-body\">",
+      "      <div class=\"gg-field\">",
+      "        <label class=\"gg-field-label\" for=\"f-name\">Name</label>",
+      "        <input class=\"gg-field-input\" id=\"f-name\" type=\"text\" value=\"feat/x\" @value=\"feat/x\">",
+      "      </div>",
+      "      <div class=\"gg-field\">",
+      "        <textarea class=\"gg-field-input\" id=\"f-msg\" @value=\"msg\">msg</textarea>",
+      "      </div>",
+      "      <button class=\"gg-extra\" disabled=\"\" type=\"button\">Off</button>",
+      "    </div>",
+      "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+      "    <div class=\"add-project-actions\">",
+      "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+      "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">OK</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "focused": "f-name",
+    "log": []
+  },
+  {
+    "note": "Ctrl+Enter submits; a thrown string shows",
+    "html": [
+      "<div class=\"add-project-overlay gg-dialog-overlay\">",
+      "  <div aria-busy=\"false\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+      "    <h3>Guarded</h3>",
+      "    <div class=\"gg-dialog-body\">",
+      "      <div class=\"gg-field\">",
+      "        <label class=\"gg-field-label\" for=\"f-name\">Name</label>",
+      "        <input class=\"gg-field-input\" id=\"f-name\" type=\"text\" value=\"feat/x\" @value=\"feat/x\">",
+      "      </div>",
+      "      <div class=\"gg-field\">",
+      "        <textarea class=\"gg-field-input\" id=\"f-msg\" @value=\"msg\">msg</textarea>",
+      "      </div>",
+      "      <button class=\"gg-extra\" disabled=\"\" type=\"button\">Off</button>",
+      "    </div>",
+      "    <div class=\"gg-dialog-error\" role=\"alert\">plain string</div>",
+      "    <div class=\"add-project-actions\">",
+      "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+      "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">OK</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "focused": "f-name",
+    "log": [
+      "submit"
+    ]
+  },
+  {
+    "note": "busy, with its Cancel kept",
+    "html": [
+      "<div class=\"add-project-overlay gg-dialog-overlay\">",
+      "  <div aria-busy=\"true\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+      "    <h3>Stoppable</h3>",
+      "    <div class=\"gg-dialog-body\">",
+      "      <div class=\"gg-field\">",
+      "        <label class=\"gg-field-label\" for=\"f-name\">Name</label>",
+      "        <input class=\"gg-field-input\" disabled=\"\" id=\"f-name\" type=\"text\" value=\"feat/x\" @value=\"feat/x\">",
+      "      </div>",
+      "      <div class=\"gg-field\">",
+      "        <textarea class=\"gg-field-input\" disabled=\"\" id=\"f-msg\" @value=\"msg\">msg</textarea>",
+      "      </div>",
+      "      <button class=\"gg-extra\" disabled=\"\" type=\"button\">Off</button>",
+      "    </div>",
+      "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+      "    <div class=\"add-project-actions\">",
+      "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+      "      <button class=\"add-project-add-btn gg-dialog-primary\" disabled=\"\" type=\"button\">",
+      "        <span aria-hidden=\"true\" class=\"gg-dialog-spinner\"></span>",
+      "        OK",
+      "      </button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "focused": "f-name",
+    "log": [
+      "cancel"
+    ]
+  },
+  {
+    "note": "Escape and Cancel stop the action",
+    "html": [
+      "<div class=\"add-project-overlay gg-dialog-overlay\">",
+      "  <div aria-busy=\"true\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+      "    <h3>Stoppable</h3>",
+      "    <div class=\"gg-dialog-body\">",
+      "      <div class=\"gg-field\">",
+      "        <label class=\"gg-field-label\" for=\"f-name\">Name</label>",
+      "        <input class=\"gg-field-input\" disabled=\"\" id=\"f-name\" type=\"text\" value=\"feat/x\" @value=\"feat/x\">",
+      "      </div>",
+      "      <div class=\"gg-field\">",
+      "        <textarea class=\"gg-field-input\" disabled=\"\" id=\"f-msg\" @value=\"msg\">msg</textarea>",
+      "      </div>",
+      "      <button class=\"gg-extra\" disabled=\"\" type=\"button\">Off</button>",
+      "    </div>",
+      "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+      "    <div class=\"add-project-actions\">",
+      "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+      "      <button class=\"add-project-add-btn gg-dialog-primary\" disabled=\"\" type=\"button\">",
+      "        <span aria-hidden=\"true\" class=\"gg-dialog-spinner\"></span>",
+      "        OK",
+      "      </button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "focused": "f-name",
+    "log": [
+      "busy-cancel",
+      "busy-cancel"
+    ]
+  },
+  {
+    "note": "idle again: Escape cancels",
+    "html": [
+      ""
+    ],
+    "focused": null,
+    "log": [
+      "cancel"
+    ]
+  },
+  {
+    "note": "no onSubmit: nothing",
+    "html": [
+      "<div class=\"add-project-overlay gg-dialog-overlay\">",
+      "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+      "    <h3>No submit</h3>",
+      "    <div class=\"gg-dialog-body\">",
+      "      <div class=\"gg-field\">",
+      "        <label class=\"gg-field-label\" for=\"f-name\">Name</label>",
+      "        <input class=\"gg-field-input\" id=\"f-name\" type=\"text\" value=\"feat/x\" @value=\"feat/x\">",
+      "      </div>",
+      "      <div class=\"gg-field\">",
+      "        <textarea class=\"gg-field-input\" id=\"f-msg\" @value=\"msg\">msg</textarea>",
+      "      </div>",
+      "      <button class=\"gg-extra\" disabled=\"\" type=\"button\">Off</button>",
+      "    </div>",
+      "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+      "    <div class=\"add-project-actions\">",
+      "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+      "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">OK</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "focused": "f-name",
+    "log": []
+  }
+]

@@ -1,0 +1,34 @@
+# Only a promotion goes into staging (from dev) or main (from staging).
+name: Branch origin
+
+on:
+  pull_request:
+    branches: [staging, main]
+
+permissions:
+  contents: read
+
+jobs:
+  branch-origin:
+    name: branch-origin
+    # Our private runners. A pull request from a fork runs on a GitHub-hosted
+    # runner: code from outside never runs on our machines.
+    runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || fromJSON('["self-hosted","Linux","X64"]') }}
+    timeout-minutes: 5
+    steps:
+      - name: A promotion comes from the branch before it
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          THIS_REPO: ${{ github.repository }}
+        run: |
+          case "$BASE" in
+            staging) want=dev ;;
+            main) want=staging ;;
+            *) echo "::error::Unexpected base branch $BASE."; exit 1 ;;
+          esac
+          if [ "$HEAD_REPO" != "$THIS_REPO" ] || [ "$HEAD" != "$want" ]; then
+            echo "::error::A pull request into $BASE comes from $want of this repository, as a promotion. This one comes from $HEAD_REPO:$HEAD."
+            exit 1
+          fi

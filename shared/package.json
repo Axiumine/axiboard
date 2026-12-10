@@ -1,0 +1,12 @@
+{
+  "name": "@axiboard/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Modules shared by Axiboard and its phone app",
+  "license": "GPL-3.0-only",
+  "exports": {
+    "./package.json": "./package.json",
+    "./*": "./src/*.ts"
+  }
+}

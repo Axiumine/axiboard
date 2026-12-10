@@ -1,0 +1,56 @@
+{
+  "steps": [
+    {
+      "label": "created",
+      "html": null,
+      "calls": [
+        {
+          "method": "getProjectsRoot",
+          "args": []
+        },
+        {
+          "method": "createProject",
+          "args": [
+            {
+              "name": "Bare",
+              "folders": [],
+              "sharedBranch": true,
+              "branchName": ""
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "setProjectTab": [
+            null,
+            "overview"
+          ]
+        },
+        {
+          "saveProjectsUi": true
+        },
+        {
+          "loadProjects": "start"
+        },
+        {
+          "loadProjects": "done"
+        },
+        {
+          "projectsTabClicked": true
+        }
+      ],
+      "dialogs": [],
+      "selectedProject": null,
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

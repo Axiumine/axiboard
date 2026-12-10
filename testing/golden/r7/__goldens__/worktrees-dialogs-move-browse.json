@@ -1,0 +1,82 @@
+{
+  "steps": [
+    {
+      "label": "browsed",
+      "html": [
+        "<div class=\"add-project-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog wt-dialog--wide\" role=\"dialog\">",
+        "    <h3>Move feat/cart</h3>",
+        "    <div class=\"wt-dialog-body\">",
+        "      <label class=\"new-project-label\">New folder</label>",
+        "      <div class=\"wt-path-row\">",
+        "        <input autocomplete=\"off\" class=\"mono ws-input wt-field\" id=\"wt-m-path\" spellcheck=\"false\" type=\"text\" value=\"/work/demo/shop.worktrees/feat-cart\" @value=\"/work/demo/picked/feat-cart\">",
+        "        <button class=\"ws-btn ws-btn--sm\" id=\"wt-m-browse\" title=\"Pick the folder to move it into\" type=\"button\">Choose…</button>",
+        "      </div>",
+        "      <div class=\"add-project-hint wt-hint\">Git moves the folder and keeps track of it. Past sessions keep the old folder, so they will not resume there.</div>",
+        "    </div>",
+        "    <div class=\"wt-dialog-error\" hidden=\"\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn\" type=\"button\">Move</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "browseFolder",
+          "args": []
+        }
+      ],
+      "effects": [],
+      "dialogOpen": true,
+      "focus": "wt-m-path",
+      "overlays": 1
+    },
+    {
+      "label": "error",
+      "html": [
+        "<div class=\"add-project-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog wt-dialog--wide\" role=\"dialog\">",
+        "    <h3>Move feat/cart</h3>",
+        "    <div class=\"wt-dialog-body\">",
+        "      <label class=\"new-project-label\">New folder</label>",
+        "      <div class=\"wt-path-row\">",
+        "        <input autocomplete=\"off\" class=\"mono ws-input wt-field\" id=\"wt-m-path\" spellcheck=\"false\" type=\"text\" value=\"/work/demo/shop.worktrees/feat-cart\" @value=\"/work/demo/picked/feat-cart\">",
+        "        <button class=\"ws-btn ws-btn--sm\" id=\"wt-m-browse\" title=\"Pick the folder to move it into\" type=\"button\">Choose…</button>",
+        "      </div>",
+        "      <div class=\"add-project-hint wt-hint\">Git moves the folder and keeps track of it. Past sessions keep the old folder, so they will not resume there.</div>",
+        "    </div>",
+        "    <div class=\"wt-dialog-error\">target exists</div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn\" type=\"button\">Move</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "moveWorktree",
+          "args": [
+            "p1",
+            "/work/demo/shop.worktrees/feat-cart",
+            "/work/demo/picked/feat-cart"
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogOpen": true,
+      "focus": "wt-m-path",
+      "overlays": 1
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogOpen": false,
+      "overlays": 0
+    }
+  ],
+  "result": null
+}

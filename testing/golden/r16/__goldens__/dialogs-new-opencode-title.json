@@ -1,0 +1,144 @@
+{
+  "steps": [
+    {
+      "label": "open",
+      "overlayHtml": [
+        "<div class=\"new-session-overlay\">",
+        "  <div aria-modal=\"true\" class=\"new-session-dialog\" role=\"dialog\">",
+        "    <h3>New OpenCode Session — &lt;demo&gt; &amp; \"co\"/it's</h3>",
+        "    <div class=\"session-config-fields\">",
+        "      <div class=\"settings-field\" data-config-field=\"dangerouslySkipPermissions\">",
+        "        <div class=\"settings-field-info\">",
+        "          <span class=\"settings-label\">Auto-approve Permissions</span>",
+        "          <div class=\"settings-description\">Approves every permission that is not explicitly denied (--auto)</div>",
+        "        </div>",
+        "        <div class=\"settings-field-control\">",
+        "          <label class=\"settings-toggle\">",
+        "            <input aria-label=\"Auto-approve Permissions\" data-config-input=\"\" type=\"checkbox\" @checked=\"false\">",
+        "            <span class=\"settings-toggle-slider\"></span>",
+        "          </label>",
+        "        </div>",
+        "      </div>",
+        "      <button class=\"session-config-more-toggle\" type=\"button\">",
+        "        <span class=\"session-config-more-label\">More options</span>",
+        "        <span class=\"session-config-more-names\">Model, Effort, Pre-launch Command</span>",
+        "      </button>",
+        "      <div class=\"session-config-more\" hidden=\"\">",
+        "        <div class=\"settings-field\" data-config-field=\"opencodeModel\">",
+        "          <div class=\"settings-field-info\">",
+        "            <span class=\"settings-label\">Model</span>",
+        "            <div class=\"settings-description\">Blank uses OpenCode's default. provider/model, as OpenCode lists it</div>",
+        "          </div>",
+        "          <div class=\"settings-field-control\">",
+        "            <input aria-label=\"Model\" class=\"settings-input\" data-config-input=\"\" placeholder=\"default\" type=\"text\" value=\"\" @value=\"\">",
+        "          </div>",
+        "        </div>",
+        "        <div class=\"settings-field\" data-config-field=\"opencodeEffort\">",
+        "          <div class=\"settings-field-info\">",
+        "            <span class=\"settings-label\">Effort</span>",
+        "            <div class=\"settings-description\">One of the model's variants. Blank uses OpenCode's default</div>",
+        "          </div>",
+        "          <div class=\"settings-field-control\">",
+        "            <input aria-label=\"Effort\" class=\"settings-input\" data-config-input=\"\" placeholder=\"default\" type=\"text\" value=\"\" @value=\"\">",
+        "          </div>",
+        "        </div>",
+        "        <div class=\"settings-field settings-field-wide\" data-config-field=\"preLaunchCmd\">",
+        "          <div class=\"settings-field-info\">",
+        "            <span class=\"settings-label\">Pre-launch Command</span>",
+        "            <div class=\"settings-description\">Prepended to the CLI command</div>",
+        "          </div>",
+        "          <div class=\"settings-field-control\">",
+        "            <input aria-label=\"Pre-launch Command\" class=\"settings-input\" data-config-input=\"\" placeholder=\"e.g. aws-vault exec profile --\" type=\"text\" value=\"\" @value=\"\">",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"session-config-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"new-session-actions\">",
+        "      <button class=\"new-session-cancel-btn\" type=\"button\">Cancel</button>",
+        "      <button class=\"new-session-start-btn\" type=\"button\">Start</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "overlays": 1,
+      "addProjectHtml": null,
+      "addProjectOverlays": 0,
+      "popoverHtml": null,
+      "popovers": 0,
+      "calls": [
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/<demo> & \"co\"/it's"
+          ]
+        }
+      ],
+      "effects": [],
+      "world": {
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": []
+      },
+      "focus": null
+    },
+    {
+      "label": "started",
+      "overlayHtml": null,
+      "overlays": 0,
+      "addProjectHtml": null,
+      "addProjectOverlays": 0,
+      "popoverHtml": null,
+      "popovers": 0,
+      "calls": [],
+      "effects": [
+        {
+          "fn": "launchNewSession",
+          "args": [
+            {
+              "projectPath": "/work/<demo> & \"co\"/it's"
+            },
+            {
+              "dangerouslySkipPermissions": false,
+              "opencodeModel": "",
+              "opencodeEffort": "",
+              "preLaunchCmd": "",
+              "runtime": "opencode"
+            }
+          ]
+        }
+      ],
+      "world": {
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": []
+      },
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "world": {
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": []
+      },
+      "overlays": 0
+    }
+  ],
+  "results": [
+    {
+      "value": null
+    }
+  ]
+}

@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The JSON reader's tree (json-reader.ts, renderTree) as React: one component
+// per node, with the same elements, classes and text the hand-built tree had.
+// A container's children are rendered when it is first opened, so a large file
+// costs only what is on screen; they stay once built, even when it is closed.
+import { useState } from 'react';
+import type { ReactElement } from 'react';
+import type { JsonReaderNode, JsonReaderState } from './json-reader';
+
+// The top level opens its containers only while there are few of them.
+const AUTO_OPEN_CHILDREN = 20;
+
+interface NodeKey {
+  name: string | number;
+  index?: boolean;
+  duplicate?: boolean;
+}
+
+function childCount(node: JsonReaderNode): number {
+  if (node.type === 'object') return node.entries.length;
+  if (node.type === 'array') return node.items.length;
+  return 0;
+}
+
+function scalarText(node: JsonReaderNode): string {
+  if (node.type === 'string') return JSON.stringify(node.value);
+  if (node.type === 'number') return node.text;
+  if (node.type === 'boolean') return String(node.value);
+  return 'null';
+}
+
+function Key({ field }: { field: NodeKey | null }): ReactElement | null {
+  if (!field) return null;
+  const classes = field.index ? 'json-reader-key json-reader-index' : 'json-reader-key';
+  return (
+    <>
+      <span
+        className={field.duplicate ? `${classes} json-reader-dup` : classes}
+        title={field.duplicate ? 'Duplicate key. Most JSON readers keep only the last one.' : undefined}
+      >
+        {field.index ? String(field.name) : JSON.stringify(field.name)}
+      </span>
+      <span className="json-reader-colon">: </span>
+    </>
+  );
+}
+
+interface NodeProps {
+  node: JsonReaderNode;
+  field: NodeKey | null;
+  path: string;
+  depth: number;
+  open: Set<string>;
+  firstRender: boolean;
+  siblings: number;
+}
+
+function Node({ node, field, path, depth, open, firstRender, siblings }: NodeProps): ReactElement {
+  const count = childCount(node);
+  const container = node.type === 'object' || node.type === 'array';
+  // First render: the top is open, and its containers too while there are
+  // few. After that (a reload, a buffer edit) whatever the user left open.
+  const [isOpen, setOpen] = useState(() => {
+    if (!container || !count) return false;
+    const start = firstRender ? depth === 0 || (depth === 1 && siblings <= AUTO_OPEN_CHILDREN) : open.has(path);
+    if (start) open.add(path);
+    return start;
+  });
+  const [built, setBuilt] = useState(isOpen);
+
+  if (node.type !== 'object' && node.type !== 'array') {
+    return (
+      <div className="json-reader-row json-reader-leaf">
+        <Key field={field} />
+        <span className={`json-reader-value json-reader-${node.type}`}>{scalarText(node)}</span>
+      </div>
+    );
+  }
+  const [brace, close] = node.type === 'object' ? ['{', '}'] : ['[', ']'];
+  if (!count) {
+    return (
+      <div className="json-reader-row json-reader-leaf">
+        <Key field={field} />
+        <span className="json-reader-brace">{brace + close}</span>
+      </div>
+    );
+  }
+  const noun = node.type === 'object' ? (count === 1 ? 'key' : 'keys') : (count === 1 ? 'item' : 'items');
+  return (
+    <details
+      className="json-reader-node"
+      open={isOpen}
+      onToggle={event => {
+        const now = event.currentTarget.open;
+        if (now) {
+          open.add(path);
+          setBuilt(true);
+        } else {
+          open.delete(path);
+        }
+        setOpen(now);
+      }}
+    >
+      <summary className="json-reader-row">
+        <Key field={field} />
+        <span className="json-reader-brace">{`${brace}…${close}`}</span>
+        <span className="json-reader-count">{`${count} ${noun}`}</span>
+      </summary>
+      <div className="json-reader-children">
+        {built ? <Children node={node} path={path} depth={depth} open={open} firstRender={firstRender} count={count} /> : null}
+      </div>
+    </details>
+  );
+}
+
+function Children({ node, path, depth, open, firstRender, count }: {
+  node: JsonReaderNode; path: string; depth: number; open: Set<string>; firstRender: boolean; count: number;
+}): ReactElement | null {
+  if (node.type === 'array') {
+    return (
+      <>
+        {node.items.map((item, index) => (
+          <Node key={index} node={item} field={{ name: index, index: true }} path={`${path}/${index}`}
+            depth={depth + 1} open={open} firstRender={firstRender} siblings={count} />
+        ))}
+      </>
+    );
+  }
+  if (node.type !== 'object') return null;
+  const totals = new Map<string, number>();
+  for (const entry of node.entries) totals.set(entry.key, (totals.get(entry.key) || 0) + 1);
+  const seen = new Map<string, number>();
+  return (
+    <>
+      {node.entries.map((entry, index) => {
+        const nth = seen.get(entry.key) || 0;
+        seen.set(entry.key, nth + 1);
+        // encodeURIComponent never emits '#', so a duplicate's marker cannot
+        // collide with another key's name.
+        const childPath = `${path}/${encodeURIComponent(entry.key)}${nth ? `#${nth}` : ''}`;
+        return (
+          <Node key={index} node={entry.value} field={{ name: entry.key, duplicate: (totals.get(entry.key) as number) > 1 }}
+            path={childPath} depth={depth + 1} open={open} firstRender={firstRender} siblings={count} />
+        );
+      })}
+    </>
+  );
+}
+
+/** The tree of a parsed JSON value. `state.open` is the set of expanded node paths (made by the first render). */
+export function JsonReaderTree({ tree, state, firstRender }: {
+  tree: JsonReaderNode; state: JsonReaderState; firstRender: boolean;
+}): ReactElement {
+  return <Node node={tree} field={null} path="" depth={0} open={state.open as Set<string>} firstRender={firstRender} siblings={1} />;
+}

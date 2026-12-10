@@ -1,0 +1,66 @@
+{
+  "steps": [
+    {
+      "label": "none",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<button type=\"button\" class=\"ws-btn ws-schedule-btn\" id=\"ws-sched\" title=\"New scheduled task\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"13\" r=\"8\"/><path d=\"M12 9v4l2 2\"/></svg><span>Schedules</span><span class=\"ws-badge\" style=\"display:none\"></span></button>"
+        ]
+      }
+    },
+    {
+      "label": "some on",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<button type=\"button\" class=\"ws-btn ws-schedule-btn has-schedules\" id=\"ws-sched\" title=\"2 scheduled tasks\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"13\" r=\"8\"/><path d=\"M12 9v4l2 2\"/></svg><span>Schedules</span><span class=\"ws-badge\" >2</span></button>"
+        ],
+        "small": "<button type=\"button\" class=\"ws-btn ws-btn--sm ws-schedule-btn has-schedules\" id=\"ws-sched2\" title=\"2 scheduled tasks\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"13\" r=\"8\"/><path d=\"M12 9v4l2 2\"/></svg><span>Schedules</span><span class=\"ws-badge\" >2</span></button>"
+      }
+    },
+    {
+      "label": "all off",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<button type=\"button\" class=\"ws-btn ws-schedule-btn has-schedules all-off\" id=\"ws-sched\" title=\"1 scheduled task\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"13\" r=\"8\"/><path d=\"M12 9v4l2 2\"/></svg><span>Schedules</span><span class=\"ws-badge\" >1</span></button>"
+        ]
+      }
+    },
+    {
+      "label": "one",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<button type=\"button\" class=\"ws-btn ws-schedule-btn has-schedules\" id=\"ws-sched\" title=\"1 scheduled task\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"13\" r=\"8\"/><path d=\"M12 9v4l2 2\"/></svg><span>Schedules</span><span class=\"ws-badge\" >1</span></button>"
+        ]
+      }
+    },
+    {
+      "label": "without schedules.js",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<button type=\"button\" class=\"ws-btn ws-schedule-btn\" id=\"ws-sched\" title=\"New scheduled task\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"13\" r=\"8\"/><path d=\"M12 9v4l2 2\"/></svg><span>Schedules</span><span class=\"ws-badge\" style=\"display:none\"></span></button>"
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

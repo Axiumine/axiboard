@@ -1,0 +1,166 @@
+{
+  "steps": [
+    {
+      "label": "renamed",
+      "html": [],
+      "calls": [
+        {
+          "method": "renameSession",
+          "args": [
+            "s1",
+            "Better name"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "prompt": {
+            "title": "Rename session",
+            "label": "Name",
+            "value": "Fix login",
+            "confirm": "Rename"
+          }
+        },
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "session": {
+          "sessionId": "s1",
+          "name": "Better name",
+          "aiTitle": "Login page fix",
+          "summary": "x"
+        }
+      }
+    },
+    {
+      "label": "back-to-title",
+      "html": [],
+      "calls": [
+        {
+          "method": "renameSession",
+          "args": [
+            "s1",
+            null
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "prompt": {
+            "title": "Rename session",
+            "label": "Name",
+            "value": "Better name",
+            "confirm": "Rename"
+          }
+        },
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "session": {
+          "sessionId": "s1",
+          "name": null,
+          "aiTitle": "Login page fix",
+          "summary": "x"
+        }
+      }
+    },
+    {
+      "label": "same-as-current",
+      "html": [],
+      "calls": [],
+      "effects": [
+        {
+          "prompt": {
+            "title": "Rename session",
+            "label": "Name",
+            "value": "Fix login",
+            "confirm": "Rename"
+          }
+        }
+      ],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "session": {
+          "sessionId": "s2",
+          "name": "Fix login",
+          "aiTitle": "Login page fix"
+        }
+      }
+    },
+    {
+      "label": "cancelled",
+      "html": [],
+      "calls": [],
+      "effects": [
+        {
+          "prompt": {
+            "title": "Rename session",
+            "label": "Name",
+            "value": "Fix login",
+            "confirm": "Rename"
+          }
+        }
+      ],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "session": {
+          "sessionId": "s2",
+          "name": "Fix login",
+          "aiTitle": "Login page fix"
+        }
+      }
+    },
+    {
+      "label": "from-summary",
+      "html": [],
+      "calls": [
+        {
+          "method": "renameSession",
+          "args": [
+            "s3",
+            "From summary"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "prompt": {
+            "title": "Rename session",
+            "label": "Name",
+            "value": "Summary line",
+            "confirm": "Rename"
+          }
+        },
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "session": {
+          "sessionId": "s3",
+          "summary": "Summary line",
+          "name": "From summary"
+        }
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

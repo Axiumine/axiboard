@@ -1,0 +1,83 @@
+{
+  "steps": [
+    {
+      "step": "shown",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div#sidebar-tip.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        ".sidebar-tip": {
+          "in": "main",
+          "html": [
+            "<div class=\"sidebar-tip\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 126px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Plans</span>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "resizes": 0,
+      "described": [
+        "Plans: sidebar-tip"
+      ]
+    },
+    {
+      "step": "a click on the tab hides it",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div#sidebar-tip.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        ".sidebar-tip": {
+          "in": "main",
+          "html": [
+            "<div class=\"sidebar-tip\" hidden=\"\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 126px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Plans</span>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "described": []
+    },
+    {
+      "step": "a click before the delay: it never shows",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div#sidebar-tip.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        ".sidebar-tip": {
+          "in": "main",
+          "html": [
+            "<div class=\"sidebar-tip\" hidden=\"\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 126px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Plans</span>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "described": []
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,31 @@
+{
+  "steps": [
+    {
+      "label": "without a branch",
+      "html": [
+        "<div class=\"add-project-overlay\">\n  <div class=\"add-project-dialog np-ask-dialog ws-prompt\">\n    <h3>odd &lt;repo&gt;</h3>\n    <div class=\"add-project-hint\">This is a git repository. How should the project work in it?</div>\n    <div class=\"np-ask-opts\">\n      <div class=\"np-ask-opt\">\n        <button class=\"np-ask-btn ws-btn\" data-mode=\"in-place\" type=\"button\">As it is</button>\n        <div class=\"np-help\">Sessions work in the folder, on whatever is checked out.</div>\n      </div>\n      <div class=\"np-ask-opt\">\n        <button class=\"np-ask-btn np-ask-btn--wt ws-btn\" data-mode=\"worktree\" type=\"button\">New worktree</button>\n        <div class=\"np-help\">A worktree under the project on its branch. Your checkout is untouched.</div>\n      </div>\n    </div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n    </div>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    },
+    {
+      "label": "answer",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "answer": null
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

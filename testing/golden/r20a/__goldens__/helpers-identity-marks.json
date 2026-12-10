@@ -1,0 +1,71 @@
+{
+  "steps": [
+    {
+      "label": "hue",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "values": [
+          281,
+          333,
+          0,
+          222,
+          312
+        ]
+      }
+    },
+    {
+      "label": "initials results",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "initials": [
+          "OS",
+          "WA",
+          "SH",
+          "X",
+          "SO",
+          "?",
+          "?",
+          "?",
+          "SC",
+          "ÉV",
+          "日テ",
+          "3P"
+        ]
+      }
+    },
+    {
+      "label": "mark",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "plain": "<span class=\"proj-mark \" style=\"width:28px;height:28px;font-size:11px;background:hsla(281,70%,60%,0.18);color:hsl(281,80%,72%);\">SH</span>",
+        "big": "<span class=\"proj-mark proj-mark--lg\" style=\"width:40px;height:40px;font-size:16px;background:hsla(283,70%,60%,0.18);color:hsl(283,80%,72%);\">XR</span>",
+        "icon": "<span class=\"proj-mark proj-mark--icon \" style=\"width:28px;height:28px;\"><img src=\"file:///data/project-icons/p2-0123456789abcdef.png\" alt=\"\" draggable=\"false\"></span>",
+        "iconBig": "<span class=\"proj-mark proj-mark--icon x\" style=\"width:52px;height:52px;\"><img src=\"file:///data/project-icons/p2-0123456789abcdef.png\" alt=\"\" draggable=\"false\"></span>",
+        "escaped": "<span class=\"proj-mark proj-mark--icon \" style=\"width:28px;height:28px;\"><img src=\"file:///a&quot;b.png\" alt=\"\" draggable=\"false\"></span>"
+      }
+    },
+    {
+      "label": "mark button",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "plain": "<button type=\"button\" class=\"proj-mark-btn\" title=\"Change the project's icon\" aria-label=\"Change the icon of Shop &lt;demo&gt;\"><span class=\"proj-mark \" style=\"width:28px;height:28px;font-size:11px;background:hsla(281,70%,60%,0.18);color:hsl(281,80%,72%);\">SH</span><span class=\"proj-mark-camera\" aria-hidden=\"true\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/></svg></span></button>",
+        "icon": "<button type=\"button\" class=\"proj-mark-btn\" title=\"Change the project's icon\" aria-label=\"Change the icon of organization &amp; sso\"><span class=\"proj-mark proj-mark--icon \" style=\"width:36px;height:36px;\"><img src=\"file:///data/project-icons/p2-0123456789abcdef.png\" alt=\"\" draggable=\"false\"></span><span class=\"proj-mark-camera\" aria-hidden=\"true\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/></svg></span></button>",
+        "quoted": "<button type=\"button\" class=\"proj-mark-btn\" title=\"Change the project's icon\" aria-label=\"Change the icon of A &quot;B&quot;\"><span class=\"proj-mark \" style=\"width:28px;height:28px;font-size:11px;background:hsla(113,70%,60%,0.18);color:hsl(113,80%,72%);\">A</span><span class=\"proj-mark-camera\" aria-hidden=\"true\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/></svg></span></button>"
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

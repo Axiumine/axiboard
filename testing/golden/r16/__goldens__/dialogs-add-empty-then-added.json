@@ -1,0 +1,133 @@
+{
+  "steps": [
+    {
+      "label": "empty-error",
+      "overlayHtml": null,
+      "overlays": 0,
+      "addProjectHtml": [
+        "<div class=\"add-project-overlay\">",
+        "  <div class=\"add-project-dialog\">",
+        "    <h3>Add Folder</h3>",
+        "    <div class=\"add-project-hint\">Select a folder. Its sessions appear in the Sessions tab. To start a session in a folder that is already listed, use the + on its header.</div>",
+        "    <div class=\"folder-input-row\">",
+        "      <input autocomplete=\"off\" id=\"add-project-path\" placeholder=\"/path/to/folder\" spellcheck=\"false\" type=\"text\" @value=\"\">",
+        "      <button class=\"add-project-browse-btn\">Browse</button>",
+        "    </div>",
+        "    <div class=\"add-project-error\" id=\"add-project-error\" style=\"display: block\">Please enter a folder path.</div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn\">Cancel</button>",
+        "      <button class=\"add-project-add-btn\">Add</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "addProjectOverlays": 1,
+      "popoverHtml": null,
+      "popovers": 0,
+      "calls": [],
+      "effects": [],
+      "world": {
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": []
+      },
+      "focus": "add-project-path"
+    },
+    {
+      "label": "blank-error",
+      "overlayHtml": null,
+      "overlays": 0,
+      "addProjectHtml": [
+        "<div class=\"add-project-overlay\">",
+        "  <div class=\"add-project-dialog\">",
+        "    <h3>Add Folder</h3>",
+        "    <div class=\"add-project-hint\">Select a folder. Its sessions appear in the Sessions tab. To start a session in a folder that is already listed, use the + on its header.</div>",
+        "    <div class=\"folder-input-row\">",
+        "      <input autocomplete=\"off\" id=\"add-project-path\" placeholder=\"/path/to/folder\" spellcheck=\"false\" type=\"text\" @value=\"   \">",
+        "      <button class=\"add-project-browse-btn\">Browse</button>",
+        "    </div>",
+        "    <div class=\"add-project-error\" id=\"add-project-error\" style=\"display: block\">Please enter a folder path.</div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn\">Cancel</button>",
+        "      <button class=\"add-project-add-btn\">Add</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "addProjectOverlays": 1,
+      "popoverHtml": null,
+      "popovers": 0,
+      "calls": [],
+      "effects": [],
+      "world": {
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": []
+      },
+      "focus": "add-project-path"
+    },
+    {
+      "label": "added",
+      "overlayHtml": null,
+      "overlays": 0,
+      "addProjectHtml": null,
+      "addProjectOverlays": 0,
+      "popoverHtml": null,
+      "popovers": 0,
+      "calls": [
+        {
+          "method": "addProject",
+          "args": [
+            "/work/demo/shop"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "fn": "loadProjects",
+          "args": []
+        },
+        {
+          "fn": "onAdded",
+          "args": [
+            "/work/demo/shop"
+          ]
+        }
+      ],
+      "world": {
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": []
+      },
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "world": {
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": []
+      },
+      "overlays": 0
+    }
+  ],
+  "results": [
+    {
+      "value": null
+    }
+  ]
+}

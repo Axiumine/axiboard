@@ -1,0 +1,160 @@
+{
+  "steps": [
+    {
+      "step": "a project window: the page does not open",
+      "html": [
+        "<div id=\"main\">",
+        "  <div id=\"terminal-area\">",
+        "    <div id=\"terminal-header\">",
+        "      <span id=\"terminal-header-id\"></span>",
+        "    </div>",
+        "    <div id=\"terminals\">",
+        "      <div class=\"terminal-container\" data-session-id=\"S1-0000-aaaa-bbbb\">",
+        "        <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "      </div>",
+        "      <div class=\"terminal-container\" data-session-id=\"S2-0000-aaaa-bbbb\">",
+        "        <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "      </div>",
+        "      <div class=\"terminal-container\" data-session-id=\"S3-0000-aaaa-bbbb\">",
+        "        <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"placeholder\"></div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": null,
+      "dock": {
+        "mounted": false,
+        "tree": null,
+        "zoomedId": null,
+        "panes": [],
+        "cardsLeaf": false,
+        "observer": false,
+        "timer": false
+      },
+      "overview": {
+        "open": false,
+        "maximized": null,
+        "order": [],
+        "adopted": []
+      },
+      "keys": "body",
+      "storage": {
+        "page": null,
+        "project": null
+      },
+      "terminals": [
+        "S1",
+        "S2",
+        "S3"
+      ]
+    },
+    {
+      "step": "docking without the page",
+      "html": [
+        "<div id=\"main\">",
+        "  <div id=\"terminal-area\">",
+        "    <div id=\"terminal-header\">",
+        "      <span id=\"terminal-header-id\"></span>",
+        "    </div>",
+        "    <div id=\"terminals\">",
+        "      <div class=\"terminal-container\" data-session-id=\"S1-0000-aaaa-bbbb\">",
+        "        <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "      </div>",
+        "      <div class=\"terminal-container\" data-session-id=\"S2-0000-aaaa-bbbb\">",
+        "        <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "      </div>",
+        "      <div class=\"terminal-container\" data-session-id=\"S3-0000-aaaa-bbbb\">",
+        "        <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"placeholder\"></div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": null,
+      "dock": {
+        "mounted": false,
+        "tree": null,
+        "zoomedId": null,
+        "panes": [],
+        "cardsLeaf": false,
+        "observer": false,
+        "timer": false
+      },
+      "overview": {
+        "open": false,
+        "maximized": null,
+        "order": [],
+        "adopted": []
+      },
+      "keys": "body",
+      "storage": {
+        "page": "{\"includeClosed\":false,\"showArchived\":false,\"filters\":{\"status\":\"all\",\"pinned\":\"all\",\"clis\":[],\"period\":\"any\",\"place\":null},\"sort\":{\"by\":\"activity\",\"dir\":\"desc\"},\"group\":{\"by\":\"none\",\"display\":\"sections\",\"axis\":\"across\",\"fit\":false,\"collapsed\":[]},\"layout\":{\"mode\":\"grid-fit\",\"cols\":2,\"rows\":2,\"cardWidth\":560,\"cardHeight\":450},\"search\":{\"inMessages\":false,\"which\":\"first\",\"n\":1},\"dock\":{\"split\":\"row\",\"ratio\":0.5,\"a\":{\"session\":\"S1-0000-aaaa-bbbb\"},\"b\":{\"cards\":true}}}",
+        "project": null
+      },
+      "terminals": [
+        "S1",
+        "S2",
+        "S3"
+      ]
+    },
+    {
+      "step": "events are not followed",
+      "html": [
+        "<div id=\"main\">",
+        "  <div id=\"terminal-area\">",
+        "    <div id=\"terminal-header\">",
+        "      <span id=\"terminal-header-id\"></span>",
+        "    </div>",
+        "    <div id=\"terminals\">",
+        "      <div class=\"terminal-container\" data-session-id=\"S1-0000-aaaa-bbbb\">",
+        "        <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "      </div>",
+        "      <div class=\"terminal-container\" data-session-id=\"S2-0000-aaaa-bbbb\">",
+        "        <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "      </div>",
+        "      <div class=\"terminal-container\" data-session-id=\"S3-0000-aaaa-bbbb\">",
+        "        <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"placeholder\"></div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": null,
+      "dock": {
+        "mounted": false,
+        "tree": null,
+        "zoomedId": null,
+        "panes": [],
+        "cardsLeaf": false,
+        "observer": false,
+        "timer": false
+      },
+      "overview": {
+        "open": false,
+        "maximized": null,
+        "order": [],
+        "adopted": []
+      },
+      "keys": "body",
+      "storage": {
+        "page": "{\"includeClosed\":false,\"showArchived\":false,\"filters\":{\"status\":\"all\",\"pinned\":\"all\",\"clis\":[],\"period\":\"any\",\"place\":null},\"sort\":{\"by\":\"activity\",\"dir\":\"desc\"},\"group\":{\"by\":\"none\",\"display\":\"sections\",\"axis\":\"across\",\"fit\":false,\"collapsed\":[]},\"layout\":{\"mode\":\"grid-fit\",\"cols\":2,\"rows\":2,\"cardWidth\":560,\"cardHeight\":450},\"search\":{\"inMessages\":false,\"which\":\"first\",\"n\":1},\"dock\":{\"split\":\"row\",\"ratio\":0.5,\"a\":{\"session\":\"S1-0000-aaaa-bbbb\"},\"b\":{\"cards\":true}}}",
+        "project": null
+      },
+      "terminals": [
+        "S1",
+        "S2",
+        "S3"
+      ]
+    }
+  ]
+}

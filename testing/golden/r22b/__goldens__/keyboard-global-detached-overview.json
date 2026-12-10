@@ -1,0 +1,2026 @@
+{
+  "steps": [
+    {
+      "step": "the sidebar is in its own window, the Session Overview open",
+      "look": {
+        "overview": true,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-detached",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "openTerminal",
+          "args": [
+            "a1",
+            "/work/alpha",
+            false,
+            {
+              "runtime": "claude"
+            }
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/work/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/work/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "openTerminal",
+          "args": [
+            "b1",
+            "/work/alpha",
+            false,
+            {
+              "runtime": "codex"
+            }
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getSidebarWindowOnTop",
+          "args": []
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
+          "method": "listDrafts",
+          "args": []
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        }
+      ],
+      "terminal": [
+        "term#1 created",
+        "term#1 focus",
+        "term#2 created",
+        "term#2 focus",
+        "term#2 focus",
+        "term#3 created",
+        "term#3 write \" \""
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": "b1",
+        "activeTab": "sessions",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [
+          "a1",
+          "b1"
+        ],
+        "openSessions": [
+          "a1",
+          "b1"
+        ],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 8
+    },
+    {
+      "step": "overview: the navigation keys in the main window's body",
+      "keys": [
+        "main body Cmd+Shift+][BracketRight] -> prevented=true overview=true active=a1",
+        "main body Cmd+Shift+[[BracketLeft] -> prevented=true overview=true active=b1",
+        "main body Cmd+ArrowRight -> prevented=true overview=true active=b1",
+        "main body Cmd+ArrowLeft -> prevented=true overview=true active=b1",
+        "main body Cmd+ArrowDown -> prevented=true overview=true active=b1",
+        "main body Cmd+ArrowUp -> prevented=true overview=true active=b1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-detached",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [
+        {
+          "method": "setFrontSession",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        }
+      ],
+      "terminal": [
+        "term#1 focus",
+        "term#2 focus"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 10
+    },
+    {
+      "step": "overview: keys that are not shortcuts in the main window's body",
+      "keys": [
+        "main body x -> prevented=false overview=true active=b1",
+        "main body ArrowRight -> prevented=false overview=true active=b1",
+        "main body Cmd+g -> prevented=false overview=true active=b1",
+        "main body Cmd+Enter -> prevented=false overview=true active=b1",
+        "main body Ctrl+Shift+g -> prevented=false overview=true active=b1",
+        "main body Ctrl+ArrowRight -> prevented=false overview=true active=b1",
+        "main body Cmd+Alt+Shift+g -> prevented=false overview=true active=b1",
+        "main body Cmd+Alt+ArrowRight -> prevented=false overview=true active=b1",
+        "main body Cmd+Alt+Shift+][BracketRight] -> prevented=false overview=true active=b1",
+        "main body Cmd+Shift+ArrowRight -> prevented=false overview=true active=b1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-detached",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 10
+    },
+    {
+      "step": "overview: Cmd+Shift+G twice in the main window's body",
+      "keys": [
+        "main body Cmd+Shift+g -> prevented=true overview=false active=b1",
+        "main body Cmd+Shift+g -> prevented=true overview=true active=b1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-detached",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [
+        {
+          "method": "setFrontSession",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
+      "terminal": [
+        "term#2 focus"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 18
+    },
+    {
+      "step": "overview: _handled keys in the main window's body",
+      "keys": [
+        "main body Cmd+Shift+(_handled)+g -> prevented=false overview=true active=b1",
+        "main body Cmd+(_handled)+ArrowRight -> prevented=true overview=true active=b1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-detached",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 18
+    },
+    {
+      "step": "overview: the navigation keys in the sidebar window's body",
+      "keys": [
+        "child body Cmd+Shift+][BracketRight] -> prevented=true overview=true active=a1",
+        "child body Cmd+Shift+[[BracketLeft] -> prevented=true overview=true active=b1",
+        "child body Cmd+ArrowRight -> prevented=true overview=true active=b1",
+        "child body Cmd+ArrowLeft -> prevented=true overview=true active=b1",
+        "child body Cmd+ArrowDown -> prevented=true overview=true active=b1",
+        "child body Cmd+ArrowUp -> prevented=true overview=true active=b1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [
+        {
+          "method": "setFrontSession",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        }
+      ],
+      "terminal": [
+        "term#1 focus",
+        "term#2 focus"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 20
+    },
+    {
+      "step": "overview: keys that are not shortcuts in the sidebar window's body",
+      "keys": [
+        "child body x -> prevented=false overview=true active=b1",
+        "child body ArrowRight -> prevented=false overview=true active=b1",
+        "child body Cmd+g -> prevented=false overview=true active=b1",
+        "child body Cmd+Enter -> prevented=false overview=true active=b1",
+        "child body Ctrl+Shift+g -> prevented=false overview=true active=b1",
+        "child body Ctrl+ArrowRight -> prevented=false overview=true active=b1",
+        "child body Cmd+Alt+Shift+g -> prevented=false overview=true active=b1",
+        "child body Cmd+Alt+ArrowRight -> prevented=false overview=true active=b1",
+        "child body Cmd+Alt+Shift+][BracketRight] -> prevented=false overview=true active=b1",
+        "child body Cmd+Shift+ArrowRight -> prevented=false overview=true active=b1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 20
+    },
+    {
+      "step": "overview: Cmd+Shift+G twice in the sidebar window's body",
+      "keys": [
+        "child body Cmd+Shift+g -> prevented=true overview=false active=b1",
+        "child body Cmd+Shift+g -> prevented=true overview=true active=b1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [
+        {
+          "method": "setFrontSession",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
+      "terminal": [
+        "term#2 focus"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 27
+    },
+    {
+      "step": "overview: _handled keys in the sidebar window's body",
+      "keys": [
+        "child body Cmd+Shift+(_handled)+g -> prevented=false overview=true active=b1",
+        "child body Cmd+(_handled)+ArrowRight -> prevented=true overview=true active=b1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 27
+    },
+    {
+      "step": "overview: the navigation keys in the sidebar window's search box",
+      "keys": [
+        "child #search-input Cmd+Shift+][BracketRight] -> prevented=true overview=false active=a1",
+        "child #search-input Cmd+Shift+[[BracketLeft] -> prevented=true overview=false active=b1",
+        "child #search-input Cmd+ArrowRight -> prevented=false overview=false active=b1",
+        "child #search-input Cmd+ArrowLeft -> prevented=false overview=false active=b1",
+        "child #search-input Cmd+ArrowDown -> prevented=false overview=false active=b1",
+        "child #search-input Cmd+ArrowUp -> prevented=false overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [
+        {
+          "method": "setFrontSession",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        }
+      ],
+      "terminal": [
+        "term#1 focus",
+        "term#2 focus"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": "b1",
+        "activeTab": "projects",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [
+          "a1",
+          "b1"
+        ],
+        "openSessions": [
+          "a1",
+          "b1"
+        ],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 33
+    },
+    {
+      "step": "overview: keys that are not shortcuts in the sidebar window's search box",
+      "keys": [
+        "child #search-input x -> prevented=false overview=true active=b1",
+        "child #search-input ArrowRight -> prevented=false overview=true active=b1",
+        "child #search-input Cmd+g -> prevented=false overview=true active=b1",
+        "child #search-input Cmd+Enter -> prevented=false overview=true active=b1",
+        "child #search-input Ctrl+Shift+g -> prevented=false overview=true active=b1",
+        "child #search-input Ctrl+ArrowRight -> prevented=false overview=true active=b1",
+        "child #search-input Cmd+Alt+Shift+g -> prevented=false overview=true active=b1",
+        "child #search-input Cmd+Alt+ArrowRight -> prevented=false overview=true active=b1",
+        "child #search-input Cmd+Alt+Shift+][BracketRight] -> prevented=false overview=true active=b1",
+        "child #search-input Cmd+Shift+ArrowRight -> prevented=false overview=true active=b1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        }
+      ],
+      "terminal": [
+        "term#3 disposed",
+        "term#2 focus",
+        "term#2 focus",
+        "term#2 focus"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": "b1",
+        "activeTab": "sessions",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [
+          "a1",
+          "b1"
+        ],
+        "openSessions": [
+          "a1",
+          "b1"
+        ],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 7
+    },
+    {
+      "step": "overview: Cmd+Shift+G twice in the sidebar window's search box",
+      "keys": [
+        "child #search-input Cmd+Shift+g -> prevented=true overview=false active=b1",
+        "child #search-input Cmd+Shift+g -> prevented=true overview=true active=b1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [
+        {
+          "method": "setFrontSession",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
+      "terminal": [
+        "term#2 focus"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 15
+    },
+    {
+      "step": "overview: _handled keys in the sidebar window's search box",
+      "keys": [
+        "child #search-input Cmd+Shift+(_handled)+g -> prevented=false overview=true active=b1",
+        "child #search-input Cmd+(_handled)+ArrowRight -> prevented=false overview=true active=b1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 15
+    },
+    {
+      "step": "overview: the navigation keys in a textarea in the sidebar window",
+      "keys": [
+        "child #kb-probe Cmd+Shift+][BracketRight] -> prevented=true overview=false active=a1",
+        "child #kb-probe Cmd+Shift+[[BracketLeft] -> prevented=true overview=false active=b1",
+        "child #kb-probe Cmd+ArrowRight -> prevented=false overview=false active=b1",
+        "child #kb-probe Cmd+ArrowLeft -> prevented=false overview=false active=b1",
+        "child #kb-probe Cmd+ArrowDown -> prevented=false overview=false active=b1",
+        "child #kb-probe Cmd+ArrowUp -> prevented=false overview=false active=b1"
+      ],
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [
+        {
+          "method": "setFrontSession",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        }
+      ],
+      "terminal": [
+        "term#1 focus",
+        "term#2 focus"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": "b1",
+        "activeTab": "projects",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [
+          "a1",
+          "b1"
+        ],
+        "openSessions": [
+          "a1",
+          "b1"
+        ],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 21
+    },
+    {
+      "step": "overview: keys that are not shortcuts in a textarea in the sidebar window",
+      "keys": [
+        "child #kb-probe x -> prevented=false overview=true active=b1",
+        "child #kb-probe ArrowRight -> prevented=false overview=true active=b1",
+        "child #kb-probe Cmd+g -> prevented=false overview=true active=b1",
+        "child #kb-probe Cmd+Enter -> prevented=false overview=true active=b1",
+        "child #kb-probe Ctrl+Shift+g -> prevented=false overview=true active=b1",
+        "child #kb-probe Ctrl+ArrowRight -> prevented=false overview=true active=b1",
+        "child #kb-probe Cmd+Alt+Shift+g -> prevented=false overview=true active=b1",
+        "child #kb-probe Cmd+Alt+ArrowRight -> prevented=false overview=true active=b1",
+        "child #kb-probe Cmd+Alt+Shift+][BracketRight] -> prevented=false overview=true active=b1",
+        "child #kb-probe Cmd+Shift+ArrowRight -> prevented=false overview=true active=b1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        }
+      ],
+      "terminal": [
+        "term#2 focus",
+        "term#2 focus"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": "b1",
+        "activeTab": "sessions",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [
+          "a1",
+          "b1"
+        ],
+        "openSessions": [
+          "a1",
+          "b1"
+        ],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 7
+    },
+    {
+      "step": "overview: Cmd+Shift+G twice in a textarea in the sidebar window",
+      "keys": [
+        "child #kb-probe Cmd+Shift+g -> prevented=true overview=false active=b1",
+        "child #kb-probe Cmd+Shift+g -> prevented=true overview=true active=b1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [
+        {
+          "method": "setFrontSession",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
+      "terminal": [
+        "term#2 focus"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 15
+    },
+    {
+      "step": "overview: _handled keys in a textarea in the sidebar window",
+      "keys": [
+        "child #kb-probe Cmd+Shift+(_handled)+g -> prevented=false overview=true active=b1",
+        "child #kb-probe Cmd+(_handled)+ArrowRight -> prevented=false overview=true active=b1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 15
+    }
+  ]
+}

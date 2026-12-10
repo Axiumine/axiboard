@@ -1,0 +1,33 @@
+{
+  "steps": [
+    {
+      "label": "three-hours",
+      "html": [],
+      "calls": [
+        {
+          "method": "updateProject",
+          "args": [
+            "p1",
+            {
+              "snoozedUntil": "2026-01-01T15:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

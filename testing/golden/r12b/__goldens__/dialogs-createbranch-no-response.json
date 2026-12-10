@@ -1,0 +1,114 @@
+{
+  "steps": [
+    {
+      "step": "open",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Create Branch</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-createbranch-name\">Name</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-createbranch-name\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "      <div class=\"gg-field gg-field-checkbox\">",
+        "        <label>",
+        "          <input id=\"gg-createbranch-checkout\" type=\"checkbox\" @checked=\"false\">",
+        "          Check out",
+        "        </label>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Create Branch</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-createbranch-name",
+      "listeners": 1
+    },
+    {
+      "step": "{\"type\":[\"#gg-createbranch-name\",\"x\"]}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Create Branch</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-createbranch-name\">Name</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-createbranch-name\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"x\">",
+        "      </div>",
+        "      <div class=\"gg-field gg-field-checkbox\">",
+        "        <label>",
+        "          <input id=\"gg-createbranch-checkout\" type=\"checkbox\" @checked=\"false\">",
+        "          Check out",
+        "        </label>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Create Branch</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-createbranch-name",
+      "listeners": 1,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-primary\"}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-busy=\"false\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Create Branch</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-createbranch-name\">Name</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-createbranch-name\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"x\">",
+        "      </div>",
+        "      <div class=\"gg-field gg-field-checkbox\">",
+        "        <label>",
+        "          <input id=\"gg-createbranch-checkout\" type=\"checkbox\" @checked=\"false\">",
+        "          Check out",
+        "        </label>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" role=\"alert\">No response from the action.</div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Create Branch</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-createbranch-name",
+      "listeners": 1,
+      "outcome": {
+        "status": "pending"
+      }
+    }
+  ],
+  "calls": [
+    {
+      "projectId": "proj-1",
+      "folderPath": "/work/repo",
+      "actionId": "createBranch",
+      "params": {
+        "name": "x",
+        "commit": "abc123",
+        "checkOut": false
+      }
+    }
+  ],
+  "refreshes": 0,
+  "log": [],
+  "outcome": {
+    "status": "pending"
+  }
+}

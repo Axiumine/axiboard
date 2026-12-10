@@ -1,0 +1,44 @@
+{
+  "steps": [
+    {
+      "label": "seeded",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "ui": {
+          "selectedProjectId": "p1",
+          "navigationByProject": [],
+          "trackByProject": {
+            "p1": "t1"
+          },
+          "groupMode": "state",
+          "expandedProjects": {
+            "p1": true,
+            "p2": false
+          },
+          "searchDrawerOverride": [],
+          "otherOpen": true,
+          "otherFolders": {},
+          "expandedLists": {},
+          "working": false,
+          "doneOpen": false,
+          "snoozedOpen": false,
+          "doneCardsOpen": {},
+          "snoozedKey": "",
+          "archivedOpen": {
+            "pane:p1": true
+          },
+          "files": [],
+          "git": []
+        }
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

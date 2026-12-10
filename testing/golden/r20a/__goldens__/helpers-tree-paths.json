@@ -1,0 +1,82 @@
+{
+  "steps": [
+    {
+      "label": "basename",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "unix": "c",
+        "windows": "app",
+        "trailing": "c",
+        "root": "/",
+        "empty": "",
+        "none": null
+      }
+    },
+    {
+      "label": "inside",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "same": true,
+        "child": true,
+        "sibling": false,
+        "windows": true,
+        "noRoot": false,
+        "noChild": false
+      }
+    },
+    {
+      "label": "labels",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "root": "Shop <demo>",
+        "inside": "Shop <demo> · packages/ui",
+        "other": null,
+        "mode": [
+          "worktree",
+          "in-place",
+          null
+        ],
+        "branch": [
+          "shop",
+          null,
+          "main",
+          null
+        ]
+      }
+    },
+    {
+      "label": "owner",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "none": null,
+        "explicit": {
+          "project": "p2",
+          "byCwd": false
+        },
+        "unknownId": {
+          "project": "p2",
+          "byCwd": true
+        },
+        "byFolder": {
+          "project": "p1",
+          "byCwd": true
+        },
+        "outside": null
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

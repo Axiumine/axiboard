@@ -1,0 +1,114 @@
+{
+  "steps": [
+    {
+      "label": "no header",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<div id=\"project-viewer\"></div>"
+        ]
+      }
+    },
+    {
+      "label": "nothing running",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<div id=\"project-viewer\">",
+          "  <div class=\"ws-title-line\">",
+          "    <span class=\"ws-title-status\">",
+          "      <span class=\"idle proj-dot proj-dot--lg\" title=\"Open\"></span>",
+          "    </span>",
+          "  </div>",
+          "  <button class=\"ws-tab\" data-tab=\"session\">",
+          "    <span class=\"proj-dot\"></span>",
+          "  </button>",
+          "</div>"
+        ]
+      }
+    },
+    {
+      "label": "working",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<div id=\"project-viewer\">",
+          "  <div class=\"ws-title-line\">",
+          "    <span class=\"ws-title-status\">",
+          "      <span class=\"proj-dot proj-dot--lg running\" title=\"Working\"></span>",
+          "    </span>",
+          "  </div>",
+          "  <button class=\"ws-tab\" data-tab=\"session\">",
+          "    <span class=\"proj-dot\"></span>",
+          "  </button>",
+          "</div>"
+        ]
+      }
+    },
+    {
+      "label": "attention",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<div id=\"project-viewer\">",
+          "  <div class=\"ws-title-line\">",
+          "    <span class=\"ws-title-status\">",
+          "      <span class=\"attention proj-dot proj-dot--lg\" title=\"Needs you\"></span>",
+          "    </span>",
+          "  </div>",
+          "  <button class=\"ws-tab\" data-tab=\"session\">",
+          "    <span class=\"proj-dot\"></span>",
+          "  </button>",
+          "</div>"
+        ]
+      }
+    },
+    {
+      "label": "quiet again",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<div id=\"project-viewer\">",
+          "  <div class=\"ws-title-line\">",
+          "    <span class=\"ws-title-status\"></span>",
+          "  </div>",
+          "  <button class=\"ws-tab\" data-tab=\"session\">",
+          "    <span class=\"proj-dot\"></span>",
+          "  </button>",
+          "</div>"
+        ]
+      }
+    },
+    {
+      "label": "title line only",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<div id=\"project-viewer\">",
+          "  <div class=\"ws-title-line\">",
+          "    <span class=\"proj-dot proj-dot--lg running\" title=\"Working\"></span>",
+          "  </div>",
+          "</div>"
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "steps": [
+    {
+      "label": "closed",
+      "html": null,
+      "calls": [
+        {
+          "method": "getProjectsRoot",
+          "args": []
+        }
+      ],
+      "effects": [],
+      "dialogs": [],
+      "selectedProject": "p-old",
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

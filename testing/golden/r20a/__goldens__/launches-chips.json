@@ -1,0 +1,58 @@
+{
+  "steps": [
+    {
+      "label": "chips",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "chips": {
+          "p": "<span class=\"pane-tag pane-tag--launch\" title=\"Started 2 sessions\">⇢ 2</span>",
+          "c1": "<span class=\"pane-tag pane-tag--launch\" title=\"Launched by Fix parser\">↳ Fix parser · tester</span>",
+          "c2": "<span class=\"pane-tag pane-tag--launch\" title=\"Launched by Fix parser\">↳ Fix parser · reviewer</span>",
+          "g": "<span class=\"pane-tag pane-tag--launch\" title=\"Launched by Write the tests\">↳ Write the tests · docs</span>",
+          "alone": ""
+        }
+      }
+    },
+    {
+      "label": "one child",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<span class=\"pane-tag pane-tag--launch\" title=\"Started 1 session\">⇢ 1</span>"
+        ]
+      }
+    },
+    {
+      "label": "no squad name",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<span class=\"pane-tag pane-tag--launch\" title=\"Launched by Lead\">↳ Lead</span>"
+        ]
+      }
+    },
+    {
+      "label": "launcher not listed",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          ""
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

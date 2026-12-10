@@ -1,0 +1,163 @@
+{
+  "steps": [
+    {
+      "step": "the track's list opens in the project's drawer, grouped by track",
+      "html": [
+        "<div id=\"main\">",
+        "  <div id=\"placeholder\">",
+        "    <p>Select a session from the sidebar to begin.</p>",
+        "  </div>",
+        "  <div id=\"project-viewer\" style=\"display: none\"></div>",
+        "  <div id=\"jsonl-viewer\" style=\"display: none\"></div>",
+        "  <div id=\"terminal-area\">",
+        "    <div id=\"terminal-header\" style=\"display: none\">",
+        "      <span id=\"terminal-header-id\"></span>",
+        "    </div>",
+        "    <div id=\"terminals\">",
+        "      <div class=\"terminal-container\" data-session-id=\"s1\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s2\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s3\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s4\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s6\"></div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "projectsHtml": [
+        "<div id=\"projects-content\" style=\"display: none\">",
+        "  <div id=\"proj-drawer-p1\">",
+        "    <div class=\"pane-sec\" data-group=\"t1\"></div>",
+        "    <div class=\"pane-session\" data-session-id=\"s3\"></div>",
+        "    <div class=\"pane-session\" data-session-id=\"s4\"></div>",
+        "    <div class=\"pane-sec\" data-group=\"t2\"></div>",
+        "    <div class=\"pane-sec\" data-group=\"t3\"></div>",
+        "    <div class=\"pane-session\" data-session-id=\"s5\"></div>",
+        "    <div class=\"pane-sec\" data-group=\"general\"></div>",
+        "    <div class=\"pane-session\" data-session-id=\"s1\"></div>",
+        "    <div class=\"pane-session\" data-session-id=\"s2\"></div>",
+        "    <div class=\"pane-session\" data-session-id=\"s7\"></div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [
+        "setSessionGroupMode(\"track\")",
+        "renderProjectList()",
+        "refreshProjectDrawer(\"p1\")",
+        "scrollIntoView <div.pane-sec> {\"block\":\"nearest\"}"
+      ],
+      "dialogs": [],
+      "storage": {
+        "projects.groupMode": "time"
+      },
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [
+          "p1"
+        ],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [
+          "p1:track:t1"
+        ],
+        "groupMode": "track",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "General's list",
+      "html": [
+        "= the html of the step before"
+      ],
+      "projectsHtml": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [
+        "setSessionGroupMode(\"track\")",
+        "renderProjectList()",
+        "refreshProjectDrawer(\"p1\")",
+        "scrollIntoView <div.pane-sec> {\"block\":\"nearest\"}"
+      ],
+      "dialogs": [],
+      "storage": {
+        "projects.groupMode": "track"
+      },
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [
+          "p1"
+        ],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [
+          "p1:track:general",
+          "p1:track:t1"
+        ],
+        "groupMode": "track",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "a track that is not there: the drawer itself",
+      "html": [
+        "= the html of the step before"
+      ],
+      "projectsHtml": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [
+        "setSessionGroupMode(\"track\")",
+        "renderProjectList()",
+        "refreshProjectDrawer(\"p1\")",
+        "scrollIntoView <div#proj-drawer-p1> {\"block\":\"nearest\"}"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [
+          "p1"
+        ],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [
+          "p1:track:general",
+          "p1:track:missing",
+          "p1:track:t1"
+        ],
+        "groupMode": "track",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    }
+  ],
+  "errors": []
+}

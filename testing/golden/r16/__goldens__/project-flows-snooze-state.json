@@ -1,0 +1,82 @@
+{
+  "steps": [
+    {
+      "label": "snoozed",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "is": true,
+        "chip": "<span class=\"ws-chip ws-chip--status snoozed\" title=\"Wakes 5:00 PM\">Snoozed</span>"
+      }
+    },
+    {
+      "label": "past",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "is": false,
+        "chip": "<span class=\"ws-chip ws-chip--status active\">Active</span>"
+      }
+    },
+    {
+      "label": "active",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "is": false,
+        "chip": "<span class=\"ws-chip ws-chip--status active\">Active</span>"
+      }
+    },
+    {
+      "label": "done",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "chip": "<span class=\"ws-chip ws-chip--status done\">Done</span>"
+      }
+    },
+    {
+      "label": "attention",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "is": false,
+        "chip": "<span class=\"ws-chip ws-chip--status active\">Active</span>"
+      }
+    },
+    {
+      "label": "key",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "key": "p1|p2",
+        "none": ""
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

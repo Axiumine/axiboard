@@ -1,0 +1,34 @@
+{
+  "log": [
+    [
+      "api.sendInput",
+      "s1",
+      "ls\r"
+    ],
+    [
+      "term#1.resize",
+      90,
+      20
+    ],
+    [
+      "api.resizeTerminal",
+      "s1",
+      90,
+      20
+    ],
+    [
+      "term#1.resize",
+      91,
+      21
+    ],
+    [
+      "updatePtyTitle"
+    ],
+    [
+      "api.sendInput",
+      "s1-real",
+      "x"
+    ]
+  ],
+  "ptyTitle": "bash"
+}

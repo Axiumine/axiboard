@@ -1,0 +1,23 @@
+{
+  "loaded": {
+    "html": [
+      "<main class=\"pi-window-empty\" id=\"pi-window-root\">Nothing to improve here: open Improve prompt again from the session.</main>"
+    ],
+    "title": "Improve prompt",
+    "bodyClass": "prompt-improver-window",
+    "focus": null,
+    "storage": {},
+    "calls": [
+      {
+        "method": "getPromptImproverWindowState",
+        "args": [
+          "t-1"
+        ]
+      },
+      {
+        "method": "getPromptImproverSettings",
+        "args": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,195 @@
+{
+  "steps": [
+    {
+      "step": "the Projects tab was the last one: the boot clicks it",
+      "shown": {
+        "main": {
+          "placeholder": "shown",
+          "terminal-area": "shown",
+          "terminal-header": "display:none",
+          "grid-viewer": "display:none",
+          "stats-viewer": "display:none",
+          "memory-viewer": "display:none",
+          "plan-viewer": "display:none",
+          "project-viewer": "display:none",
+          "settings-viewer": "display:none",
+          "process-viewer": "display:none",
+          "jsonl-viewer": "display:none",
+          "stopped-session": "hidden"
+        },
+        "sidebar": {
+          "sidebar-content": "display:none",
+          "projects-content": "shown",
+          "plans-content": "display:none",
+          "stats-content": "display:none",
+          "memory-content": "display:none",
+          "session-filters": "display:none",
+          "search-bar": "shown",
+          "overview-panel": "hidden",
+          "files-filters": "display:none",
+          "plans-filters": "display:none",
+          "donate-bar": "shown",
+          "search-actions": "hidden"
+        },
+        "sidebarClass": "",
+        "sidebarWidth": "",
+        "tabs": [
+          "projects:active",
+          "sessions:",
+          "plans:",
+          "memory:",
+          "stats:",
+          "task-manager-tab:",
+          "global-settings-btn:"
+        ],
+        "searchPlaceholder": "Search projects and sessions...",
+        "searchValue": "",
+        "searchBar": "with-group"
+      },
+      "sidebarTabsHtml": [
+        "<div id=\"sidebar-tabs\">",
+        "  <button aria-label=\"Projects\" class=\"active sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\"></button>",
+        "  <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\"></button>",
+        "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
+        "  <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
+        "  <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
+        "  <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
+        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\"></button>",
+        "  <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
+        "    <span class=\"none-connected remote-access-count\"></span>",
+        "  </button>",
+        "  <button aria-label=\"Keep above other windows\" class=\"sidebar-window-btn\" id=\"sidebar-pin-btn\" title=\"Keep above other windows\" type=\"button\"></button>",
+        "  <button aria-label=\"Detach sidebar into its own window\" class=\"sidebar-window-btn\" id=\"sidebar-detach-btn\" title=\"Detach sidebar into its own window\" type=\"button\"></button>",
+        "  <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
+        "</div>"
+      ],
+      "searchBarHtml": [
+        "<div class=\"with-group\" id=\"search-bar\">",
+        "  <input id=\"search-input\" placeholder=\"Search projects and sessions...\" type=\"text\" @value=\"\">",
+        "  <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
+        "  <button aria-label=\"Search titles only\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
+        "  <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",
+        "    <option value=\"time\">Time</option>",
+        "    <option value=\"track\">Track</option>",
+        "    <option value=\"state\">State</option>",
+        "    <option value=\"launcher\">Launched by</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "donateBarHtml": [
+        "<div id=\"donate-bar\">",
+        "  <div class=\"donate-box\">",
+        "    <button aria-label=\"Close\" class=\"donate-close\" title=\"Close\" type=\"button\"></button>",
+        "    <div class=\"donate-copy\">",
+        "      <span class=\"donate-title\">Enjoying Axiboard?</span>",
+        "      <span class=\"donate-sub\">Support the work done so far with a donation.</span>",
+        "    </div>",
+        "    <div class=\"donate-row\">",
+        "      <select aria-label=\"Donation amount\" class=\"donate-amount session-filter-select\" title=\"Donation amount\" @value=\"1.49\">",
+        "        <option value=\"0.99\">€0.99</option>",
+        "        <option value=\"1.49\">€1.49</option>",
+        "        <option value=\"1.99\">€1.99</option>",
+        "        <option value=\"4.99\">€4.99</option>",
+        "        <option value=\"9.99\">€9.99</option>",
+        "      </select>",
+        "      <button class=\"donate-btn\" type=\"button\">",
+        "        <span>Donate</span>",
+        "      </button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": null,
+        "activeTab": "projects",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": {
+        "local": {
+          "lastTab": "projects"
+        },
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 8
+    }
+  ]
+}

@@ -1,0 +1,327 @@
+{
+  "steps": [
+    {
+      "step": "onSessionForked: the open session continues under the new id; the header name follows the row",
+      "sidebarContentHtml": [
+        "<div id=\"sidebar-content\" style=\"display: none\">",
+        "  <div class=\"flat-sessions project-sessions\" id=\"sessions-flat\">",
+        "    <div class=\"active has-running-pty session-item\" data-session-id=\"a1-fork\" id=\"si-a1-fork\">",
+        "      <div class=\"session-row\">",
+        "        <div class=\"session-header\">",
+        "          <div class=\"session-summary\">The fork</div>",
+        "          <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "        </div>",
+        "        <div class=\"session-middle\">",
+        "          <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
+        "          <span class=\"session-ram\" data-session-id=\"a1-fork\" hidden=\"\"></span>",
+        "        </div>",
+        "        <div class=\"session-footer\">",
+        "          <div class=\"session-meta\">",
+        "            <span class=\"session-mark\" title=\"Claude session\">",
+        "              <span class=\"session-mark-icon\"></span>",
+        "              <span class=\"running session-status-dot\"></span>",
+        "            </span>",
+        "            <span class=\"session-time\" title=\"a1-fork\">just now · 4 msgs</span>",
+        "          </div>",
+        "          <div class=\"session-actions\">",
+        "            <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "            <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "            <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "            <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "            <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"has-running-pty session-item\" data-session-id=\"a1\" id=\"si-a1\">",
+        "      <div class=\"session-row\">",
+        "        <div class=\"session-header\">",
+        "          <div class=\"session-summary\">Fix the login bug</div>",
+        "          <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "        </div>",
+        "        <div class=\"session-middle\">",
+        "          <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
+        "          <span class=\"session-ram\" data-session-id=\"a1\" hidden=\"\"></span>",
+        "        </div>",
+        "        <div class=\"session-footer\">",
+        "          <div class=\"session-meta\">",
+        "            <span class=\"session-mark\" title=\"Claude session\">",
+        "              <span class=\"session-mark-icon\"></span>",
+        "              <span class=\"running session-status-dot\"></span>",
+        "            </span>",
+        "            <span class=\"session-time\" title=\"a1\">5m ago · 4 msgs</span>",
+        "          </div>",
+        "          <div class=\"session-actions\">",
+        "            <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "            <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "            <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "            <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "            <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "terminalHeaderHtml": [
+        "<div id=\"terminal-header\">",
+        "  <div id=\"terminal-header-info\">",
+        "    <span id=\"terminal-header-name\">The fork</span>",
+        "    <span id=\"terminal-header-pty-title\" style=\"display: none\"></span>",
+        "    <span id=\"terminal-header-id\">a1-fork</span>",
+        "    <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
+        "  </div>",
+        "  <div id=\"terminal-header-controls\">",
+        "    <span class=\"running\" id=\"terminal-header-status\" title=\"\">Running</span>",
+        "    <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
+        "    <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" style=\"display: none\" title=\"Commands (⌘⇧K)\" type=\"button\"></button>",
+        "    <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⌘⇧P)\" type=\"button\"></button>",
+        "    <button aria-label=\"Browse project files\" aria-pressed=\"false\" id=\"project-files-btn\" title=\"Browse project files\"></button>",
+        "    <span class=\"enabled mcp-toggle\" style=\"display: none\" title=\"IDE Emulation is active. Go to Global Settings to disable.\">IDE Emulation</span>",
+        "    <button aria-label=\"Split\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\"></button>",
+        "    <button aria-label=\"Open in new window\" id=\"terminal-popout-btn\" title=\"Open in new window\" type=\"button\"></button>",
+        "    <button id=\"terminal-stop-btn\" title=\"Stop process\"></button>",
+        "    <button aria-label=\"More\" id=\"terminal-more-btn\" title=\"More\" type=\"button\"></button>",
+        "  </div>",
+        "</div>"
+      ],
+      "terminalsHtml": [
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container visible\" style=\"background-color: rgb(26, 26, 46)\">",
+        "    <div class=\"xterm\">",
+        "      <div class=\"xterm-screen\"></div>",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "    <div class=\"terminal-find-host\">",
+        "      <div class=\"cm-find-bar find-widget terminal-search-bar\" style=\"display: none\">",
+        "        <div class=\"cm-find-rows\">",
+        "          <div class=\"cm-find-row\">",
+        "            <span class=\"cm-find-box\">",
+        "              <input aria-label=\"Find in terminal\" autocomplete=\"off\" class=\"cm-find-input terminal-search-input\" placeholder=\"Find\" spellcheck=\"false\" title=\"Find (↑↓ for history)\" type=\"text\" value=\"\" @value=\"\">",
+        "              <button aria-label=\"Match Case\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"matchCase\" title=\"Match Case (Alt+C)\" type=\"button\"></button>",
+        "              <button aria-label=\"Match Whole Word\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"wholeWord\" title=\"Match Whole Word (Alt+W)\" type=\"button\"></button>",
+        "              <button aria-label=\"Use Regular Expression\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"isRegex\" title=\"Use Regular Expression (Alt+R)\" type=\"button\"></button>",
+        "            </span>",
+        "            <span aria-live=\"polite\" class=\"terminal-search-count\"></span>",
+        "            <button aria-label=\"Previous Match\" class=\"terminal-search-prev\" title=\"Previous Match (Shift+Enter, Shift+F3)\" type=\"button\">▲</button>",
+        "            <button aria-label=\"Next Match\" class=\"terminal-search-next\" title=\"Next Match (Enter, F3)\" type=\"button\">▼</button>",
+        "            <button aria-label=\"Close\" class=\"terminal-search-close\" title=\"Close (Escape)\" type=\"button\">×</button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "openTerminal",
+          "args": [
+            "a1",
+            "/work/alpha",
+            false,
+            {
+              "runtime": "claude"
+            }
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "a1-fork"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "getProjects",
+          "args": [
+            false
+          ]
+        },
+        {
+          "method": "getProjects",
+          "args": [
+            true
+          ]
+        },
+        {
+          "method": "getProjectTree",
+          "args": [
+            false
+          ]
+        },
+        {
+          "method": "getProjectTree",
+          "args": [
+            true
+          ]
+        },
+        {
+          "method": "listSchedules",
+          "args": []
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getActiveTerminals",
+          "args": []
+        },
+        {
+          "method": "listTasksForProjects",
+          "args": [
+            [
+              "/work/alpha"
+            ]
+          ]
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        }
+      ],
+      "terminal": [
+        "term#1 created",
+        "term#1 focus",
+        "term#1 focus"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": "a1-fork",
+        "activeTab": "projects",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [
+          "a1",
+          "a1-fork"
+        ],
+        "openSessions": [
+          "a1-fork"
+        ],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a1-fork"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:2"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:2"
+        ],
+        "cachedProjectTree": [],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1-fork",
+              "si-a1"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": {
+        "local": {
+          "activeSessionId": "a1-fork",
+          "lastTab": "projects",
+          "sessionNotices": {
+            "ready": [],
+            "attention": []
+          },
+          "sessionRekeys.v1": [
+            [
+              "a1",
+              "a1-fork"
+            ]
+          ]
+        },
+        "session": {
+          "activeSessionId": "a1-fork",
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 13
+    }
+  ]
+}

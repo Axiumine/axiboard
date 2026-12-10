@@ -1,0 +1,33 @@
+{
+  "steps": [
+    {
+      "label": "done",
+      "html": [],
+      "calls": [
+        {
+          "method": "detachProjectFolder",
+          "args": [
+            "p1",
+            "/work/demo/shop",
+            {}
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "Could not detach."
+        }
+      ],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

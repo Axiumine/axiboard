@@ -1,0 +1,175 @@
+{
+  "steps": [
+    {
+      "step": "open",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>User Details</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-userdetails-section\">",
+        "        <div class=\"gg-field-label\">Local (this repository)</div>",
+        "        <div class=\"gg-field\">",
+        "          <label class=\"gg-field-label\" for=\"gg-userdetails-local-name\">Name</label>",
+        "          <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-userdetails-local-name\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "        </div>",
+        "        <div class=\"gg-field\">",
+        "          <label class=\"gg-field-label\" for=\"gg-userdetails-local-email\">Email</label>",
+        "          <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-userdetails-local-email\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"gg-userdetails-section\">",
+        "        <div class=\"gg-field-label\">Global (every repository)</div>",
+        "        <div class=\"gg-field\">",
+        "          <label class=\"gg-field-label\" for=\"gg-userdetails-global-name\">Name</label>",
+        "          <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-userdetails-global-name\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "        </div>",
+        "        <div class=\"gg-field\">",
+        "          <label class=\"gg-field-label\" for=\"gg-userdetails-global-email\">Email</label>",
+        "          <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-userdetails-global-email\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Save</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-userdetails-local-name",
+      "listeners": 1
+    },
+    {
+      "step": "{\"type\":[\"#gg-userdetails-local-name\",\"L\"]}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>User Details</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-userdetails-section\">",
+        "        <div class=\"gg-field-label\">Local (this repository)</div>",
+        "        <div class=\"gg-field\">",
+        "          <label class=\"gg-field-label\" for=\"gg-userdetails-local-name\">Name</label>",
+        "          <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-userdetails-local-name\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"L\">",
+        "        </div>",
+        "        <div class=\"gg-field\">",
+        "          <label class=\"gg-field-label\" for=\"gg-userdetails-local-email\">Email</label>",
+        "          <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-userdetails-local-email\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"gg-userdetails-section\">",
+        "        <div class=\"gg-field-label\">Global (every repository)</div>",
+        "        <div class=\"gg-field\">",
+        "          <label class=\"gg-field-label\" for=\"gg-userdetails-global-name\">Name</label>",
+        "          <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-userdetails-global-name\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "        </div>",
+        "        <div class=\"gg-field\">",
+        "          <label class=\"gg-field-label\" for=\"gg-userdetails-global-email\">Email</label>",
+        "          <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-userdetails-global-email\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Save</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-userdetails-local-name",
+      "listeners": 1,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"type\":[\"#gg-userdetails-global-email\",\"g@example.com\"]}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>User Details</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-userdetails-section\">",
+        "        <div class=\"gg-field-label\">Local (this repository)</div>",
+        "        <div class=\"gg-field\">",
+        "          <label class=\"gg-field-label\" for=\"gg-userdetails-local-name\">Name</label>",
+        "          <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-userdetails-local-name\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"L\">",
+        "        </div>",
+        "        <div class=\"gg-field\">",
+        "          <label class=\"gg-field-label\" for=\"gg-userdetails-local-email\">Email</label>",
+        "          <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-userdetails-local-email\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"gg-userdetails-section\">",
+        "        <div class=\"gg-field-label\">Global (every repository)</div>",
+        "        <div class=\"gg-field\">",
+        "          <label class=\"gg-field-label\" for=\"gg-userdetails-global-name\">Name</label>",
+        "          <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-userdetails-global-name\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "        </div>",
+        "        <div class=\"gg-field\">",
+        "          <label class=\"gg-field-label\" for=\"gg-userdetails-global-email\">Email</label>",
+        "          <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-userdetails-global-email\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"g@example.com\">",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Save</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-userdetails-local-name",
+      "listeners": 1,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-primary\"}",
+      "html": [
+        ""
+      ],
+      "focus": null,
+      "listeners": 0,
+      "outcome": {
+        "status": "resolved",
+        "value": {
+          "ok": true
+        }
+      }
+    }
+  ],
+  "calls": [
+    {
+      "projectId": "proj-1",
+      "folderPath": "/work/repo",
+      "actionId": "setUserDetails",
+      "params": {
+        "global": false,
+        "name": "L"
+      }
+    },
+    {
+      "projectId": "proj-1",
+      "folderPath": "/work/repo",
+      "actionId": "setUserDetails",
+      "params": {
+        "global": true,
+        "email": "g@example.com"
+      }
+    }
+  ],
+  "refreshes": 2,
+  "log": [],
+  "outcome": {
+    "status": "resolved",
+    "value": {
+      "ok": true
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "steps": [
+    {
+      "label": "done",
+      "html": [],
+      "calls": [
+        {
+          "method": "createTrack",
+          "args": [
+            "p1",
+            {
+              "name": "Build",
+              "cwd": null
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "prompt": {
+            "title": "New track",
+            "label": "Name",
+            "placeholder": "Build",
+            "confirm": "Create",
+            "help": "A track is one line of work inside the project, with its own sessions. It starts in the project folder unless you change it."
+          }
+        },
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

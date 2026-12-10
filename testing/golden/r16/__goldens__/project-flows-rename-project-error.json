@@ -1,0 +1,44 @@
+{
+  "steps": [
+    {
+      "label": "done",
+      "html": [],
+      "calls": [
+        {
+          "method": "updateProject",
+          "args": [
+            "p1",
+            {
+              "name": "New"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "prompt": {
+            "title": "Rename project",
+            "label": "Name",
+            "value": "Shop <demo>",
+            "confirm": "Rename",
+            "help": "The folder on disk keeps its name."
+          }
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "Could not save."
+        }
+      ],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "steps": [
+    {
+      "step": "a re-key of a session this window does not have is ignored",
+      "sidebarContentHtml": [
+        "<div id=\"sidebar-content\" style=\"display: none\">",
+        "  <div class=\"flat-sessions project-sessions\" id=\"sessions-flat\">",
+        "    <div class=\"session-item\" data-session-id=\"a1\" id=\"si-a1\">",
+        "      <div class=\"session-row\">",
+        "        <div class=\"session-header\">",
+        "          <div class=\"session-summary\">Fix the login bug</div>",
+        "          <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "        </div>",
+        "        <div class=\"session-middle\">",
+        "          <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
+        "          <span class=\"session-ram\" data-session-id=\"a1\" hidden=\"\"></span>",
+        "        </div>",
+        "        <div class=\"session-footer\">",
+        "          <div class=\"session-meta\">",
+        "            <span class=\"session-mark\" title=\"Claude session\">",
+        "              <span class=\"session-mark-icon\"></span>",
+        "              <span class=\"session-status-dot\"></span>",
+        "            </span>",
+        "            <span class=\"session-time\" title=\"a1\">5m ago · 4 msgs</span>",
+        "          </div>",
+        "          <div class=\"session-actions\">",
+        "            <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "            <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "            <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "            <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "            <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": null,
+        "activeTab": "sessions",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:1"
+        ],
+        "cachedProjectTree": [],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": {
+        "local": {
+          "sessionRekeys.v1": [
+            [
+              "nobody",
+              "somebody"
+            ]
+          ]
+        },
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 10
+    }
+  ]
+}

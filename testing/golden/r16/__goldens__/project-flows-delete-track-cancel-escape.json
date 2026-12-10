@@ -1,0 +1,52 @@
+{
+  "steps": [
+    {
+      "label": "cancelled",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "escaped",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "sessions": [
+          {
+            "type": "claude",
+            "sessionId": "s1",
+            "trackId": "t1",
+            "name": "Fix login"
+          },
+          {
+            "type": "terminal",
+            "sessionId": "s2",
+            "trackId": "t1"
+          },
+          {
+            "type": "claude",
+            "sessionId": "s3",
+            "trackId": "t2"
+          },
+          {
+            "type": "terminal",
+            "sessionId": "s4",
+            "trackId": null
+          }
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

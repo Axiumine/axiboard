@@ -1,0 +1,41 @@
+{
+  "steps": [
+    {
+      "label": "a failing git check is a plain folder",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "browseFolder",
+          "args": [
+            "/work/demo/shop.worktrees/feat"
+          ]
+        },
+        {
+          "method": "getFolderGitStatus",
+          "args": [
+            "/work/demo/repo"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "name": "attachFolderFlow",
+          "args": [
+            "<project p1>",
+            "in-place",
+            "/work/demo/repo"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

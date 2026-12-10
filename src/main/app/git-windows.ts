@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The Git History's Compare and one file of it, each in a window of its own:
+// what a page may ask to open, checked and trimmed. Moved from main.js
+// unchanged; createGitWindows is made where main.js had them and registers
+// their handlers there, and they read main.js's state through `get` when a
+// page asks.
+
+import type { BrowserWindow } from 'electron';
+import type { PageWindowSpec } from './page-windows';
+
+interface GitFile {
+  kind?: unknown;
+  path?: unknown;
+  oldPath?: unknown;
+  fromRev?: unknown;
+  toRev?: unknown;
+  status?: unknown;
+  label?: unknown;
+  subject?: unknown;
+}
+
+export interface GitWindowsDeps {
+  createPageWindow(kind: string, spec: PageWindowSpec, options: { offset: number }): BrowserWindow;
+  appPaths: { page(name: string): string };
+  bringForward?(win: BrowserWindow): void;
+  /** Keep git-graph-repo-changed coming for a repository (git-graph-service ensureRepoWatch). */
+  watchRepo?(dir: string): unknown;
+}
+
+/** What a window that lives on events adds to the main process's send (main.js addSink). */
+type AddSink = (sink: (channel: string, args: unknown[]) => void) => unknown;
+
+// The events the Changes window lives on: a change in its repository, the
+// progress of a pull or a commit there, and a file saved in the app.
+export const GIT_CHANGES_WINDOW_EVENTS = new Set(['git-graph-repo-changed', 'git-graph-action-progress', 'projects-changed', 'file-changed']);
+// A repository's watch stops after 15 idle minutes: an open window keeps it.
+const GIT_CHANGES_WATCH_MS = 4 * 60 * 1000;
+
+export function createGitWindows(ipcMain: { handle(channel: string, listener: (...args: never[]) => unknown): unknown }, get: () => GitWindowsDeps, addSink: AddSink | null = null) {
+  // --- The Git History's Compare in a window of its own ---
+  // From the toolbar of the History or the Compare popup (git-graph-compare.js):
+  // index.html again, as a project window that shows only the comparison of
+  // 2 to 4 commits, oldest first. Not opened again at the next start, and
+  // without the events of a project's page: the commits it compares fix what
+  // it shows. They close with the main window.
+  const compareWindows = new Set<BrowserWindow>();
+  const GIT_COMPARE_WINDOW_SPEC = { title: 'Compare', width: 1280, height: 820, minWidth: 640, minHeight: 420, onTop: false };
+  const GIT_COMPARE_HASH = /^(#uncommitted|[0-9a-f]{4,64})$/i;
+
+  function openGitCompareWindow(projectId: unknown, repoPath: unknown, hashes: unknown, labels: unknown, subjects: unknown): boolean {
+    const { createPageWindow, appPaths } = get();
+    if (typeof projectId !== 'string' || !projectId || projectId.length > 200) return false;
+    if (typeof repoPath !== 'string' || !repoPath || repoPath.length > 4096) return false;
+    if (!Array.isArray(hashes) || hashes.length < 2 || hashes.length > 4) return false;
+    if (!hashes.every(hash => typeof hash === 'string' && GIT_COMPARE_HASH.test(hash))) return false;
+    const names = hashes.map((_, i) => String((Array.isArray(labels) && labels[i]) || '').slice(0, 60));
+    const titles = hashes.map((_, i) => String((Array.isArray(subjects) && subjects[i]) || '').slice(0, 200));
+    const win = createPageWindow('git-compare', GIT_COMPARE_WINDOW_SPEC, { offset: 24 * compareWindows.size });
+    compareWindows.add(win);
+    win.loadFile(appPaths.page('index.html'), {
+      query: { projectWindow: projectId, tab: 'git', compare: JSON.stringify({ repo: repoPath, hashes, labels: names, subjects: titles }) },
+    });
+    win.on('closed', () => compareWindows.delete(win));
+    return true;
+  }
+
+  ipcMain.handle('open-git-compare-window', (_event: unknown, projectId: unknown, repoPath: unknown, hashes: unknown, labels: unknown, subjects: unknown) => openGitCompareWindow(projectId, repoPath, hashes, labels, subjects));
+
+  // --- A file of the Git History in a window of its own ---
+  // From the file open in a record of the History (project-git-graph-view.js
+  // gitGraphOpenFileWindow): index.html again, as a project window that shows
+  // only that file's diff (or the file at a revision), which can stay above the
+  // others with its pin. A new window at each click, a little lower and to the
+  // right of the one before. Not opened again at the next start; they close
+  // with the main window.
+  const fileWindows = new Set<BrowserWindow>();
+  const GIT_FILE_WINDOW_SPEC = { title: 'Diff', width: 1100, height: 780, minWidth: 520, minHeight: 360, onTop: false };
+  const GIT_FILE_FROM_REV = /^([0-9a-f]{4,64}\^?|HEAD)$/i;
+  const GIT_FILE_TO_REV = /^[0-9a-f]{4,64}$/i;
+  const GIT_FILE_KINDS = new Set(['diff', 'working', 'revision']);
+
+  /** The file a window shows, checked and trimmed; null when it is not one. */
+  function gitFileWindowSpec(file: GitFile | null | undefined) {
+    if (!file || typeof file !== 'object') return null;
+    const kind = GIT_FILE_KINDS.has(file.kind as string) ? file.kind as string : null;
+    if (!kind) return null;
+    if (typeof file.path !== 'string' || !file.path || file.path.length > 4096) return null;
+    if (file.oldPath != null && (typeof file.oldPath !== 'string' || file.oldPath.length > 4096)) return null;
+    const fromRev = file.fromRev == null ? null : file.fromRev;
+    const toRev = file.toRev == null ? null : file.toRev;
+    if (fromRev !== null && (typeof fromRev !== 'string' || !GIT_FILE_FROM_REV.test(fromRev))) return null;
+    if (toRev !== null && (typeof toRev !== 'string' || !GIT_FILE_TO_REV.test(toRev))) return null;
+    if (kind === 'revision' ? !toRev : !fromRev) return null;
+    const status = typeof file.status === 'string' && /^[a-z]{1,20}$/.test(file.status) ? file.status : null;
+    return {
+      kind, path: file.path, oldPath: file.oldPath || null, status, fromRev, toRev,
+      label: String(file.label || '').slice(0, 60), subject: String(file.subject || '').slice(0, 200),
+    };
+  }
+
+  function openGitFileWindow(projectId: unknown, repoPath: unknown, file: GitFile | null | undefined): boolean {
+    const { createPageWindow, appPaths } = get();
+    if (typeof projectId !== 'string' || !projectId || projectId.length > 200) return false;
+    if (typeof repoPath !== 'string' || !repoPath || repoPath.length > 4096) return false;
+    const spec = gitFileWindowSpec(file);
+    if (!spec) return false;
+    const win = createPageWindow('git-file', GIT_FILE_WINDOW_SPEC, { offset: 24 * fileWindows.size });
+    fileWindows.add(win);
+    win.loadFile(appPaths.page('index.html'), {
+      query: { projectWindow: projectId, tab: 'git', file: JSON.stringify({ repo: repoPath, ...spec }) },
+    });
+    win.on('closed', () => fileWindows.delete(win));
+    return true;
+  }
+
+  ipcMain.handle('open-git-file-window', (_event: unknown, projectId: unknown, repoPath: unknown, file: GitFile | null | undefined) => openGitFileWindow(projectId, repoPath, file));
+
+  // --- The Uncommitted Changes of a repository in a window of their own ---
+  // From the head of the History's Uncommitted Changes: index.html again, as a
+  // project window that shows only the Changes of that repository (staging,
+  // the diff by hunk and by line, Commit), read again at each change git
+  // reports there. One window per project and repository: asked again, it
+  // comes forward. Not opened again at the next start; they close with the
+  // main window.
+  const changesWindows = new Map<string, BrowserWindow>(); // `${projectId}\n${repoPath}` → its window
+  const GIT_CHANGES_WINDOW_SPEC = { title: 'Changes', width: 1200, height: 820, minWidth: 560, minHeight: 380, onTop: false };
+
+  if (addSink) {
+    addSink((channel: string, args: unknown[]) => {
+      if (!GIT_CHANGES_WINDOW_EVENTS.has(channel)) return;
+      for (const win of changesWindows.values()) if (!win.isDestroyed()) win.webContents.send(channel, ...args);
+    });
+  }
+
+  function openGitChangesWindow(projectId: unknown, repoPath: unknown): boolean {
+    const { createPageWindow, appPaths, bringForward, watchRepo } = get();
+    if (typeof projectId !== 'string' || !projectId || projectId.length > 200) return false;
+    if (typeof repoPath !== 'string' || !repoPath || repoPath.length > 4096) return false;
+    const key = `${projectId}\n${repoPath}`;
+    const open = changesWindows.get(key);
+    if (open && !open.isDestroyed()) {
+      if (bringForward) bringForward(open); else open.focus();
+      return true;
+    }
+    const win = createPageWindow('git-changes', GIT_CHANGES_WINDOW_SPEC, { offset: 24 * changesWindows.size });
+    changesWindows.set(key, win);
+    win.loadFile(appPaths.page('index.html'), {
+      query: { projectWindow: projectId, tab: 'git', changes: JSON.stringify({ repo: repoPath }) },
+    });
+    const watch = (): void => { try { Promise.resolve(watchRepo?.(repoPath)).catch(() => {}); } catch { /* no watch: Refresh still reads */ } };
+    watch();
+    const keepWatching = setInterval(watch, GIT_CHANGES_WATCH_MS);
+    win.on('closed', () => {
+      clearInterval(keepWatching);
+      if (changesWindows.get(key) === win) changesWindows.delete(key);
+    });
+    return true;
+  }
+
+  ipcMain.handle('open-git-changes-window', (_event: unknown, projectId: unknown, repoPath: unknown) => openGitChangesWindow(projectId, repoPath));
+
+  return { compareWindows, fileWindows, changesWindows, openGitCompareWindow, openGitFileWindow, openGitChangesWindow, gitFileWindowSpec };
+}

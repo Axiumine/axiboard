@@ -1,0 +1,1307 @@
+{
+  "historical": [
+    {
+      "fields": {
+        "id": "viewDiff",
+        "label": "View Diff"
+      },
+      "click": [
+        [
+          "onViewDiff",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "viewFileAtRevision",
+        "label": "View File at this Revision"
+      },
+      "click": [
+        [
+          "onViewFileAtRevision",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "viewDiffWithWorkingFile",
+        "label": "View Diff with Working File"
+      },
+      "click": [
+        [
+          "onViewDiffWithWorkingFile",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "openFile",
+        "label": "Open File"
+      },
+      "click": [
+        [
+          "onOpenFile",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "resetFileToRevision",
+        "label": "Reset File to this Revision…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowResetFileToRevisionDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "commitHash": "abc1234def",
+            "commitShortHash": "abc1234",
+            "relativePath": "src/cart.ts"
+          }
+        ]
+      ],
+      "result": "gitGraphShowResetFileToRevisionDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyAbsolutePath",
+        "label": "Copy Absolute File Path to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "/work/shop/src/cart.ts"
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "copyRelativePath",
+        "label": "Copy Relative File Path to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "src/cart.ts"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "workingTree": [
+    {
+      "fields": {
+        "id": "viewDiff",
+        "label": "View Diff"
+      },
+      "click": [
+        [
+          "onViewDiff",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": true,
+              "isHistoricalSingleCommit": false,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "viewFileAtRevision",
+        "label": "View File at this Revision"
+      },
+      "click": [
+        [
+          "onViewFileAtRevision",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": true,
+              "isHistoricalSingleCommit": false,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "openFile",
+        "label": "Open File"
+      },
+      "click": [
+        [
+          "onOpenFile",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": true,
+              "isHistoricalSingleCommit": false,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyAbsolutePath",
+        "label": "Copy Absolute File Path to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "/work/shop/src/cart.ts"
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "copyRelativePath",
+        "label": "Copy Relative File Path to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "src/cart.ts"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "gone": [
+    {
+      "fields": {
+        "id": "viewDiff",
+        "label": "View Diff"
+      },
+      "click": [
+        [
+          "onViewDiff",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": false,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "viewFileAtRevision",
+        "label": "View File at this Revision"
+      },
+      "click": [
+        [
+          "onViewFileAtRevision",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": false,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "viewDiffWithWorkingFile",
+        "label": "View Diff with Working File"
+      },
+      "click": [
+        [
+          "onViewDiffWithWorkingFile",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": false,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "resetFileToRevision",
+        "label": "Reset File to this Revision…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowResetFileToRevisionDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "commitHash": "abc1234def",
+            "commitShortHash": "abc1234",
+            "relativePath": "src/cart.ts"
+          }
+        ]
+      ],
+      "result": "gitGraphShowResetFileToRevisionDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyAbsolutePath",
+        "label": "Copy Absolute File Path to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "/work/shop/src/cart.ts"
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "copyRelativePath",
+        "label": "Copy Relative File Path to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "src/cart.ts"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "noRelative": [
+    {
+      "fields": {
+        "id": "viewDiff",
+        "label": "View Diff"
+      },
+      "click": [
+        [
+          "onViewDiff",
+          [
+            {
+              "path": "a/b.js",
+              "absolutePath": "/x/a/b.js"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "viewFileAtRevision",
+        "label": "View File at this Revision"
+      },
+      "click": [
+        [
+          "onViewFileAtRevision",
+          [
+            {
+              "path": "a/b.js",
+              "absolutePath": "/x/a/b.js"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "viewDiffWithWorkingFile",
+        "label": "View Diff with Working File"
+      },
+      "click": [
+        [
+          "onViewDiffWithWorkingFile",
+          [
+            {
+              "path": "a/b.js",
+              "absolutePath": "/x/a/b.js"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyAbsolutePath",
+        "label": "Copy Absolute File Path to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "/x/a/b.js"
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "copyRelativePath",
+        "label": "Copy Relative File Path to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "a/b.js"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "reviewActive": [
+    {
+      "fields": {
+        "id": "viewDiff",
+        "label": "View Diff"
+      },
+      "click": [
+        [
+          "onViewDiff",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "viewFileAtRevision",
+        "label": "View File at this Revision"
+      },
+      "click": [
+        [
+          "onViewFileAtRevision",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "viewDiffWithWorkingFile",
+        "label": "View Diff with Working File"
+      },
+      "click": [
+        [
+          "onViewDiffWithWorkingFile",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "openFile",
+        "label": "Open File"
+      },
+      "click": [
+        [
+          "onOpenFile",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "markAsReviewed",
+        "label": "Mark as Reviewed"
+      },
+      "click": [
+        [
+          "onMarkFileReviewed",
+          [
+            "src/cart.ts",
+            true
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "resetFileToRevision",
+        "label": "Reset File to this Revision…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowResetFileToRevisionDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "commitHash": "abc1234def",
+            "commitShortHash": "abc1234",
+            "relativePath": "src/cart.ts"
+          }
+        ]
+      ],
+      "result": "gitGraphShowResetFileToRevisionDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyAbsolutePath",
+        "label": "Copy Absolute File Path to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "/work/shop/src/cart.ts"
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "copyRelativePath",
+        "label": "Copy Relative File Path to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "src/cart.ts"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "reviewDone": [
+    {
+      "fields": {
+        "id": "viewDiff",
+        "label": "View Diff"
+      },
+      "click": [
+        [
+          "onViewDiff",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "viewFileAtRevision",
+        "label": "View File at this Revision"
+      },
+      "click": [
+        [
+          "onViewFileAtRevision",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "viewDiffWithWorkingFile",
+        "label": "View Diff with Working File"
+      },
+      "click": [
+        [
+          "onViewDiffWithWorkingFile",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "openFile",
+        "label": "Open File"
+      },
+      "click": [
+        [
+          "onOpenFile",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "markAsReviewed",
+        "label": "Mark as Not Reviewed"
+      },
+      "click": [
+        [
+          "onMarkFileReviewed",
+          [
+            "src/cart.ts",
+            false
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "resetFileToRevision",
+        "label": "Reset File to this Revision…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowResetFileToRevisionDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "commitHash": "abc1234def",
+            "commitShortHash": "abc1234",
+            "relativePath": "src/cart.ts"
+          }
+        ]
+      ],
+      "result": "gitGraphShowResetFileToRevisionDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyAbsolutePath",
+        "label": "Copy Absolute File Path to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "/work/shop/src/cart.ts"
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "copyRelativePath",
+        "label": "Copy Relative File Path to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "src/cart.ts"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "reviewNoPaths": [
+    {
+      "fields": {
+        "id": "viewDiff",
+        "label": "View Diff"
+      },
+      "click": [
+        [
+          "onViewDiff",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "viewFileAtRevision",
+        "label": "View File at this Revision"
+      },
+      "click": [
+        [
+          "onViewFileAtRevision",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "viewDiffWithWorkingFile",
+        "label": "View Diff with Working File"
+      },
+      "click": [
+        [
+          "onViewDiffWithWorkingFile",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "openFile",
+        "label": "Open File"
+      },
+      "click": [
+        [
+          "onOpenFile",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "markAsReviewed",
+        "label": "Mark as Reviewed"
+      },
+      "click": [
+        [
+          "onMarkFileReviewed",
+          [
+            "src/cart.ts",
+            true
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "resetFileToRevision",
+        "label": "Reset File to this Revision…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowResetFileToRevisionDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "commitHash": "abc1234def",
+            "commitShortHash": "abc1234",
+            "relativePath": "src/cart.ts"
+          }
+        ]
+      ],
+      "result": "gitGraphShowResetFileToRevisionDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyAbsolutePath",
+        "label": "Copy Absolute File Path to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "/work/shop/src/cart.ts"
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "copyRelativePath",
+        "label": "Copy Relative File Path to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "src/cart.ts"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "noFile": [
+    {
+      "fields": {
+        "id": "viewDiff",
+        "label": "View Diff"
+      },
+      "click": [
+        [
+          "onViewDiff",
+          [
+            {}
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "viewFileAtRevision",
+        "label": "View File at this Revision"
+      },
+      "click": [
+        [
+          "onViewFileAtRevision",
+          [
+            {}
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "viewDiffWithWorkingFile",
+        "label": "View Diff with Working File"
+      },
+      "click": [
+        [
+          "onViewDiffWithWorkingFile",
+          [
+            {}
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyAbsolutePath",
+        "label": "Copy Absolute File Path to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          ""
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "copyRelativePath",
+        "label": "Copy Relative File Path to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          ""
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "hidden": [
+    {
+      "fields": {
+        "id": "viewFileAtRevision",
+        "label": "View File at this Revision"
+      },
+      "click": [
+        [
+          "onViewFileAtRevision",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "viewDiffWithWorkingFile",
+        "label": "View Diff with Working File"
+      },
+      "click": [
+        [
+          "onViewDiffWithWorkingFile",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "openFile",
+        "label": "Open File"
+      },
+      "click": [
+        [
+          "onOpenFile",
+          [
+            {
+              "path": "src/cart.ts",
+              "relativePath": "src/cart.ts",
+              "absolutePath": "/work/shop/src/cart.ts",
+              "status": "modified",
+              "existsOnDisk": true,
+              "isWorkingTreeSide": false,
+              "isHistoricalSingleCommit": true,
+              "revisionHash": "abc1234def",
+              "revisionShortHash": "abc1234"
+            }
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyRelativePath",
+        "label": "Copy Relative File Path to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "src/cart.ts"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "noCallbacks": [
+    {
+      "fields": {
+        "id": "viewDiff",
+        "label": "View Diff"
+      },
+      "click": [],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "viewFileAtRevision",
+        "label": "View File at this Revision"
+      },
+      "click": [],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "viewDiffWithWorkingFile",
+        "label": "View Diff with Working File"
+      },
+      "click": [],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "openFile",
+        "label": "Open File"
+      },
+      "click": [],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "markAsReviewed",
+        "label": "Mark as Reviewed"
+      },
+      "click": [],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "resetFileToRevision",
+        "label": "Reset File to this Revision…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowResetFileToRevisionDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "commitHash": "abc1234def",
+            "commitShortHash": "abc1234",
+            "relativePath": "src/cart.ts"
+          }
+        ]
+      ],
+      "result": "gitGraphShowResetFileToRevisionDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyAbsolutePath",
+        "label": "Copy Absolute File Path to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "/work/shop/src/cart.ts"
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "copyRelativePath",
+        "label": "Copy Relative File Path to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "src/cart.ts"
+        ]
+      ],
+      "result": null
+    }
+  ]
+}

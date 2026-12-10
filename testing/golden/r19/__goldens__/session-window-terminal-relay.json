@@ -1,0 +1,543 @@
+{
+  "steps": [
+    {
+      "step": "a terminal that runs is reattached here by the page's own function",
+      "result": {
+        "resolved": {
+          "ok": true,
+          "reattached": true
+        }
+      },
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\">",
+        "    <div class=\"terminal-container\" data-session-id=\"T1\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [
+        "openRawTerminalSession T1 {\"show\":true}"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": "S1",
+      "focus": "body",
+      "entries": {
+        "T1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {}
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "one being adopted is too",
+      "result": {
+        "resolved": {
+          "ok": true,
+          "reattached": true
+        }
+      },
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\">",
+        "    <div class=\"terminal-container\" data-session-id=\"T1\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "    <div class=\"terminal-container\" data-session-id=\"T2\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [
+        "openRawTerminalSession T2 {}"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": "S1",
+      "focus": "body",
+      "entries": {
+        "T1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        },
+        "T2": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [
+          "T2"
+        ],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "a session with no id goes to the page's function",
+      "result": {
+        "resolved": {
+          "ok": true,
+          "reattached": true
+        }
+      },
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [
+        "openRawTerminalSession undefined {}"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": "S1",
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "and so does none",
+      "result": {
+        "resolved": {
+          "ok": true,
+          "reattached": true
+        }
+      },
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [
+        "openRawTerminalSession null {}"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": "S1",
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "a new terminal is started by the main window (show false), under its id",
+      "result": "pending",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [
+        {
+          "method": "sessionWindowRun",
+          "args": [
+            "openRawTerminalSession",
+            [
+              {
+                "sessionId": "T3",
+                "type": "terminal",
+                "projectPath": "/demo/app"
+              },
+              {
+                "show": false
+              }
+            ]
+          ]
+        }
+      ],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": "S1",
+      "focus": "body",
+      "entries": "= the step before",
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [
+          "T2"
+        ],
+        "quiet": [],
+        "relays": [
+          "T3"
+        ]
+      },
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 1
+    },
+    {
+      "step": "handed over and adopted: the answer says reattached, and the terminal is shown",
+      "result": {
+        "resolved": {
+          "ok": true,
+          "reattached": true
+        }
+      },
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\">Demo T3</span>",
+        "    <span id=\"terminal-header-id\">T3</span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\">",
+        "    <div class=\"terminal-container\" data-session-id=\"T1\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "    <div class=\"terminal-container\" data-session-id=\"T2\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "    <div class=\"terminal-container\" data-session-id=\"T3\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "T3",
+            "/demo/app",
+            false,
+            null
+          ]
+        }
+      ],
+      "log": [
+        "openSession T3",
+        "showSession T3"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": "T3",
+      "focus": "body",
+      "entries": {
+        "T1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        },
+        "T2": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        },
+        "T3": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        }
+      },
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [
+          "T2"
+        ],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 1
+    },
+    {
+      "step": "show false: adopted and not shown",
+      "result": {
+        "resolved": {
+          "ok": true,
+          "reattached": true
+        }
+      },
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\">Demo T3</span>",
+        "    <span id=\"terminal-header-id\">T3</span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\">",
+        "    <div class=\"terminal-container\" data-session-id=\"T1\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "    <div class=\"terminal-container\" data-session-id=\"T2\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "    <div class=\"terminal-container\" data-session-id=\"T3\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "    <div class=\"terminal-container\" data-session-id=\"T4\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "sessionWindowRun",
+          "args": [
+            "openRawTerminalSession",
+            [
+              {
+                "sessionId": "T4",
+                "type": "terminal"
+              },
+              {
+                "show": false
+              }
+            ]
+          ]
+        },
+        {
+          "method": "openTerminal",
+          "args": [
+            "T4",
+            "/demo/app",
+            false,
+            null
+          ]
+        }
+      ],
+      "log": [
+        "openSession T4"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "session-window",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": "T3",
+      "focus": "body",
+      "entries": {
+        "T1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        },
+        "T2": {
+          "shadow": false,
+          "closed": false,
+          "replaying": false,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": false,
+          "holdTimer": false,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        },
+        "T3": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        },
+        "T4": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 0
+        }
+      },
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 2
+    },
+    {
+      "step": "main refuses: the error text",
+      "result": {
+        "resolved": {
+          "ok": false,
+          "error": "The main window did not start the terminal."
+        }
+      },
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [
+        {
+          "method": "sessionWindowRun",
+          "args": [
+            "openRawTerminalSession",
+            [
+              {
+                "sessionId": "T5",
+                "type": "terminal"
+              },
+              {
+                "show": false
+              }
+            ]
+          ]
+        }
+      ],
+      "log": [],
+      "warnings": [
+        "warn: [session window] The main window refused openRawTerminalSession"
+      ],
+      "errors": [],
+      "body": "session-window",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": "T3",
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 2
+    }
+  ]
+}

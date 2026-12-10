@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The Preload tab of a project page (project-env-view.js) against its React
+// rewrite: the sidebar of local.sh files (project folder, then attached
+// folders), the rules, the load order, the editor (a ViewerPanel, wrapped:
+// here a recording stand-in), create, ignore in this clone, errors.
+// Goldens: testing/golden/r14/__goldens__/env-*.json, captured from the legacy
+// view before it was deleted (git history has the capture).
+// Run: npx vitest run src/renderer/views/project-env/env.golden.test.tsx
+/// <reference types="node" />
+import { test, vi } from 'vitest';
+import path from 'node:path';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+
+// R23e: EnvTab imports what it uses; the world's stubs on window stand for it.
+vi.mock('../../ui/icons', async (actual) => (await import('../../../../testing/window-forward')).valuesFromWindow({ ...(await actual()) }, ['PICONS']));
+vi.mock('../viewer/viewer-panel', async (actual) => (await import('../../../../testing/window-forward')).valuesFromWindow({ ...(await actual()) }, ['ViewerPanel']));
+vi.mock('../files-common/paths', async (actual) => ({ ...(await actual()), ...(await import('../../../../testing/window-forward')).callsToWindow(['filesRoots']) }));
+vi.mock('../project-files/files-tab', async (actual) => ({ ...(await actual()), ...(await import('../../../../testing/window-forward')).callsToWindow(['bindFilesDivider']) }));
+vi.mock('../project-page/settings', async (actual) => ({ ...(await actual()), ...(await import('../../../../testing/window-forward')).callsToWindow(['shortPathLabel']) }));
+vi.mock('../projects/helpers-island', async (actual) => (await import('../../../../testing/window-forward')).projectHelpersFromWindow(await actual()));
+
+const require = createRequire(import.meta.url);
+const golden = require('../../../../testing/golden/index.js');
+const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r14/__goldens__');
+const skip = !!golden.missingDeps();
+const TIMEOUT = 60_000;
+const NOW = Date.UTC(2026, 0, 1, 15, 30);
+
+const ROOT = '/home/user/demo-shop';
+const PROJECT = {
+  id: 'p1', name: 'Demo <shop>', root: ROOT,
+  folders: [{ path: '/home/user/libs', mode: 'folder' }, { path: '/home/user/demo-shop-wt', mode: 'worktree' }, { path: '/home/user/"quoted"', mode: 'folder' }],
+};
+
+/** What projects-view.js, project-files-view.js and viewer-panel.js give the tab, recording into `log`. */
+export function envGlobals(log: unknown[][]) {
+  class ViewerPanel {
+    filePath: string | null = null;
+    host: HTMLElement;
+    constructor(host: HTMLElement, options: Record<string, unknown>) { this.host = host; log.push(['panel', Object.keys(options).sort()]); }
+    open(title: string, filePath: string, content: string) { this.filePath = filePath; log.push(['open', title, filePath, content]); this.host.textContent = `editing ${filePath}`; }
+    async confirmLeave() { log.push(['confirmLeave', this.filePath]); return true; }
+  }
+  return {
+    ViewerPanel,
+    PICONS: new Proxy({}, { get: (_t, name) => (size: number) => `<i class="icon-${String(name)}-${size}"></i>` }),
+    filesRoots: (project: typeof PROJECT) => {
+      const roots: Record<string, unknown>[] = [{ path: project.root, label: 'Project', kind: 'project' }];
+      for (const folder of project.folders) roots.push({ path: folder.path, label: folder.path.split('/').pop(), kind: folder.mode === 'worktree' ? 'worktree' : 'folder', folder });
+      return roots;
+    },
+    bindFilesDivider: (project: typeof PROJECT) => { log.push(['divider', project.id]); },
+    findTreeProject: (id: string) => (id === PROJECT.id ? PROJECT : null),
+    selectedProject: () => PROJECT,
+    shortPathLabel: (p: string) => p.replace('/home/user', '~'),
+  };
+}
+
+type Known = { path: string; exists?: boolean; filePath?: string; gitIgnored?: boolean };
+const entries = (overrides: Record<string, unknown> = {}): { ok: boolean; entries: Known[] } => ({
+  ok: true,
+  entries: [
+    { path: ROOT, exists: true, filePath: `${ROOT}/local.sh`, gitIgnored: true },
+    { path: '/home/user/libs', exists: false },
+    { path: '/home/user/demo-shop-wt', exists: true, filePath: '/home/user/demo-shop-wt/local.sh', gitIgnored: false },
+    { path: '/home/user/"quoted"', exists: false },
+    ...(overrides.extra as Known[] || []),
+  ],
+});
+
+export function scenarios() {
+  let created = false;
+  let excluded = false;
+  return {
+    typical: {
+      projectEnvFiles: () => Promise.resolve({
+        ok: true,
+        entries: entries().entries.map(e => (e.path === '/home/user/libs' && created ? { ...e, exists: true, filePath: '/home/user/libs/local.sh', gitIgnored: true }
+          : e.path === '/home/user/demo-shop-wt' && excluded ? { ...e, gitIgnored: true } : e)),
+      }),
+      readProjectFile: (dir: string) => Promise.resolve(dir === '/home/user/"quoted"' ? { ok: false, error: 'Cannot <read>.' } : { ok: true, content: `export A=1 # ${dir}`, filePath: `${dir}/local.sh` }),
+      createProjectEnvFile: (_id: string, dir: string) => { if (dir === '/home/user/libs') { created = true; return Promise.resolve({ ok: true }); } return Promise.resolve({ ok: false, error: 'No write access.' }); },
+      excludeProjectEnvFile: () => { excluded = true; return Promise.resolve({ ok: true }); },
+    },
+    failing: {
+      projectEnvFiles: () => Promise.reject(new Error('main is busy')),
+    },
+  };
+}
+
+export interface View {
+  document: Document;
+  fake: { take(): { method: string; args: unknown[] }[] };
+  html(selector?: string): string;
+  click(selector: string): Promise<unknown>;
+  run(fn: (win: Record<string, unknown>) => unknown): Promise<unknown>;
+}
+
+function shot(view: View, log: unknown[][]) {
+  return { html: view.html('#ws-body'), bodyClass: view.document.getElementById('ws-body')!.className, panel: log.splice(0), calls: view.fake.take() };
+}
+
+export async function scenario(view: View, log: unknown[][], name: string) {
+  const out: Record<string, unknown> = {};
+  await view.run(win => (win.renderEnvTab as (p: unknown, b: Element) => Promise<void>)(PROJECT, (win.document as unknown as Document).getElementById('ws-body')!));
+  out.loaded = shot(view, log);
+  if (name !== 'typical') return out;
+  await view.click('.ws-env-open[data-path="/home/user/demo-shop-wt"]');
+  out.openedWorktree = shot(view, log);
+  await view.click('.ws-env-exclude');
+  out.excluded = shot(view, log);
+  await view.click('.ws-env-create[data-path="/home/user/libs"]');
+  out.created = shot(view, log);
+  await view.click('.ws-env-create[data-path="/home/user/&quot;quoted&quot;"]').catch(() => view.click('.ws-env-row.missing .ws-env-create'));
+  out.createFailed = shot(view, log);
+  await view.run(win => (win.renderEnvTab as (p: unknown, b: Element) => Promise<void>)(PROJECT, (win.document as unknown as Document).getElementById('ws-body')!));
+  out.drawnAgain = shot(view, log);
+  return out;
+}
+
+const HTML = '<!doctype html><html><body><div id="project-viewer"><div id="ws-body"></div></div></body></html>';
+const reactEntry = path.join(import.meta.dirname, 'EnvTab.tsx');
+for (const name of ['typical', 'failing'] as const) {
+  test(`env tab React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry), timeout: TIMEOUT }, async () => {
+    const log: unknown[][] = [];
+    const { renderEnv } = await import('../../../../testing/page-names/views/project-env/EnvTab');
+    const react: View & { unmount(): Promise<void> } = await renderEnv(golden, { page: 'index', html: HTML, results: scenarios()[name], time: NOW, globals: envGlobals(log) });
+    const out = await scenario(react, log, name);
+    await react.unmount();
+    golden.matchGolden(`env-${name}`, out, { dir: GOLDENS });
+  });
+}

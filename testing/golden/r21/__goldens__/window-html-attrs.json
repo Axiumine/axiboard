@@ -1,0 +1,89 @@
+{
+  "steps": [
+    {
+      "step": "attributes of <html> set, added and removed in the main window follow",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": [
+        "data-app-theme=light",
+        "data-density=compact",
+        "lang=en"
+      ],
+      "storage": "1",
+      "calls": [
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSidebarWindowOnTop",
+          "args": []
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "closeContextMenu()",
+        "closeTaskPopover()",
+        "closeSessionsViewPopover()",
+        "hideSessionHoverPreview()"
+      ],
+      "opens": [
+        {
+          "url": "about:blank",
+          "target": "axiboard-sidebar"
+        }
+      ],
+      "main": [
+        "data-app-theme=light",
+        "data-density=compact",
+        "lang=en"
+      ]
+    },
+    {
+      "step": "after the redock they no longer do",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "main",
+      "child": [
+        "data-app-theme=light",
+        "data-density=compact",
+        "lang=en"
+      ],
+      "storage": null,
+      "calls": [
+        {
+          "method": "closeSidebarWindow",
+          "args": []
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "closeContextMenu()",
+        "closeTaskPopover()",
+        "closeSessionsViewPopover()",
+        "hideSessionHoverPreview()"
+      ],
+      "main": [
+        "data-app-theme=dark",
+        "data-density=compact",
+        "lang=en"
+      ]
+    }
+  ],
+  "errors": []
+}

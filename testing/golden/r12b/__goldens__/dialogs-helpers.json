@@ -1,0 +1,515 @@
+{
+  "substituteSpaces": [
+    [
+      "a b c",
+      "none",
+      "a b c"
+    ],
+    [
+      "a b c",
+      "hyphen",
+      "a-b-c"
+    ],
+    [
+      "a b c",
+      "underscore",
+      "a_b_c"
+    ],
+    [
+      "a b c",
+      "(undefined)",
+      "a b c"
+    ],
+    [
+      "a b c",
+      "other",
+      "a b c"
+    ],
+    [
+      "",
+      "hyphen",
+      ""
+    ]
+  ],
+  "validateRefName": [
+    [
+      "",
+      "Name is required."
+    ],
+    [
+      "ok",
+      null
+    ],
+    [
+      "feature/x",
+      null
+    ],
+    [
+      "a\u0001b",
+      "Name cannot contain control characters."
+    ],
+    [
+      "ab",
+      "Name cannot contain control characters."
+    ],
+    [
+      "a..b",
+      "Name cannot contain \"..\"."
+    ],
+    [
+      "a//b",
+      "Name cannot contain \"//\"."
+    ],
+    [
+      "a b",
+      "Name cannot contain a space or any of ~ ^ : ? * [ \\"
+    ],
+    [
+      "a~b",
+      "Name cannot contain a space or any of ~ ^ : ? * [ \\"
+    ],
+    [
+      "a^b",
+      "Name cannot contain a space or any of ~ ^ : ? * [ \\"
+    ],
+    [
+      "a:b",
+      "Name cannot contain a space or any of ~ ^ : ? * [ \\"
+    ],
+    [
+      "a?b",
+      "Name cannot contain a space or any of ~ ^ : ? * [ \\"
+    ],
+    [
+      "a*b",
+      "Name cannot contain a space or any of ~ ^ : ? * [ \\"
+    ],
+    [
+      "a[b",
+      "Name cannot contain a space or any of ~ ^ : ? * [ \\"
+    ],
+    [
+      "a\\b",
+      "Name cannot contain a space or any of ~ ^ : ? * [ \\"
+    ],
+    [
+      "/a",
+      "Name cannot start or end with \"/\"."
+    ],
+    [
+      "a/",
+      "Name cannot start or end with \"/\"."
+    ],
+    [
+      "-a",
+      "Name cannot start with \"-\"."
+    ],
+    [
+      "a.",
+      "Name cannot end with \".\" or \".lock\"."
+    ],
+    [
+      "a.lock",
+      "Name cannot end with \".\" or \".lock\"."
+    ],
+    [
+      "@",
+      "Name cannot be \"@\"."
+    ],
+    [
+      "a@{b",
+      "Name cannot contain \"@{\"."
+    ],
+    [
+      "a@b",
+      null
+    ],
+    [
+      "v1.0.0",
+      null
+    ]
+  ],
+  "validateRemoteName": [
+    [
+      "",
+      "Name is required."
+    ],
+    [
+      "origin",
+      null
+    ],
+    [
+      "-x",
+      "Name cannot start with \"-\"."
+    ],
+    [
+      "a b",
+      "Name can only contain letters, digits, \".\" \"_\" and \"-\"."
+    ],
+    [
+      "up_stream-2.x",
+      null
+    ],
+    [
+      "a/b",
+      "Name can only contain letters, digits, \".\" \"_\" and \"-\"."
+    ],
+    [
+      "é",
+      "Name can only contain letters, digits, \".\" \"_\" and \"-\"."
+    ]
+  ],
+  "defaultsFor": [
+    [
+      "addTag",
+      "(undefined)",
+      {
+        "type": "lightweight",
+        "pushToRemote": false
+      }
+    ],
+    [
+      "addTag",
+      {
+        "type": "annotated"
+      },
+      {
+        "type": "annotated",
+        "pushToRemote": false
+      }
+    ],
+    [
+      "merge",
+      {
+        "noFastForward": false,
+        "extra": 1
+      },
+      {
+        "noFastForward": false,
+        "noCommit": false,
+        "squashCommits": false,
+        "squashMessageFormat": "default",
+        "extra": 1
+      }
+    ],
+    [
+      "unknown",
+      "(undefined)",
+      {}
+    ],
+    [
+      "unknown",
+      {
+        "x": 1
+      },
+      {
+        "x": 1
+      }
+    ],
+    [
+      "fetchRemote",
+      null,
+      {
+        "prune": false,
+        "pruneTags": false
+      }
+    ],
+    [
+      "pushBranch",
+      {},
+      {
+        "setUpstream": true,
+        "force": "none"
+      }
+    ]
+  ],
+  "defaults": {
+    "referenceInputSpaceSubstitution": "none",
+    "addTag": {
+      "type": "lightweight",
+      "pushToRemote": false
+    },
+    "createBranch": {
+      "checkOut": false
+    },
+    "cherryPick": {
+      "noCommit": false,
+      "recordOrigin": false
+    },
+    "merge": {
+      "noFastForward": true,
+      "noCommit": false,
+      "squashCommits": false,
+      "squashMessageFormat": "default"
+    },
+    "pullBranch": {
+      "noFastForward": false,
+      "squashCommits": false,
+      "squashMessageFormat": "default"
+    },
+    "rebase": {
+      "ignoreDate": true,
+      "launchInteractiveRebase": false
+    },
+    "resetCurrentBranchToCommit": {
+      "mode": "mixed"
+    },
+    "resetUncommittedChanges": {
+      "mode": "mixed"
+    },
+    "stashUncommittedChanges": {
+      "includeUntracked": true
+    },
+    "applyStash": {
+      "reinstateIndex": false
+    },
+    "popStash": {
+      "reinstateIndex": false
+    },
+    "deleteBranch": {
+      "forceDelete": false
+    },
+    "fetchIntoLocalBranch": {
+      "forceFetch": false
+    },
+    "fetchRemote": {
+      "prune": false,
+      "pruneTags": false
+    },
+    "cleanUntracked": {
+      "removeDirectories": false
+    },
+    "pushBranch": {
+      "setUpstream": true,
+      "force": "none"
+    }
+  },
+  "checkoutKey": [
+    "p\u0000/r"
+  ],
+  "guessIssueRegex": [
+    [
+      "(undefined)",
+      ""
+    ],
+    [
+      [],
+      ""
+    ],
+    [
+      [
+        "x"
+      ],
+      ""
+    ],
+    [
+      [
+        "Fix #12"
+      ],
+      "#(\\d+)"
+    ],
+    [
+      [
+        "PROJ-1 first"
+      ],
+      "([A-Z][A-Z0-9]+-\\d+)"
+    ],
+    [
+      [
+        "ab-1",
+        "ABC-123 thing"
+      ],
+      "([A-Z][A-Z0-9]+-\\d+)"
+    ],
+    [
+      [
+        "A1-2",
+        "x #3"
+      ],
+      "#(\\d+)"
+    ],
+    [
+      [
+        "lower-1"
+      ],
+      ""
+    ],
+    [
+      [
+        "Z9-0"
+      ],
+      "([A-Z][A-Z0-9]+-\\d+)"
+    ]
+  ],
+  "summarizeTrustFields": [
+    [
+      "(undefined)",
+      []
+    ],
+    [
+      null,
+      []
+    ],
+    [
+      {},
+      []
+    ],
+    [
+      {
+        "customDisplayName": "N"
+      },
+      [
+        "Display name: N"
+      ]
+    ],
+    [
+      {
+        "issueLinking": {}
+      },
+      []
+    ],
+    [
+      {
+        "issueLinking": {
+          "regex": "r"
+        }
+      },
+      [
+        "Issue Linking: r → (no URL)"
+      ]
+    ],
+    [
+      {
+        "issueLinking": {
+          "url": "u"
+        }
+      },
+      [
+        "Issue Linking: (no regex) → u"
+      ]
+    ],
+    [
+      {
+        "issueLinking": {
+          "regex": "r",
+          "url": "u"
+        }
+      },
+      [
+        "Issue Linking: r → u"
+      ]
+    ],
+    [
+      {
+        "pullRequestProvider": {}
+      },
+      [
+        "Pull Request provider: (unnamed)"
+      ]
+    ],
+    [
+      {
+        "pullRequestProvider": {
+          "kind": "gitlab"
+        }
+      },
+      [
+        "Pull Request provider: gitlab"
+      ]
+    ],
+    [
+      {
+        "pullRequestProvider": {
+          "name": "N",
+          "kind": "k"
+        }
+      },
+      [
+        "Pull Request provider: N"
+      ]
+    ],
+    [
+      {
+        "customDisplayName": "D",
+        "issueLinking": {
+          "regex": "r",
+          "url": "u"
+        },
+        "pullRequestProvider": {
+          "kind": "github"
+        }
+      },
+      [
+        "Display name: D",
+        "Issue Linking: r → u",
+        "Pull Request provider: github"
+      ]
+    ]
+  ],
+  "diffUserDetails": [
+    [
+      "(undefined)",
+      "",
+      "(undefined)"
+    ],
+    [
+      null,
+      "",
+      "(undefined)"
+    ],
+    [
+      "a",
+      "a",
+      "(undefined)"
+    ],
+    [
+      "a",
+      "",
+      null
+    ],
+    [
+      "",
+      "b",
+      "b"
+    ],
+    [
+      "(undefined)",
+      "b",
+      "b"
+    ],
+    [
+      "a",
+      "b",
+      "b"
+    ],
+    [
+      null,
+      "x",
+      "x"
+    ]
+  ],
+  "fieldText": [
+    "<div class=\"gg-field\"><label class=\"gg-field-label\" for=\"id1\">La&lt;b&gt;el</label><input type=\"text\" id=\"id1\" class=\"gg-field-input\" value=\"va&quot;l&lt;ue\" placeholder=\"pl&#39;ace\" autocomplete=\"off\" spellcheck=\"false\"></div>",
+    "<div class=\"gg-field\"><label class=\"gg-field-label\" for=\"id2\">L</label><input type=\"text\" id=\"id2\" class=\"gg-field-input\" value=\"\" placeholder=\"\" autocomplete=\"off\" spellcheck=\"false\"></div>",
+    "<div class=\"gg-field\"><label class=\"gg-field-label\" for=\"id3\">L</label><input type=\"text\" id=\"id3\" class=\"gg-field-input\" value=\"\" placeholder=\"\" autocomplete=\"off\" spellcheck=\"false\"></div>"
+  ],
+  "fieldTextarea": [
+    "<div class=\"gg-field\"><label class=\"gg-field-label\" for=\"id1\">La&lt;b&gt;el</label><textarea id=\"id1\" class=\"gg-field-input\" placeholder=\"pl&quot;ace\">va&lt;l&gt;ue</textarea></div>",
+    "<div class=\"gg-field\"><label class=\"gg-field-label\" for=\"id2\">L</label><textarea id=\"id2\" class=\"gg-field-input\" placeholder=\"\"></textarea></div>"
+  ],
+  "fieldCheckbox": [
+    "<div class=\"gg-field gg-field-checkbox\"><label><input type=\"checkbox\" id=\"c1\" checked> La&lt;b&gt;el</label><div class=\"gg-field-hint\">hint &lt;h&gt;</div></div>",
+    "<div class=\"gg-field gg-field-checkbox\"><label><input type=\"checkbox\" id=\"c2\"> L</label></div>",
+    "<div class=\"gg-field gg-field-checkbox\"><label><input type=\"checkbox\" id=\"c3\"> L</label></div>"
+  ],
+  "fieldSelect": [
+    "<div class=\"gg-field\"><label class=\"gg-field-label\" for=\"s1\">L&lt;</label><select id=\"s1\" class=\"gg-field-input\"><option value=\"a&quot;b\">A&lt;</option><option value=\"c\" selected>C</option></select></div>",
+    "<div class=\"gg-field\"><label class=\"gg-field-label\" for=\"s2\">L</label><select id=\"s2\" class=\"gg-field-input\"></select></div>",
+    "<div class=\"gg-field\"><label class=\"gg-field-label\" for=\"s3\">L</label><select id=\"s3\" class=\"gg-field-input\"></select></div>"
+  ],
+  "fieldRemoteList": [
+    "<div class=\"gg-remote-list\"><label class=\"gg-remote-row\"><input type=\"checkbox\" class=\"pre-remote\" value=\"o&lt;r&gt;\"> o&lt;r&gt;</label><label class=\"gg-remote-row\"><input type=\"checkbox\" class=\"pre-remote\" value=\"b\" checked> b</label></div>",
+    "<div class=\"gg-remote-list\"></div>",
+    "<div class=\"gg-remote-list\"><label class=\"gg-remote-row\"><input type=\"checkbox\" class=\"pre-remote\" value=\"x\"> x</label></div>"
+  ]
+}

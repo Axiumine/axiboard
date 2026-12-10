@@ -1,0 +1,121 @@
+{
+  "steps": [
+    {
+      "step": "a synchronous failure in following an owner change is not caught: it comes out of the listener",
+      "thrown": "Error: no terminal",
+      "html": [
+        "<div id=\"terminals\"></div>"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "a failure while it comes back (async): said, not thrown",
+      "html": [
+        "<div id=\"terminals\">",
+        "  <div class=\"popped-out terminal-container\" data-session-id=\"S2\">",
+        "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    <div class=\"session-popout-placeholder\">",
+        "      <span class=\"session-popout-text\">In its own window</span>",
+        "      <div class=\"session-popout-actions\">",
+        "        <button class=\"session-popout-back tile-resume-btn\" type=\"button\">Bring back</button>",
+        "        <button class=\"session-popout-show tile-resume-btn\" type=\"button\">Show window</button>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "openTerminal",
+          "args": [
+            "S2",
+            "/demo/app",
+            false,
+            null
+          ]
+        }
+      ],
+      "log": [
+        "terminalGpu.hold S2 true terminal",
+        "refreshTileHeaderButtons",
+        "terminal S2 reset"
+      ],
+      "warnings": [
+        "warn: [session window] Could not follow the session S2 Error: ipc down"
+      ],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S2": {
+          "shadow": true,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [
+            "popped-out"
+          ],
+          "placeholder": true,
+          "focusGuard": true,
+          "pendingWrites": 0
+        }
+      },
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 1
+    },
+    {
+      "step": "a session window's start that throws: said with its name",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [
+        "warn: [session window] launchNewSession for a session window failed: Error: no start"
+      ],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 1
+    }
+  ]
+}

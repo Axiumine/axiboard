@@ -1,0 +1,158 @@
+{
+  "caches": {
+    "html": [
+      "<section class=\"act-main\" id=\"act-main\">",
+      "  <div class=\"act-page-head\">",
+      "    <div class=\"act-page-title\">",
+      "      <h2>Caches</h2>",
+      "      <span class=\"act-subtle\">0 caches · 0 B in all</span>",
+      "    </div>",
+      "    <div class=\"act-page-actions\">",
+      "      <button class=\"ws-btn ws-btn--icon ws-btn--sm\" data-act=\"nav-github\" data-page=\"caches\" title=\"Open GitHub's Caches page here\" type=\"button\">",
+      "        <svg aria-hidden=\"true\" fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "          <circle cx=\"12\" cy=\"12\" r=\"10\"></circle>",
+      "          <path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"></path>",
+      "          <path d=\"M2 12h20\"></path>",
+      "        </svg>",
+      "      </button>",
+      "    </div>",
+      "  </div>",
+      "  <div class=\"act-filters\">",
+      "    <label class=\"act-search pr-search\" title=\"Caches whose key starts with this\">",
+      "      <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "        <circle cx=\"11\" cy=\"11\" r=\"7\"></circle>",
+      "        <path d=\"m20 20-3.5-3.5\"></path>",
+      "      </svg>",
+      "      <input autocomplete=\"off\" id=\"act-cache-key\" placeholder=\"Filter caches by key\" spellcheck=\"false\" type=\"search\" value=\"\" @value=\"\">",
+      "    </label>",
+      "    <label class=\"act-search act-search--small pr-search\" title=\"Caches of one branch\">",
+      "      <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "        <path d=\"M6 3v12\"></path>",
+      "        <circle cx=\"18\" cy=\"6\" r=\"3\"></circle>",
+      "        <circle cx=\"6\" cy=\"18\" r=\"3\"></circle>",
+      "        <path d=\"M18 9a9 9 0 0 1-9 9\"></path>",
+      "      </svg>",
+      "      <input autocomplete=\"off\" id=\"act-cache-ref\" placeholder=\"Branch\" spellcheck=\"false\" type=\"search\" value=\"\" @value=\"\">",
+      "    </label>",
+      "    <div class=\"act-filter-menus\">",
+      "      <select aria-label=\"Sort caches\" class=\"ws-select\" id=\"act-cache-sort\" @value=\"last_accessed_at\">",
+      "        <option selected=\"\" value=\"last_accessed_at\">Last used</option>",
+      "        <option value=\"created_at\">Created</option>",
+      "        <option value=\"size_in_bytes\">Size</option>",
+      "      </select>",
+      "      <button class=\"ws-btn ws-btn--sm\" data-act=\"cache-direction\" title=\"Order\" type=\"button\">Newest/largest first</button>",
+      "    </div>",
+      "  </div>",
+      "  <div class=\"act-empty-list\">This repository has no caches.</div>",
+      "</section>"
+    ],
+    "notice": null,
+    "dialog": null,
+    "dialogs": [],
+    "calls": [
+      {
+        "method": "getActionsCaches",
+        "args": [
+          "p1",
+          "/home/user/demo-shop",
+          {
+            "ref": null,
+            "key": null,
+            "sort": "last_accessed_at",
+            "direction": "desc",
+            "page": 1
+          }
+        ]
+      }
+    ]
+  },
+  "runners": {
+    "html": [
+      "<section class=\"act-main\" id=\"act-main\">",
+      "  <div class=\"act-page-head\">",
+      "    <div class=\"act-page-title\">",
+      "      <h2>Runners</h2>",
+      "      <span class=\"act-subtle\">Self-hosted runners of this repository</span>",
+      "    </div>",
+      "    <div class=\"act-page-actions\">",
+      "      <button class=\"ws-btn ws-btn--sm\" data-act=\"nav-github\" data-page=\"runners\" title=\"GitHub-hosted runners and the organization's runners, on GitHub\" type=\"button\">",
+      "        <svg aria-hidden=\"true\" fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"11\">",
+      "          <circle cx=\"12\" cy=\"12\" r=\"10\"></circle>",
+      "          <path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"></path>",
+      "          <path d=\"M2 12h20\"></path>",
+      "        </svg>",
+      "        <span>GitHub-hosted runners</span>",
+      "      </button>",
+      "      <button class=\"ws-btn ws-btn--primary ws-btn--sm\" data-act=\"nav-github\" data-page=\"newRunner\" title=\"GitHub's page with the commands that add one\" type=\"button\">",
+      "        <svg aria-hidden=\"true\" fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"11\">",
+      "          <circle cx=\"12\" cy=\"12\" r=\"10\"></circle>",
+      "          <path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"></path>",
+      "          <path d=\"M2 12h20\"></path>",
+      "        </svg>",
+      "        <span>New self-hosted runner</span>",
+      "      </button>",
+      "    </div>",
+      "  </div>",
+      "  <div class=\"act-empty-list\">This repository has no self-hosted runners. Its jobs run on GitHub-hosted runners, or on the organization's.</div>",
+      "</section>"
+    ],
+    "notice": null,
+    "dialog": null,
+    "dialogs": [],
+    "calls": [
+      {
+        "method": "getActionsRunners",
+        "args": [
+          "p1",
+          "/home/user/demo-shop",
+          {}
+        ]
+      }
+    ]
+  },
+  "deployments": {
+    "html": [
+      "<section class=\"act-main\" id=\"act-main\">",
+      "  <div class=\"act-page-head\">",
+      "    <div class=\"act-page-title\">",
+      "      <h2>Deployments</h2>",
+      "      <span class=\"act-subtle\">0 deployments</span>",
+      "    </div>",
+      "    <div class=\"act-page-actions\">",
+      "      <button class=\"ws-btn ws-btn--icon ws-btn--sm\" data-act=\"nav-github\" data-page=\"deployments\" title=\"Open GitHub's Deployments page here\" type=\"button\">",
+      "        <svg aria-hidden=\"true\" fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "          <circle cx=\"12\" cy=\"12\" r=\"10\"></circle>",
+      "          <path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"></path>",
+      "          <path d=\"M2 12h20\"></path>",
+      "        </svg>",
+      "      </button>",
+      "    </div>",
+      "  </div>",
+      "  <div class=\"act-env-chips\">",
+      "    <button class=\"act-chip is-on\" data-act=\"deploy-env\" data-env=\"\" type=\"button\">All environments</button>",
+      "  </div>",
+      "  <div class=\"act-section\">",
+      "    <div class=\"act-section-head\">",
+      "      <h3>Deployment history</h3>",
+      "    </div>",
+      "    <div class=\"act-empty-list\">No deployments.</div>",
+      "  </div>",
+      "</section>"
+    ],
+    "notice": null,
+    "dialog": null,
+    "dialogs": [],
+    "calls": [
+      {
+        "method": "getActionsDeployments",
+        "args": [
+          "p1",
+          "/home/user/demo-shop",
+          {
+            "environment": null
+          }
+        ]
+      }
+    ]
+  }
+}

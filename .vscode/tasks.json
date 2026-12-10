@@ -1,0 +1,20 @@
+{
+  // These make the task runner immediately testable while developing Axiboard.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Test",
+      "type": "npm",
+      "script": "test",
+      "group": "test",
+      "detail": "Run the full Node test suite"
+    },
+    {
+      "label": "Rebuild the renderer",
+      "type": "npm",
+      "script": "build:renderer",
+      "group": "build",
+      "detail": "Rebuild the pages, their islands entries and the editor (Vite)"
+    }
+  ]
+}

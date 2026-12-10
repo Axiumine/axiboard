@@ -1,0 +1,59 @@
+{
+  "steps": [
+    {
+      "label": "while drawing",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "same": false,
+        "index": {
+          "p": {
+            "parent": null,
+            "children": [
+              "c1",
+              "c2"
+            ]
+          },
+          "c1": {
+            "parent": "p",
+            "children": [
+              "g"
+            ]
+          },
+          "g": {
+            "parent": "c1",
+            "children": []
+          }
+        }
+      }
+    },
+    {
+      "label": "the next drawing",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "same": false,
+        "index": {
+          "n": {
+            "parent": "alone",
+            "children": []
+          },
+          "alone": {
+            "parent": null,
+            "children": [
+              "n"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

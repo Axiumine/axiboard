@@ -1,0 +1,51 @@
+{
+  "steps": [
+    {
+      "label": "archived",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "all": [
+          "s5",
+          "s2"
+        ],
+        "general": [
+          "s2"
+        ],
+        "t1": [
+          "s5"
+        ],
+        "t2": [],
+        "unknown": [],
+        "p2": [],
+        "notInFullTree": [
+          "n1"
+        ]
+      }
+    },
+    {
+      "label": "all sessions",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "p1": [
+          "s1",
+          "s2",
+          "s3",
+          "s4",
+          "s5"
+        ],
+        "p3": [],
+        "bare": []
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

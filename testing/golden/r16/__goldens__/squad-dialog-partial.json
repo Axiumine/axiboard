@@ -1,0 +1,49 @@
+{
+  "steps": [
+    {
+      "label": "load",
+      "calls": []
+    },
+    {
+      "label": "closed-with-alert",
+      "html": null,
+      "calls": [
+        {
+          "method": "startSquad",
+          "args": [
+            {
+              "projectId": "p1",
+              "trackId": null,
+              "presetId": "pair",
+              "goal": "Goal",
+              "clis": {
+                "lead": "claude",
+                "reviewer": "codex"
+              }
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "The reviewer could not start <codex>"
+        }
+      ],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

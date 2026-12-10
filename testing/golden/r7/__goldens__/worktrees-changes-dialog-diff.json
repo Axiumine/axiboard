@@ -1,0 +1,11 @@
+{
+  "withGit": [
+    "<div class=\"wt-ch-empty\">No textual diff is available.</div>",
+    "<div class=\"wt-ch-empty\">No textual diff is available.</div>",
+    "<pre class=\"git-diff\"><span data-lines=\"4\"></span></pre>"
+  ],
+  "without": [
+    "<div class=\"wt-ch-empty\">No textual diff is available.</div>",
+    "<pre class=\"git-diff\">diff --git a/x b/x\n@@ -1 +1 @@\n-a &lt;b&gt;\n+c &amp; d</pre>"
+  ]
+}

@@ -1,0 +1,310 @@
+{
+  "steps": [
+    {
+      "step": "attached: ctx-menu via appendChild",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.ctx-menu"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "attached: ctx-menu via append",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.ctx-menu"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "attached: new-session-popover via appendChild",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.new-session-popover"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "attached: new-session-popover via append",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.new-session-popover"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "attached: task-popover via appendChild",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.task-popover"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "attached: task-popover via append",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.task-popover"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "attached: ax-view-popover via appendChild",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.ax-view-popover"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "attached: ax-view-popover via append",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.ax-view-popover"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "attached: x-overlay dialog via appendChild",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.x-overlay"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "attached: x-overlay dialog via append",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.x-overlay"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "attached: x-overlay with another class via appendChild",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.open.x-overlay"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "attached: x-overlay with another class via append",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.open.x-overlay"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "attached: not a dialog: overlay-x via appendChild",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.overlay-x"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "attached: not a dialog: overlay-x via append",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.overlay-x"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "attached: react-owned ctx-menu via appendChild",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.ctx-menu"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "attached: react-owned ctx-menu via append",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.ctx-menu"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "attached: react-owned x-overlay via appendChild",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.x-overlay"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "attached: react-owned x-overlay via append",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.x-overlay"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "attached: classless div via appendChild",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "attached: classless div via append",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "landed": "main"
+    },
+    {
+      "step": "attached: two nodes in one append go to the main body",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip",
+        "div.ctx-menu",
+        "div.x-overlay"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "landed": [
+        "main",
+        "main"
+      ]
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,22 @@
+{
+  "loaded": {
+    "html": [
+      "<div class=\"git-tab-body git-workspace-view\" id=\"r11-git-root\">",
+      "  <div class=\"git-empty-state\">",
+      "    <div class=\"git-empty-title\">Git information unavailable</div>",
+      "    <div>main process &lt;gone&gt;</div>",
+      "  </div>",
+      "</div>"
+    ],
+    "dialog": "",
+    "toast": "",
+    "calls": [
+      {
+        "method": "getProjectGitInfo",
+        "args": [
+          "p1"
+        ]
+      }
+    ]
+  }
+}

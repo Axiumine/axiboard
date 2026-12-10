@@ -1,0 +1,107 @@
+{
+  "labelsOneProject": [
+    "a/src/index.js",
+    "test/index.js",
+    "readme.md",
+    "b/src/index.js"
+  ],
+  "labelsTwoProjects": [
+    "Alpha · index.js",
+    "Beta · b/index.js",
+    "only.js",
+    "Beta · x/index.js",
+    "file.txt"
+  ],
+  "relativePath": [
+    "src/x.js",
+    "x.js",
+    null,
+    null,
+    "sub\\f.txt",
+    null
+  ],
+  "projectRoot": [
+    {
+      "root": "/home/user/demo-shop",
+      "projectId": "p1",
+      "name": "Demo Shop"
+    },
+    {
+      "root": "/home/user/demo-libs",
+      "projectId": "p2",
+      "name": "Demo Libs"
+    },
+    null
+  ],
+  "toClose": {
+    "close": [
+      3
+    ],
+    "others": [
+      2,
+      4
+    ],
+    "right": [
+      4
+    ],
+    "saved": [
+      2,
+      4
+    ],
+    "all": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "nothing": []
+  },
+  "afterPin": {
+    "pinned": [
+      [
+        1,
+        true
+      ],
+      [
+        4,
+        true
+      ],
+      [
+        2,
+        false
+      ],
+      [
+        3,
+        false
+      ]
+    ],
+    "unpinned": [
+      [
+        2,
+        false
+      ],
+      [
+        1,
+        false
+      ],
+      [
+        3,
+        false
+      ],
+      [
+        4,
+        true
+      ]
+    ]
+  },
+  "stored": [
+    [],
+    [],
+    [
+      {
+        "path": "/a"
+      }
+    ]
+  ]
+}

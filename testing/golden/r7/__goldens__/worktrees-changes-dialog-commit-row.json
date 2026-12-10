@@ -1,0 +1,6 @@
+[
+  "\n    <div class=\"wt-ch-commit\" title=\"abcdef1234567890\n1/1/2026, 3:00:00 PM\nDemo Dev\">\n      <span class=\"wt-ch-hash mono\">abcdef1</span>\n      <span class=\"wt-ch-subject\">Add &lt;cart&gt; &amp; \"tax\"</span>\n      <span class=\"wt-ch-commit-meta\">Demo Dev · 30m ago · 3 files +12 −4</span>\n    </div>",
+  "\n    <div class=\"wt-ch-commit\" title=\"1234567890abcdef\n12/30/2025, 1:30:00 PM\">\n      <span class=\"wt-ch-hash mono\">1234567</span>\n      <span class=\"wt-ch-subject\">(no message)</span>\n      <span class=\"wt-ch-commit-meta\">2d ago · 1 file</span>\n    </div>",
+  "\n    <div class=\"wt-ch-commit\" title=\"ffff000011112222\">\n      <span class=\"wt-ch-hash mono\">ffff000</span>\n      <span class=\"wt-ch-subject\">No time</span>\n      <span class=\"wt-ch-commit-meta\"></span>\n    </div>",
+  "\n    <div class=\"wt-ch-commit\" title=\"\">\n      <span class=\"wt-ch-hash mono\"></span>\n      <span class=\"wt-ch-subject\">No hash</span>\n      <span class=\"wt-ch-commit-meta\">+5 −0</span>\n    </div>"
+]

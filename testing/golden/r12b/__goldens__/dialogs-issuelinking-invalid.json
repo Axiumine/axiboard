@@ -1,0 +1,213 @@
+{
+  "steps": [
+    {
+      "step": "open",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Issue Linking</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-issuelinking-regex\">Issue Regex</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-issuelinking-regex\" placeholder=\"#(\\d+)\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-issuelinking-url\">Issue URL</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-issuelinking-url\" placeholder=\"https://example.com/issues/$1\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "      <div class=\"gg-field gg-field-checkbox\">",
+        "        <label>",
+        "          <input id=\"gg-issuelinking-global\" type=\"checkbox\" @checked=\"false\">",
+        "          Use Globally",
+        "        </label>",
+        "        <div class=\"gg-field-hint\">Apply this repository’s Issue Regex/URL as the default for every repository that has no override of its own.</div>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Save</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-issuelinking-regex",
+      "listeners": 1
+    },
+    {
+      "step": "{\"type\":[\"#gg-issuelinking-regex\",\"(unclosed\"]}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Issue Linking</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-issuelinking-regex\">Issue Regex</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-issuelinking-regex\" placeholder=\"#(\\d+)\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"(unclosed\">",
+        "      </div>",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-issuelinking-url\">Issue URL</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-issuelinking-url\" placeholder=\"https://example.com/issues/$1\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "      <div class=\"gg-field gg-field-checkbox\">",
+        "        <label>",
+        "          <input id=\"gg-issuelinking-global\" type=\"checkbox\" @checked=\"false\">",
+        "          Use Globally",
+        "        </label>",
+        "        <div class=\"gg-field-hint\">Apply this repository’s Issue Regex/URL as the default for every repository that has no override of its own.</div>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Save</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-issuelinking-regex",
+      "listeners": 1,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-primary\"}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-busy=\"false\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Issue Linking</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-issuelinking-regex\">Issue Regex</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-issuelinking-regex\" placeholder=\"#(\\d+)\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"(unclosed\">",
+        "      </div>",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-issuelinking-url\">Issue URL</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-issuelinking-url\" placeholder=\"https://example.com/issues/$1\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "      <div class=\"gg-field gg-field-checkbox\">",
+        "        <label>",
+        "          <input id=\"gg-issuelinking-global\" type=\"checkbox\" @checked=\"false\">",
+        "          Use Globally",
+        "        </label>",
+        "        <div class=\"gg-field-hint\">Apply this repository’s Issue Regex/URL as the default for every repository that has no override of its own.</div>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" role=\"alert\">Issue Regex is not a valid regular expression.</div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Save</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-issuelinking-regex",
+      "listeners": 1,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"type\":[\"#gg-issuelinking-regex\",\"\"]}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-busy=\"false\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Issue Linking</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-issuelinking-regex\">Issue Regex</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-issuelinking-regex\" placeholder=\"#(\\d+)\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-issuelinking-url\">Issue URL</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-issuelinking-url\" placeholder=\"https://example.com/issues/$1\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "      <div class=\"gg-field gg-field-checkbox\">",
+        "        <label>",
+        "          <input id=\"gg-issuelinking-global\" type=\"checkbox\" @checked=\"false\">",
+        "          Use Globally",
+        "        </label>",
+        "        <div class=\"gg-field-hint\">Apply this repository’s Issue Regex/URL as the default for every repository that has no override of its own.</div>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" role=\"alert\">Issue Regex is not a valid regular expression.</div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Save</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-issuelinking-regex",
+      "listeners": 1,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"check\":[\"#gg-issuelinking-global\",true]}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-busy=\"false\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Issue Linking</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-issuelinking-regex\">Issue Regex</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-issuelinking-regex\" placeholder=\"#(\\d+)\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-issuelinking-url\">Issue URL</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-issuelinking-url\" placeholder=\"https://example.com/issues/$1\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "      <div class=\"gg-field gg-field-checkbox\">",
+        "        <label>",
+        "          <input id=\"gg-issuelinking-global\" type=\"checkbox\" @checked=\"true\">",
+        "          Use Globally",
+        "        </label>",
+        "        <div class=\"gg-field-hint\">Apply this repository’s Issue Regex/URL as the default for every repository that has no override of its own.</div>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" role=\"alert\">Issue Regex is not a valid regular expression.</div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Save</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-issuelinking-regex",
+      "listeners": 1,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-primary\"}",
+      "html": [
+        ""
+      ],
+      "focus": null,
+      "listeners": 0,
+      "outcome": {
+        "status": "resolved",
+        "value": {
+          "regex": null,
+          "url": null,
+          "useGlobally": true
+        }
+      }
+    }
+  ],
+  "calls": [],
+  "refreshes": 0,
+  "log": [],
+  "outcome": {
+    "status": "resolved",
+    "value": {
+      "regex": null,
+      "url": null,
+      "useGlobally": true
+    }
+  }
+}

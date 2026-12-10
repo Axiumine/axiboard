@@ -1,0 +1,87 @@
+{
+  "steps": [
+    {
+      "step": "focus that is not :focus-visible: nothing",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        ".sidebar-tip": {
+          "in": "main",
+          "html": [
+            "<div class=\"sidebar-tip\" hidden=\"\" role=\"tooltip\"></div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "resizes": 0,
+      "described": []
+    },
+    {
+      "step": "keyboard focus: shown at once",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div#sidebar-tip.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        ".sidebar-tip": {
+          "in": "main",
+          "html": [
+            "<div class=\"sidebar-tip\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 6px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Projects</span>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "described": [
+        "Projects: sidebar-tip"
+      ]
+    },
+    {
+      "step": "focus on the next tab: its tip",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div#sidebar-tip.sidebar-tip.with-action"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        ".sidebar-tip": {
+          "in": "main",
+          "html": [
+            "<div class=\"sidebar-tip with-action\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 221px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Stats</span>",
+            "  <button aria-label=\"Open Stats in a window of its own\" class=\"sidebar-tip-window\" title=\"Open in a window of its own\" type=\"button\">",
+            "    <svg size=\"13\" d=\"M14 3h7v7\"></svg>",
+            "  </button>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "described": [
+        "Projects: sidebar-tip",
+        "Stats: sidebar-tip"
+      ]
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,118 @@
+{
+  "steps": [
+    {
+      "step": "over the upper half",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        "#sidebar-drop-overlay": {
+          "in": "main",
+          "html": [
+            "<div id=\"sidebar-drop-overlay\" style=\"height: 400px; left: 10px; top: 20px; width: 260px\">",
+            "  <div class=\"is-over sidebar-drop-half\" data-drop=\"here\">",
+            "    <svg size=\"22\" d=\"M9 3v18\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open here</span>",
+            "    <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+            "  </div>",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"window\">",
+            "    <svg size=\"22\" d=\"M14 3h7v7\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open in new window</span>",
+            "    <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+            "  </div>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "resizes": 0,
+      "event": {
+        "prevented": true,
+        "dropEffect": "none"
+      }
+    },
+    {
+      "step": "dropped there with three files, one of them without a path, one that throws",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        "#sidebar-drop-overlay": {
+          "in": "main",
+          "html": [
+            "<div hidden=\"\" id=\"sidebar-drop-overlay\" style=\"height: 400px; left: 10px; top: 20px; width: 260px\">",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"here\">",
+            "    <svg size=\"22\" d=\"M9 3v18\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open here</span>",
+            "    <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+            "  </div>",
+            "  <div class=\"sidebar-drop-half\" data-drop=\"window\">",
+            "    <svg size=\"22\" d=\"M14 3h7v7\"></svg>",
+            "    <span class=\"sidebar-drop-title\">Open in new window</span>",
+            "    <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+            "  </div>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [
+        {
+          "method": "getPathForFile",
+          "args": [
+            {
+              "path": "/demo/a.txt"
+            }
+          ]
+        },
+        {
+          "method": "getPathForFile",
+          "args": [
+            {
+              "boom": true
+            }
+          ]
+        },
+        {
+          "method": "getPathForFile",
+          "args": [
+            {
+              "path": ""
+            }
+          ]
+        },
+        {
+          "method": "getPathForFile",
+          "args": [
+            {
+              "path": "/demo/b.md"
+            }
+          ]
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "openDroppedFiles([\"/demo/a.txt\", \"/demo/b.md\"], \"here\")"
+      ],
+      "event": {
+        "prevented": true,
+        "dropEffect": "none"
+      }
+    }
+  ],
+  "errors": []
+}

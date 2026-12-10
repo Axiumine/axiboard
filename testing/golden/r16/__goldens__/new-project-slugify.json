@@ -1,0 +1,56 @@
+{
+  "cases": [
+    {
+      "input": "My Project",
+      "slug": "my-project"
+    },
+    {
+      "input": "  Hello,   World!  ",
+      "slug": "hello-world"
+    },
+    {
+      "input": "ÄÖÜ ß",
+      "slug": "project"
+    },
+    {
+      "input": "",
+      "slug": "project"
+    },
+    {
+      "input": null,
+      "slug": "project"
+    },
+    {
+      "input": "[undefined]",
+      "slug": "project"
+    },
+    {
+      "input": 0,
+      "slug": "project"
+    },
+    {
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "slug": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "input": "ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-x",
+      "slug": "ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab"
+    },
+    {
+      "input": "---",
+      "slug": "project"
+    },
+    {
+      "input": "Crème brûlée 2",
+      "slug": "cr-me-br-l-e-2"
+    },
+    {
+      "input": "a/b\\c",
+      "slug": "a-b-c"
+    },
+    {
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa b",
+      "slug": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ]
+}

@@ -1,0 +1,366 @@
+{
+  "steps": [
+    {
+      "step": "openSession right after a press in the sidebar window",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSidebarWindowOnTop",
+          "args": []
+        },
+        {
+          "method": "revealMainFromSidebar",
+          "args": [
+            true
+          ]
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "closeContextMenu()",
+        "closeTaskPopover()",
+        "closeSessionsViewPopover()",
+        "hideSessionHoverPreview()",
+        "openSession(\"arg\", 1)"
+      ],
+      "opens": [
+        {
+          "url": "about:blank",
+          "target": "axiboard-sidebar"
+        }
+      ]
+    },
+    {
+      "step": "launchNewSession right after a press in the sidebar window",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "revealMainFromSidebar",
+          "args": [
+            true
+          ]
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "launchNewSession(\"arg\", 1)"
+      ]
+    },
+    {
+      "step": "launchTerminalSession right after a press in the sidebar window",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "revealMainFromSidebar",
+          "args": [
+            true
+          ]
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "launchTerminalSession(\"arg\", 1)"
+      ]
+    },
+    {
+      "step": "forkSession right after a press in the sidebar window",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "revealMainFromSidebar",
+          "args": [
+            true
+          ]
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "forkSession(\"arg\", 1)"
+      ]
+    },
+    {
+      "step": "selectProject right after a press in the sidebar window",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "revealMainFromSidebar",
+          "args": [
+            false
+          ]
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "selectProject(\"arg\", 1)"
+      ]
+    },
+    {
+      "step": "openPlan right after a press in the sidebar window",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "revealMainFromSidebar",
+          "args": [
+            false
+          ]
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "openPlan(\"arg\", 1)"
+      ]
+    },
+    {
+      "step": "openFileHere right after a press in the sidebar window",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "revealMainFromSidebar",
+          "args": [
+            false
+          ]
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "openFileHere(\"arg\", 1)"
+      ]
+    },
+    {
+      "step": "showJsonlViewer right after a press in the sidebar window",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "revealMainFromSidebar",
+          "args": [
+            false
+          ]
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "showJsonlViewer(\"arg\", 1)"
+      ]
+    },
+    {
+      "step": "openSettingsViewer right after a press in the sidebar window",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "revealMainFromSidebar",
+          "args": [
+            false
+          ]
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "openSettingsViewer(\"arg\", 1)"
+      ]
+    },
+    {
+      "step": "openProcessViewer right after a press in the sidebar window",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "revealMainFromSidebar",
+          "args": [
+            false
+          ]
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "openProcessViewer(\"arg\", 1)"
+      ]
+    },
+    {
+      "step": "showStatsPage right after a press in the sidebar window",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "revealMainFromSidebar",
+          "args": [
+            false
+          ]
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "showStatsPage(\"arg\", 1)"
+      ]
+    }
+  ],
+  "errors": []
+}

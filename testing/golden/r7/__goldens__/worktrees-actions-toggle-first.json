@@ -1,0 +1,71 @@
+{
+  "result": "(undefined)",
+  "api": [
+    {
+      "name": "setWorktreeSettings",
+      "args": [
+        "PROJECT",
+        {
+          "collapsedGroups": [
+            "/work/demo/shop/.git"
+          ]
+        }
+      ],
+      "notice": null,
+      "slot": ""
+    }
+  ],
+  "page": [
+    [
+      "paint",
+      "list",
+      {
+        "repositories": [],
+        "selectedRepo": null,
+        "selectedRepos": [],
+        "tabsHtml": [
+          ""
+        ],
+        "settings": {
+          "collapsedGroups": [
+            "/work/demo/shop/.git"
+          ]
+        },
+        "query": "",
+        "filter": "all",
+        "notice": null,
+        "request": 0,
+        "dialogOpen": false
+      },
+      "list-present"
+    ]
+  ],
+  "slotHtml": [
+    ""
+  ],
+  "bodyHtml": [
+    "<div id=\"wt-notice\"></div>",
+    "<div id=\"wt-list\"></div>"
+  ],
+  "state": {
+    "repositories": [],
+    "selectedRepo": null,
+    "selectedRepos": [],
+    "tabsHtml": [
+      ""
+    ],
+    "settings": {
+      "collapsedGroups": [
+        "/work/demo/shop/.git"
+      ]
+    },
+    "query": "",
+    "filter": "all",
+    "notice": null,
+    "request": 0,
+    "dialogOpen": false
+  },
+  "homeDir": "/home/demo",
+  "gitTab": [],
+  "gitGraph": []
+}

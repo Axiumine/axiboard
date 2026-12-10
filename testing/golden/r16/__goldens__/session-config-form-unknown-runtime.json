@@ -1,0 +1,47 @@
+{
+  "steps": [
+    {
+      "label": "open",
+      "html": [
+        "<div id=\"host\">",
+        "  <button class=\"session-config-more-toggle\" type=\"button\">",
+        "    <span class=\"session-config-more-label\">More options</span>",
+        "    <span class=\"session-config-more-names\">Pre-launch Command, Additional Directories</span>",
+        "  </button>",
+        "  <div class=\"session-config-more\" hidden=\"\">",
+        "    <div class=\"settings-field settings-field-wide\" data-config-field=\"preLaunchCmd\">",
+        "      <div class=\"settings-field-info\">",
+        "        <span class=\"settings-label\">Pre-launch Command</span>",
+        "        <div class=\"settings-description\">Prepended to the CLI command</div>",
+        "      </div>",
+        "      <div class=\"settings-field-control\">",
+        "        <input aria-label=\"Pre-launch Command\" class=\"settings-input\" data-config-input=\"\" placeholder=\"e.g. aws-vault exec profile --\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"settings-field settings-field-wide\" data-config-field=\"addDirs\">",
+        "      <div class=\"settings-field-info\">",
+        "        <span class=\"settings-label\">Additional Directories</span>",
+        "        <div class=\"settings-description\">Extra directories (comma-separated). Project attachments are included automatically.</div>",
+        "      </div>",
+        "      <div class=\"settings-field-control\">",
+        "        <input aria-label=\"Additional Directories\" class=\"settings-input\" data-config-input=\"\" placeholder=\"/path/to/dir1, /path/to/dir2\" type=\"text\" value=\"\" @value=\"\">",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "forms": [
+        {
+          "overrides": {},
+          "options": {
+            "preLaunchCmd": "",
+            "addDirs": ""
+          }
+        }
+      ],
+      "changes": [],
+      "mountErrors": [],
+      "calls": []
+    }
+  ]
+}

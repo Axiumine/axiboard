@@ -1,0 +1,281 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The Improve prompt window in the main window: the button after Commands in
+// the terminal header (and in each grid card), Mod+Shift+P, the overlay over
+// the page, the prompt read from the session's terminal (tui-prompt-reader.js),
+// Replace and Insert typed into it, and the apply requests of a window of its
+// own. Same behaviour as prompt-improver-view.js in index.html: its golden
+// (testing/golden/r2/__goldens__/prompt-improver-main.json) pins it.
+import * as React from 'react';
+import { PromptImproverController, improverModel } from './controller';
+import { ImproverDialog } from './PromptImprover';
+import { mainCommandPalette } from '../commands/CommandPalette';
+import type { ApplyRequest, Dialog, ImproverHost, Read } from './controller';
+import * as TuiPromptReader from './tui-prompt-reader';
+import { app, openSessions, sessionMap } from '../../app/shell/state';
+import { platformIsMac, showSession } from '../../terminal/terminal-manager';
+import { ICONS } from '../../ui/icons';
+import { cleanDisplayName } from '../../ui/utils';
+import { registerKeys } from '../../app/keymap/keymap';
+import { OverlayPortal } from '../../ui/overlay-target';
+
+const PROMPT_IMPROVER_TYPE_AFTER_MS = 60;
+
+type Session = { sessionId?: string; runtime?: string; type?: string; name?: string; aiTitle?: string; summary?: string; projectPath?: string };
+type Terminal = { cols?: number; focus?: () => void };
+type Entry = { session?: Session; terminal?: Terminal; shadow?: boolean; closed?: boolean };
+
+/** What the main window gives: the shell's state and the Commands palette's functions, read when called. */
+type MainGlobals = {
+  isMac: boolean;
+  activeSessionId: string | null | undefined;
+  openSessions: Map<string, Entry>;
+  sessionMap: Map<string, Session>;
+  activePtyIds?: Set<string>;
+  showSession?: (id: string) => void;
+  cleanDisplayName: (name: string) => string;
+  commandCatalogTarget(): { sessionId: string; session: Session; entry: Entry | null } | null;
+  commandCatalogState(sessionId: string): string;
+  focusCommandTerminal(sessionId: string): void;
+  ICONS: { sparkle(size: number): string };
+  TuiPromptReader: typeof TuiPromptReader;
+};
+/** What the improver asks the main window's Commands palette, and showSession (a seam the tests point at stubs). */
+export const paletteCalls: Required<Pick<MainGlobals, 'commandCatalogTarget' | 'commandCatalogState' | 'focusCommandTerminal' | 'showSession'>> = {
+  // Through the chain of its wrappers (terminal-manager.ts: a project or a session window wraps it).
+  showSession: (id) => showSession(id),
+  commandCatalogTarget: () => (mainCommandPalette()?.target() as ReturnType<MainGlobals['commandCatalogTarget']> | undefined) ?? null,
+  commandCatalogState: (sessionId) => mainCommandPalette()?.state(sessionId) ?? 'idle',
+  focusCommandTerminal: (sessionId) => { mainCommandPalette()?.focusTerminal(sessionId); },
+};
+
+const g = (): MainGlobals => ({
+  isMac: platformIsMac(),
+  activeSessionId: app.activeSessionId,
+  openSessions: openSessions as Map<string, Entry>,
+  sessionMap: sessionMap() as unknown as Map<string, Session>,
+  activePtyIds: app.activePtyIds,
+  // Looked up when called: a project window or a session window replaces it at DOMContentLoaded.
+  showSession: (id) => paletteCalls.showSession(id),
+  cleanDisplayName: (name) => cleanDisplayName(name),
+  commandCatalogTarget: () => paletteCalls.commandCatalogTarget(),
+  commandCatalogState: (sessionId) => paletteCalls.commandCatalogState(sessionId),
+  focusCommandTerminal: (sessionId) => paletteCalls.focusCommandTerminal(sessionId),
+  ICONS,
+  TuiPromptReader,
+});
+
+type MainApi = {
+  getPromptImproverSettings(): Promise<{ settings?: PromptImproverController['settings'] } | null>;
+  onPromptImproverSettingsChanged?: (listener: (settings: PromptImproverController['settings']) => void) => unknown;
+  onPromptImproverApplyRequest?: (listener: (request: (ApplyRequest & { id?: string }) | null) => void) => unknown;
+  promptImproverApplied(id: string | undefined, result: { ok: boolean; error?: string }): void;
+  sendInput(sessionId: string, text: string): void;
+};
+const api = (): MainApi => (window as unknown as { api: MainApi }).api;
+
+/**
+ * What the CLI's box holds now. A session in a window of its own has only a
+ * shadow here: it is not read, so Replace cannot act on an old prompt.
+ */
+export function readSessionPrompt(entry: Entry | null, cli: string): Read {
+  if (!entry || !entry.terminal) return { text: '', confident: false, reason: 'The terminal is not open.' };
+  if (entry.shadow) return { text: '', confident: false, reason: 'The session is in a window of its own: improve its prompt there.' };
+  const reader = g().TuiPromptReader;
+  const rows = reader.rowsFromXterm(entry.terminal as Parameters<typeof reader.rowsFromXterm>[0], 60);
+  return reader.readTuiPrompt(rows, cli, { cols: entry.terminal.cols });
+}
+
+/** How a session is named in the window: its title, and its CLI and folder. */
+export function sessionLabel(session: Session | null): { title: string; folder: string } {
+  const raw = (session && (session.name || session.aiTitle || session.summary)) || 'New session';
+  const title = g().cleanDisplayName(raw) || raw;
+  const folder = String((session && session.projectPath) || '').split(/[\\/]+/).filter(Boolean).slice(-2).join('/');
+  return { title, folder };
+}
+
+/**
+ * Puts `text` into the session's terminal: `insert` types it where the cursor
+ * is, `replace` clears the box first, only while the session is idle and its
+ * box still holds `readText`. Then the session is shown.
+ */
+export function applyToSession({ sessionId, cli, how, readText, readConfident, text }: ApplyRequest): { ok: boolean; error?: string } {
+  const globals = g();
+  const entry = globals.openSessions.get(sessionId);
+  if (!entry || entry.closed || (globals.activePtyIds !== undefined && !globals.activePtyIds.has(sessionId))) {
+    return { ok: false, error: 'The session\'s terminal is not open in the main window.' };
+  }
+  const keys = globals.TuiPromptReader.typeKeys(String(text || '').trim());
+  if (!keys) return { ok: false, error: 'There is nothing to put in the session.' };
+  if (how === 'replace') {
+    const state = globals.commandCatalogState(sessionId);
+    if (state === 'attention') return { ok: false, error: 'The CLI is waiting for your answer.' };
+    if (state === 'busy') return { ok: false, error: 'The CLI is working: wait for the turn to end, or insert it.' };
+    if (!readConfident) return { ok: false, error: 'The terminal\'s prompt could not be read for sure: insert or copy it.' };
+    const now = readSessionPrompt(entry, cli);
+    if (!now.confident || now.text !== readText) return { ok: false, error: 'The terminal\'s prompt changed since it was read: insert or copy it.' };
+    if (readText) {
+      api().sendInput(sessionId, globals.TuiPromptReader.clearKeys(readText));
+      setTimeout(() => api().sendInput(sessionId, keys), PROMPT_IMPROVER_TYPE_AFTER_MS);
+    } else {
+      api().sendInput(sessionId, keys);
+    }
+  } else {
+    api().sendInput(sessionId, keys);
+  }
+  if (globals.activeSessionId !== undefined && globals.activeSessionId !== sessionId && typeof globals.showSession === 'function') globals.showSession(sessionId);
+  globals.focusCommandTerminal(sessionId);
+  return { ok: true };
+}
+
+/** The main window's half of the controller. */
+function mainHost(controller: () => PromptImproverController): ImproverHost {
+  return {
+    replaceBlocker: (d: Dialog) => {
+      const state = g().commandCatalogState(controller().sessionId(d));
+      if (state === 'attention') return 'The CLI is waiting for your answer.';
+      if (state === 'busy') return 'The CLI is working: wait for the turn to end, or insert it.';
+      if (!d.read.confident) return 'The terminal\'s prompt could not be read for sure: insert or copy it.';
+      const now = readSessionPrompt(d.entry as Entry | null, d.cli);
+      if (!now.confident || now.text !== d.read.text) return 'The terminal\'s prompt changed since it was read: insert or copy it.';
+      return null;
+    },
+    apply: (request) => applyToSession(request),
+    closed: (d, focus) => { if (focus) g().focusCommandTerminal(d.sessionId); },
+  };
+}
+
+/** The overlay and its dialog, while one is open: a new one each time, as the legacy view made. */
+function Overlay({ controller }: { controller: PromptImproverController }) {
+  const snap = React.useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  if (!snap.dialog) return null;
+  // The dialog opens in this page's body and brings the main window forward when the user is in the sidebar's (ui/overlay-target.ts).
+  return <OverlayPortal kind="dialog"><OverlayBody controller={controller} /></OverlayPortal>;
+}
+
+function OverlayBody({ controller }: { controller: PromptImproverController }) {
+  const [el, setEl] = React.useState<HTMLDivElement | null>(null);
+  return <div className="add-project-overlay gg-dialog-overlay" data-react-owned=""><div ref={setEl}>{el ? <ImproverDialog controller={controller} el={el} /> : null}</div></div>;
+}
+
+type Published = {
+  initPromptImprover?: () => Promise<void>;
+  updatePromptImproverButton?: () => void;
+  isPromptImproverKey?: (event: KeyboardEvent) => boolean;
+  openPromptImprover?: (options?: { anchor?: Element | null }) => void;
+  sessionCanImprove?: (session: Session | null | undefined) => boolean;
+};
+
+export type ImproverFunctions = Required<Published>;
+
+let mainImprover: ImproverFunctions | null = null;
+
+/**
+ * The main window's improver functions (the ones published under the old page
+ * globals' names: initPromptImprover, openPromptImprover, sessionCanImprove...),
+ * or null before setupPromptImproverMain ran.
+ */
+export function improverMain(): ImproverFunctions | null {
+  return mainImprover;
+}
+
+/**
+ * The improver in the main window, set up on the page: its controller, the
+ * settings and apply-request subscriptions, Mod+Shift+P, and the functions
+ * the app shell, the terminal manager, the grid, the tiles and
+ * the overview call (improverMain()).
+ */
+export function setupPromptImproverMain(): { controller: PromptImproverController; dispose(): void } {
+  let made: PromptImproverController;
+  made = new PromptImproverController(mainHost(() => made));
+  let button: HTMLButtonElement | null = null;
+
+  const canImprove = (session: Session | null | undefined) => {
+    if (!session || session.type === 'terminal') return false;
+    if (!made.settings || !made.settings.enabled) return false;
+    return (improverModel().CLIS as readonly string[]).includes(session.runtime || 'claude');
+  };
+  const update = () => {
+    if (button) {
+      const target = g().commandCatalogTarget();
+      button.style.display = target && canImprove(target.session) ? '' : 'none';
+    }
+    for (const btn of document.querySelectorAll<HTMLElement>('.grid-card-improve-btn')) {
+      const id = btn.dataset.sessionId || '';
+      const session = g().sessionMap.get(id) || (g().openSessions.get(id) || {}).session;
+      btn.style.display = canImprove(session) ? '' : 'none';
+    }
+  };
+  const open = () => {
+    if (made.dialog) return;
+    const target = g().commandCatalogTarget();
+    if (!target || !canImprove(target.session)) return;
+    const cli = target.session.runtime || 'claude';
+    const read = readSessionPrompt(target.entry, cli);
+    const { title, folder } = sessionLabel(target.session);
+    made.show(made.newDialog({ sessionId: target.sessionId, cli, title, folder, read, original: read.text }, { entry: target.entry }));
+  };
+  const isKey = (event: KeyboardEvent) => event.code === 'KeyP' && event.shiftKey && !event.altKey
+    && (g().isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey);
+
+  const offs: unknown[] = [];
+  offs.push(api()?.onPromptImproverSettingsChanged?.((settings) => { made.settings = settings; update(); }));
+  offs.push(api()?.onPromptImproverApplyRequest?.((request) => {
+    let result: { ok: boolean; error?: string };
+    try { result = applyToSession((request || {}) as ApplyRequest); } catch (err) { result = { ok: false, error: err && (err as Error).message ? (err as Error).message : String(err) }; }
+    api().promptImproverApplied(request ? request.id : undefined, result);
+  }));
+  const onKey = (event: KeyboardEvent & { _promptImproverHandled?: boolean }) => {
+    if (!isKey(event) || event._promptImproverHandled) return;
+    event.preventDefault();
+    event._promptImproverHandled = true;
+    if (made.dialog) made.close();
+    else open();
+  };
+  // Set up with the island at install, before the sidebar bridge: this window only, as before.
+  const stopKey = registerKeys({ id: 'prompt-improver', target: 'document', phase: 'bubble', windows: 'this', handler: (event) => onKey(event as KeyboardEvent & { _promptImproverHandled?: boolean }) });
+
+  const initPromptImprover = async () => {
+    const controls = document.getElementById('terminal-header-controls');
+    if (!controls || button) return;
+    button = document.createElement('button');
+    button.id = 'prompt-improver-btn';
+    button.type = 'button';
+    button.title = `Improve prompt (${g().isMac ? '⌘⇧P' : 'Ctrl+Shift+P'})`;
+    button.setAttribute('aria-label', 'Improve prompt');
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.innerHTML = g().ICONS.sparkle(16);
+    button.style.display = 'none';
+    button.addEventListener('click', () => open());
+    const commands = document.getElementById('command-catalog-btn');
+    const before = (commands && commands.nextSibling) || document.getElementById('project-files-btn') || document.getElementById('terminal-stop-btn');
+    controls.insertBefore(button, before || null);
+    try {
+      const info = await api().getPromptImproverSettings();
+      made.settings = (info && info.settings) || null;
+    } catch {
+      made.settings = null;
+    }
+    update();
+  };
+  const fns: ImproverFunctions = {
+    initPromptImprover,
+    updatePromptImproverButton: update,
+    isPromptImproverKey: isKey,
+    openPromptImprover: () => open(),
+    sessionCanImprove: canImprove,
+  };
+  mainImprover = fns;
+  return {
+    controller: made,
+    dispose: () => {
+      offs.forEach((off) => { if (typeof off === 'function') off(); });
+      stopKey();
+      made.close({ focus: false });
+      if (mainImprover === fns) mainImprover = null;
+    },
+  };
+}
+
+/** The overlay of a controller set up with setupPromptImproverMain. */
+export { Overlay as PromptImproverOverlay };

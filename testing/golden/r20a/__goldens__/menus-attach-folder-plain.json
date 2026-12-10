@@ -1,0 +1,56 @@
+{
+  "steps": [
+    {
+      "label": "last attached folder",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "last": "/work/demo/shop.worktrees/feat",
+        "none": null,
+        "source": "/src",
+        "noFolders": null
+      }
+    },
+    {
+      "label": "a plain folder is attached as it is",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "browseFolder",
+          "args": [
+            "/work/demo/shop.worktrees/feat"
+          ]
+        },
+        {
+          "method": "getFolderGitStatus",
+          "args": [
+            "/work/demo/pick"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "name": "attachFolderFlow",
+          "args": [
+            "<project p1>",
+            "in-place",
+            "/work/demo/pick"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

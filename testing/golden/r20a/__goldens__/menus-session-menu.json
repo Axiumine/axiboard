@@ -1,0 +1,1346 @@
+{
+  "steps": [
+    {
+      "label": "running",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Stop",
+            "icon": "svg:b7469768",
+            "click": "fn"
+          },
+          {
+            "label": "Fork",
+            "icon": "svg:f68796fd",
+            "click": "fn"
+          },
+          {
+            "label": "Mark as unread",
+            "icon": "svg:404c0d7c",
+            "click": "fn"
+          },
+          {
+            "label": "View messages",
+            "icon": "svg:1b7237d3",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "head": "Move within Shop <demo>"
+          },
+          {
+            "label": "Build",
+            "muted": true,
+            "hint": "current",
+            "click": null
+          },
+          {
+            "label": "General",
+            "muted": false,
+            "hint": "",
+            "click": "fn"
+          },
+          {
+            "label": "New track from here…",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Move to project",
+            "icon": "svg:132cc6e4",
+            "submenu": [
+              {
+                "label": "Web",
+                "click": "fn"
+              },
+              {
+                "label": "Blog",
+                "submenu": [
+                  {
+                    "label": "General",
+                    "click": "fn"
+                  },
+                  {
+                    "label": "Posts",
+                    "click": "fn"
+                  }
+                ]
+              },
+              {
+                "label": "Nap",
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Open in split",
+            "splitItem": true,
+            "click": "fn"
+          },
+          {
+            "label": "Star session",
+            "icon": "svg:e3b1882e",
+            "click": "fn"
+          },
+          {
+            "label": "Rename…",
+            "icon": "svg:43e6d258",
+            "click": "fn"
+          },
+          {
+            "label": "Copy session ID",
+            "click": "fn"
+          },
+          {
+            "label": "Archive",
+            "icon": "svg:521e8753",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "idle in a project",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Stop",
+            "icon": "svg:b7469768",
+            "click": "fn"
+          },
+          {
+            "label": "Fork",
+            "icon": "svg:f68796fd",
+            "click": "fn"
+          },
+          {
+            "label": "Mark as unread",
+            "icon": "svg:404c0d7c",
+            "click": "fn"
+          },
+          {
+            "label": "View messages",
+            "icon": "svg:1b7237d3",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "head": "Move within Shop <demo>"
+          },
+          {
+            "label": "Build",
+            "muted": false,
+            "hint": "",
+            "click": "fn"
+          },
+          {
+            "label": "General",
+            "muted": true,
+            "hint": "current",
+            "click": null
+          },
+          {
+            "label": "New track from here…",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Move to project",
+            "icon": "svg:132cc6e4",
+            "submenu": [
+              {
+                "label": "Web",
+                "click": "fn"
+              },
+              {
+                "label": "Blog",
+                "submenu": [
+                  {
+                    "label": "General",
+                    "click": "fn"
+                  },
+                  {
+                    "label": "Posts",
+                    "click": "fn"
+                  }
+                ]
+              },
+              {
+                "label": "Nap",
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Remove from Shop <demo>…",
+            "hint": "stays in the Sessions tab",
+            "icon": "svg:b6b6bd69",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Open in split",
+            "splitItem": true,
+            "click": "fn"
+          },
+          {
+            "label": "Star session",
+            "icon": "svg:e3b1882e",
+            "click": "fn"
+          },
+          {
+            "label": "Rename…",
+            "icon": "svg:43e6d258",
+            "click": "fn"
+          },
+          {
+            "label": "Copy session ID",
+            "click": "fn"
+          },
+          {
+            "label": "Archive",
+            "icon": "svg:521e8753",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "starred",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Resume with config…",
+            "icon": "svg:6bf1bf07",
+            "click": "fn"
+          },
+          {
+            "label": "Fork",
+            "icon": "svg:f68796fd",
+            "click": "fn"
+          },
+          {
+            "label": "Mark as unread",
+            "icon": "svg:404c0d7c",
+            "click": "fn"
+          },
+          {
+            "label": "View messages",
+            "icon": "svg:1b7237d3",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "head": "Move within Shop <demo>"
+          },
+          {
+            "label": "Build",
+            "muted": false,
+            "hint": "",
+            "click": "fn"
+          },
+          {
+            "label": "General",
+            "muted": true,
+            "hint": "current",
+            "click": null
+          },
+          {
+            "label": "New track from here…",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Move to project",
+            "icon": "svg:132cc6e4",
+            "submenu": [
+              {
+                "label": "Web",
+                "click": "fn"
+              },
+              {
+                "label": "Blog",
+                "submenu": [
+                  {
+                    "label": "General",
+                    "click": "fn"
+                  },
+                  {
+                    "label": "Posts",
+                    "click": "fn"
+                  }
+                ]
+              },
+              {
+                "label": "Nap",
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Remove from Shop <demo>…",
+            "hint": "stays in the Sessions tab",
+            "icon": "svg:b6b6bd69",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Open in split",
+            "splitItem": true,
+            "click": "fn"
+          },
+          {
+            "label": "Unstar session",
+            "icon": "svg:4e35df8b",
+            "click": "fn"
+          },
+          {
+            "label": "Rename…",
+            "icon": "svg:43e6d258",
+            "click": "fn"
+          },
+          {
+            "label": "Copy session ID",
+            "click": "fn"
+          },
+          {
+            "label": "Archive",
+            "icon": "svg:521e8753",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "unread",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Resume with config…",
+            "icon": "svg:6bf1bf07",
+            "click": "fn"
+          },
+          {
+            "label": "Fork",
+            "icon": "svg:f68796fd",
+            "click": "fn"
+          },
+          {
+            "label": "Mark as read",
+            "icon": "svg:f8df7bcd",
+            "click": "fn"
+          },
+          {
+            "label": "View messages",
+            "icon": "svg:1b7237d3",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "head": "Move within Blog"
+          },
+          {
+            "label": "Posts",
+            "muted": false,
+            "hint": "",
+            "click": "fn"
+          },
+          {
+            "label": "General",
+            "muted": true,
+            "hint": "current",
+            "click": null
+          },
+          {
+            "label": "New track from here…",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Move to project",
+            "icon": "svg:132cc6e4",
+            "submenu": [
+              {
+                "label": "Shop <demo>",
+                "submenu": [
+                  {
+                    "label": "General",
+                    "click": "fn"
+                  },
+                  {
+                    "label": "Build",
+                    "click": "fn"
+                  }
+                ]
+              },
+              {
+                "label": "Web",
+                "click": "fn"
+              },
+              {
+                "label": "Nap",
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Remove from Blog…",
+            "hint": "stays in the Sessions tab",
+            "icon": "svg:b6b6bd69",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Open in split",
+            "splitItem": true,
+            "click": "fn"
+          },
+          {
+            "label": "Unstar session",
+            "icon": "svg:4e35df8b",
+            "click": "fn"
+          },
+          {
+            "label": "Rename…",
+            "icon": "svg:43e6d258",
+            "click": "fn"
+          },
+          {
+            "label": "Copy session ID",
+            "click": "fn"
+          },
+          {
+            "label": "Archive",
+            "icon": "svg:521e8753",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "dismissible",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Resume with config…",
+            "icon": "svg:6bf1bf07",
+            "click": "fn"
+          },
+          {
+            "label": "Fork",
+            "icon": "svg:f68796fd",
+            "click": "fn"
+          },
+          {
+            "label": "Mark as unread",
+            "icon": "svg:404c0d7c",
+            "click": "fn"
+          },
+          {
+            "label": "View messages",
+            "icon": "svg:1b7237d3",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "head": "Move within Shop <demo>"
+          },
+          {
+            "label": "Build",
+            "muted": true,
+            "hint": "current",
+            "click": null
+          },
+          {
+            "label": "General",
+            "muted": false,
+            "hint": "",
+            "click": "fn"
+          },
+          {
+            "label": "New track from here…",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Move to project",
+            "icon": "svg:132cc6e4",
+            "submenu": [
+              {
+                "label": "Web",
+                "click": "fn"
+              },
+              {
+                "label": "Blog",
+                "submenu": [
+                  {
+                    "label": "General",
+                    "click": "fn"
+                  },
+                  {
+                    "label": "Posts",
+                    "click": "fn"
+                  }
+                ]
+              },
+              {
+                "label": "Nap",
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Open in split",
+            "splitItem": true,
+            "click": "fn"
+          },
+          {
+            "label": "Star session",
+            "icon": "svg:e3b1882e",
+            "click": "fn"
+          },
+          {
+            "label": "Rename…",
+            "icon": "svg:43e6d258",
+            "click": "fn"
+          },
+          {
+            "label": "Copy session ID",
+            "click": "fn"
+          },
+          {
+            "label": "Dismiss",
+            "hint": "never started",
+            "icon": "svg:2b0c65b1",
+            "click": "fn"
+          },
+          {
+            "label": "Archive",
+            "icon": "svg:521e8753",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "archived",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Resume with config…",
+            "icon": "svg:6bf1bf07",
+            "click": "fn"
+          },
+          {
+            "label": "Fork",
+            "icon": "svg:f68796fd",
+            "click": "fn"
+          },
+          {
+            "label": "Mark as unread",
+            "icon": "svg:404c0d7c",
+            "click": "fn"
+          },
+          {
+            "label": "View messages",
+            "icon": "svg:1b7237d3",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "head": "Move within Shop <demo>"
+          },
+          {
+            "label": "Build",
+            "muted": true,
+            "hint": "current",
+            "click": null
+          },
+          {
+            "label": "General",
+            "muted": false,
+            "hint": "",
+            "click": "fn"
+          },
+          {
+            "label": "New track from here…",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Move to project",
+            "icon": "svg:132cc6e4",
+            "submenu": [
+              {
+                "label": "Web",
+                "click": "fn"
+              },
+              {
+                "label": "Blog",
+                "submenu": [
+                  {
+                    "label": "General",
+                    "click": "fn"
+                  },
+                  {
+                    "label": "Posts",
+                    "click": "fn"
+                  }
+                ]
+              },
+              {
+                "label": "Nap",
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Open in split",
+            "splitItem": true,
+            "click": "fn"
+          },
+          {
+            "label": "Star session",
+            "icon": "svg:e3b1882e",
+            "click": "fn"
+          },
+          {
+            "label": "Rename…",
+            "icon": "svg:43e6d258",
+            "click": "fn"
+          },
+          {
+            "label": "Copy session ID",
+            "click": "fn"
+          },
+          {
+            "label": "Dismiss",
+            "hint": "never started",
+            "icon": "svg:2b0c65b1",
+            "click": "fn"
+          },
+          {
+            "label": "Unarchive",
+            "icon": "svg:521e8753",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "terminal",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Move to project",
+            "icon": "svg:132cc6e4",
+            "submenu": [
+              {
+                "label": "Shop <demo>",
+                "submenu": [
+                  {
+                    "label": "General",
+                    "click": "fn"
+                  },
+                  {
+                    "label": "Build",
+                    "click": "fn"
+                  }
+                ]
+              },
+              {
+                "label": "Web",
+                "click": "fn"
+              },
+              {
+                "label": "Blog",
+                "submenu": [
+                  {
+                    "label": "General",
+                    "click": "fn"
+                  },
+                  {
+                    "label": "Posts",
+                    "click": "fn"
+                  }
+                ]
+              },
+              {
+                "label": "Nap",
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Remove from project…",
+            "hint": "stays in the Sessions tab",
+            "icon": "svg:b6b6bd69",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Star session",
+            "icon": "svg:e3b1882e",
+            "click": "fn"
+          },
+          {
+            "label": "Rename…",
+            "icon": "svg:43e6d258",
+            "click": "fn"
+          },
+          {
+            "label": "Copy session ID",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "codex",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Resume with config…",
+            "icon": "svg:6bf1bf07",
+            "click": "fn"
+          },
+          {
+            "label": "Fork",
+            "icon": "svg:f68796fd",
+            "click": "fn"
+          },
+          {
+            "label": "Mark as unread",
+            "icon": "svg:404c0d7c",
+            "click": "fn"
+          },
+          {
+            "label": "View messages",
+            "icon": "svg:1b7237d3",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Move to project",
+            "icon": "svg:132cc6e4",
+            "submenu": [
+              {
+                "label": "Shop <demo>",
+                "submenu": [
+                  {
+                    "label": "General",
+                    "click": "fn"
+                  },
+                  {
+                    "label": "Build",
+                    "click": "fn"
+                  }
+                ]
+              },
+              {
+                "label": "Web",
+                "click": "fn"
+              },
+              {
+                "label": "Blog",
+                "submenu": [
+                  {
+                    "label": "General",
+                    "click": "fn"
+                  },
+                  {
+                    "label": "Posts",
+                    "click": "fn"
+                  }
+                ]
+              },
+              {
+                "label": "Nap",
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Remove from project…",
+            "hint": "stays in the Sessions tab",
+            "icon": "svg:b6b6bd69",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Open in split",
+            "splitItem": true,
+            "click": "fn"
+          },
+          {
+            "label": "Star session",
+            "icon": "svg:e3b1882e",
+            "click": "fn"
+          },
+          {
+            "label": "Rename…",
+            "icon": "svg:43e6d258",
+            "click": "fn"
+          },
+          {
+            "label": "Copy session ID",
+            "click": "fn"
+          },
+          {
+            "label": "Archive",
+            "icon": "svg:521e8753",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "launched",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Resume with config…",
+            "icon": "svg:6bf1bf07",
+            "click": "fn"
+          },
+          {
+            "label": "Fork",
+            "icon": "svg:f68796fd",
+            "click": "fn"
+          },
+          {
+            "label": "Mark as unread",
+            "icon": "svg:404c0d7c",
+            "click": "fn"
+          },
+          {
+            "label": "View messages",
+            "icon": "svg:1b7237d3",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Launched by alpha",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Move to project",
+            "icon": "svg:132cc6e4",
+            "submenu": [
+              {
+                "label": "Shop <demo>",
+                "submenu": [
+                  {
+                    "label": "General",
+                    "click": "fn"
+                  },
+                  {
+                    "label": "Build",
+                    "click": "fn"
+                  }
+                ]
+              },
+              {
+                "label": "Web",
+                "click": "fn"
+              },
+              {
+                "label": "Blog",
+                "submenu": [
+                  {
+                    "label": "General",
+                    "click": "fn"
+                  },
+                  {
+                    "label": "Posts",
+                    "click": "fn"
+                  }
+                ]
+              },
+              {
+                "label": "Nap",
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Remove from project…",
+            "hint": "stays in the Sessions tab",
+            "icon": "svg:b6b6bd69",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Open in split",
+            "splitItem": true,
+            "click": "fn"
+          },
+          {
+            "label": "Star session",
+            "icon": "svg:e3b1882e",
+            "click": "fn"
+          },
+          {
+            "label": "Rename…",
+            "icon": "svg:43e6d258",
+            "click": "fn"
+          },
+          {
+            "label": "Copy session ID",
+            "click": "fn"
+          },
+          {
+            "label": "Archive",
+            "icon": "svg:521e8753",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "outside every project",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "items": [
+          {
+            "label": "Resume with config…",
+            "icon": "svg:6bf1bf07",
+            "click": "fn"
+          },
+          {
+            "label": "Fork",
+            "icon": "svg:f68796fd",
+            "click": "fn"
+          },
+          {
+            "label": "Mark as unread",
+            "icon": "svg:404c0d7c",
+            "click": "fn"
+          },
+          {
+            "label": "View messages",
+            "icon": "svg:1b7237d3",
+            "click": "fn"
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Move to project",
+            "icon": "svg:132cc6e4",
+            "submenu": [
+              {
+                "label": "Shop <demo>",
+                "submenu": [
+                  {
+                    "label": "General",
+                    "click": "fn"
+                  },
+                  {
+                    "label": "Build",
+                    "click": "fn"
+                  }
+                ]
+              },
+              {
+                "label": "Web",
+                "click": "fn"
+              },
+              {
+                "label": "Blog",
+                "submenu": [
+                  {
+                    "label": "General",
+                    "click": "fn"
+                  },
+                  {
+                    "label": "Posts",
+                    "click": "fn"
+                  }
+                ]
+              },
+              {
+                "label": "Nap",
+                "click": "fn"
+              }
+            ]
+          },
+          {
+            "sep": true
+          },
+          {
+            "label": "Open in split",
+            "splitItem": true,
+            "click": "fn"
+          },
+          {
+            "label": "Star session",
+            "icon": "svg:e3b1882e",
+            "click": "fn"
+          },
+          {
+            "label": "Rename…",
+            "icon": "svg:43e6d258",
+            "click": "fn"
+          },
+          {
+            "label": "Copy session ID",
+            "click": "fn"
+          },
+          {
+            "label": "Archive",
+            "icon": "svg:521e8753",
+            "click": "fn"
+          }
+        ]
+      }
+    },
+    {
+      "label": "click: Stop",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "confirmAndStopSession",
+          "args": [
+            "a1"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Fork",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "forkSession",
+          "args": [
+            "<session a1>",
+            {
+              "projectPath": "/work/demo/shop",
+              "projectId": "p1",
+              "trackId": "t1",
+              "projectName": "Shop <demo>"
+            }
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Mark as unread",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "markUnread",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "name": "refreshSidebar",
+          "args": []
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: View messages",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "showJsonlViewer",
+          "args": [
+            "<session a1>"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Open in split",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "split",
+          "args": [
+            "a1"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Star session",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "toggleSessionStar",
+          "args": [
+            "<session a1>"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Rename…",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "renameSessionFlow",
+          "args": [
+            "<session a1>"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "click: Copy session ID",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "writeClipboard",
+          "args": [
+            "a1"
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": []
+    },
+    {
+      "label": "click: Archive",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "toggleArchiveSession",
+          "args": [
+            "<session a1>"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "an unread idle session: mark as read, resume",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "clearUnread",
+          "args": [
+            "c14"
+          ]
+        },
+        {
+          "name": "refreshSidebar",
+          "args": []
+        },
+        {
+          "name": "showResumeSessionDialog",
+          "args": [
+            "<session c14>"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "dismiss",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "dismissSession",
+          "args": [
+            "a2"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "launch item",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [
+        {
+          "name": "launchMenuItem",
+          "args": [
+            "x8"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

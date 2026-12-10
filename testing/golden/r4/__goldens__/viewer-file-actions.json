@@ -1,0 +1,869 @@
+{
+  "menuDarwin": {
+    "file": [
+      {
+        "head": "app.js"
+      },
+      {
+        "label": "Open in editor / preview",
+        "icon": true
+      },
+      {
+        "label": "Reveal in Finder",
+        "icon": true
+      },
+      "---",
+      {
+        "label": "Copy path"
+      },
+      {
+        "label": "Copy relative path"
+      },
+      "---",
+      {
+        "label": "Rename…",
+        "icon": true
+      },
+      {
+        "label": "Move to Trash…",
+        "icon": true,
+        "danger": true
+      }
+    ],
+    "folder": [
+      {
+        "head": "src"
+      },
+      {
+        "label": "Open folder",
+        "icon": true
+      },
+      {
+        "label": "Reveal in Finder",
+        "icon": true
+      },
+      "---",
+      {
+        "label": "Copy path"
+      },
+      {
+        "label": "Copy relative path"
+      },
+      "---",
+      {
+        "label": "Rename…",
+        "icon": true
+      },
+      {
+        "label": "Move to Trash…",
+        "icon": true,
+        "danger": true
+      }
+    ],
+    "binary": [
+      {
+        "head": "logo.psd"
+      },
+      {
+        "label": "Open in default application",
+        "icon": true
+      },
+      {
+        "label": "Reveal in Finder",
+        "icon": true
+      },
+      "---",
+      {
+        "label": "Copy path"
+      },
+      {
+        "label": "Copy relative path"
+      },
+      "---",
+      {
+        "label": "Rename…",
+        "icon": true
+      },
+      {
+        "label": "Move to Trash…",
+        "icon": true,
+        "danger": true
+      }
+    ],
+    "other": [
+      {
+        "head": "link"
+      },
+      {
+        "label": "Open in default application",
+        "icon": true,
+        "disabled": true
+      },
+      {
+        "label": "Reveal in Finder",
+        "icon": true
+      },
+      "---",
+      {
+        "label": "Copy path"
+      },
+      {
+        "label": "Copy relative path"
+      },
+      "---",
+      {
+        "label": "Rename…",
+        "icon": true
+      },
+      {
+        "label": "Move to Trash…",
+        "icon": true,
+        "danger": true
+      }
+    ]
+  },
+  "menuWin32": {
+    "file": [
+      {
+        "head": "app.js"
+      },
+      {
+        "label": "Open in editor / preview",
+        "icon": true
+      },
+      {
+        "label": "Reveal in Explorer",
+        "icon": true
+      },
+      "---",
+      {
+        "label": "Copy path"
+      },
+      {
+        "label": "Copy relative path"
+      },
+      "---",
+      {
+        "label": "Rename…",
+        "icon": true
+      },
+      {
+        "label": "Move to Recycle Bin…",
+        "icon": true,
+        "danger": true
+      }
+    ],
+    "folder": [
+      {
+        "head": "src"
+      },
+      {
+        "label": "Open folder",
+        "icon": true
+      },
+      {
+        "label": "Reveal in Explorer",
+        "icon": true
+      },
+      "---",
+      {
+        "label": "Copy path"
+      },
+      {
+        "label": "Copy relative path"
+      },
+      "---",
+      {
+        "label": "Rename…",
+        "icon": true
+      },
+      {
+        "label": "Move to Recycle Bin…",
+        "icon": true,
+        "danger": true
+      }
+    ],
+    "binary": [
+      {
+        "head": "logo.psd"
+      },
+      {
+        "label": "Open in default application",
+        "icon": true
+      },
+      {
+        "label": "Reveal in Explorer",
+        "icon": true
+      },
+      "---",
+      {
+        "label": "Copy path"
+      },
+      {
+        "label": "Copy relative path"
+      },
+      "---",
+      {
+        "label": "Rename…",
+        "icon": true
+      },
+      {
+        "label": "Move to Recycle Bin…",
+        "icon": true,
+        "danger": true
+      }
+    ],
+    "other": [
+      {
+        "head": "link"
+      },
+      {
+        "label": "Open in default application",
+        "icon": true,
+        "disabled": true
+      },
+      {
+        "label": "Reveal in Explorer",
+        "icon": true
+      },
+      "---",
+      {
+        "label": "Copy path"
+      },
+      {
+        "label": "Copy relative path"
+      },
+      "---",
+      {
+        "label": "Rename…",
+        "icon": true
+      },
+      {
+        "label": "Move to Recycle Bin…",
+        "icon": true,
+        "danger": true
+      }
+    ]
+  },
+  "menuLinux": {
+    "file": [
+      {
+        "head": "app.js"
+      },
+      {
+        "label": "Open in editor / preview",
+        "icon": true
+      },
+      {
+        "label": "Reveal in File Manager",
+        "icon": true
+      },
+      "---",
+      {
+        "label": "Copy path"
+      },
+      {
+        "label": "Copy relative path"
+      },
+      "---",
+      {
+        "label": "Rename…",
+        "icon": true
+      },
+      {
+        "label": "Move to Trash…",
+        "icon": true,
+        "danger": true
+      }
+    ],
+    "folder": [
+      {
+        "head": "src"
+      },
+      {
+        "label": "Open folder",
+        "icon": true
+      },
+      {
+        "label": "Reveal in File Manager",
+        "icon": true
+      },
+      "---",
+      {
+        "label": "Copy path"
+      },
+      {
+        "label": "Copy relative path"
+      },
+      "---",
+      {
+        "label": "Rename…",
+        "icon": true
+      },
+      {
+        "label": "Move to Trash…",
+        "icon": true,
+        "danger": true
+      }
+    ],
+    "binary": [
+      {
+        "head": "logo.psd"
+      },
+      {
+        "label": "Open in default application",
+        "icon": true
+      },
+      {
+        "label": "Reveal in File Manager",
+        "icon": true
+      },
+      "---",
+      {
+        "label": "Copy path"
+      },
+      {
+        "label": "Copy relative path"
+      },
+      "---",
+      {
+        "label": "Rename…",
+        "icon": true
+      },
+      {
+        "label": "Move to Trash…",
+        "icon": true,
+        "danger": true
+      }
+    ],
+    "other": [
+      {
+        "head": "link"
+      },
+      {
+        "label": "Open in default application",
+        "icon": true,
+        "disabled": true
+      },
+      {
+        "label": "Reveal in File Manager",
+        "icon": true
+      },
+      "---",
+      {
+        "label": "Copy path"
+      },
+      {
+        "label": "Copy relative path"
+      },
+      "---",
+      {
+        "label": "Rename…",
+        "icon": true
+      },
+      {
+        "label": "Move to Trash…",
+        "icon": true,
+        "danger": true
+      }
+    ]
+  },
+  "actions": {
+    "Open in editor / preview": {
+      "calls": [],
+      "log": [
+        {
+          "opened": true
+        }
+      ],
+      "dialogs": []
+    },
+    "Reveal in File Manager": {
+      "calls": [
+        {
+          "method": "manageProjectEntry",
+          "args": [
+            "/home/user/demo-shop",
+            "src/app.js",
+            "reveal",
+            "[undefined]"
+          ]
+        }
+      ],
+      "log": [],
+      "dialogs": []
+    },
+    "Copy path": {
+      "calls": [
+        {
+          "method": "writeClipboard",
+          "args": [
+            "/home/user/demo-shop/src/app.js"
+          ]
+        }
+      ],
+      "log": [],
+      "dialogs": []
+    },
+    "Copy relative path": {
+      "calls": [
+        {
+          "method": "writeClipboard",
+          "args": [
+            "src/app.js"
+          ]
+        }
+      ],
+      "log": [],
+      "dialogs": []
+    },
+    "Rename…": {
+      "calls": [
+        {
+          "method": "manageProjectEntry",
+          "args": [
+            "/home/user/demo-shop",
+            "src/app.js",
+            "rename",
+            "renamed.js"
+          ]
+        }
+      ],
+      "log": [
+        {
+          "prompt": {
+            "title": "Rename app.js",
+            "label": "Name",
+            "value": "app.js",
+            "confirm": "Rename"
+          }
+        },
+        {
+          "applyProjectFileAction": {
+            "ok": true,
+            "cancelled": false,
+            "changes": [
+              {
+                "action": "rename",
+                "relative": "src/app.js",
+                "name": "renamed.js"
+              }
+            ]
+          }
+        },
+        {
+          "applyBrowserFileAction": {
+            "ok": true,
+            "cancelled": false,
+            "changes": [
+              {
+                "action": "rename",
+                "relative": "src/app.js",
+                "name": "renamed.js"
+              }
+            ]
+          }
+        }
+      ],
+      "dialogs": []
+    },
+    "Move to Trash…": {
+      "calls": [
+        {
+          "method": "manageProjectEntry",
+          "args": [
+            "/home/user/demo-shop",
+            "src/app.js",
+            "trash",
+            "[undefined]"
+          ]
+        }
+      ],
+      "log": [
+        {
+          "applyProjectFileAction": {
+            "ok": true,
+            "cancelled": false,
+            "changes": [
+              {
+                "action": "trash",
+                "relative": "src/app.js"
+              }
+            ]
+          }
+        },
+        {
+          "applyBrowserFileAction": {
+            "ok": true,
+            "cancelled": false,
+            "changes": [
+              {
+                "action": "trash",
+                "relative": "src/app.js"
+              }
+            ]
+          }
+        }
+      ],
+      "dialogs": []
+    },
+    "Open folder": {
+      "calls": [
+        {
+          "method": "manageProjectEntry",
+          "args": [
+            "/home/user/demo-shop",
+            "src",
+            "open-folder",
+            "[undefined]"
+          ]
+        }
+      ],
+      "log": []
+    }
+  },
+  "refusals": {
+    "calls": [
+      {
+        "method": "manageProjectEntry",
+        "args": [
+          "/home/user/demo-shop",
+          "broken",
+          "trash",
+          "[undefined]"
+        ]
+      },
+      {
+        "method": "manageProjectEntry",
+        "args": [
+          "/home/user/demo-shop",
+          "cancelled",
+          "trash",
+          "[undefined]"
+        ]
+      }
+    ],
+    "log": [],
+    "dialogs": [
+      {
+        "type": "alert",
+        "message": "Resolve or close the open diff for this item before changing it."
+      },
+      {
+        "type": "alert",
+        "message": "Resolve or close the open diff for this item before changing it."
+      },
+      {
+        "type": "alert",
+        "message": "Permission denied"
+      }
+    ]
+  },
+  "bind": [
+    {
+      "position": {
+        "x": 15,
+        "y": 25
+      },
+      "items": 9
+    },
+    {
+      "position": {
+        "anchor": "entry-row"
+      },
+      "items": 9
+    },
+    {
+      "position": {
+        "anchor": "entry-row"
+      },
+      "items": 9
+    }
+  ],
+  "openUnsupported": {
+    "supported": {
+      "returned": false,
+      "calls": [],
+      "dialogs": []
+    },
+    "nothing": {
+      "returned": false,
+      "calls": [],
+      "dialogs": []
+    },
+    "otherError": {
+      "returned": false,
+      "calls": [],
+      "dialogs": []
+    },
+    "unavailable": {
+      "returned": true,
+      "calls": [
+        {
+          "method": "openFileExternally",
+          "args": [
+            "/home/user/demo-shop/a.psd",
+            "/home/user/demo-shop"
+          ]
+        }
+      ],
+      "dialogs": []
+    },
+    "refused": {
+      "returned": true,
+      "calls": [
+        {
+          "method": "openFileExternally",
+          "args": [
+            "/home/user/demo-shop/a.psd",
+            "[undefined]"
+          ]
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "No default application"
+        }
+      ]
+    },
+    "refusedWithoutText": {
+      "returned": true,
+      "calls": [
+        {
+          "method": "openFileExternally",
+          "args": [
+            "/home/user/demo-shop/a.psd",
+            "[undefined]"
+          ]
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "Could not open the file in its default application."
+        }
+      ]
+    },
+    "throws": {
+      "returned": true,
+      "calls": [
+        {
+          "method": "openFileExternally",
+          "args": [
+            "/home/user/demo-shop/a.psd",
+            "[undefined]"
+          ]
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "launcher crashed"
+        }
+      ]
+    }
+  },
+  "pathsPosix": {
+    "entryPath": [
+      "/home/user/demo-shop/src/app.js",
+      "/home/user/demo-shop",
+      "C:\\p/a\\b"
+    ],
+    "remap": {
+      "rename": [
+        "/home/user/demo-shop/src/main.js",
+        "/home/user/demo-shop/src/main.js/child",
+        "/home/user/demo-shop/src/other.js",
+        "/home/user/demo-shop/srcery.js",
+        "/home/user/demo-shop/docs/a.md",
+        "",
+        null,
+        "/HOME/USER/DEMO-SHOP/SRC/APP.JS"
+      ],
+      "folder": [
+        "/home/user/demo-shop/lib/app.js",
+        "/home/user/demo-shop/lib/app.js/child",
+        "/home/user/demo-shop/lib/other.js",
+        "/home/user/demo-shop/srcery.js",
+        "/home/user/demo-shop/docs/a.md",
+        "",
+        null,
+        "/HOME/USER/DEMO-SHOP/SRC/APP.JS"
+      ],
+      "trash": [
+        null,
+        null,
+        null,
+        "/home/user/demo-shop/srcery.js",
+        "/home/user/demo-shop/docs/a.md",
+        "",
+        null,
+        "/HOME/USER/DEMO-SHOP/SRC/APP.JS"
+      ],
+      "otherRoot": [
+        "/home/user/demo-libs/app.js",
+        "/home/user/demo-libs/app.js/child",
+        "/home/user/demo-shop/src/other.js",
+        "/home/user/demo-shop/srcery.js",
+        "/home/user/demo-shop/docs/a.md",
+        "",
+        null,
+        "/HOME/USER/DEMO-SHOP/SRC/APP.JS"
+      ],
+      "several": [
+        "/home/user/demo-shop/lib/app.js",
+        "/home/user/demo-shop/lib/app.js/child",
+        "/home/user/demo-shop/lib/other.js",
+        "/home/user/demo-shop/srcery.js",
+        null,
+        "",
+        null,
+        "/HOME/USER/DEMO-SHOP/SRC/APP.JS"
+      ]
+    },
+    "relative": {
+      "rename": [
+        "src/main.js",
+        "src",
+        "src/x/y.js",
+        "docs",
+        "README.md",
+        ""
+      ],
+      "folder": [
+        "lib/app.js",
+        "lib",
+        "lib/x/y.js",
+        "docs",
+        "README.md",
+        ""
+      ],
+      "trash": [
+        null,
+        null,
+        null,
+        "docs",
+        "README.md",
+        ""
+      ],
+      "otherRoot": [
+        null,
+        "src",
+        "src/x/y.js",
+        "docs",
+        "README.md",
+        ""
+      ],
+      "several": [
+        "lib/app.js",
+        "lib",
+        "lib/x/y.js",
+        null,
+        "README.md",
+        ""
+      ]
+    }
+  },
+  "pathsWin32": {
+    "entryPath": [
+      "/home/user/demo-shop\\src/app.js",
+      "/home/user/demo-shop",
+      "C:\\p\\a\\b"
+    ],
+    "remap": {
+      "rename": [
+        "/home/user/demo-shop\\src/main.js",
+        "/home/user/demo-shop\\src/main.js/child",
+        "/home/user/demo-shop/src/other.js",
+        "/home/user/demo-shop/srcery.js",
+        "/home/user/demo-shop/docs/a.md",
+        "",
+        null,
+        "/home/user/demo-shop\\src/main.js"
+      ],
+      "folder": [
+        "/home/user/demo-shop\\lib/app.js",
+        "/home/user/demo-shop\\lib/app.js/child",
+        "/home/user/demo-shop\\lib/other.js",
+        "/home/user/demo-shop/srcery.js",
+        "/home/user/demo-shop/docs/a.md",
+        "",
+        null,
+        "/home/user/demo-shop\\lib/APP.JS"
+      ],
+      "trash": [
+        null,
+        null,
+        null,
+        "/home/user/demo-shop/srcery.js",
+        "/home/user/demo-shop/docs/a.md",
+        "",
+        null,
+        null
+      ],
+      "otherRoot": [
+        "/home/user/demo-libs\\app.js",
+        "/home/user/demo-libs\\app.js/child",
+        "/home/user/demo-shop/src/other.js",
+        "/home/user/demo-shop/srcery.js",
+        "/home/user/demo-shop/docs/a.md",
+        "",
+        null,
+        "/home/user/demo-libs\\app.js"
+      ],
+      "several": [
+        "/home/user/demo-shop\\lib/app.js",
+        "/home/user/demo-shop\\lib/app.js/child",
+        "/home/user/demo-shop\\lib/other.js",
+        "/home/user/demo-shop/srcery.js",
+        null,
+        "",
+        null,
+        "/home/user/demo-shop\\lib/APP.JS"
+      ]
+    },
+    "relative": {
+      "rename": [
+        "src/main.js",
+        "src",
+        "src/x/y.js",
+        "docs",
+        "README.md",
+        ""
+      ],
+      "folder": [
+        "lib/app.js",
+        "lib",
+        "lib/x/y.js",
+        "docs",
+        "README.md",
+        ""
+      ],
+      "trash": [
+        null,
+        null,
+        null,
+        "docs",
+        "README.md",
+        ""
+      ],
+      "otherRoot": [
+        null,
+        "src",
+        "src/x/y.js",
+        "docs",
+        "README.md",
+        ""
+      ],
+      "several": [
+        "lib/app.js",
+        "lib",
+        "lib/x/y.js",
+        null,
+        "README.md",
+        ""
+      ]
+    }
+  }
+}

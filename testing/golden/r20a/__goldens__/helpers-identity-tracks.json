@@ -1,0 +1,76 @@
+{
+  "steps": [
+    {
+      "label": "colors",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "general": {
+          "fg": "#9090a8",
+          "bg": "rgba(255,255,255,0.08)"
+        },
+        "t1": {
+          "fg": "hsl(321,78%,72%)",
+          "bg": "hsla(321,70%,60%,0.16)"
+        },
+        "t2": {
+          "fg": "hsl(99,78%,72%)",
+          "bg": "hsla(99,70%,60%,0.16)"
+        },
+        "unknown": {
+          "fg": "hsl(321,78%,72%)",
+          "bg": "hsla(321,70%,60%,0.16)"
+        },
+        "noTracks": {
+          "fg": "hsl(323,78%,72%)",
+          "bg": "hsla(323,70%,60%,0.16)"
+        }
+      }
+    },
+    {
+      "label": "tags",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "general": "<span class=\"pane-tag\" style=\"color:#9090a8;background:rgba(255,255,255,0.08)\">General</span>",
+        "t1": "<span class=\"pane-tag\" style=\"color:hsl(321,78%,72%);background:hsla(321,70%,60%,0.16)\">Cart</span>",
+        "t2": "<span class=\"pane-tag\" style=\"color:hsl(99,78%,72%);background:hsla(99,70%,60%,0.16)\">Auth &lt;x&gt;</span>"
+      }
+    },
+    {
+      "label": "labels",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "terminal": "Terminal",
+        "claude": "Claude",
+        "none": "Claude",
+        "codex": "Codex",
+        "opencode": "OpenCode",
+        "mystery": "mystery"
+      }
+    },
+    {
+      "label": "titles",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "name": "do",
+        "ai": "Fix spaced",
+        "summary": "A summary",
+        "none": "New session",
+        "tags": "/clear"
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

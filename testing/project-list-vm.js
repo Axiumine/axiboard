@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// @ts-check
+'use strict';
+// The sidebar's project list, drawers, order dragging and menus (src/renderer/views/projects/,
+// list-*.ts, order-drag.ts, drawers-*.ts, menus-*.ts) for the tests that used to slice them out of
+// legacy/projects-view.js and run them in a vm context. installProjectList(context) puts the
+// legacy names into the test's context object, backed by the TypeScript code, which reads what it
+// needs from the context at call time (its stubs: searchMatchIds, cachedProjectTreeAll,
+// projectForSession, selectProject, ...). A name the context already has stays the context's: a
+// test stubs a function another one calls, as it stubbed the global before. Each call runs with:
+//
+// - globalThis.window = a proxy over the context's window, falling back to the context, so
+//   window.api, alert and confirm are the context's;
+// - globalThis.document = the context's document or a jsdom one (escapeHtml and the row builders
+//   need one);
+// - globalThis.ICONS = the typed icons (utils.js's harnessIcon reads them as a global);
+// - the code's environment (list-env.ts) = the context.
+const vm = require('node:vm');
+const srcPaths = require('./paths');
+
+const VIEW = 'src/renderer/views/projects';
+/** What the sections read from the page (ListEnv): looked up in the context when used. */
+const ENV_NAMES = [
+  'projectsContent', 'projectViewer', 'terminalHeader', 'searchInput', 'searchMatchIds', 'searchExcluded', 'cachedProjectTree',
+  'cachedProjectTreeAll', 'cachedProjects', 'cachedAllProjects', 'showArchived', 'visibleSessionCount', 'sessionMaxAgeDays',
+  'activeSessionId', 'sessionMap', 'responseReadySessions', 'projectsUi', 'PROJECT_WINDOW_TAB_LABELS', 'AppTheme',
+  'projectSessionsAll', 'sessionEventTime', 'sessionState', 'fileContent', 'groupState', 'runningTasksFor', 'findTreeProject',
+  'starIconSvg', 'markButtonHtml', 'stateDot', 'projectDotState', 'isSessionRunning', 'buildSessionRow', 'buildArchivedSection',
+  'archivedSessionsOf', 'currentProjectTree', 'projectSearchResults', 'loadProjects', 'loadProjectFiles', 'projectSnoozedKey',
+  'armProjectWakeTimer', 'isProjectSnoozed', 'showNewProjectDialog', 'leaveOutOfSearch', 'chooseProjectIcon', 'showNewSessionPopover',
+  'selectSession', 'saveProjectsUi', 'projectForSession', 'selectedProject', 'setActiveSession', 'updateProjectStatusDots',
+  'setProjectTab', 'rememberProjectOverview', 'showRememberedProjectView', 'noteScreen', 'trackColors', 'launchFromTrack',
+  'launchTargetFor', 'currentLaunchIndex', 'launchGroupOf', 'launchMenuItems', 'splitMenuItems', 'launchTerminalSession',
+  'resolveDefaultSessionOptions', 'launchNewSession', 'showNewSessionDialog', 'openProjectTabWindow', 'promptNewTrack',
+  'showSquadDialog', 'openProjectNote', 'renameProjectFlow', 'showScheduleDialog', 'snoozeMenuItems', 'stopAllInProject',
+  'toggleProjectDone', 'removeProjectFlow', 'runningWorkInProject', 'anyRunningWork', 'sessionsOfTrack', 'openSession',
+  'showTrackInDrawer', 'renameTrackFlow', 'toggleTrackDone', 'deleteTrackFlow', 'pathBasename', 'isPathInside', 'sessionTitle',
+  'persistTerminalSession', 'confirmAndStopSession', 'showResumeSessionDialog', 'forkSession', 'clearUnread', 'markUnread',
+  'refreshSidebar', 'showJsonlViewer', 'toggleSessionStar', 'renameSessionFlow', 'isDismissibleSession', 'dismissSession',
+  'toggleArchiveSession', 'attachFolderFlow', 'showContextMenu', 'showPromptDialog',
+];
+/** The names whose results are menus (their rows' clicks run later, outside the call). */
+const MENU_FUNCTIONS = new Set(['projectMenuItems', 'trackMenuItems', 'sessionMenuItems', 'sessionMoveItems', 'newSessionItems', 'terminalLaunchItems', 'stopAllMenuItems']);
+
+/** @type {any} */
+let sharedDom = null;
+/** One jsdom window for all contexts: only its document is used. */
+function dom() {
+  if (!sharedDom) {
+    // @ts-ignore: jsdom has no type declarations here (the other test helpers load it untyped)
+    const { JSDOM } = require('jsdom');
+    sharedDom = new JSDOM('<!doctype html><html><body></body></html>');
+  }
+  return sharedDom;
+}
+
+/**
+ * Points globalThis[name] at `value`; returns what puts it back (only if it is still ours).
+ * @param {string} name
+ * @param {unknown} value
+ */
+function override(name, value) {
+  const g = /** @type {any} */ (globalThis);
+  const own = Object.getOwnPropertyDescriptor(g, name);
+  Object.defineProperty(g, name, { value, configurable: true, writable: true, enumerable: true });
+  return () => {
+    if (g[name] !== value) return;
+    if (own) Object.defineProperty(g, name, own);
+    else delete g[name];
+  };
+}
+
+/** @param {any} context a vm context */
+function windowOf(context) {
+  const own = context.window || {};
+  return new Proxy(own, {
+    get: (target, prop) => (prop in target ? target[prop] : context[prop]),
+    has: (target, prop) => prop in target || prop in context,
+  });
+}
+
+/**
+ * A name as the context's script sees it: a property of its global or a top-level const/let of a
+ * script run in it. undefined when it has none.
+ * @param {any} context
+ * @param {string} name
+ */
+function readGlobal(context, name) {
+  if (name in context) return context[name];
+  try {
+    return vm.runInContext(`typeof ${name} === 'undefined' ? undefined : ${name}`, context);
+  } catch {
+    return undefined;
+  }
+}
+
+/** The env the TypeScript code is built over: each name read from the context when used. @param {any} context */
+function envOf(context) {
+  const env = {};
+  for (const name of ENV_NAMES) Object.defineProperty(env, name, { get: () => readGlobal(context, name), enumerable: true, configurable: true });
+  return env;
+}
+
+/**
+ * Wraps a function so it runs with this context's window, document and environment.
+ * @param {any} context
+ * @param {Function} fn
+ */
+function wrapper(context, fn) {
+  return function (/** @type {unknown[]} */ ...args) {
+    // Looked up per call: a test sets context.window after the functions are installed.
+    const win = windowOf(context);
+    if (!context.document) context.document = dom().window.document;
+    const { setListEnv, setStandIns } = require(srcPaths.file(`${VIEW}/list-env.ts`));
+    const { ICONS } = require(srcPaths.file('src/renderer/ui/icons.ts'));
+    const before = setListEnv(envOf(context));
+    // The sections call each other by their page names: a test's stub in the context is the one called.
+    const beforeStandIns = setStandIns((/** @type {string} */ name) => {
+      const fn = win[name];
+      return typeof fn === 'function' ? fn : undefined;
+    });
+    const restores = [override('window', win), override('document', context.document), override('ICONS', ICONS)];
+    // A test that fixes the clock gives its context a Date of its own.
+    if (Object.prototype.hasOwnProperty.call(context, 'Date')) restores.push(override('Date', context.Date));
+    const done = () => { for (const restore of restores.reverse()) restore(); setListEnv(before); setStandIns(beforeStandIns); };
+    let result;
+    try {
+      // @ts-ignore: the legacy functions did not use `this`
+      result = fn.apply(this, args);
+    } catch (error) {
+      done();
+      throw error;
+    }
+    if (result && typeof result.then === 'function') return result.finally(done);
+    done();
+    return result;
+  };
+}
+
+/**
+ * A menu's items with their onClick (and their submenus', and their side buttons') wrapped for the context.
+ * @param {any} context
+ * @param {any[]} items
+ * @returns {any[]}
+ */
+function wrapClicks(context, items) {
+  return items.map((item) => (!item ? item : {
+    ...item,
+    ...(item.onClick ? { onClick: wrapper(context, item.onClick) } : {}),
+    ...(item.side?.onClick ? { side: { ...item.side, onClick: wrapper(context, item.side.onClick) } } : {}),
+    ...(item.submenu ? { submenu: wrapClicks(context, item.submenu) } : {}),
+  }));
+}
+
+/**
+ * Assigns the sidebar list's legacy names (and the tables the file declared) into `context`.
+ * @param {any} context a vm context
+ * @returns {Record<string, Function>} the functions (stubs of the context included)
+ */
+function installProjectList(context) {
+  const { PROJECT_LIST_FUNCTIONS } = require(require('node:path').join(__dirname, 'page-names/views/projects/list-island.ts'));
+  const model = require(srcPaths.file(`${VIEW}/drawers-model.ts`));
+  const rows = require(srcPaths.file(`${VIEW}/list-rows.ts`));
+  /** @type {Record<string, Function>} */
+  const functions = { ...PROJECT_LIST_FUNCTIONS };
+  for (const name of Object.keys(functions)) {
+    if (name in context) { functions[name] = context[name]; continue; }
+    const call = wrapper(context, functions[name]);
+    context[name] = name === 'projectTabMenuItem'
+      ? (/** @type {unknown[]} */ ...args) => wrapClicks(context, [call(...args)])[0]
+      : MENU_FUNCTIONS.has(name) ? (/** @type {unknown[]} */ ...args) => wrapClicks(context, call(...args)) : call;
+  }
+  for (const [name, value] of Object.entries({ GROUP_MODES: model.GROUP_MODES, PANE_GROUP_LIMIT: model.PANE_GROUP_LIMIT, NO_PROJECT: model.NO_PROJECT, PROJECT_ROW_DOT_STATES: rows.PROJECT_ROW_DOT_STATES })) {
+    if (!(name in context)) context[name] = value;
+  }
+  return functions;
+}
+
+module.exports = { installProjectList };

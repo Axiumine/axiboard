@@ -1,0 +1,90 @@
+{
+  "inactive": "",
+  "w0": "repeat(1, 1fr)",
+  "w400": "repeat(1, 1fr)",
+  "w559": "repeat(1, 1fr)",
+  "w560": "repeat(1, 1fr)",
+  "w1000": "repeat(1, 1fr)",
+  "w1188": "repeat(2, 1fr)",
+  "w1189": "repeat(2, 1fr)",
+  "w1800": "repeat(3, 1fr)",
+  "w5000": "repeat(3, 1fr)",
+  "noCards": "repeat(1, 1fr)",
+  "final": {
+    "html": [
+      "<body>",
+      "  <div id=\"sidebar-content\">",
+      "    <div class=\"active session-item\" data-session-id=\"a1\"></div>",
+      "    <div class=\"session-item\" data-session-id=\"b1\"></div>",
+      "    <div class=\"session-item\" data-session-id=\"c1\"></div>",
+      "  </div>",
+      "  <div id=\"plan-viewer\" style=\"display: none\"></div>",
+      "  <div id=\"stats-viewer\" style=\"display: none\"></div>",
+      "  <div id=\"memory-viewer\" style=\"display: none\"></div>",
+      "  <div id=\"settings-viewer\" style=\"display: none\"></div>",
+      "  <div id=\"process-viewer\" style=\"display: none\"></div>",
+      "  <div id=\"jsonl-viewer\" style=\"display: none\"></div>",
+      "  <div id=\"terminal-area\">",
+      "    <div id=\"placeholder\" style=\"display: none\"></div>",
+      "    <div id=\"terminal-header\" style=\"display: none\"></div>",
+      "    <div id=\"grid-viewer\" style=\"display: block\">",
+      "      <div id=\"grid-viewer-header\">",
+      "        <span id=\"grid-viewer-title\">Session Overview</span>",
+      "        <span id=\"grid-viewer-count\">3 sessions</span>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"grid-layout\" id=\"terminals\" style=\"grid-template-columns: repeat(1, 1fr)\">",
+      "      <div class=\"terminal-container\" data-terminal=\"a1\"></div>",
+      "      <div class=\"terminal-container\" data-terminal=\"b1\"></div>",
+      "      <div class=\"terminal-container\" data-terminal=\"c1\"></div>",
+      "    </div>",
+      "  </div>",
+      "</body>"
+    ],
+    "calls": [],
+    "log": [
+      [
+        "updateRunningIndicators"
+      ],
+      [
+        "updateRunningIndicators"
+      ],
+      [
+        "updateRunningIndicators"
+      ],
+      [
+        "fitAndScroll",
+        "a1"
+      ],
+      [
+        "fitAndScroll",
+        "b1"
+      ],
+      [
+        "fitAndScroll",
+        "c1"
+      ],
+      [
+        "setActiveSession",
+        "a1"
+      ],
+      [
+        "clearNotifications",
+        "a1"
+      ],
+      [
+        "terminal.focus",
+        "a1"
+      ]
+    ],
+    "storage": {
+      "gridViewActive": "1"
+    },
+    "globals": {
+      "gridViewActive": true,
+      "activeSessionId": "a1",
+      "gridFocusedSessionId": "a1",
+      "gridCards": []
+    }
+  }
+}

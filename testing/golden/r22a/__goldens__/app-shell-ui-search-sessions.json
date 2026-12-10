@@ -1,0 +1,798 @@
+{
+  "steps": [
+    {
+      "step": "typed: the clear button shows, the search waits 200 ms",
+      "searchBarHtml": [
+        "<div class=\"has-query\" id=\"search-bar\" style=\"display: none\">",
+        "  <input id=\"search-input\" placeholder=\"Search sessions...\" type=\"text\" @value=\"login\">",
+        "  <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
+        "  <button aria-label=\"Search titles only\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
+        "  <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",
+        "    <option value=\"time\">Time</option>",
+        "    <option value=\"track\">Track</option>",
+        "    <option value=\"state\">State</option>",
+        "    <option value=\"launcher\">Launched by</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": null,
+        "activeTab": "sessions",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [
+          "a1"
+        ],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 10
+    },
+    {
+      "step": "the search ran: matches by id and by title, the list redrawn, the actions bar",
+      "sidebarContentHtml": [
+        "<div id=\"sidebar-content\" style=\"display: none\">",
+        "  <div class=\"flat-sessions project-sessions\" id=\"sessions-flat\">",
+        "    <div class=\"has-running-pty session-item\" data-session-id=\"a1\" id=\"si-a1\">",
+        "      <div class=\"session-row\">",
+        "        <div class=\"session-header\">",
+        "          <div class=\"session-summary\">Fix the login bug</div>",
+        "          <button aria-label=\"Leave out of this search\" class=\"session-exclude-btn\" title=\"Leave out of this search\" type=\"button\"></button>",
+        "          <button aria-label=\"Unstar session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unstar session\" type=\"button\"></button>",
+        "        </div>",
+        "        <div class=\"session-middle\">",
+        "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
+        "          <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
+        "          <span class=\"session-ram\" data-session-id=\"a1\" hidden=\"\"></span>",
+        "        </div>",
+        "        <div class=\"session-footer\">",
+        "          <div class=\"session-meta\">",
+        "            <span class=\"session-mark\" title=\"Claude session\">",
+        "              <span class=\"session-mark-icon\"></span>",
+        "              <span class=\"running session-status-dot\"></span>",
+        "            </span>",
+        "            <span class=\"session-time\" title=\"a1\">2m ago · 4 msgs</span>",
+        "          </div>",
+        "          <div class=\"session-actions\">",
+        "            <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "            <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "            <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "            <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "            <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "searchBarHtml": [
+        "= the html of the step before"
+      ],
+      "searchActionsHtml": [
+        "<div id=\"search-actions\">",
+        "  <span id=\"search-actions-count\">1 session</span>",
+        "  <button hidden=\"\" id=\"search-restore-btn\" title=\"Bring back what was left out of this search\" type=\"button\">0 left out</button>",
+        "  <button id=\"search-stop-btn\" title=\"Stop the running sessions shown\" type=\"button\">Stop 1 running</button>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "listDrafts",
+          "args": []
+        },
+        {
+          "method": "search",
+          "args": [
+            "session",
+            "login",
+            false
+          ]
+        }
+      ],
+      "terminal": [
+        "term#1 created",
+        "term#1 write \" \"",
+        "term#1 disposed"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": null,
+        "activeTab": "sessions",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": [
+          "a1"
+        ],
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": "login",
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [
+          "a1"
+        ],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 6
+    },
+    {
+      "step": "titles only: saved, the search runs again with titlesOnly",
+      "sidebarContentHtml": [
+        "= the html of the step before"
+      ],
+      "searchBarHtml": [
+        "<div class=\"has-query\" id=\"search-bar\" style=\"display: none\">",
+        "  <input id=\"search-input\" placeholder=\"Search sessions...\" type=\"text\" @value=\"login\">",
+        "  <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
+        "  <button aria-label=\"Search titles only\" class=\"active\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
+        "  <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",
+        "    <option value=\"time\">Time</option>",
+        "    <option value=\"track\">Track</option>",
+        "    <option value=\"state\">State</option>",
+        "    <option value=\"launcher\">Launched by</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "searchActionsHtml": [
+        "= the html of the step before"
+      ],
+      "calls": [
+        {
+          "method": "setSetting",
+          "args": [
+            "searchTitlesOnly",
+            true
+          ]
+        },
+        {
+          "method": "search",
+          "args": [
+            "session",
+            "login",
+            true
+          ]
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 6
+    },
+    {
+      "step": "titles only matches project names too",
+      "sidebarContentHtml": [
+        "<div id=\"sidebar-content\" style=\"display: none\"></div>"
+      ],
+      "searchActionsHtml": [
+        "<div id=\"search-actions\">",
+        "  <span id=\"search-actions-count\">0 sessions</span>",
+        "  <button hidden=\"\" id=\"search-restore-btn\" title=\"Bring back what was left out of this search\" type=\"button\">0 left out</button>",
+        "  <button disabled=\"\" id=\"search-stop-btn\" title=\"No session shown is running\" type=\"button\">None running</button>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "search",
+          "args": [
+            "session",
+            "alpha",
+            true
+          ]
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": null,
+        "activeTab": "sessions",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": [],
+        "searchMatchProjectPaths": [
+          "/work/alpha"
+        ],
+        "searchExcluded": {
+          "query": "alpha",
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [
+          "a1"
+        ],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 6
+    },
+    {
+      "step": "the X clears the search: everything back, the input focused",
+      "sidebarContentHtml": [
+        "<div id=\"sidebar-content\" style=\"display: none\">",
+        "  <div class=\"flat-sessions project-sessions\" id=\"sessions-flat\">",
+        "    <div class=\"has-running-pty session-item\" data-session-id=\"a1\" id=\"si-a1\">",
+        "      <div class=\"session-row\">",
+        "        <div class=\"session-header\">",
+        "          <div class=\"session-summary\">Fix the login bug</div>",
+        "          <button aria-label=\"Unstar session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unstar session\" type=\"button\"></button>",
+        "        </div>",
+        "        <div class=\"session-middle\">",
+        "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
+        "          <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
+        "          <span class=\"session-ram\" data-session-id=\"a1\" hidden=\"\"></span>",
+        "        </div>",
+        "        <div class=\"session-footer\">",
+        "          <div class=\"session-meta\">",
+        "            <span class=\"session-mark\" title=\"Claude session\">",
+        "              <span class=\"session-mark-icon\"></span>",
+        "              <span class=\"running session-status-dot\"></span>",
+        "            </span>",
+        "            <span class=\"session-time\" title=\"a1\">2m ago · 4 msgs</span>",
+        "          </div>",
+        "          <div class=\"session-actions\">",
+        "            <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "            <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "            <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "            <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "            <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"is-codex session-item\" data-session-id=\"b1\" id=\"si-b1\">",
+        "      <div class=\"session-row\">",
+        "        <div class=\"session-header\">",
+        "          <div class=\"session-summary\">Codex session</div>",
+        "          <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "        </div>",
+        "        <div class=\"session-middle\">",
+        "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
+        "          <div class=\"session-folder\" title=\"/work/alpha\">work/beta</div>",
+        "          <span class=\"session-ram\" data-session-id=\"b1\" hidden=\"\"></span>",
+        "        </div>",
+        "        <div class=\"session-footer\">",
+        "          <div class=\"session-meta\">",
+        "            <span class=\"session-mark\" title=\"Codex session\">",
+        "              <span class=\"session-mark-icon\"></span>",
+        "              <span class=\"session-status-dot\"></span>",
+        "            </span>",
+        "            <span class=\"session-time\" title=\"b1\">7m ago · 4 msgs</span>",
+        "          </div>",
+        "          <div class=\"session-actions\">",
+        "            <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "            <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "            <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "            <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "            <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"session-item\" data-session-id=\"a2\" id=\"si-a2\">",
+        "      <div class=\"session-row\">",
+        "        <div class=\"session-header\">",
+        "          <div class=\"session-summary\">Summary of a2</div>",
+        "          <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "        </div>",
+        "        <div class=\"session-middle\">",
+        "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
+        "          <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
+        "          <span class=\"session-ram\" data-session-id=\"a2\" hidden=\"\"></span>",
+        "        </div>",
+        "        <div class=\"session-footer\">",
+        "          <div class=\"session-meta\">",
+        "            <span class=\"session-mark\" title=\"Claude session\">",
+        "              <span class=\"session-mark-icon\"></span>",
+        "              <span class=\"session-status-dot\"></span>",
+        "            </span>",
+        "            <span class=\"session-time\" title=\"a2\">15m ago · 4 msgs</span>",
+        "          </div>",
+        "          <div class=\"session-actions\">",
+        "            <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "            <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "            <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "            <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "            <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"collapsed slug-group\" id=\"slug-refactor-parser\">",
+        "      <div class=\"slug-group-header\">",
+        "        <div class=\"slug-group-row\">",
+        "          <span class=\"slug-group-expand\">",
+        "            <span class=\"arrow\">▶</span>",
+        "          </span>",
+        "          <div class=\"slug-group-info\">",
+        "            <div class=\"slug-group-name\">Refactor the parser</div>",
+        "            <div class=\"slug-group-meta\">",
+        "              <span class=\"slug-group-dot\"></span>",
+        "              <span class=\"slug-group-count\">2 sessions</span>",
+        "              1h ago",
+        "              <span class=\"slug-group-folder\" title=\"work/alpha\">work/alpha</span>",
+        "            </div>",
+        "          </div>",
+        "          <button class=\"slug-group-archive-btn\" title=\"Archive all sessions in group\"></button>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"slug-group-sessions\">",
+        "        <div class=\"session-item\" data-session-id=\"a3\" id=\"si-a3\">",
+        "          <div class=\"session-row\">",
+        "            <div class=\"session-header\">",
+        "              <div class=\"session-summary\">Refactor the parser</div>",
+        "              <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "            </div>",
+        "            <div class=\"session-middle\">",
+        "              <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
+        "              <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
+        "              <span class=\"session-ram\" data-session-id=\"a3\" hidden=\"\"></span>",
+        "            </div>",
+        "            <div class=\"session-footer\">",
+        "              <div class=\"session-meta\">",
+        "                <span class=\"session-mark\" title=\"Claude session\">",
+        "                  <span class=\"session-mark-icon\"></span>",
+        "                  <span class=\"session-status-dot\"></span>",
+        "                </span>",
+        "                <span class=\"session-time\" title=\"a3\">1h ago · 4 msgs</span>",
+        "              </div>",
+        "              <div class=\"session-actions\">",
+        "                <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "                <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "                <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "                <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "                <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "              </div>",
+        "            </div>",
+        "          </div>",
+        "        </div>",
+        "        <div class=\"session-item\" data-session-id=\"a4\" id=\"si-a4\">",
+        "          <div class=\"session-row\">",
+        "            <div class=\"session-header\">",
+        "              <div class=\"session-summary\">Refactor the parser, round two</div>",
+        "              <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "            </div>",
+        "            <div class=\"session-middle\">",
+        "              <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
+        "              <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
+        "              <span class=\"session-ram\" data-session-id=\"a4\" hidden=\"\"></span>",
+        "            </div>",
+        "            <div class=\"session-footer\">",
+        "              <div class=\"session-meta\">",
+        "                <span class=\"session-mark\" title=\"Claude session\">",
+        "                  <span class=\"session-mark-icon\"></span>",
+        "                  <span class=\"session-status-dot\"></span>",
+        "                </span>",
+        "                <span class=\"session-time\" title=\"a4\">1h ago · 4 msgs</span>",
+        "              </div>",
+        "              <div class=\"session-actions\">",
+        "                <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "                <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "                <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "                <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "                <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "              </div>",
+        "            </div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"session-item\" data-session-id=\"g1\" id=\"si-g1\">",
+        "      <div class=\"session-row\">",
+        "        <div class=\"session-header\">",
+        "          <div class=\"session-summary\">Only session of gamma</div>",
+        "          <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "        </div>",
+        "        <div class=\"session-middle\">",
+        "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
+        "          <div class=\"session-folder\" title=\"/work/alpha\">work/gamma</div>",
+        "          <span class=\"session-ram\" data-session-id=\"g1\" hidden=\"\"></span>",
+        "        </div>",
+        "        <div class=\"session-footer\">",
+        "          <div class=\"session-meta\">",
+        "            <span class=\"session-mark\" title=\"Claude session\">",
+        "              <span class=\"session-mark-icon\"></span>",
+        "              <span class=\"session-status-dot\"></span>",
+        "            </span>",
+        "            <span class=\"session-time\" title=\"g1\">2h ago · 4 msgs</span>",
+        "          </div>",
+        "          <div class=\"session-actions\">",
+        "            <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "            <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "            <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "            <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "            <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"session-item\" data-session-id=\"b2\" id=\"si-b2\">",
+        "      <div class=\"session-row\">",
+        "        <div class=\"session-header\">",
+        "          <div class=\"session-summary\">Starred and old</div>",
+        "          <button aria-label=\"Unstar session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unstar session\" type=\"button\"></button>",
+        "        </div>",
+        "        <div class=\"session-middle\">",
+        "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
+        "          <div class=\"session-folder\" title=\"/work/alpha\">work/beta</div>",
+        "          <span class=\"session-ram\" data-session-id=\"b2\" hidden=\"\"></span>",
+        "        </div>",
+        "        <div class=\"session-footer\">",
+        "          <div class=\"session-meta\">",
+        "            <span class=\"session-mark\" title=\"Claude session\">",
+        "              <span class=\"session-mark-icon\"></span>",
+        "              <span class=\"session-status-dot\"></span>",
+        "            </span>",
+        "            <span class=\"session-time\" title=\"b2\">5d ago · 4 msgs</span>",
+        "          </div>",
+        "          <div class=\"session-actions\">",
+        "            <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "            <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "            <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "            <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "            <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"sessions-more-toggle\" id=\"older-flat\">",
+        "      <span class=\"sessions-more-label\">+ 1 older</span>",
+        "      <button aria-label=\"Archive all older sessions\" class=\"sessions-older-archive-btn\" title=\"Archive all older sessions\"></button>",
+        "    </div>",
+        "    <div class=\"sessions-older\" id=\"older-list-flat\" style=\"display: none\">",
+        "      <div class=\"session-item\" data-session-id=\"a6\" id=\"si-a6\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-header\">",
+        "            <div class=\"session-summary\">Written a month ago</div>",
+        "            <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "          </div>",
+        "          <div class=\"session-middle\">",
+        "            <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
+        "            <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
+        "            <span class=\"session-ram\" data-session-id=\"a6\" hidden=\"\"></span>",
+        "          </div>",
+        "          <div class=\"session-footer\">",
+        "            <div class=\"session-meta\">",
+        "              <span class=\"session-mark\" title=\"Claude session\">",
+        "                <span class=\"session-mark-icon\"></span>",
+        "                <span class=\"session-status-dot\"></span>",
+        "              </span>",
+        "              <span class=\"session-time\" title=\"a6\">Dec 2 · 4 msgs</span>",
+        "            </div>",
+        "            <div class=\"session-actions\">",
+        "              <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "              <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "              <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "              <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "              <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "            </div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "searchBarHtml": [
+        "<div id=\"search-bar\" style=\"display: none\">",
+        "  <input id=\"search-input\" placeholder=\"Search sessions...\" type=\"text\" @value=\"\">",
+        "  <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
+        "  <button aria-label=\"Search titles only\" class=\"active\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
+        "  <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",
+        "    <option value=\"time\">Time</option>",
+        "    <option value=\"track\">Track</option>",
+        "    <option value=\"state\">State</option>",
+        "    <option value=\"launcher\">Launched by</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "searchActionsHtml": [
+        "<div hidden=\"\" id=\"search-actions\">",
+        "  <span id=\"search-actions-count\">0 sessions</span>",
+        "  <button hidden=\"\" id=\"search-restore-btn\" title=\"Bring back what was left out of this search\" type=\"button\">0 left out</button>",
+        "  <button disabled=\"\" id=\"search-stop-btn\" title=\"No session shown is running\" type=\"button\">None running</button>",
+        "</div>"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": null,
+        "activeTab": "sessions",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [
+          "a1"
+        ],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 7
+    },
+    {
+      "step": "only spaces: the search is cleared",
+      "searchBarHtml": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 6
+    }
+  ]
+}

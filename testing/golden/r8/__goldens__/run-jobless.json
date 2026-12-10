@@ -1,0 +1,102 @@
+{
+  "loaded": {
+    "html": [
+      "<section class=\"act-main\" id=\"act-main\">",
+      "  <div class=\"act-page-head\">",
+      "    <div class=\"act-page-title\">",
+      "      <button aria-label=\"Back\" class=\"act-back act-back--inline\" data-act=\"back\" title=\"Back\" type=\"button\">",
+      "        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "          <path d=\"m15 18-6-6 6-6\"></path>",
+      "        </svg>",
+      "      </button>",
+      "      <span aria-label=\"queued\" class=\"act-state act-state--queued\" role=\"img\" title=\"Queued\">",
+      "        <svg aria-hidden=\"true\" fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
+      "          <circle cx=\"12\" cy=\"12\" fill=\"currentColor\" r=\"4\"></circle>",
+      "        </svg>",
+      "      </span>",
+      "      <div>",
+      "        <h2>Queued job</h2>",
+      "        <div class=\"act-subtle\">is queued</div>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"act-page-actions\">",
+      "      <button aria-label=\"Log options\" class=\"ws-btn ws-btn--icon ws-btn--sm\" data-act=\"job-more\" title=\"Log options\" type=\"button\">",
+      "        <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "          <circle cx=\"12\" cy=\"12\" r=\"3\"></circle>",
+      "          <path d=\"M19.4 13a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V19a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h.1a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z\"></path>",
+      "        </svg>",
+      "      </button>",
+      "      <span aria-label=\"Queued job on GitHub\" class=\"pr-link-tools\" role=\"group\">",
+      "        <button aria-label=\"Copy the address: https://github.com/acme/demo-shop/actions/runs/900/job/20\" class=\"ws-btn ws-btn--icon ws-btn--sm\" data-act=\"link-copy\" data-title=\"Queued job\" data-url=\"https://github.com/acme/demo-shop/actions/runs/900/job/20\" title=\"Copy the address: https://github.com/acme/demo-shop/actions/runs/900/job/20\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "            <path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\"></path>",
+      "            <path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\"></path>",
+      "          </svg>",
+      "        </button>",
+      "        <button aria-label=\"Open here\" class=\"ws-btn ws-btn--icon ws-btn--sm\" data-act=\"link-view\" data-title=\"Queued job\" data-url=\"https://github.com/acme/demo-shop/actions/runs/900/job/20\" title=\"Open here\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "            <rect height=\"16\" rx=\"2\" width=\"18\" x=\"3\" y=\"4\"></rect>",
+      "            <path d=\"M3 9h18\"></path>",
+      "            <path d=\"M6.5 6.5h.01\"></path>",
+      "            <path d=\"M9 6.5h.01\"></path>",
+      "          </svg>",
+      "        </button>",
+      "        <button aria-label=\"Open in a window of its own\" class=\"ws-btn ws-btn--icon ws-btn--sm\" data-act=\"link-window\" data-title=\"Queued job\" data-url=\"https://github.com/acme/demo-shop/actions/runs/900/job/20\" title=\"Open in a window of its own\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "            <path d=\"M14 3h7v7\"></path>",
+      "            <path d=\"M21 3l-9 9\"></path>",
+      "            <path d=\"M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5\"></path>",
+      "          </svg>",
+      "        </button>",
+      "        <button aria-label=\"Open in the browser\" class=\"ws-btn ws-btn--icon ws-btn--sm\" data-act=\"link-browser\" data-title=\"Queued job\" data-url=\"https://github.com/acme/demo-shop/actions/runs/900/job/20\" title=\"Open in the browser\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "            <circle cx=\"12\" cy=\"12\" r=\"10\"></circle>",
+      "            <path d=\"M2 12h20\"></path>",
+      "            <path d=\"M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z\"></path>",
+      "          </svg>",
+      "        </button>",
+      "      </span>",
+      "    </div>",
+      "  </div>",
+      "  <div class=\"act-log-tools\">",
+      "    <label class=\"act-search pr-search\">",
+      "      <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "        <circle cx=\"11\" cy=\"11\" r=\"7\"></circle>",
+      "        <path d=\"m20 20-3.5-3.5\"></path>",
+      "      </svg>",
+      "      <input aria-label=\"Search the logs of the steps shown\" autocomplete=\"off\" id=\"act-log-search\" placeholder=\"Search logs\" spellcheck=\"false\" type=\"search\" value=\"\" @value=\"\">",
+      "    </label>",
+      "    <span class=\"act-subtle\" id=\"act-log-hits\"></span>",
+      "  </div>",
+      "  <div class=\"act-steps\" id=\"act-steps\">",
+      "    <div class=\"act-step-live\">This job has not started its steps yet.</div>",
+      "  </div>",
+      "</section>"
+    ],
+    "notice": "<div id=\"act-notice\"></div>",
+    "dialog": null,
+    "calls": [
+      {
+        "method": "getActionsRun",
+        "args": [
+          "p1",
+          "/home/user/demo-shop",
+          {
+            "runId": 900,
+            "attempt": null
+          }
+        ]
+      },
+      {
+        "method": "getActionsJob",
+        "args": [
+          "p1",
+          "/home/user/demo-shop",
+          {
+            "jobId": 20
+          }
+        ]
+      }
+    ]
+  }
+}

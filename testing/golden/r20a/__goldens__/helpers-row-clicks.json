@@ -1,0 +1,121 @@
+{
+  "steps": [
+    {
+      "label": "row, star, fork",
+      "calls": [],
+      "effects": [
+        {
+          "paintSessionMemory": "s3"
+        },
+        {
+          "selectSession": "s3"
+        },
+        {
+          "toggleSessionStar": "s3"
+        },
+        {
+          "forkSessionInPlace": "s3"
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "aria": "true"
+      }
+    },
+    {
+      "label": "context menu",
+      "calls": [],
+      "effects": [
+        {
+          "showContextMenu": {
+            "items": [
+              {
+                "label": "Open",
+                "sessionId": "s3"
+              }
+            ],
+            "position": {
+              "x": 14,
+              "y": 22
+            }
+          }
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "archive button",
+      "calls": [
+        {
+          "method": "archiveSession",
+          "args": [
+            "s3",
+            1
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "forgetTerminalHistory": "s3"
+        },
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "archived": 1
+      }
+    },
+    {
+      "label": "dismiss button",
+      "calls": [],
+      "effects": [
+        {
+          "paintSessionMemory": "s6"
+        },
+        {
+          "dismissSession": "s6"
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "forkButton": false
+      }
+    },
+    {
+      "label": "terminal row has no buttons but the star",
+      "calls": [],
+      "effects": [
+        {
+          "paintSessionMemory": "s4"
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "buttons": [
+          "pane-pin"
+        ]
+      }
+    },
+    {
+      "label": "opencode cannot fork",
+      "calls": [],
+      "effects": [
+        {
+          "paintSessionMemory": "s6"
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "fork": false
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

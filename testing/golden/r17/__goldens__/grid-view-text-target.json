@@ -1,0 +1,8 @@
+{
+  "input": true,
+  "textarea": true,
+  "select": true,
+  "editable": true,
+  "nul": false,
+  "undef": false
+}

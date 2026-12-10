@@ -1,0 +1,19 @@
+{
+  "steps": [
+    {
+      "step": "a worktree whose parent is not listed is a folder of its own? (it is nested under no one, so it is skipped)",
+      "html": [
+        "<div id=\"sidebar-content\"></div>"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "sortedOrder": [],
+      "searchShown": [],
+      "activeSessionId": null,
+      "focus": "body"
+    }
+  ],
+  "errors": []
+}

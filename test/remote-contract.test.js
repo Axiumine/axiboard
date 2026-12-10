@@ -1,0 +1,147 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What a paired phone may call and hear, and how it says hello: the contract
+// between the desktop (remote-api.js and the remote-* modules that allow()
+// methods of their own) and the phone app. test/fixtures/remote-capabilities.json
+// and remote-events.json were written from the desktop as it was before the
+// contract became types (shared/src/remote); write them again (only
+// when a method or an event is added on purpose, never renamed or removed)
+// with:
+//
+//   REMOTE_CONTRACT_UPDATE=1 node --test test/remote-contract.test.js
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const nacl = require('tweetnacl');
+
+// The desktop's modules, wherever the layout keeps them.
+const paths = require('../testing/paths');
+const desktop = (name) => require(paths.file(name));
+
+const { createRemoteApi } = desktop('remote-api');
+// The modules that allow() methods and events of their own when required (main.js requires them).
+const REMOTE_MODULES = [
+  'remote-git-graph', 'remote-worktrees', 'remote-knowledge', 'remote-prompt-improver', 'remote-settings',
+  'remote-pull-requests', 'remote-actions', 'remote-process-usage', 'remote-tasks',
+];
+for (const name of REMOTE_MODULES) desktop(name);
+const protocol = desktop('shared/src/remote-protocol');
+
+const FIXTURES = path.join(__dirname, 'fixtures');
+const CAPABILITIES = path.join(FIXTURES, 'remote-capabilities.json');
+const EVENTS = path.join(FIXTURES, 'remote-events.json');
+const HANDSHAKE = path.join(FIXTURES, 'remote-handshake.json');
+
+/** Every method a phone may call: its number of parameters and how the desktop runs it. */
+async function currentCapabilities() {
+  let asked = null;
+  const getHandler = (channel) => { asked = { kind: 'channel', channel }; return { fn: () => null }; };
+  const localMethods = new Proxy({}, { get: (_, key) => { asked = { kind: 'local', channel: String(key) }; return () => null; } });
+  const api = createRemoteApi({ getHandler, localMethods });
+  const out = {};
+  for (const method of api.capabilities()) {
+    asked = null;
+    // More parameters than any method takes: refused before any check, after the handler is found.
+    const refused = await api.call(method, new Array(50).fill(null));
+    assert.equal(refused.error, `Wrong parameters for ${method}`);
+    const how = asked || { kind: 'run' };
+    let arity = 0;
+    while (arity < 50 && (await api.call(method, new Array(arity + 1).fill(null))).error !== `Wrong parameters for ${method}`) arity++;
+    out[method] = { params: arity, kind: how.kind, ...(how.channel && how.channel !== method ? { channel: how.channel } : {}) };
+  }
+  return out;
+}
+
+/** The events phones hear: the built-in ones of remote-api.js and those allowEvent() adds. */
+function currentEvents() {
+  const names = new Set();
+  const builtIn = /const EVENTS = new Set\(\[([\s\S]*?)\]\)/.exec(fs.readFileSync(paths.file('remote-api.js'), 'utf8'));
+  for (const m of builtIn[1].matchAll(/'([a-z0-9-]+)'/g)) names.add(m[1]);
+  for (const name of REMOTE_MODULES) {
+    const source = fs.readFileSync(paths.file(`${name}.js`), 'utf8');
+    for (const m of source.matchAll(/allowEvent\(\s*'([a-z0-9-]+)'\s*\)/g)) names.add(m[1]);
+  }
+  const api = createRemoteApi({ getHandler: () => null });
+  for (const name of names) assert.ok(api.forwardsEvent(name), name);
+  return [...names].sort();
+}
+
+/** A handshake with fixed keys and nonces: the messages both ends send. */
+function currentHandshake() {
+  let seed = 1;
+  const randomBytes = (n) => Uint8Array.from({ length: n }, () => (seed = (seed * 31 + 7) % 251));
+  const fixedKeyPair = () => nacl.box.keyPair.fromSecretKey(randomBytes(32));
+  const box = Object.assign((...args) => nacl.box(...args), nacl.box, { keyPair: Object.assign(fixedKeyPair, nacl.box.keyPair) });
+  const fixed = { ...nacl, randomBytes, box };
+  const p = protocol.createRemoteProtocol(fixed);
+  const desktopKeys = fixedKeyPair();
+  const deviceKeys = fixedKeyPair();
+  const pairingCode = randomBytes(32);
+  const out = {};
+  for (const mode of ['auth', 'pair']) {
+    const hello = p.phoneHello(deviceKeys, { mode, name: 'Phone' });
+    const challenge = p.desktopChallenge(hello.message, desktopKeys);
+    const proof = p.phoneAnswer(challenge.message, hello.state, deviceKeys, desktopKeys.publicKey, mode === 'pair' ? pairingCode : null);
+    const verified = p.desktopVerifyProof(proof.message, challenge.state, desktopKeys);
+    const frame = verified.channel.seal({ id: 1, result: ['a', 1, null] });
+    out[mode] = {
+      hello: hello.message,
+      challenge: challenge.message,
+      proof: proof.message,
+      firstFrame: protocol.toBase64(frame),
+      opened: proof.channel.open(frame),
+    };
+  }
+  return out;
+}
+
+const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+const write = (file, value) => fs.writeFileSync(file, JSON.stringify(value, null, 1) + '\n');
+
+if (process.env.REMOTE_CONTRACT_UPDATE) {
+  test('write the remote contract goldens', async () => {
+    write(CAPABILITIES, await currentCapabilities());
+    write(EVENTS, currentEvents());
+    write(HANDSHAKE, currentHandshake());
+  });
+} else {
+  test('the protocol version stays 1: a phone of another version cannot say hello', () => {
+    assert.equal(protocol.PROTOCOL_VERSION, 1);
+  });
+
+  test('a phone may call the same methods, with the same parameters, run the same way', async () => {
+    assert.deepEqual(await currentCapabilities(), read(CAPABILITIES));
+  });
+
+  test('a phone hears the same events', () => {
+    assert.deepEqual(currentEvents(), read(EVENTS));
+  });
+
+  // The typed contract the phone compiles against (shared/src/remote).
+  const CONTRACT = path.join(__dirname, '../shared/src/remote');
+
+  test('the remote contract lists the methods a phone may call', () => {
+    const { REMOTE_METHODS } = require(path.join(CONTRACT, 'contract.ts'));
+    assert.deepEqual([...REMOTE_METHODS], Object.keys(read(CAPABILITIES)).sort());
+  });
+
+  test('the remote contract gives each method the parameters the desktop checks', () => {
+    const source = fs.readFileSync(path.join(CONTRACT, 'contract.ts'), 'utf8');
+    for (const [method, { params }] of Object.entries(read(CAPABILITIES))) {
+      const line = new RegExp(`^  '${method}': \\{ params: \\[(.*)\\]; result: `, 'm').exec(source);
+      assert.ok(line, method);
+      assert.equal((line[1].match(/\bp\d+\??: /g) || []).length, params, method);
+    }
+  });
+
+  test('the remote contract lists the events a phone hears', () => {
+    const { REMOTE_EVENTS } = require(path.join(CONTRACT, 'events.ts'));
+    assert.deepEqual([...REMOTE_EVENTS], read(EVENTS));
+  });
+
+  test('a handshake with fixed keys and nonces sends the same messages', () => {
+    assert.deepEqual(currentHandshake(), read(HANDSHAKE));
+  });
+}

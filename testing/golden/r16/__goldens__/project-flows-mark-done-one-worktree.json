@@ -1,0 +1,54 @@
+{
+  "steps": [
+    {
+      "label": "open",
+      "html": [
+        "<div class=\"add-project-overlay\">\n  <div aria-labelledby=\"mark-done-title\" aria-modal=\"true\" class=\"add-project-dialog ws-prompt\" role=\"dialog\">\n    <h3 id=\"mark-done-title\">Mark Web as done?</h3>\n    <div class=\"add-project-hint\">It moves to the Done list. Reopen it any time.</div>\n    <label class=\"new-project-label\">Worktree</label>\n    <div class=\"done-running-list mono np-tree\">\n      <span class=\"np-tree-item\">a · a · uncommitted changes</span>\n    </div>\n    <div class=\"done-choice\" role=\"radiogroup\">\n      <label class=\"done-choice-opt\">\n        <input checked=\"\" name=\"done-wt\" type=\"radio\" value=\"keep\" @checked=\"true\">\n        <span>\n          <b>Keep on disk</b>\n          <span class=\"done-choice-help\">Reopen the project any time and pick up where you left off.</span>\n        </span>\n      </label>\n      <label class=\"done-choice-opt\">\n        <input name=\"done-wt\" type=\"radio\" value=\"delete\" @checked=\"false\">\n        <span>\n          <b>Delete the worktree</b>\n          <span class=\"done-choice-help\">Removes this folder. Branches and their commits stay.</span>\n          <span class=\"done-choice-paths mono\">\n            <span title=\"/work/demo/web.worktrees/a\">\n              ~/web.worktrees/a\n              <em>· uncommitted changes</em>\n            </span>\n          </span>\n        </span>\n      </label>\n    </div>\n    <div class=\"done-choice-warn\" hidden=\"\">It has uncommitted changes. Deleting loses them.</div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n      <button class=\"add-project-add-btn\" type=\"button\">Mark as done</button>\n    </div>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": "add-project-cancel-btn"
+    },
+    {
+      "label": "delete-selected",
+      "html": [
+        "<div class=\"add-project-overlay\">\n  <div aria-labelledby=\"mark-done-title\" aria-modal=\"true\" class=\"add-project-dialog ws-prompt\" role=\"dialog\">\n    <h3 id=\"mark-done-title\">Mark Web as done?</h3>\n    <div class=\"add-project-hint\">It moves to the Done list. Reopen it any time.</div>\n    <label class=\"new-project-label\">Worktree</label>\n    <div class=\"done-running-list mono np-tree\">\n      <span class=\"np-tree-item\">a · a · uncommitted changes</span>\n    </div>\n    <div class=\"done-choice\" role=\"radiogroup\">\n      <label class=\"done-choice-opt\">\n        <input checked=\"\" name=\"done-wt\" type=\"radio\" value=\"keep\" @checked=\"false\">\n        <span>\n          <b>Keep on disk</b>\n          <span class=\"done-choice-help\">Reopen the project any time and pick up where you left off.</span>\n        </span>\n      </label>\n      <label class=\"done-choice-opt\">\n        <input name=\"done-wt\" type=\"radio\" value=\"delete\" @checked=\"true\">\n        <span>\n          <b>Delete the worktree</b>\n          <span class=\"done-choice-help\">Removes this folder. Branches and their commits stay.</span>\n          <span class=\"done-choice-paths mono\">\n            <span title=\"/work/demo/web.worktrees/a\">\n              ~/web.worktrees/a\n              <em>· uncommitted changes</em>\n            </span>\n          </span>\n        </span>\n      </label>\n    </div>\n    <div class=\"done-choice-warn\">It has uncommitted changes. Deleting loses them.</div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n      <button class=\"add-project-add-btn\" type=\"button\">Mark as done and delete worktree</button>\n    </div>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": "add-project-cancel-btn"
+    },
+    {
+      "label": "keep-selected",
+      "html": [
+        "<div class=\"add-project-overlay\">\n  <div aria-labelledby=\"mark-done-title\" aria-modal=\"true\" class=\"add-project-dialog ws-prompt\" role=\"dialog\">\n    <h3 id=\"mark-done-title\">Mark Web as done?</h3>\n    <div class=\"add-project-hint\">It moves to the Done list. Reopen it any time.</div>\n    <label class=\"new-project-label\">Worktree</label>\n    <div class=\"done-running-list mono np-tree\">\n      <span class=\"np-tree-item\">a · a · uncommitted changes</span>\n    </div>\n    <div class=\"done-choice\" role=\"radiogroup\">\n      <label class=\"done-choice-opt\">\n        <input checked=\"\" name=\"done-wt\" type=\"radio\" value=\"keep\" @checked=\"true\">\n        <span>\n          <b>Keep on disk</b>\n          <span class=\"done-choice-help\">Reopen the project any time and pick up where you left off.</span>\n        </span>\n      </label>\n      <label class=\"done-choice-opt\">\n        <input name=\"done-wt\" type=\"radio\" value=\"delete\" @checked=\"false\">\n        <span>\n          <b>Delete the worktree</b>\n          <span class=\"done-choice-help\">Removes this folder. Branches and their commits stay.</span>\n          <span class=\"done-choice-paths mono\">\n            <span title=\"/work/demo/web.worktrees/a\">\n              ~/web.worktrees/a\n              <em>· uncommitted changes</em>\n            </span>\n          </span>\n        </span>\n      </label>\n    </div>\n    <div class=\"done-choice-warn\" hidden=\"\">It has uncommitted changes. Deleting loses them.</div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n      <button class=\"add-project-add-btn\" type=\"button\">Mark as done</button>\n    </div>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": "add-project-cancel-btn"
+    },
+    {
+      "label": "confirmed",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "answer": {
+          "deleteWorktrees": true
+        }
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

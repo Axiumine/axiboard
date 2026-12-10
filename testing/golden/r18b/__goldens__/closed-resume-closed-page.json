@@ -1,0 +1,64 @@
+{
+  "steps": [
+    {
+      "step": "a card of a page that closed: Resume does nothing",
+      "log": [
+        "leaveTaskLogView",
+        "hideAllViewers",
+        "updateRunningIndicators",
+        "refreshSessionsBar"
+      ],
+      "html": [
+        ""
+      ],
+      "calls": [],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [
+          "S1",
+          "S2"
+        ],
+        "pageOf": {
+          "S1": 0,
+          "S2": 0
+        },
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": true,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {},
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": "{\"includeClosed\":true,\"layout\":{\"mode\":\"grid-down\"}}",
+        "project": null
+      }
+    }
+  ]
+}

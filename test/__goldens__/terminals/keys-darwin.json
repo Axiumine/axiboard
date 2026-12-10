@@ -1,0 +1,209 @@
+[
+  [
+    "find",
+    {
+      "result": false,
+      "prevented": false,
+      "handled": false
+    },
+    []
+  ],
+  [
+    "find up",
+    {
+      "result": false,
+      "prevented": false,
+      "handled": false
+    },
+    []
+  ],
+  [
+    "grid",
+    {
+      "result": false,
+      "prevented": false,
+      "handled": true
+    },
+    [
+      [
+        "toggleGridView"
+      ]
+    ]
+  ],
+  [
+    "line start",
+    {
+      "result": false,
+      "prevented": false,
+      "handled": true
+    },
+    [
+      [
+        "api.sendInput",
+        "s1",
+        "\u0001"
+      ]
+    ]
+  ],
+  [
+    "line end",
+    {
+      "result": false,
+      "prevented": false,
+      "handled": true
+    },
+    [
+      [
+        "api.sendInput",
+        "s1",
+        "\u0005"
+      ]
+    ]
+  ],
+  [
+    "line start in grid",
+    {
+      "result": true,
+      "prevented": false,
+      "handled": false
+    },
+    []
+  ],
+  [
+    "nav",
+    {
+      "result": false,
+      "prevented": false,
+      "handled": true
+    },
+    [
+      [
+        "handleSessionNavKey",
+        {
+          "_handled": true,
+          "altKey": false,
+          "ctrlKey": false,
+          "isComposing": false,
+          "key": "]",
+          "keyCode": 0,
+          "metaKey": true,
+          "preventDefault": "[function]",
+          "prevented": false,
+          "shiftKey": true,
+          "type": "keydown"
+        }
+      ]
+    ]
+  ],
+  [
+    "shift enter",
+    {
+      "result": false,
+      "prevented": false,
+      "handled": false
+    },
+    [
+      [
+        "api.sendInput",
+        "s1",
+        "\u001b[13;2u"
+      ]
+    ]
+  ],
+  [
+    "shift enter up",
+    {
+      "result": false,
+      "prevented": false,
+      "handled": false
+    },
+    []
+  ],
+  [
+    "ctrl enter",
+    {
+      "result": true,
+      "prevented": false,
+      "handled": false
+    },
+    []
+  ],
+  [
+    "ctrl v",
+    {
+      "result": true,
+      "prevented": false,
+      "handled": false
+    },
+    []
+  ],
+  [
+    "ctrl c no selection",
+    {
+      "result": true,
+      "prevented": false,
+      "handled": false
+    },
+    []
+  ],
+  [
+    "ctrl c selection",
+    {
+      "result": true,
+      "prevented": false,
+      "handled": false
+    },
+    []
+  ],
+  [
+    "space",
+    {
+      "result": false,
+      "prevented": true,
+      "handled": false
+    },
+    [
+      [
+        "api.sendInput",
+        "s1",
+        " "
+      ]
+    ]
+  ],
+  [
+    "space composing",
+    {
+      "result": true,
+      "prevented": false,
+      "handled": false
+    },
+    []
+  ],
+  [
+    "space 229",
+    {
+      "result": true,
+      "prevented": false,
+      "handled": false
+    },
+    []
+  ],
+  [
+    "letter",
+    {
+      "result": true,
+      "prevented": false,
+      "handled": false
+    },
+    []
+  ],
+  [
+    "textarea",
+    [
+      true,
+      false,
+      false,
+      false
+    ]
+  ]
+]

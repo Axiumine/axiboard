@@ -1,0 +1,43 @@
+{
+  "steps": [
+    {
+      "label": "done",
+      "html": [],
+      "calls": [
+        {
+          "method": "updateTrack",
+          "args": [
+            "t1",
+            {
+              "name": "Ship"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "prompt": {
+            "title": "Rename track",
+            "label": "Name",
+            "value": "Build",
+            "confirm": "Rename"
+          }
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "Nope"
+        }
+      ],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

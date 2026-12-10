@@ -1,0 +1,12 @@
+{
+  // The renderer's TypeScript and React. src/renderer/legacy (the pages as
+  // they were, classic scripts) is not part of it.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": []
+  },
+  "include": ["src/renderer/**/*.ts", "src/renderer/**/*.tsx", "testing/**/*.tsx", "testing/page-doubles/**/*.ts", "testing/page-names/**/*.ts"],
+  "exclude": ["src/renderer/legacy/**"]
+}

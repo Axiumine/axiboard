@@ -1,0 +1,29 @@
+{
+  "result": "(undefined)",
+  "api": [],
+  "page": [],
+  "slotHtml": null,
+  "bodyHtml": [
+    "<div class=\"git-empty-state\">",
+    "  <div class=\"git-empty-title\">Worktrees unavailable</div>",
+    "  <div>This version of Axiboard cannot do that.</div>",
+    "</div>"
+  ],
+  "state": {
+    "repositories": null,
+    "selectedRepo": null,
+    "selectedRepos": [],
+    "tabsHtml": [
+      ""
+    ],
+    "settings": null,
+    "query": "",
+    "filter": "all",
+    "notice": null,
+    "request": 1,
+    "dialogOpen": false
+  },
+  "homeDir": "/home/demo",
+  "gitTab": [],
+  "gitGraph": []
+}

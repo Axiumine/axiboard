@@ -1,0 +1,109 @@
+{
+  "steps": [
+    {
+      "label": "opened-in-files",
+      "tab": "files",
+      "bodyClass": "ws-body",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\"></div>"
+      ],
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [
+        {
+          "method": "getKnowledgeStatus",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "knowledgeQuery",
+          "args": [
+            "p1",
+            "/work/demo-app",
+            "get_architecture",
+            {
+              "aspects": [
+                "overview"
+              ]
+            }
+          ]
+        },
+        {
+          "method": "knowledgeQuery",
+          "args": [
+            "p1",
+            "/work/demo-app",
+            "get_graph_schema",
+            {
+              "limit": 100
+            }
+          ]
+        },
+        {
+          "method": "knowledgeQuery",
+          "args": [
+            "p1",
+            "/work/demo-app",
+            "get_code_snippet",
+            {
+              "qualified_name": "work-demo-app.src.cli.start",
+              "include_neighbors": true,
+              "source_mode": "auto"
+            }
+          ]
+        },
+        {
+          "method": "knowledgeQuery",
+          "args": [
+            "p1",
+            "/work/demo-app",
+            "get_file_outline",
+            {
+              "file_path": "src/config.ts",
+              "limit": 200
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "showProjectTab": "files",
+          "filesRoot": "/work/demo-app",
+          "selected": "src/config.ts"
+        },
+        {
+          "selectRange": [
+            10,
+            0,
+            0
+          ]
+        }
+      ],
+      "alerts": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "tab": "files",
+      "bodyClass": "ws-body",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\"></div>"
+      ],
+      "lensHtml": [
+        ""
+      ],
+      "dialogsHtml": [
+        ""
+      ],
+      "calls": [],
+      "effects": [],
+      "alerts": [],
+      "focus": null
+    }
+  ]
+}

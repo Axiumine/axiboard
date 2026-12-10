@@ -1,0 +1,180 @@
+{
+  "notShown": {
+    "overlays": 0,
+    "calls": [
+      {
+        "method": "openExternal",
+        "args": [
+          "http://example.com/plain"
+        ]
+      }
+    ]
+  },
+  "opened": {
+    "html": [
+      "<div class=\"web-page-overlay\">",
+      "  <div aria-label=\"Fix the cart\" aria-modal=\"true\" class=\"web-page web-page-panel\" role=\"dialog\" tabindex=\"-1\">",
+      "    <div class=\"web-page-bar\">",
+      "      <span class=\"web-page-title\" title=\"Fix the cart\">Fix the cart</span>",
+      "      <span aria-label=\"Navigation\" class=\"web-page-group\" role=\"group\">",
+      "        <button aria-label=\"Back\" class=\"web-page-btn\" data-act=\"back\" disabled=\"\" title=\"Back\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"m15 18-6-6 6-6\"></path>",
+      "          </svg>",
+      "        </button>",
+      "        <button aria-label=\"Forward\" class=\"web-page-btn\" data-act=\"forward\" disabled=\"\" title=\"Forward\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"m9 6 6 6-6 6\"></path>",
+      "          </svg>",
+      "        </button>",
+      "        <button aria-label=\"Reload\" class=\"web-page-btn\" data-act=\"reload\" title=\"Reload\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M21 12a9 9 0 1 1-2.64-6.36\"></path>",
+      "            <path d=\"M21 3v6h-6\"></path>",
+      "          </svg>",
+      "        </button>",
+      "      </span>",
+      "      <input aria-label=\"Address\" class=\"web-page-address\" data-role=\"address\" readonly=\"\" spellcheck=\"false\" type=\"text\" value=\"https://github.com/acme/demo-shop/pull/7\" @value=\"https://github.com/acme/demo-shop/pull/7\">",
+      "      <span aria-label=\"Page\" class=\"web-page-group\" role=\"group\">",
+      "        <button aria-label=\"Copy the address\" class=\"web-page-btn\" data-act=\"copy\" title=\"Copy the address\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\"></path>",
+      "            <path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\"></path>",
+      "          </svg>",
+      "        </button>",
+      "        <button aria-label=\"Open in a window of its own\" class=\"web-page-btn\" data-act=\"window\" title=\"Open in a window of its own\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M14 3h7v7\"></path>",
+      "            <path d=\"M21 3l-9 9\"></path>",
+      "            <path d=\"M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5\"></path>",
+      "          </svg>",
+      "        </button>",
+      "        <button aria-label=\"Open in the browser\" class=\"web-page-btn\" data-act=\"browser\" title=\"Open in the browser\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <circle cx=\"12\" cy=\"12\" r=\"10\"></circle>",
+      "            <path d=\"M2 12h20\"></path>",
+      "            <path d=\"M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z\"></path>",
+      "          </svg>",
+      "        </button>",
+      "        <button aria-label=\"Close (Esc)\" class=\"web-page-btn\" data-act=\"close\" title=\"Close (Esc)\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M18 6 6 18\"></path>",
+      "            <path d=\"m6 6 12 12\"></path>",
+      "          </svg>",
+      "        </button>",
+      "      </span>",
+      "      <span aria-hidden=\"true\" class=\"web-page-progress\"></span>",
+      "    </div>",
+      "    <div class=\"web-page-body\">",
+      "      <webview allowpopups=\"\" class=\"web-page-view\" partition=\"persist:github-web\" src=\"https://github.com/acme/demo-shop/pull/7\"></webview>",
+      "      <div class=\"web-page-error\" hidden=\"\" role=\"alert\"></div>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "title": "Axiboard",
+    "focus": "div.web-page-panel web-page",
+    "webview": [],
+    "calls": []
+  },
+  "escaped": {
+    "overlays": 0,
+    "html": [
+      ""
+    ],
+    "title": "Axiboard",
+    "focus": null,
+    "webview": [],
+    "calls": []
+  },
+  "replaced": {
+    "overlays": 1,
+    "html": [
+      "<div class=\"web-page-overlay\">",
+      "  <div aria-label=\"Files\" aria-modal=\"true\" class=\"web-page web-page-panel\" role=\"dialog\" tabindex=\"-1\">",
+      "    <div class=\"web-page-bar\">",
+      "      <span class=\"web-page-title\" title=\"Files\">Files</span>",
+      "      <span aria-label=\"Navigation\" class=\"web-page-group\" role=\"group\">",
+      "        <button aria-label=\"Back\" class=\"web-page-btn\" data-act=\"back\" disabled=\"\" title=\"Back\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"m15 18-6-6 6-6\"></path>",
+      "          </svg>",
+      "        </button>",
+      "        <button aria-label=\"Forward\" class=\"web-page-btn\" data-act=\"forward\" disabled=\"\" title=\"Forward\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"m9 6 6 6-6 6\"></path>",
+      "          </svg>",
+      "        </button>",
+      "        <button aria-label=\"Reload\" class=\"web-page-btn\" data-act=\"reload\" title=\"Reload\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M21 12a9 9 0 1 1-2.64-6.36\"></path>",
+      "            <path d=\"M21 3v6h-6\"></path>",
+      "          </svg>",
+      "        </button>",
+      "      </span>",
+      "      <input aria-label=\"Address\" class=\"web-page-address\" data-role=\"address\" readonly=\"\" spellcheck=\"false\" type=\"text\" value=\"https://github.com/acme/demo-shop/pull/7/files\" @value=\"https://github.com/acme/demo-shop/pull/7/files\">",
+      "      <span aria-label=\"Page\" class=\"web-page-group\" role=\"group\">",
+      "        <button aria-label=\"Copy the address\" class=\"web-page-btn\" data-act=\"copy\" title=\"Copy the address\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\"></path>",
+      "            <path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\"></path>",
+      "          </svg>",
+      "        </button>",
+      "        <button aria-label=\"Open in a window of its own\" class=\"web-page-btn\" data-act=\"window\" title=\"Open in a window of its own\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M14 3h7v7\"></path>",
+      "            <path d=\"M21 3l-9 9\"></path>",
+      "            <path d=\"M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5\"></path>",
+      "          </svg>",
+      "        </button>",
+      "        <button aria-label=\"Open in the browser\" class=\"web-page-btn\" data-act=\"browser\" title=\"Open in the browser\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <circle cx=\"12\" cy=\"12\" r=\"10\"></circle>",
+      "            <path d=\"M2 12h20\"></path>",
+      "            <path d=\"M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z\"></path>",
+      "          </svg>",
+      "        </button>",
+      "        <button aria-label=\"Close (Esc)\" class=\"web-page-btn\" data-act=\"close\" title=\"Close (Esc)\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M18 6 6 18\"></path>",
+      "            <path d=\"m6 6 12 12\"></path>",
+      "          </svg>",
+      "        </button>",
+      "      </span>",
+      "      <span aria-hidden=\"true\" class=\"web-page-progress\"></span>",
+      "    </div>",
+      "    <div class=\"web-page-body\">",
+      "      <webview allowpopups=\"\" class=\"web-page-view\" partition=\"persist:github-web\" src=\"https://github.com/acme/demo-shop/pull/7/files\"></webview>",
+      "      <div class=\"web-page-error\" hidden=\"\" role=\"alert\"></div>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "title": "Axiboard",
+    "focus": "div.web-page-panel web-page",
+    "webview": [],
+    "calls": []
+  },
+  "poppedOut": {
+    "overlays": 0,
+    "html": [
+      ""
+    ],
+    "title": "Axiboard",
+    "focus": null,
+    "webview": [],
+    "calls": [
+      {
+        "method": "openWebWindow",
+        "args": [
+          "https://github.com/acme/demo-shop/pull/7/files",
+          "Files"
+        ]
+      }
+    ]
+  },
+  "closed": {
+    "overlays": 0,
+    "calls": []
+  }
+}

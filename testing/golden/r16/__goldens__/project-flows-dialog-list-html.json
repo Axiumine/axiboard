@@ -1,0 +1,25 @@
+{
+  "steps": [
+    {
+      "label": "lists",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "three": "<div class=\"np-tree mono done-running-list\"><span class=\"np-tree-item\">a</span><span class=\"np-tree-item\">b &amp; c</span><span class=\"np-tree-item\">&lt;d&gt;</span></div>",
+        "many": "<div class=\"np-tree mono done-running-list\"><span class=\"np-tree-item\">item &lt;1&gt;</span><span class=\"np-tree-item\">item &lt;2&gt;</span><span class=\"np-tree-item\">item &lt;3&gt;</span><span class=\"np-tree-item\">item &lt;4&gt;</span><span class=\"np-tree-item\">item &lt;5&gt;</span><span class=\"np-tree-item\">item &lt;6&gt;</span><span class=\"np-tree-item\">item &lt;7&gt;</span><span class=\"np-tree-item\">item &lt;8&gt;</span><span class=\"np-tree-item\"><em>+ 3 more</em></span></div>",
+        "capped": "<div class=\"np-tree mono done-running-list\"><span class=\"np-tree-item\">item &lt;1&gt;</span><span class=\"np-tree-item\">item &lt;2&gt;</span><span class=\"np-tree-item\">item &lt;3&gt;</span><span class=\"np-tree-item\"><em>+ 8 more</em></span></div>",
+        "empty": "<div class=\"np-tree mono done-running-list\"></div>"
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

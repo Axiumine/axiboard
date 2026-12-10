@@ -1,0 +1,350 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The Worktrees tab's actions (wtApi, the
+// notice, reload, launch a session, open a folder, copy a path, open in the Git
+// tab or the Git Graph, attach, detach, unlock, repair, collapse a group), typed.
+// The same window.api calls with the same arguments, the same notices, the same
+// state changes. What lives elsewhere (project state, the launch helpers, the
+// Git views: page-deps.ts) is imported; the paint functions and the form dialog
+// come through an environment, which the tab's actions (worktrees-tab.tsx) and
+// the tests hand their own.
+import { mountIsland } from '../../app/mount';
+import { Notice } from './WorktreesList';
+import { wtFormDialog } from './WtFormDialog';
+import { pageDeps, pageHas } from './page-deps';
+import { wtLabel } from './worktrees-list';
+import type { Worktree, WorktreeRepo, WorktreeSettings, WorktreesState, WtNotice } from './worktrees-list';
+
+// --- Data ---
+
+/** What a preload call answers; any call can come back as { error }. */
+export interface WtApiResult {
+  ok?: boolean;
+  error?: string;
+  output?: string;
+  [key: string]: unknown;
+}
+
+/** A folder attached to the project, as the project keeps it. */
+export interface WtFolder {
+  path: string;
+  [key: string]: unknown;
+}
+
+export interface WtActionProject {
+  id: string;
+  folders?: WtFolder[] | null;
+  [key: string]: unknown;
+}
+
+/** What the tab keeps (legacy wtTabState). */
+export interface WtTabState extends WorktreesState {
+  request: number;
+  dialogOpen: boolean;
+  rows?: Map<string, unknown>;
+  tabsHtml?: string;
+}
+
+export interface WtDialogOptions {
+  title: string;
+  html: string;
+  confirm?: string;
+  danger?: boolean;
+  wide?: boolean;
+  submit: () => unknown;
+}
+
+/** The pieces of the page the actions touch. */
+export interface WtActionsEnv {
+  /** wtTabState: the tab's state for a project, made on first use. */
+  tabState(projectId: string): WtTabState;
+  /** wtActiveBody: the body when this view is the one on screen for the project, else null. */
+  activeBody(project: WtActionProject): HTMLElement | null;
+  /** paintWorktreesTab: the whole tab. */
+  paintTab(project: WtActionProject, state: WtTabState, body: HTMLElement): void;
+  /** paintWorktreeList: just the list. */
+  paintList(project: WtActionProject, state: WtTabState, body: HTMLElement): void;
+  /** wtFormDialog: resolves with what submit gave, null when cancelled. */
+  formDialog(options: WtDialogOptions): Promise<unknown>;
+  /** The home folder main reports, kept to shorten paths. */
+  setHomeDir(dir: string): void;
+}
+
+// --- Tab state, kept while the app runs ---
+
+const tabStates = new Map<string, WtTabState>();
+
+export function wtTabState(projectId: string): WtTabState {
+  let state = tabStates.get(projectId);
+  if (!state) {
+    state = {
+      repositories: null,
+      selectedRepo: null,
+      selectedRepos: [],
+      tabsHtml: '',
+      settings: null,
+      query: '',
+      filter: 'all',
+      notice: null,
+      rows: new Map(),
+      request: 0,
+      dialogOpen: false,
+    };
+    tabStates.set(projectId, state);
+  }
+  return state;
+}
+
+let homeDirValue = '';
+/** The home folder main last reported (legacy wtHomeDir). */
+export const wtHomeDir = (): string => homeDirValue;
+
+// --- Calling the page ---
+
+interface PageApi { [name: string]: unknown }
+
+const pageApi = (): PageApi | undefined => (typeof window === 'undefined' ? undefined : (window as unknown as { api?: PageApi }).api);
+
+/** Call a preload method; a missing one or a throw comes back as { error }. */
+export async function wtApi(name: string, ...args: unknown[]): Promise<WtApiResult> {
+  const fn = pageApi()?.[name];
+  if (typeof fn !== 'function') return { error: 'This version of Axiboard cannot do that.' };
+  try {
+    return ((await (fn as (...a: unknown[]) => unknown)(...args)) as WtApiResult | undefined) || { error: 'No answer from Axiboard.' };
+  } catch (err) {
+    return { error: (err as Error | undefined)?.message || String(err) };
+  }
+}
+
+/** Draw `notice` in the slot (#wt-notice): a live React root on it; nothing for null. `onClose` is the close button's. */
+export function wtPaintNotice(slot: Element, notice: WtNotice | null | undefined, onClose: () => void): void {
+  mountIsland(slot, <Notice notice={notice} onDismiss={onClose} />, { sync: true });
+}
+
+/** The body when this view is the one on screen for the project (Git, Worktrees), else null. */
+export function wtActiveBody(project: WtActionProject): HTMLElement | null {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return null;
+  const body = document.getElementById('git-workspace-view');
+  if (!body || !body.isConnected) return null;
+  const selected = pageDeps.selectedProject();
+  const tab = pageDeps.projectTab(project);
+  const view = pageDeps.projectGitView(project);
+  if (selected?.id !== project.id || tab !== 'git' || view !== 'worktrees') return null;
+  return body;
+}
+
+/**
+ * The default environment. The paint functions belong to the tab (worktrees-tab.tsx), whose actions
+ * hand the real ones; actions made without them (a test) paint nothing.
+ */
+export const defaultEnv: WtActionsEnv = {
+  tabState: wtTabState,
+  activeBody: wtActiveBody,
+  paintTab: () => {},
+  paintList: () => {},
+  formDialog: (options) => wtFormDialog(options),
+  setHomeDir: (dir) => { homeDirValue = dir; },
+};
+
+// --- The actions ---
+
+export interface WtActions {
+  setNotice(project: WtActionProject, notice: WtNotice | null): void;
+  reload(project: WtActionProject, options?: { notice?: boolean }): Promise<void>;
+  launchTarget(project: WtActionProject, wt: Worktree): Record<string, unknown>;
+  startSession(project: WtActionProject, wt: Worktree, runtime: string): Promise<unknown>;
+  openFolder(project: WtActionProject, folderPath: string): Promise<void>;
+  copyPath(project: WtActionProject, folderPath: string): Promise<void>;
+  openInGitTab(project: WtActionProject, folder: WtFolder | null | undefined): void;
+  openInGitGraph(project: WtActionProject, folder: WtFolder | null | undefined): void;
+  toggleGroup(project: WtActionProject, repo: WorktreeRepo): void;
+  run(project: WtActionProject, busyText: string, doCall: () => Promise<WtApiResult | null | undefined>, okText: string | ((result: WtApiResult) => string)): Promise<WtApiResult | null>;
+  attach(project: WtActionProject, wt: Worktree): Promise<WtApiResult | null>;
+  detach(project: WtActionProject, repo: WorktreeRepo, wt: Worktree): Promise<WtApiResult | null>;
+  unlock(project: WtActionProject, wt: Worktree): Promise<WtApiResult | null>;
+  repair(project: WtActionProject, repo: WorktreeRepo, paths: string[]): Promise<WtApiResult | null>;
+  repairMoved(project: WtActionProject, repo: WorktreeRepo): Promise<WtApiResult | null>;
+}
+
+interface GitGraphState {
+  selectedRepo: string | null;
+  selectedHash: string | null;
+  detailsData: unknown;
+  repositories: unknown;
+}
+
+export function createWorktreeActions(overrides: Partial<WtActionsEnv> = {}): WtActions {
+  const env: WtActionsEnv = { ...defaultEnv, ...overrides };
+
+  function setNotice(project: WtActionProject, notice: WtNotice | null): void {
+    const state = env.tabState(project.id);
+    state.notice = notice;
+    const body = env.activeBody(project);
+    const slot = body?.querySelector('#wt-notice');
+    if (!body || !slot) return;
+    wtPaintNotice(slot, notice, () => setNotice(project, null));
+  }
+
+  /** Fetch the worktrees again and repaint the list (or the whole tab the first time). */
+  async function reload(project: WtActionProject, { notice = false }: { notice?: boolean } = {}): Promise<void> {
+    const state = env.tabState(project.id);
+    const request = ++state.request;
+    if (notice) setNotice(project, { kind: 'busy', text: 'Reading worktrees…' });
+    const result = await wtApi('getProjectWorktrees', project.id);
+    if (request !== state.request) return;
+    const body = env.activeBody(project);
+    if (!result.ok) {
+      const text = result.error || 'Could not read the worktrees.';
+      if (!state.repositories) {
+        if (body) {
+          mountIsland(body, (
+            <div className="git-empty-state">
+              <div className="git-empty-title">Worktrees unavailable</div>
+              <div>{text}</div>
+            </div>
+          ), { sync: true });
+        }
+      } else setNotice(project, { kind: 'error', text });
+      return;
+    }
+    const first = !state.repositories;
+    state.repositories = (result.repositories as WorktreeRepo[] | undefined) || [];
+    state.settings = (result.settings as WorktreeSettings | undefined) || state.settings;
+    if (result.homeDir) env.setHomeDir(result.homeDir as string);
+    if (notice && state.notice?.kind === 'busy') state.notice = null;
+    if (!body) return;
+    if (first || !body.querySelector('#wt-list')) env.paintTab(project, state, body);
+    else {
+      env.paintList(project, state, body);
+      if (notice) setNotice(project, state.notice ?? null);
+    }
+  }
+
+  function launchTarget(project: WtActionProject, wt: Worktree): Record<string, unknown> {
+    const target = pageDeps.launchTargetFor(project);
+    return { ...target, projectPath: wt.path, trackId: null };
+  }
+
+  /**
+   * Start a session or a terminal in a worktree. It already is a separate
+   * checkout, so Claude is never asked for another worktree on top of it.
+   */
+  async function startSession(project: WtActionProject, wt: Worktree, runtime: string): Promise<unknown> {
+    const target = launchTarget(project, wt);
+    if (runtime === 'terminal') return pageDeps.launchTerminalSession(target);
+    const options = await pageDeps.resolveDefaultSessionOptions(target);
+    options.runtime = runtime;
+    options.worktree = false;
+    delete options.worktreeName;
+    return pageDeps.launchNewSession(target, options);
+  }
+
+  async function openFolder(project: WtActionProject, folderPath: string): Promise<void> {
+    const result = await wtApi('openPath', folderPath);
+    if (result.error) setNotice(project, { kind: 'error', text: result.error });
+  }
+
+  async function copyPath(project: WtActionProject, folderPath: string): Promise<void> {
+    await wtApi('writeClipboard', folderPath);
+    setNotice(project, { kind: 'ok', text: `Copied ${folderPath}` });
+  }
+
+  /** Its Uncommitted Changes, open in the History (the Changes of the Git tab are that row's panel). */
+  function openInGitTab(project: WtActionProject, folder: WtFolder | null | undefined): void {
+    if (!folder) return;
+    if (pageHas.gitTabState) pageDeps.gitTabState(project.id).selectedRepo = folder.path;
+    if (pageHas.gitGraphState) (pageDeps.gitGraphState(project.id) as Record<string, unknown>).pendingUncommittedRepo = folder.path;
+    openInGitGraph(project, folder);
+  }
+
+  /**
+   * The Git Graph shows the attached folders; pick this one and load its graph
+   * (not the cached graph of the repository picked before).
+   */
+  function openInGitGraph(project: WtActionProject, folder: WtFolder | null | undefined): void {
+    if (!folder || !pageHas.gitGraphState) return;
+    const state = pageDeps.gitGraphState(project.id) as unknown as GitGraphState;
+    if (state.selectedRepo !== folder.path) {
+      state.selectedRepo = folder.path;
+      state.selectedHash = null;
+      state.detailsData = null;
+      state.repositories = null;
+      if (pageHas.gitGraphSaveUiPrefs) pageDeps.gitGraphSaveUiPrefs(project.id, state as unknown as Record<string, unknown>);
+    }
+    // Leaving for History carries this view's selection over: it must be the folder just picked.
+    const own = env.tabState(project.id);
+    own.selectedRepo = folder.path;
+    own.selectedRepos = [folder.path];
+    pageDeps.setProjectGitView(project, 'history');
+    pageDeps.showProjectTab(project, 'git');
+  }
+
+  function toggleGroup(project: WtActionProject, repo: WorktreeRepo): void {
+    const state = env.tabState(project.id);
+    const collapsed = new Set(state.settings?.collapsedGroups || []);
+    if (collapsed.has(repo.id)) collapsed.delete(repo.id); else collapsed.add(repo.id);
+    state.settings = { ...(state.settings || {}), collapsedGroups: [...collapsed] };
+    const body = env.activeBody(project);
+    if (body) env.paintList(project, state, body);
+    void wtApi('setWorktreeSettings', project.id, { collapsedGroups: [...collapsed] });
+  }
+
+  /** Run an action, show what happened, refresh. */
+  async function run(
+    project: WtActionProject,
+    busyText: string,
+    doCall: () => Promise<WtApiResult | null | undefined>,
+    okText: string | ((result: WtApiResult) => string),
+  ): Promise<WtApiResult | null> {
+    setNotice(project, { kind: 'busy', text: busyText });
+    const result = await doCall();
+    if (!result?.ok) {
+      setNotice(project, { kind: 'error', text: result?.error || 'That did not work.', output: result?.output });
+      await reload(project);
+      return null;
+    }
+    setNotice(project, { kind: 'ok', text: typeof okText === 'function' ? okText(result) : okText, output: result.output || '' });
+    await reload(project);
+    return result;
+  }
+
+  function attach(project: WtActionProject, wt: Worktree): Promise<WtApiResult | null> {
+    return run(project, `Attaching ${wtLabel(wt)}…`, () => wtApi('attachWorktreeToProject', project.id, wt.path), `Attached ${wtLabel(wt)} to the project`);
+  }
+
+  async function detach(project: WtActionProject, repo: WorktreeRepo, wt: Worktree): Promise<WtApiResult | null> {
+    // The repository was found through this folder: once detached it may leave the tab.
+    if (wt.isMain && !repo.nested) {
+      const ok = await env.formDialog({
+        title: `Detach ${repo.name} from the project?`,
+        html: '<div class="add-project-hint">The folder and its worktrees stay on disk. They stop showing here unless another attached folder holds the repository.</div>',
+        confirm: 'Detach',
+        submit: () => true,
+      });
+      if (!ok) return null;
+    }
+    return run(project, `Detaching ${wtLabel(wt)}…`, () => wtApi('detachWorktreeFromProject', project.id, wt.path), `Detached ${wtLabel(wt)}; the folder stays`);
+  }
+
+  function unlock(project: WtActionProject, wt: Worktree): Promise<WtApiResult | null> {
+    return run(project, `Unlocking ${wtLabel(wt)}…`, () => wtApi('unlockWorktree', project.id, wt.path), `Unlocked ${wtLabel(wt)}`);
+  }
+
+  function repair(project: WtActionProject, repo: WorktreeRepo, paths: string[]): Promise<WtApiResult | null> {
+    return run(project, `Repairing ${paths.length ? wtLabel({ path: paths[0], branch: '' }) : repo.name}…`,
+      () => wtApi('repairWorktrees', project.id, repo.mainPath, paths),
+      result => (result.output ? 'Repaired' : 'Nothing to repair'));
+  }
+
+  async function repairMoved(project: WtActionProject, repo: WorktreeRepo): Promise<WtApiResult | null> {
+    const folder = (await wtApi('browseFolder')) as unknown;
+    if (!folder || typeof folder !== 'string') return null;
+    return run(project, `Repairing ${folder}…`, () => wtApi('repairWorktrees', project.id, repo.mainPath, [folder]),
+      result => (result.output ? `Reconnected ${folder}` : 'Nothing to repair'));
+  }
+
+  return {
+    setNotice, reload, launchTarget, startSession, openFolder, copyPath, openInGitTab, openInGitGraph,
+    toggleGroup, run, attach, detach, unlock, repair, repairMoved,
+  };
+}

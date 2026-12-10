@@ -1,0 +1,259 @@
+/* The terminal's Commands palette (command-catalog-view.js): a panel under
+   the header button, the search and the tabs on top, the list on the left and
+   the selected command on the right. It reuses the Node Knowledge tabs
+   (.kn-seg) and the colours of the context menu. */
+
+#command-catalog-btn {
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 4px;
+  line-height: 1;
+  color: var(--axc-plain-7a7a90);
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+#command-catalog-btn:hover,
+#command-catalog-btn.active {
+  color: color-mix(in srgb, var(--accent) 92%, var(--axc-plain-ffffff));
+  background: rgb(from var(--accent) r g b / 0.1);
+}
+
+.cmdp {
+  position: fixed;
+  z-index: 10030;
+  display: flex;
+  flex-direction: column;
+  height: min(560px, calc(100vh - 72px));
+  background: var(--axc-plain-1b1b26);
+  border: 1px solid var(--axc-border-ffffff1f);
+  border-radius: 10px;
+  box-shadow: 0 18px 48px var(--axc-plain-00000080);
+  color: var(--axc-plain-c8c8dc);
+  font-size: 12.5px;
+  overflow: hidden;
+}
+.cmdp-loading, .cmdp-empty { padding: 18px; color: var(--axc-plain-7a7a90); }
+
+.cmdp-head { display: flex; align-items: center; gap: 8px; padding: 10px 10px 6px; }
+.cmdp-search {
+  flex: 1; min-width: 0; height: 30px; padding: 0 10px;
+  background: var(--axc-plain-ffffff0a); border: 1px solid var(--axc-border-ffffff1a-2); border-radius: 7px;
+  color: var(--axc-plain-e6e6f4); font: inherit; font-size: 13px; outline: none;
+}
+.cmdp-search:focus { border-color: rgb(from var(--accent) r g b / 0.6); }
+.cmdp-tabs { margin: 0 10px 8px; align-self: flex-start; }
+.cmdp-clis { flex-shrink: 0; }
+/* Pin, a window of its own, close: at the top right. */
+.cmdp-tools { display: flex; align-items: center; gap: 2px; flex-shrink: 0; margin-left: 2px; }
+.cmdp-tool {
+  width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center;
+  background: none; border: none; border-radius: 6px; color: var(--axc-plain-7a7a90); cursor: pointer; padding: 0;
+}
+.cmdp-tool:hover { color: var(--axc-plain-d0d0e8); background: var(--axc-plain-ffffff0f); }
+.cmdp-tool.on { color: color-mix(in srgb, var(--accent) 92%, var(--axc-plain-ffffff)); background: rgb(from var(--accent) r g b / 0.14); }
+/* In a window of its own (commands.html): the whole window. */
+.cmdp--window {
+  inset: 0; width: auto !important; height: auto; border: none; border-radius: 0; box-shadow: none;
+}
+body.commands-window { margin: 0; background: var(--axc-plain-1b1b26); overflow: hidden; }
+
+.cmdp-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); border-top: 1px solid var(--axc-border-ffffff12); }
+.cmdp-list { overflow-y: auto; padding: 4px; border-right: 1px solid var(--axc-border-ffffff12); }
+.cmdp-row {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 6px 8px;
+  border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.cmdp-row:hover { background: var(--axc-plain-ffffff0b); }
+.cmdp-row.selected { background: rgb(from var(--accent) r g b / 0.14); }
+.cmdp-row-top { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.cmdp-cmd { font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); font-size: 12px; color: var(--axc-plain-e6e6f4); white-space: nowrap; }
+.cmdp-args { font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); font-size: 11.5px; color: var(--axc-plain-7a7a90); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cmdp-desc { color: var(--axc-plain-8a8aa0); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.cmdp-badge { flex: 0 0 auto; font-size: 10px; font-weight: 600; letter-spacing: 0.02em; padding: 1px 6px; border-radius: 4px; white-space: nowrap;
+  color: color-mix(in srgb, var(--accent) 77%, var(--axc-plain-ffffff)); background: rgb(from var(--accent) r g b / 0.12); }
+.cmdp-badge--danger { color: var(--axc-plain-f08098); background: var(--axc-plain-e050701f); }
+.cmdp-badge--newer { color: var(--axc-plain-e0a050); background: var(--axc-plain-e0a05024); }
+.cmdp-badge--menu, .cmdp-badge--requires { color: var(--axc-plain-9a9ab0); background: var(--axc-plain-ffffff0f); }
+
+.cmdp-details { overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.cmdp-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+.cmdp-title .cmdp-cmd { font-size: 14px; white-space: normal; }
+.cmdp-title .cmdp-args { white-space: normal; }
+.cmdp-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+.cmdp-text { margin: 0; line-height: 1.5; color: var(--axc-plain-c8c8dc); }
+.cmdp-text--dim { color: var(--axc-plain-8a8aa0); }
+.cmdp-section { display: flex; gap: 8px; align-items: baseline; line-height: 1.6; }
+.cmdp-label { flex: 0 0 64px; font-size: 11px; color: var(--axc-plain-6f6f86); }
+.cmdp-section code, .cmdp-text code {
+  font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); font-size: 11.5px; color: var(--axc-plain-d8d8ec);
+  background: var(--axc-plain-ffffff0f); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere;
+}
+.cmdp-notice { color: var(--axc-plain-e0a050); background: var(--axc-plain-e0a0501a); border-radius: 6px; padding: 6px 8px; line-height: 1.45; }
+.cmdp-confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--axc-plain-f0b0c0); background: var(--axc-plain-e050701a); border-radius: 6px; padding: 8px; line-height: 1.45; }
+.cmdp-confirm span { flex: 1 1 200px; }
+.cmdp-actions { display: flex; gap: 6px; margin-top: auto; padding-top: 6px; }
+.cmdp-btn {
+  height: 28px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--axc-border-ffffff1f);
+  background: var(--axc-plain-ffffff0a); color: var(--axc-plain-d8d8e8); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.cmdp-btn:hover:not(:disabled) { background: var(--axc-plain-ffffff14); }
+.cmdp-btn:disabled { color: var(--axc-plain-5a5a72); cursor: default; }
+.cmdp-btn--primary { background: rgb(from var(--accent) r g b / 0.22); border-color: rgb(from var(--accent) r g b / 0.5); color: var(--axc-plain-ececfa); }
+.cmdp-btn--primary:hover:not(:disabled) { background: rgb(from var(--accent) r g b / 0.32); }
+.cmdp-btn--danger { background: var(--axc-plain-e050702e); border-color: var(--axc-border-e0507080); color: var(--axc-plain-f6c8d2); }
+.cmdp-btn--link { margin-left: auto; border-color: transparent; background: none; color: color-mix(in srgb, var(--accent) 80%, var(--axc-plain-ffffff)); }
+.cmdp-hint { font-size: 11px; color: var(--axc-plain-6f6f86); }
+
+.cmdp-foot { display: flex; justify-content: space-between; gap: 12px; padding: 6px 12px; border-top: 1px solid var(--axc-border-ffffff12); font-size: 11px; color: var(--axc-plain-6f6f86); white-space: nowrap; overflow: hidden; }
+.cmdp-foot span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.cmdp-notes { padding: 6px 12px 8px; font-size: 11px; color: var(--axc-plain-e0a050); }
+
+/* In a card of the grid view, beside Stop, shown while the card is pointed at. */
+.grid-card-commands-btn {
+  margin-left: auto;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 3px;
+  line-height: 1;
+  color: var(--axc-plain-7a7a90);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: all 0.15s;
+}
+.grid-card:hover .grid-card-commands-btn,
+.grid-card.focused .grid-card-commands-btn { opacity: 1; }
+.grid-card-commands-btn:hover {
+  color: color-mix(in srgb, var(--accent) 92%, var(--axc-plain-ffffff));
+  background: rgb(from var(--accent) r g b / 0.1);
+}
+.grid-card-commands-btn + .grid-card-stop-btn { margin-left: 2px; }
+
+/* The prompt improver (prompt-improver-view.js): its button next to Commands,
+   in the header and in the grid's cards, and its window, built on the
+   add-project / gg-dialog skeleton. */
+#prompt-improver-btn {
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 4px;
+  line-height: 1;
+  color: var(--axc-plain-7a7a90);
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+#prompt-improver-btn:hover {
+  color: color-mix(in srgb, var(--accent) 92%, var(--axc-plain-ffffff));
+  background: rgb(from var(--accent) r g b / 0.1);
+}
+/* The commit dialog's "write the message" button (git-commit-message-button.js),
+   drawn as the improver's. */
+.git-commit-generate-btn {
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 4px;
+  line-height: 1;
+  color: var(--axc-plain-7a7a90);
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.git-commit-generate-btn:hover:not(:disabled) {
+  color: color-mix(in srgb, var(--accent) 92%, var(--axc-plain-ffffff));
+  background: rgb(from var(--accent) r g b / 0.1);
+}
+.git-commit-generate-btn:disabled { opacity: 0.4; cursor: default; }
+.grid-card-improve-btn {
+  margin-left: auto;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 3px;
+  line-height: 1;
+  color: var(--axc-plain-7a7a90);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: all 0.15s;
+}
+.grid-card-commands-btn + .grid-card-improve-btn { margin-left: 0; }
+.grid-card:hover .grid-card-improve-btn,
+.grid-card.focused .grid-card-improve-btn { opacity: 1; }
+.grid-card-improve-btn:hover { color: color-mix(in srgb, var(--accent) 92%, var(--axc-plain-ffffff)); background: rgb(from var(--accent) r g b / 0.1); }
+
+.pi-dialog { width: 680px; }
+.pi-dialog .pi-text { min-height: 120px; max-height: 50vh; line-height: 1.45; font-size: 13px; }
+.pi-dialog .pi-note { font-size: 11.5px; color: var(--axc-plain-8a8aa0); }
+.pi-dialog .pi-meta { color: var(--axc-plain-6f6f84); margin-left: 6px; }
+.pi-dialog .pi-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--axc-plain-9090a8); flex-wrap: wrap; }
+.pi-dialog .pi-row select { padding: 3px 6px; font-size: 12px; }
+.pi-dialog .pi-original summary { cursor: pointer; font-size: 12px; color: var(--axc-plain-9090a8); }
+.pi-dialog .pi-original pre {
+  margin: 6px 0 0; padding: 8px; max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  background: var(--axc-plain-ffffff08); border: 1px solid var(--axc-border-ffffff14); border-radius: 6px;
+  font-size: 12px; color: var(--axc-plain-b8b8c8); font-family: inherit;
+}
+.pi-dialog .pi-actions { flex-wrap: wrap; gap: 8px; }
+.pi-dialog .pi-actions .add-project-add-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* The Prompt improver section of Settings and its editor (prompt-improver-settings.js). */
+.pi-models { display: flex; gap: 10px; flex-wrap: wrap; }
+.pi-model { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--axc-plain-8a8aa0); }
+.pi-model input { width: 170px; }
+.pi-template-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.pi-settings-error { color: var(--axc-plain-df7180); font-size: 12px; margin: 4px 0 0; }
+.pi-template-dialog { width: min(900px, 92vw); }
+.pi-template-host { height: min(56vh, 560px); border: 1px solid var(--axc-border-ffffff1a-2); border-radius: 6px; overflow: hidden; display: flex; }
+.pi-template-host > * { flex: 1; min-width: 0; }
+.pi-template-host textarea { width: 100%; height: 100%; }
+.pi-placeholders { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--axc-plain-8a8aa0); }
+.pi-placeholders code { color: var(--axc-plain-c8c8dc); background: var(--axc-plain-ffffff0f); padding: 0 4px; border-radius: 3px; }
+.pi-template-dialog .pi-spacer { flex: 1; }
+
+/* The Improve prompt window's head (title, Expand, open in a window of its
+   own), the session it goes into, Expanded, and in a window of its own
+   (prompt-improver.html). */
+.pi-dialog .pi-head { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; }
+.pi-dialog .pi-head h3 { margin: 0; flex: 1; min-width: 0; }
+.pi-dialog .pi-tools { display: flex; gap: 2px; margin-right: -6px; }
+.pi-dialog .pi-tools .cmdp-tool:disabled { opacity: 0.4; cursor: default; }
+.pi-dialog .pi-target {
+  display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 8px;
+  background: rgb(from var(--accent) r g b / 0.08); border: 1px solid rgb(from var(--accent) r g b / 0.25);
+  font-size: 12px; color: var(--axc-plain-c0c0d4); line-height: 1.45;
+}
+.pi-dialog .pi-target svg { flex: none; margin-top: 2px; color: var(--accent); }
+.pi-dialog .pi-target strong { color: var(--axc-plain-e4e4f2); font-weight: 600; }
+.pi-dialog .pi-target-meta { color: var(--axc-plain-8a8aa0); }
+.pi-dialog.pi-expanded {
+  width: calc(100vw - 48px); max-width: none; height: calc(100vh - 48px); box-sizing: border-box;
+  display: flex; flex-direction: column;
+}
+.pi-dialog.pi-expanded .pi-body,
+.pi-dialog.pi-in-window .pi-body { flex: 1; min-height: 0; }
+.pi-dialog.pi-expanded .pi-grow,
+.pi-dialog.pi-in-window .pi-grow { flex: 1; min-height: 0; }
+.pi-dialog.pi-expanded .pi-text,
+.pi-dialog.pi-in-window .pi-text { flex: 1; min-height: 160px; max-height: none; }
+body.prompt-improver-window { margin: 0; background: var(--axc-plain-1e1e2e); overflow: hidden; }
+.pi-dialog.pi-in-window {
+  width: auto; max-width: none; height: 100vh; box-sizing: border-box; border: none; border-radius: 0; box-shadow: none;
+  display: flex; flex-direction: column;
+}
+.pi-window-empty { display: flex; height: 100vh; align-items: center; justify-content: center; color: var(--axc-plain-8a8aa0); font-size: 13px; padding: 24px; text-align: center; }

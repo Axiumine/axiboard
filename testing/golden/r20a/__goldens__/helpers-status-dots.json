@@ -1,0 +1,78 @@
+{
+  "steps": [
+    {
+      "label": "dots",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "working": "<span class=\"proj-dot running \" title=\"Working\"></span>",
+        "extra": "<span class=\"proj-dot attention proj-dot--lg\" title=\"Needs you\"></span>",
+        "none": "<span class=\"proj-dot  \"></span>",
+        "woke": "<span class=\"proj-dot woke \" title=\"Back from snooze\"></span>",
+        "unknown": "<span class=\"proj-dot mystery \"></span>"
+      }
+    },
+    {
+      "label": "apply running",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<span class=\"proj-dot running\" title=\"Working\"></span>"
+        ]
+      }
+    },
+    {
+      "label": "apply woke",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<span class=\"proj-dot woke\" title=\"Back from snooze\"></span>"
+        ]
+      }
+    },
+    {
+      "label": "apply (none)",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<span class=\"proj-dot\"></span>"
+        ]
+      }
+    },
+    {
+      "label": "apply ready",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<span class=\"proj-dot ready\" title=\"Finished, not read yet\"></span>"
+        ]
+      }
+    },
+    {
+      "label": "apply mystery",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<span class=\"proj-dot\"></span>"
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

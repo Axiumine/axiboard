@@ -1,0 +1,29 @@
+{
+  "steps": [
+    {
+      "label": "done",
+      "html": [],
+      "calls": [],
+      "effects": [
+        {
+          "prompt": {
+            "title": "New track",
+            "label": "Name",
+            "placeholder": "Build",
+            "confirm": "Create",
+            "help": "A track is one line of work inside the project, with its own sessions. It starts in the project folder unless you change it."
+          }
+        }
+      ],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

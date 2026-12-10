@@ -1,0 +1,13 @@
+{
+  "loaded": {
+    "html": [
+      "<div id=\"web-window\">",
+      "  <p class=\"web-window-empty\">This address cannot be shown here.</p>",
+      "</div>"
+    ],
+    "title": "Pull request",
+    "focus": null,
+    "webview": [],
+    "calls": []
+  }
+}

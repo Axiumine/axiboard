@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+const srcPaths = require('../testing/paths');
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+// The session navigation code of grid-view.js (src/renderer/views/grid/grid-view.ts), as the classic script
+// declared it: its functions as globals of the context, which the code reads its page globals from.
+const navSource = require('../testing/renderer-classic').rendererScript({
+  modules: ['views/grid/grid-view'],
+  names: ['sessionNavRows', 'getOrderedOpenSessionIds', 'navigateSession', 'navigateGrid', 'isLineJumpKey', 'isTextEditingTarget', 'isSessionNavKey', 'handleSessionNavKey'],
+  // The functions it calls between them are accessors over its own table, so the stubs a test assigns are the ones called.
+  globals: ['defineGridViewGlobals'],
+});
+// setupTerminalKeyBindings (src/renderer/terminal/terminal-manager.ts), as the classic script declared it.
+const keysSource = require('../testing/terminal-classic').terminalScript({ names: ['setupTerminalKeyBindings'] });
+
+const rows = ids => ({ querySelectorAll: () => ids.map(sessionId => ({ dataset: { sessionId } })) });
+
+/** The navigation code against a sidebar and a project list in different orders. */
+function navContext({ tab = 'sessions', working = true, grid = false, mac = true } = {}) {
+  const shown = [], sent = [];
+  const context = vm.createContext({
+    isMac: mac,
+    activeTab: tab,
+    gridViewActive: grid,
+    projectsUi: { working },
+    sidebarContent: rows(['s9', 's1', 's2', 's3']),
+    // projects-view.js picks the Projects tab's list: the open project's
+    // drawer while a session shows, the page's track cards otherwise.
+    projectsTabNavRows: () => (working ? rows(['s3', 's1', 's2']) : rows(['s2', 's1'])).querySelectorAll(),
+    openSessions: new Map(['s1', 's2', 's3', 's9'].map(id => [id, { closed: false }])),
+    activeSessionId: 's1',
+    gridFocusedSessionId: null,
+    showSession: id => shown.push(id),
+    focusGridCard: id => shown.push(`grid:${id}`),
+    window: { api: { sendInput: (id, data) => sent.push([id, data]) } },
+  });
+  vm.runInContext(navSource + keysSource, context);
+  return { context, shown, sent };
+}
+
+const key = (k, extra = {}) => ({ key: k, type: 'keydown', metaKey: true, ctrlKey: false, altKey: false, shiftKey: false, preventDefault() {}, ...extra });
+
+/** The xterm key handler setupTerminalKeyBindings installs. */
+function terminalHandler(context) {
+  let handler;
+  context.setupTerminalKeyBindings({ attachCustomKeyEventHandler: fn => { handler = fn; } }, { querySelector: () => null }, () => 'sess');
+  return handler;
+}
+
+test('in a project, session navigation follows the project list, not the sidebar', () => {
+  const working = navContext({ tab: 'projects' });
+  working.context.navigateSession(-1);
+  assert.deepEqual(working.shown, ['s3'], "the session before s1 in the project's drawer");
+
+  const overview = navContext({ tab: 'projects', working: false });
+  overview.context.navigateSession(-1);
+  assert.deepEqual(overview.shown, ['s2'], 'the overview uses its track cards');
+
+  const sessions = navContext({ tab: 'sessions' });
+  sessions.context.navigateSession(-1);
+  assert.deepEqual(sessions.shown, ['s9'], 'the Sessions tab keeps the sidebar order');
+});
+
+test('text fields and editors keep Cmd+Left/Right for the cursor', () => {
+  const { context } = navContext();
+  for (const tagName of ['INPUT', 'TEXTAREA', 'SELECT']) assert.equal(context.isTextEditingTarget({ tagName }), true, tagName);
+  assert.equal(context.isTextEditingTarget({ tagName: 'DIV', isContentEditable: true }), true, 'CodeMirror');
+  assert.equal(context.isTextEditingTarget({ tagName: 'DIV', isContentEditable: false }), false);
+  assert.equal(context.isLineJumpKey(key('ArrowLeft')), true);
+  assert.equal(context.isLineJumpKey(key('ArrowUp')), false);
+  assert.equal(context.isLineJumpKey(key('ArrowLeft', { shiftKey: true })), false, 'Cmd+Shift+Left selects to the line start');
+});
+
+test('in a terminal, Cmd+Left/Right go to the line start and end instead of switching sessions', () => {
+  const { context, shown, sent } = navContext();
+  const handle = terminalHandler(context);
+  assert.equal(handle(key('ArrowLeft')), false);
+  assert.equal(handle(key('ArrowRight')), false);
+  assert.equal(handle(key('ArrowRight', { type: 'keyup' })), false, 'keyup is swallowed without sending');
+  assert.deepEqual(sent, [['sess', '\x01'], ['sess', '\x05']]);
+  assert.deepEqual(shown, []);
+
+  handle(key('ArrowDown'));
+  assert.deepEqual(shown, ['s2'], 'Cmd+Down still switches sessions');
+});
+
+test('the grid keeps Cmd+Arrow for moving between cards', () => {
+  const { context, sent } = navContext({ grid: true });
+  const moves = [];
+  context.navigateGrid = dir => moves.push(dir);
+  assert.equal(terminalHandler(context)(key('ArrowLeft')), false);
+  assert.deepEqual(moves, ['left']);
+  assert.deepEqual(sent, []);
+});
+
+test('off the Mac, Ctrl+Left/Right is left to xterm as a word jump', () => {
+  const { context, shown, sent } = navContext({ mac: false });
+  const event = key('ArrowLeft', { metaKey: false, ctrlKey: true });
+  assert.equal(terminalHandler(context)(event), true);
+  assert.equal(event._handled, true, 'the document handler does not switch sessions either');
+  assert.deepEqual(sent, []);
+  assert.deepEqual(shown, []);
+});

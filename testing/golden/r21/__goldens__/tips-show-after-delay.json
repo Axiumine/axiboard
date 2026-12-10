@@ -1,0 +1,154 @@
+{
+  "steps": [
+    {
+      "step": "hidden at the start",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        ".sidebar-tip": {
+          "in": "main",
+          "html": [
+            "<div class=\"sidebar-tip\" hidden=\"\" role=\"tooltip\"></div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "resizes": 0,
+      "described": []
+    },
+    {
+      "step": "mouseenter: nothing yet",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        ".sidebar-tip": {
+          "in": "main",
+          "html": [
+            "<div class=\"sidebar-tip\" hidden=\"\" role=\"tooltip\"></div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "described": []
+    },
+    {
+      "step": "349 ms: nothing yet",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        ".sidebar-tip": {
+          "in": "main",
+          "html": [
+            "<div class=\"sidebar-tip\" hidden=\"\" role=\"tooltip\"></div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "described": []
+    },
+    {
+      "step": "350 ms: the tip shows under the tab, with its name only",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div#sidebar-tip.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        ".sidebar-tip": {
+          "in": "main",
+          "html": [
+            "<div class=\"sidebar-tip\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 6px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Projects</span>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "described": [
+        "Projects: sidebar-tip"
+      ]
+    },
+    {
+      "step": "a tab that opens a window: the tip has the button",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div#sidebar-tip.sidebar-tip.with-action"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        ".sidebar-tip": {
+          "in": "main",
+          "html": [
+            "<div class=\"sidebar-tip with-action\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 221px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Stats</span>",
+            "  <button aria-label=\"Open Stats in a window of its own\" class=\"sidebar-tip-window\" title=\"Open in a window of its own\" type=\"button\">",
+            "    <svg size=\"13\" d=\"M14 3h7v7\"></svg>",
+            "  </button>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "described": [
+        "Stats: sidebar-tip"
+      ]
+    },
+    {
+      "step": "left before the delay: it never shows",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div#sidebar-tip.sidebar-tip.with-action"
+      ],
+      "sidebarIn": "main",
+      "parts": {
+        ".sidebar-tip": {
+          "in": "main",
+          "html": [
+            "<div class=\"sidebar-tip with-action\" hidden=\"\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 221px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Stats</span>",
+            "  <button aria-label=\"Open Stats in a window of its own\" class=\"sidebar-tip-window\" title=\"Open in a window of its own\" type=\"button\">",
+            "    <svg size=\"13\" d=\"M14 3h7v7\"></svg>",
+            "  </button>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [],
+      "resizes": 0,
+      "described": []
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,21 @@
+{
+  "steps": [
+    {
+      "step": "open",
+      "html": [
+        ""
+      ],
+      "focus": null,
+      "listeners": 0
+    }
+  ],
+  "calls": [],
+  "refreshes": 0,
+  "log": [],
+  "outcome": {
+    "status": "resolved",
+    "value": {
+      "ok": true
+    }
+  }
+}

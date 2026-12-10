@@ -1,0 +1,93 @@
+{
+  "steps": [
+    {
+      "label": "other-selected",
+      "html": [],
+      "calls": [
+        {
+          "method": "updateProject",
+          "args": [
+            "p1",
+            {
+              "snoozedUntil": "2026-01-01T14:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "selected": "p9"
+      }
+    },
+    {
+      "label": "selected",
+      "html": [],
+      "calls": [
+        {
+          "method": "updateProject",
+          "args": [
+            "p1",
+            {
+              "snoozedUntil": "2026-01-01T14:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "saveProjectsUi": true
+        },
+        {
+          "leaveProjectViews": true
+        },
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "selected": null,
+        "placeholder": ""
+      }
+    },
+    {
+      "label": "wake-keeps-page",
+      "html": [],
+      "calls": [
+        {
+          "method": "updateProject",
+          "args": [
+            "p1",
+            {
+              "snoozedUntil": null
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "selected": "p1"
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

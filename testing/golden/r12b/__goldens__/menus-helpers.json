@@ -1,0 +1,201 @@
+{
+  "isBranchSelected": [
+    true,
+    false,
+    false,
+    true,
+    false,
+    true,
+    false,
+    false,
+    false
+  ],
+  "isHead": [
+    [
+      true,
+      true
+    ],
+    [
+      true,
+      false
+    ],
+    [
+      false,
+      false
+    ],
+    [
+      false,
+      false
+    ],
+    [
+      false,
+      false
+    ],
+    [
+      false,
+      false
+    ]
+  ],
+  "dropVisible": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true,
+    true
+  ],
+  "nextTag": [
+    "v11.1",
+    "",
+    "",
+    "",
+    "3.5-rc",
+    "x8y",
+    ""
+  ],
+  "issueUrl": [
+    "https://issues.example.com/PROJ/42/",
+    null,
+    null,
+    null,
+    null,
+    null,
+    "https://x/5/",
+    "2-1-$9"
+  ],
+  "parseRemote": [
+    {
+      "host": "github.com",
+      "owner": "acme",
+      "repo": "shop"
+    },
+    {
+      "host": "github.com",
+      "owner": "acme",
+      "repo": "shop"
+    },
+    {
+      "host": "host.example",
+      "owner": "group/sub",
+      "repo": "repo"
+    },
+    {
+      "host": "gitlab.com",
+      "owner": "me",
+      "repo": "shop"
+    },
+    {
+      "host": "bitbucket.org",
+      "owner": "team",
+      "repo": "repo"
+    },
+    null,
+    null,
+    null,
+    null,
+    {
+      "host": "host",
+      "owner": "",
+      "repo": "solo"
+    }
+  ],
+  "prUrl": [
+    [
+      null,
+      null
+    ],
+    [
+      "https://github.com/up/shop/compare/main...feat%2Fx%20y?expand=1",
+      "https://github.com/undefined/undefined/compare/d...b?expand=1"
+    ],
+    [
+      "https://gitlab.com/up/shop/-/merge_requests/new?merge_request%5Bsource_branch%5D=feat%2Fx%20y&merge_request%5Btarget_branch%5D=main",
+      "https://gitlab.com/undefined/undefined/-/merge_requests/new?merge_request%5Bsource_branch%5D=b&merge_request%5Btarget_branch%5D=d"
+    ],
+    [
+      "https://bitbucket.org/up/shop/pull-requests/new?source=feat%2Fx%20y&dest=main",
+      "https://bitbucket.org/undefined/undefined/pull-requests/new?source=b&dest=d"
+    ],
+    [
+      "https://x/origin/acme/shop/feat/x y/upstream/up/shop/main/$9",
+      "https://x////b////d/$9"
+    ],
+    [
+      null,
+      null
+    ],
+    [
+      null,
+      null
+    ]
+  ],
+  "resolvePr": [
+    "https://github.com/acme/shop/compare/dev...feat?expand=1",
+    "https://github.com/me/shop/compare/dev...feat?expand=1",
+    "https://github.com/acme/shop/compare/release...feat?expand=1",
+    "https://github.com/acme/shop/compare/dev...feat?expand=1",
+    "https://github.com/acme/shop/compare/dev...feat?expand=1",
+    "https://gitlab.com/acme/shop/-/merge_requests/new?merge_request%5Bsource_branch%5D=feat&merge_request%5Btarget_branch%5D=main",
+    null,
+    null,
+    null
+  ],
+  "visibility": [
+    [
+      "a",
+      "---",
+      "b",
+      "---",
+      "c"
+    ],
+    [
+      "a",
+      "---",
+      "b",
+      "---",
+      "c"
+    ],
+    [
+      "a",
+      "---",
+      "c"
+    ],
+    [
+      "b"
+    ],
+    [],
+    [
+      "a",
+      "---",
+      "b",
+      "---",
+      "c"
+    ],
+    [
+      "a",
+      "---",
+      "b",
+      "---",
+      "c"
+    ],
+    [
+      "a",
+      "---",
+      "c"
+    ]
+  ],
+  "visibilityLeading": [
+    "x",
+    "---",
+    "y"
+  ],
+  "icons": [
+    "<svg data-icon=\"tag\" data-size=\"12\"></svg>",
+    "<svg data-icon=\"check\" data-size=\"12\"></svg>",
+    "",
+    "<svg data-icon=\"merge\" data-size=\"12\"></svg>"
+  ]
+}

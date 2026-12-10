@@ -1,0 +1,133 @@
+{
+  "loaded": {
+    "html": [
+      "<main aria-busy=\"false\" aria-label=\"Improve prompt\" aria-modal=\"false\" class=\"add-project-dialog gg-dialog pi-dialog pi-in-window\" id=\"pi-window-root\" role=\"dialog\">",
+      "  <div class=\"pi-head\">",
+      "    <h3>Improve prompt</h3>",
+      "  </div>",
+      "  <div class=\"gg-dialog-body pi-body\">",
+      "    <div class=\"pi-target\" role=\"note\">",
+      "      <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "        <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "        <path d=\"M20 3v4\"></path>",
+      "        <path d=\"M22 5h-4\"></path>",
+      "        <path d=\"M4 17v2\"></path>",
+      "        <path d=\"M5 18H3\"></path>",
+      "      </svg>",
+      "      <span>",
+      "        Goes into",
+      "        <strong>Fix the &lt;cart&gt;</strong>",
+      "        <span class=\"pi-target-meta\">Claude Code · user/demo-shop</span>",
+      "        : the session this window was opened for, even if another session is in front in the main window. You do not need to go back to it: Insert and Replace type there, and the main window then shows it.",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"gg-field pi-grow\">",
+      "      <label class=\"gg-field-label\" for=\"pi-result\">",
+      "        Improved prompt",
+      "        <span class=\"pi-meta\">Codex · 2.5 s</span>",
+      "      </label>",
+      "      <textarea class=\"gg-field-input pi-text\" id=\"pi-result\" rows=\"12\" spellcheck=\"true\" @value=\"Do A, then B.\">Do A, then B.</textarea>",
+      "    </div>",
+      "    <details class=\"pi-original\">",
+      "      <summary>Original prompt</summary>",
+      "      <pre>a b</pre>",
+      "    </details>",
+      "    <span class=\"pi-note\">The terminal's prompt could not be read for sure: insert or copy it.</span>",
+      "  </div>",
+      "  <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+      "  <div class=\"add-project-actions pi-actions\">",
+      "    <button class=\"add-project-cancel-btn pi-cancel\" type=\"button\">Close</button>",
+      "    <button class=\"add-project-cancel-btn pi-again\" type=\"button\">Try again</button>",
+      "    <button class=\"add-project-cancel-btn pi-copy\" type=\"button\">Copy</button>",
+      "    <button class=\"add-project-add-btn gg-dialog-primary pi-insert\" type=\"button\">Insert</button>",
+      "    <button class=\"add-project-add-btn gg-dialog-primary pi-replace\" disabled=\"\" type=\"button\">Replace in terminal</button>",
+      "  </div>",
+      "</main>"
+    ],
+    "title": "Improve prompt · Fix the <cart>",
+    "bodyClass": "prompt-improver-window",
+    "focus": "textarea#pi-result.gg-field-input pi-text",
+    "storage": {},
+    "calls": [
+      {
+        "method": "getPromptImproverWindowState",
+        "args": [
+          "t-1"
+        ]
+      },
+      {
+        "method": "getPromptImproverSettings",
+        "args": []
+      }
+    ]
+  },
+  "inserted": {
+    "html": [
+      "<main aria-busy=\"false\" aria-label=\"Improve prompt\" aria-modal=\"false\" class=\"add-project-dialog gg-dialog pi-dialog pi-in-window\" id=\"pi-window-root\" role=\"dialog\">",
+      "  <div class=\"pi-head\">",
+      "    <h3>Improve prompt</h3>",
+      "  </div>",
+      "  <div class=\"gg-dialog-body pi-body\">",
+      "    <div class=\"pi-target\" role=\"note\">",
+      "      <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "        <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "        <path d=\"M20 3v4\"></path>",
+      "        <path d=\"M22 5h-4\"></path>",
+      "        <path d=\"M4 17v2\"></path>",
+      "        <path d=\"M5 18H3\"></path>",
+      "      </svg>",
+      "      <span>",
+      "        Goes into",
+      "        <strong>Fix the &lt;cart&gt;</strong>",
+      "        <span class=\"pi-target-meta\">Claude Code · user/demo-shop</span>",
+      "        : the session this window was opened for, even if another session is in front in the main window. You do not need to go back to it: Insert and Replace type there, and the main window then shows it.",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"gg-field pi-grow\">",
+      "      <label class=\"gg-field-label\" for=\"pi-result\">",
+      "        Improved prompt",
+      "        <span class=\"pi-meta\">Codex · 2.5 s</span>",
+      "      </label>",
+      "      <textarea class=\"gg-field-input pi-text\" id=\"pi-result\" rows=\"12\" spellcheck=\"true\" @value=\"Do A, then B.\">Do A, then B.</textarea>",
+      "    </div>",
+      "    <details class=\"pi-original\">",
+      "      <summary>Original prompt</summary>",
+      "      <pre>a b</pre>",
+      "    </details>",
+      "    <span class=\"pi-note\">The terminal's prompt could not be read for sure: insert or copy it.</span>",
+      "  </div>",
+      "  <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+      "  <div class=\"add-project-actions pi-actions\">",
+      "    <button class=\"add-project-cancel-btn pi-cancel\" type=\"button\">Close</button>",
+      "    <button class=\"add-project-cancel-btn pi-again\" type=\"button\">Try again</button>",
+      "    <button class=\"add-project-cancel-btn pi-copy\" type=\"button\">Copy</button>",
+      "    <button class=\"add-project-add-btn gg-dialog-primary pi-insert\" type=\"button\">Insert</button>",
+      "    <button class=\"add-project-add-btn gg-dialog-primary pi-replace\" disabled=\"\" type=\"button\">Replace in terminal</button>",
+      "  </div>",
+      "</main>"
+    ],
+    "title": "Improve prompt · Fix the <cart>",
+    "bodyClass": "prompt-improver-window",
+    "focus": "textarea#pi-result.gg-field-input pi-text",
+    "storage": {},
+    "calls": [
+      {
+        "method": "applyPromptImprovement",
+        "args": [
+          {
+            "sessionId": "s1",
+            "cli": "claude",
+            "how": "insert",
+            "readText": "",
+            "readConfident": false,
+            "text": "Do A, then B."
+          }
+        ]
+      },
+      {
+        "method": "windowClose",
+        "args": []
+      }
+    ]
+  }
+}

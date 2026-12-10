@@ -1,0 +1,110 @@
+{
+  "steps": [
+    {
+      "step": "open",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>A &lt;title&gt;</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <p>body</p>",
+        "      <input id=\"f1\" @value=\"\">",
+        "      <textarea id=\"t1\" @value=\"\"></textarea>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Back</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary gg-dialog-primary-danger\" type=\"button\">Go &lt;1&gt;</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "textarea#t1",
+      "listeners": 1
+    },
+    {
+      "step": "{\"key\":\"Enter\",\"target\":\"#t1\"}",
+      "html": [
+        "(unchanged)"
+      ],
+      "focus": "textarea#t1",
+      "listeners": 1,
+      "outcome": {
+        "status": "returned",
+        "keys": [
+          "cancel",
+          "close",
+          "dialog",
+          "overlay",
+          "showError"
+        ]
+      }
+    },
+    {
+      "step": "{\"key\":\"Enter\",\"target\":\"#f1\"}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-busy=\"false\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>A &lt;title&gt;</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <p>body</p>",
+        "      <input id=\"f1\" @value=\"\">",
+        "      <textarea id=\"t1\" @value=\"\"></textarea>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Back</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary gg-dialog-primary-danger\" type=\"button\">Go &lt;1&gt;</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "textarea#t1",
+      "listeners": 1,
+      "outcome": {
+        "status": "returned",
+        "keys": [
+          "cancel",
+          "close",
+          "dialog",
+          "overlay",
+          "showError"
+        ]
+      }
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-cancel\"}",
+      "html": [
+        ""
+      ],
+      "focus": null,
+      "listeners": 0,
+      "outcome": {
+        "status": "returned",
+        "keys": [
+          "cancel",
+          "close",
+          "dialog",
+          "overlay",
+          "showError"
+        ]
+      }
+    }
+  ],
+  "calls": [],
+  "refreshes": 0,
+  "log": [
+    "submit",
+    "cancel"
+  ],
+  "outcome": {
+    "status": "returned",
+    "keys": [
+      "cancel",
+      "close",
+      "dialog",
+      "overlay",
+      "showError"
+    ]
+  }
+}

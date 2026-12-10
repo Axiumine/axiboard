@@ -1,0 +1,44 @@
+{
+  "steps": [
+    {
+      "label": "load",
+      "calls": []
+    },
+    {
+      "label": "closed",
+      "html": null,
+      "calls": [
+        {
+          "method": "startSquad",
+          "args": [
+            {
+              "projectId": "p1",
+              "trackId": null,
+              "presetId": "pair",
+              "goal": "Goal",
+              "clis": {
+                "lead": "claude",
+                "reviewer": "codex"
+              }
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

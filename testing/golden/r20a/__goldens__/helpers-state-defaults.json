@@ -1,0 +1,83 @@
+{
+  "steps": [
+    {
+      "label": "fresh",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "ui": {
+          "selectedProjectId": null,
+          "navigationByProject": [],
+          "trackByProject": {},
+          "groupMode": "time",
+          "expandedProjects": {},
+          "searchDrawerOverride": [],
+          "otherOpen": false,
+          "otherFolders": {},
+          "expandedLists": {},
+          "working": false,
+          "doneOpen": false,
+          "snoozedOpen": false,
+          "doneCardsOpen": {},
+          "snoozedKey": "",
+          "archivedOpen": {},
+          "files": [],
+          "git": []
+        }
+      }
+    },
+    {
+      "label": "constants",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "tabs": [
+          "overview",
+          "session",
+          "plan",
+          "todos",
+          "files",
+          "git",
+          "knowledge",
+          "env",
+          "settings"
+        ],
+        "plan": [
+          "plan",
+          "todos"
+        ],
+        "order": [
+          "attention",
+          "running",
+          "subagent",
+          "ready",
+          "idle"
+        ],
+        "labels": {
+          "running": "Working",
+          "subagent": "A subagent is working",
+          "ready": "Finished, not read yet",
+          "attention": "Needs you",
+          "idle": "Open",
+          "woke": "Back from snooze"
+        },
+        "dots": [
+          "attention",
+          "running",
+          "subagent",
+          "ready",
+          "idle",
+          "woke"
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "steps": [
+    {
+      "label": "created: the tab is clicked",
+      "html": null,
+      "calls": [
+        {
+          "method": "getProjectsRoot",
+          "args": []
+        },
+        {
+          "method": "findFolderRepositories",
+          "args": [
+            "/work/demo/notes"
+          ]
+        },
+        {
+          "method": "getFolderGitStatus",
+          "args": [
+            "/work/demo/notes"
+          ]
+        },
+        {
+          "method": "listEnvFiles",
+          "args": [
+            "/work/demo/notes"
+          ]
+        },
+        {
+          "method": "getFolderGitStatus",
+          "args": [
+            "/work/demo/docs"
+          ]
+        },
+        {
+          "method": "listEnvFiles",
+          "args": [
+            "/work/demo/docs"
+          ]
+        },
+        {
+          "method": "createProject",
+          "args": [
+            {
+              "name": "Docs site",
+              "folders": [
+                {
+                  "path": "/work/demo/notes",
+                  "mode": "in-place",
+                  "branch": "",
+                  "copyEnv": []
+                },
+                {
+                  "path": "/work/demo/docs",
+                  "mode": "in-place",
+                  "branch": "",
+                  "copyEnv": []
+                }
+              ],
+              "sharedBranch": true,
+              "branchName": ""
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "setProjectTab": [
+            "p-new",
+            "overview"
+          ]
+        },
+        {
+          "saveProjectsUi": true
+        },
+        {
+          "loadProjects": "start"
+        },
+        {
+          "loadProjects": "done"
+        },
+        {
+          "projectsTabClicked": true
+        }
+      ],
+      "dialogs": [],
+      "selectedProject": "p-new",
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

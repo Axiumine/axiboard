@@ -1,0 +1,36 @@
+{
+  "steps": [
+    {
+      "label": "pinned",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<button aria-label=\"Unstar session\" aria-pressed=\"true\" class=\"pinned\" style=\"color: rgb(192, 32, 255)\" title=\"Unstar session\">",
+          "  <svg class=\"star\" data-filled=\"true\" width=\"13\"></svg>",
+          "</button>"
+        ]
+      }
+    },
+    {
+      "label": "unpinned",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "html": [
+          "<button aria-label=\"Star session\" aria-pressed=\"false\" title=\"Star session\">",
+          "  <svg class=\"star\" data-filled=\"false\" width=\"13\"></svg>",
+          "</button>"
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

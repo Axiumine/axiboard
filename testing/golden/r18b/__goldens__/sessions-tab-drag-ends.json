@@ -1,0 +1,516 @@
+{
+  "steps": [
+    {
+      "step": "a drag over the terminals",
+      "hiddenHint": false,
+      "draggable": true,
+      "html": [
+        "<div id=\"sidebar-content\" style=\"display: none\">",
+        "  <div class=\"pane-session\" data-session-id=\"S1-0000-aaaa-bbbb\">",
+        "    <span class=\"pane-title\">Row</span>",
+        "    <button class=\"pane-btn\" type=\"button\">x</button>",
+        "  </div>",
+        "  <div class=\"pane-session\" data-session-id=\"S3-0000-aaaa-bbbb\" draggable=\"true\">",
+        "    <span class=\"pane-title\">Row</span>",
+        "    <button class=\"pane-btn\" type=\"button\">x</button>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": "S1-0000-aaaa-bbbb",
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals [visible]",
+        "S2": "terminals []",
+        "S3": "terminals []",
+        "S4": "terminals []",
+        "S5": "terminals []",
+        "S6": "terminals []",
+        "S7": "terminals []",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "dropped anywhere else: the drag ends a tick later, not at once",
+      "hiddenHint": false,
+      "draggable": true,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": "S1-0000-aaaa-bbbb",
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals [visible]",
+        "S2": "terminals []",
+        "S3": "terminals []",
+        "S4": "terminals []",
+        "S5": "terminals []",
+        "S6": "terminals []",
+        "S7": "terminals []",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "a tick later: over",
+      "hiddenHint": true,
+      "draggable": false,
+      "html": [
+        "<div id=\"sidebar-content\" style=\"display: none\">",
+        "  <div class=\"pane-session\" data-session-id=\"S1-0000-aaaa-bbbb\">",
+        "    <span class=\"pane-title\">Row</span>",
+        "    <button class=\"pane-btn\" type=\"button\">x</button>",
+        "  </div>",
+        "  <div class=\"pane-session\" data-session-id=\"S3-0000-aaaa-bbbb\" draggable=\"false\">",
+        "    <span class=\"pane-title\">Row</span>",
+        "    <button class=\"pane-btn\" type=\"button\">x</button>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": "S1-0000-aaaa-bbbb",
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals [visible]",
+        "S2": "terminals []",
+        "S3": "terminals []",
+        "S4": "terminals []",
+        "S5": "terminals []",
+        "S6": "terminals []",
+        "S7": "terminals []",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "dragend: over, the hint hidden, the row put back",
+      "hiddenHint": true,
+      "draggable": false,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": "S1-0000-aaaa-bbbb",
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals [visible]",
+        "S2": "terminals []",
+        "S3": "terminals []",
+        "S4": "terminals []",
+        "S5": "terminals []",
+        "S6": "terminals []",
+        "S7": "terminals []",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "a drop with no drag under way: nothing",
+      "hiddenHint": true,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": "S1-0000-aaaa-bbbb",
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals [visible]",
+        "S2": "terminals []",
+        "S3": "terminals []",
+        "S4": "terminals []",
+        "S5": "terminals []",
+        "S6": "terminals []",
+        "S7": "terminals []",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "over something else with a drag under way: the hint is hidden (and made if it was not there)",
+      "hiddenHint": true,
+      "html": [
+        "<div id=\"sidebar-content\" style=\"display: none\">",
+        "  <div class=\"pane-session\" data-session-id=\"S1-0000-aaaa-bbbb\">",
+        "    <span class=\"pane-title\">Row</span>",
+        "    <button class=\"pane-btn\" type=\"button\">x</button>",
+        "  </div>",
+        "  <div class=\"pane-session\" data-session-id=\"S3-0000-aaaa-bbbb\" draggable=\"true\">",
+        "    <span class=\"pane-title\">Row</span>",
+        "    <button class=\"pane-btn\" type=\"button\">x</button>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": "S1-0000-aaaa-bbbb",
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals [visible]",
+        "S2": "terminals []",
+        "S3": "terminals []",
+        "S4": "terminals []",
+        "S5": "terminals []",
+        "S6": "terminals []",
+        "S7": "terminals []",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "a drag with other data over the terminals (a file): not ours, left alone",
+      "hiddenHint": true,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": "S1-0000-aaaa-bbbb",
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals [visible]",
+        "S2": "terminals []",
+        "S3": "terminals []",
+        "S4": "terminals []",
+        "S5": "terminals []",
+        "S6": "terminals []",
+        "S7": "terminals []",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    },
+    {
+      "step": "endSessionDrag",
+      "hiddenHint": true,
+      "html": [
+        "<div id=\"sidebar-content\" style=\"display: none\">",
+        "  <div class=\"pane-session\" data-session-id=\"S1-0000-aaaa-bbbb\">",
+        "    <span class=\"pane-title\">Row</span>",
+        "    <button class=\"pane-btn\" type=\"button\">x</button>",
+        "  </div>",
+        "  <div class=\"pane-session\" data-session-id=\"S3-0000-aaaa-bbbb\" draggable=\"false\">",
+        "    <span class=\"pane-title\">Row</span>",
+        "    <button class=\"pane-btn\" type=\"button\">x</button>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": "S1-0000-aaaa-bbbb",
+      "activeTab": "sessions",
+      "overview": {
+        "open": false,
+        "isOpen": false,
+        "page": 0,
+        "pages": 1,
+        "order": [],
+        "pageOf": {},
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": null,
+        "cards": [],
+        "groups": [],
+        "layout": null,
+        "timer": false,
+        "frame": false,
+        "observers": {
+          "terminals": false,
+          "cards": false,
+          "resize": false
+        },
+        "scope": null,
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "terminals [visible]",
+        "S2": "terminals []",
+        "S3": "terminals []",
+        "S4": "terminals []",
+        "S5": "terminals []",
+        "S6": "terminals []",
+        "S7": "terminals []",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": null
+      }
+    }
+  ]
+}

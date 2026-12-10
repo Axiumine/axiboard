@@ -1,0 +1,217 @@
+{
+  "frames": [
+    {
+      "label": "reading",
+      "html": [
+        "<div class=\"add-project-overlay\">",
+        "  <div aria-label=\"Uncommitted files and unpushed commits of feat/cart &lt;1>\" aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog wt-dialog--changes\" role=\"dialog\">",
+        "    <div class=\"wt-ch-top\">",
+        "      <h3>",
+        "        <svg aria-hidden=\"true\" fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+        "          <circle cx=\"5\" cy=\"6\" r=\"3\"></circle>",
+        "          <path d=\"M5 9v6\"></path>",
+        "          <circle cx=\"5\" cy=\"18\" r=\"3\"></circle>",
+        "          <path d=\"M12 3v18\"></path>",
+        "          <circle cx=\"19\" cy=\"6\" r=\"3\"></circle>",
+        "          <path d=\"M16 15.7A9 9 0 0 0 19 9\"></path>",
+        "        </svg>",
+        "        <span>feat/cart &lt;1&gt;</span>",
+        "      </h3>",
+        "      <button class=\"ws-btn ws-btn--icon ws-btn--sm\" data-act=\"reload\" title=\"Read again\" type=\"button\">",
+        "        <svg aria-hidden=\"true\" fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "          <path d=\"M20 7v5h-5\"></path>",
+        "          <path d=\"M4 17v-5h5\"></path>",
+        "          <path d=\"M6.1 7a7 7 0 0 1 11.6-2L20 8M4 16l2.3 3A7 7 0 0 0 17.9 17\"></path>",
+        "        </svg>",
+        "      </button>",
+        "    </div>",
+        "    <div class=\"add-project-hint mono wt-dialog-path\" title=\"/home/demo/projects/shop.worktrees/feat-cart\">~/projects/shop.worktrees/feat-cart</div>",
+        "    <div class=\"wt-ch-body\">",
+        "      <div class=\"git-loading\">",
+        "        <span class=\"git-loading-dot\"></span>",
+        "        Reading the worktree…",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"add-project-actions wt-ch-actions\">",
+        "      <button class=\"add-project-cancel-btn wt-ch-remove\" data-act=\"remove\" type=\"button\">Remove worktree…</button>",
+        "      <button class=\"add-project-cancel-btn\" data-act=\"git-tab\" title=\"Stage and commit there\" type=\"button\">Open in the Git tab</button>",
+        "      <button class=\"add-project-add-btn\" data-act=\"close\" type=\"button\">Close</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        [
+          "getWorktreeChanges",
+          "p1",
+          "/home/demo/projects/shop.worktrees/feat-cart"
+        ]
+      ],
+      "dialogOpen": true,
+      "focus": "close"
+    },
+    {
+      "label": "read",
+      "html": [
+        "<div class=\"add-project-overlay\">",
+        "  <div aria-label=\"Uncommitted files and unpushed commits of feat/cart &lt;1>\" aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog wt-dialog--changes\" role=\"dialog\">",
+        "    <div class=\"wt-ch-top\">",
+        "      <h3>",
+        "        <svg aria-hidden=\"true\" fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+        "          <circle cx=\"5\" cy=\"6\" r=\"3\"></circle>",
+        "          <path d=\"M5 9v6\"></path>",
+        "          <circle cx=\"5\" cy=\"18\" r=\"3\"></circle>",
+        "          <path d=\"M12 3v18\"></path>",
+        "          <circle cx=\"19\" cy=\"6\" r=\"3\"></circle>",
+        "          <path d=\"M16 15.7A9 9 0 0 0 19 9\"></path>",
+        "        </svg>",
+        "        <span>feat/cart &lt;1&gt;</span>",
+        "      </h3>",
+        "      <button class=\"ws-btn ws-btn--icon ws-btn--sm\" data-act=\"reload\" title=\"Read again\" type=\"button\">",
+        "        <svg aria-hidden=\"true\" fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "          <path d=\"M20 7v5h-5\"></path>",
+        "          <path d=\"M4 17v-5h5\"></path>",
+        "          <path d=\"M6.1 7a7 7 0 0 1 11.6-2L20 8M4 16l2.3 3A7 7 0 0 0 17.9 17\"></path>",
+        "        </svg>",
+        "      </button>",
+        "    </div>",
+        "    <div class=\"add-project-hint mono wt-dialog-path\" title=\"/home/demo/projects/shop.worktrees/feat-cart\">~/projects/shop.worktrees/feat-cart</div>",
+        "    <div class=\"wt-ch-body\">",
+        "      <div class=\"mono wt-ch-where\">",
+        "        feat/cart · abc1234",
+        "        <span class=\"wt-ch-last\">Add &lt;cart&gt;</span>",
+        "      </div>",
+        "      <div class=\"is-warn wt-ch-verdict\">",
+        "        <div>3 uncommitted files: removing the worktree loses them.</div>",
+        "        <div>1 commit not pushed to origin/feat. Removing the worktree keeps the branch feat/cart; deleting the branch too loses it.</div>",
+        "        <div>1 commit behind origin/feat.</div>",
+        "      </div>",
+        "      <section class=\"wt-ch-section\">",
+        "        <div class=\"wt-ch-head\">",
+        "          <span class=\"wt-ch-title\">Uncommitted changes</span>",
+        "          <span class=\"wt-ch-meta\">3 files · +9 −2</span>",
+        "        </div>",
+        "        <div class=\"wt-ch-list\">",
+        "          <button aria-expanded=\"false\" class=\"wt-ch-file\" data-file=\"0\" title=\"src/app.ts",
+        "Staged\" type=\"button\">",
+        "            <span class=\"wt-ch-chevron\">",
+        "              <svg fill=\"none\" height=\"10\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"10\">",
+        "                <path d=\"m9 6 6 6-6 6\"></path>",
+        "              </svg>",
+        "            </span>",
+        "            <span class=\"git-file-code modified\">M</span>",
+        "            <i data-file-icon=\"app.ts\"></i>",
+        "            <span class=\"mono wt-ch-name\">app.ts</span>",
+        "            <span class=\"wt-ch-dir\">src</span>",
+        "            <span class=\"wt-ch-state\">Staged</span>",
+        "          </button>",
+        "          <div class=\"wt-ch-diff\" data-diff=\"0\" hidden=\"\"></div>",
+        "          <button aria-expanded=\"false\" class=\"wt-ch-file\" data-file=\"1\" title=\"src/new &quot;x&quot;.ts",
+        "Untracked\" type=\"button\">",
+        "            <span class=\"wt-ch-chevron\">",
+        "              <svg fill=\"none\" height=\"10\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"10\">",
+        "                <path d=\"m9 6 6 6-6 6\"></path>",
+        "              </svg>",
+        "            </span>",
+        "            <span class=\"git-file-code untracked\">U</span>",
+        "            <i data-file-icon=\"new \" x\".ts\"=\"\"></i>",
+        "            <span class=\"mono wt-ch-name\">new \"x\".ts</span>",
+        "            <span class=\"wt-ch-dir\">src</span>",
+        "            <span class=\"wt-ch-state\">Untracked</span>",
+        "          </button>",
+        "          <div class=\"wt-ch-diff\" data-diff=\"1\" hidden=\"\"></div>",
+        "          <button aria-expanded=\"false\" class=\"wt-ch-file\" data-file=\"2\" title=\"README.md",
+        "Unstaged\" type=\"button\">",
+        "            <span class=\"wt-ch-chevron\">",
+        "              <svg fill=\"none\" height=\"10\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"10\">",
+        "                <path d=\"m9 6 6 6-6 6\"></path>",
+        "              </svg>",
+        "            </span>",
+        "            <span class=\"git-file-code modified\">M</span>",
+        "            <i data-file-icon=\"README.md\"></i>",
+        "            <span class=\"mono wt-ch-name\">README.md</span>",
+        "            <span class=\"wt-ch-dir\"></span>",
+        "            <span class=\"wt-ch-state\">Unstaged</span>",
+        "          </button>",
+        "          <div class=\"wt-ch-diff\" data-diff=\"2\" hidden=\"\"></div>",
+        "        </div>",
+        "      </section>",
+        "      <section class=\"wt-ch-section\">",
+        "        <div class=\"wt-ch-head\">",
+        "          <span class=\"wt-ch-title\">Unpushed commits</span>",
+        "          <span class=\"wt-ch-meta\">1 not on origin/feat · 1 behind</span>",
+        "        </div>",
+        "        <div class=\"wt-ch-list\">",
+        "          <div class=\"wt-ch-commit\" title=\"abcdef1234567890",
+        "1/1/2026, 12:00:00 PM",
+        "Demo Dev\">",
+        "            <span class=\"mono wt-ch-hash\">abcdef1</span>",
+        "            <span class=\"wt-ch-subject\">Wip &amp; more</span>",
+        "            <span class=\"wt-ch-commit-meta\">Demo Dev · 3h ago</span>",
+        "          </div>",
+        "        </div>",
+        "      </section>",
+        "    </div>",
+        "    <div class=\"add-project-actions wt-ch-actions\">",
+        "      <button class=\"add-project-cancel-btn wt-ch-remove\" data-act=\"remove\" type=\"button\">Remove worktree…</button>",
+        "      <button class=\"add-project-cancel-btn\" data-act=\"git-tab\" title=\"Stage and commit there\" type=\"button\">Open in the Git tab</button>",
+        "      <button class=\"add-project-add-btn\" data-act=\"close\" type=\"button\">Close</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "dialogOpen": true,
+      "focus": "close"
+    },
+    {
+      "label": "[data-act=\"remove\"]",
+      "html": [
+        ""
+      ],
+      "calls": [
+        [
+          "wtRemoveDialog",
+          {
+            "id": "p1",
+            "folders": [
+              {
+                "path": "/home/demo/projects/shop"
+              },
+              {
+                "path": "/home/demo/projects/shop.worktrees/feat-cart"
+              }
+            ]
+          },
+          {
+            "id": "/home/demo/projects/shop/.git",
+            "name": "shop",
+            "mainPath": "/home/demo/projects/shop",
+            "worktrees": [
+              {
+                "path": "/home/demo/projects/shop",
+                "branch": "main",
+                "isMain": true,
+                "exists": true,
+                "attached": true
+              },
+              {
+                "path": "/home/demo/projects/shop.worktrees/feat-cart",
+                "branch": "feat/cart <1>",
+                "exists": true
+              }
+            ]
+          },
+          {
+            "path": "/home/demo/projects/shop.worktrees/feat-cart",
+            "branch": "feat/cart <1>",
+            "exists": true
+          }
+        ]
+      ],
+      "dialogOpen": false,
+      "focus": null
+    }
+  ],
+  "result": "wtRemoveDialog result"
+}

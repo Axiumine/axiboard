@@ -1,0 +1,12 @@
+{
+  "html": [
+    "<div class=\"wt-notice wt-notice--busy\" role=\"status\">",
+    "  <span class=\"git-loading-dot\"></span>",
+    "  <span class=\"wt-notice-text\">Working</span>",
+    "  <details class=\"wt-notice-output\">",
+    "    <summary>Output</summary>",
+    "    <pre class=\"mono\">log</pre>",
+    "  </details>",
+    "</div>"
+  ]
+}

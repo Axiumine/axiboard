@@ -1,0 +1,125 @@
+{
+  "steps": [
+    {
+      "step": "open",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Checkout Commit abc1</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <p class=\"gg-dialog-warning\">Checking out a specific commit leaves the repository in a detached HEAD state.</p>",
+        "      <div class=\"gg-field gg-field-checkbox\">",
+        "        <label>",
+        "          <input id=\"gg-checkoutcommit-always\" type=\"checkbox\" @checked=\"false\">",
+        "          Always Accept (skip this confirmation for the rest of the session)",
+        "        </label>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Checkout Commit</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-checkoutcommit-always",
+      "listeners": 1
+    },
+    {
+      "step": "{\"check\":[\"#gg-checkoutcommit-always\",true]}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Checkout Commit abc1</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <p class=\"gg-dialog-warning\">Checking out a specific commit leaves the repository in a detached HEAD state.</p>",
+        "      <div class=\"gg-field gg-field-checkbox\">",
+        "        <label>",
+        "          <input id=\"gg-checkoutcommit-always\" type=\"checkbox\" @checked=\"true\">",
+        "          Always Accept (skip this confirmation for the rest of the session)",
+        "        </label>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Checkout Commit</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#gg-checkoutcommit-always",
+      "listeners": 1,
+      "outcome": {
+        "status": "pending"
+      }
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-primary\"}",
+      "html": [
+        ""
+      ],
+      "focus": null,
+      "listeners": 0,
+      "outcome": {
+        "status": "resolved",
+        "value": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "step": "{\"flush\":true}",
+      "html": [
+        "(unchanged)"
+      ],
+      "focus": null,
+      "listeners": 0,
+      "outcome": {
+        "status": "resolved",
+        "value": {
+          "ok": true
+        }
+      }
+    }
+  ],
+  "calls": [
+    {
+      "projectId": "proj-1",
+      "folderPath": "/work/repo",
+      "actionId": "checkoutCommit",
+      "params": {
+        "commit": "abc123"
+      }
+    },
+    {
+      "projectId": "proj-1",
+      "folderPath": "/work/repo",
+      "actionId": "checkoutCommit",
+      "params": {
+        "commit": "def456"
+      }
+    }
+  ],
+  "refreshes": 2,
+  "log": [
+    "first opened",
+    [
+      "second returned",
+      true
+    ],
+    [
+      "second result",
+      {
+        "ok": true
+      }
+    ]
+  ],
+  "outcome": {
+    "status": "resolved",
+    "value": {
+      "ok": true
+    }
+  }
+}

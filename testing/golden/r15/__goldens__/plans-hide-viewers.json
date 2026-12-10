@@ -1,0 +1,663 @@
+{
+  "steps": [
+    {
+      "label": "plan shown",
+      "html": [
+        "<div id=\"plans-content\">",
+        "  <div class=\"plan-group project-group\">",
+        "    <div class=\"project-header\">",
+        "      <span class=\"arrow\">▼</span>",
+        "      <span class=\"project-name\">Demo &lt;shop&gt;</span>",
+        "      <span class=\"memory-file-count\">2</span>",
+        "    </div>",
+        "    <div class=\"project-sessions\">",
+        "      <div class=\"plan-item session-item\" data-filename=\"shop-plan.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">Checkout &lt;flow&gt; &amp; cart</div>",
+        "            <div class=\"session-id\">shop-plan.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/demo/shop\">1h ago · demo/shop</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"active plan-item session-item\" data-filename=\"api-plan.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">API v2 redesign</div>",
+        "            <div class=\"session-id\">api-plan.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/demo/shop/api\">1d ago · shop/api</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"plan-group project-group\">",
+        "    <div class=\"project-header\">",
+        "      <span class=\"arrow\">▼</span>",
+        "      <span class=\"project-name\">Blog</span>",
+        "      <span class=\"memory-file-count\">2</span>",
+        "    </div>",
+        "    <div class=\"project-sessions\">",
+        "      <div class=\"plan-item session-item\" data-filename=\"blog.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">Blog outline</div>",
+        "            <div class=\"session-id\">blog.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/demo/blog\">3d ago · demo/blog</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"plan-item session-item\" data-filename=\"zeta.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">zeta notes</div>",
+        "            <div class=\"session-id\">zeta.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/demo/blog/docs\">5d ago · blog/docs</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"plan-group project-group\">",
+        "    <div class=\"project-header\">",
+        "      <span class=\"arrow\">▼</span>",
+        "      <span class=\"project-name\">No project</span>",
+        "      <span class=\"memory-file-count\">2</span>",
+        "    </div>",
+        "    <div class=\"project-sessions\">",
+        "      <div class=\"plan-item session-item\" data-filename=\"orphan.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">Orphan idea</div>",
+        "            <div class=\"session-id\">orphan.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/old/idea\">Dec 12 · old/idea</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"plan-item session-item\" data-filename=\"lost.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">A plan nobody owns</div>",
+        "            <div class=\"session-id\">lost.md</div>",
+        "            <div class=\"session-meta\">Nov 17</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "controlsHtml": [
+        "<div id=\"plans-filters\" style=\"display: none\">",
+        "  <select aria-label=\"Group plans by\" class=\"session-filter-select\" id=\"plans-group-select\" title=\"Group the plans by\" @value=\"project\">",
+        "    <option value=\"none\">No groups</option>",
+        "    <option value=\"project\">By project</option>",
+        "    <option value=\"folder\">By folder</option>",
+        "    <option value=\"date\">By date</option>",
+        "  </select>",
+        "  <button aria-expanded=\"false\" aria-haspopup=\"menu\" aria-label=\"Filter plans\" class=\"session-filter-select\" id=\"plans-filter-btn\" title=\"Filter the plans\" type=\"button\">All plans</button>",
+        "  <select aria-label=\"Sort plans by\" class=\"session-filter-select\" id=\"plans-sort-select\" title=\"Sort the plans by\" @value=\"modified\">",
+        "    <option value=\"modified\">Last edited</option>",
+        "    <option value=\"oldest\">Oldest first</option>",
+        "    <option value=\"created\">Created</option>",
+        "    <option value=\"title\">Title A–Z</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "viewers": {
+        "plan-viewer": "flex",
+        "placeholder": "none",
+        "terminal-area": "none",
+        "stats-viewer": "none",
+        "memory-viewer": "none",
+        "settings-viewer": "none",
+        "process-viewer": "none",
+        "jsonl-viewer": "none"
+      },
+      "storage": {
+        "plans.group": null,
+        "plans.sort": null,
+        "plans.filter.project": null,
+        "plans.filter.folder": null,
+        "plans.filter.date": null,
+        "plans.filter.session": null
+      },
+      "activePlan": [
+        "api-plan.md",
+        "/plans/api-plan.md",
+        "# api-plan.md\n\n- [x] done\n- [ ] todo\n"
+      ],
+      "effects": [
+        {
+          "what": "hideProjectChrome",
+          "detail": {}
+        },
+        {
+          "what": "planPanel.open",
+          "detail": {
+            "title": "API v2 redesign",
+            "filePath": "/plans/api-plan.md",
+            "content": "# api-plan.md\n\n- [x] done\n- [ ] todo\n"
+          }
+        },
+        {
+          "what": "noteScreen",
+          "detail": {}
+        }
+      ],
+      "calls": [
+        {
+          "method": "getPlans",
+          "args": []
+        },
+        {
+          "method": "readPlan",
+          "args": [
+            "api-plan.md"
+          ]
+        }
+      ],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "hideViewerPanels",
+      "html": [
+        "<div id=\"plans-content\">",
+        "  <div class=\"plan-group project-group\">",
+        "    <div class=\"project-header\">",
+        "      <span class=\"arrow\">▼</span>",
+        "      <span class=\"project-name\">Demo &lt;shop&gt;</span>",
+        "      <span class=\"memory-file-count\">2</span>",
+        "    </div>",
+        "    <div class=\"project-sessions\">",
+        "      <div class=\"plan-item session-item\" data-filename=\"shop-plan.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">Checkout &lt;flow&gt; &amp; cart</div>",
+        "            <div class=\"session-id\">shop-plan.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/demo/shop\">1h ago · demo/shop</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"active plan-item session-item\" data-filename=\"api-plan.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">API v2 redesign</div>",
+        "            <div class=\"session-id\">api-plan.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/demo/shop/api\">1d ago · shop/api</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"plan-group project-group\">",
+        "    <div class=\"project-header\">",
+        "      <span class=\"arrow\">▼</span>",
+        "      <span class=\"project-name\">Blog</span>",
+        "      <span class=\"memory-file-count\">2</span>",
+        "    </div>",
+        "    <div class=\"project-sessions\">",
+        "      <div class=\"plan-item session-item\" data-filename=\"blog.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">Blog outline</div>",
+        "            <div class=\"session-id\">blog.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/demo/blog\">3d ago · demo/blog</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"plan-item session-item\" data-filename=\"zeta.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">zeta notes</div>",
+        "            <div class=\"session-id\">zeta.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/demo/blog/docs\">5d ago · blog/docs</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"plan-group project-group\">",
+        "    <div class=\"project-header\">",
+        "      <span class=\"arrow\">▼</span>",
+        "      <span class=\"project-name\">No project</span>",
+        "      <span class=\"memory-file-count\">2</span>",
+        "    </div>",
+        "    <div class=\"project-sessions\">",
+        "      <div class=\"plan-item session-item\" data-filename=\"orphan.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">Orphan idea</div>",
+        "            <div class=\"session-id\">orphan.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/old/idea\">Dec 12 · old/idea</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"plan-item session-item\" data-filename=\"lost.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">A plan nobody owns</div>",
+        "            <div class=\"session-id\">lost.md</div>",
+        "            <div class=\"session-meta\">Nov 17</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "controlsHtml": [
+        "<div id=\"plans-filters\" style=\"display: none\">",
+        "  <select aria-label=\"Group plans by\" class=\"session-filter-select\" id=\"plans-group-select\" title=\"Group the plans by\" @value=\"project\">",
+        "    <option value=\"none\">No groups</option>",
+        "    <option value=\"project\">By project</option>",
+        "    <option value=\"folder\">By folder</option>",
+        "    <option value=\"date\">By date</option>",
+        "  </select>",
+        "  <button aria-expanded=\"false\" aria-haspopup=\"menu\" aria-label=\"Filter plans\" class=\"session-filter-select\" id=\"plans-filter-btn\" title=\"Filter the plans\" type=\"button\">All plans</button>",
+        "  <select aria-label=\"Sort plans by\" class=\"session-filter-select\" id=\"plans-sort-select\" title=\"Sort the plans by\" @value=\"modified\">",
+        "    <option value=\"modified\">Last edited</option>",
+        "    <option value=\"oldest\">Oldest first</option>",
+        "    <option value=\"created\">Created</option>",
+        "    <option value=\"title\">Title A–Z</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "viewers": {
+        "plan-viewer": "none",
+        "placeholder": "none",
+        "terminal-area": "",
+        "stats-viewer": "none",
+        "memory-viewer": "none",
+        "settings-viewer": "none",
+        "process-viewer": "none",
+        "jsonl-viewer": "none"
+      },
+      "storage": {
+        "plans.group": null,
+        "plans.sort": null,
+        "plans.filter.project": null,
+        "plans.filter.folder": null,
+        "plans.filter.date": null,
+        "plans.filter.session": null
+      },
+      "activePlan": [
+        "api-plan.md",
+        "/plans/api-plan.md",
+        "# api-plan.md\n\n- [x] done\n- [ ] todo\n"
+      ],
+      "effects": [
+        {
+          "what": "closeSessionOverview",
+          "detail": {
+            "which": "page"
+          }
+        },
+        {
+          "what": "jsonlSearch.close",
+          "detail": {
+            "keep": false
+          }
+        }
+      ],
+      "calls": [],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "hideAllViewers",
+      "html": [
+        "<div id=\"plans-content\">",
+        "  <div class=\"plan-group project-group\">",
+        "    <div class=\"project-header\">",
+        "      <span class=\"arrow\">▼</span>",
+        "      <span class=\"project-name\">Demo &lt;shop&gt;</span>",
+        "      <span class=\"memory-file-count\">2</span>",
+        "    </div>",
+        "    <div class=\"project-sessions\">",
+        "      <div class=\"plan-item session-item\" data-filename=\"shop-plan.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">Checkout &lt;flow&gt; &amp; cart</div>",
+        "            <div class=\"session-id\">shop-plan.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/demo/shop\">1h ago · demo/shop</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"plan-item session-item\" data-filename=\"api-plan.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">API v2 redesign</div>",
+        "            <div class=\"session-id\">api-plan.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/demo/shop/api\">1d ago · shop/api</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"plan-group project-group\">",
+        "    <div class=\"project-header\">",
+        "      <span class=\"arrow\">▼</span>",
+        "      <span class=\"project-name\">Blog</span>",
+        "      <span class=\"memory-file-count\">2</span>",
+        "    </div>",
+        "    <div class=\"project-sessions\">",
+        "      <div class=\"active plan-item session-item\" data-filename=\"blog.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">Blog outline</div>",
+        "            <div class=\"session-id\">blog.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/demo/blog\">3d ago · demo/blog</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"plan-item session-item\" data-filename=\"zeta.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">zeta notes</div>",
+        "            <div class=\"session-id\">zeta.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/demo/blog/docs\">5d ago · blog/docs</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"plan-group project-group\">",
+        "    <div class=\"project-header\">",
+        "      <span class=\"arrow\">▼</span>",
+        "      <span class=\"project-name\">No project</span>",
+        "      <span class=\"memory-file-count\">2</span>",
+        "    </div>",
+        "    <div class=\"project-sessions\">",
+        "      <div class=\"plan-item session-item\" data-filename=\"orphan.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">Orphan idea</div>",
+        "            <div class=\"session-id\">orphan.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/old/idea\">Dec 12 · old/idea</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"plan-item session-item\" data-filename=\"lost.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">A plan nobody owns</div>",
+        "            <div class=\"session-id\">lost.md</div>",
+        "            <div class=\"session-meta\">Nov 17</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "controlsHtml": [
+        "<div id=\"plans-filters\" style=\"display: none\">",
+        "  <select aria-label=\"Group plans by\" class=\"session-filter-select\" id=\"plans-group-select\" title=\"Group the plans by\" @value=\"project\">",
+        "    <option value=\"none\">No groups</option>",
+        "    <option value=\"project\">By project</option>",
+        "    <option value=\"folder\">By folder</option>",
+        "    <option value=\"date\">By date</option>",
+        "  </select>",
+        "  <button aria-expanded=\"false\" aria-haspopup=\"menu\" aria-label=\"Filter plans\" class=\"session-filter-select\" id=\"plans-filter-btn\" title=\"Filter the plans\" type=\"button\">All plans</button>",
+        "  <select aria-label=\"Sort plans by\" class=\"session-filter-select\" id=\"plans-sort-select\" title=\"Sort the plans by\" @value=\"modified\">",
+        "    <option value=\"modified\">Last edited</option>",
+        "    <option value=\"oldest\">Oldest first</option>",
+        "    <option value=\"created\">Created</option>",
+        "    <option value=\"title\">Title A–Z</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "viewers": {
+        "plan-viewer": "none",
+        "placeholder": "none",
+        "terminal-area": "",
+        "stats-viewer": "none",
+        "memory-viewer": "none",
+        "settings-viewer": "none",
+        "process-viewer": "none",
+        "jsonl-viewer": "none"
+      },
+      "storage": {
+        "plans.group": null,
+        "plans.sort": null,
+        "plans.filter.project": null,
+        "plans.filter.folder": null,
+        "plans.filter.date": null,
+        "plans.filter.session": null
+      },
+      "activePlan": [
+        "blog.md",
+        "/plans/blog.md",
+        "# blog.md\n\n- [x] done\n- [ ] todo\n"
+      ],
+      "effects": [
+        {
+          "what": "planPanel.confirmLeave",
+          "detail": {
+            "leave": true
+          }
+        },
+        {
+          "what": "hideProjectChrome",
+          "detail": {}
+        },
+        {
+          "what": "planPanel.open",
+          "detail": {
+            "title": "Blog outline",
+            "filePath": "/plans/blog.md",
+            "content": "# blog.md\n\n- [x] done\n- [ ] todo\n"
+          }
+        },
+        {
+          "what": "noteScreen",
+          "detail": {}
+        },
+        {
+          "what": "closeSessionOverview",
+          "detail": {
+            "which": "page"
+          }
+        },
+        {
+          "what": "jsonlSearch.close",
+          "detail": {
+            "keep": false
+          }
+        },
+        {
+          "what": "hideProjectChrome",
+          "detail": {}
+        }
+      ],
+      "calls": [
+        {
+          "method": "readPlan",
+          "args": [
+            "blog.md"
+          ]
+        }
+      ],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "hidePlanViewer",
+      "html": [
+        "<div id=\"plans-content\">",
+        "  <div class=\"plan-group project-group\">",
+        "    <div class=\"project-header\">",
+        "      <span class=\"arrow\">▼</span>",
+        "      <span class=\"project-name\">Demo &lt;shop&gt;</span>",
+        "      <span class=\"memory-file-count\">2</span>",
+        "    </div>",
+        "    <div class=\"project-sessions\">",
+        "      <div class=\"plan-item session-item\" data-filename=\"shop-plan.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">Checkout &lt;flow&gt; &amp; cart</div>",
+        "            <div class=\"session-id\">shop-plan.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/demo/shop\">1h ago · demo/shop</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"plan-item session-item\" data-filename=\"api-plan.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">API v2 redesign</div>",
+        "            <div class=\"session-id\">api-plan.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/demo/shop/api\">1d ago · shop/api</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"plan-group project-group\">",
+        "    <div class=\"project-header\">",
+        "      <span class=\"arrow\">▼</span>",
+        "      <span class=\"project-name\">Blog</span>",
+        "      <span class=\"memory-file-count\">2</span>",
+        "    </div>",
+        "    <div class=\"project-sessions\">",
+        "      <div class=\"active plan-item session-item\" data-filename=\"blog.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">Blog outline</div>",
+        "            <div class=\"session-id\">blog.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/demo/blog\">3d ago · demo/blog</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"plan-item session-item\" data-filename=\"zeta.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">zeta notes</div>",
+        "            <div class=\"session-id\">zeta.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/demo/blog/docs\">5d ago · blog/docs</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"plan-group project-group\">",
+        "    <div class=\"project-header\">",
+        "      <span class=\"arrow\">▼</span>",
+        "      <span class=\"project-name\">No project</span>",
+        "      <span class=\"memory-file-count\">2</span>",
+        "    </div>",
+        "    <div class=\"project-sessions\">",
+        "      <div class=\"plan-item session-item\" data-filename=\"orphan.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">Orphan idea</div>",
+        "            <div class=\"session-id\">orphan.md</div>",
+        "            <div class=\"session-meta\" title=\"/work/old/idea\">Dec 12 · old/idea</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"plan-item session-item\" data-filename=\"lost.md\">",
+        "        <div class=\"session-row\">",
+        "          <div class=\"session-info\">",
+        "            <div class=\"session-summary\">A plan nobody owns</div>",
+        "            <div class=\"session-id\">lost.md</div>",
+        "            <div class=\"session-meta\">Nov 17</div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "controlsHtml": [
+        "<div id=\"plans-filters\" style=\"display: none\">",
+        "  <select aria-label=\"Group plans by\" class=\"session-filter-select\" id=\"plans-group-select\" title=\"Group the plans by\" @value=\"project\">",
+        "    <option value=\"none\">No groups</option>",
+        "    <option value=\"project\">By project</option>",
+        "    <option value=\"folder\">By folder</option>",
+        "    <option value=\"date\">By date</option>",
+        "  </select>",
+        "  <button aria-expanded=\"false\" aria-haspopup=\"menu\" aria-label=\"Filter plans\" class=\"session-filter-select\" id=\"plans-filter-btn\" title=\"Filter the plans\" type=\"button\">All plans</button>",
+        "  <select aria-label=\"Sort plans by\" class=\"session-filter-select\" id=\"plans-sort-select\" title=\"Sort the plans by\" @value=\"modified\">",
+        "    <option value=\"modified\">Last edited</option>",
+        "    <option value=\"oldest\">Oldest first</option>",
+        "    <option value=\"created\">Created</option>",
+        "    <option value=\"title\">Title A–Z</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "viewers": {
+        "plan-viewer": "none",
+        "placeholder": "none",
+        "terminal-area": "",
+        "stats-viewer": "none",
+        "memory-viewer": "none",
+        "settings-viewer": "none",
+        "process-viewer": "none",
+        "jsonl-viewer": "none"
+      },
+      "storage": {
+        "plans.group": null,
+        "plans.sort": null,
+        "plans.filter.project": null,
+        "plans.filter.folder": null,
+        "plans.filter.date": null,
+        "plans.filter.session": null
+      },
+      "activePlan": [
+        "blog.md",
+        "/plans/blog.md",
+        "# blog.md\n\n- [x] done\n- [ ] todo\n"
+      ],
+      "effects": [
+        {
+          "what": "hideProjectChrome",
+          "detail": {}
+        },
+        {
+          "what": "planPanel.open",
+          "detail": {
+            "title": "Blog outline",
+            "filePath": "/plans/blog.md",
+            "content": "# blog.md\n\n- [x] done\n- [ ] todo\n"
+          }
+        },
+        {
+          "what": "noteScreen",
+          "detail": {}
+        },
+        {
+          "what": "closeSessionOverview",
+          "detail": {
+            "which": "page"
+          }
+        },
+        {
+          "what": "jsonlSearch.close",
+          "detail": {
+            "keep": false
+          }
+        },
+        {
+          "what": "hideProjectChrome",
+          "detail": {}
+        }
+      ],
+      "calls": [
+        {
+          "method": "readPlan",
+          "args": [
+            "blog.md"
+          ]
+        }
+      ],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    }
+  ]
+}

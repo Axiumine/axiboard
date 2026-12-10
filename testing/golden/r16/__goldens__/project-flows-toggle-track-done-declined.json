@@ -1,0 +1,24 @@
+{
+  "steps": [
+    {
+      "label": "done",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [
+        {
+          "type": "confirm",
+          "message": "Mark “Build” as done?\n\n1 scheduled task in it will pause until the track is reopened."
+        }
+      ],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

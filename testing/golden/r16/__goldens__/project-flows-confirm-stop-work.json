@@ -1,0 +1,32 @@
+{
+  "steps": [
+    {
+      "label": "open",
+      "html": [
+        "<div class=\"add-project-overlay\">\n  <div aria-labelledby=\"stop-running-title\" aria-modal=\"true\" class=\"add-project-dialog ws-prompt\" role=\"dialog\">\n    <h3 id=\"stop-running-title\">Stop 2 running sessions and 1 running task in Shop &lt;demo&gt;?</h3>\n    <div class=\"add-project-hint\">1 session is mid-turn; stopping interrupts work in progress.</div>\n    <div class=\"done-running-list mono np-tree\">\n      <span class=\"np-tree-item\">Fix login · working</span>\n      <span class=\"np-tree-item\">Docs</span>\n      <span class=\"np-tree-item\">dev server</span>\n    </div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n      <button class=\"add-project-add-btn\" type=\"button\">Stop all</button>\n    </div>\n  </div>\n</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": "add-project-cancel-btn"
+    },
+    {
+      "label": "confirmed",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "answer": true
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

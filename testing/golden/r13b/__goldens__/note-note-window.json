@@ -1,0 +1,271 @@
+{
+  "steps": [
+    {
+      "label": "the window body holds the editor",
+      "html": [
+        null,
+        "<div id=\"note-window-body\">\n  <div class=\"note-window-body\">\n    <div></div>\n  </div>\n</div>",
+        null
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "block",
+        "terminal-area": "block",
+        "plan-viewer": "block",
+        "stats-viewer": "block",
+        "memory-viewer": "none",
+        "settings-viewer": "block",
+        "process-viewer": "block",
+        "jsonl-viewer": "block"
+      },
+      "storage": {
+        "files.filter": null,
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [
+        {
+          "what": "ViewerPanel.new",
+          "detail": {
+            "host": "note-window-body",
+            "options": [
+              "autosaveMs",
+              "copyContent",
+              "copyPath",
+              "language",
+              "onSave",
+              "openLinked",
+              "storageKey"
+            ]
+          }
+        },
+        {
+          "what": "ViewerPanel.open",
+          "detail": {
+            "title": "Demo shop · Note",
+            "filePath": "/work/demo/p1/note.md",
+            "content": "# Notes\n",
+            "read": {
+              "ok": true,
+              "content": "# Notes\n",
+              "mtime": 3
+            }
+          }
+        },
+        {
+          "what": "editorView.focus",
+          "detail": {}
+        }
+      ],
+      "calls": [
+        {
+          "method": "createProjectFile",
+          "args": [
+            "p1",
+            "note.md"
+          ]
+        },
+        {
+          "method": "readFileForPanel",
+          "args": [
+            "/work/demo/p1/note.md"
+          ]
+        }
+      ],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "a re-render keeps the editor",
+      "html": [
+        null,
+        "<div id=\"note-window-body\">\n  <div class=\"note-window-body\">\n    <div></div>\n  </div>\n</div>",
+        null
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "block",
+        "terminal-area": "block",
+        "plan-viewer": "block",
+        "stats-viewer": "block",
+        "memory-viewer": "none",
+        "settings-viewer": "block",
+        "process-viewer": "block",
+        "jsonl-viewer": "block"
+      },
+      "storage": {
+        "files.filter": null,
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [],
+      "calls": [],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "a new body takes the same editor",
+      "html": [
+        null,
+        "<div id=\"note-window-body\"></div>",
+        "<div id=\"note-window-body-2\">\n  <div class=\"note-window-body\">\n    <div></div>\n  </div>\n</div>"
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "block",
+        "terminal-area": "block",
+        "plan-viewer": "block",
+        "stats-viewer": "block",
+        "memory-viewer": "none",
+        "settings-viewer": "block",
+        "process-viewer": "block",
+        "jsonl-viewer": "block"
+      },
+      "storage": {
+        "files.filter": null,
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [],
+      "calls": [],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "another project, a new editor",
+      "html": [
+        null,
+        "<div id=\"note-window-body\"></div>",
+        "<div id=\"note-window-body-2\">\n  <div class=\"note-window-body\">\n    <div></div>\n  </div>\n</div>"
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "block",
+        "terminal-area": "block",
+        "plan-viewer": "block",
+        "stats-viewer": "block",
+        "memory-viewer": "none",
+        "settings-viewer": "block",
+        "process-viewer": "block",
+        "jsonl-viewer": "block"
+      },
+      "storage": {
+        "files.filter": null,
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [
+        {
+          "what": "ViewerPanel.new",
+          "detail": {
+            "host": "note-window-body",
+            "options": [
+              "autosaveMs",
+              "copyContent",
+              "copyPath",
+              "language",
+              "onSave",
+              "openLinked",
+              "storageKey"
+            ]
+          }
+        },
+        {
+          "what": "ViewerPanel.open",
+          "detail": {
+            "title": "Blog · Note",
+            "filePath": "/work/demo/p2/note.md",
+            "content": "# Notes\n",
+            "read": {
+              "ok": true,
+              "content": "# Notes\n",
+              "mtime": 3
+            }
+          }
+        },
+        {
+          "what": "editorView.focus",
+          "detail": {}
+        }
+      ],
+      "calls": [
+        {
+          "method": "createProjectFile",
+          "args": [
+            "p2",
+            "note.md"
+          ]
+        },
+        {
+          "method": "readFileForPanel",
+          "args": [
+            "/work/demo/p2/note.md"
+          ]
+        }
+      ],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "beforeunload flushes the window editor",
+      "html": [
+        null,
+        "<div id=\"note-window-body\"></div>",
+        "<div id=\"note-window-body-2\">\n  <div class=\"note-window-body\">\n    <div></div>\n  </div>\n</div>"
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "block",
+        "terminal-area": "block",
+        "plan-viewer": "block",
+        "stats-viewer": "block",
+        "memory-viewer": "none",
+        "settings-viewer": "block",
+        "process-viewer": "block",
+        "jsonl-viewer": "block"
+      },
+      "storage": {
+        "files.filter": null,
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [
+        {
+          "what": "ViewerPanel.flush",
+          "detail": {
+            "path": "/work/demo/p1/note.md"
+          }
+        },
+        {
+          "what": "ViewerPanel.flush",
+          "detail": {
+            "path": "/work/demo/p2/note.md"
+          }
+        }
+      ],
+      "calls": [],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    }
+  ]
+}

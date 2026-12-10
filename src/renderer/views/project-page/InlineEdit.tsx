@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The text of a checkbox line, and the fields that edit or add one.
+//
+// Double-click editing for a checkbox line (legacy editItemInline): the text span becomes an
+// input; Enter saves through edit-plan-item, Escape or leaving the field puts the text back. Only
+// the checkbox ever changes the tick. The span is React's, the field replaces it while it is
+// open, and `editItemInline(project, kind, item, textEl, afterSave)` (the published name, called by
+// the span's double-click) opens the field of the span it is given.
+import { useLayoutEffect, useRef, useState } from 'react';
+import type { KeyboardEvent, ReactElement } from 'react';
+import { flushSync } from 'react-dom';
+import { TextField } from './form-bits';
+import { own } from './tabs-calls';
+import type { PlanItem } from './plan-model';
+import type { ShellProject } from './shell-state';
+import { alertOnTarget } from '../../ui/overlay-target';
+
+type AfterSave = (() => unknown) | undefined;
+type StartEdit = (project: ShellProject, kind: string, item: PlanItem, afterSave: AfterSave) => void;
+
+/** The spans React drew, and how each opens its field: what `editItemInline` finds its span's owner by. */
+const editors = new WeakMap<Element, StartEdit>();
+
+/**
+ * Open the field that edits `item`'s text in place of `textEl` (the text span of its row).
+ * Nothing when the row already has one.
+ */
+export function editItemInline(project: ShellProject, kind: string, item: PlanItem, textEl: Element, afterSave?: AfterSave): void {
+  if (textEl.parentElement?.querySelector('.ws-todo-edit')) return;
+  editors.get(textEl)?.(project, kind, item, afterSave);
+}
+
+interface EditFieldProps {
+  project: ShellProject;
+  kind: string;
+  item: PlanItem;
+  /** Put the text span back (saved or not). */
+  onClose(): void;
+  afterSave: AfterSave;
+}
+
+function EditField({ project, kind, item, onClose, afterSave }: EditFieldProps): ReactElement {
+  const input = useRef<HTMLInputElement | null>(null);
+  const finished = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const restore = (): void => { if (finished.current) return; finished.current = true; flushSync(onClose); };
+  const onKeyDown = async (e: KeyboardEvent<HTMLInputElement>): Promise<void> => {
+    const field = e.currentTarget;
+    if (e.key === 'Escape') { e.preventDefault(); restore(); return; }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const text = field.value.trim();
+    if (!text || text === item.text) { restore(); return; }
+    setSaving(true);
+    const result = await window.api.editPlanItem(project.id, kind, item.line, text) as { error?: string } | undefined;
+    if (result?.error) {
+      alertOnTarget(result.error);
+      flushSync(() => setSaving(false));
+      input.current?.focus();
+      return;
+    }
+    finished.current = true;
+    item.text = text;
+    flushSync(onClose);
+    afterSave?.();
+  };
+  return (
+    <TextField
+      ref={input}
+      className="ws-input ws-todo-edit"
+      noSpellcheck
+      text={item.text}
+      grab
+      disabled={saving}
+      onKeyDown={onKeyDown}
+      onBlurNative={e => { if (!(e.currentTarget as HTMLInputElement).disabled) restore(); }}
+    />
+  );
+}
+
+interface EditableTextProps {
+  project: ShellProject;
+  kind: string;
+  item: PlanItem;
+  /** Run after a save (the page keeps its own copy of the file in step). */
+  afterSave: AfterSave;
+}
+
+/** The text of a checkbox line: a span, which a double-click turns into its field. */
+export function EditableText({ project, kind, item, afterSave }: EditableTextProps): ReactElement {
+  const span = useRef<HTMLSpanElement | null>(null);
+  const [editing, setEditing] = useState<{ afterSave: AfterSave } | null>(null);
+  useLayoutEffect(() => {
+    const node = span.current;
+    if (!node) return undefined;
+    editors.set(node, (_project, _kind, _item, after) => setEditing({ afterSave: after }));
+    return () => { editors.delete(node); };
+  });
+  if (editing) {
+    return <EditField project={project} kind={kind} item={item} afterSave={editing.afterSave} onClose={() => setEditing(null)} />;
+  }
+  return (
+    <span
+      ref={span}
+      className="ws-todo-text"
+      title="Double-click to edit"
+      onDoubleClick={e => own.editItemInline(project, kind, item, e.currentTarget, afterSave)}
+    >{item.text}</span>
+  );
+}
+
+interface TodoInputProps {
+  /** Enter on a non-empty text: save it; `release` makes the field editable again. */
+  onSubmit(text: string, release: () => void): unknown;
+  onCancel(): void;
+}
+
+/** The field that adds a todo ("What needs doing?"): Escape takes it away, Enter on a text saves it. */
+export function TodoInput({ onSubmit, onCancel }: TodoInputProps): ReactElement {
+  const [disabled, setDisabled] = useState(false);
+  return (
+    <TextField
+      className="ws-input ws-todo-input"
+      placeholder="What needs doing?"
+      grab
+      disabled={disabled}
+      onKeyDown={e => {
+        if (e.key === 'Escape') { onCancel(); return; }
+        if (e.key !== 'Enter') return;
+        const text = e.currentTarget.value.trim();
+        if (!text) return;
+        setDisabled(true);
+        void onSubmit(text, () => flushSync(() => setDisabled(false)));
+      }}
+    />
+  );
+}

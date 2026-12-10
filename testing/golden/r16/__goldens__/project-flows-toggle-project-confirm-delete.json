@@ -1,0 +1,80 @@
+{
+  "steps": [
+    {
+      "label": "delete-selected",
+      "html": [
+        "<div class=\"add-project-overlay\">\n  <div aria-labelledby=\"mark-done-title\" aria-modal=\"true\" class=\"add-project-dialog ws-prompt\" role=\"dialog\">\n    <h3 id=\"mark-done-title\">Mark Web as done?</h3>\n    <div class=\"add-project-hint\">It moves to the Done list. Reopen it any time.</div>\n    <label class=\"new-project-label\">2 worktrees</label>\n    <div class=\"done-running-list mono np-tree\">\n      <span class=\"np-tree-item\">a · a</span>\n      <span class=\"np-tree-item\">b · uncommitted changes</span>\n    </div>\n    <div class=\"done-choice\" role=\"radiogroup\">\n      <label class=\"done-choice-opt\">\n        <input checked=\"\" name=\"done-wt\" type=\"radio\" value=\"keep\" @checked=\"false\">\n        <span>\n          <b>Keep on disk</b>\n          <span class=\"done-choice-help\">Reopen the project any time and pick up where you left off.</span>\n        </span>\n      </label>\n      <label class=\"done-choice-opt\">\n        <input name=\"done-wt\" type=\"radio\" value=\"delete\" @checked=\"true\">\n        <span>\n          <b>Delete the worktrees</b>\n          <span class=\"done-choice-help\">Removes these folders. Branches and their commits stay.</span>\n          <span class=\"done-choice-paths mono\">\n            <span title=\"/work/demo/web.worktrees/a\">~/web.worktrees/a</span>\n            <span title=\"/work/demo/web.worktrees/b\">\n              ~/web.worktrees/b\n              <em>· uncommitted changes</em>\n            </span>\n          </span>\n        </span>\n      </label>\n    </div>\n    <div class=\"done-choice-warn\">1 of them has uncommitted changes. Deleting loses them.</div>\n    <div class=\"add-project-actions\">\n      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n      <button class=\"add-project-add-btn\" type=\"button\">Mark as done and delete worktrees</button>\n    </div>\n  </div>\n</div>"
+      ],
+      "calls": [
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p2",
+            {
+              "force": true
+            }
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": [],
+      "focus": "add-project-cancel-btn"
+    },
+    {
+      "label": "done",
+      "html": [],
+      "calls": [
+        {
+          "method": "updateProject",
+          "args": [
+            "p2",
+            {
+              "status": "done"
+            }
+          ]
+        },
+        {
+          "method": "detachProjectFolder",
+          "args": [
+            "p2",
+            "/work/demo/web.worktrees/a",
+            {
+              "removeWorktree": true,
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "detachProjectFolder",
+          "args": [
+            "p2",
+            "/work/demo/web.worktrees/b",
+            {
+              "removeWorktree": true,
+              "force": true
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "Web is done, but one worktree was not deleted and stays on disk:\n\n/work/demo/web.worktrees/b\n  It has uncommitted changes."
+        }
+      ],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

@@ -1,0 +1,625 @@
+{
+  "steps": [
+    {
+      "step": "the Plan card: no plan and no tracker",
+      "html": [
+        "<div class=\"ws-card\">",
+        "  <div class=\"ws-card-h\">",
+        "    <span class=\"ws-card-title\">Plan</span>",
+        "    <span class=\"ws-card-meta\"></span>",
+        "    <span class=\"ws-flex\"></span>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-tracker\" title=\"plan-tracker.md: the phases Axiboard reads\" type=\"button\">Tracker</button>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"plan.md: the plan as written\" type=\"button\">Open</button>",
+        "  </div>",
+        "  <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it writes plan.md and keeps the phases in plan-tracker.md.</div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "listRecentProjectFiles",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "log": [
+        "hideAllViewers()",
+        "bindRepoWebLinks(<div.ws-chips>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "overview",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "the Plan card: a plan written and no phases yet",
+      "html": [
+        "<div class=\"ws-card\">",
+        "  <div class=\"ws-card-h\">",
+        "    <span class=\"ws-card-title\">Plan</span>",
+        "    <span class=\"ws-card-meta\"></span>",
+        "    <span class=\"ws-flex\"></span>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-tracker\" title=\"plan-tracker.md: the phases Axiboard reads\" type=\"button\">Tracker</button>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"plan.md: the plan as written\" type=\"button\">Open</button>",
+        "  </div>",
+        "  <div class=\"muted ws-card-text\">A plan is written, but plan-tracker.md has no phases yet. Ask a session to keep the tracker up to date.</div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        }
+      ],
+      "log": [
+        "hideAllViewers()",
+        "bindRepoWebLinks(<div.ws-chips>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "overview",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "the Plan card: phases with a next one",
+      "html": [
+        "<div class=\"ws-card\">",
+        "  <div class=\"ws-card-h\">",
+        "    <span class=\"ws-card-title\">Plan</span>",
+        "    <span class=\"ws-card-meta\">1 of 3 phases</span>",
+        "    <span class=\"ws-flex\"></span>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-tracker\" title=\"plan-tracker.md: the phases Axiboard reads\" type=\"button\">Tracker</button>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"plan.md: the plan as written\" type=\"button\">Open</button>",
+        "  </div>",
+        "  <div class=\"ws-progress\">",
+        "    <div class=\"ws-progress-fill\" style=\"width: 33%\"></div>",
+        "  </div>",
+        "  <div class=\"ws-card-row\">",
+        "    <span class=\"proj-dot proj-dot--next\"></span>",
+        "    <span class=\"ws-card-strong\">Next: Phase 2: Build</span>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        }
+      ],
+      "log": [
+        "hideAllViewers()",
+        "bindRepoWebLinks(<div.ws-chips>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "overview",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "the Plan card: every phase done",
+      "html": [
+        "<div class=\"ws-card\">",
+        "  <div class=\"ws-card-h\">",
+        "    <span class=\"ws-card-title\">Plan</span>",
+        "    <span class=\"ws-card-meta\">2 of 2 phases</span>",
+        "    <span class=\"ws-flex\"></span>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-tracker\" title=\"plan-tracker.md: the phases Axiboard reads\" type=\"button\">Tracker</button>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"plan.md: the plan as written\" type=\"button\">Open</button>",
+        "  </div>",
+        "  <div class=\"ws-progress\">",
+        "    <div class=\"ws-progress-fill\" style=\"width: 100%\"></div>",
+        "  </div>",
+        "  <div class=\"ws-card-row\">",
+        "    <span class=\"proj-dot proj-dot--done\"></span>",
+        "    <span class=\"ws-card-strong\">Every phase is done</span>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        }
+      ],
+      "log": [
+        "hideAllViewers()",
+        "bindRepoWebLinks(<div.ws-chips>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "overview",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "the Plan card: a plan holding only its heading and a comment",
+      "html": [
+        "<div class=\"ws-card\">",
+        "  <div class=\"ws-card-h\">",
+        "    <span class=\"ws-card-title\">Plan</span>",
+        "    <span class=\"ws-card-meta\"></span>",
+        "    <span class=\"ws-flex\"></span>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-tracker\" title=\"plan-tracker.md: the phases Axiboard reads\" type=\"button\">Tracker</button>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"plan.md: the plan as written\" type=\"button\">Open</button>",
+        "  </div>",
+        "  <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it writes plan.md and keeps the phases in plan-tracker.md.</div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        }
+      ],
+      "log": [
+        "hideAllViewers()",
+        "bindRepoWebLinks(<div.ws-chips>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "overview",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "Open goes to plan.md on the Files tab",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\">",
+        "  <div class=\"hosted-tab\" data-expanded=\"\" data-hosted=\"files\" data-project=\"p1\" data-selected=\"plan.md\"></div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        }
+      ],
+      "log": [
+        "noteScreen()",
+        "bindRepoWebLinks(<div.ws-chips>)",
+        "renderFilesTab(project:p1, <div#ws-body.ws-body>)"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "files",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "Tracker goes to plan-tracker.md",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\">",
+        "  <div class=\"hosted-tab\" data-expanded=\"\" data-hosted=\"files\" data-project=\"p1\" data-selected=\"plan-tracker.md\"></div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        }
+      ],
+      "log": [
+        "noteScreen()",
+        "hideAllViewers()",
+        "bindRepoWebLinks(<div.ws-chips>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
+        "noteScreen()",
+        "bindRepoWebLinks(<div.ws-chips>)",
+        "renderFilesTab(project:p1, <div#ws-body.ws-body>)"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "files",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    }
+  ],
+  "errors": []
+}

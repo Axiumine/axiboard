@@ -1,0 +1,184 @@
+{
+  "steps": [
+    {
+      "step": "a session of a project: the drawer opens, its row is found and scrolled to",
+      "html": [
+        "<div id=\"main\">",
+        "  <div id=\"placeholder\">",
+        "    <p>Select a session from the sidebar to begin.</p>",
+        "  </div>",
+        "  <div id=\"project-viewer\" style=\"display: none\"></div>",
+        "  <div id=\"jsonl-viewer\" style=\"display: none\"></div>",
+        "  <div id=\"terminal-area\">",
+        "    <div id=\"terminal-header\" style=\"display: none\">",
+        "      <span id=\"terminal-header-id\"></span>",
+        "    </div>",
+        "    <div id=\"terminals\">",
+        "      <div class=\"terminal-container\" data-session-id=\"s1\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s2\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s3\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s4\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s6\"></div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "projectsHtml": [
+        "<div id=\"projects-content\" style=\"display: none\">",
+        "  <div id=\"proj-drawer-p1\">",
+        "    <div class=\"pane-sec\" data-group=\"now\"></div>",
+        "    <div class=\"pane-session\" data-session-id=\"s1\"></div>",
+        "    <div class=\"pane-session\" data-session-id=\"s3\"></div>",
+        "    <div class=\"pane-session\" data-session-id=\"s2\"></div>",
+        "    <div class=\"pane-sec\" data-group=\"yesterday\"></div>",
+        "    <div class=\"pane-session\" data-session-id=\"s4\"></div>",
+        "    <div class=\"pane-sec\" data-group=\"week\"></div>",
+        "    <div class=\"pane-session\" data-session-id=\"s7\"></div>",
+        "    <div class=\"pane-sec\" data-group=\"month\"></div>",
+        "    <div class=\"pane-session\" data-session-id=\"s5\"></div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [
+        "renderProjectList()",
+        "refreshProjectDrawer(\"p1\")",
+        "scrollIntoView <div.pane-session> {\"block\":\"nearest\"}"
+      ],
+      "dialogs": [],
+      "storage": {
+        "projects.groupMode": "time"
+      },
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [
+          "p1"
+        ],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "known": true
+    },
+    {
+      "step": "an unknown session",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [
+          "p1"
+        ],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "unknown": false
+    },
+    {
+      "step": "a session outside every project: the No project drawer and its folder open",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [
+        "renderProjectList()",
+        "refreshProjectDrawers()"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [
+          "p1"
+        ],
+        "otherOpen": true,
+        "otherFolders": [
+          "/demo/elsewhere"
+        ],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "loose": false
+    },
+    {
+      "step": "past the visible count the group's list opens too",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [
+        "renderProjectList()",
+        "refreshProjectDrawer(\"p1\")",
+        "scrollIntoView <div.pane-session> {\"block\":\"nearest\"}"
+      ],
+      "dialogs": [],
+      "storage": {
+        "projects.groupMode": "track"
+      },
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [
+          "p1"
+        ],
+        "otherOpen": true,
+        "otherFolders": [
+          "/demo/elsewhere"
+        ],
+        "expandedLists": [
+          "p1:track:general"
+        ],
+        "groupMode": "track",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "past": true
+    }
+  ],
+  "errors": []
+}

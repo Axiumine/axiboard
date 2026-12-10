@@ -1,0 +1,18 @@
+{
+  "counts": [
+    "",
+    "",
+    "<button class=\"gg-compare-btn gg-toolbar-btn\" id=\"gg-compare-btn\" title=\"Compare the selected commits step by step, from the oldest\" type=\"button\">\n  <i class=\"ic ic-compare\" data-size=\"13\"></i>\n  <span>Compare 2</span>\n</button>\n<button class=\"gg-icon-btn\" id=\"gg-compare-window-btn\" title=\"Compare the selected commits in a window of their own\" type=\"button\">\n  <i class=\"ic ic-popOut\" data-size=\"13\"></i>\n</button>",
+    "<button class=\"gg-compare-btn gg-toolbar-btn\" id=\"gg-compare-btn\" title=\"Compare the selected commits step by step, from the oldest\" type=\"button\">\n  <i class=\"ic ic-compare\" data-size=\"13\"></i>\n  <span>Compare 3</span>\n</button>\n<button class=\"gg-icon-btn\" id=\"gg-compare-window-btn\" title=\"Compare the selected commits in a window of their own\" type=\"button\">\n  <i class=\"ic ic-popOut\" data-size=\"13\"></i>\n</button>",
+    "<button class=\"gg-compare-btn gg-toolbar-btn\" id=\"gg-compare-btn\" title=\"Compare the selected commits step by step, from the oldest\" type=\"button\">\n  <i class=\"ic ic-compare\" data-size=\"13\"></i>\n  <span>Compare 4</span>\n</button>\n<button class=\"gg-icon-btn\" id=\"gg-compare-window-btn\" title=\"Compare the selected commits in a window of their own\" type=\"button\">\n  <i class=\"ic ic-popOut\" data-size=\"13\"></i>\n</button>",
+    "<button class=\"gg-compare-btn gg-toolbar-btn\" disabled=\"\" id=\"gg-compare-btn\" title=\"Compare up to 4 commits: 5 are selected\" type=\"button\">\n  <i class=\"ic ic-compare\" data-size=\"13\"></i>\n  <span>Compare 5</span>\n</button>\n<button class=\"gg-icon-btn\" disabled=\"\" id=\"gg-compare-window-btn\" title=\"Compare up to 4 commits: 5 are selected\" type=\"button\">\n  <i class=\"ic ic-popOut\" data-size=\"13\"></i>\n</button>",
+    "<button class=\"gg-compare-btn gg-toolbar-btn\" disabled=\"\" id=\"gg-compare-btn\" title=\"Compare up to 4 commits: 9 are selected\" type=\"button\">\n  <i class=\"ic ic-compare\" data-size=\"13\"></i>\n  <span>Compare 9</span>\n</button>\n<button class=\"gg-icon-btn\" disabled=\"\" id=\"gg-compare-window-btn\" title=\"Compare up to 4 commits: 9 are selected\" type=\"button\">\n  <i class=\"ic ic-popOut\" data-size=\"13\"></i>\n</button>"
+  ],
+  "mixed": [
+    "",
+    "<button class=\"gg-compare-btn gg-toolbar-btn\" disabled=\"\" id=\"gg-compare-btn\" title=\"Compare works within one repository: the selected commits are from several\" type=\"button\">\n  <i class=\"ic ic-compare\" data-size=\"13\"></i>\n  <span>Compare 2</span>\n</button>\n<button class=\"gg-icon-btn\" disabled=\"\" id=\"gg-compare-window-btn\" title=\"Compare works within one repository: the selected commits are from several\" type=\"button\">\n  <i class=\"ic ic-popOut\" data-size=\"13\"></i>\n</button>",
+    "<button class=\"gg-compare-btn gg-toolbar-btn\" disabled=\"\" id=\"gg-compare-btn\" title=\"Compare works within one repository: the selected commits are from several\" type=\"button\">\n  <i class=\"ic ic-compare\" data-size=\"13\"></i>\n  <span>Compare 5</span>\n</button>\n<button class=\"gg-icon-btn\" disabled=\"\" id=\"gg-compare-window-btn\" title=\"Compare works within one repository: the selected commits are from several\" type=\"button\">\n  <i class=\"ic ic-popOut\" data-size=\"13\"></i>\n</button>"
+  ],
+  "max": 4,
+  "noIcons": "<button class=\"gg-compare-btn gg-toolbar-btn\" id=\"gg-compare-btn\" title=\"Compare the selected commits step by step, from the oldest\" type=\"button\">\n  <span>Compare 2</span>\n</button>\n<button class=\"gg-icon-btn\" id=\"gg-compare-window-btn\" title=\"Compare the selected commits in a window of their own\" type=\"button\"></button>"
+}

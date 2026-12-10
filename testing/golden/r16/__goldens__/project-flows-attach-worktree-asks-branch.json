@@ -1,0 +1,60 @@
+{
+  "steps": [
+    {
+      "label": "attached",
+      "html": [],
+      "calls": [
+        {
+          "method": "attachProjectFolder",
+          "args": [
+            "p1",
+            {
+              "path": "/work/demo/wt/<one>",
+              "mode": "worktree",
+              "branch": "feat/new"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "prompt": {
+            "title": "Branch for <one>",
+            "label": "Branch name",
+            "placeholder": "shop",
+            "confirm": "Attach"
+          }
+        },
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "branch-cancelled",
+      "html": [],
+      "calls": [],
+      "effects": [
+        {
+          "prompt": {
+            "title": "Branch for two",
+            "label": "Branch name",
+            "placeholder": "shop",
+            "confirm": "Attach"
+          }
+        }
+      ],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "steps": [
+    {
+      "label": "fallbacks",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "ui": {
+          "selectedProjectId": null,
+          "navigationByProject": [],
+          "trackByProject": {},
+          "groupMode": "time",
+          "expandedProjects": {},
+          "searchDrawerOverride": [],
+          "otherOpen": false,
+          "otherFolders": {},
+          "expandedLists": {},
+          "working": false,
+          "doneOpen": false,
+          "snoozedOpen": false,
+          "doneCardsOpen": {},
+          "snoozedKey": "",
+          "archivedOpen": {},
+          "files": [],
+          "git": []
+        }
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

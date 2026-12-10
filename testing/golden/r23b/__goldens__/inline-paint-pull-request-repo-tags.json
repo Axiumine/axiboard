@@ -1,0 +1,212 @@
+{
+  "default": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "dark-modern": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "light-modern": [
+    "span.pr-repo | style=--repo-color: #577600;",
+    "span.pr-repo | style=--repo-color: #8155c3;",
+    "span.pr-repo | style=--repo-color: #a644a7;"
+  ],
+  "dark-plus": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "light-plus": [
+    "span.pr-repo | style=--repo-color: #517000;",
+    "span.pr-repo | style=--repo-color: #7b4ebc;",
+    "span.pr-repo | style=--repo-color: #9f3da0;"
+  ],
+  "dark-vs": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "light-vs": [
+    "span.pr-repo | style=--repo-color: #517000;",
+    "span.pr-repo | style=--repo-color: #7b4ebc;",
+    "span.pr-repo | style=--repo-color: #9f3da0;"
+  ],
+  "hc-black": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "hc-light": [
+    "span.pr-repo | style=--repo-color: #587800;",
+    "span.pr-repo | style=--repo-color: #8357c4;",
+    "span.pr-repo | style=--repo-color: #a846a9;"
+  ],
+  "abyss": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "kimbie-dark": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "monokai": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "monokai-dimmed": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "quietlight": [
+    "span.pr-repo | style=--repo-color: #517000;",
+    "span.pr-repo | style=--repo-color: #7b4ebc;",
+    "span.pr-repo | style=--repo-color: #9f3da0;"
+  ],
+  "red": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "solarized-dark": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "solarized-light": [
+    "span.pr-repo | style=--repo-color: #557500;",
+    "span.pr-repo | style=--repo-color: #8053c1;",
+    "span.pr-repo | style=--repo-color: #a443a6;"
+  ],
+  "tomorrow-night-blue": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "one-dark-pro": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "dracula": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e17be1;"
+  ],
+  "github-dark": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "github-dark-dimmed": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "github-light": [
+    "span.pr-repo | style=--repo-color: #557400;",
+    "span.pr-repo | style=--repo-color: #7f53c1;",
+    "span.pr-repo | style=--repo-color: #a442a5;"
+  ],
+  "catppuccin-mocha": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "catppuccin-macchiato": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "catppuccin-frappe": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #bd98ff;",
+    "span.pr-repo | style=--repo-color: #eb85eb;"
+  ],
+  "catppuccin-latte": [
+    "span.pr-repo | style=--repo-color: #516f00;",
+    "span.pr-repo | style=--repo-color: #7a4ebb;",
+    "span.pr-repo | style=--repo-color: #9e3da0;"
+  ],
+  "tokyo-night": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "tokyo-night-storm": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "tokyo-night-light": [
+    "span.pr-repo | style=--repo-color: #445f00;",
+    "span.pr-repo | style=--repo-color: #6b3da9;",
+    "span.pr-repo | style=--repo-color: #8d2b8f;"
+  ],
+  "nord": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #bd98ff;",
+    "span.pr-repo | style=--repo-color: #eb85eb;"
+  ],
+  "gruvbox-dark": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "gruvbox-light": [
+    "span.pr-repo | style=--repo-color: #506d00;",
+    "span.pr-repo | style=--repo-color: #794cb9;",
+    "span.pr-repo | style=--repo-color: #9c3b9e;"
+  ],
+  "night-owl": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "light-owl": [
+    "span.pr-repo | style=--repo-color: #557400;",
+    "span.pr-repo | style=--repo-color: #7f53c1;",
+    "span.pr-repo | style=--repo-color: #a442a5;"
+  ],
+  "ayu-dark": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "ayu-mirage": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "ayu-light": [
+    "span.pr-repo | style=--repo-color: #567500;",
+    "span.pr-repo | style=--repo-color: #8053c1;",
+    "span.pr-repo | style=--repo-color: #a443a6;"
+  ],
+  "rose-pine": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "rose-pine-dawn": [
+    "span.pr-repo | style=--repo-color: #537200;",
+    "span.pr-repo | style=--repo-color: #7d50be;",
+    "span.pr-repo | style=--repo-color: #a140a3;"
+  ],
+  "synthwave-84": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b78cff;",
+    "span.pr-repo | style=--repo-color: #e07be0;"
+  ],
+  "ghostty": [
+    "span.pr-repo | style=--repo-color: #a8d64f;",
+    "span.pr-repo | style=--repo-color: #b88eff;",
+    "span.pr-repo | style=--repo-color: #e37de3;"
+  ]
+}

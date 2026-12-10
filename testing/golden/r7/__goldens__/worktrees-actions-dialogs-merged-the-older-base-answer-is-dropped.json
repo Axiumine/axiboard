@@ -1,0 +1,78 @@
+{
+  "result": null,
+  "steps": [
+    {
+      "label": "after both",
+      "dialog": "<div aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog wt-dialog--wide\" role=\"dialog\">\n  <h3>Remove merged worktrees in shop</h3>\n  <div class=\"wt-dialog-body\">\n    <label class=\"new-project-label\">Merged into</label>\n    <select class=\"ws-select wt-field\" id=\"wt-x-base\" @value=\"origin/main\">\n      <option selected=\"\" value=\"main\">main</option>\n      <option value=\"develop\">develop</option>\n      <option value=\"origin/main\">origin/main</option>\n    </select>\n    <div id=\"wt-x-list\">\n      <div class=\"wt-merged-list\">\n        <label class=\"wt-check\" title=\"/work/demo/shop.worktrees/fast-1\">\n          <input checked=\"\" data-merged=\"0\" type=\"checkbox\" @checked=\"true\">\n          <span>\n            <span class=\"mono\">fast-1</span>\n            <span class=\"wt-check-help\">shop.worktrees/fast-1</span>\n          </span>\n        </label>\n      </div>\n    </div>\n    <label class=\"wt-check\">\n      <input checked=\"\" id=\"wt-x-branches\" type=\"checkbox\" @checked=\"true\">\n      <span>\n        Also delete their branches\n        <span class=\"wt-check-help\">Git deletes only a branch it sees as merged; any other stays and is listed.</span>\n      </span>\n    </label>\n  </div>\n  <div class=\"wt-dialog-error\" hidden=\"\"></div>\n  <div class=\"add-project-actions\">\n    <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n    <button class=\"add-project-add-btn wt-danger\" type=\"button\">Remove selected</button>\n  </div>\n</div>",
+      "dialogOpen": true
+    }
+  ],
+  "api": [
+    {
+      "name": "getMergedWorktrees",
+      "args": [
+        "PROJECT",
+        "/work/demo/shop",
+        ""
+      ],
+      "notice": null,
+      "dialogOpen": false,
+      "slot": "",
+      "confirm": null
+    },
+    {
+      "name": "listWorktreeBranches",
+      "args": [
+        "PROJECT",
+        "/work/demo/shop"
+      ],
+      "notice": null,
+      "dialogOpen": false,
+      "slot": "",
+      "confirm": null
+    },
+    {
+      "name": "getMergedWorktrees",
+      "args": [
+        "PROJECT",
+        "/work/demo/shop",
+        "develop"
+      ],
+      "notice": null,
+      "dialogOpen": true,
+      "slot": "",
+      "confirm": "Remove selected"
+    },
+    {
+      "name": "getMergedWorktrees",
+      "args": [
+        "PROJECT",
+        "/work/demo/shop",
+        "origin/main"
+      ],
+      "notice": null,
+      "dialogOpen": true,
+      "slot": "",
+      "confirm": "Remove selected"
+    }
+  ],
+  "page": [],
+  "slotHtml": [
+    ""
+  ],
+  "overlays": 0,
+  "state": {
+    "repositories": null,
+    "selectedRepo": null,
+    "selectedRepos": [],
+    "tabsHtml": [
+      ""
+    ],
+    "settings": null,
+    "query": "",
+    "filter": "all",
+    "notice": null,
+    "request": 0,
+    "dialogOpen": false
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "steps": [
+    {
+      "label": "nothing changed",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "same": false,
+        "html": [
+          "<b>same</b>"
+        ]
+      }
+    },
+    {
+      "label": "changed",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "changed": true,
+        "html": [
+          "<i>other</i><u>two</u>"
+        ]
+      }
+    },
+    {
+      "label": "painted with the app theme before the two are compared",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "themed": true,
+        "painted": [
+          "<i>other</i><u>two</u>"
+        ],
+        "html": [
+          "<i>other</i><u>two</u><s>themed</s>"
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

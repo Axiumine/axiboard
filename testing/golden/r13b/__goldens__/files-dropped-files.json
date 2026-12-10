@@ -1,0 +1,531 @@
+{
+  "steps": [
+    {
+      "label": "nothing dropped",
+      "html": [
+        "<div id=\"memory-content\"></div>"
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "block",
+        "terminal-area": "block",
+        "plan-viewer": "block",
+        "stats-viewer": "block",
+        "memory-viewer": "none",
+        "settings-viewer": "block",
+        "process-viewer": "block",
+        "jsonl-viewer": "block"
+      },
+      "storage": {
+        "files.filter": null,
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [],
+      "calls": [],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "two files, in tabs of the Files tab",
+      "html": [
+        "<div id=\"memory-content\">\n  <div class=\"project-group\">\n    <div class=\"project-header\">\n      <span class=\"arrow\">▼</span>\n      <span class=\"project-name\">Opened</span>\n      <span class=\"memory-file-count\">1</span>\n    </div>\n    <div class=\"project-sessions\">\n      <div class=\"active memory-item session-item\" data-filepath=\"/drop/a.md\">\n        <div class=\"session-row\">\n          <span class=\"memory-file-icon\">\n            <i class=\"file-icon-a.md\"></i>\n          </span>\n          <div class=\"session-info\">\n            <div class=\"session-summary\">a.md</div>\n            <div class=\"session-id\" title=\"/drop/a.md\">/drop/</div>\n            <div class=\"session-meta\">date:2025-12-30T10:00:00.000Z</div>\n          </div>\n          <div class=\"session-actions\">\n            <button aria-label=\"Pin to the top\" aria-pressed=\"false\" class=\"files-pin-btn session-move-btn\" title=\"Pin to the top\" type=\"button\">\n              <i class=\"star-false-14\"></i>\n            </button>\n            <button aria-label=\"Close\" class=\"files-remove-btn session-move-btn\" title=\"Close\" type=\"button\">\n              <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">\n                <path d=\"M18 6 6 18\"></path>\n                <path d=\"m6 6 12 12\"></path>\n              </svg>\n            </button>\n          </div>\n        </div>\n      </div>\n    </div>\n  </div>\n</div>"
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "none",
+        "terminal-area": "none",
+        "plan-viewer": "none",
+        "stats-viewer": "none",
+        "memory-viewer": "flex",
+        "settings-viewer": "none",
+        "process-viewer": "none",
+        "jsonl-viewer": "none"
+      },
+      "storage": {
+        "files.filter": null,
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [
+        {
+          "what": "EditorTabs.new",
+          "detail": {
+            "host": "memory-viewer",
+            "storageKey": "editorTabs:files",
+            "options": [
+              "createPanel",
+              "onActivate",
+              "onEmpty",
+              "onSelect",
+              "projectName",
+              "storageKey"
+            ]
+          }
+        },
+        {
+          "what": "ViewerPanel.new",
+          "detail": {
+            "host": "",
+            "options": []
+          }
+        },
+        {
+          "what": "tabs.add",
+          "detail": {
+            "path": "/drop/a.md"
+          }
+        },
+        {
+          "what": "tabs.fill",
+          "detail": {
+            "path": "/drop/a.md",
+            "content": "# /drop/a.md\n",
+            "result": {
+              "ok": true,
+              "content": "# /drop/a.md\n",
+              "mtime": 1
+            }
+          }
+        },
+        {
+          "what": "hideProjectChrome",
+          "detail": {}
+        },
+        {
+          "what": "tabs.activate",
+          "detail": {
+            "path": "/drop/a.md"
+          }
+        },
+        {
+          "what": "ViewerPanel.new",
+          "detail": {
+            "host": "",
+            "options": []
+          }
+        },
+        {
+          "what": "tabs.add",
+          "detail": {
+            "path": "/drop/b.md"
+          }
+        },
+        {
+          "what": "tabs.fill",
+          "detail": {
+            "path": "/drop/b.md",
+            "content": "# /drop/b.md\n",
+            "result": {
+              "ok": true,
+              "content": "# /drop/b.md\n",
+              "mtime": 1
+            }
+          }
+        },
+        {
+          "what": "hideProjectChrome",
+          "detail": {}
+        },
+        {
+          "what": "tabs.activate",
+          "detail": {
+            "path": "/drop/b.md"
+          }
+        },
+        {
+          "what": "hideProjectChrome",
+          "detail": {}
+        },
+        {
+          "what": "tabs.activate",
+          "detail": {
+            "path": "/drop/a.md"
+          }
+        }
+      ],
+      "calls": [
+        {
+          "method": "addOpenedFiles",
+          "args": [
+            [
+              "/drop/a.md",
+              "/drop/b.md"
+            ]
+          ]
+        },
+        {
+          "method": "readFileForPanel",
+          "args": [
+            "/drop/a.md"
+          ]
+        },
+        {
+          "method": "readFileForPanel",
+          "args": [
+            "/drop/b.md"
+          ]
+        }
+      ],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "another tab in front: the Files tab is brought forward and the filter is All",
+      "html": [
+        "<div id=\"memory-content\">\n  <div class=\"project-group\">\n    <div class=\"project-header\">\n      <span class=\"arrow\">▼</span>\n      <span class=\"project-name\">Opened</span>\n      <span class=\"memory-file-count\">1</span>\n    </div>\n    <div class=\"project-sessions\">\n      <div class=\"memory-item session-item\" data-filepath=\"/drop/a.md\">\n        <div class=\"session-row\">\n          <span class=\"memory-file-icon\">\n            <i class=\"file-icon-a.md\"></i>\n          </span>\n          <div class=\"session-info\">\n            <div class=\"session-summary\">a.md</div>\n            <div class=\"session-id\" title=\"/drop/a.md\">/drop/</div>\n            <div class=\"session-meta\">date:2025-12-30T10:00:00.000Z</div>\n          </div>\n          <div class=\"session-actions\">\n            <button aria-label=\"Pin to the top\" aria-pressed=\"false\" class=\"files-pin-btn session-move-btn\" title=\"Pin to the top\" type=\"button\">\n              <i class=\"star-false-14\"></i>\n            </button>\n            <button aria-label=\"Close\" class=\"files-remove-btn session-move-btn\" title=\"Close\" type=\"button\">\n              <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">\n                <path d=\"M18 6 6 18\"></path>\n                <path d=\"m6 6 12 12\"></path>\n              </svg>\n            </button>\n          </div>\n        </div>\n      </div>\n    </div>\n  </div>\n</div>"
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "none",
+        "terminal-area": "none",
+        "plan-viewer": "none",
+        "stats-viewer": "none",
+        "memory-viewer": "flex",
+        "settings-viewer": "none",
+        "process-viewer": "none",
+        "jsonl-viewer": "none"
+      },
+      "storage": {
+        "files.filter": "all",
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [
+        {
+          "what": "tab click",
+          "detail": {
+            "tab": "memory"
+          }
+        },
+        {
+          "what": "ViewerPanel.new",
+          "detail": {
+            "host": "",
+            "options": []
+          }
+        },
+        {
+          "what": "tabs.add",
+          "detail": {
+            "path": "/drop/c.md"
+          }
+        },
+        {
+          "what": "tabs.fill",
+          "detail": {
+            "path": "/drop/c.md",
+            "content": "# /drop/c.md\n",
+            "result": {
+              "ok": true,
+              "content": "# /drop/c.md\n",
+              "mtime": 1
+            }
+          }
+        },
+        {
+          "what": "hideProjectChrome",
+          "detail": {}
+        },
+        {
+          "what": "tabs.activate",
+          "detail": {
+            "path": "/drop/c.md"
+          }
+        }
+      ],
+      "calls": [
+        {
+          "method": "addOpenedFiles",
+          "args": [
+            [
+              "/drop/c.md"
+            ]
+          ]
+        },
+        {
+          "method": "readFileForPanel",
+          "args": [
+            "/drop/c.md"
+          ]
+        }
+      ],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "one rejected, the other in a window",
+      "html": [
+        "<div id=\"memory-content\">\n  <div class=\"project-group\">\n    <div class=\"project-header\">\n      <span class=\"arrow\">▼</span>\n      <span class=\"project-name\">Opened</span>\n      <span class=\"memory-file-count\">1</span>\n    </div>\n    <div class=\"project-sessions\">\n      <div class=\"memory-item session-item\" data-filepath=\"/drop/a.md\">\n        <div class=\"session-row\">\n          <span class=\"memory-file-icon\">\n            <i class=\"file-icon-a.md\"></i>\n          </span>\n          <div class=\"session-info\">\n            <div class=\"session-summary\">a.md</div>\n            <div class=\"session-id\" title=\"/drop/a.md\">/drop/</div>\n            <div class=\"session-meta\">date:2025-12-30T10:00:00.000Z</div>\n          </div>\n          <div class=\"session-actions\">\n            <button aria-label=\"Pin to the top\" aria-pressed=\"false\" class=\"files-pin-btn session-move-btn\" title=\"Pin to the top\" type=\"button\">\n              <i class=\"star-false-14\"></i>\n            </button>\n            <button aria-label=\"Close\" class=\"files-remove-btn session-move-btn\" title=\"Close\" type=\"button\">\n              <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">\n                <path d=\"M18 6 6 18\"></path>\n                <path d=\"m6 6 12 12\"></path>\n              </svg>\n            </button>\n          </div>\n        </div>\n      </div>\n    </div>\n  </div>\n</div>"
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "none",
+        "terminal-area": "none",
+        "plan-viewer": "none",
+        "stats-viewer": "none",
+        "memory-viewer": "flex",
+        "settings-viewer": "none",
+        "process-viewer": "none",
+        "jsonl-viewer": "none"
+      },
+      "storage": {
+        "files.filter": "all",
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [],
+      "calls": [
+        {
+          "method": "addOpenedFiles",
+          "args": [
+            [
+              "/drop/d.md",
+              "/drop/bad.md"
+            ]
+          ]
+        },
+        {
+          "method": "openFileWindow",
+          "args": [
+            "/drop/d.md"
+          ]
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "This item could not be opened:\n\nbad.md: Not a file"
+        }
+      ],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "no answer",
+      "html": [
+        "<div id=\"memory-content\">\n  <div class=\"project-group\">\n    <div class=\"project-header\">\n      <span class=\"arrow\">▼</span>\n      <span class=\"project-name\">Opened</span>\n      <span class=\"memory-file-count\">1</span>\n    </div>\n    <div class=\"project-sessions\">\n      <div class=\"memory-item session-item\" data-filepath=\"/drop/a.md\">\n        <div class=\"session-row\">\n          <span class=\"memory-file-icon\">\n            <i class=\"file-icon-a.md\"></i>\n          </span>\n          <div class=\"session-info\">\n            <div class=\"session-summary\">a.md</div>\n            <div class=\"session-id\" title=\"/drop/a.md\">/drop/</div>\n            <div class=\"session-meta\">date:2025-12-30T10:00:00.000Z</div>\n          </div>\n          <div class=\"session-actions\">\n            <button aria-label=\"Pin to the top\" aria-pressed=\"false\" class=\"files-pin-btn session-move-btn\" title=\"Pin to the top\" type=\"button\">\n              <i class=\"star-false-14\"></i>\n            </button>\n            <button aria-label=\"Close\" class=\"files-remove-btn session-move-btn\" title=\"Close\" type=\"button\">\n              <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">\n                <path d=\"M18 6 6 18\"></path>\n                <path d=\"m6 6 12 12\"></path>\n              </svg>\n            </button>\n          </div>\n        </div>\n      </div>\n    </div>\n  </div>\n</div>"
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "none",
+        "terminal-area": "none",
+        "plan-viewer": "none",
+        "stats-viewer": "none",
+        "memory-viewer": "flex",
+        "settings-viewer": "none",
+        "process-viewer": "none",
+        "jsonl-viewer": "none"
+      },
+      "storage": {
+        "files.filter": "all",
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [],
+      "calls": [
+        {
+          "method": "addOpenedFiles",
+          "args": [
+            [
+              "/drop/e.md"
+            ]
+          ]
+        }
+      ],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "an error",
+      "html": [
+        "<div id=\"memory-content\">\n  <div class=\"project-group\">\n    <div class=\"project-header\">\n      <span class=\"arrow\">▼</span>\n      <span class=\"project-name\">Opened</span>\n      <span class=\"memory-file-count\">1</span>\n    </div>\n    <div class=\"project-sessions\">\n      <div class=\"memory-item session-item\" data-filepath=\"/drop/a.md\">\n        <div class=\"session-row\">\n          <span class=\"memory-file-icon\">\n            <i class=\"file-icon-a.md\"></i>\n          </span>\n          <div class=\"session-info\">\n            <div class=\"session-summary\">a.md</div>\n            <div class=\"session-id\" title=\"/drop/a.md\">/drop/</div>\n            <div class=\"session-meta\">date:2025-12-30T10:00:00.000Z</div>\n          </div>\n          <div class=\"session-actions\">\n            <button aria-label=\"Pin to the top\" aria-pressed=\"false\" class=\"files-pin-btn session-move-btn\" title=\"Pin to the top\" type=\"button\">\n              <i class=\"star-false-14\"></i>\n            </button>\n            <button aria-label=\"Close\" class=\"files-remove-btn session-move-btn\" title=\"Close\" type=\"button\">\n              <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">\n                <path d=\"M18 6 6 18\"></path>\n                <path d=\"m6 6 12 12\"></path>\n              </svg>\n            </button>\n          </div>\n        </div>\n      </div>\n    </div>\n  </div>\n</div>"
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "none",
+        "terminal-area": "none",
+        "plan-viewer": "none",
+        "stats-viewer": "none",
+        "memory-viewer": "flex",
+        "settings-viewer": "none",
+        "process-viewer": "none",
+        "jsonl-viewer": "none"
+      },
+      "storage": {
+        "files.filter": "all",
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [],
+      "calls": [
+        {
+          "method": "addOpenedFiles",
+          "args": [
+            [
+              "/drop/e.md"
+            ]
+          ]
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "Could not open the files."
+        }
+      ],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "all rejected",
+      "html": [
+        "<div id=\"memory-content\">\n  <div class=\"project-group\">\n    <div class=\"project-header\">\n      <span class=\"arrow\">▼</span>\n      <span class=\"project-name\">Opened</span>\n      <span class=\"memory-file-count\">1</span>\n    </div>\n    <div class=\"project-sessions\">\n      <div class=\"memory-item session-item\" data-filepath=\"/drop/a.md\">\n        <div class=\"session-row\">\n          <span class=\"memory-file-icon\">\n            <i class=\"file-icon-a.md\"></i>\n          </span>\n          <div class=\"session-info\">\n            <div class=\"session-summary\">a.md</div>\n            <div class=\"session-id\" title=\"/drop/a.md\">/drop/</div>\n            <div class=\"session-meta\">date:2025-12-30T10:00:00.000Z</div>\n          </div>\n          <div class=\"session-actions\">\n            <button aria-label=\"Pin to the top\" aria-pressed=\"false\" class=\"files-pin-btn session-move-btn\" title=\"Pin to the top\" type=\"button\">\n              <i class=\"star-false-14\"></i>\n            </button>\n            <button aria-label=\"Close\" class=\"files-remove-btn session-move-btn\" title=\"Close\" type=\"button\">\n              <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">\n                <path d=\"M18 6 6 18\"></path>\n                <path d=\"m6 6 12 12\"></path>\n              </svg>\n            </button>\n          </div>\n        </div>\n      </div>\n    </div>\n  </div>\n</div>"
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "none",
+        "terminal-area": "none",
+        "plan-viewer": "none",
+        "stats-viewer": "none",
+        "memory-viewer": "flex",
+        "settings-viewer": "none",
+        "process-viewer": "none",
+        "jsonl-viewer": "none"
+      },
+      "storage": {
+        "files.filter": "all",
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [],
+      "calls": [
+        {
+          "method": "addOpenedFiles",
+          "args": [
+            [
+              "/drop/bad.md"
+            ]
+          ]
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "This item could not be opened:\n\nbad.md: Not a file"
+        }
+      ],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "a window for a file that is gone",
+      "html": [
+        "<div id=\"memory-content\">\n  <div class=\"project-group\">\n    <div class=\"project-header\">\n      <span class=\"arrow\">▼</span>\n      <span class=\"project-name\">Opened</span>\n      <span class=\"memory-file-count\">1</span>\n    </div>\n    <div class=\"project-sessions\">\n      <div class=\"memory-item session-item\" data-filepath=\"/drop/a.md\">\n        <div class=\"session-row\">\n          <span class=\"memory-file-icon\">\n            <i class=\"file-icon-a.md\"></i>\n          </span>\n          <div class=\"session-info\">\n            <div class=\"session-summary\">a.md</div>\n            <div class=\"session-id\" title=\"/drop/a.md\">/drop/</div>\n            <div class=\"session-meta\">date:2025-12-30T10:00:00.000Z</div>\n          </div>\n          <div class=\"session-actions\">\n            <button aria-label=\"Pin to the top\" aria-pressed=\"false\" class=\"files-pin-btn session-move-btn\" title=\"Pin to the top\" type=\"button\">\n              <i class=\"star-false-14\"></i>\n            </button>\n            <button aria-label=\"Close\" class=\"files-remove-btn session-move-btn\" title=\"Close\" type=\"button\">\n              <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">\n                <path d=\"M18 6 6 18\"></path>\n                <path d=\"m6 6 12 12\"></path>\n              </svg>\n            </button>\n          </div>\n        </div>\n      </div>\n    </div>\n  </div>\n</div>"
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "none",
+        "terminal-area": "none",
+        "plan-viewer": "none",
+        "stats-viewer": "none",
+        "memory-viewer": "flex",
+        "settings-viewer": "none",
+        "process-viewer": "none",
+        "jsonl-viewer": "none"
+      },
+      "storage": {
+        "files.filter": "all",
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [],
+      "calls": [
+        {
+          "method": "openFileWindow",
+          "args": [
+            "/drop/gone.md"
+          ]
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "Could not open gone.md in a window: it is no longer there."
+        }
+      ],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "a window that fails",
+      "html": [
+        "<div id=\"memory-content\">\n  <div class=\"project-group\">\n    <div class=\"project-header\">\n      <span class=\"arrow\">▼</span>\n      <span class=\"project-name\">Opened</span>\n      <span class=\"memory-file-count\">1</span>\n    </div>\n    <div class=\"project-sessions\">\n      <div class=\"memory-item session-item\" data-filepath=\"/drop/a.md\">\n        <div class=\"session-row\">\n          <span class=\"memory-file-icon\">\n            <i class=\"file-icon-a.md\"></i>\n          </span>\n          <div class=\"session-info\">\n            <div class=\"session-summary\">a.md</div>\n            <div class=\"session-id\" title=\"/drop/a.md\">/drop/</div>\n            <div class=\"session-meta\">date:2025-12-30T10:00:00.000Z</div>\n          </div>\n          <div class=\"session-actions\">\n            <button aria-label=\"Pin to the top\" aria-pressed=\"false\" class=\"files-pin-btn session-move-btn\" title=\"Pin to the top\" type=\"button\">\n              <i class=\"star-false-14\"></i>\n            </button>\n            <button aria-label=\"Close\" class=\"files-remove-btn session-move-btn\" title=\"Close\" type=\"button\">\n              <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">\n                <path d=\"M18 6 6 18\"></path>\n                <path d=\"m6 6 12 12\"></path>\n              </svg>\n            </button>\n          </div>\n        </div>\n      </div>\n    </div>\n  </div>\n</div>"
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "none",
+        "terminal-area": "none",
+        "plan-viewer": "none",
+        "stats-viewer": "none",
+        "memory-viewer": "flex",
+        "settings-viewer": "none",
+        "process-viewer": "none",
+        "jsonl-viewer": "none"
+      },
+      "storage": {
+        "files.filter": "all",
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [],
+      "calls": [
+        {
+          "method": "openFileWindow",
+          "args": [
+            "/drop/gone.md"
+          ]
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "No window"
+        }
+      ],
+      "console": [],
+      "menu": []
+    }
+  ]
+}

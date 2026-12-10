@@ -1,0 +1,38 @@
+[
+  {
+    "label": "ctrl-shift-f",
+    "prevented": true,
+    "showReplace": false,
+    "calls": [
+      [
+        "setFilesSideView",
+        "p1",
+        "search"
+      ]
+    ]
+  },
+  {
+    "label": "ctrl-shift-h",
+    "prevented": true,
+    "showReplace": true,
+    "calls": []
+  },
+  {
+    "label": "ctrl-shift-e",
+    "prevented": true,
+    "showReplace": true,
+    "calls": [
+      [
+        "setFilesSideView",
+        "p1",
+        "explorer"
+      ]
+    ]
+  },
+  {
+    "label": "meta-ignored",
+    "prevented": false,
+    "showReplace": true,
+    "calls": []
+  }
+]

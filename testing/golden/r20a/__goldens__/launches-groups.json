@@ -1,0 +1,46 @@
+{
+  "steps": [
+    {
+      "label": "groups",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "groups": {
+          "p": {
+            "key": "p",
+            "label": "Fix parser and the sessions it started"
+          },
+          "c1": {
+            "key": "p",
+            "label": "Fix parser and the sessions it started"
+          },
+          "c2": {
+            "key": "p",
+            "label": "Fix parser and the sessions it started"
+          },
+          "g": {
+            "key": "c1",
+            "label": "Started by Write the tests"
+          },
+          "alone": {
+            "key": "none",
+            "label": "Not started by a session",
+            "last": true
+          },
+          "orphan": {
+            "key": "none",
+            "label": "Not started by a session",
+            "last": true
+          }
+        }
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

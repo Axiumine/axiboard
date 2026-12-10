@@ -1,0 +1,296 @@
+{
+  "default": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(144, 144, 168);",
+    "div.pane-sec | style=color: rgb(144, 144, 168);"
+  ],
+  "dark-modern": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(144, 144, 144);",
+    "div.pane-sec | style=color: rgb(144, 144, 144);"
+  ],
+  "light-modern": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(174, 68, 140);",
+    "div.pane-sec.done | style=color: rgb(60, 122, 0);",
+    "div.pane-sec | style=color: rgb(105, 105, 105);",
+    "div.pane-sec | style=color: rgb(105, 105, 105);"
+  ],
+  "dark-plus": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(148, 148, 148);",
+    "div.pane-sec | style=color: rgb(148, 148, 148);"
+  ],
+  "light-plus": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(166, 62, 133);",
+    "div.pane-sec.done | style=color: rgb(56, 116, 0);",
+    "div.pane-sec | style=color: rgb(77, 77, 77);",
+    "div.pane-sec | style=color: rgb(77, 77, 77);"
+  ],
+  "dark-vs": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(148, 148, 148);",
+    "div.pane-sec | style=color: rgb(148, 148, 148);"
+  ],
+  "light-vs": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(166, 62, 133);",
+    "div.pane-sec.done | style=color: rgb(56, 116, 0);",
+    "div.pane-sec | style=color: rgb(77, 77, 77);",
+    "div.pane-sec | style=color: rgb(77, 77, 77);"
+  ],
+  "hc-black": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(164, 164, 164);",
+    "div.pane-sec | style=color: rgb(164, 164, 164);"
+  ],
+  "hc-light": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(176, 70, 142);",
+    "div.pane-sec.done | style=color: rgb(61, 124, 0);",
+    "div.pane-sec | style=color: rgb(81, 81, 81);",
+    "div.pane-sec | style=color: rgb(81, 81, 81);"
+  ],
+  "abyss": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(85, 117, 175);",
+    "div.pane-sec | style=color: rgb(85, 117, 175);"
+  ],
+  "kimbie-dark": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(154, 126, 95);",
+    "div.pane-sec | style=color: rgb(154, 126, 95);"
+  ],
+  "monokai": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(169, 170, 163);",
+    "div.pane-sec | style=color: rgb(169, 170, 163);"
+  ],
+  "monokai-dimmed": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(139, 141, 139);",
+    "div.pane-sec | style=color: rgb(139, 141, 139);"
+  ],
+  "quietlight": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(166, 62, 133);",
+    "div.pane-sec.done | style=color: rgb(56, 116, 0);",
+    "div.pane-sec | style=color: rgb(98, 98, 98);",
+    "div.pane-sec | style=color: rgb(98, 98, 98);"
+  ],
+  "red": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(184, 160, 156);",
+    "div.pane-sec | style=color: rgb(184, 160, 156);"
+  ],
+  "solarized-dark": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(124, 144, 146);",
+    "div.pane-sec | style=color: rgb(124, 144, 146);"
+  ],
+  "solarized-light": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(172, 67, 139);",
+    "div.pane-sec.done | style=color: rgb(59, 121, 0);",
+    "div.pane-sec | style=color: rgb(100, 118, 124);",
+    "div.pane-sec | style=color: rgb(100, 118, 124);"
+  ],
+  "tomorrow-night-blue": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(160, 174, 193);",
+    "div.pane-sec | style=color: rgb(160, 174, 193);"
+  ],
+  "one-dark-pro": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(140, 148, 159);",
+    "div.pane-sec | style=color: rgb(140, 148, 159);"
+  ],
+  "dracula": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(169, 171, 172);",
+    "div.pane-sec | style=color: rgb(169, 171, 172);"
+  ],
+  "github-dark": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(151, 158, 164);",
+    "div.pane-sec | style=color: rgb(151, 158, 164);"
+  ],
+  "github-dark-dimmed": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(132, 144, 155);",
+    "div.pane-sec | style=color: rgb(132, 144, 155);"
+  ],
+  "github-light": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(171, 66, 138);",
+    "div.pane-sec.done | style=color: rgb(59, 120, 0);",
+    "div.pane-sec | style=color: rgb(87, 90, 95);",
+    "div.pane-sec | style=color: rgb(87, 90, 95);"
+  ],
+  "catppuccin-mocha": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(143, 148, 174);",
+    "div.pane-sec | style=color: rgb(143, 148, 174);"
+  ],
+  "catppuccin-macchiato": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(142, 150, 179);",
+    "div.pane-sec | style=color: rgb(142, 150, 179);"
+  ],
+  "catppuccin-frappe": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(245, 133, 205);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(151, 160, 190);",
+    "div.pane-sec | style=color: rgb(151, 160, 190);"
+  ],
+  "catppuccin-latte": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(166, 61, 133);",
+    "div.pane-sec.done | style=color: rgb(56, 115, 0);",
+    "div.pane-sec | style=color: rgb(105, 108, 132);",
+    "div.pane-sec | style=color: rgb(105, 108, 132);"
+  ],
+  "tokyo-night": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(124, 130, 158);",
+    "div.pane-sec | style=color: rgb(124, 130, 158);"
+  ],
+  "tokyo-night-storm": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(136, 144, 176);",
+    "div.pane-sec | style=color: rgb(136, 144, 176);"
+  ],
+  "tokyo-night-light": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(148, 44, 117);",
+    "div.pane-sec.done | style=color: rgb(47, 98, 0);",
+    "div.pane-sec | style=color: rgb(90, 93, 112);",
+    "div.pane-sec | style=color: rgb(90, 93, 112);"
+  ],
+  "nord": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(244, 133, 205);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(154, 161, 173);",
+    "div.pane-sec | style=color: rgb(154, 161, 173);"
+  ],
+  "gruvbox-dark": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(164, 154, 128);",
+    "div.pane-sec | style=color: rgb(164, 154, 128);"
+  ],
+  "gruvbox-light": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(164, 59, 131);",
+    "div.pane-sec.done | style=color: rgb(55, 113, 0);",
+    "div.pane-sec | style=color: rgb(107, 101, 90);",
+    "div.pane-sec | style=color: rgb(107, 101, 90);"
+  ],
+  "night-owl": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(138, 152, 167);",
+    "div.pane-sec | style=color: rgb(138, 152, 167);"
+  ],
+  "light-owl": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(171, 66, 138);",
+    "div.pane-sec.done | style=color: rgb(59, 120, 0);",
+    "div.pane-sec | style=color: rgb(108, 108, 124);",
+    "div.pane-sec | style=color: rgb(108, 108, 124);"
+  ],
+  "ayu-dark": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(132, 132, 129);",
+    "div.pane-sec | style=color: rgb(132, 132, 129);"
+  ],
+  "ayu-mirage": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(142, 145, 146);",
+    "div.pane-sec | style=color: rgb(142, 145, 146);"
+  ],
+  "ayu-light": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(172, 67, 139);",
+    "div.pane-sec.done | style=color: rgb(59, 121, 0);",
+    "div.pane-sec | style=color: rgb(111, 115, 120);",
+    "div.pane-sec | style=color: rgb(111, 115, 120);"
+  ],
+  "rose-pine": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(152, 151, 170);",
+    "div.pane-sec | style=color: rgb(152, 151, 170);"
+  ],
+  "rose-pine-dawn": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(169, 64, 136);",
+    "div.pane-sec.done | style=color: rgb(57, 118, 0);",
+    "div.pane-sec | style=color: rgb(113, 108, 142);",
+    "div.pane-sec | style=color: rgb(113, 108, 142);"
+  ],
+  "synthwave-84": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(172, 172, 180);",
+    "div.pane-sec | style=color: rgb(172, 172, 180);"
+  ],
+  "ghostty": [
+    "div.pane-sec | style=",
+    "div.pane-sec | style=color: rgb(239, 128, 200);",
+    "div.pane-sec.done | style=color: rgb(167, 239, 128);",
+    "div.pane-sec | style=color: rgb(173, 175, 178);",
+    "div.pane-sec | style=color: rgb(173, 175, 178);"
+  ]
+}

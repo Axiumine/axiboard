@@ -1,0 +1,37 @@
+{
+  "labels": [
+    "main",
+    "feat/cart",
+    "fix-login",
+    "abcdef12",
+    "sa/ten-days",
+    "old/gone",
+    "review-9",
+    "bare repository",
+    "hotfix/it-2",
+    "feat/10",
+    "feat/9",
+    "main",
+    "v2",
+    "trunk"
+  ],
+  "plural": [
+    "0 commits",
+    "1 commit",
+    "2 commits",
+    "11 commits"
+  ],
+  "summary": [
+    "0 repositories · 0 worktrees",
+    "1 repository · 11 worktrees",
+    "2 repositories · 13 worktrees",
+    "4 repositories · 14 worktrees"
+  ],
+  "summaryNull": "0 repositories · 0 worktrees",
+  "keys": [
+    "/home/demo/projects/shop",
+    "/home/demo/projects/api",
+    "/home/demo/projects/lib",
+    "/home/demo/projects/mono/pkg/.git"
+  ]
+}

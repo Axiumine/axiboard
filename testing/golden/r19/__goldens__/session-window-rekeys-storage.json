@@ -1,0 +1,392 @@
+{
+  "steps": [
+    {
+      "step": "nothing stored: none read",
+      "read": [],
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\"></div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {}
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "bad input and an unchanged id are not kept",
+      "read": [],
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "a new change of the same old id replaces its pair and goes last",
+      "read": [
+        [
+          "c",
+          "d"
+        ],
+        [
+          "a",
+          "e"
+        ]
+      ],
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": {
+        "local": {
+          "sessionRekeys.v1": [
+            [
+              "c",
+              "d"
+            ],
+            [
+              "a",
+              "e"
+            ]
+          ]
+        },
+        "session": {}
+      },
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "unreadable JSON reads as none",
+      "read": [],
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": {
+        "local": {
+          "sessionRekeys.v1": "{not json"
+        },
+        "session": {}
+      },
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "and is overwritten by the next change",
+      "read": [
+        [
+          "f",
+          "g"
+        ]
+      ],
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": {
+        "local": {
+          "sessionRekeys.v1": [
+            [
+              "f",
+              "g"
+            ]
+          ]
+        },
+        "session": {}
+      },
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "JSON that is not a list reads as none",
+      "read": [],
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": {
+        "local": {
+          "sessionRekeys.v1": {
+            "a": 1
+          }
+        },
+        "session": {}
+      },
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "only the pairs of two or more strings are read",
+      "read": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "d",
+          "e",
+          "f"
+        ]
+      ],
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": {
+        "local": {
+          "sessionRekeys.v1": [
+            [
+              "a",
+              "b"
+            ],
+            [
+              "c"
+            ],
+            [
+              1,
+              2
+            ],
+            "x",
+            [
+              "d",
+              "e",
+              "f"
+            ],
+            null
+          ]
+        },
+        "session": {}
+      },
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "at most the last 20 are kept",
+      "count": 20,
+      "first": [
+        "old5",
+        "new5"
+      ],
+      "last": [
+        "old24",
+        "new24"
+      ],
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": {
+        "local": {
+          "sessionRekeys.v1": [
+            [
+              "old5",
+              "new5"
+            ],
+            [
+              "old6",
+              "new6"
+            ],
+            [
+              "old7",
+              "new7"
+            ],
+            [
+              "old8",
+              "new8"
+            ],
+            [
+              "old9",
+              "new9"
+            ],
+            [
+              "old10",
+              "new10"
+            ],
+            [
+              "old11",
+              "new11"
+            ],
+            [
+              "old12",
+              "new12"
+            ],
+            [
+              "old13",
+              "new13"
+            ],
+            [
+              "old14",
+              "new14"
+            ],
+            [
+              "old15",
+              "new15"
+            ],
+            [
+              "old16",
+              "new16"
+            ],
+            [
+              "old17",
+              "new17"
+            ],
+            [
+              "old18",
+              "new18"
+            ],
+            [
+              "old19",
+              "new19"
+            ],
+            [
+              "old20",
+              "new20"
+            ],
+            [
+              "old21",
+              "new21"
+            ],
+            [
+              "old22",
+              "new22"
+            ],
+            [
+              "old23",
+              "new23"
+            ],
+            [
+              "old24",
+              "new24"
+            ]
+          ]
+        },
+        "session": {}
+      },
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    },
+    {
+      "step": "a storage that refuses is not an error",
+      "count": 20,
+      "last": [
+        "old24",
+        "new24"
+      ],
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    }
+  ]
+}

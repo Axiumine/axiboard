@@ -1,0 +1,63 @@
+[
+  {
+    "note": "a second menu replaces the first and closes the popovers",
+    "html": [
+      "<div class=\"ctx-menu\" style=\"left: 30px; top: 30px\">",
+      "  <div class=\"ctx-item\">",
+      "    <span class=\"ctx-icon\"></span>",
+      "    <span class=\"ctx-label\">Second</span>",
+      "  </div>",
+      "</div>"
+    ],
+    "open": "ctx-menu",
+    "calls": [
+      "closeProjectPopover",
+      "closeTaskPopover",
+      "closeProjectPopover",
+      "closeTaskPopover"
+    ],
+    "returned": true
+  },
+  {
+    "note": "without popover functions",
+    "html": [
+      "<div class=\"ctx-menu\" style=\"left: 30px; top: 30px\">",
+      "  <div class=\"ctx-item\">",
+      "    <span class=\"ctx-icon\"></span>",
+      "    <span class=\"ctx-label\">Third</span>",
+      "  </div>",
+      "</div>"
+    ],
+    "open": "ctx-menu",
+    "calls": []
+  },
+  {
+    "note": "remove() of an old menu",
+    "html": [
+      "<div class=\"ctx-menu\" style=\"left: 30px; top: 30px\">",
+      "  <div class=\"ctx-item\">",
+      "    <span class=\"ctx-icon\"></span>",
+      "    <span class=\"ctx-label\">Third</span>",
+      "  </div>",
+      "</div>"
+    ],
+    "open": "ctx-menu",
+    "calls": []
+  },
+  {
+    "note": "remove() of the open one keeps openCtxMenu",
+    "html": [
+      ""
+    ],
+    "open": "ctx-menu",
+    "calls": []
+  },
+  {
+    "note": "closed",
+    "html": [
+      ""
+    ],
+    "open": null,
+    "calls": []
+  }
+]

@@ -1,0 +1,63 @@
+{
+  "steps": [
+    {
+      "step": "?sessionWindow= with no id is not a session window",
+      "listeners": {
+        "onTerminalReplayed": 1,
+        "onMoveSessionToWindow": 0,
+        "onSessionOwnerChanged": 0,
+        "onProcessExited": 0,
+        "onSessionWindowRun": 0,
+        "onSessionDetected": 0,
+        "onSessionForked": 0
+      },
+      "untouched": {
+        "launchNewSession": true,
+        "openRawTerminalSession": true,
+        "showSession": true,
+        "navigateSession": true
+      },
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\"></div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "onTerminalReplayed",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {}
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    }
+  ]
+}

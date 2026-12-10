@@ -1,0 +1,31 @@
+{
+  "steps": [
+    {
+      "step": "open",
+      "html": [
+        ""
+      ],
+      "focus": null,
+      "listeners": 0
+    }
+  ],
+  "calls": [
+    {
+      "projectId": "proj-1",
+      "folderPath": "/work/repo",
+      "actionId": "pushX",
+      "params": {
+        "r": 1
+      }
+    }
+  ],
+  "refreshes": 0,
+  "log": [],
+  "outcome": {
+    "status": "resolved",
+    "value": {
+      "error": "failed",
+      "ok": false
+    }
+  }
+}

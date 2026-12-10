@@ -1,0 +1,29 @@
+{
+  "result": null,
+  "api": [],
+  "page": [],
+  "slotHtml": [
+    ""
+  ],
+  "bodyHtml": [
+    "<div id=\"wt-notice\"></div>",
+    "<div id=\"wt-list\"></div>"
+  ],
+  "state": {
+    "repositories": null,
+    "selectedRepo": null,
+    "selectedRepos": [],
+    "tabsHtml": [
+      ""
+    ],
+    "settings": null,
+    "query": "",
+    "filter": "all",
+    "notice": null,
+    "request": 0,
+    "dialogOpen": false
+  },
+  "homeDir": "",
+  "gitTab": [],
+  "gitGraph": []
+}

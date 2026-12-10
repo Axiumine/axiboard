@@ -1,0 +1,692 @@
+{
+  "steps": [
+    {
+      "step": "a project the page does not know: nothing",
+      "html": [
+        "<div id=\"main\">",
+        "  <div id=\"placeholder\">",
+        "    <p>Select a session from the sidebar to begin.</p>",
+        "  </div>",
+        "  <div id=\"project-viewer\" style=\"display: none\"></div>",
+        "  <div id=\"jsonl-viewer\" style=\"display: none\"></div>",
+        "  <div id=\"terminal-area\">",
+        "    <div id=\"terminal-header\" style=\"display: none\">",
+        "      <span id=\"terminal-header-id\"></span>",
+        "    </div>",
+        "    <div id=\"terminals\">",
+        "      <div class=\"terminal-container\" data-session-id=\"s1\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s2\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s3\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s4\"></div>",
+        "      <div class=\"terminal-container\" data-session-id=\"s6\"></div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "another project than the selected one: its files are read again and the list counts refresh",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/beta/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/beta/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/beta/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/beta/todos.md"
+          ]
+        }
+      ],
+      "log": [
+        "refreshProjectCounts(\"p2\")"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": null,
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "on another tab of the app only the counts refresh",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        }
+      ],
+      "log": [
+        "refreshProjectCounts(\"p1\")"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "stats",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "the project selected but its viewer hidden: the counts only",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        }
+      ],
+      "log": [
+        "refreshProjectCounts(\"p1\")"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": null,
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "the Overview shown: the page is drawn again with the new todo",
+      "html": [
+        "<div class=\"ws-card\">",
+        "  <div class=\"ws-card-h\">",
+        "    <span class=\"ws-card-title\">Todos</span>",
+        "    <span class=\"ws-card-meta\">3 open · 1 done</span>",
+        "    <span class=\"ws-flex\"></span>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-todo-add\" type=\"button\">",
+        "      <svg data-icon=\"35d6ca7f\"></svg>",
+        "      <span>Add</span>",
+        "    </button>",
+        "  </div>",
+        "  <div id=\"ws-todos\">",
+        "    <div class=\"ws-todo\" data-line=\"1\">",
+        "      <input data-line=\"1\" title=\"Mark done\" type=\"checkbox\" @checked=\"false\">",
+        "      <span class=\"ws-todo-text\" title=\"Double-click to edit\">Write the changelog</span>",
+        "      <button class=\"ws-item-start\" data-line=\"1\" title=\"Start a session on this todo\" type=\"button\">",
+        "        <svg data-icon=\"8fc058df\"></svg>",
+        "      </button>",
+        "    </div>",
+        "    <div class=\"ws-todo\" data-line=\"3\">",
+        "      <input data-line=\"3\" title=\"Mark done\" type=\"checkbox\" @checked=\"false\">",
+        "      <span class=\"ws-todo-text\" title=\"Double-click to edit\">Update the logo</span>",
+        "      <button class=\"ws-item-start\" data-line=\"3\" title=\"Start a session on this todo\" type=\"button\">",
+        "        <svg data-icon=\"8fc058df\"></svg>",
+        "      </button>",
+        "    </div>",
+        "    <div class=\"ws-todo\" data-line=\"4\">",
+        "      <input data-line=\"4\" title=\"Mark done\" type=\"checkbox\" @checked=\"false\">",
+        "      <span class=\"ws-todo-text\" title=\"Double-click to edit\">Added by a session</span>",
+        "      <button class=\"ws-item-start\" data-line=\"4\" title=\"Start a session on this todo\" type=\"button\">",
+        "        <svg data-icon=\"8fc058df\"></svg>",
+        "      </button>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"ws-card-hint\">Any session can add here. Try \"add a todo: …\" in a session of this project.</div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "listRecentProjectFiles",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        }
+      ],
+      "log": [
+        "noteScreen()",
+        "hideAllViewers()",
+        "bindRepoWebLinks(<div.ws-chips>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
+        "refreshProjectCounts(\"p1\")",
+        "bindRepoWebLinks(<div.ws-chips>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
+        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "overview",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "a Plan or Todos tab refetches and draws what moved",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\">",
+        "  <div class=\"ws-plan\">",
+        "    <div class=\"ws-card ws-plan-card\">",
+        "      <div class=\"ws-card-h\">",
+        "        <span class=\"ws-card-title\">Todos</span>",
+        "        <span class=\"ws-card-meta\">4 open · 1 done</span>",
+        "        <span class=\"ws-flex\"></span>",
+        "        <button class=\"ws-ghost ws-ghost--muted ws-ghost--sm\" id=\"plan-todo-done\" type=\"button\">Show 1 done</button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-todos\" title=\"The todos as written\" type=\"button\">todos.md</button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-todo-add\" type=\"button\">",
+        "          <svg data-icon=\"35d6ca7f\"></svg>",
+        "          <span>Add</span>",
+        "        </button>",
+        "      </div>",
+        "      <div class=\"ws-todos\" id=\"ws-plan-todos\">",
+        "        <div class=\"ws-todo\">",
+        "          <input title=\"Mark done\" type=\"checkbox\" @checked=\"false\">",
+        "          <span class=\"ws-todo-text\" title=\"Double-click to edit\">Write the changelog</span>",
+        "          <button class=\"ws-item-start\" title=\"Start a session on this todo\" type=\"button\">",
+        "            <svg data-icon=\"8fc058df\"></svg>",
+        "          </button>",
+        "        </div>",
+        "        <div class=\"ws-todo\">",
+        "          <input title=\"Mark done\" type=\"checkbox\" @checked=\"false\">",
+        "          <span class=\"ws-todo-text\" title=\"Double-click to edit\">Update the logo</span>",
+        "          <button class=\"ws-item-start\" title=\"Start a session on this todo\" type=\"button\">",
+        "            <svg data-icon=\"8fc058df\"></svg>",
+        "          </button>",
+        "        </div>",
+        "        <div class=\"ws-todo\">",
+        "          <input title=\"Mark done\" type=\"checkbox\" @checked=\"false\">",
+        "          <span class=\"ws-todo-text\" title=\"Double-click to edit\">Added by a session</span>",
+        "          <button class=\"ws-item-start\" title=\"Start a session on this todo\" type=\"button\">",
+        "            <svg data-icon=\"8fc058df\"></svg>",
+        "          </button>",
+        "        </div>",
+        "        <div class=\"ws-todo\">",
+        "          <input title=\"Mark done\" type=\"checkbox\" @checked=\"false\">",
+        "          <span class=\"ws-todo-text\" title=\"Double-click to edit\">Another one</span>",
+        "          <button class=\"ws-item-start\" title=\"Start a session on this todo\" type=\"button\">",
+        "            <svg data-icon=\"8fc058df\"></svg>",
+        "          </button>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getProjectPlan",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        },
+        {
+          "method": "getProjectPlan",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "log": [
+        "noteScreen()",
+        "bindRepoWebLinks(<div.ws-chips>)",
+        "refreshProjectCounts(\"p1\")"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "todos",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "with a todo field open nothing is drawn",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\">",
+        "  <div class=\"ws-plan\">",
+        "    <div class=\"ws-card ws-plan-card\">",
+        "      <div class=\"ws-card-h\">",
+        "        <span class=\"ws-card-title\">Todos</span>",
+        "        <span class=\"ws-card-meta\">4 open · 1 done</span>",
+        "        <span class=\"ws-flex\"></span>",
+        "        <button class=\"ws-ghost ws-ghost--muted ws-ghost--sm\" id=\"plan-todo-done\" type=\"button\">Show 1 done</button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-todos\" title=\"The todos as written\" type=\"button\">todos.md</button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-todo-add\" type=\"button\">",
+        "          <svg data-icon=\"35d6ca7f\"></svg>",
+        "          <span>Add</span>",
+        "        </button>",
+        "      </div>",
+        "      <div class=\"ws-todos\" id=\"ws-plan-todos\">",
+        "        <input class=\"ws-input ws-todo-input\" placeholder=\"What needs doing?\" type=\"text\" @value=\"\">",
+        "        <div class=\"ws-todo\">",
+        "          <input title=\"Mark done\" type=\"checkbox\" @checked=\"false\">",
+        "          <span class=\"ws-todo-text\" title=\"Double-click to edit\">Write the changelog</span>",
+        "          <button class=\"ws-item-start\" title=\"Start a session on this todo\" type=\"button\">",
+        "            <svg data-icon=\"8fc058df\"></svg>",
+        "          </button>",
+        "        </div>",
+        "        <div class=\"ws-todo\">",
+        "          <input title=\"Mark done\" type=\"checkbox\" @checked=\"false\">",
+        "          <span class=\"ws-todo-text\" title=\"Double-click to edit\">Update the logo</span>",
+        "          <button class=\"ws-item-start\" title=\"Start a session on this todo\" type=\"button\">",
+        "            <svg data-icon=\"8fc058df\"></svg>",
+        "          </button>",
+        "        </div>",
+        "        <div class=\"ws-todo\">",
+        "          <input title=\"Mark done\" type=\"checkbox\" @checked=\"false\">",
+        "          <span class=\"ws-todo-text\" title=\"Double-click to edit\">Added by a session</span>",
+        "          <button class=\"ws-item-start\" title=\"Start a session on this todo\" type=\"button\">",
+        "            <svg data-icon=\"8fc058df\"></svg>",
+        "          </button>",
+        "        </div>",
+        "        <div class=\"ws-todo\">",
+        "          <input title=\"Mark done\" type=\"checkbox\" @checked=\"false\">",
+        "          <span class=\"ws-todo-text\" title=\"Double-click to edit\">Another one</span>",
+        "          <button class=\"ws-item-start\" title=\"Start a session on this todo\" type=\"button\">",
+        "            <svg data-icon=\"8fc058df\"></svg>",
+        "          </button>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        }
+      ],
+      "log": [
+        "refreshProjectCounts(\"p1\")"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "todos",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "<input.ws-input.ws-todo-input>"
+    },
+    {
+      "step": "in the working layout only the Plan and Todos counts move",
+      "html": [
+        "<div class=\"ws-tabs\">",
+        "  <span class=\"ws-tab-group\">",
+        "    <button class=\"ws-tab\" data-tab=\"overview\" type=\"button\">Overview</button>",
+        "    <button aria-label=\"Open Overview in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"overview\" title=\"Open Overview in a window of its own\" type=\"button\">",
+        "      <svg data-icon=\"5fc60c16\"></svg>",
+        "    </button>",
+        "  </span>",
+        "  <button class=\"active ws-tab ws-tab--session\" data-tab=\"session\" title=\"The project's sessions, with Session s1 in focus\" type=\"button\">",
+        "    Sessions",
+        "    <span class=\"idle proj-dot ws-tab-dot\" title=\"Open\"></span>",
+        "  </button>",
+        "  <span class=\"ws-tab-group\">",
+        "    <button class=\"ws-tab\" data-tab=\"plan\" title=\"Phases from plan-tracker.md, with the sessions that worked on them\" type=\"button\">",
+        "      Plan",
+        "      <span class=\"ws-tab-meta\" id=\"ws-tab-plan-meta\">1/3</span>",
+        "    </button>",
+        "    <button aria-label=\"Open Plan in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"plan\" title=\"Open Plan in a window of its own\" type=\"button\">",
+        "      <svg data-icon=\"5fc60c16\"></svg>",
+        "    </button>",
+        "  </span>",
+        "  <span class=\"ws-tab-group\">",
+        "    <button class=\"ws-tab\" data-tab=\"todos\" title=\"The todos from todos.md, with the sessions that worked on them\" type=\"button\">",
+        "      Todos",
+        "      <span class=\"ws-tab-meta\" id=\"ws-tab-todos-meta\">6</span>",
+        "    </button>",
+        "    <button aria-label=\"Open Todos in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"todos\" title=\"Open Todos in a window of its own\" type=\"button\">",
+        "      <svg data-icon=\"5fc60c16\"></svg>",
+        "    </button>",
+        "  </span>",
+        "  <span class=\"ws-tab-group\">",
+        "    <button class=\"ws-tab\" data-tab=\"files\" title=\"The project folder: brief, plan, todos and anything else the project keeps\" type=\"button\">Files</button>",
+        "    <button aria-label=\"Open Files in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"files\" title=\"Open Files in a window of its own\" type=\"button\">",
+        "      <svg data-icon=\"5fc60c16\"></svg>",
+        "    </button>",
+        "  </span>",
+        "  <span class=\"ws-tab-group\">",
+        "    <button class=\"ws-tab\" data-tab=\"git\" title=\"Working changes, the commit graph with its actions (branch, merge, rebase, stash and more), the worktrees, the pull requests and GitHub Actions\" type=\"button\">Git</button>",
+        "    <button aria-label=\"Open Git in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"git\" title=\"Open Git in a window of its own\" type=\"button\">",
+        "      <svg data-icon=\"5fc60c16\"></svg>",
+        "    </button>",
+        "  </span>",
+        "  <span class=\"ws-tab-group\">",
+        "    <button class=\"ws-tab\" data-tab=\"knowledge\" title=\"The attached folders as code graphs (codebase-memory-mcp): architecture, search, call traces, the impact of a change, Cypher queries and more\" type=\"button\">Node Knowledge</button>",
+        "    <button aria-label=\"Open Node Knowledge in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"knowledge\" title=\"Open Node Knowledge in a window of its own\" type=\"button\">",
+        "      <svg data-icon=\"5fc60c16\"></svg>",
+        "    </button>",
+        "  </span>",
+        "  <span class=\"ws-tab-group\">",
+        "    <button class=\"ws-tab\" data-tab=\"env\" title=\"The local.sh of the project folder and of each attached folder, which a session sources before it starts\" type=\"button\">Preload</button>",
+        "    <button aria-label=\"Open Preload in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"env\" title=\"Open Preload in a window of its own\" type=\"button\">",
+        "      <svg data-icon=\"5fc60c16\"></svg>",
+        "    </button>",
+        "  </span>",
+        "  <span class=\"ws-tab-group\">",
+        "    <button class=\"ws-tab\" data-tab=\"settings\" type=\"button\">Settings</button>",
+        "    <button aria-label=\"Open Settings in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"settings\" title=\"Open Settings in a window of its own\" type=\"button\">",
+        "      <svg data-icon=\"5fc60c16\"></svg>",
+        "    </button>",
+        "  </span>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/plan-tracker.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/todos.md"
+          ]
+        }
+      ],
+      "log": [
+        "setSessionsTabMode(project:p1, \"terminal\")",
+        "bindRepoWebLinks(<div.ws-chips>)",
+        "refreshProjectDrawers()",
+        "syncSessionsBar()",
+        "refreshProjectCounts(\"p1\")"
+      ],
+      "dialogs": [],
+      "storage": {
+        "projects.groupMode": "time"
+      },
+      "ui": {
+        "selected": "p1",
+        "working": true,
+        "tab": "session",
+        "tabSession": "s1",
+        "track": "general",
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    }
+  ],
+  "errors": []
+}

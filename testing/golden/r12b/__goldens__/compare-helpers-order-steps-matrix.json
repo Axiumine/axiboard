@@ -1,0 +1,120 @@
+{
+  "order": [
+    [
+      "a1",
+      "b2",
+      "c3",
+      "#uncommitted"
+    ],
+    [
+      "b2"
+    ],
+    [],
+    [],
+    []
+  ],
+  "steps": [
+    [
+      {
+        "from": "a1",
+        "to": "b2"
+      },
+      {
+        "from": "b2",
+        "to": "c3"
+      },
+      {
+        "from": "c3",
+        "to": "#uncommitted"
+      }
+    ],
+    [],
+    [],
+    []
+  ],
+  "stepArgs": [
+    [
+      "a1",
+      "b2"
+    ],
+    [
+      "b2",
+      "c3"
+    ],
+    [
+      "c3",
+      null
+    ]
+  ],
+  "matrix": [
+    [
+      {
+        "path": "docs/<guide>.md",
+        "cells": [
+          null,
+          {
+            "path": "docs/<guide>.md",
+            "status": "deleted",
+            "insertions": 0,
+            "deletions": 9
+          }
+        ]
+      },
+      {
+        "path": "README.md",
+        "cells": [
+          {
+            "path": "README.md",
+            "status": "added",
+            "insertions": 3,
+            "deletions": 0
+          },
+          null
+        ]
+      },
+      {
+        "path": "src/cart/cart.ts",
+        "cells": [
+          {
+            "path": "src/cart/cart.ts",
+            "status": "modified",
+            "insertions": 5,
+            "deletions": 1
+          },
+          {
+            "path": "src/cart/cart.ts",
+            "status": "modified",
+            "insertions": 1,
+            "deletions": 1
+          }
+        ]
+      },
+      {
+        "path": "src/cart/price.ts",
+        "cells": [
+          null,
+          {
+            "path": "src/cart/price.ts",
+            "oldPath": "src/cart/amount.ts",
+            "status": "renamed",
+            "insertions": 0,
+            "deletions": 0
+          }
+        ]
+      }
+    ],
+    [],
+    [],
+    [
+      {
+        "path": "x",
+        "cells": [
+          null,
+          {
+            "path": "x"
+          }
+        ]
+      }
+    ]
+  ]
+}

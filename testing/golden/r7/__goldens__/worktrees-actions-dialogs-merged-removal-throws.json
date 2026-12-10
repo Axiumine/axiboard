@@ -1,0 +1,153 @@
+{
+  "result": {
+    "removed": 0,
+    "failures": [
+      "done-1: boom",
+      "feat-cart: boom"
+    ]
+  },
+  "steps": [],
+  "api": [
+    {
+      "name": "getMergedWorktrees",
+      "args": [
+        "PROJECT",
+        "/work/demo/shop",
+        ""
+      ],
+      "notice": null,
+      "dialogOpen": false,
+      "slot": "",
+      "confirm": null
+    },
+    {
+      "name": "listWorktreeBranches",
+      "args": [
+        "PROJECT",
+        "/work/demo/shop"
+      ],
+      "notice": null,
+      "dialogOpen": false,
+      "slot": "",
+      "confirm": null
+    },
+    {
+      "name": "removeWorktree",
+      "args": [
+        "PROJECT",
+        "/work/demo/shop.worktrees/done-1",
+        {
+          "deleteBranch": true
+        }
+      ],
+      "notice": null,
+      "dialogOpen": true,
+      "slot": "",
+      "confirm": "Removing done-1…"
+    },
+    {
+      "name": "removeWorktree",
+      "args": [
+        "PROJECT",
+        "/work/demo/shop.worktrees/feat-cart",
+        {
+          "deleteBranch": true
+        }
+      ],
+      "notice": null,
+      "dialogOpen": true,
+      "slot": "",
+      "confirm": "Removing feat-cart…"
+    },
+    {
+      "name": "getProjectWorktrees",
+      "args": [
+        "PROJECT"
+      ],
+      "notice": {
+        "kind": "error",
+        "text": "Removed 0 merged worktrees; 2 problems",
+        "output": "done-1: boom\nfeat-cart: boom"
+      },
+      "dialogOpen": false,
+      "slot": "<div class=\"wt-notice wt-notice--error\" role=\"status\">\n  <span class=\"wt-notice-text\">Removed 0 merged worktrees; 2 problems</span>\n  <button aria-label=\"Dismiss\" class=\"wt-notice-close\" title=\"Dismiss\" type=\"button\">\n    <svg fill=\"none\" height=\"10\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"10\">\n      <path d=\"M18 6 6 18\"></path>\n      <path d=\"m6 6 12 12\"></path>\n    </svg>\n  </button>\n  <details class=\"wt-notice-output\">\n    <summary>Output</summary>\n    <pre class=\"mono\">done-1: boom feat-cart: boom</pre>\n  </details>\n</div>",
+      "confirm": null
+    }
+  ],
+  "page": [
+    [
+      "paint",
+      "tab",
+      {
+        "repositories": [
+          {
+            "id": "r1",
+            "name": "shop",
+            "mainPath": "/work/demo/shop",
+            "worktrees": []
+          }
+        ],
+        "selectedRepo": null,
+        "selectedRepos": [],
+        "tabsHtml": [
+          ""
+        ],
+        "settings": {
+          "sortOrder": "nameAsc"
+        },
+        "query": "",
+        "filter": "all",
+        "notice": {
+          "kind": "error",
+          "text": "Removed 0 merged worktrees; 2 problems",
+          "output": "done-1: boom\nfeat-cart: boom"
+        },
+        "request": 1,
+        "dialogOpen": false
+      }
+    ]
+  ],
+  "slotHtml": [
+    "<div class=\"wt-notice wt-notice--error\" role=\"status\">",
+    "  <span class=\"wt-notice-text\">Removed 0 merged worktrees; 2 problems</span>",
+    "  <button aria-label=\"Dismiss\" class=\"wt-notice-close\" title=\"Dismiss\" type=\"button\">",
+    "    <svg fill=\"none\" height=\"10\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"10\">",
+    "      <path d=\"M18 6 6 18\"></path>",
+    "      <path d=\"m6 6 12 12\"></path>",
+    "    </svg>",
+    "  </button>",
+    "  <details class=\"wt-notice-output\">",
+    "    <summary>Output</summary>",
+    "    <pre class=\"mono\">done-1: boom feat-cart: boom</pre>",
+    "  </details>",
+    "</div>"
+  ],
+  "overlays": 0,
+  "state": {
+    "repositories": [
+      {
+        "id": "r1",
+        "name": "shop",
+        "mainPath": "/work/demo/shop",
+        "worktrees": []
+      }
+    ],
+    "selectedRepo": null,
+    "selectedRepos": [],
+    "tabsHtml": [
+      ""
+    ],
+    "settings": {
+      "sortOrder": "nameAsc"
+    },
+    "query": "",
+    "filter": "all",
+    "notice": {
+      "kind": "error",
+      "text": "Removed 0 merged worktrees; 2 problems",
+      "output": "done-1: boom\nfeat-cart: boom"
+    },
+    "request": 1,
+    "dialogOpen": false
+  }
+}

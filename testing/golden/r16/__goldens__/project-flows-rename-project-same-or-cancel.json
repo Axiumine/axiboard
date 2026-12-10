@@ -1,0 +1,47 @@
+{
+  "steps": [
+    {
+      "label": "same",
+      "html": [],
+      "calls": [],
+      "effects": [
+        {
+          "prompt": {
+            "title": "Rename project",
+            "label": "Name",
+            "value": "Shop <demo>",
+            "confirm": "Rename",
+            "help": "The folder on disk keeps its name."
+          }
+        }
+      ],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "cancelled",
+      "html": [],
+      "calls": [],
+      "effects": [
+        {
+          "prompt": {
+            "title": "Rename project",
+            "label": "Name",
+            "value": "Shop <demo>",
+            "confirm": "Rename",
+            "help": "The folder on disk keeps its name."
+          }
+        }
+      ],
+      "dialogs": [],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

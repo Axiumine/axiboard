@@ -1,0 +1,59 @@
+{
+  "result": "(undefined)",
+  "api": [],
+  "page": [],
+  "slotHtml": [
+    "<div class=\"wt-notice wt-notice--ok\" role=\"status\">",
+    "  <span class=\"wt-notice-text\">Done \"now\"</span>",
+    "  <button aria-label=\"Dismiss\" class=\"wt-notice-close\" title=\"Dismiss\" type=\"button\">",
+    "    <svg fill=\"none\" height=\"10\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"10\">",
+    "      <path d=\"M18 6 6 18\"></path>",
+    "      <path d=\"m6 6 12 12\"></path>",
+    "    </svg>",
+    "  </button>",
+    "  <details class=\"wt-notice-output\">",
+    "    <summary>Output</summary>",
+    "    <pre class=\"mono\">line 1 line &lt;2&gt;</pre>",
+    "  </details>",
+    "</div>"
+  ],
+  "bodyHtml": [
+    "<div id=\"wt-notice\">",
+    "  <div class=\"wt-notice wt-notice--ok\" role=\"status\">",
+    "    <span class=\"wt-notice-text\">Done \"now\"</span>",
+    "    <button aria-label=\"Dismiss\" class=\"wt-notice-close\" title=\"Dismiss\" type=\"button\">",
+    "      <svg fill=\"none\" height=\"10\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"10\">",
+    "        <path d=\"M18 6 6 18\"></path>",
+    "        <path d=\"m6 6 12 12\"></path>",
+    "      </svg>",
+    "    </button>",
+    "    <details class=\"wt-notice-output\">",
+    "      <summary>Output</summary>",
+    "      <pre class=\"mono\">line 1 line &lt;2&gt;</pre>",
+    "    </details>",
+    "  </div>",
+    "</div>",
+    "<div id=\"wt-list\"></div>"
+  ],
+  "state": {
+    "repositories": null,
+    "selectedRepo": null,
+    "selectedRepos": [],
+    "tabsHtml": [
+      ""
+    ],
+    "settings": null,
+    "query": "",
+    "filter": "all",
+    "notice": {
+      "kind": "ok",
+      "text": "Done \"now\"",
+      "output": "line 1\nline <2>"
+    },
+    "request": 0,
+    "dialogOpen": false
+  },
+  "homeDir": "",
+  "gitTab": [],
+  "gitGraph": []
+}

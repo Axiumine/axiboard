@@ -1,0 +1,176 @@
+{
+  "steps": [
+    {
+      "step": "a saved active session and last tab are ignored in a project window",
+      "shown": {
+        "main": {
+          "placeholder": "display:none",
+          "terminal-area": "display:none",
+          "terminal-header": "display:none",
+          "grid-viewer": "display:none",
+          "stats-viewer": "display:none",
+          "memory-viewer": "display:none",
+          "plan-viewer": "display:none",
+          "project-viewer": "display:flex",
+          "settings-viewer": "display:none",
+          "process-viewer": "display:none",
+          "jsonl-viewer": "display:none",
+          "stopped-session": "hidden"
+        },
+        "sidebar": {
+          "sidebar-content": "shown",
+          "projects-content": "display:none",
+          "plans-content": "display:none",
+          "stats-content": "display:none",
+          "memory-content": "display:none",
+          "session-filters": "shown",
+          "search-bar": "shown",
+          "overview-panel": "hidden",
+          "files-filters": "display:none",
+          "plans-filters": "display:none",
+          "donate-bar": "hidden",
+          "search-actions": "hidden"
+        },
+        "sidebarClass": "",
+        "sidebarWidth": "",
+        "tabs": [
+          "projects:",
+          "sessions:active",
+          "plans:",
+          "memory:",
+          "stats:",
+          "task-manager-tab:",
+          "global-settings-btn:"
+        ],
+        "searchPlaceholder": "Search sessions...",
+        "searchValue": "",
+        "searchBar": ""
+      },
+      "terminalHeaderHtml": [
+        "<div id=\"terminal-header\" style=\"display: none\">",
+        "  <div id=\"terminal-header-info\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-pty-title\" style=\"display: none\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
+        "  </div>",
+        "  <div id=\"terminal-header-controls\">",
+        "    <span id=\"terminal-header-status\"></span>",
+        "    <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
+        "    <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" style=\"display: none\" title=\"Commands (⌘⇧K)\" type=\"button\"></button>",
+        "    <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⌘⇧P)\" type=\"button\"></button>",
+        "    <button aria-label=\"Browse project files\" aria-pressed=\"false\" id=\"project-files-btn\" title=\"Browse project files\"></button>",
+        "    <span class=\"enabled mcp-toggle\" style=\"display: none\" title=\"IDE Emulation is active. Go to Global Settings to disable.\">IDE Emulation</span>",
+        "    <button id=\"terminal-stop-btn\" title=\"Stop process\"></button>",
+        "  </div>",
+        "</div>"
+      ],
+      "statusBarHtml": [
+        "<div id=\"status-bar\">",
+        "  <span id=\"status-bar-info\">10 sessions · 3 folders · 1 project</span>",
+        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
+        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "    <span class=\"quota-track\">",
+        "      <span class=\"quota-fill\"></span>",
+        "    </span>",
+        "    <span class=\"quota-pct\"></span>",
+        "  </span>",
+        "  <span id=\"status-bar-activity\"></span>",
+        "  <span id=\"status-bar-updater\"></span>",
+        "</div>"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "project p1",
+        "activeSessionId": null,
+        "activeTab": "projects",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": {
+        "local": {
+          "activeSessionId": "a1",
+          "lastTab": "projects"
+        },
+        "session": {
+          "activeSessionId": "a1"
+        }
+      },
+      "title": "Alpha · Overview",
+      "bodyClass": "project-window",
+      "pendingTimers": 5
+    }
+  ]
+}

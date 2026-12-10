@@ -1,0 +1,145 @@
+{
+  "steps": [
+    {
+      "step": "the project's saved prefs on the bar: sort, direction ascending, one filter",
+      "tab": {
+        "mode": "cards",
+        "working": true,
+        "cardsOpen": true,
+        "scope": "p1",
+        "popover": false
+      },
+      "html": [
+        "<div class=\"ax-cards\" id=\"sessions-bar\">",
+        "  <div aria-label=\"Show the sessions as\" class=\"ax-seg\" role=\"group\">",
+        "    <button aria-pressed=\"false\" data-mode=\"chat\" title=\"The conversation of the session in focus, as a chat\" type=\"button\">Chat</button>",
+        "    <button aria-pressed=\"false\" data-mode=\"terminal\" title=\"The terminal of the session in focus, with the sessions split beside it\" type=\"button\">Terminal</button>",
+        "    <button aria-pressed=\"true\" class=\"active\" data-mode=\"cards\" title=\"Every session of the project as a card, as in the Session Overview\" type=\"button\">Cards</button>",
+        "  </div>",
+        "  <div class=\"ax-split-tools ax-tools\">",
+        "    <button class=\"ax-add ax-btn\" disabled=\"\" title=\"Put another open session of the project beside the one in focus\" type=\"button\">+ Add to split</button>",
+        "  </div>",
+        "  <div class=\"ax-cards-tools ax-tools\">",
+        "    <select aria-label=\"Sort by\" class=\"ax-sort session-filter-select\" title=\"Sort the cards\" @value=\"activity\">",
+        "      <option value=\"activity\">Recent activity</option>",
+        "      <option value=\"priority\">Running &amp; pinned first</option>",
+        "      <option value=\"created\">Created</option>",
+        "      <option value=\"name\">Name</option>",
+        "      <option value=\"status\">Status</option>",
+        "      <option value=\"place\">Folder</option>",
+        "    </select>",
+        "    <button aria-label=\"Reverse order\" aria-pressed=\"true\" class=\"active ax-dir ax-icon-btn\" title=\"Reverse order\" type=\"button\">↑↓</button>",
+        "    <button aria-expanded=\"false\" aria-haspopup=\"dialog\" class=\"ax-btn ax-view\" title=\"Search, filters, groups and layout of the cards\" type=\"button\">",
+        "      Filter &amp; view",
+        "      <span class=\"ax-badge\">1</span>",
+        "    </button>",
+        "    <button class=\"ax-btn ax-resort\" title=\"Put the cards in the chosen order\" type=\"button\">Re-sort</button>",
+        "  </div>",
+        "  <span class=\"ax-spacer\"></span>",
+        "  <div aria-label=\"The session in focus\" class=\"ax-session-tools\">",
+        "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
+        "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
+        "  </div>",
+        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [
+        "hideAllViewers",
+        "enterWorking p1 no session",
+        "runningWorkInProject p1",
+        "leaveTaskLogView",
+        "fitAndScroll S7",
+        "fitAndScroll S5",
+        "fitAndScroll S3",
+        "fitAndScroll S1",
+        "updateRunningIndicators",
+        "runningWorkInProject p1"
+      ],
+      "activeSessionId": null,
+      "activeTab": "sessions",
+      "overview": {
+        "open": true,
+        "isOpen": true,
+        "page": 0,
+        "pages": 1,
+        "order": [
+          "S7",
+          "S5",
+          "S3",
+          "S1"
+        ],
+        "pageOf": {
+          "S7": 0,
+          "S5": 0,
+          "S3": 0,
+          "S1": 0
+        },
+        "maximized": null,
+        "adopted": [],
+        "newIds": [],
+        "covered": false,
+        "exit": null,
+        "results": {
+          "total": 4,
+          "runningIds": [
+            "S7",
+            "S5",
+            "S3",
+            "S1"
+          ]
+        },
+        "cards": [
+          "S7",
+          "S5",
+          "S3",
+          "S1"
+        ],
+        "groups": [
+          "__all__"
+        ],
+        "layout": {
+          "grouped": false,
+          "carousels": false,
+          "paged": true,
+          "shown": [
+            "__all__: S7,S5,S3,S1"
+          ]
+        },
+        "timer": true,
+        "frame": false,
+        "observers": {
+          "terminals": true,
+          "cards": true,
+          "resize": true
+        },
+        "scope": {
+          "projectId": "p1"
+        },
+        "ready": true
+      },
+      "keys": "body",
+      "terminals": {
+        "S1": "card S1 [ov-mode]",
+        "S2": "terminals []",
+        "S3": "card S3 [ov-mode]",
+        "S4": "terminals []",
+        "S5": "card S5 [ov-mode]",
+        "S6": "terminals []",
+        "S7": "card S7 [ov-mode]",
+        "S8": "terminals []"
+      },
+      "sidebar": {
+        "filters": "none",
+        "search": "none",
+        "content": "none",
+        "panel": "shown",
+        "results": null
+      },
+      "storage": {
+        "page": null,
+        "project": "{\"sort\":{\"by\":\"priority\",\"dir\":\"asc\"},\"filters\":{\"status\":\"running\"}}"
+      }
+    }
+  ]
+}

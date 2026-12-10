@@ -1,0 +1,30 @@
+{
+  "result": null,
+  "steps": [
+    {
+      "label": "error",
+      "dialog": "<div aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog wt-dialog--wide\" role=\"dialog\">\n  <h3>Worktree settings</h3>\n  <div class=\"wt-dialog-body\">\n    <label class=\"new-project-label\">New worktree folder</label>\n    <input autocomplete=\"off\" class=\"mono ws-input wt-field\" id=\"wt-s-template\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">\n    <div class=\"add-project-hint wt-hint\">\n      <span class=\"mono\">$BASE_PATH</span>\n      the repository,\n      <span class=\"mono\">$BASE_ROOT</span>\n      its parent folder,\n      <span class=\"mono\">$BASE_NAME</span>\n      its name,\n      <span class=\"mono\">$REF_NAME</span>\n      the branch,\n      <span class=\"mono\">$INDEX</span>\n      a number,\n      <span class=\"mono\">$PROJECT_ROOT</span>\n      this project's folder.\n    </div>\n    <label class=\"new-project-label\">Copy into new worktrees</label>\n    <textarea class=\"mono ws-input wt-field wt-textarea\" id=\"wt-s-copy\" placeholder=\".env*\nconfig/local.json\" rows=\"3\" spellcheck=\"false\" @value=\"\"></textarea>\n    <div class=\"add-project-hint wt-hint\">\n      One pattern per line, relative to the repository (\n      <span class=\"mono\">*</span>\n      ,\n      <span class=\"mono\">**</span>\n      ,\n      <span class=\"mono\">?</span>\n      ). Files git does not check out, like .env or local config. A matching folder is copied whole.\n    </div>\n    <label class=\"new-project-label\">But not</label>\n    <textarea class=\"mono ws-input wt-field wt-textarea\" id=\"wt-s-ignore\" placeholder=\".env.example\" rows=\"2\" spellcheck=\"false\" @value=\"\"></textarea>\n    <label class=\"new-project-label\">After creating, run</label>\n    <input autocomplete=\"off\" class=\"mono ws-input wt-field\" id=\"wt-s-post\" placeholder=\"npm install\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">\n    <label class=\"new-project-label\">Before removing, run</label>\n    <input autocomplete=\"off\" class=\"mono ws-input wt-field\" id=\"wt-s-pre\" placeholder=\"npm run teardown\" spellcheck=\"false\" type=\"text\" value=\"\" @value=\"\">\n    <div class=\"add-project-hint wt-hint\">Both run in the worktree, in your login shell, with AXIBOARD_WORKTREE, AXIBOARD_MAIN_WORKTREE and AXIBOARD_BRANCH set. If the one before removing fails, the worktree stays.</div>\n    <label class=\"new-project-label\">After creating, open</label>\n    <select class=\"ws-select wt-field\" id=\"wt-s-after\" @value=\"none\">\n      <option selected=\"\" value=\"none\">Nothing</option>\n      <option value=\"claude\">A Claude session</option>\n      <option value=\"codex\">A Codex session</option>\n      <option value=\"opencode\">An OpenCode session</option>\n      <option value=\"terminal\">A terminal</option>\n    </select>\n  </div>\n  <div class=\"wt-dialog-error\">This version of Axiboard cannot do that.</div>\n  <div class=\"add-project-actions\">\n    <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n    <button class=\"add-project-add-btn\" type=\"button\">Save</button>\n  </div>\n</div>",
+      "dialogOpen": true
+    }
+  ],
+  "api": [],
+  "page": [],
+  "slotHtml": [
+    ""
+  ],
+  "overlays": 0,
+  "state": {
+    "repositories": null,
+    "selectedRepo": null,
+    "selectedRepos": [],
+    "tabsHtml": [
+      ""
+    ],
+    "settings": null,
+    "query": "",
+    "filter": "all",
+    "notice": null,
+    "request": 0,
+    "dialogOpen": false
+  }
+}

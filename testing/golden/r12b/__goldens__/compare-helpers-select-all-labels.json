@@ -1,0 +1,98 @@
+{
+  "selectAll": [
+    [
+      "#uncommitted",
+      "c3",
+      "s0",
+      "b2",
+      "a1"
+    ],
+    [
+      "c3",
+      "b2"
+    ],
+    [
+      "#uncommitted",
+      "c3",
+      "s0",
+      "b2",
+      "a1"
+    ],
+    [
+      "c3"
+    ],
+    []
+  ],
+  "labels": [
+    "a1a1a1a",
+    "stash@{0}",
+    "Uncommitted",
+    "01234567",
+    "c3c3c3c"
+  ],
+  "labelNoRows": [
+    "abcdef01",
+    "Uncommitted"
+  ],
+  "stashNoIndex": "xxxxxxx",
+  "subjects": [
+    "",
+    "Add <cart> page",
+    "Uncommitted Changes",
+    ""
+  ],
+  "spec": {
+    "projectId": "p",
+    "repoPath": "/repo",
+    "hashes": [
+      "a1",
+      "c3",
+      "#uncommitted"
+    ],
+    "labels": [
+      "a1a1a1a",
+      "c3c3c3c",
+      "Uncommitted"
+    ],
+    "subjects": [
+      "",
+      "Add <cart> page",
+      "Uncommitted Changes"
+    ]
+  },
+  "keyed": {
+    "order": [
+      "r0:a1",
+      "r1:b2",
+      "r1:#uncommitted"
+    ],
+    "plain": [
+      "b2",
+      "plain",
+      "#uncommitted"
+    ],
+    "spec": {
+      "projectId": "p",
+      "repoPath": "/code/web",
+      "hashes": [
+        "a1",
+        "b2",
+        "#uncommitted"
+      ],
+      "labels": [
+        "a1a1a1a",
+        "b2b2b2b",
+        "Uncommitted"
+      ],
+      "subjects": [
+        "First",
+        "Second",
+        "Uncommitted Changes"
+      ]
+    },
+    "labels": [
+      "a1a1a1a",
+      "Uncommitted"
+    ]
+  }
+}

@@ -1,0 +1,422 @@
+{
+  "default": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(224, 82, 174, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(138, 156, 255);",
+    "span.pane-tag | style=color: rgb(144, 144, 168); background: rgba(255, 255, 255, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "dark-modern": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(234, 91, 183, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(93, 169, 249);",
+    "span.pane-tag | style=color: rgb(144, 144, 144); background: rgba(204, 204, 204, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "light-modern": [
+    "span.pane-tag | style=color: rgb(174, 68, 140); background: rgba(190, 48, 144, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(46, 109, 184);",
+    "span.pane-tag | style=color: rgb(105, 105, 105); background: rgba(59, 59, 59, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(183, 72, 65);"
+  ],
+  "dark-plus": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(233, 90, 182, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(94, 171, 242);",
+    "span.pane-tag | style=color: rgb(148, 148, 148); background: rgba(212, 212, 212, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "light-plus": [
+    "span.pane-tag | style=color: rgb(166, 62, 133); background: rgba(183, 39, 137, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(20, 105, 172);",
+    "span.pane-tag | style=color: rgb(77, 77, 77); background: rgba(0, 0, 0, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(176, 65, 59);"
+  ],
+  "dark-vs": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(233, 90, 182, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(91, 171, 244);",
+    "span.pane-tag | style=color: rgb(148, 148, 148); background: rgba(212, 212, 212, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "light-vs": [
+    "span.pane-tag | style=color: rgb(166, 62, 133); background: rgba(183, 39, 137, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(0, 105, 178);",
+    "span.pane-tag | style=color: rgb(77, 77, 77); background: rgba(0, 0, 0, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(176, 65, 59);"
+  ],
+  "hc-black": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(224, 82, 174, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(231, 139, 64);",
+    "span.pane-tag | style=color: rgb(164, 164, 164); background: rgba(255, 255, 255, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "hc-light": [
+    "span.pane-tag | style=color: rgb(176, 70, 142); background: rgba(192, 51, 146, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(43, 112, 181);",
+    "span.pane-tag | style=color: rgb(81, 81, 81); background: rgba(41, 41, 41, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(185, 74, 67);"
+  ],
+  "abyss": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(224, 82, 174, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(145, 165, 203);",
+    "span.pane-tag | style=color: rgb(85, 117, 175); background: rgba(102, 136, 204, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "kimbie-dark": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(228, 85, 177, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(195, 157, 118);",
+    "span.pane-tag | style=color: rgb(154, 126, 95); background: rgba(211, 175, 134, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "monokai": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(248, 104, 195, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(140, 181, 72);",
+    "span.pane-tag | style=color: rgb(169, 170, 163); background: rgba(248, 248, 242, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "monokai-dimmed": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(232, 89, 181, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(128, 161, 247);",
+    "span.pane-tag | style=color: rgb(139, 141, 139); background: rgba(197, 200, 198, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "quietlight": [
+    "span.pane-tag | style=color: rgb(166, 62, 133); background: rgba(183, 39, 137, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(120, 83, 176);",
+    "span.pane-tag | style=color: rgb(98, 98, 98); background: rgba(51, 51, 51, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(176, 65, 59);"
+  ],
+  "red": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(228, 86, 177, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(236, 130, 125);",
+    "span.pane-tag | style=color: rgb(184, 160, 156); background: rgba(248, 248, 248, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "solarized-dark": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(238, 96, 187, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(114, 178, 177);",
+    "span.pane-tag | style=color: rgb(124, 144, 146); background: rgba(137, 154, 156, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "solarized-light": [
+    "span.pane-tag | style=color: rgb(172, 67, 139); background: rgba(188, 46, 142, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(136, 101, 0);",
+    "span.pane-tag | style=color: rgb(100, 118, 124); background: rgba(89, 108, 116, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(181, 71, 63);"
+  ],
+  "tomorrow-night-blue": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(246, 102, 193, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(143, 167, 197);",
+    "span.pane-tag | style=color: rgb(160, 174, 193); background: rgba(255, 255, 255, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "one-dark-pro": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(247, 104, 195, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(125, 164, 238);",
+    "span.pane-tag | style=color: rgb(140, 148, 159); background: rgba(171, 178, 191, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "dracula": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(252, 108, 200, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(231, 127, 185);",
+    "span.pane-tag | style=color: rgb(169, 171, 172); background: rgba(248, 248, 242, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(244, 127, 115);"
+  ],
+  "github-dark": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(224, 82, 174, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(109, 164, 255);",
+    "span.pane-tag | style=color: rgb(151, 158, 164); background: rgba(230, 237, 243, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "github-dark-dimmed": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(241, 98, 190, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(113, 165, 247);",
+    "span.pane-tag | style=color: rgb(132, 144, 155); background: rgba(173, 186, 199, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "github-light": [
+    "span.pane-tag | style=color: rgb(171, 66, 138); background: rgba(188, 45, 142, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(46, 106, 189);",
+    "span.pane-tag | style=color: rgb(87, 90, 95); background: rgba(31, 35, 40, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(181, 70, 63);"
+  ],
+  "catppuccin-mocha": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(235, 92, 183, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(179, 149, 215);",
+    "span.pane-tag | style=color: rgb(143, 148, 174); background: rgba(205, 214, 244, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "catppuccin-macchiato": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(246, 102, 193, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(179, 148, 219);",
+    "span.pane-tag | style=color: rgb(142, 150, 179); background: rgba(202, 211, 245, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "catppuccin-frappe": [
+    "span.pane-tag | style=color: rgb(245, 133, 205); background: rgba(255, 126, 206, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(193, 157, 217);",
+    "span.pane-tag | style=color: rgb(151, 160, 190); background: rgba(198, 208, 245, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(255, 137, 125);"
+  ],
+  "catppuccin-latte": [
+    "span.pane-tag | style=color: rgb(166, 61, 133); background: rgba(182, 38, 137, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(116, 83, 178);",
+    "span.pane-tag | style=color: rgb(105, 108, 132); background: rgba(76, 79, 105, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(175, 64, 58);"
+  ],
+  "tokyo-night": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(228, 86, 177, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(135, 163, 229);",
+    "span.pane-tag | style=color: rgb(124, 130, 158); background: rgba(169, 177, 214, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "tokyo-night-storm": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(244, 101, 192, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(135, 163, 230);",
+    "span.pane-tag | style=color: rgb(136, 144, 176); background: rgba(169, 177, 214, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "tokyo-night-light": [
+    "span.pane-tag | style=color: rgb(148, 44, 117); background: rgba(163, 9, 121, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(60, 87, 131);",
+    "span.pane-tag | style=color: rgb(90, 93, 112); background: rgba(81, 84, 103, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(157, 47, 43);"
+  ],
+  "nord": [
+    "span.pane-tag | style=color: rgb(244, 133, 205); background: rgba(255, 126, 206, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(132, 178, 192);",
+    "span.pane-tag | style=color: rgb(154, 161, 173); background: rgba(216, 222, 233, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(255, 137, 125);"
+  ],
+  "gruvbox-dark": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(246, 103, 194, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(123, 176, 178);",
+    "span.pane-tag | style=color: rgb(164, 154, 128); background: rgba(235, 219, 178, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "gruvbox-light": [
+    "span.pane-tag | style=color: rgb(164, 59, 131); background: rgba(180, 36, 135, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(57, 108, 111);",
+    "span.pane-tag | style=color: rgb(107, 101, 90); background: rgba(60, 56, 54, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(173, 63, 57);"
+  ],
+  "night-owl": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(224, 82, 174, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(175, 145, 239);",
+    "span.pane-tag | style=color: rgb(138, 152, 167); background: rgba(214, 222, 235, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "light-owl": [
+    "span.pane-tag | style=color: rgb(171, 66, 138); background: rgba(188, 46, 142, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(17, 119, 111);",
+    "span.pane-tag | style=color: rgb(108, 108, 124); background: rgba(64, 63, 83, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(181, 70, 63);"
+  ],
+  "ayu-dark": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(224, 82, 174, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(199, 158, 79);",
+    "span.pane-tag | style=color: rgb(132, 132, 129); background: rgba(191, 189, 182, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "ayu-mirage": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(240, 97, 189, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(199, 158, 76);",
+    "span.pane-tag | style=color: rgb(142, 145, 146); background: rgba(203, 204, 198, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "ayu-light": [
+    "span.pane-tag | style=color: rgb(172, 67, 139); background: rgba(189, 46, 142, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(151, 94, 0);",
+    "span.pane-tag | style=color: rgb(111, 115, 120); background: rgba(92, 97, 102, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(181, 71, 63);"
+  ],
+  "rose-pine": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(228, 85, 177, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(192, 154, 152);",
+    "span.pane-tag | style=color: rgb(152, 151, 170); background: rgba(224, 222, 244, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "rose-pine-dawn": [
+    "span.pane-tag | style=color: rgb(169, 64, 136); background: rgba(185, 42, 140, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(152, 85, 83);",
+    "span.pane-tag | style=color: rgb(113, 108, 142); background: rgba(87, 82, 121, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(178, 67, 60);"
+  ],
+  "synthwave-84": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(246, 102, 193, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(234, 132, 120);",
+    "span.pane-tag | style=color: rgb(172, 172, 180); background: rgba(255, 255, 255, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(242, 125, 114);"
+  ],
+  "ghostty": [
+    "span.pane-tag | style=color: rgb(239, 128, 200); background: rgba(255, 110, 201, 0.16);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin.pinned | style=color: rgb(138, 167, 208);",
+    "span.pane-tag | style=color: rgb(173, 175, 178); background: rgba(255, 255, 255, 0.08);",
+    "span.pane-tag.pane-tag--launch | style=",
+    "button.pane-pin | style=",
+    "span.pane-tag | style=",
+    "button.pane-pin.pinned | style=color: rgb(246, 129, 117);"
+  ]
+}

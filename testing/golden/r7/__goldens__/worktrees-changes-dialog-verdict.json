@@ -1,0 +1,251 @@
+{
+  "clean-none": {
+    "safe": true,
+    "lines": [
+      "Nothing uncommitted. There is no remote to check the commits against."
+    ]
+  },
+  "dirty-none": {
+    "safe": false,
+    "lines": [
+      "10 uncommitted files: removing the worktree loses them."
+    ]
+  },
+  "detached-none": {
+    "safe": false,
+    "lines": [
+      "1 uncommitted file: removing the worktree loses it.",
+      "2 commits behind its upstream."
+    ]
+  },
+  "clean-upstream0": {
+    "safe": true,
+    "lines": [
+      "Nothing uncommitted, and every commit is on origin/feat: removing it loses no work."
+    ]
+  },
+  "dirty-upstream0": {
+    "safe": false,
+    "lines": [
+      "10 uncommitted files: removing the worktree loses them."
+    ]
+  },
+  "detached-upstream0": {
+    "safe": false,
+    "lines": [
+      "1 uncommitted file: removing the worktree loses it.",
+      "2 commits behind origin/feat."
+    ]
+  },
+  "clean-upstream2": {
+    "safe": false,
+    "lines": [
+      "4 commits not pushed to origin/feat. Removing the worktree keeps the branch feat/cart; deleting the branch too loses them."
+    ]
+  },
+  "dirty-upstream2": {
+    "safe": false,
+    "lines": [
+      "10 uncommitted files: removing the worktree loses them.",
+      "4 commits not pushed to origin/feat. Removing the worktree keeps the branch feat/cart; deleting the branch too loses them."
+    ]
+  },
+  "detached-upstream2": {
+    "safe": false,
+    "lines": [
+      "1 uncommitted file: removing the worktree loses it.",
+      "4 commits on no branch and no remote: removing the worktree leaves them only in git's reflog.",
+      "2 commits behind origin/feat."
+    ]
+  },
+  "clean-upstreamTruncated": {
+    "safe": false,
+    "lines": [
+      "250 commits not pushed to origin/feat. Removing the worktree keeps the branch feat/cart; deleting the branch too loses them."
+    ]
+  },
+  "dirty-upstreamTruncated": {
+    "safe": false,
+    "lines": [
+      "10 uncommitted files: removing the worktree loses them.",
+      "250 commits not pushed to origin/feat. Removing the worktree keeps the branch feat/cart; deleting the branch too loses them."
+    ]
+  },
+  "detached-upstreamTruncated": {
+    "safe": false,
+    "lines": [
+      "1 uncommitted file: removing the worktree loses it.",
+      "250 commits on no branch and no remote: removing the worktree leaves them only in git's reflog.",
+      "2 commits behind origin/feat."
+    ]
+  },
+  "clean-remotes0": {
+    "safe": true,
+    "lines": [
+      "Nothing uncommitted, and every commit is on a remote branch: removing it loses no work."
+    ]
+  },
+  "dirty-remotes0": {
+    "safe": false,
+    "lines": [
+      "10 uncommitted files: removing the worktree loses them."
+    ]
+  },
+  "detached-remotes0": {
+    "safe": false,
+    "lines": [
+      "1 uncommitted file: removing the worktree loses it.",
+      "2 commits behind its upstream."
+    ]
+  },
+  "clean-remotes1": {
+    "safe": false,
+    "lines": [
+      "1 commit not on any remote (the branch has no upstream). Removing the worktree keeps the branch feat/cart; deleting the branch too loses it."
+    ]
+  },
+  "dirty-remotes1": {
+    "safe": false,
+    "lines": [
+      "10 uncommitted files: removing the worktree loses them.",
+      "1 commit not on any remote (the branch has no upstream). Removing the worktree keeps the branch feat/cart; deleting the branch too loses it."
+    ]
+  },
+  "detached-remotes1": {
+    "safe": false,
+    "lines": [
+      "1 uncommitted file: removing the worktree loses it.",
+      "1 commit on no branch and no remote: removing the worktree leaves it only in git's reflog.",
+      "2 commits behind its upstream."
+    ]
+  },
+  "clean-local0": {
+    "safe": true,
+    "lines": [
+      "Nothing uncommitted, and every commit is in main: removing it loses no work."
+    ]
+  },
+  "dirty-local0": {
+    "safe": false,
+    "lines": [
+      "10 uncommitted files: removing the worktree loses them."
+    ]
+  },
+  "detached-local0": {
+    "safe": false,
+    "lines": [
+      "1 uncommitted file: removing the worktree loses it.",
+      "2 commits behind main."
+    ]
+  },
+  "clean-local3": {
+    "safe": false,
+    "lines": [
+      "3 commits not in main (the repository has no remote). The branch feat/cart keeps them unless you delete it."
+    ]
+  },
+  "dirty-local3": {
+    "safe": false,
+    "lines": [
+      "10 uncommitted files: removing the worktree loses them.",
+      "3 commits not in main (the repository has no remote). The branch feat/cart keeps them unless you delete it."
+    ]
+  },
+  "detached-local3": {
+    "safe": false,
+    "lines": [
+      "1 uncommitted file: removing the worktree loses it.",
+      "3 commits not in main (the repository has no remote). On no branch: removing the worktree leaves them only in git's reflog.",
+      "2 commits behind main."
+    ]
+  },
+  "clean-unknown": {
+    "safe": true,
+    "lines": [
+      "Nothing uncommitted, and every commit is on a remote branch: removing it loses no work."
+    ]
+  },
+  "dirty-unknown": {
+    "safe": false,
+    "lines": [
+      "10 uncommitted files: removing the worktree loses them."
+    ]
+  },
+  "detached-unknown": {
+    "safe": false,
+    "lines": [
+      "1 uncommitted file: removing the worktree loses it.",
+      "2 commits behind its upstream."
+    ]
+  },
+  "clean-missing": {
+    "safe": true,
+    "lines": [
+      "Nothing uncommitted. There is no remote to check the commits against."
+    ]
+  },
+  "dirty-missing": {
+    "safe": false,
+    "lines": [
+      "10 uncommitted files: removing the worktree loses them."
+    ]
+  },
+  "detached-missing": {
+    "safe": false,
+    "lines": [
+      "1 uncommitted file: removing the worktree loses it.",
+      "2 commits behind its upstream."
+    ]
+  },
+  "clean-nulled": {
+    "safe": true,
+    "lines": [
+      "Nothing uncommitted. There is no remote to check the commits against."
+    ]
+  },
+  "dirty-nulled": {
+    "safe": false,
+    "lines": [
+      "10 uncommitted files: removing the worktree loses them."
+    ]
+  },
+  "detached-nulled": {
+    "safe": false,
+    "lines": [
+      "1 uncommitted file: removing the worktree loses it.",
+      "2 commits behind its upstream."
+    ]
+  },
+  "one-file": {
+    "safe": false,
+    "lines": [
+      "1 uncommitted file: removing the worktree loses it."
+    ]
+  },
+  "truncated-files": {
+    "safe": false,
+    "lines": [
+      "120 uncommitted files: removing the worktree loses them.",
+      "250 commits not pushed to origin/feat. Removing the worktree keeps the branch b; deleting the branch too loses them.",
+      "1 commit behind origin/feat."
+    ]
+  },
+  "operation": {
+    "safe": false,
+    "lines": [
+      "A rebase is in progress here."
+    ]
+  },
+  "no-changes-key": {
+    "safe": true,
+    "lines": [
+      "Nothing uncommitted, and every commit is on origin/feat: removing it loses no work."
+    ]
+  },
+  "changesTotal-zero": {
+    "safe": true,
+    "lines": [
+      "Nothing uncommitted, and every commit is on origin/feat: removing it loses no work."
+    ]
+  }
+}

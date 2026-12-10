@@ -1,0 +1,352 @@
+{
+  "steps": [
+    {
+      "label": "cannot create note.md",
+      "html": [
+        "<div class=\"note-float\" hidden=\"\" role=\"dialog\">\n  <div class=\"note-float-body\">\n    <div class=\"note-float-bar\"></div>\n  </div>\n  <div class=\"note-float-resize\" title=\"Drag to resize\"></div>\n</div>",
+        null,
+        null
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "block",
+        "terminal-area": "block",
+        "plan-viewer": "block",
+        "stats-viewer": "block",
+        "memory-viewer": "none",
+        "settings-viewer": "block",
+        "process-viewer": "block",
+        "jsonl-viewer": "block"
+      },
+      "storage": {
+        "files.filter": null,
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [
+        {
+          "what": "ViewerPanel.new",
+          "detail": {
+            "host": "note-float-body",
+            "options": [
+              "autosaveMs",
+              "copyContent",
+              "copyPath",
+              "language",
+              "onClose",
+              "onPopOut",
+              "onSave",
+              "openLinked",
+              "storageKey"
+            ]
+          }
+        }
+      ],
+      "calls": [
+        {
+          "method": "focusProjectWindow",
+          "args": [
+            "p1",
+            "note"
+          ]
+        },
+        {
+          "method": "createProjectFile",
+          "args": [
+            "p1",
+            "note.md"
+          ]
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "No folder"
+        }
+      ],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "cannot create, no reason",
+      "html": [
+        "<div class=\"note-float\" hidden=\"\" role=\"dialog\">\n  <div class=\"note-float-body\">\n    <div class=\"note-float-bar\"></div>\n  </div>\n  <div class=\"note-float-resize\" title=\"Drag to resize\"></div>\n</div>",
+        null,
+        null
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "block",
+        "terminal-area": "block",
+        "plan-viewer": "block",
+        "stats-viewer": "block",
+        "memory-viewer": "none",
+        "settings-viewer": "block",
+        "process-viewer": "block",
+        "jsonl-viewer": "block"
+      },
+      "storage": {
+        "files.filter": null,
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [],
+      "calls": [
+        {
+          "method": "focusProjectWindow",
+          "args": [
+            "p1",
+            "note"
+          ]
+        },
+        {
+          "method": "createProjectFile",
+          "args": [
+            "p1",
+            "note.md"
+          ]
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "Could not create note.md."
+        }
+      ],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "create throws",
+      "html": [
+        "<div class=\"note-float\" hidden=\"\" role=\"dialog\">\n  <div class=\"note-float-body\">\n    <div class=\"note-float-bar\"></div>\n  </div>\n  <div class=\"note-float-resize\" title=\"Drag to resize\"></div>\n</div>",
+        null,
+        null
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "block",
+        "terminal-area": "block",
+        "plan-viewer": "block",
+        "stats-viewer": "block",
+        "memory-viewer": "none",
+        "settings-viewer": "block",
+        "process-viewer": "block",
+        "jsonl-viewer": "block"
+      },
+      "storage": {
+        "files.filter": null,
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [],
+      "calls": [
+        {
+          "method": "focusProjectWindow",
+          "args": [
+            "p1",
+            "note"
+          ]
+        },
+        {
+          "method": "createProjectFile",
+          "args": [
+            "p1",
+            "note.md"
+          ]
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "Disk error"
+        }
+      ],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "cannot read note.md",
+      "html": [
+        "<div class=\"note-float\" hidden=\"\" role=\"dialog\">\n  <div class=\"note-float-body\">\n    <div class=\"note-float-bar\"></div>\n  </div>\n  <div class=\"note-float-resize\" title=\"Drag to resize\"></div>\n</div>",
+        null,
+        null
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "block",
+        "terminal-area": "block",
+        "plan-viewer": "block",
+        "stats-viewer": "block",
+        "memory-viewer": "none",
+        "settings-viewer": "block",
+        "process-viewer": "block",
+        "jsonl-viewer": "block"
+      },
+      "storage": {
+        "files.filter": null,
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [],
+      "calls": [
+        {
+          "method": "focusProjectWindow",
+          "args": [
+            "p1",
+            "note"
+          ]
+        },
+        {
+          "method": "createProjectFile",
+          "args": [
+            "p1",
+            "note.md"
+          ]
+        },
+        {
+          "method": "readFileForPanel",
+          "args": [
+            "/work/demo/p1/note.md"
+          ]
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "Unreadable"
+        }
+      ],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "cannot read, no reason",
+      "html": [
+        "<div class=\"note-float\" hidden=\"\" role=\"dialog\">\n  <div class=\"note-float-body\">\n    <div class=\"note-float-bar\"></div>\n  </div>\n  <div class=\"note-float-resize\" title=\"Drag to resize\"></div>\n</div>",
+        null,
+        null
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "block",
+        "terminal-area": "block",
+        "plan-viewer": "block",
+        "stats-viewer": "block",
+        "memory-viewer": "none",
+        "settings-viewer": "block",
+        "process-viewer": "block",
+        "jsonl-viewer": "block"
+      },
+      "storage": {
+        "files.filter": null,
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [],
+      "calls": [
+        {
+          "method": "focusProjectWindow",
+          "args": [
+            "p1",
+            "note"
+          ]
+        },
+        {
+          "method": "createProjectFile",
+          "args": [
+            "p1",
+            "note.md"
+          ]
+        },
+        {
+          "method": "readFileForPanel",
+          "args": [
+            "/work/demo/p1/note.md"
+          ]
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "Could not read note.md."
+        }
+      ],
+      "console": [],
+      "menu": []
+    },
+    {
+      "label": "read throws",
+      "html": [
+        "<div class=\"note-float\" hidden=\"\" role=\"dialog\">\n  <div class=\"note-float-body\">\n    <div class=\"note-float-bar\"></div>\n  </div>\n  <div class=\"note-float-resize\" title=\"Drag to resize\"></div>\n</div>",
+        null,
+        null
+      ],
+      "filterSelect": "<select class=\"session-filter-select\" id=\"files-filter-select\" @value=\"all\">\n  <option value=\"all\">All files</option>\n  <option value=\"agents\">Agent files</option>\n  <option value=\"opened\">Opened files</option>\n</select>",
+      "sidebarTab": "<div id=\"sidebar-tabs\">\n  <button class=\"sidebar-tab\" data-tab=\"sessions\">Sessions</button>\n  <button class=\"sidebar-tab\" data-tab=\"memory\">Files</button>\n</div>",
+      "viewers": {
+        "placeholder": "block",
+        "terminal-area": "block",
+        "plan-viewer": "block",
+        "stats-viewer": "block",
+        "memory-viewer": "none",
+        "settings-viewer": "block",
+        "process-viewer": "block",
+        "jsonl-viewer": "block"
+      },
+      "storage": {
+        "files.filter": null,
+        "editorTabs:files": null,
+        "notePanelBounds": null,
+        "markdownPreviewMode": null,
+        "notePreviewMode": null
+      },
+      "effects": [],
+      "calls": [
+        {
+          "method": "focusProjectWindow",
+          "args": [
+            "p1",
+            "note"
+          ]
+        },
+        {
+          "method": "createProjectFile",
+          "args": [
+            "p1",
+            "note.md"
+          ]
+        },
+        {
+          "method": "readFileForPanel",
+          "args": [
+            "/work/demo/p1/note.md"
+          ]
+        }
+      ],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "Read failed"
+        }
+      ],
+      "console": [],
+      "menu": []
+    }
+  ]
+}

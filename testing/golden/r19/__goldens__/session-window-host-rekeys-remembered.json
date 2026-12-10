@@ -1,0 +1,81 @@
+{
+  "steps": [
+    {
+      "step": "a session's new id (detected, forked) is remembered for a window that opens meanwhile",
+      "html": [
+        "<div id=\"terminals\"></div>"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {
+          "sessionRekeys.v1": [
+            [
+              "old1",
+              "new1"
+            ],
+            [
+              "fork1",
+              "fork2"
+            ]
+          ]
+        },
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "a later change replaces the earlier one; a no-change and an empty id are ignored",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": "= the step before",
+      "state": "= the step before",
+      "storage": {
+        "local": {
+          "sessionRekeys.v1": [
+            [
+              "fork1",
+              "fork2"
+            ],
+            [
+              "old1",
+              "new2"
+            ]
+          ]
+        },
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": "= the step before",
+      "pendingTimers": 0
+    }
+  ]
+}

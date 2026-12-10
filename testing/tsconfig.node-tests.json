@@ -1,0 +1,11 @@
+{
+  // What tsx compiles with in the node:test suite (testing/run-node-tests.mjs
+  // sets TSX_TSCONFIG_PATH to this file): tsx applies a tsconfig only to the
+  // files its include matches, and tests load main, workers, common and
+  // renderer sources alike, renderer components (.tsx) included. Not used by tsc.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "jsx": "react-jsx"
+  },
+  "include": ["../src/**/*", "../test/**/*", "./**/*"]
+}

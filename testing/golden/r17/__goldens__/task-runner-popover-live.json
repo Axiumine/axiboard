@@ -1,0 +1,2101 @@
+{
+  "steps": [
+    {
+      "label": "loaded",
+      "popoverCount": 0,
+      "popoverHtml": null,
+      "buttonsHtml": [
+        ""
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [
+        {
+          "method": "onTaskOutput",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTaskStateChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProjectTasksChanged",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": null
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "opened",
+      "popoverCount": 1,
+      "popoverHtml": [
+        "<div class=\"task-popover\" style=\"left: 120px; top: 136px; width: 320px\">",
+        "  <div class=\"task-popover-header\">",
+        "    <span>Project tasks</span>",
+        "    <button class=\"task-popover-stop-all\" title=\"Stop all 1 running task\">",
+        "      <svg fill=\"currentColor\" height=\"9\" viewBox=\"0 0 12 12\" width=\"9\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "      <span>Stop all</span>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"build\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">build</span>",
+        "      <span class=\"task-row-detail\">npm run build</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run build\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"dev\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">dev</span>",
+        "      <span class=\"task-row-detail\">npm run dev</span>",
+        "    </span>",
+        "    <span class=\"running task-row-state\">Running</span>",
+        "    <button class=\"restart task-row-action\" title=\"Restart dev\">",
+        "      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.4\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "        <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+        "        <path d=\"M20 4v7h-7\"></path>",
+        "      </svg>",
+        "    </button>",
+        "    <button class=\"stop task-row-action\" title=\"Stop dev\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 12 12\" width=\"10\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"lint\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">lint</span>",
+        "      <span class=\"task-row-detail\">npm run lint</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Exited 0</span>",
+        "    <button class=\"task-row-action\" title=\"Run lint\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"test\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">test</span>",
+        "      <span class=\"task-row-detail\">npm run test</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Exited 2</span>",
+        "    <button class=\"task-row-action\" title=\"Run test\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"compile\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">compile</span>",
+        "      <span class=\"task-row-detail\">npm run compile</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Finished</span>",
+        "    <button class=\"task-row-action\" title=\"Run compile\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"deploy\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">deploy</span>",
+        "      <span class=\"task-row-detail task-row-error\">Task exited with code 1.</span>",
+        "      <button aria-label=\"View log for deploy\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed (1)</span>",
+        "    <button class=\"task-row-action\" title=\"Retry deploy\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"migrate\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">migrate</span>",
+        "      <span class=\"task-row-detail task-row-error\">spawn &lt;ENOENT&gt;</span>",
+        "      <button aria-label=\"View log for migrate\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed</span>",
+        "    <button class=\"task-row-action\" title=\"Retry migrate\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"crash\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">crash</span>",
+        "      <span class=\"task-row-detail task-row-error\">Task failed.</span>",
+        "      <button aria-label=\"View log for crash\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed</span>",
+        "    <button class=\"task-row-action\" title=\"Retry crash\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"cleanup\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">cleanup</span>",
+        "      <span class=\"task-row-detail\">npm run cleanup</span>",
+        "    </span>",
+        "    <span class=\"stopped task-row-state\">Stopped</span>",
+        "    <button class=\"task-row-action\" title=\"Run cleanup\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"all\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">all</span>",
+        "      <span class=\"task-row-detail\">Compound task</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run all\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row unsupported\" data-task-label=\"odd\" role=\"button\" tabindex=\"-1\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">odd</span>",
+        "      <span class=\"task-row-detail\">Unsupported task type</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" disabled=\"\" title=\"Run odd\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "</div>"
+      ],
+      "buttonsHtml": [
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/shop\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": {
+          "projectPath": "/home/demo/shop",
+          "projectPaths": null,
+          "projectId": null,
+          "element": "task-popover",
+          "attached": true
+        }
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "build-started",
+      "popoverCount": 1,
+      "popoverHtml": [
+        "<div class=\"task-popover\" style=\"left: 120px; top: 136px; width: 320px\">",
+        "  <div class=\"task-popover-header\">",
+        "    <span>Project tasks</span>",
+        "    <button class=\"task-popover-stop-all\" title=\"Stop all 2 running tasks\">",
+        "      <svg fill=\"currentColor\" height=\"9\" viewBox=\"0 0 12 12\" width=\"9\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "      <span>Stop all</span>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"build\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">build</span>",
+        "      <span class=\"task-row-detail\">npm run build</span>",
+        "    </span>",
+        "    <span class=\"running task-row-state\">Running</span>",
+        "    <button class=\"restart task-row-action\" title=\"Restart build\">",
+        "      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.4\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "        <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+        "        <path d=\"M20 4v7h-7\"></path>",
+        "      </svg>",
+        "    </button>",
+        "    <button class=\"stop task-row-action\" title=\"Stop build\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 12 12\" width=\"10\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"dev\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">dev</span>",
+        "      <span class=\"task-row-detail\">npm run dev</span>",
+        "    </span>",
+        "    <span class=\"running task-row-state\">Running</span>",
+        "    <button class=\"restart task-row-action\" title=\"Restart dev\">",
+        "      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.4\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "        <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+        "        <path d=\"M20 4v7h-7\"></path>",
+        "      </svg>",
+        "    </button>",
+        "    <button class=\"stop task-row-action\" title=\"Stop dev\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 12 12\" width=\"10\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"lint\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">lint</span>",
+        "      <span class=\"task-row-detail\">npm run lint</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Exited 0</span>",
+        "    <button class=\"task-row-action\" title=\"Run lint\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"test\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">test</span>",
+        "      <span class=\"task-row-detail\">npm run test</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Exited 2</span>",
+        "    <button class=\"task-row-action\" title=\"Run test\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"compile\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">compile</span>",
+        "      <span class=\"task-row-detail\">npm run compile</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Finished</span>",
+        "    <button class=\"task-row-action\" title=\"Run compile\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"deploy\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">deploy</span>",
+        "      <span class=\"task-row-detail task-row-error\">Task exited with code 1.</span>",
+        "      <button aria-label=\"View log for deploy\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed (1)</span>",
+        "    <button class=\"task-row-action\" title=\"Retry deploy\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"migrate\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">migrate</span>",
+        "      <span class=\"task-row-detail task-row-error\">spawn &lt;ENOENT&gt;</span>",
+        "      <button aria-label=\"View log for migrate\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed</span>",
+        "    <button class=\"task-row-action\" title=\"Retry migrate\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"crash\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">crash</span>",
+        "      <span class=\"task-row-detail task-row-error\">Task failed.</span>",
+        "      <button aria-label=\"View log for crash\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed</span>",
+        "    <button class=\"task-row-action\" title=\"Retry crash\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"cleanup\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">cleanup</span>",
+        "      <span class=\"task-row-detail\">npm run cleanup</span>",
+        "    </span>",
+        "    <span class=\"stopped task-row-state\">Stopped</span>",
+        "    <button class=\"task-row-action\" title=\"Run cleanup\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"all\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">all</span>",
+        "      <span class=\"task-row-detail\">Compound task</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run all\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row unsupported\" data-task-label=\"odd\" role=\"button\" tabindex=\"-1\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">odd</span>",
+        "      <span class=\"task-row-detail\">Unsupported task type</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" disabled=\"\" title=\"Run odd\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "</div>"
+      ],
+      "buttonsHtml": [
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/shop\" title=\"2 tasks running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">2</span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [
+        [
+          "updateProjectTaskIndicators",
+          "/home/demo/shop"
+        ]
+      ],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": {
+          "projectPath": "/home/demo/shop",
+          "projectPaths": null,
+          "projectId": null,
+          "element": "task-popover",
+          "attached": true
+        }
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "dev-finished",
+      "popoverCount": 1,
+      "popoverHtml": [
+        "<div class=\"task-popover\" style=\"left: 120px; top: 136px; width: 320px\">",
+        "  <div class=\"task-popover-header\">",
+        "    <span>Project tasks</span>",
+        "    <button class=\"task-popover-stop-all\" title=\"Stop all 1 running task\">",
+        "      <svg fill=\"currentColor\" height=\"9\" viewBox=\"0 0 12 12\" width=\"9\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "      <span>Stop all</span>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"build\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">build</span>",
+        "      <span class=\"task-row-detail\">npm run build</span>",
+        "    </span>",
+        "    <span class=\"running task-row-state\">Running</span>",
+        "    <button class=\"restart task-row-action\" title=\"Restart build\">",
+        "      <svg fill=\"none\" height=\"11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.4\" viewBox=\"0 0 24 24\" width=\"11\">",
+        "        <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+        "        <path d=\"M20 4v7h-7\"></path>",
+        "      </svg>",
+        "    </button>",
+        "    <button class=\"stop task-row-action\" title=\"Stop build\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 12 12\" width=\"10\">",
+        "        <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"dev\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">dev</span>",
+        "      <span class=\"task-row-detail\">npm run dev</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Exited 0</span>",
+        "    <button class=\"task-row-action\" title=\"Run dev\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"lint\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">lint</span>",
+        "      <span class=\"task-row-detail\">npm run lint</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Exited 0</span>",
+        "    <button class=\"task-row-action\" title=\"Run lint\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"test\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">test</span>",
+        "      <span class=\"task-row-detail\">npm run test</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Exited 2</span>",
+        "    <button class=\"task-row-action\" title=\"Run test\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"compile\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">compile</span>",
+        "      <span class=\"task-row-detail\">npm run compile</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Finished</span>",
+        "    <button class=\"task-row-action\" title=\"Run compile\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"deploy\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">deploy</span>",
+        "      <span class=\"task-row-detail task-row-error\">Task exited with code 1.</span>",
+        "      <button aria-label=\"View log for deploy\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed (1)</span>",
+        "    <button class=\"task-row-action\" title=\"Retry deploy\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"migrate\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">migrate</span>",
+        "      <span class=\"task-row-detail task-row-error\">spawn &lt;ENOENT&gt;</span>",
+        "      <button aria-label=\"View log for migrate\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed</span>",
+        "    <button class=\"task-row-action\" title=\"Retry migrate\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"crash\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">crash</span>",
+        "      <span class=\"task-row-detail task-row-error\">Task failed.</span>",
+        "      <button aria-label=\"View log for crash\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed</span>",
+        "    <button class=\"task-row-action\" title=\"Retry crash\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"cleanup\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">cleanup</span>",
+        "      <span class=\"task-row-detail\">npm run cleanup</span>",
+        "    </span>",
+        "    <span class=\"stopped task-row-state\">Stopped</span>",
+        "    <button class=\"task-row-action\" title=\"Run cleanup\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"all\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">all</span>",
+        "      <span class=\"task-row-detail\">Compound task</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run all\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row unsupported\" data-task-label=\"odd\" role=\"button\" tabindex=\"-1\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">odd</span>",
+        "      <span class=\"task-row-detail\">Unsupported task type</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" disabled=\"\" title=\"Run odd\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "</div>"
+      ],
+      "buttonsHtml": [
+        "<button class=\"project-task-btn running\" data-project-path=\"/home/demo/shop\" title=\"1 task running\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\">1</span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [
+        [
+          "updateProjectTaskIndicators",
+          "/home/demo/shop"
+        ]
+      ],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": {
+          "projectPath": "/home/demo/shop",
+          "projectPaths": null,
+          "projectId": null,
+          "element": "task-popover",
+          "attached": true
+        }
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "build-failed",
+      "popoverCount": 1,
+      "popoverHtml": [
+        "<div class=\"task-popover\" style=\"left: 120px; top: 136px; width: 320px\">",
+        "  <div class=\"task-popover-header\">",
+        "    <span>Project tasks</span>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"build\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">build</span>",
+        "      <span class=\"task-row-detail task-row-error\">Build &lt;broke&gt;</span>",
+        "      <button aria-label=\"View log for build\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed (3)</span>",
+        "    <button class=\"task-row-action\" title=\"Retry build\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"dev\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">dev</span>",
+        "      <span class=\"task-row-detail\">npm run dev</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Exited 0</span>",
+        "    <button class=\"task-row-action\" title=\"Run dev\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"lint\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">lint</span>",
+        "      <span class=\"task-row-detail\">npm run lint</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Exited 0</span>",
+        "    <button class=\"task-row-action\" title=\"Run lint\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"test\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">test</span>",
+        "      <span class=\"task-row-detail\">npm run test</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Exited 2</span>",
+        "    <button class=\"task-row-action\" title=\"Run test\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"compile\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">compile</span>",
+        "      <span class=\"task-row-detail\">npm run compile</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Finished</span>",
+        "    <button class=\"task-row-action\" title=\"Run compile\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"deploy\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">deploy</span>",
+        "      <span class=\"task-row-detail task-row-error\">Task exited with code 1.</span>",
+        "      <button aria-label=\"View log for deploy\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed (1)</span>",
+        "    <button class=\"task-row-action\" title=\"Retry deploy\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"migrate\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">migrate</span>",
+        "      <span class=\"task-row-detail task-row-error\">spawn &lt;ENOENT&gt;</span>",
+        "      <button aria-label=\"View log for migrate\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed</span>",
+        "    <button class=\"task-row-action\" title=\"Retry migrate\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"crash\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">crash</span>",
+        "      <span class=\"task-row-detail task-row-error\">Task failed.</span>",
+        "      <button aria-label=\"View log for crash\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed</span>",
+        "    <button class=\"task-row-action\" title=\"Retry crash\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"cleanup\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">cleanup</span>",
+        "      <span class=\"task-row-detail\">npm run cleanup</span>",
+        "    </span>",
+        "    <span class=\"stopped task-row-state\">Stopped</span>",
+        "    <button class=\"task-row-action\" title=\"Run cleanup\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"all\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">all</span>",
+        "      <span class=\"task-row-detail\">Compound task</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run all\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row unsupported\" data-task-label=\"odd\" role=\"button\" tabindex=\"-1\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">odd</span>",
+        "      <span class=\"task-row-detail\">Unsupported task type</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" disabled=\"\" title=\"Run odd\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "</div>"
+      ],
+      "buttonsHtml": [
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/shop\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [
+        [
+          "updateProjectTaskIndicators",
+          "/home/demo/shop"
+        ]
+      ],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": {
+          "projectPath": "/home/demo/shop",
+          "projectPaths": null,
+          "projectId": null,
+          "element": "task-popover",
+          "attached": true
+        }
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "pointerdown-inside-keeps-it",
+      "popoverCount": 1,
+      "popoverHtml": [
+        "<div class=\"task-popover\" style=\"left: 120px; top: 136px; width: 320px\">",
+        "  <div class=\"task-popover-header\">",
+        "    <span>Project tasks</span>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"build\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">build</span>",
+        "      <span class=\"task-row-detail task-row-error\">Build &lt;broke&gt;</span>",
+        "      <button aria-label=\"View log for build\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed (3)</span>",
+        "    <button class=\"task-row-action\" title=\"Retry build\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"dev\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">dev</span>",
+        "      <span class=\"task-row-detail\">npm run dev</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Exited 0</span>",
+        "    <button class=\"task-row-action\" title=\"Run dev\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"lint\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">lint</span>",
+        "      <span class=\"task-row-detail\">npm run lint</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Exited 0</span>",
+        "    <button class=\"task-row-action\" title=\"Run lint\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"test\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">test</span>",
+        "      <span class=\"task-row-detail\">npm run test</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Exited 2</span>",
+        "    <button class=\"task-row-action\" title=\"Run test\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"compile\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">compile</span>",
+        "      <span class=\"task-row-detail\">npm run compile</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Finished</span>",
+        "    <button class=\"task-row-action\" title=\"Run compile\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"deploy\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">deploy</span>",
+        "      <span class=\"task-row-detail task-row-error\">Task exited with code 1.</span>",
+        "      <button aria-label=\"View log for deploy\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed (1)</span>",
+        "    <button class=\"task-row-action\" title=\"Retry deploy\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"migrate\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">migrate</span>",
+        "      <span class=\"task-row-detail task-row-error\">spawn &lt;ENOENT&gt;</span>",
+        "      <button aria-label=\"View log for migrate\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed</span>",
+        "    <button class=\"task-row-action\" title=\"Retry migrate\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"crash\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">crash</span>",
+        "      <span class=\"task-row-detail task-row-error\">Task failed.</span>",
+        "      <button aria-label=\"View log for crash\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed</span>",
+        "    <button class=\"task-row-action\" title=\"Retry crash\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"cleanup\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">cleanup</span>",
+        "      <span class=\"task-row-detail\">npm run cleanup</span>",
+        "    </span>",
+        "    <span class=\"stopped task-row-state\">Stopped</span>",
+        "    <button class=\"task-row-action\" title=\"Run cleanup\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"all\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">all</span>",
+        "      <span class=\"task-row-detail\">Compound task</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run all\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row unsupported\" data-task-label=\"odd\" role=\"button\" tabindex=\"-1\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">odd</span>",
+        "      <span class=\"task-row-detail\">Unsupported task type</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" disabled=\"\" title=\"Run odd\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "</div>"
+      ],
+      "buttonsHtml": [
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/shop\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": {
+          "projectPath": "/home/demo/shop",
+          "projectPaths": null,
+          "projectId": null,
+          "element": "task-popover",
+          "attached": true
+        }
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "pointerdown-on-anchor-keeps-it",
+      "popoverCount": 1,
+      "popoverHtml": [
+        "<div class=\"task-popover\" style=\"left: 120px; top: 136px; width: 320px\">",
+        "  <div class=\"task-popover-header\">",
+        "    <span>Project tasks</span>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"build\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">build</span>",
+        "      <span class=\"task-row-detail task-row-error\">Build &lt;broke&gt;</span>",
+        "      <button aria-label=\"View log for build\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed (3)</span>",
+        "    <button class=\"task-row-action\" title=\"Retry build\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"dev\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">dev</span>",
+        "      <span class=\"task-row-detail\">npm run dev</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Exited 0</span>",
+        "    <button class=\"task-row-action\" title=\"Run dev\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"lint\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">lint</span>",
+        "      <span class=\"task-row-detail\">npm run lint</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Exited 0</span>",
+        "    <button class=\"task-row-action\" title=\"Run lint\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"test\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">test</span>",
+        "      <span class=\"task-row-detail\">npm run test</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Exited 2</span>",
+        "    <button class=\"task-row-action\" title=\"Run test\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"compile\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">compile</span>",
+        "      <span class=\"task-row-detail\">npm run compile</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Finished</span>",
+        "    <button class=\"task-row-action\" title=\"Run compile\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"deploy\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">deploy</span>",
+        "      <span class=\"task-row-detail task-row-error\">Task exited with code 1.</span>",
+        "      <button aria-label=\"View log for deploy\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed (1)</span>",
+        "    <button class=\"task-row-action\" title=\"Retry deploy\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"migrate\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">migrate</span>",
+        "      <span class=\"task-row-detail task-row-error\">spawn &lt;ENOENT&gt;</span>",
+        "      <button aria-label=\"View log for migrate\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed</span>",
+        "    <button class=\"task-row-action\" title=\"Retry migrate\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"crash\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">crash</span>",
+        "      <span class=\"task-row-detail task-row-error\">Task failed.</span>",
+        "      <button aria-label=\"View log for crash\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed</span>",
+        "    <button class=\"task-row-action\" title=\"Retry crash\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"cleanup\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">cleanup</span>",
+        "      <span class=\"task-row-detail\">npm run cleanup</span>",
+        "    </span>",
+        "    <span class=\"stopped task-row-state\">Stopped</span>",
+        "    <button class=\"task-row-action\" title=\"Run cleanup\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"all\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">all</span>",
+        "      <span class=\"task-row-detail\">Compound task</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run all\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row unsupported\" data-task-label=\"odd\" role=\"button\" tabindex=\"-1\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">odd</span>",
+        "      <span class=\"task-row-detail\">Unsupported task type</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" disabled=\"\" title=\"Run odd\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "</div>"
+      ],
+      "buttonsHtml": [
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/shop\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": {
+          "projectPath": "/home/demo/shop",
+          "projectPaths": null,
+          "projectId": null,
+          "element": "task-popover",
+          "attached": true
+        }
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "pointerdown-outside-closes-it",
+      "popoverCount": 0,
+      "popoverHtml": null,
+      "buttonsHtml": [
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/shop\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": null
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "state-with-no-popover",
+      "popoverCount": 0,
+      "popoverHtml": null,
+      "buttonsHtml": [
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/shop\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [
+        [
+          "updateProjectTaskIndicators",
+          "/home/demo/shop"
+        ]
+      ],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": null
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "reopened-replaces",
+      "popoverCount": 1,
+      "popoverHtml": [
+        "<div class=\"task-popover\" style=\"left: 120px; top: 136px; width: 320px\">",
+        "  <div class=\"task-popover-header\">",
+        "    <span>Project tasks</span>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"build\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">build</span>",
+        "      <span class=\"task-row-detail\">npm run build</span>",
+        "    </span>",
+        "    <span class=\"stopped task-row-state\">Stopped</span>",
+        "    <button class=\"task-row-action\" title=\"Run build\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"dev\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">dev</span>",
+        "      <span class=\"task-row-detail\">npm run dev</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Exited 0</span>",
+        "    <button class=\"task-row-action\" title=\"Run dev\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"lint\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">lint</span>",
+        "      <span class=\"task-row-detail\">npm run lint</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Exited 0</span>",
+        "    <button class=\"task-row-action\" title=\"Run lint\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"test\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">test</span>",
+        "      <span class=\"task-row-detail\">npm run test</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Exited 2</span>",
+        "    <button class=\"task-row-action\" title=\"Run test\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"compile\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">compile</span>",
+        "      <span class=\"task-row-detail\">npm run compile</span>",
+        "    </span>",
+        "    <span class=\"exited task-row-state\">Finished</span>",
+        "    <button class=\"task-row-action\" title=\"Run compile\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"deploy\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">deploy</span>",
+        "      <span class=\"task-row-detail task-row-error\">Task exited with code 1.</span>",
+        "      <button aria-label=\"View log for deploy\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed (1)</span>",
+        "    <button class=\"task-row-action\" title=\"Retry deploy\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"migrate\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">migrate</span>",
+        "      <span class=\"task-row-detail task-row-error\">spawn &lt;ENOENT&gt;</span>",
+        "      <button aria-label=\"View log for migrate\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed</span>",
+        "    <button class=\"task-row-action\" title=\"Retry migrate\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"crash\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">crash</span>",
+        "      <span class=\"task-row-detail task-row-error\">Task failed.</span>",
+        "      <button aria-label=\"View log for crash\" class=\"task-row-log\" type=\"button\">View log</button>",
+        "    </span>",
+        "    <span class=\"failed task-row-state\">Failed</span>",
+        "    <button class=\"task-row-action\" title=\"Retry crash\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"cleanup\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">cleanup</span>",
+        "      <span class=\"task-row-detail\">npm run cleanup</span>",
+        "    </span>",
+        "    <span class=\"stopped task-row-state\">Stopped</span>",
+        "    <button class=\"task-row-action\" title=\"Run cleanup\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row\" data-task-label=\"all\" role=\"button\" tabindex=\"0\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">all</span>",
+        "      <span class=\"task-row-detail\">Compound task</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" title=\"Run all\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"task-popover-row unsupported\" data-task-label=\"odd\" role=\"button\" tabindex=\"-1\">",
+        "    <span class=\"task-row-copy\">",
+        "      <span class=\"task-row-name\">odd</span>",
+        "      <span class=\"task-row-detail\">Unsupported task type</span>",
+        "    </span>",
+        "    <span class=\"task-row-state\"></span>",
+        "    <button class=\"task-row-action\" disabled=\"\" title=\"Run odd\">",
+        "      <svg fill=\"currentColor\" height=\"10\" viewBox=\"0 0 16 16\" width=\"10\">",
+        "        <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "      </svg>",
+        "    </button>",
+        "  </div>",
+        "</div>"
+      ],
+      "buttonsHtml": [
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/shop\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [],
+        "popover": {
+          "projectPath": "/home/demo/shop",
+          "projectPaths": null,
+          "projectId": null,
+          "element": "task-popover",
+          "attached": true
+        }
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "tasks-changed-closes-popover",
+      "popoverCount": 0,
+      "popoverHtml": null,
+      "buttonsHtml": [
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/shop\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [
+        {
+          "method": "listProjectTasks",
+          "args": [
+            "/home/demo/shop"
+          ]
+        }
+      ],
+      "effects": [
+        [
+          "refreshSidebar"
+        ]
+      ],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [
+          [
+            "/home/demo/shop",
+            null,
+            true,
+            [
+              "fresh:"
+            ]
+          ]
+        ],
+        "popover": null
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    },
+    {
+      "label": "end",
+      "popoverCount": 0,
+      "popoverHtml": null,
+      "buttonsHtml": [
+        "<button class=\"project-task-btn\" data-project-path=\"/home/demo/shop\" title=\"Run project task\">",
+        "  <svg aria-hidden=\"true\" fill=\"currentColor\" height=\"13\" viewBox=\"0 0 16 16\" width=\"13\">",
+        "    <path d=\"M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z\"></path>",
+        "  </svg>",
+        "  <span class=\"project-task-count\" style=\"display: none\"></span>",
+        "</button>"
+      ],
+      "header": {
+        "terminal-header": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-name": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-id": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-status": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-header-shell": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-header-pty-title": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "terminal-stop-btn": {
+          "text": "",
+          "class": "",
+          "style": null
+        },
+        "terminal-restart-task-btn": {
+          "text": "",
+          "class": "",
+          "style": "display:none;"
+        },
+        "placeholder": {
+          "text": "Select a session from the sidebar to begin.",
+          "class": "",
+          "style": null
+        },
+        "grid-viewer": {
+          "text": "Session Overview",
+          "class": "",
+          "style": "display:none;"
+        }
+      },
+      "terminals": [],
+      "calls": [],
+      "effects": [],
+      "state": {
+        "activeTaskView": null,
+        "stored": null,
+        "views": [],
+        "tasksByPath": [
+          [
+            "/home/demo/shop",
+            null,
+            true,
+            [
+              "fresh:"
+            ]
+          ]
+        ],
+        "popover": null
+      },
+      "subscriptions": {
+        "onTaskOutput": 1,
+        "onTaskStateChanged": 1,
+        "onProjectTasksChanged": 1
+      }
+    }
+  ]
+}

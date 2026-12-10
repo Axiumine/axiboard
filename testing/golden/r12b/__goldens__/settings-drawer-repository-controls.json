@@ -1,0 +1,3955 @@
+[
+  {
+    "step": "opened",
+    "html": [
+      "<div class=\"gg-settings-header\">",
+      "  Repository Settings",
+      "  <button id=\"gg-settings-close\" type=\"button\">×</button>",
+      "</div>",
+      "<div class=\"gg-settings-tabs\">",
+      "  <button class=\"active gg-settings-tab\" data-tab=\"repository\" type=\"button\">This Repository</button>",
+      "  <button class=\"gg-settings-tab\" data-tab=\"global\" type=\"button\">Global Preferences</button>",
+      "</div>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Repository Name</div>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-display-name\">Custom display name</label>",
+      "    <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-setting-display-name\" placeholder=\"shop\" spellcheck=\"false\" type=\"text\" value=\"Shop &lt;app>\" @value=\"Shop &lt;app>\">",
+      "  </div>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Remotes</div>",
+      "  <div class=\"gg-remotes-list\">",
+      "    <div class=\"gg-remote-row\" data-remote=\"origin\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input checked=\"\" class=\"gg-remote-visible\" data-remote=\"origin\" type=\"checkbox\" @checked=\"true\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">origin</span>",
+      "      <span class=\"gg-remote-url\">https://github.com/acme/shop.git</span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"origin\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"origin\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"origin\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"gg-remote-row\" data-remote=\"fork\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input class=\"gg-remote-visible\" data-remote=\"fork\" type=\"checkbox\" @checked=\"false\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">fork</span>",
+      "      <span class=\"gg-remote-url\">git@gitlab.com:me/shop.git &lt;x&gt;</span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"fork\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"fork\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"fork\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"gg-remote-row\" data-remote=\"bare\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input checked=\"\" class=\"gg-remote-visible\" data-remote=\"bare\" type=\"checkbox\" @checked=\"true\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">bare</span>",
+      "      <span class=\"gg-remote-url\"></span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"bare\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"bare\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"bare\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-remote-add\" type=\"button\">Add Remote…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">User Details</div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-user-details-btn\" type=\"button\">Configure Git User Name &amp; Email…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Issue Linking</div>",
+      "  <div class=\"gg-settings-summary\">",
+      "    <span class=\"mono\">PROJ-(\\d+)</span>",
+      "    → https://issues.example.com/$1",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-issue-linking-btn\" type=\"button\">Configure Issue Linking…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Pull Request Creation</div>",
+      "  <div class=\"gg-settings-summary\">Provider: GitHub</div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-pr-config-btn\" type=\"button\">Configure Pull Request Creation…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Display</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-remote\" type=\"checkbox\" @checked=\"true\">",
+      "    Show Remote Branches",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-remote-heads\" type=\"checkbox\" @checked=\"true\">",
+      "    Show Remote HEAD refs",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-show-stashes\" type=\"checkbox\" @checked=\"false\">",
+      "    Show Stashes",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-tags\" type=\"checkbox\" @checked=\"true\">",
+      "    Show Tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-tag-only\" type=\"checkbox\" @checked=\"true\">",
+      "    Show commits only reachable via tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-uncommitted\" type=\"checkbox\" @checked=\"true\">",
+      "    Show Uncommitted Changes",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-untracked\" type=\"checkbox\" @checked=\"true\">",
+      "    Show Untracked Files",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-reflogs\" type=\"checkbox\" @checked=\"true\">",
+      "    Include commits only mentioned by reflogs",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-first-parent\" type=\"checkbox\" @checked=\"true\">",
+      "    Only follow first parent",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mute-non-ancestor\" type=\"checkbox\" @checked=\"false\">",
+      "    Mute commits not ancestors of HEAD",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mute-merge\" type=\"checkbox\" @checked=\"false\">",
+      "    Mute merge commits",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-order\">Commit order</label>",
+      "    <select class=\"gg-field-input\" id=\"gg-setting-order\" @value=\"topo\">",
+      "      <option value=\"date\">Date</option>",
+      "      <option value=\"author-date\">Author Date</option>",
+      "      <option selected=\"\" value=\"topo\">Topological</option>",
+      "    </select>",
+      "  </div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mailmap\" type=\"checkbox\" @checked=\"false\">",
+      "    Use .mailmap",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-sign-commits\" type=\"checkbox\" @checked=\"false\">",
+      "    Sign new commits",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-sign-tags\" type=\"checkbox\" @checked=\"false\">",
+      "    Sign new tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-signature-status\" type=\"checkbox\" @checked=\"false\">",
+      "    Show signature status in Commit Details",
+      "  </label>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">On Repository Open</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-onload-scroll\" type=\"checkbox\" @checked=\"false\">",
+      "    Scroll to HEAD",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-onload-checked-out\" type=\"checkbox\" @checked=\"false\">",
+      "    Show only the checked-out branch",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-onload-specific\">Show specific branches (comma-separated)</label>",
+      "    <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-setting-onload-specific\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"dev, release\" @value=\"dev, release\">",
+      "  </div>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Remotes: Fetch &amp; Avatars</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-fetch-prune\" type=\"checkbox\" @checked=\"false\">",
+      "    Prune when fetching from Remote(s)",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-fetch-prune-tags\" type=\"checkbox\" @checked=\"false\">",
+      "    Also prune tags",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-fetch-avatars\">Fetch avatars for this repository</label>",
+      "    <select class=\"gg-field-input\" id=\"gg-setting-fetch-avatars\" @value=\"on\">",
+      "      <option value=\"\">Inherit Global Preference</option>",
+      "      <option selected=\"\" value=\"on\">On</option>",
+      "      <option value=\"off\">Off</option>",
+      "    </select>",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-clear-avatar-cache-btn\" type=\"button\">Clear Avatar Cache</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-export-config-btn\" type=\"button\">Export Repository Configuration</button>",
+      "</section>"
+    ],
+    "style": {
+      "display": "block",
+      "top": "6px",
+      "maxHeight": "calc(100% - 18px)"
+    },
+    "calls": []
+  },
+  {
+    "step": "value #gg-setting-display-name   New name  ",
+    "html": [
+      "<div class=\"gg-settings-header\">",
+      "  Repository Settings",
+      "  <button id=\"gg-settings-close\" type=\"button\">×</button>",
+      "</div>",
+      "<div class=\"gg-settings-tabs\">",
+      "  <button class=\"active gg-settings-tab\" data-tab=\"repository\" type=\"button\">This Repository</button>",
+      "  <button class=\"gg-settings-tab\" data-tab=\"global\" type=\"button\">Global Preferences</button>",
+      "</div>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Repository Name</div>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-display-name\">Custom display name</label>",
+      "    <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-setting-display-name\" placeholder=\"shop\" spellcheck=\"false\" type=\"text\" value=\"New name\">",
+      "  </div>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Remotes</div>",
+      "  <div class=\"gg-remotes-list\">",
+      "    <div class=\"gg-remote-row\" data-remote=\"origin\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input checked=\"\" class=\"gg-remote-visible\" data-remote=\"origin\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">origin</span>",
+      "      <span class=\"gg-remote-url\">https://github.com/acme/shop.git</span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"origin\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"origin\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"origin\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"gg-remote-row\" data-remote=\"fork\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input class=\"gg-remote-visible\" data-remote=\"fork\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">fork</span>",
+      "      <span class=\"gg-remote-url\">git@gitlab.com:me/shop.git &lt;x&gt;</span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"fork\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"fork\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"fork\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"gg-remote-row\" data-remote=\"bare\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input checked=\"\" class=\"gg-remote-visible\" data-remote=\"bare\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">bare</span>",
+      "      <span class=\"gg-remote-url\"></span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"bare\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"bare\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"bare\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-remote-add\" type=\"button\">Add Remote…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">User Details</div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-user-details-btn\" type=\"button\">Configure Git User Name &amp; Email…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Issue Linking</div>",
+      "  <div class=\"gg-settings-summary\">",
+      "    <span class=\"mono\">PROJ-(\\d+)</span>",
+      "    → https://issues.example.com/$1",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-issue-linking-btn\" type=\"button\">Configure Issue Linking…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Pull Request Creation</div>",
+      "  <div class=\"gg-settings-summary\">Provider: GitHub</div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-pr-config-btn\" type=\"button\">Configure Pull Request Creation…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Display</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-remote\" type=\"checkbox\">",
+      "    Show Remote Branches",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-remote-heads\" type=\"checkbox\">",
+      "    Show Remote HEAD refs",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-show-stashes\" type=\"checkbox\">",
+      "    Show Stashes",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-tags\" type=\"checkbox\">",
+      "    Show Tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-tag-only\" type=\"checkbox\">",
+      "    Show commits only reachable via tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-uncommitted\" type=\"checkbox\">",
+      "    Show Uncommitted Changes",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-untracked\" type=\"checkbox\">",
+      "    Show Untracked Files",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-reflogs\" type=\"checkbox\">",
+      "    Include commits only mentioned by reflogs",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-first-parent\" type=\"checkbox\">",
+      "    Only follow first parent",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mute-non-ancestor\" type=\"checkbox\">",
+      "    Mute commits not ancestors of HEAD",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mute-merge\" type=\"checkbox\">",
+      "    Mute merge commits",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-order\">Commit order</label>",
+      "    <select class=\"gg-field-input\" id=\"gg-setting-order\">",
+      "      <option value=\"date\">Date</option>",
+      "      <option value=\"author-date\">Author Date</option>",
+      "      <option selected=\"\" value=\"topo\">Topological</option>",
+      "    </select>",
+      "  </div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mailmap\" type=\"checkbox\">",
+      "    Use .mailmap",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-sign-commits\" type=\"checkbox\">",
+      "    Sign new commits",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-sign-tags\" type=\"checkbox\">",
+      "    Sign new tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-signature-status\" type=\"checkbox\">",
+      "    Show signature status in Commit Details",
+      "  </label>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">On Repository Open</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-onload-scroll\" type=\"checkbox\">",
+      "    Scroll to HEAD",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-onload-checked-out\" type=\"checkbox\">",
+      "    Show only the checked-out branch",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-onload-specific\">Show specific branches (comma-separated)</label>",
+      "    <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-setting-onload-specific\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"dev, release\">",
+      "  </div>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Remotes: Fetch &amp; Avatars</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-fetch-prune\" type=\"checkbox\">",
+      "    Prune when fetching from Remote(s)",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-fetch-prune-tags\" type=\"checkbox\">",
+      "    Also prune tags",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-fetch-avatars\">Fetch avatars for this repository</label>",
+      "    <select class=\"gg-field-input\" id=\"gg-setting-fetch-avatars\">",
+      "      <option value=\"\">Inherit Global Preference</option>",
+      "      <option selected=\"\" value=\"on\">On</option>",
+      "      <option value=\"off\">Off</option>",
+      "    </select>",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-clear-avatar-cache-btn\" type=\"button\">Clear Avatar Cache</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-export-config-btn\" type=\"button\">Export Repository Configuration</button>",
+      "</section>"
+    ],
+    "calls": [
+      [
+        "gitGraphApi",
+        "setGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop",
+          {
+            "customDisplayName": "New name"
+          }
+        ]
+      ]
+    ],
+    "state": {
+      "repositories": [
+        {
+          "path": "/work/shop"
+        },
+        {
+          "path": "/work/api"
+        }
+      ],
+      "selectedRepo": "/work/shop",
+      "repoConfig": {
+        "customDisplayName": "New name",
+        "perRemoteVisibility": {
+          "fork": false
+        },
+        "issueLinking": {
+          "regex": "PROJ-(\\d+)",
+          "url": "https://issues.example.com/$1"
+        },
+        "pullRequestProvider": {
+          "kind": "github",
+          "name": "GitHub"
+        },
+        "showRemoteBranches": true,
+        "showStashes": false,
+        "commitsOrder": "topo",
+        "onLoadShowSpecificBranches": [
+          "dev",
+          "release"
+        ],
+        "fetchAvatars": true,
+        "trustedExternalConfig": true,
+        "includeCommitsMentionedByReflogs": true,
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false
+      },
+      "remotes": [
+        {
+          "name": "origin",
+          "url": "https://github.com/acme/shop.git"
+        },
+        {
+          "name": "fork",
+          "url": "git@gitlab.com:me/shop.git <x>"
+        },
+        {
+          "name": "bare"
+        }
+      ],
+      "globalPrefs": {
+        "dateFormat": "iso",
+        "dateType": "commit",
+        "graphStyle": "angular",
+        "graphUncommittedChangesStyle": "openAtCheckedOutCommit",
+        "graphColours": [
+          "#111111",
+          "#222222"
+        ],
+        "columnVisibility": {
+          "date": false,
+          "author": true,
+          "commit": true
+        },
+        "referenceLabelAlignment": "branch-leading",
+        "combineLocalAndRemoteBranchLabels": false,
+        "markdownRendering": false,
+        "commitDetailsView": {
+          "location": "docked",
+          "autoCenter": false
+        },
+        "fileViewType": "list",
+        "compactFolders": false,
+        "initialLoad": 500,
+        "loadMore": 25,
+        "loadMoreAutomatically": false,
+        "fetchAvatars": true,
+        "repositoryDropdownOrder": "name",
+        "dialogDefaults": {
+          "merge": {
+            "squash": true
+          }
+        },
+        "contextMenuActionsVisibility": {
+          "commit": {
+            "checkout": false
+          }
+        },
+        "customBranchGlobPatterns": [
+          {
+            "name": "Mine",
+            "glob": "me/*"
+          }
+        ],
+        "customPullRequestProviders": [
+          {
+            "name": "Corp"
+          }
+        ],
+        "customEmojiShortcodeMappings": [
+          {
+            "shortcode": "x",
+            "emoji": "<"
+          }
+        ]
+      },
+      "headBranchName": "main",
+      "settingsTab": "repository",
+      "avatarCache": {
+        "map": [
+          [
+            "a@x",
+            "u"
+          ]
+        ]
+      },
+      "branchSelection": "all",
+      "showRemoteBranches": true,
+      "order": "topo",
+      "columns": {
+        "date": true
+      },
+      "firstParentOnly": true,
+      "muteMergeCommits": false,
+      "muteNonAncestors": false,
+      "includeReflogCommits": true,
+      "showTags": true,
+      "showStashesPref": false,
+      "showUncommittedChangesPref": true
+    }
+  },
+  {
+    "step": "value #gg-setting-display-name    ",
+    "html": [
+      "<div class=\"gg-settings-header\">",
+      "  Repository Settings",
+      "  <button id=\"gg-settings-close\" type=\"button\">×</button>",
+      "</div>",
+      "<div class=\"gg-settings-tabs\">",
+      "  <button class=\"active gg-settings-tab\" data-tab=\"repository\" type=\"button\">This Repository</button>",
+      "  <button class=\"gg-settings-tab\" data-tab=\"global\" type=\"button\">Global Preferences</button>",
+      "</div>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Repository Name</div>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-display-name\">Custom display name</label>",
+      "    <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-setting-display-name\" placeholder=\"shop\" spellcheck=\"false\" type=\"text\" value=\"\">",
+      "  </div>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Remotes</div>",
+      "  <div class=\"gg-remotes-list\">",
+      "    <div class=\"gg-remote-row\" data-remote=\"origin\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input checked=\"\" class=\"gg-remote-visible\" data-remote=\"origin\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">origin</span>",
+      "      <span class=\"gg-remote-url\">https://github.com/acme/shop.git</span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"origin\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"origin\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"origin\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"gg-remote-row\" data-remote=\"fork\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input class=\"gg-remote-visible\" data-remote=\"fork\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">fork</span>",
+      "      <span class=\"gg-remote-url\">git@gitlab.com:me/shop.git &lt;x&gt;</span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"fork\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"fork\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"fork\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"gg-remote-row\" data-remote=\"bare\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input checked=\"\" class=\"gg-remote-visible\" data-remote=\"bare\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">bare</span>",
+      "      <span class=\"gg-remote-url\"></span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"bare\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"bare\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"bare\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-remote-add\" type=\"button\">Add Remote…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">User Details</div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-user-details-btn\" type=\"button\">Configure Git User Name &amp; Email…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Issue Linking</div>",
+      "  <div class=\"gg-settings-summary\">",
+      "    <span class=\"mono\">PROJ-(\\d+)</span>",
+      "    → https://issues.example.com/$1",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-issue-linking-btn\" type=\"button\">Configure Issue Linking…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Pull Request Creation</div>",
+      "  <div class=\"gg-settings-summary\">Provider: GitHub</div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-pr-config-btn\" type=\"button\">Configure Pull Request Creation…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Display</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-remote\" type=\"checkbox\">",
+      "    Show Remote Branches",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-remote-heads\" type=\"checkbox\">",
+      "    Show Remote HEAD refs",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-show-stashes\" type=\"checkbox\">",
+      "    Show Stashes",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-tags\" type=\"checkbox\">",
+      "    Show Tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-tag-only\" type=\"checkbox\">",
+      "    Show commits only reachable via tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-uncommitted\" type=\"checkbox\">",
+      "    Show Uncommitted Changes",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-untracked\" type=\"checkbox\">",
+      "    Show Untracked Files",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-reflogs\" type=\"checkbox\">",
+      "    Include commits only mentioned by reflogs",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-first-parent\" type=\"checkbox\">",
+      "    Only follow first parent",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mute-non-ancestor\" type=\"checkbox\">",
+      "    Mute commits not ancestors of HEAD",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mute-merge\" type=\"checkbox\">",
+      "    Mute merge commits",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-order\">Commit order</label>",
+      "    <select class=\"gg-field-input\" id=\"gg-setting-order\">",
+      "      <option value=\"date\">Date</option>",
+      "      <option value=\"author-date\">Author Date</option>",
+      "      <option selected=\"\" value=\"topo\">Topological</option>",
+      "    </select>",
+      "  </div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mailmap\" type=\"checkbox\">",
+      "    Use .mailmap",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-sign-commits\" type=\"checkbox\">",
+      "    Sign new commits",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-sign-tags\" type=\"checkbox\">",
+      "    Sign new tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-signature-status\" type=\"checkbox\">",
+      "    Show signature status in Commit Details",
+      "  </label>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">On Repository Open</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-onload-scroll\" type=\"checkbox\">",
+      "    Scroll to HEAD",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-onload-checked-out\" type=\"checkbox\">",
+      "    Show only the checked-out branch",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-onload-specific\">Show specific branches (comma-separated)</label>",
+      "    <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-setting-onload-specific\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"dev, release\">",
+      "  </div>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Remotes: Fetch &amp; Avatars</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-fetch-prune\" type=\"checkbox\">",
+      "    Prune when fetching from Remote(s)",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-fetch-prune-tags\" type=\"checkbox\">",
+      "    Also prune tags",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-fetch-avatars\">Fetch avatars for this repository</label>",
+      "    <select class=\"gg-field-input\" id=\"gg-setting-fetch-avatars\">",
+      "      <option value=\"\">Inherit Global Preference</option>",
+      "      <option selected=\"\" value=\"on\">On</option>",
+      "      <option value=\"off\">Off</option>",
+      "    </select>",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-clear-avatar-cache-btn\" type=\"button\">Clear Avatar Cache</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-export-config-btn\" type=\"button\">Export Repository Configuration</button>",
+      "</section>"
+    ],
+    "calls": [
+      [
+        "gitGraphApi",
+        "setGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop",
+          {
+            "customDisplayName": null
+          }
+        ]
+      ]
+    ],
+    "state": {
+      "repositories": [
+        {
+          "path": "/work/shop"
+        },
+        {
+          "path": "/work/api"
+        }
+      ],
+      "selectedRepo": "/work/shop",
+      "repoConfig": {
+        "customDisplayName": null,
+        "perRemoteVisibility": {
+          "fork": false
+        },
+        "issueLinking": {
+          "regex": "PROJ-(\\d+)",
+          "url": "https://issues.example.com/$1"
+        },
+        "pullRequestProvider": {
+          "kind": "github",
+          "name": "GitHub"
+        },
+        "showRemoteBranches": true,
+        "showStashes": false,
+        "commitsOrder": "topo",
+        "onLoadShowSpecificBranches": [
+          "dev",
+          "release"
+        ],
+        "fetchAvatars": true,
+        "trustedExternalConfig": true,
+        "includeCommitsMentionedByReflogs": true,
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false
+      },
+      "remotes": [
+        {
+          "name": "origin",
+          "url": "https://github.com/acme/shop.git"
+        },
+        {
+          "name": "fork",
+          "url": "git@gitlab.com:me/shop.git <x>"
+        },
+        {
+          "name": "bare"
+        }
+      ],
+      "globalPrefs": {
+        "dateFormat": "iso",
+        "dateType": "commit",
+        "graphStyle": "angular",
+        "graphUncommittedChangesStyle": "openAtCheckedOutCommit",
+        "graphColours": [
+          "#111111",
+          "#222222"
+        ],
+        "columnVisibility": {
+          "date": false,
+          "author": true,
+          "commit": true
+        },
+        "referenceLabelAlignment": "branch-leading",
+        "combineLocalAndRemoteBranchLabels": false,
+        "markdownRendering": false,
+        "commitDetailsView": {
+          "location": "docked",
+          "autoCenter": false
+        },
+        "fileViewType": "list",
+        "compactFolders": false,
+        "initialLoad": 500,
+        "loadMore": 25,
+        "loadMoreAutomatically": false,
+        "fetchAvatars": true,
+        "repositoryDropdownOrder": "name",
+        "dialogDefaults": {
+          "merge": {
+            "squash": true
+          }
+        },
+        "contextMenuActionsVisibility": {
+          "commit": {
+            "checkout": false
+          }
+        },
+        "customBranchGlobPatterns": [
+          {
+            "name": "Mine",
+            "glob": "me/*"
+          }
+        ],
+        "customPullRequestProviders": [
+          {
+            "name": "Corp"
+          }
+        ],
+        "customEmojiShortcodeMappings": [
+          {
+            "shortcode": "x",
+            "emoji": "<"
+          }
+        ]
+      },
+      "headBranchName": "main",
+      "settingsTab": "repository",
+      "avatarCache": {
+        "map": [
+          [
+            "a@x",
+            "u"
+          ]
+        ]
+      },
+      "branchSelection": "all",
+      "showRemoteBranches": true,
+      "order": "topo",
+      "columns": {
+        "date": true
+      },
+      "firstParentOnly": true,
+      "muteMergeCommits": false,
+      "muteNonAncestors": false,
+      "includeReflogCommits": true,
+      "showTags": true,
+      "showStashesPref": false,
+      "showUncommittedChangesPref": true
+    }
+  },
+  {
+    "step": "click #gg-remote-add",
+    "htmlSame": true,
+    "calls": [
+      [
+        "gitGraphShowAddRemoteDialog",
+        [
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git <x>"
+              },
+              {
+                "name": "bare"
+              }
+            ],
+            "defaultBranch": "main",
+            "customProviders": [
+              {
+                "name": "Corp"
+              }
+            ],
+            "sampleSubjects": [
+              "c0",
+              "c1",
+              "c2",
+              "c3",
+              "c4",
+              "c5",
+              "c6",
+              "c7",
+              "c8",
+              "c9",
+              "c10",
+              "c11",
+              "c12",
+              "c13",
+              "c14",
+              "c15",
+              "c16",
+              "c17",
+              "c18",
+              "c19",
+              "c20",
+              "c21",
+              "c22",
+              "c23",
+              "c24",
+              "c25",
+              "c26",
+              "c27",
+              "c28",
+              "c29",
+              "c30",
+              "c31",
+              "c32",
+              "c33",
+              "c34",
+              "c35",
+              "c36",
+              "c37",
+              "c38",
+              "c39"
+            ]
+          }
+        ]
+      ]
+    ],
+    "state": {
+      "repositories": [
+        {
+          "path": "/work/shop"
+        },
+        {
+          "path": "/work/api"
+        }
+      ],
+      "selectedRepo": "/work/shop",
+      "repoConfig": {
+        "customDisplayName": null,
+        "perRemoteVisibility": {
+          "fork": false
+        },
+        "issueLinking": {
+          "regex": "PROJ-(\\d+)",
+          "url": "https://issues.example.com/$1"
+        },
+        "pullRequestProvider": {
+          "kind": "github",
+          "name": "GitHub"
+        },
+        "showRemoteBranches": true,
+        "showStashes": false,
+        "commitsOrder": "topo",
+        "onLoadShowSpecificBranches": [
+          "dev",
+          "release"
+        ],
+        "fetchAvatars": true,
+        "trustedExternalConfig": true,
+        "includeCommitsMentionedByReflogs": true,
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false
+      },
+      "remotes": [
+        {
+          "name": "origin",
+          "url": "https://github.com/acme/shop.git"
+        },
+        {
+          "name": "fork",
+          "url": "git@gitlab.com:me/shop.git <x>"
+        },
+        {
+          "name": "bare"
+        }
+      ],
+      "globalPrefs": {
+        "dateFormat": "iso",
+        "dateType": "commit",
+        "graphStyle": "angular",
+        "graphUncommittedChangesStyle": "openAtCheckedOutCommit",
+        "graphColours": [
+          "#111111",
+          "#222222"
+        ],
+        "columnVisibility": {
+          "date": false,
+          "author": true,
+          "commit": true
+        },
+        "referenceLabelAlignment": "branch-leading",
+        "combineLocalAndRemoteBranchLabels": false,
+        "markdownRendering": false,
+        "commitDetailsView": {
+          "location": "docked",
+          "autoCenter": false
+        },
+        "fileViewType": "list",
+        "compactFolders": false,
+        "initialLoad": 500,
+        "loadMore": 25,
+        "loadMoreAutomatically": false,
+        "fetchAvatars": true,
+        "repositoryDropdownOrder": "name",
+        "dialogDefaults": {
+          "merge": {
+            "squash": true
+          }
+        },
+        "contextMenuActionsVisibility": {
+          "commit": {
+            "checkout": false
+          }
+        },
+        "customBranchGlobPatterns": [
+          {
+            "name": "Mine",
+            "glob": "me/*"
+          }
+        ],
+        "customPullRequestProviders": [
+          {
+            "name": "Corp"
+          }
+        ],
+        "customEmojiShortcodeMappings": [
+          {
+            "shortcode": "x",
+            "emoji": "<"
+          }
+        ]
+      },
+      "headBranchName": "main",
+      "settingsTab": "repository",
+      "avatarCache": {
+        "map": [
+          [
+            "a@x",
+            "u"
+          ]
+        ]
+      },
+      "branchSelection": "all",
+      "showRemoteBranches": true,
+      "order": "topo",
+      "columns": {
+        "date": true
+      },
+      "firstParentOnly": true,
+      "muteMergeCommits": false,
+      "muteNonAncestors": false,
+      "includeReflogCommits": true,
+      "showTags": true,
+      "showStashesPref": false,
+      "showUncommittedChangesPref": true
+    }
+  },
+  {
+    "step": "click .gg-remote-edit[data-remote=\"origin\"]",
+    "htmlSame": true,
+    "calls": [
+      [
+        "gitGraphShowEditRemoteDialog",
+        [
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git <x>"
+              },
+              {
+                "name": "bare"
+              }
+            ],
+            "defaultBranch": "main",
+            "customProviders": [
+              {
+                "name": "Corp"
+              }
+            ],
+            "sampleSubjects": [
+              "c0",
+              "c1",
+              "c2",
+              "c3",
+              "c4",
+              "c5",
+              "c6",
+              "c7",
+              "c8",
+              "c9",
+              "c10",
+              "c11",
+              "c12",
+              "c13",
+              "c14",
+              "c15",
+              "c16",
+              "c17",
+              "c18",
+              "c19",
+              "c20",
+              "c21",
+              "c22",
+              "c23",
+              "c24",
+              "c25",
+              "c26",
+              "c27",
+              "c28",
+              "c29",
+              "c30",
+              "c31",
+              "c32",
+              "c33",
+              "c34",
+              "c35",
+              "c36",
+              "c37",
+              "c38",
+              "c39"
+            ]
+          },
+          {
+            "name": "origin",
+            "url": "https://github.com/acme/shop.git"
+          }
+        ]
+      ]
+    ],
+    "state": {
+      "repositories": [
+        {
+          "path": "/work/shop"
+        },
+        {
+          "path": "/work/api"
+        }
+      ],
+      "selectedRepo": "/work/shop",
+      "repoConfig": {
+        "customDisplayName": null,
+        "perRemoteVisibility": {
+          "fork": false
+        },
+        "issueLinking": {
+          "regex": "PROJ-(\\d+)",
+          "url": "https://issues.example.com/$1"
+        },
+        "pullRequestProvider": {
+          "kind": "github",
+          "name": "GitHub"
+        },
+        "showRemoteBranches": true,
+        "showStashes": false,
+        "commitsOrder": "topo",
+        "onLoadShowSpecificBranches": [
+          "dev",
+          "release"
+        ],
+        "fetchAvatars": true,
+        "trustedExternalConfig": true,
+        "includeCommitsMentionedByReflogs": true,
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false
+      },
+      "remotes": [
+        {
+          "name": "origin",
+          "url": "https://github.com/acme/shop.git"
+        },
+        {
+          "name": "fork",
+          "url": "git@gitlab.com:me/shop.git <x>"
+        },
+        {
+          "name": "bare"
+        }
+      ],
+      "globalPrefs": {
+        "dateFormat": "iso",
+        "dateType": "commit",
+        "graphStyle": "angular",
+        "graphUncommittedChangesStyle": "openAtCheckedOutCommit",
+        "graphColours": [
+          "#111111",
+          "#222222"
+        ],
+        "columnVisibility": {
+          "date": false,
+          "author": true,
+          "commit": true
+        },
+        "referenceLabelAlignment": "branch-leading",
+        "combineLocalAndRemoteBranchLabels": false,
+        "markdownRendering": false,
+        "commitDetailsView": {
+          "location": "docked",
+          "autoCenter": false
+        },
+        "fileViewType": "list",
+        "compactFolders": false,
+        "initialLoad": 500,
+        "loadMore": 25,
+        "loadMoreAutomatically": false,
+        "fetchAvatars": true,
+        "repositoryDropdownOrder": "name",
+        "dialogDefaults": {
+          "merge": {
+            "squash": true
+          }
+        },
+        "contextMenuActionsVisibility": {
+          "commit": {
+            "checkout": false
+          }
+        },
+        "customBranchGlobPatterns": [
+          {
+            "name": "Mine",
+            "glob": "me/*"
+          }
+        ],
+        "customPullRequestProviders": [
+          {
+            "name": "Corp"
+          }
+        ],
+        "customEmojiShortcodeMappings": [
+          {
+            "shortcode": "x",
+            "emoji": "<"
+          }
+        ]
+      },
+      "headBranchName": "main",
+      "settingsTab": "repository",
+      "avatarCache": {
+        "map": [
+          [
+            "a@x",
+            "u"
+          ]
+        ]
+      },
+      "branchSelection": "all",
+      "showRemoteBranches": true,
+      "order": "topo",
+      "columns": {
+        "date": true
+      },
+      "firstParentOnly": true,
+      "muteMergeCommits": false,
+      "muteNonAncestors": false,
+      "includeReflogCommits": true,
+      "showTags": true,
+      "showStashesPref": false,
+      "showUncommittedChangesPref": true
+    }
+  },
+  {
+    "step": "click .gg-remote-delete[data-remote=\"fork\"]",
+    "htmlSame": true,
+    "calls": [
+      [
+        "gitGraphShowDeleteRemoteDialog",
+        [
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git <x>"
+              },
+              {
+                "name": "bare"
+              }
+            ],
+            "defaultBranch": "main",
+            "customProviders": [
+              {
+                "name": "Corp"
+              }
+            ],
+            "sampleSubjects": [
+              "c0",
+              "c1",
+              "c2",
+              "c3",
+              "c4",
+              "c5",
+              "c6",
+              "c7",
+              "c8",
+              "c9",
+              "c10",
+              "c11",
+              "c12",
+              "c13",
+              "c14",
+              "c15",
+              "c16",
+              "c17",
+              "c18",
+              "c19",
+              "c20",
+              "c21",
+              "c22",
+              "c23",
+              "c24",
+              "c25",
+              "c26",
+              "c27",
+              "c28",
+              "c29",
+              "c30",
+              "c31",
+              "c32",
+              "c33",
+              "c34",
+              "c35",
+              "c36",
+              "c37",
+              "c38",
+              "c39"
+            ]
+          },
+          {
+            "name": "fork",
+            "url": "git@gitlab.com:me/shop.git <x>"
+          }
+        ]
+      ]
+    ],
+    "state": {
+      "repositories": [
+        {
+          "path": "/work/shop"
+        },
+        {
+          "path": "/work/api"
+        }
+      ],
+      "selectedRepo": "/work/shop",
+      "repoConfig": {
+        "customDisplayName": null,
+        "perRemoteVisibility": {
+          "fork": false
+        },
+        "issueLinking": {
+          "regex": "PROJ-(\\d+)",
+          "url": "https://issues.example.com/$1"
+        },
+        "pullRequestProvider": {
+          "kind": "github",
+          "name": "GitHub"
+        },
+        "showRemoteBranches": true,
+        "showStashes": false,
+        "commitsOrder": "topo",
+        "onLoadShowSpecificBranches": [
+          "dev",
+          "release"
+        ],
+        "fetchAvatars": true,
+        "trustedExternalConfig": true,
+        "includeCommitsMentionedByReflogs": true,
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false
+      },
+      "remotes": [
+        {
+          "name": "origin",
+          "url": "https://github.com/acme/shop.git"
+        },
+        {
+          "name": "fork",
+          "url": "git@gitlab.com:me/shop.git <x>"
+        },
+        {
+          "name": "bare"
+        }
+      ],
+      "globalPrefs": {
+        "dateFormat": "iso",
+        "dateType": "commit",
+        "graphStyle": "angular",
+        "graphUncommittedChangesStyle": "openAtCheckedOutCommit",
+        "graphColours": [
+          "#111111",
+          "#222222"
+        ],
+        "columnVisibility": {
+          "date": false,
+          "author": true,
+          "commit": true
+        },
+        "referenceLabelAlignment": "branch-leading",
+        "combineLocalAndRemoteBranchLabels": false,
+        "markdownRendering": false,
+        "commitDetailsView": {
+          "location": "docked",
+          "autoCenter": false
+        },
+        "fileViewType": "list",
+        "compactFolders": false,
+        "initialLoad": 500,
+        "loadMore": 25,
+        "loadMoreAutomatically": false,
+        "fetchAvatars": true,
+        "repositoryDropdownOrder": "name",
+        "dialogDefaults": {
+          "merge": {
+            "squash": true
+          }
+        },
+        "contextMenuActionsVisibility": {
+          "commit": {
+            "checkout": false
+          }
+        },
+        "customBranchGlobPatterns": [
+          {
+            "name": "Mine",
+            "glob": "me/*"
+          }
+        ],
+        "customPullRequestProviders": [
+          {
+            "name": "Corp"
+          }
+        ],
+        "customEmojiShortcodeMappings": [
+          {
+            "shortcode": "x",
+            "emoji": "<"
+          }
+        ]
+      },
+      "headBranchName": "main",
+      "settingsTab": "repository",
+      "avatarCache": {
+        "map": [
+          [
+            "a@x",
+            "u"
+          ]
+        ]
+      },
+      "branchSelection": "all",
+      "showRemoteBranches": true,
+      "order": "topo",
+      "columns": {
+        "date": true
+      },
+      "firstParentOnly": true,
+      "muteMergeCommits": false,
+      "muteNonAncestors": false,
+      "includeReflogCommits": true,
+      "showTags": true,
+      "showStashesPref": false,
+      "showUncommittedChangesPref": true
+    }
+  },
+  {
+    "step": "click .gg-remote-fetch[data-remote=\"bare\"]",
+    "htmlSame": true,
+    "calls": [
+      [
+        "gitGraphShowFetchRemoteDialog",
+        [
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git <x>"
+              },
+              {
+                "name": "bare"
+              }
+            ],
+            "defaultBranch": "main",
+            "customProviders": [
+              {
+                "name": "Corp"
+              }
+            ],
+            "sampleSubjects": [
+              "c0",
+              "c1",
+              "c2",
+              "c3",
+              "c4",
+              "c5",
+              "c6",
+              "c7",
+              "c8",
+              "c9",
+              "c10",
+              "c11",
+              "c12",
+              "c13",
+              "c14",
+              "c15",
+              "c16",
+              "c17",
+              "c18",
+              "c19",
+              "c20",
+              "c21",
+              "c22",
+              "c23",
+              "c24",
+              "c25",
+              "c26",
+              "c27",
+              "c28",
+              "c29",
+              "c30",
+              "c31",
+              "c32",
+              "c33",
+              "c34",
+              "c35",
+              "c36",
+              "c37",
+              "c38",
+              "c39"
+            ]
+          },
+          {
+            "name": "bare"
+          }
+        ]
+      ]
+    ],
+    "state": {
+      "repositories": [
+        {
+          "path": "/work/shop"
+        },
+        {
+          "path": "/work/api"
+        }
+      ],
+      "selectedRepo": "/work/shop",
+      "repoConfig": {
+        "customDisplayName": null,
+        "perRemoteVisibility": {
+          "fork": false
+        },
+        "issueLinking": {
+          "regex": "PROJ-(\\d+)",
+          "url": "https://issues.example.com/$1"
+        },
+        "pullRequestProvider": {
+          "kind": "github",
+          "name": "GitHub"
+        },
+        "showRemoteBranches": true,
+        "showStashes": false,
+        "commitsOrder": "topo",
+        "onLoadShowSpecificBranches": [
+          "dev",
+          "release"
+        ],
+        "fetchAvatars": true,
+        "trustedExternalConfig": true,
+        "includeCommitsMentionedByReflogs": true,
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false
+      },
+      "remotes": [
+        {
+          "name": "origin",
+          "url": "https://github.com/acme/shop.git"
+        },
+        {
+          "name": "fork",
+          "url": "git@gitlab.com:me/shop.git <x>"
+        },
+        {
+          "name": "bare"
+        }
+      ],
+      "globalPrefs": {
+        "dateFormat": "iso",
+        "dateType": "commit",
+        "graphStyle": "angular",
+        "graphUncommittedChangesStyle": "openAtCheckedOutCommit",
+        "graphColours": [
+          "#111111",
+          "#222222"
+        ],
+        "columnVisibility": {
+          "date": false,
+          "author": true,
+          "commit": true
+        },
+        "referenceLabelAlignment": "branch-leading",
+        "combineLocalAndRemoteBranchLabels": false,
+        "markdownRendering": false,
+        "commitDetailsView": {
+          "location": "docked",
+          "autoCenter": false
+        },
+        "fileViewType": "list",
+        "compactFolders": false,
+        "initialLoad": 500,
+        "loadMore": 25,
+        "loadMoreAutomatically": false,
+        "fetchAvatars": true,
+        "repositoryDropdownOrder": "name",
+        "dialogDefaults": {
+          "merge": {
+            "squash": true
+          }
+        },
+        "contextMenuActionsVisibility": {
+          "commit": {
+            "checkout": false
+          }
+        },
+        "customBranchGlobPatterns": [
+          {
+            "name": "Mine",
+            "glob": "me/*"
+          }
+        ],
+        "customPullRequestProviders": [
+          {
+            "name": "Corp"
+          }
+        ],
+        "customEmojiShortcodeMappings": [
+          {
+            "shortcode": "x",
+            "emoji": "<"
+          }
+        ]
+      },
+      "headBranchName": "main",
+      "settingsTab": "repository",
+      "avatarCache": {
+        "map": [
+          [
+            "a@x",
+            "u"
+          ]
+        ]
+      },
+      "branchSelection": "all",
+      "showRemoteBranches": true,
+      "order": "topo",
+      "columns": {
+        "date": true
+      },
+      "firstParentOnly": true,
+      "muteMergeCommits": false,
+      "muteNonAncestors": false,
+      "includeReflogCommits": true,
+      "showTags": true,
+      "showStashesPref": false,
+      "showUncommittedChangesPref": true
+    }
+  },
+  {
+    "step": "check .gg-remote-visible[data-remote=\"fork\"]",
+    "htmlSame": true,
+    "calls": [
+      [
+        "gitGraphApi",
+        "setGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop",
+          {
+            "perRemoteVisibility": {
+              "fork": true
+            }
+          }
+        ]
+      ]
+    ],
+    "state": {
+      "repositories": [
+        {
+          "path": "/work/shop"
+        },
+        {
+          "path": "/work/api"
+        }
+      ],
+      "selectedRepo": "/work/shop",
+      "repoConfig": {
+        "customDisplayName": "Shop <app>",
+        "perRemoteVisibility": {
+          "fork": true
+        },
+        "issueLinking": {
+          "regex": "PROJ-(\\d+)",
+          "url": "https://issues.example.com/$1"
+        },
+        "pullRequestProvider": {
+          "kind": "github",
+          "name": "GitHub"
+        },
+        "showRemoteBranches": true,
+        "showStashes": false,
+        "commitsOrder": "topo",
+        "onLoadShowSpecificBranches": [
+          "dev",
+          "release"
+        ],
+        "fetchAvatars": true,
+        "trustedExternalConfig": true,
+        "includeCommitsMentionedByReflogs": true,
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false
+      },
+      "remotes": [
+        {
+          "name": "origin",
+          "url": "https://github.com/acme/shop.git"
+        },
+        {
+          "name": "fork",
+          "url": "git@gitlab.com:me/shop.git <x>"
+        },
+        {
+          "name": "bare"
+        }
+      ],
+      "globalPrefs": {
+        "dateFormat": "iso",
+        "dateType": "commit",
+        "graphStyle": "angular",
+        "graphUncommittedChangesStyle": "openAtCheckedOutCommit",
+        "graphColours": [
+          "#111111",
+          "#222222"
+        ],
+        "columnVisibility": {
+          "date": false,
+          "author": true,
+          "commit": true
+        },
+        "referenceLabelAlignment": "branch-leading",
+        "combineLocalAndRemoteBranchLabels": false,
+        "markdownRendering": false,
+        "commitDetailsView": {
+          "location": "docked",
+          "autoCenter": false
+        },
+        "fileViewType": "list",
+        "compactFolders": false,
+        "initialLoad": 500,
+        "loadMore": 25,
+        "loadMoreAutomatically": false,
+        "fetchAvatars": true,
+        "repositoryDropdownOrder": "name",
+        "dialogDefaults": {
+          "merge": {
+            "squash": true
+          }
+        },
+        "contextMenuActionsVisibility": {
+          "commit": {
+            "checkout": false
+          }
+        },
+        "customBranchGlobPatterns": [
+          {
+            "name": "Mine",
+            "glob": "me/*"
+          }
+        ],
+        "customPullRequestProviders": [
+          {
+            "name": "Corp"
+          }
+        ],
+        "customEmojiShortcodeMappings": [
+          {
+            "shortcode": "x",
+            "emoji": "<"
+          }
+        ]
+      },
+      "headBranchName": "main",
+      "settingsTab": "repository",
+      "avatarCache": {
+        "map": [
+          [
+            "a@x",
+            "u"
+          ]
+        ]
+      },
+      "branchSelection": "all",
+      "showRemoteBranches": true,
+      "order": "topo",
+      "columns": {
+        "date": true
+      },
+      "firstParentOnly": true,
+      "muteMergeCommits": false,
+      "muteNonAncestors": false,
+      "includeReflogCommits": true,
+      "showTags": true,
+      "showStashesPref": false,
+      "showUncommittedChangesPref": true
+    }
+  },
+  {
+    "step": "uncheck .gg-remote-visible[data-remote=\"origin\"]",
+    "htmlSame": true,
+    "calls": [
+      [
+        "gitGraphApi",
+        "setGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop",
+          {
+            "perRemoteVisibility": {
+              "fork": true,
+              "origin": false
+            }
+          }
+        ]
+      ]
+    ],
+    "state": {
+      "repositories": [
+        {
+          "path": "/work/shop"
+        },
+        {
+          "path": "/work/api"
+        }
+      ],
+      "selectedRepo": "/work/shop",
+      "repoConfig": {
+        "customDisplayName": "Shop <app>",
+        "perRemoteVisibility": {
+          "fork": true,
+          "origin": false
+        },
+        "issueLinking": {
+          "regex": "PROJ-(\\d+)",
+          "url": "https://issues.example.com/$1"
+        },
+        "pullRequestProvider": {
+          "kind": "github",
+          "name": "GitHub"
+        },
+        "showRemoteBranches": true,
+        "showStashes": false,
+        "commitsOrder": "topo",
+        "onLoadShowSpecificBranches": [
+          "dev",
+          "release"
+        ],
+        "fetchAvatars": true,
+        "trustedExternalConfig": true,
+        "includeCommitsMentionedByReflogs": true,
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false
+      },
+      "remotes": [
+        {
+          "name": "origin",
+          "url": "https://github.com/acme/shop.git"
+        },
+        {
+          "name": "fork",
+          "url": "git@gitlab.com:me/shop.git <x>"
+        },
+        {
+          "name": "bare"
+        }
+      ],
+      "globalPrefs": {
+        "dateFormat": "iso",
+        "dateType": "commit",
+        "graphStyle": "angular",
+        "graphUncommittedChangesStyle": "openAtCheckedOutCommit",
+        "graphColours": [
+          "#111111",
+          "#222222"
+        ],
+        "columnVisibility": {
+          "date": false,
+          "author": true,
+          "commit": true
+        },
+        "referenceLabelAlignment": "branch-leading",
+        "combineLocalAndRemoteBranchLabels": false,
+        "markdownRendering": false,
+        "commitDetailsView": {
+          "location": "docked",
+          "autoCenter": false
+        },
+        "fileViewType": "list",
+        "compactFolders": false,
+        "initialLoad": 500,
+        "loadMore": 25,
+        "loadMoreAutomatically": false,
+        "fetchAvatars": true,
+        "repositoryDropdownOrder": "name",
+        "dialogDefaults": {
+          "merge": {
+            "squash": true
+          }
+        },
+        "contextMenuActionsVisibility": {
+          "commit": {
+            "checkout": false
+          }
+        },
+        "customBranchGlobPatterns": [
+          {
+            "name": "Mine",
+            "glob": "me/*"
+          }
+        ],
+        "customPullRequestProviders": [
+          {
+            "name": "Corp"
+          }
+        ],
+        "customEmojiShortcodeMappings": [
+          {
+            "shortcode": "x",
+            "emoji": "<"
+          }
+        ]
+      },
+      "headBranchName": "main",
+      "settingsTab": "repository",
+      "avatarCache": {
+        "map": [
+          [
+            "a@x",
+            "u"
+          ]
+        ]
+      },
+      "branchSelection": "all",
+      "showRemoteBranches": true,
+      "order": "topo",
+      "columns": {
+        "date": true
+      },
+      "firstParentOnly": true,
+      "muteMergeCommits": false,
+      "muteNonAncestors": false,
+      "includeReflogCommits": true,
+      "showTags": true,
+      "showStashesPref": false,
+      "showUncommittedChangesPref": true
+    }
+  },
+  {
+    "step": "click #gg-user-details-btn",
+    "html": [
+      "<div class=\"gg-settings-header\">",
+      "  Repository Settings",
+      "  <button id=\"gg-settings-close\" type=\"button\">×</button>",
+      "</div>",
+      "<div class=\"gg-settings-tabs\">",
+      "  <button class=\"active gg-settings-tab\" data-tab=\"repository\" type=\"button\">This Repository</button>",
+      "  <button class=\"gg-settings-tab\" data-tab=\"global\" type=\"button\">Global Preferences</button>",
+      "</div>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Repository Name</div>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-display-name\">Custom display name</label>",
+      "    <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-setting-display-name\" placeholder=\"shop\" spellcheck=\"false\" type=\"text\" value=\"Shop &lt;app>\">",
+      "  </div>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Remotes</div>",
+      "  <div class=\"gg-remotes-list\">",
+      "    <div class=\"gg-remote-row\" data-remote=\"origin\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input class=\"gg-remote-visible\" data-remote=\"origin\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">origin</span>",
+      "      <span class=\"gg-remote-url\">https://github.com/acme/shop.git</span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"origin\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"origin\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"origin\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"gg-remote-row\" data-remote=\"fork\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input checked=\"\" class=\"gg-remote-visible\" data-remote=\"fork\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">fork</span>",
+      "      <span class=\"gg-remote-url\">git@gitlab.com:me/shop.git &lt;x&gt;</span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"fork\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"fork\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"fork\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"gg-remote-row\" data-remote=\"bare\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input checked=\"\" class=\"gg-remote-visible\" data-remote=\"bare\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">bare</span>",
+      "      <span class=\"gg-remote-url\"></span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"bare\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"bare\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"bare\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-remote-add\" type=\"button\">Add Remote…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">User Details</div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-user-details-btn\" type=\"button\">Configure Git User Name &amp; Email…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Issue Linking</div>",
+      "  <div class=\"gg-settings-summary\">",
+      "    <span class=\"mono\">PROJ-(\\d+)</span>",
+      "    → https://issues.example.com/$1",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-issue-linking-btn\" type=\"button\">Configure Issue Linking…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Pull Request Creation</div>",
+      "  <div class=\"gg-settings-summary\">Provider: GitHub</div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-pr-config-btn\" type=\"button\">Configure Pull Request Creation…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Display</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-remote\" type=\"checkbox\">",
+      "    Show Remote Branches",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-remote-heads\" type=\"checkbox\">",
+      "    Show Remote HEAD refs",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-show-stashes\" type=\"checkbox\">",
+      "    Show Stashes",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-tags\" type=\"checkbox\">",
+      "    Show Tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-tag-only\" type=\"checkbox\">",
+      "    Show commits only reachable via tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-uncommitted\" type=\"checkbox\">",
+      "    Show Uncommitted Changes",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-untracked\" type=\"checkbox\">",
+      "    Show Untracked Files",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-reflogs\" type=\"checkbox\">",
+      "    Include commits only mentioned by reflogs",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-first-parent\" type=\"checkbox\">",
+      "    Only follow first parent",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mute-non-ancestor\" type=\"checkbox\">",
+      "    Mute commits not ancestors of HEAD",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mute-merge\" type=\"checkbox\">",
+      "    Mute merge commits",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-order\">Commit order</label>",
+      "    <select class=\"gg-field-input\" id=\"gg-setting-order\">",
+      "      <option value=\"date\">Date</option>",
+      "      <option value=\"author-date\">Author Date</option>",
+      "      <option selected=\"\" value=\"topo\">Topological</option>",
+      "    </select>",
+      "  </div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mailmap\" type=\"checkbox\">",
+      "    Use .mailmap",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-sign-commits\" type=\"checkbox\">",
+      "    Sign new commits",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-sign-tags\" type=\"checkbox\">",
+      "    Sign new tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-signature-status\" type=\"checkbox\">",
+      "    Show signature status in Commit Details",
+      "  </label>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">On Repository Open</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-onload-scroll\" type=\"checkbox\">",
+      "    Scroll to HEAD",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-onload-checked-out\" type=\"checkbox\">",
+      "    Show only the checked-out branch",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-onload-specific\">Show specific branches (comma-separated)</label>",
+      "    <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-setting-onload-specific\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"dev, release\">",
+      "  </div>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Remotes: Fetch &amp; Avatars</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-fetch-prune\" type=\"checkbox\">",
+      "    Prune when fetching from Remote(s)",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-fetch-prune-tags\" type=\"checkbox\">",
+      "    Also prune tags",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-fetch-avatars\">Fetch avatars for this repository</label>",
+      "    <select class=\"gg-field-input\" id=\"gg-setting-fetch-avatars\">",
+      "      <option value=\"\">Inherit Global Preference</option>",
+      "      <option selected=\"\" value=\"on\">On</option>",
+      "      <option value=\"off\">Off</option>",
+      "    </select>",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-clear-avatar-cache-btn\" type=\"button\">Clear Avatar Cache</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-export-config-btn\" type=\"button\">Export Repository Configuration</button>",
+      "</section>"
+    ],
+    "calls": [
+      [
+        "gitGraphApi",
+        "getGitGraphUserDetails",
+        [
+          "p1",
+          "/work/shop"
+        ]
+      ],
+      [
+        "gitGraphShowUserDetailsDialog",
+        [
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git <x>"
+              },
+              {
+                "name": "bare"
+              }
+            ],
+            "defaultBranch": "main",
+            "customProviders": [
+              {
+                "name": "Corp"
+              }
+            ],
+            "sampleSubjects": [
+              "c0",
+              "c1",
+              "c2",
+              "c3",
+              "c4",
+              "c5",
+              "c6",
+              "c7",
+              "c8",
+              "c9",
+              "c10",
+              "c11",
+              "c12",
+              "c13",
+              "c14",
+              "c15",
+              "c16",
+              "c17",
+              "c18",
+              "c19",
+              "c20",
+              "c21",
+              "c22",
+              "c23",
+              "c24",
+              "c25",
+              "c26",
+              "c27",
+              "c28",
+              "c29",
+              "c30",
+              "c31",
+              "c32",
+              "c33",
+              "c34",
+              "c35",
+              "c36",
+              "c37",
+              "c38",
+              "c39"
+            ]
+          },
+          {
+            "name": "Demo",
+            "email": "d@x"
+          }
+        ]
+      ]
+    ],
+    "state": {
+      "repositories": [
+        {
+          "path": "/work/shop"
+        },
+        {
+          "path": "/work/api"
+        }
+      ],
+      "selectedRepo": "/work/shop",
+      "repoConfig": {
+        "customDisplayName": "Shop <app>",
+        "perRemoteVisibility": {
+          "fork": true,
+          "origin": false
+        },
+        "issueLinking": {
+          "regex": "PROJ-(\\d+)",
+          "url": "https://issues.example.com/$1"
+        },
+        "pullRequestProvider": {
+          "kind": "github",
+          "name": "GitHub"
+        },
+        "showRemoteBranches": true,
+        "showStashes": false,
+        "commitsOrder": "topo",
+        "onLoadShowSpecificBranches": [
+          "dev",
+          "release"
+        ],
+        "fetchAvatars": true,
+        "trustedExternalConfig": true,
+        "includeCommitsMentionedByReflogs": true,
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false
+      },
+      "remotes": [
+        {
+          "name": "origin",
+          "url": "https://github.com/acme/shop.git"
+        },
+        {
+          "name": "fork",
+          "url": "git@gitlab.com:me/shop.git <x>"
+        },
+        {
+          "name": "bare"
+        }
+      ],
+      "globalPrefs": {
+        "dateFormat": "iso",
+        "dateType": "commit",
+        "graphStyle": "angular",
+        "graphUncommittedChangesStyle": "openAtCheckedOutCommit",
+        "graphColours": [
+          "#111111",
+          "#222222"
+        ],
+        "columnVisibility": {
+          "date": false,
+          "author": true,
+          "commit": true
+        },
+        "referenceLabelAlignment": "branch-leading",
+        "combineLocalAndRemoteBranchLabels": false,
+        "markdownRendering": false,
+        "commitDetailsView": {
+          "location": "docked",
+          "autoCenter": false
+        },
+        "fileViewType": "list",
+        "compactFolders": false,
+        "initialLoad": 500,
+        "loadMore": 25,
+        "loadMoreAutomatically": false,
+        "fetchAvatars": true,
+        "repositoryDropdownOrder": "name",
+        "dialogDefaults": {
+          "merge": {
+            "squash": true
+          }
+        },
+        "contextMenuActionsVisibility": {
+          "commit": {
+            "checkout": false
+          }
+        },
+        "customBranchGlobPatterns": [
+          {
+            "name": "Mine",
+            "glob": "me/*"
+          }
+        ],
+        "customPullRequestProviders": [
+          {
+            "name": "Corp"
+          }
+        ],
+        "customEmojiShortcodeMappings": [
+          {
+            "shortcode": "x",
+            "emoji": "<"
+          }
+        ]
+      },
+      "headBranchName": "main",
+      "settingsTab": "repository",
+      "avatarCache": {
+        "map": [
+          [
+            "a@x",
+            "u"
+          ]
+        ]
+      },
+      "branchSelection": "all",
+      "showRemoteBranches": true,
+      "order": "topo",
+      "columns": {
+        "date": true
+      },
+      "firstParentOnly": true,
+      "muteMergeCommits": false,
+      "muteNonAncestors": false,
+      "includeReflogCommits": true,
+      "showTags": true,
+      "showStashesPref": false,
+      "showUncommittedChangesPref": true
+    }
+  },
+  {
+    "step": "click #gg-issue-linking-btn",
+    "html": [
+      "<div class=\"gg-settings-header\">",
+      "  Repository Settings",
+      "  <button id=\"gg-settings-close\" type=\"button\">×</button>",
+      "</div>",
+      "<div class=\"gg-settings-tabs\">",
+      "  <button class=\"active gg-settings-tab\" data-tab=\"repository\" type=\"button\">This Repository</button>",
+      "  <button class=\"gg-settings-tab\" data-tab=\"global\" type=\"button\">Global Preferences</button>",
+      "</div>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Repository Name</div>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-display-name\">Custom display name</label>",
+      "    <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-setting-display-name\" placeholder=\"shop\" spellcheck=\"false\" type=\"text\" value=\"Shop &lt;app>\">",
+      "  </div>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Remotes</div>",
+      "  <div class=\"gg-remotes-list\">",
+      "    <div class=\"gg-remote-row\" data-remote=\"origin\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input checked=\"\" class=\"gg-remote-visible\" data-remote=\"origin\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">origin</span>",
+      "      <span class=\"gg-remote-url\">https://github.com/acme/shop.git</span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"origin\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"origin\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"origin\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"gg-remote-row\" data-remote=\"fork\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input class=\"gg-remote-visible\" data-remote=\"fork\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">fork</span>",
+      "      <span class=\"gg-remote-url\">git@gitlab.com:me/shop.git &lt;x&gt;</span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"fork\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"fork\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"fork\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"gg-remote-row\" data-remote=\"bare\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input checked=\"\" class=\"gg-remote-visible\" data-remote=\"bare\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">bare</span>",
+      "      <span class=\"gg-remote-url\"></span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"bare\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"bare\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"bare\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-remote-add\" type=\"button\">Add Remote…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">User Details</div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-user-details-btn\" type=\"button\">Configure Git User Name &amp; Email…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Issue Linking</div>",
+      "  <div class=\"gg-settings-summary\">",
+      "    <span class=\"mono\">ISS-(\\d+)</span>",
+      "    → https://i/$1",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-issue-linking-btn\" type=\"button\">Configure Issue Linking…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Pull Request Creation</div>",
+      "  <div class=\"gg-settings-summary\">Provider: GitHub</div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-pr-config-btn\" type=\"button\">Configure Pull Request Creation…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Display</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-remote\" type=\"checkbox\">",
+      "    Show Remote Branches",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-remote-heads\" type=\"checkbox\">",
+      "    Show Remote HEAD refs",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-show-stashes\" type=\"checkbox\">",
+      "    Show Stashes",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-tags\" type=\"checkbox\">",
+      "    Show Tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-tag-only\" type=\"checkbox\">",
+      "    Show commits only reachable via tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-uncommitted\" type=\"checkbox\">",
+      "    Show Uncommitted Changes",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-untracked\" type=\"checkbox\">",
+      "    Show Untracked Files",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-reflogs\" type=\"checkbox\">",
+      "    Include commits only mentioned by reflogs",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-first-parent\" type=\"checkbox\">",
+      "    Only follow first parent",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mute-non-ancestor\" type=\"checkbox\">",
+      "    Mute commits not ancestors of HEAD",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mute-merge\" type=\"checkbox\">",
+      "    Mute merge commits",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-order\">Commit order</label>",
+      "    <select class=\"gg-field-input\" id=\"gg-setting-order\">",
+      "      <option value=\"date\">Date</option>",
+      "      <option value=\"author-date\">Author Date</option>",
+      "      <option selected=\"\" value=\"topo\">Topological</option>",
+      "    </select>",
+      "  </div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mailmap\" type=\"checkbox\">",
+      "    Use .mailmap",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-sign-commits\" type=\"checkbox\">",
+      "    Sign new commits",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-sign-tags\" type=\"checkbox\">",
+      "    Sign new tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-signature-status\" type=\"checkbox\">",
+      "    Show signature status in Commit Details",
+      "  </label>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">On Repository Open</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-onload-scroll\" type=\"checkbox\">",
+      "    Scroll to HEAD",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-onload-checked-out\" type=\"checkbox\">",
+      "    Show only the checked-out branch",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-onload-specific\">Show specific branches (comma-separated)</label>",
+      "    <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-setting-onload-specific\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"dev, release\">",
+      "  </div>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Remotes: Fetch &amp; Avatars</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-fetch-prune\" type=\"checkbox\">",
+      "    Prune when fetching from Remote(s)",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-fetch-prune-tags\" type=\"checkbox\">",
+      "    Also prune tags",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-fetch-avatars\">Fetch avatars for this repository</label>",
+      "    <select class=\"gg-field-input\" id=\"gg-setting-fetch-avatars\">",
+      "      <option value=\"\">Inherit Global Preference</option>",
+      "      <option selected=\"\" value=\"on\">On</option>",
+      "      <option value=\"off\">Off</option>",
+      "    </select>",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-clear-avatar-cache-btn\" type=\"button\">Clear Avatar Cache</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-export-config-btn\" type=\"button\">Export Repository Configuration</button>",
+      "</section>"
+    ],
+    "calls": [
+      [
+        "gitGraphShowIssueLinkingDialog",
+        [
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git <x>"
+              },
+              {
+                "name": "bare"
+              }
+            ],
+            "defaultBranch": "main",
+            "customProviders": [
+              {
+                "name": "Corp"
+              }
+            ],
+            "sampleSubjects": [
+              "c0",
+              "c1",
+              "c2",
+              "c3",
+              "c4",
+              "c5",
+              "c6",
+              "c7",
+              "c8",
+              "c9",
+              "c10",
+              "c11",
+              "c12",
+              "c13",
+              "c14",
+              "c15",
+              "c16",
+              "c17",
+              "c18",
+              "c19",
+              "c20",
+              "c21",
+              "c22",
+              "c23",
+              "c24",
+              "c25",
+              "c26",
+              "c27",
+              "c28",
+              "c29",
+              "c30",
+              "c31",
+              "c32",
+              "c33",
+              "c34",
+              "c35",
+              "c36",
+              "c37",
+              "c38",
+              "c39"
+            ]
+          },
+          {
+            "regex": "PROJ-(\\d+)",
+            "url": "https://issues.example.com/$1"
+          }
+        ]
+      ],
+      [
+        "gitGraphApi",
+        "setGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop",
+          {
+            "issueLinking": {
+              "regex": "ISS-(\\d+)",
+              "url": "https://i/$1",
+              "useGlobally": true
+            }
+          }
+        ]
+      ]
+    ],
+    "state": {
+      "repositories": [
+        {
+          "path": "/work/shop"
+        },
+        {
+          "path": "/work/api"
+        }
+      ],
+      "selectedRepo": "/work/shop",
+      "repoConfig": {
+        "customDisplayName": "Shop <app>",
+        "perRemoteVisibility": {
+          "fork": false
+        },
+        "issueLinking": {
+          "regex": "ISS-(\\d+)",
+          "url": "https://i/$1",
+          "useGlobally": true
+        },
+        "pullRequestProvider": {
+          "kind": "github",
+          "name": "GitHub"
+        },
+        "showRemoteBranches": true,
+        "showStashes": false,
+        "commitsOrder": "topo",
+        "onLoadShowSpecificBranches": [
+          "dev",
+          "release"
+        ],
+        "fetchAvatars": true,
+        "trustedExternalConfig": true,
+        "includeCommitsMentionedByReflogs": true,
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false
+      },
+      "remotes": [
+        {
+          "name": "origin",
+          "url": "https://github.com/acme/shop.git"
+        },
+        {
+          "name": "fork",
+          "url": "git@gitlab.com:me/shop.git <x>"
+        },
+        {
+          "name": "bare"
+        }
+      ],
+      "globalPrefs": {
+        "dateFormat": "iso",
+        "dateType": "commit",
+        "graphStyle": "angular",
+        "graphUncommittedChangesStyle": "openAtCheckedOutCommit",
+        "graphColours": [
+          "#111111",
+          "#222222"
+        ],
+        "columnVisibility": {
+          "date": false,
+          "author": true,
+          "commit": true
+        },
+        "referenceLabelAlignment": "branch-leading",
+        "combineLocalAndRemoteBranchLabels": false,
+        "markdownRendering": false,
+        "commitDetailsView": {
+          "location": "docked",
+          "autoCenter": false
+        },
+        "fileViewType": "list",
+        "compactFolders": false,
+        "initialLoad": 500,
+        "loadMore": 25,
+        "loadMoreAutomatically": false,
+        "fetchAvatars": true,
+        "repositoryDropdownOrder": "name",
+        "dialogDefaults": {
+          "merge": {
+            "squash": true
+          }
+        },
+        "contextMenuActionsVisibility": {
+          "commit": {
+            "checkout": false
+          }
+        },
+        "customBranchGlobPatterns": [
+          {
+            "name": "Mine",
+            "glob": "me/*"
+          }
+        ],
+        "customPullRequestProviders": [
+          {
+            "name": "Corp"
+          }
+        ],
+        "customEmojiShortcodeMappings": [
+          {
+            "shortcode": "x",
+            "emoji": "<"
+          }
+        ]
+      },
+      "headBranchName": "main",
+      "settingsTab": "repository",
+      "avatarCache": {
+        "map": [
+          [
+            "a@x",
+            "u"
+          ]
+        ]
+      },
+      "branchSelection": "all",
+      "showRemoteBranches": true,
+      "order": "topo",
+      "columns": {
+        "date": true
+      },
+      "firstParentOnly": true,
+      "muteMergeCommits": false,
+      "muteNonAncestors": false,
+      "includeReflogCommits": true,
+      "showTags": true,
+      "showStashesPref": false,
+      "showUncommittedChangesPref": true
+    }
+  },
+  {
+    "step": "click #gg-pr-config-btn",
+    "html": [
+      "<div class=\"gg-settings-header\">",
+      "  Repository Settings",
+      "  <button id=\"gg-settings-close\" type=\"button\">×</button>",
+      "</div>",
+      "<div class=\"gg-settings-tabs\">",
+      "  <button class=\"active gg-settings-tab\" data-tab=\"repository\" type=\"button\">This Repository</button>",
+      "  <button class=\"gg-settings-tab\" data-tab=\"global\" type=\"button\">Global Preferences</button>",
+      "</div>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Repository Name</div>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-display-name\">Custom display name</label>",
+      "    <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-setting-display-name\" placeholder=\"shop\" spellcheck=\"false\" type=\"text\" value=\"Shop &lt;app>\">",
+      "  </div>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Remotes</div>",
+      "  <div class=\"gg-remotes-list\">",
+      "    <div class=\"gg-remote-row\" data-remote=\"origin\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input checked=\"\" class=\"gg-remote-visible\" data-remote=\"origin\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">origin</span>",
+      "      <span class=\"gg-remote-url\">https://github.com/acme/shop.git</span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"origin\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"origin\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"origin\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"gg-remote-row\" data-remote=\"fork\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input class=\"gg-remote-visible\" data-remote=\"fork\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">fork</span>",
+      "      <span class=\"gg-remote-url\">git@gitlab.com:me/shop.git &lt;x&gt;</span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"fork\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"fork\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"fork\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"gg-remote-row\" data-remote=\"bare\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input checked=\"\" class=\"gg-remote-visible\" data-remote=\"bare\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">bare</span>",
+      "      <span class=\"gg-remote-url\"></span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"bare\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"bare\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"bare\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-remote-add\" type=\"button\">Add Remote…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">User Details</div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-user-details-btn\" type=\"button\">Configure Git User Name &amp; Email…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Issue Linking</div>",
+      "  <div class=\"gg-settings-summary\">",
+      "    <span class=\"mono\">PROJ-(\\d+)</span>",
+      "    → https://issues.example.com/$1",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-issue-linking-btn\" type=\"button\">Configure Issue Linking…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Pull Request Creation</div>",
+      "  <div class=\"gg-settings-summary\">Provider: gitlab</div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-pr-config-btn\" type=\"button\">Configure Pull Request Creation…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Display</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-remote\" type=\"checkbox\">",
+      "    Show Remote Branches",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-remote-heads\" type=\"checkbox\">",
+      "    Show Remote HEAD refs",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-show-stashes\" type=\"checkbox\">",
+      "    Show Stashes",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-tags\" type=\"checkbox\">",
+      "    Show Tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-tag-only\" type=\"checkbox\">",
+      "    Show commits only reachable via tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-uncommitted\" type=\"checkbox\">",
+      "    Show Uncommitted Changes",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-untracked\" type=\"checkbox\">",
+      "    Show Untracked Files",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-reflogs\" type=\"checkbox\">",
+      "    Include commits only mentioned by reflogs",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-first-parent\" type=\"checkbox\">",
+      "    Only follow first parent",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mute-non-ancestor\" type=\"checkbox\">",
+      "    Mute commits not ancestors of HEAD",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mute-merge\" type=\"checkbox\">",
+      "    Mute merge commits",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-order\">Commit order</label>",
+      "    <select class=\"gg-field-input\" id=\"gg-setting-order\">",
+      "      <option value=\"date\">Date</option>",
+      "      <option value=\"author-date\">Author Date</option>",
+      "      <option selected=\"\" value=\"topo\">Topological</option>",
+      "    </select>",
+      "  </div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mailmap\" type=\"checkbox\">",
+      "    Use .mailmap",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-sign-commits\" type=\"checkbox\">",
+      "    Sign new commits",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-sign-tags\" type=\"checkbox\">",
+      "    Sign new tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-signature-status\" type=\"checkbox\">",
+      "    Show signature status in Commit Details",
+      "  </label>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">On Repository Open</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-onload-scroll\" type=\"checkbox\">",
+      "    Scroll to HEAD",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-onload-checked-out\" type=\"checkbox\">",
+      "    Show only the checked-out branch",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-onload-specific\">Show specific branches (comma-separated)</label>",
+      "    <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-setting-onload-specific\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"dev, release\">",
+      "  </div>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Remotes: Fetch &amp; Avatars</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-fetch-prune\" type=\"checkbox\">",
+      "    Prune when fetching from Remote(s)",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-fetch-prune-tags\" type=\"checkbox\">",
+      "    Also prune tags",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-fetch-avatars\">Fetch avatars for this repository</label>",
+      "    <select class=\"gg-field-input\" id=\"gg-setting-fetch-avatars\">",
+      "      <option value=\"\">Inherit Global Preference</option>",
+      "      <option selected=\"\" value=\"on\">On</option>",
+      "      <option value=\"off\">Off</option>",
+      "    </select>",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-clear-avatar-cache-btn\" type=\"button\">Clear Avatar Cache</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-export-config-btn\" type=\"button\">Export Repository Configuration</button>",
+      "</section>"
+    ],
+    "calls": [
+      [
+        "gitGraphShowPullRequestConfigDialog",
+        [
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git <x>"
+              },
+              {
+                "name": "bare"
+              }
+            ],
+            "defaultBranch": "main",
+            "customProviders": [
+              {
+                "name": "Corp"
+              }
+            ],
+            "sampleSubjects": [
+              "c0",
+              "c1",
+              "c2",
+              "c3",
+              "c4",
+              "c5",
+              "c6",
+              "c7",
+              "c8",
+              "c9",
+              "c10",
+              "c11",
+              "c12",
+              "c13",
+              "c14",
+              "c15",
+              "c16",
+              "c17",
+              "c18",
+              "c19",
+              "c20",
+              "c21",
+              "c22",
+              "c23",
+              "c24",
+              "c25",
+              "c26",
+              "c27",
+              "c28",
+              "c29",
+              "c30",
+              "c31",
+              "c32",
+              "c33",
+              "c34",
+              "c35",
+              "c36",
+              "c37",
+              "c38",
+              "c39"
+            ]
+          },
+          {
+            "kind": "github",
+            "name": "GitHub"
+          }
+        ]
+      ],
+      [
+        "gitGraphApi",
+        "setGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop",
+          {
+            "pullRequestProvider": {
+              "kind": "gitlab"
+            }
+          }
+        ]
+      ]
+    ],
+    "state": {
+      "repositories": [
+        {
+          "path": "/work/shop"
+        },
+        {
+          "path": "/work/api"
+        }
+      ],
+      "selectedRepo": "/work/shop",
+      "repoConfig": {
+        "customDisplayName": "Shop <app>",
+        "perRemoteVisibility": {
+          "fork": false
+        },
+        "issueLinking": {
+          "regex": "PROJ-(\\d+)",
+          "url": "https://issues.example.com/$1"
+        },
+        "pullRequestProvider": {
+          "kind": "gitlab"
+        },
+        "showRemoteBranches": true,
+        "showStashes": false,
+        "commitsOrder": "topo",
+        "onLoadShowSpecificBranches": [
+          "dev",
+          "release"
+        ],
+        "fetchAvatars": true,
+        "trustedExternalConfig": true,
+        "includeCommitsMentionedByReflogs": true,
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false
+      },
+      "remotes": [
+        {
+          "name": "origin",
+          "url": "https://github.com/acme/shop.git"
+        },
+        {
+          "name": "fork",
+          "url": "git@gitlab.com:me/shop.git <x>"
+        },
+        {
+          "name": "bare"
+        }
+      ],
+      "globalPrefs": {
+        "dateFormat": "iso",
+        "dateType": "commit",
+        "graphStyle": "angular",
+        "graphUncommittedChangesStyle": "openAtCheckedOutCommit",
+        "graphColours": [
+          "#111111",
+          "#222222"
+        ],
+        "columnVisibility": {
+          "date": false,
+          "author": true,
+          "commit": true
+        },
+        "referenceLabelAlignment": "branch-leading",
+        "combineLocalAndRemoteBranchLabels": false,
+        "markdownRendering": false,
+        "commitDetailsView": {
+          "location": "docked",
+          "autoCenter": false
+        },
+        "fileViewType": "list",
+        "compactFolders": false,
+        "initialLoad": 500,
+        "loadMore": 25,
+        "loadMoreAutomatically": false,
+        "fetchAvatars": true,
+        "repositoryDropdownOrder": "name",
+        "dialogDefaults": {
+          "merge": {
+            "squash": true
+          }
+        },
+        "contextMenuActionsVisibility": {
+          "commit": {
+            "checkout": false
+          }
+        },
+        "customBranchGlobPatterns": [
+          {
+            "name": "Mine",
+            "glob": "me/*"
+          }
+        ],
+        "customPullRequestProviders": [
+          {
+            "name": "Corp"
+          }
+        ],
+        "customEmojiShortcodeMappings": [
+          {
+            "shortcode": "x",
+            "emoji": "<"
+          }
+        ]
+      },
+      "headBranchName": "main",
+      "settingsTab": "repository",
+      "avatarCache": {
+        "map": [
+          [
+            "a@x",
+            "u"
+          ]
+        ]
+      },
+      "branchSelection": "all",
+      "showRemoteBranches": true,
+      "order": "topo",
+      "columns": {
+        "date": true
+      },
+      "firstParentOnly": true,
+      "muteMergeCommits": false,
+      "muteNonAncestors": false,
+      "includeReflogCommits": true,
+      "showTags": true,
+      "showStashesPref": false,
+      "showUncommittedChangesPref": true
+    }
+  },
+  {
+    "step": "click #gg-export-config-btn",
+    "html": [
+      "<div class=\"gg-settings-header\">",
+      "  Repository Settings",
+      "  <button id=\"gg-settings-close\" type=\"button\">×</button>",
+      "</div>",
+      "<div class=\"gg-settings-tabs\">",
+      "  <button class=\"active gg-settings-tab\" data-tab=\"repository\" type=\"button\">This Repository</button>",
+      "  <button class=\"gg-settings-tab\" data-tab=\"global\" type=\"button\">Global Preferences</button>",
+      "</div>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Repository Name</div>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-display-name\">Custom display name</label>",
+      "    <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-setting-display-name\" placeholder=\"shop\" spellcheck=\"false\" type=\"text\" value=\"Shop &lt;app>\">",
+      "  </div>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Remotes</div>",
+      "  <div class=\"gg-remotes-list\">",
+      "    <div class=\"gg-remote-row\" data-remote=\"origin\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input checked=\"\" class=\"gg-remote-visible\" data-remote=\"origin\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">origin</span>",
+      "      <span class=\"gg-remote-url\">https://github.com/acme/shop.git</span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"origin\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"origin\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"origin\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"gg-remote-row\" data-remote=\"fork\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input class=\"gg-remote-visible\" data-remote=\"fork\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">fork</span>",
+      "      <span class=\"gg-remote-url\">git@gitlab.com:me/shop.git &lt;x&gt;</span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"fork\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"fork\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"fork\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"gg-remote-row\" data-remote=\"bare\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input checked=\"\" class=\"gg-remote-visible\" data-remote=\"bare\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">bare</span>",
+      "      <span class=\"gg-remote-url\"></span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"bare\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"bare\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"bare\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-remote-add\" type=\"button\">Add Remote…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">User Details</div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-user-details-btn\" type=\"button\">Configure Git User Name &amp; Email…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Issue Linking</div>",
+      "  <div class=\"gg-settings-summary\">",
+      "    <span class=\"mono\">PROJ-(\\d+)</span>",
+      "    → https://issues.example.com/$1",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-issue-linking-btn\" type=\"button\">Configure Issue Linking…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Pull Request Creation</div>",
+      "  <div class=\"gg-settings-summary\">Provider: gitlab</div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-pr-config-btn\" type=\"button\">Configure Pull Request Creation…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Display</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-remote\" type=\"checkbox\">",
+      "    Show Remote Branches",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-remote-heads\" type=\"checkbox\">",
+      "    Show Remote HEAD refs",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-show-stashes\" type=\"checkbox\">",
+      "    Show Stashes",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-tags\" type=\"checkbox\">",
+      "    Show Tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-tag-only\" type=\"checkbox\">",
+      "    Show commits only reachable via tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-uncommitted\" type=\"checkbox\">",
+      "    Show Uncommitted Changes",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-untracked\" type=\"checkbox\">",
+      "    Show Untracked Files",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-reflogs\" type=\"checkbox\">",
+      "    Include commits only mentioned by reflogs",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-first-parent\" type=\"checkbox\">",
+      "    Only follow first parent",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mute-non-ancestor\" type=\"checkbox\">",
+      "    Mute commits not ancestors of HEAD",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mute-merge\" type=\"checkbox\">",
+      "    Mute merge commits",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-order\">Commit order</label>",
+      "    <select class=\"gg-field-input\" id=\"gg-setting-order\">",
+      "      <option value=\"date\">Date</option>",
+      "      <option value=\"author-date\">Author Date</option>",
+      "      <option selected=\"\" value=\"topo\">Topological</option>",
+      "    </select>",
+      "  </div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mailmap\" type=\"checkbox\">",
+      "    Use .mailmap",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-sign-commits\" type=\"checkbox\">",
+      "    Sign new commits",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-sign-tags\" type=\"checkbox\">",
+      "    Sign new tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-signature-status\" type=\"checkbox\">",
+      "    Show signature status in Commit Details",
+      "  </label>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">On Repository Open</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-onload-scroll\" type=\"checkbox\">",
+      "    Scroll to HEAD",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-onload-checked-out\" type=\"checkbox\">",
+      "    Show only the checked-out branch",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-onload-specific\">Show specific branches (comma-separated)</label>",
+      "    <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-setting-onload-specific\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"dev, release\">",
+      "  </div>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Remotes: Fetch &amp; Avatars</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-fetch-prune\" type=\"checkbox\">",
+      "    Prune when fetching from Remote(s)",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-fetch-prune-tags\" type=\"checkbox\">",
+      "    Also prune tags",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-fetch-avatars\">Fetch avatars for this repository</label>",
+      "    <select class=\"gg-field-input\" id=\"gg-setting-fetch-avatars\">",
+      "      <option value=\"\">Inherit Global Preference</option>",
+      "      <option selected=\"\" value=\"on\">On</option>",
+      "      <option value=\"off\">Off</option>",
+      "    </select>",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-clear-avatar-cache-btn\" type=\"button\">Clear Avatar Cache</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-export-config-btn\" type=\"button\">Export Repository Configuration</button>",
+      "</section>",
+      "<div class=\"gg-dialog-hint\">Wrote .axiboard-git-graph.json to the repository root.</div>"
+    ],
+    "calls": [
+      [
+        "gitGraphApi",
+        "exportGitGraphRepoConfig",
+        [
+          "p1",
+          "/work/shop"
+        ]
+      ]
+    ],
+    "state": {
+      "repositories": [
+        {
+          "path": "/work/shop"
+        },
+        {
+          "path": "/work/api"
+        }
+      ],
+      "selectedRepo": "/work/shop",
+      "repoConfig": {
+        "customDisplayName": "Shop <app>",
+        "perRemoteVisibility": {
+          "fork": false
+        },
+        "issueLinking": {
+          "regex": "PROJ-(\\d+)",
+          "url": "https://issues.example.com/$1"
+        },
+        "pullRequestProvider": {
+          "kind": "gitlab"
+        },
+        "showRemoteBranches": true,
+        "showStashes": false,
+        "commitsOrder": "topo",
+        "onLoadShowSpecificBranches": [
+          "dev",
+          "release"
+        ],
+        "fetchAvatars": true,
+        "trustedExternalConfig": true,
+        "includeCommitsMentionedByReflogs": true,
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false
+      },
+      "remotes": [
+        {
+          "name": "origin",
+          "url": "https://github.com/acme/shop.git"
+        },
+        {
+          "name": "fork",
+          "url": "git@gitlab.com:me/shop.git <x>"
+        },
+        {
+          "name": "bare"
+        }
+      ],
+      "globalPrefs": {
+        "dateFormat": "iso",
+        "dateType": "commit",
+        "graphStyle": "angular",
+        "graphUncommittedChangesStyle": "openAtCheckedOutCommit",
+        "graphColours": [
+          "#111111",
+          "#222222"
+        ],
+        "columnVisibility": {
+          "date": false,
+          "author": true,
+          "commit": true
+        },
+        "referenceLabelAlignment": "branch-leading",
+        "combineLocalAndRemoteBranchLabels": false,
+        "markdownRendering": false,
+        "commitDetailsView": {
+          "location": "docked",
+          "autoCenter": false
+        },
+        "fileViewType": "list",
+        "compactFolders": false,
+        "initialLoad": 500,
+        "loadMore": 25,
+        "loadMoreAutomatically": false,
+        "fetchAvatars": true,
+        "repositoryDropdownOrder": "name",
+        "dialogDefaults": {
+          "merge": {
+            "squash": true
+          }
+        },
+        "contextMenuActionsVisibility": {
+          "commit": {
+            "checkout": false
+          }
+        },
+        "customBranchGlobPatterns": [
+          {
+            "name": "Mine",
+            "glob": "me/*"
+          }
+        ],
+        "customPullRequestProviders": [
+          {
+            "name": "Corp"
+          }
+        ],
+        "customEmojiShortcodeMappings": [
+          {
+            "shortcode": "x",
+            "emoji": "<"
+          }
+        ]
+      },
+      "headBranchName": "main",
+      "settingsTab": "repository",
+      "avatarCache": {
+        "map": [
+          [
+            "a@x",
+            "u"
+          ]
+        ]
+      },
+      "branchSelection": "all",
+      "showRemoteBranches": true,
+      "order": "topo",
+      "columns": {
+        "date": true
+      },
+      "firstParentOnly": true,
+      "muteMergeCommits": false,
+      "muteNonAncestors": false,
+      "includeReflogCommits": true,
+      "showTags": true,
+      "showStashesPref": false,
+      "showUncommittedChangesPref": true
+    }
+  },
+  {
+    "step": "click #gg-clear-avatar-cache-btn",
+    "html": [
+      "<div class=\"gg-settings-header\">",
+      "  Repository Settings",
+      "  <button id=\"gg-settings-close\" type=\"button\">×</button>",
+      "</div>",
+      "<div class=\"gg-settings-tabs\">",
+      "  <button class=\"active gg-settings-tab\" data-tab=\"repository\" type=\"button\">This Repository</button>",
+      "  <button class=\"gg-settings-tab\" data-tab=\"global\" type=\"button\">Global Preferences</button>",
+      "</div>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Repository Name</div>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-display-name\">Custom display name</label>",
+      "    <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-setting-display-name\" placeholder=\"shop\" spellcheck=\"false\" type=\"text\" value=\"Shop &lt;app>\">",
+      "  </div>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Remotes</div>",
+      "  <div class=\"gg-remotes-list\">",
+      "    <div class=\"gg-remote-row\" data-remote=\"origin\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input checked=\"\" class=\"gg-remote-visible\" data-remote=\"origin\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">origin</span>",
+      "      <span class=\"gg-remote-url\">https://github.com/acme/shop.git</span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"origin\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"origin\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"origin\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"gg-remote-row\" data-remote=\"fork\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input class=\"gg-remote-visible\" data-remote=\"fork\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">fork</span>",
+      "      <span class=\"gg-remote-url\">git@gitlab.com:me/shop.git &lt;x&gt;</span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"fork\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"fork\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"fork\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "    <div class=\"gg-remote-row\" data-remote=\"bare\">",
+      "      <label class=\"gg-checkbox\">",
+      "        <input checked=\"\" class=\"gg-remote-visible\" data-remote=\"bare\" type=\"checkbox\">",
+      "      </label>",
+      "      <span class=\"gg-remote-name mono\">bare</span>",
+      "      <span class=\"gg-remote-url\"></span>",
+      "      <span class=\"gg-remote-actions\">",
+      "        <button class=\"gg-icon-btn gg-remote-fetch\" data-remote=\"bare\" title=\"Fetch this remote\" type=\"button\">",
+      "          <i class=\"ic ic-fetch\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-edit\" data-remote=\"bare\" title=\"Edit remote\" type=\"button\">",
+      "          <i class=\"ic ic-gear\" data-size=\"12\"></i>",
+      "        </button>",
+      "        <button class=\"gg-icon-btn gg-remote-delete\" data-remote=\"bare\" title=\"Delete remote\" type=\"button\">×</button>",
+      "      </span>",
+      "    </div>",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-remote-add\" type=\"button\">Add Remote…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">User Details</div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-user-details-btn\" type=\"button\">Configure Git User Name &amp; Email…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Issue Linking</div>",
+      "  <div class=\"gg-settings-summary\">",
+      "    <span class=\"mono\">PROJ-(\\d+)</span>",
+      "    → https://issues.example.com/$1",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-issue-linking-btn\" type=\"button\">Configure Issue Linking…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Pull Request Creation</div>",
+      "  <div class=\"gg-settings-summary\">Provider: gitlab</div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-pr-config-btn\" type=\"button\">Configure Pull Request Creation…</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Display</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-remote\" type=\"checkbox\">",
+      "    Show Remote Branches",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-remote-heads\" type=\"checkbox\">",
+      "    Show Remote HEAD refs",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-show-stashes\" type=\"checkbox\">",
+      "    Show Stashes",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-tags\" type=\"checkbox\">",
+      "    Show Tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-tag-only\" type=\"checkbox\">",
+      "    Show commits only reachable via tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-uncommitted\" type=\"checkbox\">",
+      "    Show Uncommitted Changes",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-show-untracked\" type=\"checkbox\">",
+      "    Show Untracked Files",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-reflogs\" type=\"checkbox\">",
+      "    Include commits only mentioned by reflogs",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input checked=\"\" id=\"gg-setting-first-parent\" type=\"checkbox\">",
+      "    Only follow first parent",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mute-non-ancestor\" type=\"checkbox\">",
+      "    Mute commits not ancestors of HEAD",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mute-merge\" type=\"checkbox\">",
+      "    Mute merge commits",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-order\">Commit order</label>",
+      "    <select class=\"gg-field-input\" id=\"gg-setting-order\">",
+      "      <option value=\"date\">Date</option>",
+      "      <option value=\"author-date\">Author Date</option>",
+      "      <option selected=\"\" value=\"topo\">Topological</option>",
+      "    </select>",
+      "  </div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-mailmap\" type=\"checkbox\">",
+      "    Use .mailmap",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-sign-commits\" type=\"checkbox\">",
+      "    Sign new commits",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-sign-tags\" type=\"checkbox\">",
+      "    Sign new tags",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-signature-status\" type=\"checkbox\">",
+      "    Show signature status in Commit Details",
+      "  </label>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">On Repository Open</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-onload-scroll\" type=\"checkbox\">",
+      "    Scroll to HEAD",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-onload-checked-out\" type=\"checkbox\">",
+      "    Show only the checked-out branch",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-onload-specific\">Show specific branches (comma-separated)</label>",
+      "    <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-setting-onload-specific\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"dev, release\">",
+      "  </div>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <div class=\"gg-settings-title\">Remotes: Fetch &amp; Avatars</div>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-fetch-prune\" type=\"checkbox\">",
+      "    Prune when fetching from Remote(s)",
+      "  </label>",
+      "  <label class=\"gg-checkbox gg-settings-checkbox-row\">",
+      "    <input id=\"gg-setting-fetch-prune-tags\" type=\"checkbox\">",
+      "    Also prune tags",
+      "  </label>",
+      "  <div class=\"gg-settings-field\">",
+      "    <label class=\"gg-settings-field-label\" for=\"gg-setting-fetch-avatars\">Fetch avatars for this repository</label>",
+      "    <select class=\"gg-field-input\" id=\"gg-setting-fetch-avatars\">",
+      "      <option value=\"\">Inherit Global Preference</option>",
+      "      <option selected=\"\" value=\"on\">On</option>",
+      "      <option value=\"off\">Off</option>",
+      "    </select>",
+      "  </div>",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-clear-avatar-cache-btn\" type=\"button\">Clear Avatar Cache</button>",
+      "</section>",
+      "<section class=\"gg-settings-section\">",
+      "  <button class=\"gg-settings-btn ws-btn\" id=\"gg-export-config-btn\" type=\"button\">Export Repository Configuration</button>",
+      "</section>"
+    ],
+    "calls": [
+      [
+        "gitGraphApi",
+        "clearGitGraphAvatarCache",
+        []
+      ],
+      [
+        "gitGraphPaint",
+        [
+          {}
+        ]
+      ]
+    ],
+    "state": {
+      "repositories": [
+        {
+          "path": "/work/shop"
+        },
+        {
+          "path": "/work/api"
+        }
+      ],
+      "selectedRepo": "/work/shop",
+      "repoConfig": {
+        "customDisplayName": "Shop <app>",
+        "perRemoteVisibility": {
+          "fork": false
+        },
+        "issueLinking": {
+          "regex": "PROJ-(\\d+)",
+          "url": "https://issues.example.com/$1"
+        },
+        "pullRequestProvider": {
+          "kind": "gitlab"
+        },
+        "showRemoteBranches": true,
+        "showStashes": false,
+        "commitsOrder": "topo",
+        "onLoadShowSpecificBranches": [
+          "dev",
+          "release"
+        ],
+        "fetchAvatars": true,
+        "trustedExternalConfig": true,
+        "includeCommitsMentionedByReflogs": true,
+        "onlyFollowFirstParent": true,
+        "muteMergeCommits": false
+      },
+      "remotes": [
+        {
+          "name": "origin",
+          "url": "https://github.com/acme/shop.git"
+        },
+        {
+          "name": "fork",
+          "url": "git@gitlab.com:me/shop.git <x>"
+        },
+        {
+          "name": "bare"
+        }
+      ],
+      "globalPrefs": {
+        "dateFormat": "iso",
+        "dateType": "commit",
+        "graphStyle": "angular",
+        "graphUncommittedChangesStyle": "openAtCheckedOutCommit",
+        "graphColours": [
+          "#111111",
+          "#222222"
+        ],
+        "columnVisibility": {
+          "date": false,
+          "author": true,
+          "commit": true
+        },
+        "referenceLabelAlignment": "branch-leading",
+        "combineLocalAndRemoteBranchLabels": false,
+        "markdownRendering": false,
+        "commitDetailsView": {
+          "location": "docked",
+          "autoCenter": false
+        },
+        "fileViewType": "list",
+        "compactFolders": false,
+        "initialLoad": 500,
+        "loadMore": 25,
+        "loadMoreAutomatically": false,
+        "fetchAvatars": true,
+        "repositoryDropdownOrder": "name",
+        "dialogDefaults": {
+          "merge": {
+            "squash": true
+          }
+        },
+        "contextMenuActionsVisibility": {
+          "commit": {
+            "checkout": false
+          }
+        },
+        "customBranchGlobPatterns": [
+          {
+            "name": "Mine",
+            "glob": "me/*"
+          }
+        ],
+        "customPullRequestProviders": [
+          {
+            "name": "Corp"
+          }
+        ],
+        "customEmojiShortcodeMappings": [
+          {
+            "shortcode": "x",
+            "emoji": "<"
+          }
+        ]
+      },
+      "headBranchName": "main",
+      "settingsTab": "repository",
+      "avatarCache": {
+        "map": []
+      },
+      "branchSelection": "all",
+      "showRemoteBranches": true,
+      "order": "topo",
+      "columns": {
+        "date": true
+      },
+      "firstParentOnly": true,
+      "muteMergeCommits": false,
+      "muteNonAncestors": false,
+      "includeReflogCommits": true,
+      "showTags": true,
+      "showStashesPref": false,
+      "showUncommittedChangesPref": true
+    }
+  }
+]

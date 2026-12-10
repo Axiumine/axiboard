@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// prMarkIn: the search's words marked in a page's DOM, the way the Pull
+// Requests view marked GitHub's HTML after painting it. The view now marks the
+// HTML string before it is set (search.ts, prMarkInHtml); this DOM version is
+// the reference the tests compare it with (search.golden, search-mark-html).
+import { prSearchRanges } from '../src/renderer/views/pull-requests/search';
+import type { MaybeSearch } from '../src/renderer/views/pull-requests/search';
+
+/**
+ * Mark the search's words in the text under `roots` (GitHub's HTML of a
+ * message, already in the page): each found piece goes in a <mark>. Fields,
+ * code blocks' own markup and marks already there are left alone. Returns how
+ * many pieces were marked.
+ */
+export function prMarkIn(roots: Element | ArrayLike<Element> | null | undefined, search: MaybeSearch): number {
+  const list: Element[] = !roots ? [] : 'length' in roots && typeof roots.length === 'number' ? Array.from(roots) : [roots as Element];
+  let count = 0;
+  for (const root of list) {
+    const doc = root && root.ownerDocument;
+    if (!doc || typeof doc.createTreeWalker !== 'function') continue;
+    const walker = doc.createTreeWalker(root, 4 /* NodeFilter.SHOW_TEXT */);
+    const nodes: Text[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent = node.parentElement;
+      if (!parent || parent.closest('mark.pr-hit, textarea, input, script, style')) continue;
+      if (prSearchRanges(node.nodeValue, search).length) nodes.push(node as Text);
+    }
+    for (const node of nodes) {
+      const text = node.nodeValue ?? '';
+      const fragment = doc.createDocumentFragment();
+      let at = 0;
+      for (const [start, end] of prSearchRanges(text, search)) {
+        if (start > at) fragment.appendChild(doc.createTextNode(text.slice(at, start)));
+        const mark = doc.createElement('mark');
+        mark.className = 'pr-hit';
+        mark.textContent = text.slice(start, end);
+        fragment.appendChild(mark);
+        at = end;
+        count++;
+      }
+      if (at < text.length) fragment.appendChild(doc.createTextNode(text.slice(at)));
+      node.parentNode?.replaceChild(fragment, node);
+    }
+  }
+  return count;
+}

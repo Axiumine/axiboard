@@ -1,0 +1,88 @@
+{
+  "steps": [
+    {
+      "step": "open",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>Pull Request Creation</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-prconfig-provider\">Provider</label>",
+        "        <select class=\"gg-field-input\" id=\"gg-prconfig-provider\" @value=\"github\">",
+        "          <option selected=\"\" value=\"github\">GitHub</option>",
+        "          <option value=\"gitlab\">GitLab</option>",
+        "          <option value=\"bitbucket\">Bitbucket</option>",
+        "          <option value=\"custom\">Custom</option>",
+        "        </select>",
+        "      </div>",
+        "      <div class=\"gg-prconfig-custom\" hidden=\"\">",
+        "        <div class=\"gg-field\">",
+        "          <label class=\"gg-field-label\" for=\"gg-prconfig-customname\">Custom Provider</label>",
+        "          <select class=\"gg-field-input\" id=\"gg-prconfig-customname\" @value=\"\">",
+        "            <option selected=\"\" value=\"\">Select a custom provider…</option>",
+        "            <option value=\"Acme\">Acme</option>",
+        "          </select>",
+        "        </div>",
+        "      </div>",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-prconfig-sourceremote\">Source Remote</label>",
+        "        <select class=\"gg-field-input\" id=\"gg-prconfig-sourceremote\" @value=\"origin\">",
+        "          <option selected=\"\" value=\"origin\">origin</option>",
+        "          <option value=\"backup\">backup</option>",
+        "        </select>",
+        "      </div>",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-prconfig-destremote\">Destination Remote</label>",
+        "        <select class=\"gg-field-input\" id=\"gg-prconfig-destremote\" @value=\"origin\">",
+        "          <option selected=\"\" value=\"origin\">origin</option>",
+        "          <option value=\"backup\">backup</option>",
+        "        </select>",
+        "      </div>",
+        "      <div class=\"gg-field\">",
+        "        <label class=\"gg-field-label\" for=\"gg-prconfig-destbranch\">Destination Branch</label>",
+        "        <input autocomplete=\"off\" class=\"gg-field-input\" id=\"gg-prconfig-destbranch\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"develop\" @value=\"develop\">",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">Save</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "select#gg-prconfig-provider",
+      "listeners": 1
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-primary\"}",
+      "html": [
+        ""
+      ],
+      "focus": null,
+      "listeners": 0,
+      "outcome": {
+        "status": "resolved",
+        "value": {
+          "kind": "github",
+          "sourceRemote": "origin",
+          "destRemote": "origin",
+          "destBranch": "develop"
+        }
+      }
+    }
+  ],
+  "calls": [],
+  "refreshes": 0,
+  "log": [],
+  "outcome": {
+    "status": "resolved",
+    "value": {
+      "kind": "github",
+      "sourceRemote": "origin",
+      "destRemote": "origin",
+      "destBranch": "develop"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "steps": [
+    {
+      "label": "done",
+      "html": [],
+      "calls": [
+        {
+          "method": "attachProjectFolder",
+          "args": [
+            "p1",
+            {
+              "path": "/work/demo/x",
+              "mode": "in-place",
+              "branch": null
+            }
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "Not a git folder."
+        }
+      ],
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

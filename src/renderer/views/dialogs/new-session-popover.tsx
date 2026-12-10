@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The "new session" popover of a folder's + button (the former dialogs.js,
+// showNewSessionPopover): one pair of rows per enabled CLI (launch with the
+// folder's defaults, or configure first) and a Terminal row. React, portalled
+// to the end of the body of the window the user is in (ui/overlay-target.ts: the
+// detached sidebar's when they last pressed there), marked data-react-owned so
+// views/sidebar/two-windows.ts leaves it where React put it: a click outside closes it.
+import { createPortal } from 'react-dom';
+import { launchNewSession } from '../../app/shell/open-session';
+import { mountIsland, unmountIsland } from '../../app/mount';
+import { overlayTarget } from '../../ui/overlay-target';
+import { listenOnBothWindows } from '../sidebar/owner-document';
+import { escapeHtml, harnessIcon } from '../../ui/utils';
+import { ICONS } from '../../ui/icons';
+import { showNewSessionDialog } from './dialogs';
+import type { LaunchProject } from './session-launch';
+import { launchTerminalSession, resolveDefaultSessionOptions } from './session-launch';
+import { withReveal } from '../sidebar/reveal';
+
+/** One CLI of window.api.getHarnesses(). */
+interface Harness {
+  id: string;
+  label: string;
+  enabled?: boolean;
+}
+
+const terminalIcon = (size: number, cls: string): string => ICONS.terminal(size, cls);
+
+interface PopoverOption { key: string; html: string; className: string; onClick(): void }
+
+/** The popover's rows (the HTML of each, its icon then its label, as the legacy rows had). */
+function NewSessionPopover({ options, popoverRef }: { options: PopoverOption[]; popoverRef(el: HTMLDivElement | null): void }) {
+  return (
+    <div ref={popoverRef} className="new-session-popover" data-react-owned="">
+      {options.map(o => (
+        <button key={o.key} className={'popover-option' + (o.className ? ' ' + o.className : '')} onClick={o.onClick} dangerouslySetInnerHTML={{ __html: o.html }} />
+      ))}
+    </div>
+  );
+}
+
+/** The React root of the popover open now. */
+let openRoot: Element | null = null;
+
+export function showNewSessionPopover(project: LaunchProject, anchorEl: HTMLElement): void {
+  // Remove any existing popover
+  if (openRoot) unmountIsland(openRoot, { sync: true });
+  // Its React root is an element of its own, never in the page: the popover is portalled to the end of the body.
+  const root = document.createElement('div');
+  openRoot = root;
+  // The window it opens in, as the legacy popover's append was routed (a menu goes where the user last pressed).
+  const target = overlayTarget('menu');
+  let popover: HTMLDivElement | null = null;
+  const close = (): void => {
+    if (openRoot !== root) return;
+    openRoot = null;
+    unmountIsland(root, { sync: true });
+  };
+
+  // One pair of rows per CLI, built from what main reports rather than
+  // hardcoded, so a CLI added later appears without a change here. Switching
+  // one off in settings is what takes it out of the list.
+  function render(harnesses: Harness[]): void {
+    const options: PopoverOption[] = [];
+    for (const h of harnesses) {
+      const icon = harnessIcon(h.id, 16, `popover-option-icon ${h.id}-icon`);
+      options.push({
+        key: `${h.id}-launch`, html: `${icon} ${escapeHtml(h.label)}`, className: 'popover-option-' + h.id,
+        onClick: async () => {
+          close();
+          const options = await resolveDefaultSessionOptions(project);
+          options.runtime = h.id;
+          void launchNewSession(project as never, options);
+        },
+      });
+      options.push({
+        key: `${h.id}-configure`, html: `${icon} ${escapeHtml(h.label)} (Configure...)`, className: 'popover-option-' + h.id,
+        onClick: () => { close(); void showNewSessionDialog(project, h.id); },
+      });
+    }
+    options.push({
+      key: 'terminal', html: terminalIcon(16, 'popover-option-icon terminal-icon') + ' Terminal', className: 'popover-option-terminal',
+      // As the page's global did (island.ts): from the detached sidebar, the main window comes forward first.
+      onClick: () => { close(); void withReveal('launchTerminalSession', launchTerminalSession)(project); },
+    });
+    mountIsland(root, createPortal(<NewSessionPopover options={options} popoverRef={(el) => { if (el) popover = el; }} />, target.body), { sync: true });
+    position();
+  }
+
+  // Where it goes: measured once drawn, as the legacy popover was.
+  function position(): void {
+    const el = popover;
+    if (!el) return;
+    const rect = anchorEl.getBoundingClientRect();
+    const popoverHeight = el.offsetHeight;
+    const view = el.ownerDocument?.defaultView || window;
+    if (rect.bottom + 4 + popoverHeight > view.innerHeight) {
+      el.style.top = (rect.top - popoverHeight - 4) + 'px';
+    } else {
+      el.style.top = (rect.bottom + 4) + 'px';
+    }
+    el.style.left = Math.max(0, Math.min(rect.left, view.innerWidth - el.offsetWidth - 8)) + 'px';
+  }
+
+  // Claude alone until main answers, so the popover never renders empty.
+  render([{ id: 'claude', label: 'Claude' }]);
+  window.api.getHarnesses()
+    .then((list) => {
+      // Every switched-on CLI is offered. Whether its binary is actually
+      // installed is not something the main process can tell — sessions run
+      // through a login shell with a different PATH — so launching is what
+      // finds out, and the shell's own error lands in the terminal.
+      const usable = ((list as Harness[] | null) || []).filter(h => h.enabled);
+      if (openRoot === root && usable.length) render(usable);
+    })
+    .catch(() => {});
+
+  // Close on click outside (in either window)
+  let stopOutside: (() => void) | null = null;
+  function onClickOutside(e: MouseEvent): void {
+    if (!popover?.contains(e.target as Node | null) && e.target !== anchorEl) {
+      close();
+      stopOutside?.();
+    }
+  }
+  setTimeout(() => { stopOutside = listenOnBothWindows('document', 'mousedown', (event) => onClickOutside(event as MouseEvent)); }, 0);
+}

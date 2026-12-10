@@ -1,0 +1,16 @@
+{
+  // Build scripts, the test helpers and tool configs. checkJs stays off until
+  // the scripts are typed: files with // @ts-check are checked already.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": false
+  },
+  "include": ["scripts/**/*", "testing/**/*", "vitest.config.mts", "vite.config.mts"],
+  // React test helpers (testing/**/*.tsx) need the DOM and JSX: tsconfig.renderer.json checks them.
+  // The page doubles (testing/page-doubles, R23e) are renderer modules for the test bundles: tsconfig.renderer.json checks them.
+  // The page names (testing/page-names, R23g) import renderer modules too: tsconfig.renderer.json checks them.
+  "exclude": ["testing/**/*.tsx", "testing/page-doubles/**", "testing/page-names/**/*.ts", "testing/page-global.ts"]
+}

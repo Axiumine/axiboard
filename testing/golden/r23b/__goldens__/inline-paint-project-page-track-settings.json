@@ -1,0 +1,212 @@
+{
+  "default": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "dark-modern": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "light-modern": [
+    "span.ws-trow-dot | style=background: rgb(174, 68, 140);",
+    "span.ws-trow-dot | style=background: rgb(60, 122, 0);",
+    "span.ws-trow-dot | style=background: rgb(60, 122, 0);"
+  ],
+  "dark-plus": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "light-plus": [
+    "span.ws-trow-dot | style=background: rgb(166, 62, 133);",
+    "span.ws-trow-dot | style=background: rgb(56, 116, 0);",
+    "span.ws-trow-dot | style=background: rgb(56, 116, 0);"
+  ],
+  "dark-vs": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "light-vs": [
+    "span.ws-trow-dot | style=background: rgb(166, 62, 133);",
+    "span.ws-trow-dot | style=background: rgb(56, 116, 0);",
+    "span.ws-trow-dot | style=background: rgb(56, 116, 0);"
+  ],
+  "hc-black": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "hc-light": [
+    "span.ws-trow-dot | style=background: rgb(176, 70, 142);",
+    "span.ws-trow-dot | style=background: rgb(61, 124, 0);",
+    "span.ws-trow-dot | style=background: rgb(61, 124, 0);"
+  ],
+  "abyss": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "kimbie-dark": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "monokai": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "monokai-dimmed": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "quietlight": [
+    "span.ws-trow-dot | style=background: rgb(166, 62, 133);",
+    "span.ws-trow-dot | style=background: rgb(56, 116, 0);",
+    "span.ws-trow-dot | style=background: rgb(56, 116, 0);"
+  ],
+  "red": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "solarized-dark": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "solarized-light": [
+    "span.ws-trow-dot | style=background: rgb(172, 67, 139);",
+    "span.ws-trow-dot | style=background: rgb(59, 121, 0);",
+    "span.ws-trow-dot | style=background: rgb(59, 121, 0);"
+  ],
+  "tomorrow-night-blue": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "one-dark-pro": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "dracula": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "github-dark": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "github-dark-dimmed": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "github-light": [
+    "span.ws-trow-dot | style=background: rgb(171, 66, 138);",
+    "span.ws-trow-dot | style=background: rgb(59, 120, 0);",
+    "span.ws-trow-dot | style=background: rgb(59, 120, 0);"
+  ],
+  "catppuccin-mocha": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "catppuccin-macchiato": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "catppuccin-frappe": [
+    "span.ws-trow-dot | style=background: rgb(245, 133, 205);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "catppuccin-latte": [
+    "span.ws-trow-dot | style=background: rgb(166, 61, 133);",
+    "span.ws-trow-dot | style=background: rgb(56, 115, 0);",
+    "span.ws-trow-dot | style=background: rgb(56, 115, 0);"
+  ],
+  "tokyo-night": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "tokyo-night-storm": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "tokyo-night-light": [
+    "span.ws-trow-dot | style=background: rgb(148, 44, 117);",
+    "span.ws-trow-dot | style=background: rgb(47, 98, 0);",
+    "span.ws-trow-dot | style=background: rgb(47, 98, 0);"
+  ],
+  "nord": [
+    "span.ws-trow-dot | style=background: rgb(244, 133, 205);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "gruvbox-dark": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "gruvbox-light": [
+    "span.ws-trow-dot | style=background: rgb(164, 59, 131);",
+    "span.ws-trow-dot | style=background: rgb(55, 113, 0);",
+    "span.ws-trow-dot | style=background: rgb(55, 113, 0);"
+  ],
+  "night-owl": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "light-owl": [
+    "span.ws-trow-dot | style=background: rgb(171, 66, 138);",
+    "span.ws-trow-dot | style=background: rgb(59, 120, 0);",
+    "span.ws-trow-dot | style=background: rgb(59, 120, 0);"
+  ],
+  "ayu-dark": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "ayu-mirage": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "ayu-light": [
+    "span.ws-trow-dot | style=background: rgb(172, 67, 139);",
+    "span.ws-trow-dot | style=background: rgb(59, 121, 0);",
+    "span.ws-trow-dot | style=background: rgb(59, 121, 0);"
+  ],
+  "rose-pine": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "rose-pine-dawn": [
+    "span.ws-trow-dot | style=background: rgb(169, 64, 136);",
+    "span.ws-trow-dot | style=background: rgb(57, 118, 0);",
+    "span.ws-trow-dot | style=background: rgb(57, 118, 0);"
+  ],
+  "synthwave-84": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ],
+  "ghostty": [
+    "span.ws-trow-dot | style=background: rgb(239, 128, 200);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);",
+    "span.ws-trow-dot | style=background: rgb(167, 239, 128);"
+  ]
+}

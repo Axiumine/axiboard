@@ -1,0 +1,304 @@
+{
+  "steps": [
+    {
+      "step": "attached",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "sidebarIn": "main",
+      "storage": null,
+      "calls": [
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "resizes": 0,
+      "look": {
+        "byId": [
+          [
+            "sidebar",
+            "main"
+          ],
+          [
+            "sidebar-detach-btn",
+            "main"
+          ],
+          [
+            "sidebar-attach-btn",
+            "main"
+          ],
+          [
+            "nope",
+            null
+          ]
+        ],
+        "one": [
+          [
+            ".sidebar-tab.active",
+            "main"
+          ],
+          [
+            ".sidebar-window-btn",
+            "main"
+          ],
+          [
+            ".nope",
+            null
+          ]
+        ],
+        "all": [
+          [
+            ".sidebar-tab",
+            7
+          ],
+          [
+            ".session-row",
+            2
+          ],
+          [
+            ".sidebar-window-btn",
+            4
+          ],
+          [
+            "#elsewhere",
+            1
+          ],
+          [
+            ".nope",
+            0
+          ]
+        ],
+        "contains": [
+          [
+            "sidebar",
+            true
+          ],
+          [
+            "elsewhere",
+            true
+          ],
+          [
+            "detached node",
+            false
+          ]
+        ]
+      }
+    },
+    {
+      "step": "detached: the lookups find the sidebar in the other window",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "getSidebarWindowOnTop",
+          "args": []
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "closeContextMenu()",
+        "closeTaskPopover()",
+        "closeSessionsViewPopover()",
+        "hideSessionHoverPreview()"
+      ],
+      "opens": [
+        {
+          "url": "about:blank",
+          "target": "axiboard-sidebar"
+        }
+      ],
+      "look": {
+        "byId": [
+          [
+            "sidebar",
+            "child"
+          ],
+          [
+            "sidebar-detach-btn",
+            "child"
+          ],
+          [
+            "sidebar-attach-btn",
+            "main"
+          ],
+          [
+            "nope",
+            null
+          ]
+        ],
+        "one": [
+          [
+            ".sidebar-tab.active",
+            "child"
+          ],
+          [
+            ".sidebar-window-btn",
+            "main"
+          ],
+          [
+            ".nope",
+            null
+          ]
+        ],
+        "all": [
+          [
+            ".sidebar-tab",
+            7
+          ],
+          [
+            ".session-row",
+            2
+          ],
+          [
+            ".sidebar-window-btn",
+            4
+          ],
+          [
+            "#elsewhere",
+            1
+          ],
+          [
+            ".nope",
+            0
+          ]
+        ],
+        "contains": [
+          [
+            "sidebar",
+            true
+          ],
+          [
+            "elsewhere",
+            true
+          ],
+          [
+            "detached node",
+            false
+          ]
+        ]
+      }
+    },
+    {
+      "step": "after the redock",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "main",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": true
+      },
+      "storage": null,
+      "calls": [
+        {
+          "method": "closeSidebarWindow",
+          "args": []
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "closeContextMenu()",
+        "closeTaskPopover()",
+        "closeSessionsViewPopover()",
+        "hideSessionHoverPreview()"
+      ],
+      "look": {
+        "byId": [
+          [
+            "sidebar",
+            "main"
+          ],
+          [
+            "sidebar-detach-btn",
+            "main"
+          ],
+          [
+            "sidebar-attach-btn",
+            "main"
+          ],
+          [
+            "nope",
+            null
+          ]
+        ],
+        "one": [
+          [
+            ".sidebar-tab.active",
+            "main"
+          ],
+          [
+            ".sidebar-window-btn",
+            "main"
+          ],
+          [
+            ".nope",
+            null
+          ]
+        ],
+        "all": [
+          [
+            ".sidebar-tab",
+            7
+          ],
+          [
+            ".session-row",
+            2
+          ],
+          [
+            ".sidebar-window-btn",
+            4
+          ],
+          [
+            "#elsewhere",
+            1
+          ],
+          [
+            ".nope",
+            0
+          ]
+        ],
+        "contains": [
+          [
+            "sidebar",
+            true
+          ],
+          [
+            "elsewhere",
+            true
+          ],
+          [
+            "detached node",
+            false
+          ]
+        ]
+      }
+    }
+  ],
+  "errors": []
+}

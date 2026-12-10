@@ -1,0 +1,487 @@
+{
+  "all": [
+    {
+      "fields": {
+        "label": "Date",
+        "icon": "<svg data-icon=\"check\" data-size=\"12\"></svg>",
+        "checked": true
+      },
+      "click": [
+        [
+          "onColumnVisibilityChange",
+          [
+            "date",
+            false
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Author",
+        "icon": "<svg data-icon=\"check\" data-size=\"12\"></svg>",
+        "checked": true
+      },
+      "click": [
+        [
+          "onColumnVisibilityChange",
+          [
+            "author",
+            false
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Commit",
+        "icon": "<svg data-icon=\"check\" data-size=\"12\"></svg>",
+        "checked": true
+      },
+      "click": [
+        [
+          "onColumnVisibilityChange",
+          [
+            "commit",
+            false
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "label": "Order: Date",
+        "icon": "<svg data-icon=\"check\" data-size=\"12\"></svg>",
+        "checked": true
+      },
+      "click": [
+        [
+          "onCommitsOrderChange",
+          [
+            "date"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Order: Author Date",
+        "icon": "",
+        "checked": false
+      },
+      "click": [
+        [
+          "onCommitsOrderChange",
+          [
+            "author-date"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Order: Topological",
+        "icon": "",
+        "checked": false
+      },
+      "click": [
+        [
+          "onCommitsOrderChange",
+          [
+            "topo"
+          ]
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "some": [
+    {
+      "fields": {
+        "label": "Date",
+        "icon": "",
+        "checked": false
+      },
+      "click": [
+        [
+          "onColumnVisibilityChange",
+          [
+            "date",
+            true
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Author",
+        "icon": "<svg data-icon=\"check\" data-size=\"12\"></svg>",
+        "checked": true
+      },
+      "click": [
+        [
+          "onColumnVisibilityChange",
+          [
+            "author",
+            false
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Commit",
+        "icon": "",
+        "checked": false
+      },
+      "click": [
+        [
+          "onColumnVisibilityChange",
+          [
+            "commit",
+            true
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "label": "Order: Date",
+        "icon": "",
+        "checked": false
+      },
+      "click": [
+        [
+          "onCommitsOrderChange",
+          [
+            "date"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Order: Author Date",
+        "icon": "",
+        "checked": false
+      },
+      "click": [
+        [
+          "onCommitsOrderChange",
+          [
+            "author-date"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Order: Topological",
+        "icon": "<svg data-icon=\"check\" data-size=\"12\"></svg>",
+        "checked": true
+      },
+      "click": [
+        [
+          "onCommitsOrderChange",
+          [
+            "topo"
+          ]
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "authorDate": [
+    {
+      "fields": {
+        "label": "Date",
+        "icon": "",
+        "checked": false
+      },
+      "click": [
+        [
+          "onColumnVisibilityChange",
+          [
+            "date",
+            true
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Author",
+        "icon": "",
+        "checked": false
+      },
+      "click": [
+        [
+          "onColumnVisibilityChange",
+          [
+            "author",
+            true
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Commit",
+        "icon": "",
+        "checked": false
+      },
+      "click": [
+        [
+          "onColumnVisibilityChange",
+          [
+            "commit",
+            true
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "label": "Order: Date",
+        "icon": "",
+        "checked": false
+      },
+      "click": [
+        [
+          "onCommitsOrderChange",
+          [
+            "date"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Order: Author Date",
+        "icon": "<svg data-icon=\"check\" data-size=\"12\"></svg>",
+        "checked": true
+      },
+      "click": [
+        [
+          "onCommitsOrderChange",
+          [
+            "author-date"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Order: Topological",
+        "icon": "",
+        "checked": false
+      },
+      "click": [
+        [
+          "onCommitsOrderChange",
+          [
+            "topo"
+          ]
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "empty": [
+    {
+      "fields": {
+        "label": "Date",
+        "icon": "",
+        "checked": false
+      },
+      "click": [
+        [
+          "onColumnVisibilityChange",
+          [
+            "date",
+            true
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Author",
+        "icon": "",
+        "checked": false
+      },
+      "click": [
+        [
+          "onColumnVisibilityChange",
+          [
+            "author",
+            true
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Commit",
+        "icon": "",
+        "checked": false
+      },
+      "click": [
+        [
+          "onColumnVisibilityChange",
+          [
+            "commit",
+            true
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "label": "Order: Date",
+        "icon": "<svg data-icon=\"check\" data-size=\"12\"></svg>",
+        "checked": true
+      },
+      "click": [
+        [
+          "onCommitsOrderChange",
+          [
+            "date"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Order: Author Date",
+        "icon": "",
+        "checked": false
+      },
+      "click": [
+        [
+          "onCommitsOrderChange",
+          [
+            "author-date"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Order: Topological",
+        "icon": "",
+        "checked": false
+      },
+      "click": [
+        [
+          "onCommitsOrderChange",
+          [
+            "topo"
+          ]
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "noCallbacks": [
+    {
+      "fields": {
+        "label": "Date",
+        "icon": "",
+        "checked": false
+      },
+      "click": [],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Author",
+        "icon": "",
+        "checked": false
+      },
+      "click": [],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Commit",
+        "icon": "",
+        "checked": false
+      },
+      "click": [],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "label": "Order: Date",
+        "icon": "<svg data-icon=\"check\" data-size=\"12\"></svg>",
+        "checked": true
+      },
+      "click": [],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Order: Author Date",
+        "icon": "",
+        "checked": false
+      },
+      "click": [],
+      "result": null
+    },
+    {
+      "fields": {
+        "label": "Order: Topological",
+        "icon": "",
+        "checked": false
+      },
+      "click": [],
+      "result": null
+    }
+  ]
+}

@@ -1,0 +1,302 @@
+[
+  {
+    "label": "opened",
+    "html": [
+      "<div class=\"gg-cmp-overlay\" id=\"gg-cmp-overlay\">",
+      "  <div aria-label=\"Compare commits\" class=\"gg-cmp-popup\" role=\"dialog\">",
+      "    <div class=\"gg-cmp gg-cmp-in-popup\">",
+      "      <div class=\"gg-cmp-head\">",
+      "        <div class=\"gg-cmp-heading\">",
+      "          <div class=\"gg-cmp-title\">",
+      "            <span class=\"gg-cmp-title-label\">Compare</span>",
+      "            <span class=\"gg-cmp-commit\">",
+      "              <span class=\"mono\">a1a1a1a</span>",
+      "              <span class=\"gg-cmp-subject\" title=\"First\">First</span>",
+      "            </span>",
+      "            <span class=\"gg-cmp-arrow\">→</span>",
+      "            <span class=\"gg-cmp-commit\">",
+      "              <span class=\"mono\">b2b2b2b</span>",
+      "              <span class=\"gg-cmp-subject\" title=\"Fix &lt;b>\">Fix &lt;b&gt;</span>",
+      "            </span>",
+      "            <span class=\"gg-cmp-arrow\">→</span>",
+      "            <span class=\"gg-cmp-commit\">",
+      "              <span class=\"mono\">c3c3c3c</span>",
+      "              <span class=\"gg-cmp-subject\" title=\"Add cart\">Add cart</span>",
+      "            </span>",
+      "          </div>",
+      "          <div class=\"gg-cmp-summary\" id=\"gg-cmp-summary\"></div>",
+      "        </div>",
+      "        <div class=\"gg-cmp-view-toggle gg-file-view-toggle\">",
+      "          <button class=\"active gg-toggle-btn\" data-cmp-view=\"tree\" type=\"button\">Tree</button>",
+      "          <button class=\"gg-toggle-btn\" data-cmp-view=\"list\" type=\"button\">List</button>",
+      "        </div>",
+      "        <button class=\"gg-icon-btn\" id=\"gg-cmp-window\" title=\"Open in a window of its own\" type=\"button\">",
+      "          <i class=\"ic ic-popOut\" data-size=\"13\"></i>",
+      "        </button>",
+      "        <button class=\"gg-cmp-close gg-icon-btn\" id=\"gg-cmp-close\" title=\"Close (Esc)\" type=\"button\">×</button>",
+      "      </div>",
+      "      <div class=\"gg-cmp-table-wrap\" id=\"gg-cmp-table\">",
+      "        <div class=\"gg-loading\">",
+      "          <span class=\"gg-loading-dot\"></span>",
+      "          Comparing 2 steps…",
+      "        </div>",
+      "      </div>",
+      "      <div class=\"gg-cmp-diffs\" id=\"gg-cmp-diffs\" style=\"--gg-cmp-steps: 2\"></div>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "calls": [
+      [
+        "getGitGraphCompareDetail",
+        "pp1",
+        "/work/shop",
+        "a1",
+        "b2"
+      ],
+      [
+        "getGitGraphCompareDetail",
+        "pp1",
+        "/work/shop",
+        "b2",
+        "c3"
+      ]
+    ]
+  },
+  {
+    "label": "loaded",
+    "html": [
+      "<div class=\"gg-cmp-overlay\" id=\"gg-cmp-overlay\">",
+      "  <div aria-label=\"Compare commits\" class=\"gg-cmp-popup\" role=\"dialog\">",
+      "    <div class=\"gg-cmp gg-cmp-in-popup\">",
+      "      <div class=\"gg-cmp-head\">",
+      "        <div class=\"gg-cmp-heading\">",
+      "          <div class=\"gg-cmp-title\">",
+      "            <span class=\"gg-cmp-title-label\">Compare</span>",
+      "            <span class=\"gg-cmp-commit\">",
+      "              <span class=\"mono\">a1a1a1a</span>",
+      "              <span class=\"gg-cmp-subject\" title=\"First\">First</span>",
+      "            </span>",
+      "            <span class=\"gg-cmp-arrow\">→</span>",
+      "            <span class=\"gg-cmp-commit\">",
+      "              <span class=\"mono\">b2b2b2b</span>",
+      "              <span class=\"gg-cmp-subject\" title=\"Fix &lt;b>\">Fix &lt;b&gt;</span>",
+      "            </span>",
+      "            <span class=\"gg-cmp-arrow\">→</span>",
+      "            <span class=\"gg-cmp-commit\">",
+      "              <span class=\"mono\">c3c3c3c</span>",
+      "              <span class=\"gg-cmp-subject\" title=\"Add cart\">Add cart</span>",
+      "            </span>",
+      "          </div>",
+      "          <div class=\"gg-cmp-summary\" id=\"gg-cmp-summary\">4 files changed across 2 steps</div>",
+      "        </div>",
+      "        <div class=\"gg-cmp-view-toggle gg-file-view-toggle\">",
+      "          <button class=\"active gg-toggle-btn\" data-cmp-view=\"tree\" type=\"button\">Tree</button>",
+      "          <button class=\"gg-toggle-btn\" data-cmp-view=\"list\" type=\"button\">List</button>",
+      "        </div>",
+      "        <button class=\"gg-icon-btn\" id=\"gg-cmp-window\" title=\"Open in a window of its own\" type=\"button\">",
+      "          <i class=\"ic ic-popOut\" data-size=\"13\"></i>",
+      "        </button>",
+      "        <button class=\"gg-cmp-close gg-icon-btn\" id=\"gg-cmp-close\" title=\"Close (Esc)\" type=\"button\">×</button>",
+      "      </div>",
+      "      <div class=\"gg-cmp-table-wrap\" id=\"gg-cmp-table\">",
+      "        <table class=\"gg-cmp-table\">",
+      "          <thead>",
+      "            <tr>",
+      "              <th class=\"gg-cmp-file-head\">File</th>",
+      "              <th class=\"gg-cmp-step mono\" title=\"a1a1a1a First → b2b2b2b Fix &lt;b>\">a1a1a1a → b2b2b2b</th>",
+      "              <th class=\"gg-cmp-step mono\" title=\"b2b2b2b Fix &lt;b> → c3c3c3c Add cart\">b2b2b2b → c3c3c3c</th>",
+      "            </tr>",
+      "          </thead>",
+      "          <tbody>",
+      "            <tr class=\"gg-cmp-folder\" data-folder-key=\"docs\">",
+      "              <td class=\"gg-cmp-file gg-cmp-indent\" colspan=\"3\" style=\"--depth: 0\">",
+      "                <span class=\"gg-tree-folder-chevron\">",
+      "                  <i class=\"ic ic-chevronDown\" data-size=\"11\"></i>",
+      "                </span>",
+      "                <i class=\"ic ic-folder\" data-size=\"12\"></i>",
+      "                <span class=\"mono\">docs</span>",
+      "                <span class=\"gg-tree-folder-count\">2</span>",
+      "              </td>",
+      "            </tr>",
+      "            <tr class=\"gg-cmp-row gg-cmp-row-selected\" data-path=\"docs/&lt;guide>.md\">",
+      "              <td class=\"gg-cmp-file gg-cmp-indent gg-cmp-indent-file mono\" style=\"--depth: 1\" title=\"docs/&lt;guide>.md\">&lt;guide&gt;.md</td>",
+      "              <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"0\" title=\"No change in this step\">·</td>",
+      "              <td class=\"gg-cmp-cell\" data-step=\"1\">",
+      "                <span class=\"gg-file-status gg-file-status-deleted\">D</span>",
+      "                <span class=\"stat\">+0 -9</span>",
+      "              </td>",
+      "            </tr>",
+      "            <tr class=\"gg-cmp-folder\" data-folder-key=\"src\">",
+      "              <td class=\"gg-cmp-file gg-cmp-indent\" colspan=\"3\" style=\"--depth: 0\">",
+      "                <span class=\"gg-tree-folder-chevron\">",
+      "                  <i class=\"ic ic-chevronDown\" data-size=\"11\"></i>",
+      "                </span>",
+      "                <i class=\"ic ic-folder\" data-size=\"12\"></i>",
+      "                <span class=\"mono\">src</span>",
+      "                <span class=\"gg-tree-folder-count\">2</span>",
+      "              </td>",
+      "            </tr>",
+      "            <tr class=\"gg-cmp-folder\" data-folder-key=\"src/cart\">",
+      "              <td class=\"gg-cmp-file gg-cmp-indent\" colspan=\"3\" style=\"--depth: 1\">",
+      "                <span class=\"gg-tree-folder-chevron\">",
+      "                  <i class=\"ic ic-chevronDown\" data-size=\"11\"></i>",
+      "                </span>",
+      "                <i class=\"ic ic-folder\" data-size=\"12\"></i>",
+      "                <span class=\"mono\">cart</span>",
+      "                <span class=\"gg-tree-folder-count\">2</span>",
+      "              </td>",
+      "            </tr>",
+      "            <tr class=\"gg-cmp-row\" data-path=\"src/cart/cart.ts\">",
+      "              <td class=\"gg-cmp-file gg-cmp-indent gg-cmp-indent-file mono\" style=\"--depth: 2\" title=\"src/cart/cart.ts\">cart.ts</td>",
+      "              <td class=\"gg-cmp-cell\" data-step=\"0\">",
+      "                <span class=\"gg-file-status gg-file-status-modified\">M</span>",
+      "                <span class=\"stat\">+5 -1</span>",
+      "              </td>",
+      "              <td class=\"gg-cmp-cell\" data-step=\"1\">",
+      "                <span class=\"gg-file-status gg-file-status-modified\">M</span>",
+      "                <span class=\"stat\">+1 -1</span>",
+      "              </td>",
+      "            </tr>",
+      "            <tr class=\"gg-cmp-row\" data-path=\"src/cart/price.ts\">",
+      "              <td class=\"gg-cmp-file gg-cmp-indent gg-cmp-indent-file mono\" style=\"--depth: 2\" title=\"src/cart/amount.ts → src/cart/price.ts\">price.ts</td>",
+      "              <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"0\" title=\"No change in this step\">·</td>",
+      "              <td class=\"gg-cmp-cell\" data-step=\"1\">",
+      "                <span class=\"gg-file-status gg-file-status-renamed\">R</span>",
+      "                <span class=\"stat\">+0 -0</span>",
+      "              </td>",
+      "            </tr>",
+      "            <tr class=\"gg-cmp-row\" data-path=\"README.md\">",
+      "              <td class=\"gg-cmp-file gg-cmp-indent gg-cmp-indent-file mono\" style=\"--depth: 0\" title=\"README.md\">README.md</td>",
+      "              <td class=\"gg-cmp-cell\" data-step=\"0\">",
+      "                <span class=\"gg-file-status gg-file-status-added\">A</span>",
+      "                <span class=\"stat\">+3 -0</span>",
+      "              </td>",
+      "              <td class=\"gg-cmp-cell gg-cmp-cell-none\" data-step=\"1\" title=\"No change in this step\">·</td>",
+      "            </tr>",
+      "          </tbody>",
+      "        </table>",
+      "      </div>",
+      "      <div class=\"gg-cmp-diffs\" id=\"gg-cmp-diffs\" style=\"--gg-cmp-steps: 2\">",
+      "        <div class=\"gg-cmp-diff-col\">",
+      "          <div class=\"gg-cmp-diff-head\">",
+      "            <span class=\"mono\">a1a1a1a → b2b2b2b</span>",
+      "          </div>",
+      "          <div class=\"gg-cmp-diff-body\">",
+      "            <div class=\"gg-cmp-diff-none\">No change in this step</div>",
+      "          </div>",
+      "        </div>",
+      "        <div class=\"gg-cmp-diff-col\">",
+      "          <div class=\"gg-cmp-diff-head\">",
+      "            <span class=\"mono\">b2b2b2b → c3c3c3c</span>",
+      "            <span class=\"gg-file-status gg-file-status-deleted\">D</span>",
+      "            <span class=\"stat\">+0 -9</span>",
+      "          </div>",
+      "          <div class=\"gg-cmp-diff-body\">docs/&lt;guide&gt;.md: 0 -&gt; 1</div>",
+      "        </div>",
+      "      </div>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "calls": [
+      [
+        "getGitGraphCompareDetail",
+        "pp1",
+        "/work/shop",
+        "a1",
+        "b2"
+      ],
+      [
+        "getGitGraphCompareDetail",
+        "pp1",
+        "/work/shop",
+        "b2",
+        "c3"
+      ],
+      [
+        "getGitGraphFileDiffBetween",
+        "pp1",
+        "/work/shop",
+        "b2",
+        "c3",
+        "docs/<guide>.md"
+      ],
+      [
+        "createUnifiedMergeViewer",
+        "",
+        "n",
+        "docs/<guide>.md",
+        {
+          "readOnly": true
+        }
+      ]
+    ]
+  },
+  {
+    "label": "overlays",
+    "count": 1
+  },
+  {
+    "key": "a",
+    "prevented": false,
+    "open": true
+  },
+  {
+    "key": "Escape",
+    "prevented": false,
+    "open": true
+  },
+  {
+    "key": "Escape",
+    "prevented": true,
+    "open": false
+  },
+  {
+    "key": "Escape",
+    "prevented": false,
+    "open": false
+  },
+  {
+    "label": "press on panel",
+    "open": true
+  },
+  {
+    "label": "press beside",
+    "open": false
+  },
+  {
+    "label": "window button",
+    "open": false,
+    "calls": [
+      [
+        "openGitCompareWindow",
+        "pp4",
+        "/work/shop",
+        [
+          "a1",
+          "b2",
+          "c3"
+        ],
+        [
+          "a1a1a1a",
+          "b2b2b2b",
+          "c3c3c3c"
+        ],
+        [
+          "First",
+          "Fix <b>",
+          "Add cart"
+        ]
+      ]
+    ]
+  },
+  {
+    "label": "close button",
+    "open": false
+  },
+  {
+    "label": "closed twice",
+    "body": ""
+  }
+]

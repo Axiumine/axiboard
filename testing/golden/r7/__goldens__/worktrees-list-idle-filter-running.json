@@ -1,0 +1,8 @@
+{
+  "html": [
+    "<div class=\"git-empty-state\">",
+    "  <div class=\"git-empty-title\">No session runs in a worktree</div>",
+    "  <button class=\"ws-btn ws-btn--sm\" data-act=\"show-all\" type=\"button\">Show all worktrees</button>",
+    "</div>"
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "steps": [
+    {
+      "label": "load",
+      "calls": [
+        {
+          "method": "onScheduleDue",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "none",
+      "value": ""
+    },
+    {
+      "label": "no-session",
+      "value": ""
+    },
+    {
+      "label": "full",
+      "value": "<span class=\"pane-tag pane-tag--schedule\" title=\"Started by the scheduled task “Morning &lt;digest&gt;” at 1/1/2026, 9:00:00 AM\"><i class=\"picon-clock-9\"></i>Morning &lt;digest&gt; · 9:00 AM</span>"
+    },
+    {
+      "label": "compact",
+      "value": "<span class=\"pane-tag pane-tag--schedule pane-tag--icon\" title=\"Started by the scheduled task “Morning &lt;digest&gt;” at 1/1/2026, 9:00:00 AM\"><i class=\"picon-clock-11\"></i></span>"
+    },
+    {
+      "label": "unknown-schedule",
+      "value": "<span class=\"pane-tag pane-tag--schedule\" title=\"Started by the scheduled task “Scheduled” at 1/1/2026, 9:05:00 AM\"><i class=\"picon-clock-9\"></i>Scheduled · 9:05 AM</span>"
+    },
+    {
+      "label": "no-time",
+      "value": "<span class=\"pane-tag pane-tag--schedule\" title=\"Started by the scheduled task “Weekly review”\"><i class=\"picon-clock-9\"></i>Weekly review</span>"
+    },
+    {
+      "label": "bad-time",
+      "value": "<span class=\"pane-tag pane-tag--schedule\" title=\"Started by the scheduled task “Weekly review”\"><i class=\"picon-clock-9\"></i>Weekly review</span>"
+    },
+    {
+      "label": "bad-time-compact",
+      "value": "<span class=\"pane-tag pane-tag--schedule pane-tag--icon\" title=\"Started by the scheduled task “Weekly review”\"><i class=\"picon-clock-11\"></i></span>"
+    },
+    {
+      "label": "escaped",
+      "value": "<span class=\"pane-tag pane-tag--schedule\" title=\"Started by the scheduled task “Morning &lt;digest&gt;” at 1/1/2026, 9:30:00 PM\"><i class=\"picon-clock-9\"></i>Morning &lt;digest&gt; · 9:30 PM</span>"
+    },
+    {
+      "label": "end",
+      "html": null,
+      "calls": [
+        {
+          "method": "listSchedules",
+          "args": []
+        }
+      ],
+      "effects": [],
+      "dialogs": [],
+      "console": [],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "console": [],
+      "overlays": 0
+    }
+  ]
+}

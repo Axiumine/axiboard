@@ -1,0 +1,71 @@
+{
+  "steps": [
+    {
+      "label": "open",
+      "html": [
+        "<div class=\"add-project-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog wt-dialog--wide\" role=\"dialog\">",
+        "    <h3>Move attached</h3>",
+        "    <div class=\"wt-dialog-body\">",
+        "      <label class=\"new-project-label\">New folder</label>",
+        "      <div class=\"wt-path-row\">",
+        "        <input autocomplete=\"off\" class=\"mono ws-input wt-field\" id=\"wt-m-path\" spellcheck=\"false\" type=\"text\" value=\"/work/demo/shop.worktrees/attached\" @value=\"/work/demo/shop.worktrees/attached\">",
+        "        <button class=\"ws-btn ws-btn--sm\" id=\"wt-m-browse\" title=\"Pick the folder to move it into\" type=\"button\">Choose…</button>",
+        "      </div>",
+        "      <div class=\"add-project-hint wt-hint\">Git moves the folder and keeps track of it. The project's folder, default folder and track folders follow. Past sessions keep the old folder, so they will not resume there.</div>",
+        "    </div>",
+        "    <div class=\"wt-dialog-error\" hidden=\"\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn\" type=\"button\">Move</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogOpen": true,
+      "focus": "wt-m-path",
+      "overlays": 1
+    },
+    {
+      "label": "done",
+      "html": null,
+      "calls": [
+        {
+          "method": "moveWorktree",
+          "args": [
+            "p1",
+            "/work/demo/shop.worktrees/attached",
+            "/work/demo/elsewhere/feat-cart"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "notice": {
+            "kind": "ok",
+            "text": "Moved attached to /work/demo/elsewhere/feat-cart"
+          }
+        },
+        {
+          "reload": true
+        }
+      ],
+      "dialogOpen": false,
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogOpen": false,
+      "overlays": 0
+    }
+  ],
+  "result": {
+    "ok": true,
+    "path": "/work/demo/elsewhere/feat-cart"
+  }
+}

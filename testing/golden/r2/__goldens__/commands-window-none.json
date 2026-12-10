@@ -1,0 +1,47 @@
+{
+  "loaded": {
+    "html": [
+      "<div aria-label=\"Commands\" class=\"cmdp cmdp--window\" role=\"dialog\">",
+      "  <div class=\"cmdp-loading\">No commands for this session.</div>",
+      "</div>"
+    ],
+    "text": "",
+    "bodyClass": "commands-window",
+    "title": "Commands",
+    "focus": null,
+    "storage": {},
+    "calls": [
+      {
+        "method": "onCliBusyState",
+        "args": [
+          "[fn]"
+        ]
+      },
+      {
+        "method": "onTerminalNotification",
+        "args": [
+          "[fn]"
+        ]
+      },
+      {
+        "method": "onCommandCatalogUpdated",
+        "args": [
+          "[fn]"
+        ]
+      },
+      {
+        "method": "getCommandCatalogClis",
+        "args": []
+      },
+      {
+        "method": "getCommandCatalog",
+        "args": [
+          "s9",
+          {
+            "runtime": "codex"
+          }
+        ]
+      }
+    ]
+  }
+}

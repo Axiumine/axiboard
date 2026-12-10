@@ -1,0 +1,1236 @@
+{
+  "steps": [
+    {
+      "step": "the sidebar is in its own window",
+      "look": {
+        "overview": false,
+        "maximized": null,
+        "activeSession": "b1",
+        "focus": "body.sidebar-detached",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "calls": [
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "openTerminal",
+          "args": [
+            "a1",
+            "/work/alpha",
+            false,
+            {
+              "runtime": "claude"
+            }
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/work/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/work/alpha/plan.md"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "openTerminal",
+          "args": [
+            "b1",
+            "/work/alpha",
+            false,
+            {
+              "runtime": "codex"
+            }
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getSidebarWindowOnTop",
+          "args": []
+        }
+      ],
+      "terminal": [
+        "term#1 created",
+        "term#1 focus",
+        "term#2 created",
+        "term#2 focus"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": "b1",
+        "activeTab": "projects",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [
+          "a1",
+          "b1"
+        ],
+        "openSessions": [
+          "a1",
+          "b1"
+        ],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 18
+    },
+    {
+      "step": "the overview with a1 maximized, a menu and a prompt dialog over it (last key in the child window)",
+      "look": {
+        "overview": true,
+        "maximized": "a1",
+        "activeSession": "a1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [
+            "div.add-project-overlay"
+          ],
+          "child": [
+            "div.ctx-menu"
+          ]
+        }
+      },
+      "answered": null,
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
+          "method": "listDrafts",
+          "args": []
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "revealMainFromSidebar",
+          "args": [
+            true
+          ]
+        }
+      ],
+      "terminal": [
+        "term#2 focus",
+        "term#3 created",
+        "term#3 write \" \""
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": "a1",
+        "activeTab": "sessions",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [
+          "a1",
+          "b1"
+        ],
+        "openSessions": [
+          "a1",
+          "b1"
+        ],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [
+          "p1"
+        ],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 9
+    },
+    {
+      "step": "Escape 1 in the sidebar's window",
+      "keys": [
+        "child body Escape -> prevented=false overview=true maximized=a1 active=a1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": "a1",
+        "activeSession": "a1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [
+            "div.add-project-overlay"
+          ],
+          "child": []
+        }
+      },
+      "answered": null,
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 9
+    },
+    {
+      "step": "Escape 2 in the sidebar's window",
+      "keys": [
+        "child body Escape -> prevented=false overview=true maximized=a1 active=a1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": "a1",
+        "activeSession": "a1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "answered": {
+        "value": null
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 9
+    },
+    {
+      "step": "Escape 3 in the sidebar's window",
+      "keys": [
+        "child body Escape -> prevented=false overview=true maximized=a1 active=a1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": "a1",
+        "activeSession": "a1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "answered": {
+        "value": null
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 9
+    },
+    {
+      "step": "Escape 4 in the sidebar's window",
+      "keys": [
+        "child body Escape -> prevented=false overview=true maximized=a1 active=a1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": "a1",
+        "activeSession": "a1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "answered": {
+        "value": null
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 9
+    },
+    {
+      "step": "Escape 5 in the sidebar's window",
+      "keys": [
+        "child body Escape -> prevented=false overview=true maximized=a1 active=a1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": "a1",
+        "activeSession": "a1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "answered": {
+        "value": null
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 9
+    },
+    {
+      "step": "the overview with a1 maximized, a menu and a prompt dialog over it (last key in the main window)",
+      "look": {
+        "overview": true,
+        "maximized": "a1",
+        "activeSession": "a1",
+        "focus": "input#ws-prompt-input",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [
+            "div.ctx-menu",
+            "div.add-project-overlay"
+          ],
+          "child": []
+        }
+      },
+      "answered": null,
+      "calls": [
+        {
+          "method": "setFrontSession",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        }
+      ],
+      "terminal": [
+        "term#3 disposed"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 9
+    },
+    {
+      "step": "Escape 1 in the main window",
+      "keys": [
+        "main body Escape -> prevented=false overview=true maximized=a1 active=a1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": "a1",
+        "activeSession": "a1",
+        "focus": "input#ws-prompt-input",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [
+            "div.add-project-overlay"
+          ],
+          "child": []
+        }
+      },
+      "answered": null,
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 9
+    },
+    {
+      "step": "Escape 2 in the main window",
+      "keys": [
+        "main body Escape -> prevented=true overview=true active=a1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": null,
+        "activeSession": "a1",
+        "focus": "input#ws-prompt-input",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [
+            "div.add-project-overlay"
+          ],
+          "child": []
+        }
+      },
+      "answered": null,
+      "calls": [
+        {
+          "method": "setFrontSession",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 10
+    },
+    {
+      "step": "Escape 3 in the main window",
+      "keys": [
+        "main body Escape -> prevented=false overview=true active=a1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": null,
+        "activeSession": "a1",
+        "focus": "body.sidebar-detached",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "answered": {
+        "value": null
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 10
+    },
+    {
+      "step": "Escape 4 in the main window",
+      "keys": [
+        "main body Escape -> prevented=false overview=true active=a1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": null,
+        "activeSession": "a1",
+        "focus": "body.sidebar-detached",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "answered": {
+        "value": null
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 10
+    },
+    {
+      "step": "Escape 5 in the main window",
+      "keys": [
+        "main body Escape -> prevented=false overview=true active=a1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": null,
+        "activeSession": "a1",
+        "focus": "body.sidebar-detached",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "answered": {
+        "value": null
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 10
+    },
+    {
+      "step": "a menu in the sidebar window, the overview and a maximized card behind",
+      "look": {
+        "overview": true,
+        "maximized": "a1",
+        "activeSession": "a1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": [
+            "div.ctx-menu"
+          ]
+        }
+      },
+      "calls": [
+        {
+          "method": "setFrontSession",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 9
+    },
+    {
+      "step": "Escape 1 in the main window",
+      "keys": [
+        "main body Escape -> prevented=false overview=true maximized=a1 active=a1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": "a1",
+        "activeSession": "a1",
+        "focus": "body.sidebar-detached",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "answered": {
+        "value": null
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 9
+    },
+    {
+      "step": "Escape 2 in the main window",
+      "keys": [
+        "main body Escape -> prevented=true overview=true active=a1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": null,
+        "activeSession": "a1",
+        "focus": "body.sidebar-detached",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "answered": {
+        "value": null
+      },
+      "calls": [
+        {
+          "method": "setFrontSession",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 10
+    },
+    {
+      "step": "a menu in the sidebar window (opened by a press there), a React dialog in the main window, a1 maximized",
+      "look": {
+        "overview": true,
+        "maximized": "a1",
+        "activeSession": "a1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [
+            "div.new-session-overlay"
+          ],
+          "child": [
+            "div.ctx-menu"
+          ]
+        }
+      },
+      "calls": [
+        {
+          "method": "setFrontSession",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 9
+    },
+    {
+      "step": "Escape 1 in the sidebar's window",
+      "keys": [
+        "child body Escape -> prevented=false overview=true maximized=a1 active=a1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": "a1",
+        "activeSession": "a1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [
+            "div.new-session-overlay"
+          ],
+          "child": []
+        }
+      },
+      "answered": null,
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 9
+    },
+    {
+      "step": "Escape 2 in the sidebar's window",
+      "keys": [
+        "child body Escape -> prevented=false overview=true maximized=a1 active=a1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": "a1",
+        "activeSession": "a1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "answered": null,
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 9
+    },
+    {
+      "step": "Escape 3 in the sidebar's window",
+      "keys": [
+        "child body Escape -> prevented=false overview=true maximized=a1 active=a1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": "a1",
+        "activeSession": "a1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "answered": null,
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 9
+    },
+    {
+      "step": "Escape 4 in the sidebar's window",
+      "keys": [
+        "child body Escape -> prevented=false overview=true maximized=a1 active=a1"
+      ],
+      "look": {
+        "overview": true,
+        "maximized": "a1",
+        "activeSession": "a1",
+        "focus": "body.sidebar-window",
+        "sidebarIn": "child",
+        "overlays": {
+          "main": [],
+          "child": []
+        }
+      },
+      "answered": null,
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "sidebar-detached",
+      "pendingTimers": 9
+    }
+  ]
+}

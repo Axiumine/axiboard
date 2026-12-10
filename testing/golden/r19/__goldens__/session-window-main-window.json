@@ -1,0 +1,159 @@
+{
+  "steps": [
+    {
+      "step": "loaded in a main window: no SESSION_WINDOW, no body class, the replay end is the only listener, nothing replaced",
+      "listeners": {
+        "onTerminalReplayed": 1,
+        "onMoveSessionToWindow": 0,
+        "onSessionOwnerChanged": 0,
+        "onProcessExited": 0,
+        "onSessionWindowRun": 0,
+        "onSessionDetected": 0,
+        "onSessionForked": 0
+      },
+      "untouched": {
+        "launchNewSession": true,
+        "openRawTerminalSession": true,
+        "showSession": true,
+        "navigateSession": true
+      },
+      "types": [
+        "beginTerminalReplay: function",
+        "endTerminalReplay: function",
+        "onTerminalReplayed: function",
+        "holdTerminalReplies: function",
+        "releaseTerminalReplies: function",
+        "muteTerminalInput: function",
+        "readSessionRekeys: function",
+        "rememberSessionRekey: function",
+        "currentSessionId: function",
+        "dropStaleWindowLayouts: function",
+        "sessionToOpen: function",
+        "startSessionWindow: function",
+        "installSessionWindowChrome: function",
+        "relayToMainWindow: function",
+        "launchFromSessionWindow: function",
+        "terminalFromSessionWindow: function",
+        "adoptMovedSession: function",
+        "leaveSessionWindow: function"
+      ],
+      "holdMs": 15000,
+      "heard": 0,
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\"></div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "onTerminalReplayed",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": null,
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {}
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "the replay hold works in every window",
+      "heard": 1,
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\">",
+        "    <div class=\"terminal-container\" data-session-id=\"S1\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [
+        "flushTerminalBuffer S1",
+        "terminal S1 write \"\" (with callback)"
+      ],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {
+        "S1": {
+          "shadow": false,
+          "closed": false,
+          "replaying": true,
+          "reattaching": false,
+          "unfitted": "unset",
+          "disableStdin": true,
+          "holdTimer": true,
+          "resizeListeners": 0,
+          "classes": [],
+          "placeholder": false,
+          "focusGuard": false,
+          "pendingWrites": 1
+        }
+      },
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 1
+    },
+    {
+      "step": "a process exit and an owner change are not heard here",
+      "exited": 0,
+      "owner": 0,
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "warnings": [],
+      "errors": [],
+      "body": "",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": "= the step before",
+      "storage": "= the step before",
+      "layouts": "= the step before",
+      "pendingTimers": 1
+    }
+  ]
+}

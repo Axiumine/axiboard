@@ -1,0 +1,171 @@
+# Renderer (TypeScript and React)
+
+The desktop app's windows: their pages, their React views and the imperative hosts they wrap (xterm, CodeMirror, `<webview>`, iframes). How it is built, where each area lives, the rules, and the tests.
+
+## Pages and build
+
+- **Pages.** Each window is `src/renderer/<page>.html`: `index.html` (the main window, also a project's or a session's window), `commands.html`, `file-window.html`, `pptx-preview.html`, `project-icon.html`, `prompt-improver.html`, `stats.html`, `task-manager.html`, `web-window.html`.
+- **Build.** Vite (`vite.config.mts`, run by `scripts/build-renderer.mjs` in `npm run bundle`) builds every page into `out/renderer/<page>.html`. Main opens them with `loadFile` through `src/main/app-paths.ts` (one file:// origin, so they share localStorage). The build holds one copy of every module (one React, one `@codemirror/state`; `scripts/editor-chunks.mjs` fails the build otherwise).
+- **What a page loads.** Its stylesheets, the blocking head script `theme-boot.js` (built from `theme/boot.ts`: theme, accent and fonts set before the first paint), and one module script, its islands entry. Two pages are built apart: `pptx-preview.html` loads `pptx-preview-bundle.js` (an esbuild IIFE of `pptx-preview/pptx-preview.ts`, `npm run bundle:pptx`), and `project-icon.html` loads `project-icon.js` (from `src/common/project-icon.ts`, types stripped).
+- **Static files.** `legacy/` holds only CSS and images. The build copies them beside the pages under their own names; `material-icon-theme` and `@fontsource*` are linked from `node_modules` at run time.
+- **Shared modules.** Pages import `shared` directly, by relative path. `testing/build-classic.mjs` makes classic copies of them in `testing/classic/` (not committed): only tests use them.
+- `npm run dev:renderer` serves the pages with hot reload, without `window.api`: never use it to verify a change; run the app (`npm run electron-dev`, or the run-desktop skill).
+
+## Islands entries
+
+`islands/<page>.tsx` is the one module script of `<page>.html`. It runs once the page is parsed, before `DOMContentLoaded`.
+
+- `islands/index.tsx` installs `window.__ax`, renders the page's containers (`app/shell/Containers.tsx`), then the app shell, then every area of the main window in a fixed order (the sidebar's bridge last), then the page's vendors (`installPageVendors`, `app/install-page-vendors.ts`) and the dev hooks (`installDevBridge`, `app/dev-bridge.ts`). The shell's boot is the page's first `DOMContentLoaded` listener (`bootAppShell`, registered by `installAppShell`).
+- The tool windows' entries (`commands.tsx`, `file-window.tsx`, `prompt-improver.tsx`, `stats.tsx`, `task-manager.tsx`, `web-window.tsx`) install the bridge and their one view; `file-window.tsx` also installs the viewer, the terminal zoom and its vendors (`installPageVendors`).
+- The install order matters (an area binds its listeners and wraps where its install runs): add a new install after what it depends on.
+
+## Folders
+
+| Folder | What it holds |
+|---|---|
+| `app/` | `mount.tsx` (`mountIsland`, `unmountIsland`, `isMounted`), `page-vendors.ts` / `install-page-vendors.ts` (the editor, marked and DOMPurify a page has), `dev-bridge.ts` (`window.__ax.dev`) |
+| `app/shell/` | The main window's state (`state.ts`), session events (`ipc.ts`), session lifecycle (`open-session.ts`, `running.ts`), tabs and global shortcuts (`tabs.ts`), boot (`init.ts`, `install.ts`), status bar (`StatusBar.tsx`), page containers (`Containers.tsx`), polling (`scheduler.ts`) |
+| `app/nav/` | The screen history and the mouse's back button (not in a project's or session's window) |
+| `app/keymap/` | The KeymapService |
+| `islands/` | One entry per page |
+| `ui/` | The primitives every view uses (below) |
+| `state/` | Observable stores, their hooks, `useIpcEvent`, `window.__ax` |
+| `terminal/` | xterm: manager, WebGL budget, zoom, themes, `TerminalRegistry`, `<TerminalSlot>` |
+| `editor/` | The one editor (CodeMirror) and its React wrappers |
+| `theme/` | The head script, theme hooks, inline painting, the palette manifest |
+| `views/<area>/` | One folder per area (below) |
+| `pptx-preview/` | The PowerPoint preview page's script |
+| `legacy/` | CSS and images only, copied beside the built pages |
+
+## Rules
+
+- **Every view is a live React root.** Mount it with `mountIsland(container, element, { sync })` (one root per container, under `StrictMode`). Pass `sync: true` when the caller reads the DOM right after the call. Draw again by rendering the same root: keyed children keep their elements, so focus, scroll, open drawers and typed text survive.
+- **No HTML by hand.** Never `renderToStaticMarkup` into `innerHTML`, never DOM built by hand. Markup that arrives as a string (GitHub's HTML, an SVG icon) goes in through one `dangerouslySetInnerHTML` or `<Icon svg>`.
+- **Imperative code only to host** xterm, CodeMirror, `<webview>` and iframes, in an empty slot React renders and never moves. Wrap them; never re-create one. Terminals go through `<TerminalSlot>` (below).
+- **IPC events** (`window.api.onX`) through `useIpcEvent(window.api.onX, handler)`: it subscribes on mount, unsubscribes on unmount, and always calls the latest handler.
+- **Shortcuts** through the KeymapService, never a raw `keydown` listener on window or document (dialogs' own Escape excepted, see Keyboard).
+- **Overlays** (menus, popovers, dialogs, `confirm`/`alert`) through the overlay target helpers (see Overlays).
+- **Same CSS class names and ids** as the stylesheets in `legacy/` expect; colours from the palette's CSS variables (`legacy/palette.css`).
+- **Imports, not globals.** Modules import what they use; no module under `src/renderer` publishes a function or a value on `window` by name or reads one by name (`test/renderer-no-page-globals.test.js` keeps it so). What is on `window`: the preload's `window.api`, `window.__ax`, what the head script theme-boot.js sets (`AppTheme`, `AppThemes`, `AccentColor`, `AppFont`, read through `theme/react.tsx` and `theme/paint.ts`), and `sidebarBridge` in the main window (`views/sidebar/two-windows.ts`). xterm and the JSONC parser are imported as packages; the editor, marked and DOMPurify are looked up at call time through `app/page-vendors.ts` (`pageEditor()`, `pageMarked()`, `pageDomPurify()`), which the entry fills once.
+
+## State
+
+- **`app/shell/state.ts`** holds the main window's state: `app` (its values, each an `ObservableValue`; React reads one with `useValue(appValue(name))`), `openSessions` and the other Maps and Sets, `el(name)` for the page's elements (looked up at each read), `projectWindow()` and `sessionWindow()` for the window's mode.
+- **`state/observable.ts`**: `ObservableMap` (a real Map that notifies), `ObservableValue`, `Signals`. **`state/useStore.ts`**: `useObservable`, `useValue` (`useSyncExternalStore`).
+- **`window.__ax`** (`state/bridge.ts`, `installBridge()`): the store bridge (`state.sessionMap`, `state.values`, `state.signals`), and in the main window `dev` (`app/dev-bridge.ts`: the shell's state read-only as `__ax.dev.app`, `loadProjects()`, `openDroppedFiles()`). A dev and E2E bridge only (tests and the run-desktop skill's `eval` read state through it), never a channel between modules.
+- **Functions other windows wrap** are chains their owner keeps (`app/shell/replaceable.ts`): `showSession` (`wrapShowSession` in `terminal/terminal-manager.ts`), `launchNewSession` and `openSession` (`wrapLaunchNewSession`, `wrapOpenSession` in `app/shell/open-session.ts`), `openRawTerminalSession` (`wrapOpenRawTerminalSession` in `views/dialogs/session-launch.ts`), `selectSession` (`wrapSelectSession` in `views/stopped-session/stopped-session.ts`), `navigateSession` (`wrapNavigateSession` in `views/grid/grid-view.ts`). The Overview, the session window and the project window wrap them at install; every caller goes through the chain.
+- **Polling** (`app/shell/scheduler.ts`): `every(name, ms, fn)`, `rearm(name, ms, fn)`, `pollChain()`. The timers: `active-sessions` (3 s while a terminal runs, else 30 s), `time-ago` (30 s), `resources` (15 s), `quota` (5 min).
+- **index.html only.** The viewer reaches what only index.html has through `views/viewer/page-hooks.ts` (the file window loads the viewer alone).
+
+## Keyboard
+
+`app/keymap/keymap.ts`: `registerKeys({ id, target: 'window' | 'document', phase: 'capture' | 'bubble', windows: 'both' | 'this', priority?, handler })` returns its removal. Each group (type, target, phase, windows) is one native listener, added with its first binding. Bindings run by priority, then registration order; a handler returning true stops its group. `useKeyBinding(binding)` (`app/keymap/react.ts`) for a component; `keymapBindings()` lists them.
+
+| id | Listens on | Windows | Registered by | Keys |
+|---|---|---|---|---|
+| `session-shortcuts` | document, bubble | both | `app/shell/tabs.ts` at boot | ⇧⌘G (Session Overview), ⇧⌘[ ], ⌘Arrows (session navigation; arrows left to text fields; skipped when xterm set `_handled`) |
+| `command-palette` | document, bubble | this | `views/commands/CommandPalette.tsx` | ⇧⌘K |
+| `viewer-find` | document, bubble | this | `views/viewer/viewer-panel.ts` | the shown viewer's find keys |
+| `save-page-off` | document, bubble | this | `views/viewer/viewer-toolbar.tsx` | ⌘S (blocks Chromium's Save Page) |
+| `prompt-improver` | document, bubble | this | `views/prompt-improver/PromptImproverMain.tsx` | the improver's keys |
+| `files-search` | document, capture | this | `views/project-files/search-island.ts` | the Files tab's search |
+| `transcript-find` | document, capture | this | `views/transcript/install.ts` | ⌘F in the message viewer |
+| `chat-find` | document, capture | this | `views/chat/ChatView.tsx` | ⌘F in the Chat (from its composer too) |
+| `tile-view` | window, capture | this | `views/tiles/tile-view.ts` | ⌘⌥Arrows (pane focus) |
+
+⌘ is Ctrl outside macOS. "this" bindings are not heard in the detached sidebar's window.
+
+**Escape.** Every dialog and menu listens for Escape itself (the `ui/` primitives and the views' dialogs), so every open dialog hears it: two open dialogs both close. That is the intended behaviour. The KeymapService's `pushEscapeLayer` (only the top layer hears Escape) exists but is not used: do not adopt it for one dialog alone. Views that listen only while shown (`views/overview/overview.ts`, `views/overview/dock.ts`, `views/sessions-tab/sessions-tab.ts`, `views/git-graph/keyboard.ts`) add and remove their listeners with the view.
+
+## Overlays and the detached sidebar
+
+The sidebar can live in a window of its own while every module runs in the main page (`views/sidebar/two-windows.ts`, `views/sidebar/undock.tsx`, `views/sidebar/sidebar-page.ts`). Where an overlay opens depends on the window the user last pressed in:
+
+- menus and popovers (`.ctx-menu`, `*-popover`) open in that window;
+- `*-overlay` dialogs open in the main window, which comes forward (`api.revealMainFromSidebar(true)`);
+- native `confirm`/`alert` are asked over that window (`confirmOnTarget`, `alertOnTarget`).
+
+Use `ui/overlay-target.ts` for all of them: `<OverlayPortal kind="menu" | "dialog">` or `useOverlayTarget(kind)` in React, `placeOverlay(node, kind)` outside React, `overlayTarget(kind)` to ask where. These mark the node `data-react-owned` (`REACT_OWNED`): without the mark the node can be moved under React and its unmount throws `NotFoundError`. A node that is not an overlay (an island's host, a classless dialog container) goes to `appendToPageBody(node)` / `pageBody()`: it stays in the main page and brings nothing forward.
+
+- Sidebar elements are looked up with `byIdInPage`, `queryInPage`, `queryAllInPage`, `containsInPage`, `activeElementInPage()` (`views/sidebar/page-lookups.ts`), or `useOwnerDocument()` in React (`views/sidebar/owner-document.tsx`). Listeners that must hear both windows use `listenOnBothWindows` or `useGlobalEvent`.
+- Openers (`openSession`, `selectProject`, `openPlan`, `openFileHere` …, the list in `views/sidebar/reveal.ts`) bring the main window forward after a press in the sidebar's window: call them through `withReveal(name, fn)` when the call starts from the sidebar.
+- `test/sidebar-two-windows-users.test.js` keeps `testing/two-windows-users.json` empty: no code may patch the page's lookups, listeners or `document.body` for the sidebar.
+
+## Terminals
+
+Terminals are made by `terminal/terminal-manager.ts` (`createTerminalEntry`) and live in `#terminals`; their I/O stays imperative. To show one in a React tree:
+
+- **`<TerminalSlot id className hidden fit claim>`** (`terminal/TerminalSlot.tsx`). On mount it moves the session's existing `.terminal-container` into its div and refits it; on unmount it gives it back to `#terminals`, unless another slot took it. While the session lives, hide the slot (`hidden`) rather than unmount it. Create the terminal first: a slot mounted before holds nothing until rendered again. `claim={n}` takes the terminal each time `n` goes up; `fit={false}` leaves fitting to the view.
+- **`terminalRegistry`** (`terminal/registry.ts`), for code outside React: `adopt(id, host, { before, fit })` returns an ownership token; the latest adopt owns the terminal, so a `release(token)` from an earlier owner does nothing and mount/unmount order does not matter. Also `restore`, `giveBack`, `owner`, `ownerOf`, `isOwner`, `refit`. Ownership follows the element, so it survives a session re-key (Codex, a fork). The WebGL budget needs nothing from a slot.
+- Where they are placed: a tile pane's body is a `<TerminalSlot claim fit={false}>` (`views/tiles/TilePane.tsx`); a grid card and an Overview card adopt the terminal before their footer; the task runner's log has its own xterm, made once and never moved.
+
+## Editor
+
+- `editor/core.ts` makes the editor; `editor/addons/` are chunks loaded with `import()` when first needed (Vim, the language-server client, more languages).
+- **`<CodeEditor>`** (`editor/CodeEditor.tsx`) and **`<MergeView>`** (`editor/MergeView.tsx`, unified or split). The editor is made once when the component mounts and destroyed when it unmounts, never re-created by a render: to show another file, give another `key`. A later `doc` is applied in place (cursor, scroll and undo stay). `onChange`, `onSave` (Cmd/Ctrl+S), `onReady(view)`; the `ref` is an `EditorHandle` (`view`, `text()`, `setText()`, `focus()`).
+- **View code imports only types from the editor's modules.** It reaches the editor through `editor/factories.ts`, `<CodeEditor>`, `<MergeView>` and `pageEditor()`; `test/editor-factories.test.js` checks that these carry no `@codemirror` package of their own.
+
+## Theme
+
+- `theme/boot.ts` (theme-boot.js) sets theme, accent and fonts before the first paint and syncs windows through storage events. React reads them through `theme/react.tsx`: `useAppTheme()`, `useAccent()`, `useFont(setting)`, `useFonts()`, `ThemeProvider` / `useTheme()`. They follow `app-theme-changed`, `accent-color-changed` and `app-font-changed`.
+- **Inline colours.** A colour a view sets on one element (stars, project marks, repository colours, PR labels, the Git graph's SVG …) is painted for the current theme: `usePaint()`, or `usePainter()` (`color`, `style(styleObject)`, `markup(html)`); `<Painted>` for markup handed over as a string; `currentPainter()` outside a render (`theme/paint.ts`). Checked by `theme/inline-paint.equiv.test.tsx` over every theme.
+- `scripts/css-vars/convert.mjs` turns the sheets' literal colours into variables and writes `legacy/palette.css` and `theme/palette.generated.json`: run it after adding a literal colour.
+
+## UI primitives (`ui/`)
+
+| Need | React | Outside React |
+|---|---|---|
+| A menu (right-click, "…") | `<ContextMenu items position onClose>` | `showContextMenu(items, { x, y } \| { anchor })`, `closeContextMenu()` (`ui/context-menu.ts`) |
+| A one-field prompt | `<PromptDialog … onResult>` | `showPromptDialog(options)` → `Promise<string \| null>` |
+| A form dialog (busy, error, Enter and Escape) | `<FormDialog title onSubmit onCancel>` | `openFormDialog(options)` |
+| "Are you sure?" | `<ConfirmDestructive message onResult>` | `confirmDestructive(message)` |
+| A popover under an anchor | `<Popover anchor className onClose closeOnEscape>` | |
+| A tooltip | `<Tooltip at={{ pointer }} \| {{ anchor }}>` | |
+| A tab bar that scrolls sideways | `<ScrollingTabs activeSelector scrollLeft revealKey>` | `bindScrollingTabs`, `addScrollArrows` |
+| A resize handle | `<Splitter min edge startSize onResize onResizeEnd>` | `dragSize` |
+| Repository tabs | `<RepoTabs>` (`ui/RepoTabs.tsx`) | |
+| Icons | `<Icon svg>` / `<Icon name size>`, `ICONS`, `PICONS` (`ui/icons.ts`) | |
+| A tool window's pin | `<WindowPin>` | |
+
+Menu items (`ui/menu-model.ts`): `{ label, icon, hint, danger, disabled, muted, onClick, submenu, side }`, `{ sep: true }`, `{ head }`; falsy entries are skipped. These components route themselves through the overlay target.
+
+## Views
+
+| Folder | Area |
+|---|---|
+| `views/projects/` | The sidebar's project list: rows, drag order, session drawers, menus, `selectProject` (one live tree in `#projects-content`) |
+| `views/project-page/` | A project's page: routing of the main area, header, Overview tab and track cards, Plan and Todos, side cards, Settings tab, project window mode |
+| `views/project-flows/`, `views/new-project/` | Track and project flows (rename, attach, snooze, remove …) and their dialogs; New project |
+| `views/sidebar/` | The sidebar in two windows, the Sessions tab's list (`sessions/`), the drop zone, tab tooltips |
+| `views/overview/` | The Session Overview: cards, panel, dock, closed cards, groups, hand tool |
+| `views/sessions-tab/` | A project's Sessions tab (Chat, Terminal or Cards, the bar, drag into the split). The mode is per project and only in memory (`sessionsTabMode`, default Terminal): Chat shows `views/chat/` (hosted by `chat-host.tsx` in `#chat-view`) for the session in focus and hides `#terminals`, `#terminal-split` and `#grid-viewer` with the `sessions-chat` class on `#terminal-area`; the terminals stay alive and Terminal refits them through `showSession`. A plain terminal session has no chat: with one in focus the terminal shows and the Chat button is disabled |
+| `views/tiles/`, `views/grid/`, `views/split/` | Split panes (a binary layout tree, `tile-layout-model.ts`), the session grid, starting a session beside another |
+| `views/session-window/` | A session in a window of its own, and the main window's side of it |
+| `views/stopped-session/`, `views/transcript/` | A stopped session's panel; the message viewer |
+| `views/task-runner/` | A project's tasks: buttons, popover, log view |
+| `views/dialogs/`, `views/session-config-form/` | New session (dialog and popover), resume, add project, launch helpers |
+| `views/viewer/` | The file viewers (`ViewerPanel`, toolbar, `EditorTabs`, JSON reader, file actions) and the file window |
+| `views/files/`, `views/files-common/` | The sidebar's Files tab (its sections are `shared/src/files-sections.ts`, which the phone uses too; a file opened from the system makes main send `opened-files-changed`, and `app/shell/init.ts` reloads the tab when it is shown), the note panel, the session file panel |
+| `views/project-files/` | A project's Files tab and its search |
+| `views/plans/` | The Plans tab |
+| `views/git-workspace/`, `views/git-changes/`, `views/git-graph/`, `views/pull-requests/`, `views/actions/`, `views/worktrees/` | The Git tab: shell, the Changes and commit (the History's Uncommitted Changes panel and the Changes window), Git Graph, Pull Requests, Actions, Worktrees |
+| `views/knowledge/` | The Knowledge tab (the code graph) |
+| `views/project-env/` | The Preload tab, language servers, repository web links |
+| `views/schedules/` | Scheduled tasks and the New squad dialog |
+| `views/settings/`, `views/remote-access/`, `views/donate/` | Settings and Licenses, phone access, the donation box |
+| `views/commands/`, `views/prompt-improver/`, `views/stats/`, `views/task-manager/`, `views/web/` | The tool windows and their in-page versions |
+
+Patterns in these views:
+
+- **Controllers and repaints.** Large views keep their state in a controller and render one root; a "repaint" bumps a counter and renders at once (`flushSync`) over the same nodes. Only what must start afresh is keyed by that counter. The Git graph's `gitGraphDraw(container, node, { keep: true })` (`views/git-graph/root.tsx`) keys rows by commit, files by path, branches by name.
+- **Native events kept on purpose.** Where the old behaviour depended on the native `change` (fires on blur or Enter; React's `onChange` fires on input) or `search` events, a component listens through a ref (the Actions "Run workflow" ref box, the Git graph's settings fields).
+- **Environments.** Areas that read much of the page take it through an environment a test can replace (`views/projects/list-env.ts`: `setListEnv`, `setStandIns`; `views/project-flows/flows-env.ts`; `views/sidebar/sessions/env.ts`).
+
+## Tests
+
+- **Components:** Vitest, jsdom and React Testing Library, `*.test.tsx` next to the sources (`vitest.config.mts`; `test-setup.ts` adds jest-dom). `npx vitest run src/renderer/views/<area>` runs one area.
+- **Node tests:** node:test with tsx in `test/`, run by `testing/run-node-tests.mjs` (`node testing/run-node-tests.mjs test/a.test.js` for one file). Some load renderer modules as a classic script in a vm context or a jsdom page, through the builders in `testing/` (`*-classic.js`, `islands-build.js`). `testing/paths.js` gives a module's current path from its old name.
+- **Goldens.** The golden harness is `testing/golden/` (read its `README.md`): `loadLegacy`, `renderReact`, `normalizeHtml`, `expectGolden` (writes when missing or with `UPDATE_GOLDENS=1`) and `matchGolden` (never writes). Goldens live in `testing/golden/<batch>/__goldens__/`. They are compared by `*.golden.test.tsx` next to the views (Vitest) and by `test/*-golden.test.js` (node:test). The worked example is `views/donate/donate.golden.test.tsx`.
+- **Page names for test harnesses.** Tests that still drive a page or a vm context by global names get them from `testing/page-names/` (mirrors that put a module's exports on the test world's window); no app module does. A stub a test puts on its window for the editor, marked or DOMPurify is what `app/page-vendors.ts` finds (`bindPageVendors`, `testing/page-vendors-window.js`).
+- Also: `test/terminal-placement.test.js` (terminals across grid, tiles, cards, dock), `views/sidebar/overlays-detached-a.test.tsx` and its siblings (overlays with the sidebar detached), `views/git-graph/redraw.test.tsx` (what a draw keeps).
+- Before saying a change is done, run `npm test`, `npm run typecheck` and `npm run lint` at the root, and look at the change in the running app.

@@ -1,0 +1,136 @@
+{
+  "steps": [
+    {
+      "step": "every session of the folder from the caches",
+      "html": [
+        "<div id=\"sidebar-content\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "archiveSession",
+          "args": [
+            "a1",
+            1
+          ]
+        },
+        {
+          "method": "stopSession",
+          "args": [
+            "a3"
+          ]
+        },
+        {
+          "method": "archiveSession",
+          "args": [
+            "a3",
+            1
+          ]
+        }
+      ],
+      "log": [
+        "forgetTerminalHistory(\"a1\")",
+        "forgetTerminalHistory(\"a3\")",
+        "pollActiveSessions()",
+        "loadProjects()"
+      ],
+      "dialogs": [
+        {
+          "type": "confirm",
+          "message": "Archive all 2 sessions in code/alpha?"
+        }
+      ],
+      "storage": {},
+      "sortedOrder": [],
+      "searchShown": [],
+      "activeSessionId": null,
+      "focus": "body",
+      "result": true
+    },
+    {
+      "step": "nothing left",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "sortedOrder": [],
+      "searchShown": [],
+      "activeSessionId": null,
+      "focus": "body",
+      "result": false
+    },
+    {
+      "step": "only archived ones",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "sortedOrder": [],
+      "searchShown": [],
+      "activeSessionId": null,
+      "focus": "body",
+      "result": false
+    },
+    {
+      "step": "an unknown folder",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "sortedOrder": [],
+      "searchShown": [],
+      "activeSessionId": null,
+      "focus": "body",
+      "result": false
+    },
+    {
+      "step": "the sessions given: plural in the question",
+      "html": [
+        "= the html of the step before"
+      ],
+      "calls": [
+        {
+          "method": "archiveSession",
+          "args": [
+            "z1",
+            1
+          ]
+        },
+        {
+          "method": "archiveSession",
+          "args": [
+            "z2",
+            1
+          ]
+        }
+      ],
+      "log": [
+        "forgetTerminalHistory(\"z1\")",
+        "forgetTerminalHistory(\"z2\")",
+        "pollActiveSessions()",
+        "loadProjects()"
+      ],
+      "dialogs": [
+        {
+          "type": "confirm",
+          "message": "Archive all 2 sessions in code/beta?"
+        }
+      ],
+      "storage": {},
+      "sortedOrder": [],
+      "searchShown": [],
+      "activeSessionId": null,
+      "focus": "body",
+      "result": true
+    }
+  ],
+  "errors": []
+}

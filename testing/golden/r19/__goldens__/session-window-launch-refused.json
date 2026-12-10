@@ -1,0 +1,65 @@
+{
+  "steps": [
+    {
+      "step": "main refuses: a warning, the start ends with nothing",
+      "launch": {
+        "resolved": "undefined"
+      },
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\"></div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "sessionWindowRun",
+          "args": [
+            "launchNewSession",
+            [
+              {
+                "projectPath": "/demo/app",
+                "name": "App"
+              },
+              null,
+              {
+                "focus": false
+              }
+            ]
+          ]
+        }
+      ],
+      "log": [],
+      "warnings": [
+        "warn: [session window] The main window refused launchNewSession"
+      ],
+      "errors": [],
+      "body": "session-window",
+      "title": "",
+      "tileScope": "main",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {}
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    }
+  ]
+}

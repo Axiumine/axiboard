@@ -1,0 +1,422 @@
+{
+  "default": [
+    "span.pr-label | style=--label-bg: rgba(215,58,74,0.18); --label-border: rgba(215,58,74,0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(112,87,255,0.18); --label-border: rgba(112,87,255,0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(255,255,255,0.18); --label-border: rgba(255,255,255,0.45); --label-text: rgb(255,255,255);",
+    "span.pr-label | style=--label-bg: rgba(14,138,22,0.18); --label-border: rgba(14,138,22,0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(237,237,237,0.18); --label-border: rgba(237,237,237,0.45); --label-text: rgb(239,239,239);",
+    "span.pr-label | style=--label-bg: rgba(138,138,160,0.18); --label-border: rgba(138,138,160,0.45); --label-text: rgb(150,150,170);"
+  ],
+  "dark-modern": [
+    "span.pr-label | style=--label-bg: rgba(240, 83, 94, 0.18); --label-border: rgba(240, 83, 94, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(34, 139, 236, 0.18); --label-border: rgba(34, 139, 236, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(204, 204, 204, 0.18); --label-border: rgba(204, 204, 204, 0.45); --label-text: rgb(234, 234, 234);",
+    "span.pr-label | style=--label-bg: rgba(49, 160, 49, 0.18); --label-border: rgba(49, 160, 49, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(222, 222, 222, 0.18); --label-border: rgba(222, 222, 222, 0.45); --label-text: rgb(223, 223, 223);",
+    "span.pr-label | style=--label-bg: rgba(139, 139, 139, 0.18); --label-border: rgba(139, 139, 139, 0.45); --label-text: rgb(148, 148, 148);"
+  ],
+  "light-modern": [
+    "span.pr-label | style=--label-bg: rgba(211, 54, 71, 0.18); --label-border: rgba(211, 54, 71, 0.45); --label-text: rgb(158, 88, 96);",
+    "span.pr-label | style=--label-bg: rgba(41, 119, 121, 0.18); --label-border: rgba(41, 119, 121, 0.45); --label-text: rgb(50, 118, 120);",
+    "span.pr-label | style=--label-bg: rgba(0, 115, 221, 0.18); --label-border: rgba(0, 115, 221, 0.45); --label-text: rgb(112, 97, 175);",
+    "span.pr-label | style=--label-bg: rgba(59, 59, 59, 0.18); --label-border: rgba(59, 59, 59, 0.45); --label-text: rgb(9, 9, 9);",
+    "span.pr-label | style=--label-bg: rgba(0, 132, 13, 0.18); --label-border: rgba(0, 132, 13, 0.45); --label-text: rgb(61, 121, 68);",
+    "span.pr-label | style=--label-bg: rgba(133, 105, 0, 0.18); --label-border: rgba(133, 105, 0, 0.45); --label-text: rgb(130, 106, 0);",
+    "span.pr-label | style=--label-bg: rgba(28, 28, 28, 0.18); --label-border: rgba(28, 28, 28, 0.45); --label-text: rgb(25, 25, 25);",
+    "span.pr-label | style=--label-bg: rgba(110, 110, 110, 0.18); --label-border: rgba(110, 110, 110, 0.45); --label-text: rgb(101, 101, 101);"
+  ],
+  "dark-plus": [
+    "span.pr-label | style=--label-bg: rgba(239, 82, 93, 0.18); --label-border: rgba(239, 82, 93, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(30, 140, 225, 0.18); --label-border: rgba(30, 140, 225, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(212, 212, 212, 0.18); --label-border: rgba(212, 212, 212, 0.45); --label-text: rgb(238, 238, 238);",
+    "span.pr-label | style=--label-bg: rgba(47, 159, 48, 0.18); --label-border: rgba(47, 159, 48, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(228, 228, 228, 0.18); --label-border: rgba(228, 228, 228, 0.45); --label-text: rgb(229, 229, 229);",
+    "span.pr-label | style=--label-bg: rgba(143, 143, 143, 0.18); --label-border: rgba(143, 143, 143, 0.45); --label-text: rgb(153, 153, 153);"
+  ],
+  "light-plus": [
+    "span.pr-label | style=--label-bg: rgba(203, 46, 65, 0.18); --label-border: rgba(203, 46, 65, 0.45); --label-text: rgb(152, 81, 90);",
+    "span.pr-label | style=--label-bg: rgba(33, 113, 114, 0.18); --label-border: rgba(33, 113, 114, 0.45); --label-text: rgb(43, 112, 114);",
+    "span.pr-label | style=--label-bg: rgba(0, 113, 189, 0.18); --label-border: rgba(0, 113, 189, 0.45); --label-text: rgb(105, 91, 168);",
+    "span.pr-label | style=--label-bg: rgba(0, 0, 0, 0.18); --label-border: rgba(0, 0, 0, 0.45); --label-text: rgb(0, 0, 0);",
+    "span.pr-label | style=--label-bg: rgba(0, 125, 12, 0.18); --label-border: rgba(0, 125, 12, 0.45); --label-text: rgb(55, 114, 61);",
+    "span.pr-label | style=--label-bg: rgba(125, 99, 0, 0.18); --label-border: rgba(125, 99, 0, 0.45); --label-text: rgb(123, 100, 0);",
+    "span.pr-label | style=--label-bg: rgba(0, 0, 0, 0.18); --label-border: rgba(0, 0, 0, 0.45); --label-text: rgb(0, 0, 0);",
+    "span.pr-label | style=--label-bg: rgba(82, 82, 82, 0.18); --label-border: rgba(82, 82, 82, 0.45); --label-text: rgb(72, 72, 72);"
+  ],
+  "dark-vs": [
+    "span.pr-label | style=--label-bg: rgba(239, 82, 93, 0.18); --label-border: rgba(239, 82, 93, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(30, 140, 225, 0.18); --label-border: rgba(30, 140, 225, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(212, 212, 212, 0.18); --label-border: rgba(212, 212, 212, 0.45); --label-text: rgb(238, 238, 238);",
+    "span.pr-label | style=--label-bg: rgba(47, 159, 48, 0.18); --label-border: rgba(47, 159, 48, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(228, 228, 228, 0.18); --label-border: rgba(228, 228, 228, 0.45); --label-text: rgb(229, 229, 229);",
+    "span.pr-label | style=--label-bg: rgba(143, 143, 143, 0.18); --label-border: rgba(143, 143, 143, 0.45); --label-text: rgb(153, 153, 153);"
+  ],
+  "light-vs": [
+    "span.pr-label | style=--label-bg: rgba(203, 46, 65, 0.18); --label-border: rgba(203, 46, 65, 0.45); --label-text: rgb(152, 81, 90);",
+    "span.pr-label | style=--label-bg: rgba(33, 113, 114, 0.18); --label-border: rgba(33, 113, 114, 0.45); --label-text: rgb(43, 112, 114);",
+    "span.pr-label | style=--label-bg: rgba(0, 112, 190, 0.18); --label-border: rgba(0, 112, 190, 0.45); --label-text: rgb(105, 91, 168);",
+    "span.pr-label | style=--label-bg: rgba(0, 0, 0, 0.18); --label-border: rgba(0, 0, 0, 0.45); --label-text: rgb(0, 0, 0);",
+    "span.pr-label | style=--label-bg: rgba(0, 125, 12, 0.18); --label-border: rgba(0, 125, 12, 0.45); --label-text: rgb(55, 114, 61);",
+    "span.pr-label | style=--label-bg: rgba(125, 99, 0, 0.18); --label-border: rgba(125, 99, 0, 0.45); --label-text: rgb(123, 100, 0);",
+    "span.pr-label | style=--label-bg: rgba(0, 0, 0, 0.18); --label-border: rgba(0, 0, 0, 0.45); --label-text: rgb(0, 0, 0);",
+    "span.pr-label | style=--label-bg: rgba(82, 82, 82, 0.18); --label-border: rgba(82, 82, 82, 0.45); --label-text: rgb(72, 72, 72);"
+  ],
+  "hc-black": [
+    "span.pr-label | style=--label-bg: rgba(215,58,74,0.18); --label-border: rgba(215,58,74,0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(184, 97, 0, 0.18); --label-border: rgba(184, 97, 0, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(255, 255, 255, 0.36); --label-border: rgb(111, 195, 223); --label-text: rgb(255,255,255);",
+    "span.pr-label | style=--label-bg: rgba(14,138,22,0.18); --label-border: rgba(14,138,22,0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(255, 255, 255, 0.18); --label-border: rgba(255, 255, 255, 0.45); --label-text: rgb(255, 255, 255);",
+    "span.pr-label | style=--label-bg: rgba(157, 157, 157, 0.18); --label-border: rgba(157, 157, 157, 0.45); --label-text: rgb(171, 171, 171);"
+  ],
+  "hc-light": [
+    "span.pr-label | style=--label-bg: rgba(206, 48, 67, 0.18); --label-border: rgba(206, 48, 67, 0.45); --label-text: rgb(161, 89, 98);",
+    "span.pr-label | style=--label-bg: rgba(43, 121, 123, 0.18); --label-border: rgba(43, 121, 123, 0.45); --label-text: rgb(52, 120, 122);",
+    "span.pr-label | style=--label-bg: rgba(0, 112, 197, 0.18); --label-border: rgba(0, 112, 197, 0.45); --label-text: rgb(113, 99, 177);",
+    "span.pr-label | style=--label-bg: rgba(41, 41, 41, 0.36); --label-border: rgb(15, 74, 133); --label-text: rgb(5, 5, 5);",
+    "span.pr-label | style=--label-bg: rgba(0, 128, 12, 0.18); --label-border: rgba(0, 128, 12, 0.45); --label-text: rgb(63, 123, 69);",
+    "span.pr-label | style=--label-bg: rgba(134, 107, 0, 0.18); --label-border: rgba(134, 107, 0, 0.45); --label-text: rgb(132, 108, 0);",
+    "span.pr-label | style=--label-bg: rgba(18, 18, 18, 0.18); --label-border: rgba(18, 18, 18, 0.45); --label-text: rgb(16, 16, 16);",
+    "span.pr-label | style=--label-bg: rgba(84, 84, 84, 0.18); --label-border: rgba(84, 84, 84, 0.45); --label-text: rgb(79, 79, 79);"
+  ],
+  "abyss": [
+    "span.pr-label | style=--label-bg: rgba(216, 59, 74, 0.18); --label-border: rgba(216, 59, 74, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(92, 122, 181, 0.18); --label-border: rgba(92, 122, 181, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(102, 136, 204, 0.18); --label-border: rgba(102, 136, 204, 0.45); --label-text: rgb(192, 207, 236);",
+    "span.pr-label | style=--label-bg: rgba(15, 139, 23, 0.18); --label-border: rgba(15, 139, 23, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(155, 179, 224, 0.18); --label-border: rgba(155, 179, 224, 0.45); --label-text: rgb(159, 182, 225);",
+    "span.pr-label | style=--label-bg: rgba(83, 115, 171, 0.18); --label-border: rgba(83, 115, 171, 0.45); --label-text: rgb(86, 118, 177);"
+  ],
+  "kimbie-dark": [
+    "span.pr-label | style=--label-bg: rgba(234, 77, 89, 0.18); --label-border: rgba(234, 77, 89, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(178, 119, 49, 0.18); --label-border: rgba(178, 119, 49, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(211, 175, 134, 0.18); --label-border: rgba(211, 175, 134, 0.45); --label-text: rgb(238, 223, 206);",
+    "span.pr-label | style=--label-bg: rgba(42, 155, 44, 0.18); --label-border: rgba(42, 155, 44, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(227, 204, 177, 0.18); --label-border: rgba(227, 204, 177, 0.45); --label-text: rgb(229, 206, 180);",
+    "span.pr-label | style=--label-bg: rgba(151, 124, 93, 0.18); --label-border: rgba(151, 124, 93, 0.45); --label-text: rgb(158, 130, 98);"
+  ],
+  "monokai": [
+    "span.pr-label | style=--label-bg: rgba(254, 96, 105, 0.18); --label-border: rgba(254, 96, 105, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(120, 161, 43, 0.18); --label-border: rgba(120, 161, 43, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(248, 248, 242, 0.18); --label-border: rgba(248, 248, 242, 0.45); --label-text: rgb(252, 252, 250);",
+    "span.pr-label | style=--label-bg: rgba(64, 172, 63, 0.18); --label-border: rgba(64, 172, 63, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(250, 250, 247, 0.18); --label-border: rgba(250, 250, 247, 0.45); --label-text: rgb(251, 251, 247);",
+    "span.pr-label | style=--label-bg: rgba(163, 164, 157, 0.18); --label-border: rgba(163, 164, 157, 0.45); --label-text: rgb(175, 176, 169);"
+  ],
+  "monokai-dimmed": [
+    "span.pr-label | style=--label-bg: rgba(238, 80, 92, 0.18); --label-border: rgba(238, 80, 92, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(84, 127, 255, 0.18); --label-border: rgba(84, 127, 255, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(197, 200, 198, 0.18); --label-border: rgba(197, 200, 198, 0.45); --label-text: rgb(231, 233, 232);",
+    "span.pr-label | style=--label-bg: rgba(46, 158, 47, 0.18); --label-border: rgba(46, 158, 47, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(217, 220, 218, 0.18); --label-border: rgba(217, 220, 218, 0.45); --label-text: rgb(219, 221, 220);",
+    "span.pr-label | style=--label-bg: rgba(135, 137, 135, 0.18); --label-border: rgba(135, 137, 135, 0.45); --label-text: rgb(143, 145, 143);"
+  ],
+  "quietlight": [
+    "span.pr-label | style=--label-bg: rgba(203, 46, 65, 0.18); --label-border: rgba(203, 46, 65, 0.45); --label-text: rgb(152, 81, 90);",
+    "span.pr-label | style=--label-bg: rgba(33, 113, 114, 0.18); --label-border: rgba(33, 113, 114, 0.45); --label-text: rgb(43, 112, 114);",
+    "span.pr-label | style=--label-bg: rgba(142, 66, 232, 0.18); --label-border: rgba(142, 66, 232, 0.45); --label-text: rgb(105, 91, 168);",
+    "span.pr-label | style=--label-bg: rgba(51, 51, 51, 0.18); --label-border: rgba(51, 51, 51, 0.45); --label-text: rgb(7, 7, 7);",
+    "span.pr-label | style=--label-bg: rgba(0, 125, 12, 0.18); --label-border: rgba(0, 125, 12, 0.45); --label-text: rgb(55, 114, 61);",
+    "span.pr-label | style=--label-bg: rgba(125, 99, 0, 0.18); --label-border: rgba(125, 99, 0, 0.45); --label-text: rgb(123, 100, 0);",
+    "span.pr-label | style=--label-bg: rgba(23, 23, 23, 0.18); --label-border: rgba(23, 23, 23, 0.45); --label-text: rgb(21, 21, 21);",
+    "span.pr-label | style=--label-bg: rgba(102, 102, 102, 0.18); --label-border: rgba(102, 102, 102, 0.45); --label-text: rgb(94, 94, 94);"
+  ],
+  "red": [
+    "span.pr-label | style=--label-bg: rgba(235, 77, 90, 0.18); --label-border: rgba(235, 77, 90, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(242, 64, 71, 0.18); --label-border: rgba(242, 64, 71, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(248, 248, 248, 0.18); --label-border: rgba(248, 248, 248, 0.45); --label-text: rgb(252, 252, 252);",
+    "span.pr-label | style=--label-bg: rgba(42, 155, 44, 0.18); --label-border: rgba(42, 155, 44, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(250, 250, 250, 0.18); --label-border: rgba(250, 250, 250, 0.45); --label-text: rgb(251, 251, 251);",
+    "span.pr-label | style=--label-bg: rgba(179, 153, 148, 0.18); --label-border: rgba(179, 153, 148, 0.45); --label-text: rgb(189, 166, 162);"
+  ],
+  "solarized-dark": [
+    "span.pr-label | style=--label-bg: rgba(245, 87, 98, 0.18); --label-border: rgba(245, 87, 98, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(36, 156, 154, 0.18); --label-border: rgba(36, 156, 154, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(137, 154, 156, 0.18); --label-border: rgba(137, 154, 156, 0.45); --label-text: rgb(206, 214, 214);",
+    "span.pr-label | style=--label-bg: rgba(53, 164, 54, 0.18); --label-border: rgba(53, 164, 54, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(178, 190, 190, 0.18); --label-border: rgba(178, 190, 190, 0.45); --label-text: rgb(181, 192, 193);",
+    "span.pr-label | style=--label-bg: rgba(121, 141, 144, 0.18); --label-border: rgba(121, 141, 144, 0.45); --label-text: rgb(126, 146, 148);"
+  ],
+  "solarized-light": [
+    "span.pr-label | style=--label-bg: rgba(209, 52, 70, 0.18); --label-border: rgba(209, 52, 70, 0.45); --label-text: rgb(157, 86, 95);",
+    "span.pr-label | style=--label-bg: rgba(39, 117, 119, 0.18); --label-border: rgba(39, 117, 119, 0.45); --label-text: rgb(48, 117, 119);",
+    "span.pr-label | style=--label-bg: rgba(145, 109, 0, 0.18); --label-border: rgba(145, 109, 0, 0.45); --label-text: rgb(110, 95, 173);",
+    "span.pr-label | style=--label-bg: rgba(89, 108, 116, 0.18); --label-border: rgba(89, 108, 116, 0.45); --label-text: rgb(19, 25, 27);",
+    "span.pr-label | style=--label-bg: rgba(0, 130, 13, 0.18); --label-border: rgba(0, 130, 13, 0.45); --label-text: rgb(60, 119, 66);",
+    "span.pr-label | style=--label-bg: rgba(130, 104, 0, 0.18); --label-border: rgba(130, 104, 0, 0.45); --label-text: rgb(129, 104, 0);",
+    "span.pr-label | style=--label-bg: rgba(45, 56, 60, 0.18); --label-border: rgba(45, 56, 60, 0.45); --label-text: rgb(42, 52, 56);",
+    "span.pr-label | style=--label-bg: rgba(103, 120, 126, 0.18); --label-border: rgba(103, 120, 126, 0.45); --label-text: rgb(98, 116, 123);"
+  ],
+  "tomorrow-night-blue": [
+    "span.pr-label | style=--label-bg: rgba(252, 94, 103, 0.18); --label-border: rgba(252, 94, 103, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(109, 150, 197, 0.18); --label-border: rgba(109, 150, 197, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(255,255,255,0.18); --label-border: rgba(255,255,255,0.45); --label-text: rgb(255,255,255);",
+    "span.pr-label | style=--label-bg: rgba(62, 170, 61, 0.18); --label-border: rgba(62, 170, 61, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(255, 255, 255, 0.18); --label-border: rgba(255, 255, 255, 0.45); --label-text: rgb(255, 255, 255);",
+    "span.pr-label | style=--label-bg: rgba(152, 168, 188, 0.18); --label-border: rgba(152, 168, 188, 0.45); --label-text: rgb(166, 180, 198);"
+  ],
+  "one-dark-pro": [
+    "span.pr-label | style=--label-bg: rgba(254, 95, 105, 0.18); --label-border: rgba(254, 95, 105, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(88, 145, 255, 0.18); --label-border: rgba(88, 145, 255, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(171, 178, 191, 0.18); --label-border: rgba(171, 178, 191, 0.45); --label-text: rgb(221, 224, 229);",
+    "span.pr-label | style=--label-bg: rgba(63, 172, 62, 0.18); --label-border: rgba(63, 172, 62, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(201, 205, 214, 0.18); --label-border: rgba(201, 205, 214, 0.45); --label-text: rgb(203, 207, 215);",
+    "span.pr-label | style=--label-bg: rgba(138, 145, 156, 0.18); --label-border: rgba(138, 145, 156, 0.45); --label-text: rgb(142, 150, 161);"
+  ],
+  "dracula": [
+    "span.pr-label | style=--label-bg: rgba(255, 103, 111, 0.18); --label-border: rgba(255, 103, 111, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(255, 85, 189, 0.18); --label-border: rgba(255, 85, 189, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(248, 248, 242, 0.18); --label-border: rgba(248, 248, 242, 0.45); --label-text: rgb(252, 252, 250);",
+    "span.pr-label | style=--label-bg: rgba(68, 176, 67, 0.18); --label-border: rgba(68, 176, 67, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(250, 250, 247, 0.18); --label-border: rgba(250, 250, 247, 0.45); --label-text: rgb(251, 251, 247);",
+    "span.pr-label | style=--label-bg: rgba(163, 165, 167, 0.18); --label-border: rgba(163, 165, 167, 0.45); --label-text: rgb(175, 177, 177);"
+  ],
+  "github-dark": [
+    "span.pr-label | style=--label-bg: rgba(226, 70, 83, 0.18); --label-border: rgba(226, 70, 83, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(30, 119, 255, 0.18); --label-border: rgba(30, 119, 255, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(230, 237, 243, 0.18); --label-border: rgba(230, 237, 243, 0.45); --label-text: rgb(245, 248, 250);",
+    "span.pr-label | style=--label-bg: rgba(32, 148, 35, 0.18); --label-border: rgba(32, 148, 35, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(239, 244, 247, 0.18); --label-border: rgba(239, 244, 247, 0.45); --label-text: rgb(240, 244, 248);",
+    "span.pr-label | style=--label-bg: rgba(145, 152, 158, 0.18); --label-border: rgba(145, 152, 158, 0.45); --label-text: rgb(157, 164, 170);"
+  ],
+  "github-dark-dimmed": [
+    "span.pr-label | style=--label-bg: rgba(247, 90, 100, 0.18); --label-border: rgba(247, 90, 100, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(66, 141, 255, 0.18); --label-border: rgba(66, 141, 255, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(173, 186, 199, 0.18); --label-border: rgba(173, 186, 199, 0.45); --label-text: rgb(222, 227, 232);",
+    "span.pr-label | style=--label-bg: rgba(57, 167, 57, 0.18); --label-border: rgba(57, 167, 57, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(202, 210, 219, 0.18); --label-border: rgba(202, 210, 219, 0.45); --label-text: rgb(204, 212, 220);",
+    "span.pr-label | style=--label-bg: rgba(130, 141, 152, 0.18); --label-border: rgba(130, 141, 152, 0.45); --label-text: rgb(134, 146, 157);"
+  ],
+  "github-light": [
+    "span.pr-label | style=--label-bg: rgba(209, 51, 69, 0.18); --label-border: rgba(209, 51, 69, 0.45); --label-text: rgb(156, 86, 95);",
+    "span.pr-label | style=--label-bg: rgba(39, 117, 119, 0.18); --label-border: rgba(39, 117, 119, 0.45); --label-text: rgb(48, 116, 118);",
+    "span.pr-label | style=--label-bg: rgba(0, 109, 231, 0.18); --label-border: rgba(0, 109, 231, 0.45); --label-text: rgb(110, 95, 173);",
+    "span.pr-label | style=--label-bg: rgba(31, 35, 40, 0.18); --label-border: rgba(31, 35, 40, 0.45); --label-text: rgb(3, 4, 4);",
+    "span.pr-label | style=--label-bg: rgba(0, 130, 13, 0.18); --label-border: rgba(0, 130, 13, 0.45); --label-text: rgb(60, 119, 66);",
+    "span.pr-label | style=--label-bg: rgba(130, 103, 0, 0.18); --label-border: rgba(130, 103, 0, 0.45); --label-text: rgb(129, 104, 0);",
+    "span.pr-label | style=--label-bg: rgba(12, 15, 16, 0.18); --label-border: rgba(12, 15, 16, 0.45); --label-text: rgb(11, 13, 15);",
+    "span.pr-label | style=--label-bg: rgba(92, 95, 100, 0.18); --label-border: rgba(92, 95, 100, 0.45); --label-text: rgb(83, 86, 91);"
+  ],
+  "catppuccin-mocha": [
+    "span.pr-label | style=--label-bg: rgba(241, 84, 95, 0.18); --label-border: rgba(241, 84, 95, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(165, 114, 221, 0.18); --label-border: rgba(165, 114, 221, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(205, 214, 244, 0.18); --label-border: rgba(205, 214, 244, 0.45); --label-text: rgb(235, 239, 251);",
+    "span.pr-label | style=--label-bg: rgba(50, 161, 51, 0.18); --label-border: rgba(50, 161, 51, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(223, 229, 248, 0.18); --label-border: rgba(223, 229, 248, 0.45); --label-text: rgb(224, 230, 249);",
+    "span.pr-label | style=--label-bg: rgba(138, 143, 169, 0.18); --label-border: rgba(138, 143, 169, 0.45); --label-text: rgb(147, 153, 179);"
+  ],
+  "catppuccin-macchiato": [
+    "span.pr-label | style=--label-bg: rgba(252, 94, 103, 0.18); --label-border: rgba(252, 94, 103, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(176, 121, 236, 0.18); --label-border: rgba(176, 121, 236, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(202, 211, 245, 0.18); --label-border: rgba(202, 211, 245, 0.45); --label-text: rgb(234, 237, 251);",
+    "span.pr-label | style=--label-bg: rgba(62, 171, 61, 0.18); --label-border: rgba(62, 171, 61, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(221, 227, 249, 0.18); --label-border: rgba(221, 227, 249, 0.45); --label-text: rgb(223, 228, 249);",
+    "span.pr-label | style=--label-bg: rgba(138, 146, 174, 0.18); --label-border: rgba(138, 146, 174, 0.45); --label-text: rgb(147, 154, 184);"
+  ],
+  "catppuccin-frappe": [
+    "span.pr-label | style=--label-bg: rgba(255, 122, 125, 0.18); --label-border: rgba(255, 122, 125, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(198, 137, 235, 0.18); --label-border: rgba(198, 137, 235, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(198, 208, 245, 0.18); --label-border: rgba(198, 208, 245, 0.45); --label-text: rgb(232, 236, 251);",
+    "span.pr-label | style=--label-bg: rgba(78, 186, 77, 0.18); --label-border: rgba(78, 186, 77, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(218, 225, 249, 0.18); --label-border: rgba(218, 225, 249, 0.45); --label-text: rgb(220, 226, 249);",
+    "span.pr-label | style=--label-bg: rgba(148, 157, 187, 0.18); --label-border: rgba(148, 157, 187, 0.45); --label-text: rgb(154, 163, 193);"
+  ],
+  "catppuccin-latte": [
+    "span.pr-label | style=--label-bg: rgba(203, 44, 64, 0.18); --label-border: rgba(203, 44, 64, 0.45); --label-text: rgb(151, 80, 89);",
+    "span.pr-label | style=--label-bg: rgba(32, 112, 114, 0.18); --label-border: rgba(32, 112, 114, 0.45); --label-text: rgb(42, 111, 113);",
+    "span.pr-label | style=--label-bg: rgba(137, 67, 235, 0.18); --label-border: rgba(137, 67, 235, 0.45); --label-text: rgb(105, 90, 167);",
+    "span.pr-label | style=--label-bg: rgba(76, 79, 105, 0.18); --label-border: rgba(76, 79, 105, 0.45); --label-text: rgb(15, 16, 24);",
+    "span.pr-label | style=--label-bg: rgba(0, 124, 11, 0.18); --label-border: rgba(0, 124, 11, 0.45); --label-text: rgb(55, 114, 61);",
+    "span.pr-label | style=--label-bg: rgba(124, 98, 0, 0.18); --label-border: rgba(124, 98, 0, 0.45); --label-text: rgb(123, 99, 0);",
+    "span.pr-label | style=--label-bg: rgba(38, 39, 54, 0.18); --label-border: rgba(38, 39, 54, 0.45); --label-text: rgb(35, 37, 51);",
+    "span.pr-label | style=--label-bg: rgba(107, 110, 134, 0.18); --label-border: rgba(107, 110, 134, 0.45); --label-text: rgb(103, 106, 130);"
+  ],
+  "tokyo-night": [
+    "span.pr-label | style=--label-bg: rgba(234, 77, 89, 0.18); --label-border: rgba(234, 77, 89, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(86, 127, 233, 0.18); --label-border: rgba(86, 127, 233, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(169, 177, 214, 0.18); --label-border: rgba(169, 177, 214, 0.45); --label-text: rgb(220, 223, 239);",
+    "span.pr-label | style=--label-bg: rgba(42, 155, 44, 0.18); --label-border: rgba(42, 155, 44, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(199, 204, 229, 0.18); --label-border: rgba(199, 204, 229, 0.45); --label-text: rgb(202, 207, 230);",
+    "span.pr-label | style=--label-bg: rgba(122, 128, 155, 0.18); --label-border: rgba(122, 128, 155, 0.45); --label-text: rgb(127, 133, 162);"
+  ],
+  "tokyo-night-storm": [
+    "span.pr-label | style=--label-bg: rgba(251, 92, 103, 0.18); --label-border: rgba(251, 92, 103, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(99, 141, 249, 0.18); --label-border: rgba(99, 141, 249, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(169, 177, 214, 0.18); --label-border: rgba(169, 177, 214, 0.45); --label-text: rgb(220, 223, 239);",
+    "span.pr-label | style=--label-bg: rgba(59, 169, 59, 0.18); --label-border: rgba(59, 169, 59, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(199, 204, 229, 0.18); --label-border: rgba(199, 204, 229, 0.45); --label-text: rgb(202, 207, 230);",
+    "span.pr-label | style=--label-bg: rgba(133, 141, 173, 0.18); --label-border: rgba(133, 141, 173, 0.45); --label-text: rgb(138, 146, 178);"
+  ],
+  "tokyo-night-light": [
+    "span.pr-label | style=--label-bg: rgba(183, 17, 49, 0.18); --label-border: rgba(183, 17, 49, 0.45); --label-text: rgb(134, 65, 75);",
+    "span.pr-label | style=--label-bg: rgba(4, 96, 98, 0.18); --label-border: rgba(4, 96, 98, 0.45); --label-text: rgb(22, 96, 98);",
+    "span.pr-label | style=--label-bg: rgba(47, 92, 169, 0.18); --label-border: rgba(47, 92, 169, 0.45); --label-text: rgb(90, 75, 150);",
+    "span.pr-label | style=--label-bg: rgba(81, 84, 103, 0.18); --label-border: rgba(81, 84, 103, 0.45); --label-text: rgb(16, 17, 23);",
+    "span.pr-label | style=--label-bg: rgba(0, 107, 8, 0.18); --label-border: rgba(0, 107, 8, 0.45); --label-text: rgb(38, 98, 46);",
+    "span.pr-label | style=--label-bg: rgba(106, 84, 0, 0.18); --label-border: rgba(106, 84, 0, 0.45); --label-text: rgb(105, 84, 0);",
+    "span.pr-label | style=--label-bg: rgba(40, 42, 53, 0.18); --label-border: rgba(40, 42, 53, 0.45); --label-text: rgb(37, 39, 49);",
+    "span.pr-label | style=--label-bg: rgba(92, 95, 114, 0.18); --label-border: rgba(92, 95, 114, 0.45); --label-text: rgb(89, 91, 110);"
+  ],
+  "nord": [
+    "span.pr-label | style=--label-bg: rgba(255, 122, 125, 0.18); --label-border: rgba(255, 122, 125, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(91, 172, 194, 0.18); --label-border: rgba(91, 172, 194, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(216, 222, 233, 0.18); --label-border: rgba(216, 222, 233, 0.45); --label-text: rgb(239, 242, 246);",
+    "span.pr-label | style=--label-bg: rgba(78, 186, 77, 0.18); --label-border: rgba(78, 186, 77, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(230, 234, 241, 0.18); --label-border: rgba(230, 234, 241, 0.45); --label-text: rgb(231, 235, 241);",
+    "span.pr-label | style=--label-bg: rgba(151, 158, 170, 0.18); --label-border: rgba(151, 158, 170, 0.45); --label-text: rgb(159, 165, 177);"
+  ],
+  "gruvbox-dark": [
+    "span.pr-label | style=--label-bg: rgba(253, 94, 104, 0.18); --label-border: rgba(253, 94, 104, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(62, 161, 164, 0.18); --label-border: rgba(62, 161, 164, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(235, 219, 178, 0.18); --label-border: rgba(235, 219, 178, 0.45); --label-text: rgb(247, 241, 224);",
+    "span.pr-label | style=--label-bg: rgba(62, 171, 61, 0.18); --label-border: rgba(62, 171, 61, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(242, 232, 206, 0.18); --label-border: rgba(242, 232, 206, 0.45); --label-text: rgb(243, 233, 208);",
+    "span.pr-label | style=--label-bg: rgba(158, 149, 124, 0.18); --label-border: rgba(158, 149, 124, 0.45); --label-text: rgb(169, 159, 132);"
+  ],
+  "gruvbox-light": [
+    "span.pr-label | style=--label-bg: rgba(200, 42, 63, 0.18); --label-border: rgba(200, 42, 63, 0.45); --label-text: rgb(149, 79, 88);",
+    "span.pr-label | style=--label-bg: rgba(29, 110, 112, 0.18); --label-border: rgba(29, 110, 112, 0.45); --label-text: rgb(40, 110, 111);",
+    "span.pr-label | style=--label-bg: rgba(0, 119, 123, 0.18); --label-border: rgba(0, 119, 123, 0.45); --label-text: rgb(103, 89, 165);",
+    "span.pr-label | style=--label-bg: rgba(60, 56, 54, 0.18); --label-border: rgba(60, 56, 54, 0.45); --label-text: rgb(10, 8, 8);",
+    "span.pr-label | style=--label-bg: rgba(0, 122, 11, 0.18); --label-border: rgba(0, 122, 11, 0.45); --label-text: rgb(53, 112, 59);",
+    "span.pr-label | style=--label-bg: rgba(122, 97, 0, 0.18); --label-border: rgba(122, 97, 0, 0.45); --label-text: rgb(120, 98, 0);",
+    "span.pr-label | style=--label-bg: rgba(29, 26, 25, 0.18); --label-border: rgba(29, 26, 25, 0.45); --label-text: rgb(26, 24, 23);",
+    "span.pr-label | style=--label-bg: rgba(111, 105, 94, 0.18); --label-border: rgba(111, 105, 94, 0.45); --label-text: rgb(103, 97, 87);"
+  ],
+  "night-owl": [
+    "span.pr-label | style=--label-bg: rgba(229, 72, 85, 0.18); --label-border: rgba(229, 72, 85, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(154, 93, 248, 0.18); --label-border: rgba(154, 93, 248, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(214, 222, 235, 0.18); --label-border: rgba(214, 222, 235, 0.45); --label-text: rgb(238, 242, 247);",
+    "span.pr-label | style=--label-bg: rgba(37, 151, 39, 0.18); --label-border: rgba(37, 151, 39, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(228, 234, 242, 0.18); --label-border: rgba(228, 234, 242, 0.45); --label-text: rgb(229, 235, 243);",
+    "span.pr-label | style=--label-bg: rgba(132, 146, 162, 0.18); --label-border: rgba(132, 146, 162, 0.45); --label-text: rgb(144, 157, 172);"
+  ],
+  "light-owl": [
+    "span.pr-label | style=--label-bg: rgba(209, 52, 69, 0.18); --label-border: rgba(209, 52, 69, 0.45); --label-text: rgb(156, 86, 95);",
+    "span.pr-label | style=--label-bg: rgba(39, 117, 119, 0.18); --label-border: rgba(39, 117, 119, 0.45); --label-text: rgb(48, 116, 118);",
+    "span.pr-label | style=--label-bg: rgba(0, 128, 120, 0.18); --label-border: rgba(0, 128, 120, 0.45); --label-text: rgb(110, 95, 173);",
+    "span.pr-label | style=--label-bg: rgba(64, 63, 83, 0.18); --label-border: rgba(64, 63, 83, 0.45); --label-text: rgb(11, 10, 17);",
+    "span.pr-label | style=--label-bg: rgba(0, 130, 13, 0.18); --label-border: rgba(0, 130, 13, 0.45); --label-text: rgb(60, 119, 66);",
+    "span.pr-label | style=--label-bg: rgba(130, 103, 0, 0.18); --label-border: rgba(130, 103, 0, 0.45); --label-text: rgb(129, 104, 0);",
+    "span.pr-label | style=--label-bg: rgba(31, 30, 42, 0.18); --label-border: rgba(31, 30, 42, 0.45); --label-text: rgb(28, 27, 39);",
+    "span.pr-label | style=--label-bg: rgba(112, 112, 128, 0.18); --label-border: rgba(112, 112, 128, 0.45); --label-text: rgb(104, 104, 121);"
+  ],
+  "ayu-dark": [
+    "span.pr-label | style=--label-bg: rgba(221, 64, 78, 0.18); --label-border: rgba(221, 64, 78, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(158, 114, 0, 0.18); --label-border: rgba(158, 114, 0, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(191, 189, 182, 0.18); --label-border: rgba(191, 189, 182, 0.45); --label-text: rgb(229, 228, 225);",
+    "span.pr-label | style=--label-bg: rgba(24, 143, 29, 0.18); --label-border: rgba(24, 143, 29, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(214, 212, 208, 0.18); --label-border: rgba(214, 212, 208, 0.45); --label-text: rgb(215, 214, 210);",
+    "span.pr-label | style=--label-bg: rgba(127, 127, 125, 0.18); --label-border: rgba(127, 127, 125, 0.45); --label-text: rgb(136, 136, 133);"
+  ],
+  "ayu-mirage": [
+    "span.pr-label | style=--label-bg: rgba(247, 89, 99, 0.18); --label-border: rgba(247, 89, 99, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(178, 136, 40, 0.18); --label-border: rgba(178, 136, 40, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(203, 204, 198, 0.18); --label-border: rgba(203, 204, 198, 0.45); --label-text: rgb(234, 234, 232);",
+    "span.pr-label | style=--label-bg: rgba(56, 166, 56, 0.18); --label-border: rgba(56, 166, 56, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(222, 222, 218, 0.18); --label-border: rgba(222, 222, 218, 0.45); --label-text: rgb(223, 223, 220);",
+    "span.pr-label | style=--label-bg: rgba(138, 141, 143, 0.18); --label-border: rgba(138, 141, 143, 0.45); --label-text: rgb(146, 149, 150);"
+  ],
+  "ayu-light": [
+    "span.pr-label | style=--label-bg: rgba(209, 52, 70, 0.18); --label-border: rgba(209, 52, 70, 0.45); --label-text: rgb(157, 86, 95);",
+    "span.pr-label | style=--label-bg: rgba(39, 118, 119, 0.18); --label-border: rgba(39, 118, 119, 0.45); --label-text: rgb(49, 117, 119);",
+    "span.pr-label | style=--label-bg: rgba(162, 101, 0, 0.18); --label-border: rgba(162, 101, 0, 0.45); --label-text: rgb(110, 96, 173);",
+    "span.pr-label | style=--label-bg: rgba(92, 97, 102, 0.18); --label-border: rgba(92, 97, 102, 0.45); --label-text: rgb(20, 21, 23);",
+    "span.pr-label | style=--label-bg: rgba(0, 130, 13, 0.18); --label-border: rgba(0, 130, 13, 0.45); --label-text: rgb(60, 119, 66);",
+    "span.pr-label | style=--label-bg: rgba(131, 104, 0, 0.18); --label-border: rgba(131, 104, 0, 0.45); --label-text: rgb(129, 104, 0);",
+    "span.pr-label | style=--label-bg: rgba(47, 49, 52, 0.18); --label-border: rgba(47, 49, 52, 0.45); --label-text: rgb(44, 46, 49);",
+    "span.pr-label | style=--label-bg: rgba(114, 118, 123, 0.18); --label-border: rgba(114, 118, 123, 0.45); --label-text: rgb(109, 113, 119);"
+  ],
+  "rose-pine": [
+    "span.pr-label | style=--label-bg: rgba(234, 77, 89, 0.18); --label-border: rgba(234, 77, 89, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(175, 116, 114, 0.18); --label-border: rgba(175, 116, 114, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(224, 222, 244, 0.18); --label-border: rgba(224, 222, 244, 0.45); --label-text: rgb(242, 242, 251);",
+    "span.pr-label | style=--label-bg: rgba(42, 155, 44, 0.18); --label-border: rgba(42, 155, 44, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(235, 234, 248, 0.18); --label-border: rgba(235, 234, 248, 0.45); --label-text: rgb(236, 235, 249);",
+    "span.pr-label | style=--label-bg: rgba(146, 145, 164, 0.18); --label-border: rgba(146, 145, 164, 0.45); --label-text: rgb(157, 156, 176);"
+  ],
+  "rose-pine-dawn": [
+    "span.pr-label | style=--label-bg: rgba(206, 48, 67, 0.18); --label-border: rgba(206, 48, 67, 0.45); --label-text: rgb(154, 83, 92);",
+    "span.pr-label | style=--label-bg: rgba(35, 115, 116, 0.18); --label-border: rgba(35, 115, 116, 0.45); --label-text: rgb(45, 114, 116);",
+    "span.pr-label | style=--label-bg: rgba(186, 76, 75, 0.18); --label-border: rgba(186, 76, 75, 0.45); --label-text: rgb(107, 93, 170);",
+    "span.pr-label | style=--label-bg: rgba(87, 82, 121, 0.18); --label-border: rgba(87, 82, 121, 0.45); --label-text: rgb(18, 17, 29);",
+    "span.pr-label | style=--label-bg: rgba(0, 127, 12, 0.18); --label-border: rgba(0, 127, 12, 0.45); --label-text: rgb(57, 116, 63);",
+    "span.pr-label | style=--label-bg: rgba(127, 101, 0, 0.18); --label-border: rgba(127, 101, 0, 0.45); --label-text: rgb(125, 102, 0);",
+    "span.pr-label | style=--label-bg: rgba(44, 41, 63, 0.18); --label-border: rgba(44, 41, 63, 0.45); --label-text: rgb(41, 38, 59);",
+    "span.pr-label | style=--label-bg: rgba(115, 111, 144, 0.18); --label-border: rgba(115, 111, 144, 0.45); --label-text: rgb(111, 106, 141);"
+  ],
+  "synthwave-84": [
+    "span.pr-label | style=--label-bg: rgba(252, 94, 103, 0.18); --label-border: rgba(252, 94, 103, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(255, 89, 79, 0.18); --label-border: rgba(255, 89, 79, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(255,255,255,0.18); --label-border: rgba(255,255,255,0.45); --label-text: rgb(255,255,255);",
+    "span.pr-label | style=--label-bg: rgba(62, 171, 61, 0.18); --label-border: rgba(62, 171, 61, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(255, 255, 255, 0.18); --label-border: rgba(255, 255, 255, 0.45); --label-text: rgb(255, 255, 255);",
+    "span.pr-label | style=--label-bg: rgba(166, 166, 174, 0.18); --label-border: rgba(166, 166, 174, 0.45); --label-text: rgb(178, 178, 186);"
+  ],
+  "ghostty": [
+    "span.pr-label | style=--label-bg: rgba(255, 107, 114, 0.18); --label-border: rgba(255, 107, 114, 0.45); --label-text: rgb(235,157,165);",
+    "span.pr-label | style=--label-bg: rgba(162,238,239,0.18); --label-border: rgba(162,238,239,0.45); --label-text: rgb(171,240,241);",
+    "span.pr-label | style=--label-bg: rgba(109, 156, 222, 0.18); --label-border: rgba(109, 156, 222, 0.45); --label-text: rgb(184,171,255);",
+    "span.pr-label | style=--label-bg: rgba(255,255,255,0.18); --label-border: rgba(255,255,255,0.45); --label-text: rgb(255,255,255);",
+    "span.pr-label | style=--label-bg: rgba(70, 178, 68, 0.18); --label-border: rgba(70, 178, 68, 0.45); --label-text: rgb(135,197,139);",
+    "span.pr-label | style=--label-bg: rgba(251,202,4,0.18); --label-border: rgba(251,202,4,0.45); --label-text: rgb(251,207,29);",
+    "span.pr-label | style=--label-bg: rgba(255, 255, 255, 0.18); --label-border: rgba(255, 255, 255, 0.45); --label-text: rgb(255, 255, 255);",
+    "span.pr-label | style=--label-bg: rgba(167, 169, 172, 0.18); --label-border: rgba(167, 169, 172, 0.45); --label-text: rgb(179, 181, 184);"
+  ]
+}

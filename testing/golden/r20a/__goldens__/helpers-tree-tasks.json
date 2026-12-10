@@ -1,0 +1,156 @@
+{
+  "steps": [
+    {
+      "label": "paths",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "tree": [
+          "/work/demo/shop",
+          "/work/demo/shop.worktrees/feat",
+          "/work/demo/web",
+          "/work/demo/web.worktrees/a",
+          "/work/demo/xray"
+        ],
+        "none": []
+      }
+    },
+    {
+      "label": "targets",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "project": {
+          "projectPath": "/work/demo/shop",
+          "projectId": "p1",
+          "trackId": null,
+          "projectName": "Shop <demo>"
+        },
+        "track": {
+          "projectPath": "/work/demo/shop.worktrees/feat",
+          "projectId": "p1",
+          "trackId": "t1",
+          "projectName": "Shop <demo>"
+        },
+        "trackNoCwd": {
+          "projectPath": "/work/demo/shop",
+          "projectId": "p1",
+          "trackId": "t2",
+          "projectName": "Shop <demo>"
+        },
+        "withDefault": {
+          "projectPath": "/work/demo/default",
+          "projectId": "p1",
+          "trackId": null,
+          "projectName": "Shop <demo>"
+        }
+      }
+    },
+    {
+      "label": "no tasks",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "pseudo": {
+          "id": "p1",
+          "projectPath": "/work/demo/shop",
+          "projectPaths": [
+            "/work/demo/shop",
+            "/work/demo/shop.worktrees/feat"
+          ],
+          "tasks": [],
+          "taskError": null,
+          "hasTaskFile": false
+        },
+        "running": 0
+      }
+    },
+    {
+      "label": "one folder",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "pseudo": {
+          "id": "p1",
+          "projectPath": "/work/demo/shop",
+          "projectPaths": [
+            "/work/demo/shop",
+            "/work/demo/shop.worktrees/feat"
+          ],
+          "tasks": [
+            {
+              "label": "build",
+              "run": {
+                "running": true
+              },
+              "projectPath": "/work/demo/shop",
+              "groupLabel": null
+            },
+            {
+              "label": "lint",
+              "run": null,
+              "projectPath": "/work/demo/shop",
+              "groupLabel": null
+            }
+          ],
+          "taskError": null,
+          "hasTaskFile": true
+        },
+        "running": 1
+      }
+    },
+    {
+      "label": "two folders",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "pseudo": {
+          "id": "p1",
+          "projectPath": "/work/demo/shop",
+          "projectPaths": [
+            "/work/demo/shop",
+            "/work/demo/shop.worktrees/feat"
+          ],
+          "tasks": [
+            {
+              "label": "build",
+              "run": {
+                "running": true
+              },
+              "projectPath": "/work/demo/shop",
+              "groupLabel": "shop"
+            },
+            {
+              "label": "lint",
+              "run": null,
+              "projectPath": "/work/demo/shop",
+              "groupLabel": "shop"
+            },
+            {
+              "label": "dev",
+              "run": {
+                "running": true
+              },
+              "projectPath": "/work/demo/shop.worktrees/feat",
+              "groupLabel": "feat"
+            }
+          ],
+          "taskError": "feat: bad json",
+          "hasTaskFile": true
+        },
+        "running": 2
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

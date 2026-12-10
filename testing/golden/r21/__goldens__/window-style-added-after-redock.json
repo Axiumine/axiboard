@@ -1,0 +1,73 @@
+{
+  "steps": [
+    {
+      "step": "a style added after the redock is not copied",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "main",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": true
+      },
+      "storage": null,
+      "calls": [
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSidebarWindowOnTop",
+          "args": []
+        },
+        {
+          "method": "closeSidebarWindow",
+          "args": []
+        }
+      ],
+      "resizes": 0,
+      "log": [
+        "closeContextMenu()",
+        "closeTaskPopover()",
+        "closeSessionsViewPopover()",
+        "hideSessionHoverPreview()",
+        "closeContextMenu()",
+        "closeTaskPopover()",
+        "closeSessionsViewPopover()",
+        "hideSessionHoverPreview()"
+      ],
+      "opens": [
+        {
+          "url": "about:blank",
+          "target": "axiboard-sidebar"
+        }
+      ],
+      "mainHead": [
+        "meta",
+        "title",
+        "link app-theme.css",
+        "style :root { --bg: #111; }",
+        "style #sidebar { width: 260px; }",
+        "style .added { color: blue; }"
+      ],
+      "childHead": [
+        "meta",
+        "base http://localhost/index.html",
+        "title",
+        "link http://localhost/app-theme.css",
+        "style :root { --bg: #111; }",
+        "style #sidebar { width: 260px; }"
+      ]
+    }
+  ],
+  "errors": []
+}

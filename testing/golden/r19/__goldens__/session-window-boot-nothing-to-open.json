@@ -1,0 +1,249 @@
+{
+  "steps": [
+    {
+      "step": "no states: nothing runs: a warning and the window closes",
+      "outcome": {
+        "resolved": "undefined"
+      },
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "      <button class=\"tool-window-btn\" data-pin=\"set up\" id=\"session-window-pin\" type=\"button\"></button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\"></div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            null
+          ]
+        },
+        {
+          "method": "getSessionStates",
+          "args": []
+        }
+      ],
+      "log": [
+        "setupWindowPin session-window-pin",
+        "window.close"
+      ],
+      "warnings": [
+        "warn: [session window] Nothing to open for S1 (it ended, or main could not say): the window closes"
+      ],
+      "errors": [],
+      "body": "session-window",
+      "title": "Session",
+      "tileScope": "window:S1",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "exited: an exited session is not opened",
+      "outcome": {
+        "resolved": "undefined"
+      },
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "      <button class=\"tool-window-btn\" data-pin=\"set up\" id=\"session-window-pin\" type=\"button\"></button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\"></div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            null
+          ]
+        },
+        {
+          "method": "getSessionStates",
+          "args": []
+        }
+      ],
+      "log": [
+        "setupWindowPin session-window-pin",
+        "window.close"
+      ],
+      "warnings": [
+        "warn: [session window] Nothing to open for S1 (it ended, or main could not say): the window closes"
+      ],
+      "errors": [],
+      "body": "session-window",
+      "title": "Session",
+      "tileScope": "window:S1",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "null states: a null answer is no state",
+      "outcome": {
+        "resolved": "undefined"
+      },
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "      <button class=\"tool-window-btn\" data-pin=\"set up\" id=\"session-window-pin\" type=\"button\"></button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\"></div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            null
+          ]
+        },
+        {
+          "method": "getSessionStates",
+          "args": []
+        }
+      ],
+      "log": [
+        "setupWindowPin session-window-pin",
+        "window.close"
+      ],
+      "warnings": [
+        "warn: [session window] Nothing to open for S1 (it ended, or main could not say): the window closes"
+      ],
+      "errors": [],
+      "body": "session-window",
+      "title": "Session",
+      "tileScope": "window:S1",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    },
+    {
+      "step": "states fail: a failure to ask says so, then closes",
+      "outcome": {
+        "resolved": "undefined"
+      },
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\" style=\"display: none\">",
+        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "      <button class=\"tool-window-btn\" data-pin=\"set up\" id=\"session-window-pin\" type=\"button\"></button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\"></div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            null
+          ]
+        },
+        {
+          "method": "getSessionStates",
+          "args": []
+        }
+      ],
+      "log": [
+        "setupWindowPin session-window-pin",
+        "window.close"
+      ],
+      "warnings": [
+        "warn: [session window] Could not ask main which sessions run: Error: main is gone",
+        "warn: [session window] Nothing to open for S1 (it ended, or main could not say): the window closes"
+      ],
+      "errors": [],
+      "body": "session-window",
+      "title": "Session",
+      "tileScope": "window:S1",
+      "activeSessionId": null,
+      "focus": "body",
+      "entries": {},
+      "state": {
+        "sessionWindow": {
+          "sessionId": "S1"
+        },
+        "replayExpected": [],
+        "quiet": [],
+        "relays": []
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "layouts": [],
+      "pendingTimers": 0
+    }
+  ]
+}

@@ -1,0 +1,517 @@
+{
+  "steps": [
+    {
+      "step": "both CLIs: Claude bars from limits, Codex from the flat keys",
+      "statusBarHtml": [
+        "<div id=\"status-bar\">",
+        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
+        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
+        "  <span id=\"status-bar-quota\">",
+        "    <span class=\"quota-group quota-group-claude\">",
+        "      <span class=\"quota-runtime-icon\" title=\"Claude\"></span>",
+        "      <span class=\"quota-item quota-item-claude\" title=\"Claude — Current session: 42% — resets in 2h\">",
+        "        <span class=\"quota-label\">5h</span>",
+        "        <span class=\"quota-track\">",
+        "          <span class=\"quota-fill\" style=\"width: 42%\"></span>",
+        "        </span>",
+        "        <span class=\"quota-pct\">42%</span>",
+        "      </span>",
+        "      <span class=\"quota-item quota-item-claude\" title=\"Claude — Week (all models): 85% — resets Mon 9:00\">",
+        "        <span class=\"quota-label\">Week</span>",
+        "        <span class=\"quota-track\">",
+        "          <span class=\"quota-fill quota-high\" style=\"width: 85%\"></span>",
+        "        </span>",
+        "        <span class=\"quota-pct\">85%</span>",
+        "      </span>",
+        "      <span class=\"quota-item quota-item-claude\" title=\"Claude — Week (Opus): 65%\">",
+        "        <span class=\"quota-label\">Opus</span>",
+        "        <span class=\"quota-track\">",
+        "          <span class=\"quota-fill quota-mid\" style=\"width: 65%\"></span>",
+        "        </span>",
+        "        <span class=\"quota-pct\">65%</span>",
+        "      </span>",
+        "      <span class=\"quota-item quota-item-claude\" title=\"Claude — Week (other): 0%\">",
+        "        <span class=\"quota-label\">Week</span>",
+        "        <span class=\"quota-track\">",
+        "          <span class=\"quota-fill\" style=\"width: 1%\"></span>",
+        "        </span>",
+        "        <span class=\"quota-pct\">0%</span>",
+        "      </span>",
+        "    </span>",
+        "    <span class=\"quota-group quota-group-codex\">",
+        "      <span class=\"quota-runtime-icon\" title=\"Codex\"></span>",
+        "      <span class=\"quota-item quota-item-codex\" title=\"Codex — Current session: 12% — resets in 4h\">",
+        "        <span class=\"quota-label\">5h</span>",
+        "        <span class=\"quota-track\">",
+        "          <span class=\"quota-fill\" style=\"width: 12%\"></span>",
+        "        </span>",
+        "        <span class=\"quota-pct\">12%</span>",
+        "      </span>",
+        "    </span>",
+        "  </span>",
+        "  <span id=\"status-bar-activity\"></span>",
+        "  <span id=\"status-bar-updater\"></span>",
+        "</div>"
+      ],
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": null,
+        "activeTab": "sessions",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:1"
+        ],
+        "cachedProjectTree": [],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": {
+        "local": {},
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 9
+    },
+    {
+      "step": "a CLI switched: the gauge and the list reload; Claude failed, Codex only",
+      "statusBarHtml": [
+        "<div id=\"status-bar\">",
+        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
+        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
+        "  <span id=\"status-bar-quota\">",
+        "    <span class=\"quota-group quota-group-codex\">",
+        "      <span class=\"quota-runtime-icon\" title=\"Codex\"></span>",
+        "      <span class=\"quota-item quota-item-codex\" title=\"Codex — Weekly: 99%\">",
+        "        <span class=\"quota-label\">7d</span>",
+        "        <span class=\"quota-track\">",
+        "          <span class=\"quota-fill quota-high\" style=\"width: 99%\"></span>",
+        "        </span>",
+        "        <span class=\"quota-pct\">99%</span>",
+        "      </span>",
+        "    </span>",
+        "  </span>",
+        "  <span id=\"status-bar-activity\"></span>",
+        "  <span id=\"status-bar-updater\"></span>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getUsage",
+          "args": []
+        },
+        {
+          "method": "getCodexUsage",
+          "args": []
+        },
+        {
+          "method": "getProjects",
+          "args": [
+            false
+          ]
+        },
+        {
+          "method": "getProjects",
+          "args": [
+            true
+          ]
+        },
+        {
+          "method": "getProjectTree",
+          "args": [
+            false
+          ]
+        },
+        {
+          "method": "getProjectTree",
+          "args": [
+            true
+          ]
+        },
+        {
+          "method": "listSchedules",
+          "args": []
+        },
+        {
+          "method": "getActiveTerminals",
+          "args": []
+        },
+        {
+          "method": "listTasksForProjects",
+          "args": [
+            [
+              "/work/alpha"
+            ]
+          ]
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 9
+    },
+    {
+      "step": "5 min later, nothing to show: the gauge hides",
+      "statusBarHtml": [
+        "<div id=\"status-bar\">",
+        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
+        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
+        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "    <span class=\"quota-group quota-group-codex\">",
+        "      <span class=\"quota-runtime-icon\" title=\"Codex\"></span>",
+        "      <span class=\"quota-item quota-item-codex\" title=\"Codex — Weekly: 99%\">",
+        "        <span class=\"quota-label\">7d</span>",
+        "        <span class=\"quota-track\">",
+        "          <span class=\"quota-fill quota-high\" style=\"width: 99%\"></span>",
+        "        </span>",
+        "        <span class=\"quota-pct\">99%</span>",
+        "      </span>",
+        "    </span>",
+        "  </span>",
+        "  <span id=\"status-bar-activity\"></span>",
+        "  <span id=\"status-bar-updater\"></span>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "listDrafts",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getUsage",
+          "args": []
+        },
+        {
+          "method": "getCodexUsage",
+          "args": []
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        }
+      ],
+      "terminal": [
+        "term#1 created",
+        "term#1 write \" \"",
+        "term#1 disposed"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": "= the step before",
+      "storage": {
+        "local": {
+          "donateBox": {
+            "usageMs": 300000,
+            "showAtMs": 3600000,
+            "hiddenUntil": 0,
+            "donated": false
+          }
+        },
+        "session": {
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 6
+    },
+    {
+      "step": "a click opens Stats",
+      "shown": {
+        "main": {
+          "placeholder": "display:none",
+          "terminal-area": "display:none",
+          "terminal-header": "display:none",
+          "grid-viewer": "display:none",
+          "stats-viewer": "display:flex",
+          "memory-viewer": "display:none",
+          "plan-viewer": "display:none",
+          "project-viewer": "display:none",
+          "settings-viewer": "display:none",
+          "process-viewer": "display:none",
+          "jsonl-viewer": "display:none",
+          "stopped-session": "hidden"
+        },
+        "sidebar": {
+          "sidebar-content": "display:none",
+          "projects-content": "display:none",
+          "plans-content": "display:none",
+          "stats-content": "shown",
+          "memory-content": "display:none",
+          "session-filters": "display:none",
+          "search-bar": "display:none",
+          "overview-panel": "hidden",
+          "files-filters": "display:none",
+          "plans-filters": "display:none",
+          "donate-bar": "hidden",
+          "search-actions": "hidden"
+        },
+        "sidebarClass": "",
+        "sidebarWidth": "",
+        "tabs": [
+          "projects:",
+          "sessions:",
+          "plans:",
+          "memory:",
+          "stats:active",
+          "task-manager-tab:",
+          "global-settings-btn:"
+        ],
+        "searchPlaceholder": "Search sessions...",
+        "searchValue": "",
+        "searchBar": ""
+      },
+      "calls": [
+        {
+          "method": "getCodexUsage",
+          "args": []
+        },
+        {
+          "method": "refreshStats",
+          "args": []
+        }
+      ],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "main",
+        "activeSessionId": null,
+        "activeTab": "stats",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [],
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:1"
+        ],
+        "cachedProjectTree": [],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": "= the step before",
+      "title": "Axiboard",
+      "bodyClass": "",
+      "pendingTimers": 6
+    }
+  ]
+}

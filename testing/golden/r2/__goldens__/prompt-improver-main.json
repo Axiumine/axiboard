@@ -1,0 +1,1323 @@
+{
+  "init": {
+    "controlsHtml": [
+      "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-status\"></span>",
+      "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
+      "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "      <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+      "      <path d=\"M20 4v7h-7\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" title=\"Commands (Ctrl+Shift+K)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <rect height=\"18\" rx=\"3\" width=\"18\" x=\"3\" y=\"3\"></rect>",
+      "      <path d=\"M14.5 7.5l-5 9\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" title=\"Improve prompt (Ctrl+Shift+P)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "      <path d=\"M20 3v4\"></path>",
+      "      <path d=\"M22 5h-4\"></path>",
+      "      <path d=\"M4 17v2\"></path>",
+      "      <path d=\"M5 18H3\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button id=\"terminal-stop-btn\" title=\"Stop process\">",
+      "    <svg fill=\"currentColor\" height=\"12\" viewBox=\"0 0 12 12\" width=\"12\">",
+      "      <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+      "    </svg>",
+      "  </button>",
+      "</div>"
+    ],
+    "gridHtml": [
+      "<div id=\"grid-probe\">",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s1\"></button>",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s2\" style=\"display: none\"></button>",
+      "</div>"
+    ],
+    "overlayHtml": [
+      ""
+    ],
+    "overlayParent": null,
+    "focus": null,
+    "storage": {},
+    "calls": [
+      {
+        "method": "onCommandCatalogUpdated",
+        "args": [
+          "[fn]"
+        ]
+      },
+      {
+        "method": "onPromptImproverSettingsChanged",
+        "args": [
+          "[fn]"
+        ]
+      },
+      {
+        "method": "onPromptImproverApplyRequest",
+        "args": [
+          "[fn]"
+        ]
+      },
+      {
+        "method": "getCommandCatalogClis",
+        "args": []
+      },
+      {
+        "method": "getPromptImproverSettings",
+        "args": []
+      }
+    ],
+    "host": []
+  },
+  "opened": {
+    "controlsHtml": [
+      "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-status\"></span>",
+      "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
+      "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "      <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+      "      <path d=\"M20 4v7h-7\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" title=\"Commands (Ctrl+Shift+K)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <rect height=\"18\" rx=\"3\" width=\"18\" x=\"3\" y=\"3\"></rect>",
+      "      <path d=\"M14.5 7.5l-5 9\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" title=\"Improve prompt (Ctrl+Shift+P)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "      <path d=\"M20 3v4\"></path>",
+      "      <path d=\"M22 5h-4\"></path>",
+      "      <path d=\"M4 17v2\"></path>",
+      "      <path d=\"M5 18H3\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button id=\"terminal-stop-btn\" title=\"Stop process\">",
+      "    <svg fill=\"currentColor\" height=\"12\" viewBox=\"0 0 12 12\" width=\"12\">",
+      "      <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+      "    </svg>",
+      "  </button>",
+      "</div>"
+    ],
+    "gridHtml": [
+      "<div id=\"grid-probe\">",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s1\"></button>",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s2\" style=\"display: none\"></button>",
+      "</div>"
+    ],
+    "overlayHtml": [
+      "<div class=\"add-project-overlay gg-dialog-overlay\">",
+      "  <div aria-busy=\"false\" aria-label=\"Improve prompt\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog pi-dialog\" role=\"dialog\">",
+      "    <div class=\"pi-head\">",
+      "      <h3>Improve prompt</h3>",
+      "      <div class=\"pi-tools\">",
+      "        <button aria-label=\"Expand\" aria-pressed=\"false\" class=\"cmdp-tool pi-expand\" title=\"Expand\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M15 3h6v6\"></path>",
+      "            <path d=\"M9 21H3v-6\"></path>",
+      "            <path d=\"M21 3l-7 7\"></path>",
+      "            <path d=\"M3 21l7-7\"></path>",
+      "          </svg>",
+      "        </button>",
+      "        <button aria-label=\"Open in a window of its own\" class=\"cmdp-tool pi-window\" title=\"Open in a window of its own\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M14 3h7v7\"></path>",
+      "            <path d=\"M21 3l-9 9\"></path>",
+      "            <path d=\"M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5\"></path>",
+      "          </svg>",
+      "        </button>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"gg-dialog-body pi-body\">",
+      "      <div class=\"pi-target\" role=\"note\">",
+      "        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "          <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "          <path d=\"M20 3v4\"></path>",
+      "          <path d=\"M22 5h-4\"></path>",
+      "          <path d=\"M4 17v2\"></path>",
+      "          <path d=\"M5 18H3\"></path>",
+      "        </svg>",
+      "        <span>",
+      "          Goes into",
+      "          <strong>Fix the</strong>",
+      "          <span class=\"pi-target-meta\">Claude Code · user/demo-shop</span>",
+      "          : the session this window was opened for. If you open it in a window of its own and change session, it still goes here.",
+      "        </span>",
+      "      </div>",
+      "      <div class=\"gg-field pi-grow\">",
+      "        <label class=\"gg-field-label\" for=\"pi-source\">Prompt for Claude Code</label>",
+      "        <textarea class=\"gg-field-input pi-text\" id=\"pi-source\" rows=\"7\" spellcheck=\"true\" @value=\"make it faster\">make it faster</textarea>",
+      "        <span class=\"pi-note\">Read from the terminal. Correct it here if needed.</span>",
+      "      </div>",
+      "      <div class=\"pi-row\">",
+      "        <span class=\"pi-how\">Claude Code rewrites it with your subscription, out of sight. Context:</span>",
+      "        <select aria-label=\"Context\" class=\"gg-field-input pi-mode\" @value=\"recent\">",
+      "          <option selected=\"\" value=\"recent\">Prompt and the last turns</option>",
+      "          <option value=\"none\">Prompt only</option>",
+      "        </select>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+      "    <div class=\"add-project-actions pi-actions\">",
+      "      <button class=\"add-project-cancel-btn pi-cancel\" type=\"button\">Cancel</button>",
+      "      <button class=\"add-project-add-btn gg-dialog-primary pi-improve\" type=\"button\">Improve</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "overlayParent": "body",
+    "focus": "textarea#pi-source.gg-field-input pi-text",
+    "storage": {},
+    "calls": [],
+    "host": []
+  },
+  "expanded": {
+    "controlsHtml": [
+      "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-status\"></span>",
+      "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
+      "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "      <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+      "      <path d=\"M20 4v7h-7\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" title=\"Commands (Ctrl+Shift+K)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <rect height=\"18\" rx=\"3\" width=\"18\" x=\"3\" y=\"3\"></rect>",
+      "      <path d=\"M14.5 7.5l-5 9\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" title=\"Improve prompt (Ctrl+Shift+P)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "      <path d=\"M20 3v4\"></path>",
+      "      <path d=\"M22 5h-4\"></path>",
+      "      <path d=\"M4 17v2\"></path>",
+      "      <path d=\"M5 18H3\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button id=\"terminal-stop-btn\" title=\"Stop process\">",
+      "    <svg fill=\"currentColor\" height=\"12\" viewBox=\"0 0 12 12\" width=\"12\">",
+      "      <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+      "    </svg>",
+      "  </button>",
+      "</div>"
+    ],
+    "gridHtml": [
+      "<div id=\"grid-probe\">",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s1\"></button>",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s2\" style=\"display: none\"></button>",
+      "</div>"
+    ],
+    "overlayHtml": [
+      "<div class=\"add-project-overlay gg-dialog-overlay\">",
+      "  <div aria-busy=\"false\" aria-label=\"Improve prompt\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog pi-dialog pi-expanded\" role=\"dialog\">",
+      "    <div class=\"pi-head\">",
+      "      <h3>Improve prompt</h3>",
+      "      <div class=\"pi-tools\">",
+      "        <button aria-label=\"Back to its size\" aria-pressed=\"true\" class=\"cmdp-tool on pi-expand\" title=\"Back to its size\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M4 14h6v6\"></path>",
+      "            <path d=\"M20 10h-6V4\"></path>",
+      "            <path d=\"M14 10l7-7\"></path>",
+      "            <path d=\"M3 21l7-7\"></path>",
+      "          </svg>",
+      "        </button>",
+      "        <button aria-label=\"Open in a window of its own\" class=\"cmdp-tool pi-window\" title=\"Open in a window of its own\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M14 3h7v7\"></path>",
+      "            <path d=\"M21 3l-9 9\"></path>",
+      "            <path d=\"M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5\"></path>",
+      "          </svg>",
+      "        </button>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"gg-dialog-body pi-body\">",
+      "      <div class=\"pi-target\" role=\"note\">",
+      "        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "          <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "          <path d=\"M20 3v4\"></path>",
+      "          <path d=\"M22 5h-4\"></path>",
+      "          <path d=\"M4 17v2\"></path>",
+      "          <path d=\"M5 18H3\"></path>",
+      "        </svg>",
+      "        <span>",
+      "          Goes into",
+      "          <strong>Fix the</strong>",
+      "          <span class=\"pi-target-meta\">Claude Code · user/demo-shop</span>",
+      "          : the session this window was opened for. If you open it in a window of its own and change session, it still goes here.",
+      "        </span>",
+      "      </div>",
+      "      <div class=\"gg-field pi-grow\">",
+      "        <label class=\"gg-field-label\" for=\"pi-source\">Prompt for Claude Code</label>",
+      "        <textarea class=\"gg-field-input pi-text\" id=\"pi-source\" rows=\"7\" spellcheck=\"true\" @value=\"make it faster\">make it faster</textarea>",
+      "        <span class=\"pi-note\">Read from the terminal. Correct it here if needed.</span>",
+      "      </div>",
+      "      <div class=\"pi-row\">",
+      "        <span class=\"pi-how\">Claude Code rewrites it with your subscription, out of sight. Context:</span>",
+      "        <select aria-label=\"Context\" class=\"gg-field-input pi-mode\" @value=\"recent\">",
+      "          <option selected=\"\" value=\"recent\">Prompt and the last turns</option>",
+      "          <option value=\"none\">Prompt only</option>",
+      "        </select>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+      "    <div class=\"add-project-actions pi-actions\">",
+      "      <button class=\"add-project-cancel-btn pi-cancel\" type=\"button\">Cancel</button>",
+      "      <button class=\"add-project-add-btn gg-dialog-primary pi-improve\" type=\"button\">Improve</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "overlayParent": "body",
+    "focus": "textarea#pi-source.gg-field-input pi-text",
+    "storage": {
+      "promptImprover.expanded": "1"
+    },
+    "calls": [],
+    "host": []
+  },
+  "result": {
+    "controlsHtml": [
+      "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-status\"></span>",
+      "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
+      "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "      <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+      "      <path d=\"M20 4v7h-7\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" title=\"Commands (Ctrl+Shift+K)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <rect height=\"18\" rx=\"3\" width=\"18\" x=\"3\" y=\"3\"></rect>",
+      "      <path d=\"M14.5 7.5l-5 9\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" title=\"Improve prompt (Ctrl+Shift+P)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "      <path d=\"M20 3v4\"></path>",
+      "      <path d=\"M22 5h-4\"></path>",
+      "      <path d=\"M4 17v2\"></path>",
+      "      <path d=\"M5 18H3\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button id=\"terminal-stop-btn\" title=\"Stop process\">",
+      "    <svg fill=\"currentColor\" height=\"12\" viewBox=\"0 0 12 12\" width=\"12\">",
+      "      <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+      "    </svg>",
+      "  </button>",
+      "</div>"
+    ],
+    "gridHtml": [
+      "<div id=\"grid-probe\">",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s1\"></button>",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s2\" style=\"display: none\"></button>",
+      "</div>"
+    ],
+    "overlayHtml": [
+      "<div class=\"add-project-overlay gg-dialog-overlay\">",
+      "  <div aria-busy=\"false\" aria-label=\"Improve prompt\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog pi-dialog pi-expanded\" role=\"dialog\">",
+      "    <div class=\"pi-head\">",
+      "      <h3>Improve prompt</h3>",
+      "      <div class=\"pi-tools\">",
+      "        <button aria-label=\"Back to its size\" aria-pressed=\"true\" class=\"cmdp-tool on pi-expand\" title=\"Back to its size\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M4 14h6v6\"></path>",
+      "            <path d=\"M20 10h-6V4\"></path>",
+      "            <path d=\"M14 10l7-7\"></path>",
+      "            <path d=\"M3 21l7-7\"></path>",
+      "          </svg>",
+      "        </button>",
+      "        <button aria-label=\"Open in a window of its own\" class=\"cmdp-tool pi-window\" title=\"Open in a window of its own\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M14 3h7v7\"></path>",
+      "            <path d=\"M21 3l-9 9\"></path>",
+      "            <path d=\"M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5\"></path>",
+      "          </svg>",
+      "        </button>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"gg-dialog-body pi-body\">",
+      "      <div class=\"pi-target\" role=\"note\">",
+      "        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "          <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "          <path d=\"M20 3v4\"></path>",
+      "          <path d=\"M22 5h-4\"></path>",
+      "          <path d=\"M4 17v2\"></path>",
+      "          <path d=\"M5 18H3\"></path>",
+      "        </svg>",
+      "        <span>",
+      "          Goes into",
+      "          <strong>Fix the</strong>",
+      "          <span class=\"pi-target-meta\">Claude Code · user/demo-shop</span>",
+      "          : the session this window was opened for. If you open it in a window of its own and change session, it still goes here.",
+      "        </span>",
+      "      </div>",
+      "      <div class=\"gg-field pi-grow\">",
+      "        <label class=\"gg-field-label\" for=\"pi-result\">",
+      "          Improved prompt",
+      "          <span class=\"pi-meta\">Claude Code · 0.9 s</span>",
+      "        </label>",
+      "        <textarea class=\"gg-field-input pi-text\" id=\"pi-result\" rows=\"12\" spellcheck=\"true\" @value=\"Make the &lt;cart> fast.",
+      "Keep tests green.\">Make the &lt;cart&gt; fast. Keep tests green.</textarea>",
+      "      </div>",
+      "      <details class=\"pi-original\">",
+      "        <summary>Original prompt</summary>",
+      "        <pre>make it faster</pre>",
+      "      </details>",
+      "      <span class=\"pi-note\">Nothing is sent: check it in the terminal, then press Enter there.</span>",
+      "    </div>",
+      "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+      "    <div class=\"add-project-actions pi-actions\">",
+      "      <button class=\"add-project-cancel-btn pi-cancel\" type=\"button\">Close</button>",
+      "      <button class=\"add-project-cancel-btn pi-again\" type=\"button\">Try again</button>",
+      "      <button class=\"add-project-cancel-btn pi-copy\" type=\"button\">Copy</button>",
+      "      <button class=\"add-project-cancel-btn pi-insert\" type=\"button\">Insert</button>",
+      "      <button class=\"add-project-add-btn gg-dialog-primary pi-replace\" type=\"button\">Replace in terminal</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "overlayParent": "body",
+    "focus": "textarea#pi-result.gg-field-input pi-text",
+    "storage": {
+      "promptImprover.expanded": "1"
+    },
+    "calls": [
+      {
+        "method": "improvePrompt",
+        "args": [
+          "s1",
+          "make it faster",
+          {
+            "mode": "recent",
+            "runtime": "claude"
+          }
+        ]
+      }
+    ],
+    "host": []
+  },
+  "replaced": {
+    "controlsHtml": [
+      "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-status\"></span>",
+      "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
+      "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "      <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+      "      <path d=\"M20 4v7h-7\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" title=\"Commands (Ctrl+Shift+K)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <rect height=\"18\" rx=\"3\" width=\"18\" x=\"3\" y=\"3\"></rect>",
+      "      <path d=\"M14.5 7.5l-5 9\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" title=\"Improve prompt (Ctrl+Shift+P)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "      <path d=\"M20 3v4\"></path>",
+      "      <path d=\"M22 5h-4\"></path>",
+      "      <path d=\"M4 17v2\"></path>",
+      "      <path d=\"M5 18H3\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button id=\"terminal-stop-btn\" title=\"Stop process\">",
+      "    <svg fill=\"currentColor\" height=\"12\" viewBox=\"0 0 12 12\" width=\"12\">",
+      "      <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+      "    </svg>",
+      "  </button>",
+      "</div>"
+    ],
+    "gridHtml": [
+      "<div id=\"grid-probe\">",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s1\"></button>",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s2\" style=\"display: none\"></button>",
+      "</div>"
+    ],
+    "overlayHtml": [
+      ""
+    ],
+    "overlayParent": null,
+    "focus": null,
+    "storage": {
+      "promptImprover.expanded": "1"
+    },
+    "calls": [
+      {
+        "method": "sendInput",
+        "args": [
+          "s1",
+          "\u0005"
+        ]
+      }
+    ],
+    "host": [
+      [
+        "focus",
+        "s1"
+      ]
+    ]
+  },
+  "typed": {
+    "controlsHtml": [
+      "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-status\"></span>",
+      "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
+      "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "      <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+      "      <path d=\"M20 4v7h-7\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" title=\"Commands (Ctrl+Shift+K)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <rect height=\"18\" rx=\"3\" width=\"18\" x=\"3\" y=\"3\"></rect>",
+      "      <path d=\"M14.5 7.5l-5 9\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" title=\"Improve prompt (Ctrl+Shift+P)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "      <path d=\"M20 3v4\"></path>",
+      "      <path d=\"M22 5h-4\"></path>",
+      "      <path d=\"M4 17v2\"></path>",
+      "      <path d=\"M5 18H3\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button id=\"terminal-stop-btn\" title=\"Stop process\">",
+      "    <svg fill=\"currentColor\" height=\"12\" viewBox=\"0 0 12 12\" width=\"12\">",
+      "      <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+      "    </svg>",
+      "  </button>",
+      "</div>"
+    ],
+    "gridHtml": [
+      "<div id=\"grid-probe\">",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s1\"></button>",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s2\" style=\"display: none\"></button>",
+      "</div>"
+    ],
+    "overlayHtml": [
+      ""
+    ],
+    "overlayParent": null,
+    "focus": null,
+    "storage": {
+      "promptImprover.expanded": "1"
+    },
+    "calls": [
+      {
+        "method": "sendInput",
+        "args": [
+          "s1",
+          "Make the <cart> fast.\u001b[13;2uKeep tests green."
+        ]
+      }
+    ],
+    "host": []
+  },
+  "byKey": {
+    "controlsHtml": [
+      "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-status\"></span>",
+      "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
+      "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "      <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+      "      <path d=\"M20 4v7h-7\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" title=\"Commands (Ctrl+Shift+K)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <rect height=\"18\" rx=\"3\" width=\"18\" x=\"3\" y=\"3\"></rect>",
+      "      <path d=\"M14.5 7.5l-5 9\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" title=\"Improve prompt (Ctrl+Shift+P)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "      <path d=\"M20 3v4\"></path>",
+      "      <path d=\"M22 5h-4\"></path>",
+      "      <path d=\"M4 17v2\"></path>",
+      "      <path d=\"M5 18H3\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button id=\"terminal-stop-btn\" title=\"Stop process\">",
+      "    <svg fill=\"currentColor\" height=\"12\" viewBox=\"0 0 12 12\" width=\"12\">",
+      "      <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+      "    </svg>",
+      "  </button>",
+      "</div>"
+    ],
+    "gridHtml": [
+      "<div id=\"grid-probe\">",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s1\"></button>",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s2\" style=\"display: none\"></button>",
+      "</div>"
+    ],
+    "overlayHtml": [
+      "<div class=\"add-project-overlay gg-dialog-overlay\">",
+      "  <div aria-busy=\"false\" aria-label=\"Improve prompt\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog pi-dialog pi-expanded\" role=\"dialog\">",
+      "    <div class=\"pi-head\">",
+      "      <h3>Improve prompt</h3>",
+      "      <div class=\"pi-tools\">",
+      "        <button aria-label=\"Back to its size\" aria-pressed=\"true\" class=\"cmdp-tool on pi-expand\" title=\"Back to its size\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M4 14h6v6\"></path>",
+      "            <path d=\"M20 10h-6V4\"></path>",
+      "            <path d=\"M14 10l7-7\"></path>",
+      "            <path d=\"M3 21l7-7\"></path>",
+      "          </svg>",
+      "        </button>",
+      "        <button aria-label=\"Open in a window of its own\" class=\"cmdp-tool pi-window\" title=\"Open in a window of its own\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M14 3h7v7\"></path>",
+      "            <path d=\"M21 3l-9 9\"></path>",
+      "            <path d=\"M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5\"></path>",
+      "          </svg>",
+      "        </button>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"gg-dialog-body pi-body\">",
+      "      <div class=\"pi-target\" role=\"note\">",
+      "        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "          <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "          <path d=\"M20 3v4\"></path>",
+      "          <path d=\"M22 5h-4\"></path>",
+      "          <path d=\"M4 17v2\"></path>",
+      "          <path d=\"M5 18H3\"></path>",
+      "        </svg>",
+      "        <span>",
+      "          Goes into",
+      "          <strong>Fix the</strong>",
+      "          <span class=\"pi-target-meta\">Claude Code · user/demo-shop</span>",
+      "          : the session this window was opened for. If you open it in a window of its own and change session, it still goes here.",
+      "        </span>",
+      "      </div>",
+      "      <div class=\"gg-field pi-grow\">",
+      "        <label class=\"gg-field-label\" for=\"pi-source\">Prompt for Claude Code</label>",
+      "        <textarea class=\"gg-field-input pi-text\" id=\"pi-source\" rows=\"7\" spellcheck=\"true\" @value=\"make it faster\">make it faster</textarea>",
+      "        <span class=\"pi-note\">Read from the terminal. Correct it here if needed.</span>",
+      "      </div>",
+      "      <div class=\"pi-row\">",
+      "        <span class=\"pi-how\">Claude Code rewrites it with your subscription, out of sight. Context:</span>",
+      "        <select aria-label=\"Context\" class=\"gg-field-input pi-mode\" @value=\"recent\">",
+      "          <option selected=\"\" value=\"recent\">Prompt and the last turns</option>",
+      "          <option value=\"none\">Prompt only</option>",
+      "        </select>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+      "    <div class=\"add-project-actions pi-actions\">",
+      "      <button class=\"add-project-cancel-btn pi-cancel\" type=\"button\">Cancel</button>",
+      "      <button class=\"add-project-add-btn gg-dialog-primary pi-improve\" type=\"button\">Improve</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "overlayParent": "body",
+    "focus": "textarea#pi-source.gg-field-input pi-text",
+    "storage": {
+      "promptImprover.expanded": "1"
+    },
+    "calls": [],
+    "host": []
+  },
+  "escaped": {
+    "controlsHtml": [
+      "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-status\"></span>",
+      "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
+      "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "      <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+      "      <path d=\"M20 4v7h-7\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" title=\"Commands (Ctrl+Shift+K)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <rect height=\"18\" rx=\"3\" width=\"18\" x=\"3\" y=\"3\"></rect>",
+      "      <path d=\"M14.5 7.5l-5 9\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" title=\"Improve prompt (Ctrl+Shift+P)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "      <path d=\"M20 3v4\"></path>",
+      "      <path d=\"M22 5h-4\"></path>",
+      "      <path d=\"M4 17v2\"></path>",
+      "      <path d=\"M5 18H3\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button id=\"terminal-stop-btn\" title=\"Stop process\">",
+      "    <svg fill=\"currentColor\" height=\"12\" viewBox=\"0 0 12 12\" width=\"12\">",
+      "      <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+      "    </svg>",
+      "  </button>",
+      "</div>"
+    ],
+    "gridHtml": [
+      "<div id=\"grid-probe\">",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s1\"></button>",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s2\" style=\"display: none\"></button>",
+      "</div>"
+    ],
+    "overlayHtml": [
+      ""
+    ],
+    "overlayParent": null,
+    "focus": null,
+    "storage": {
+      "promptImprover.expanded": "1"
+    },
+    "calls": [],
+    "host": [
+      [
+        "focus",
+        "s1"
+      ]
+    ]
+  },
+  "changedScreen": {
+    "controlsHtml": [
+      "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-status\"></span>",
+      "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
+      "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "      <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+      "      <path d=\"M20 4v7h-7\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" title=\"Commands (Ctrl+Shift+K)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <rect height=\"18\" rx=\"3\" width=\"18\" x=\"3\" y=\"3\"></rect>",
+      "      <path d=\"M14.5 7.5l-5 9\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" title=\"Improve prompt (Ctrl+Shift+P)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "      <path d=\"M20 3v4\"></path>",
+      "      <path d=\"M22 5h-4\"></path>",
+      "      <path d=\"M4 17v2\"></path>",
+      "      <path d=\"M5 18H3\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button id=\"terminal-stop-btn\" title=\"Stop process\">",
+      "    <svg fill=\"currentColor\" height=\"12\" viewBox=\"0 0 12 12\" width=\"12\">",
+      "      <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+      "    </svg>",
+      "  </button>",
+      "</div>"
+    ],
+    "gridHtml": [
+      "<div id=\"grid-probe\">",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s1\"></button>",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s2\" style=\"display: none\"></button>",
+      "</div>"
+    ],
+    "overlayHtml": [
+      "<div class=\"add-project-overlay gg-dialog-overlay\">",
+      "  <div aria-busy=\"false\" aria-label=\"Improve prompt\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog pi-dialog pi-expanded\" role=\"dialog\">",
+      "    <div class=\"pi-head\">",
+      "      <h3>Improve prompt</h3>",
+      "      <div class=\"pi-tools\">",
+      "        <button aria-label=\"Back to its size\" aria-pressed=\"true\" class=\"cmdp-tool on pi-expand\" title=\"Back to its size\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M4 14h6v6\"></path>",
+      "            <path d=\"M20 10h-6V4\"></path>",
+      "            <path d=\"M14 10l7-7\"></path>",
+      "            <path d=\"M3 21l7-7\"></path>",
+      "          </svg>",
+      "        </button>",
+      "        <button aria-label=\"Open in a window of its own\" class=\"cmdp-tool pi-window\" title=\"Open in a window of its own\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M14 3h7v7\"></path>",
+      "            <path d=\"M21 3l-9 9\"></path>",
+      "            <path d=\"M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5\"></path>",
+      "          </svg>",
+      "        </button>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"gg-dialog-body pi-body\">",
+      "      <div class=\"pi-target\" role=\"note\">",
+      "        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "          <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "          <path d=\"M20 3v4\"></path>",
+      "          <path d=\"M22 5h-4\"></path>",
+      "          <path d=\"M4 17v2\"></path>",
+      "          <path d=\"M5 18H3\"></path>",
+      "        </svg>",
+      "        <span>",
+      "          Goes into",
+      "          <strong>Fix the</strong>",
+      "          <span class=\"pi-target-meta\">Claude Code · user/demo-shop</span>",
+      "          : the session this window was opened for. If you open it in a window of its own and change session, it still goes here.",
+      "        </span>",
+      "      </div>",
+      "      <div class=\"gg-field pi-grow\">",
+      "        <label class=\"gg-field-label\" for=\"pi-result\">",
+      "          Improved prompt",
+      "          <span class=\"pi-meta\">Codex · 0.0 s</span>",
+      "        </label>",
+      "        <textarea class=\"gg-field-input pi-text\" id=\"pi-result\" rows=\"12\" spellcheck=\"true\" @value=\"Third\">Third</textarea>",
+      "      </div>",
+      "      <details class=\"pi-original\">",
+      "        <summary>Original prompt</summary>",
+      "        <pre>make it faster</pre>",
+      "      </details>",
+      "      <span class=\"pi-note\">The terminal's prompt changed since it was read: insert or copy it.</span>",
+      "    </div>",
+      "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+      "    <div class=\"add-project-actions pi-actions\">",
+      "      <button class=\"add-project-cancel-btn pi-cancel\" type=\"button\">Close</button>",
+      "      <button class=\"add-project-cancel-btn pi-again\" type=\"button\">Try again</button>",
+      "      <button class=\"add-project-cancel-btn pi-copy\" type=\"button\">Copy</button>",
+      "      <button class=\"add-project-add-btn gg-dialog-primary pi-insert\" type=\"button\">Insert</button>",
+      "      <button class=\"add-project-add-btn gg-dialog-primary pi-replace\" disabled=\"\" type=\"button\">Replace in terminal</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "overlayParent": "body",
+    "focus": "textarea#pi-result.gg-field-input pi-text",
+    "storage": {
+      "promptImprover.expanded": "1"
+    },
+    "calls": [
+      {
+        "method": "improvePrompt",
+        "args": [
+          "s1",
+          "make it faster",
+          {
+            "mode": "recent",
+            "runtime": "claude"
+          }
+        ]
+      },
+      {
+        "method": "improvePrompt",
+        "args": [
+          "s1",
+          "make it faster",
+          {
+            "mode": "recent",
+            "runtime": "claude"
+          }
+        ]
+      }
+    ],
+    "host": []
+  },
+  "inserted": {
+    "controlsHtml": [
+      "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-status\"></span>",
+      "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
+      "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "      <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+      "      <path d=\"M20 4v7h-7\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" title=\"Commands (Ctrl+Shift+K)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <rect height=\"18\" rx=\"3\" width=\"18\" x=\"3\" y=\"3\"></rect>",
+      "      <path d=\"M14.5 7.5l-5 9\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" title=\"Improve prompt (Ctrl+Shift+P)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "      <path d=\"M20 3v4\"></path>",
+      "      <path d=\"M22 5h-4\"></path>",
+      "      <path d=\"M4 17v2\"></path>",
+      "      <path d=\"M5 18H3\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button id=\"terminal-stop-btn\" title=\"Stop process\">",
+      "    <svg fill=\"currentColor\" height=\"12\" viewBox=\"0 0 12 12\" width=\"12\">",
+      "      <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+      "    </svg>",
+      "  </button>",
+      "</div>"
+    ],
+    "gridHtml": [
+      "<div id=\"grid-probe\">",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s1\"></button>",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s2\" style=\"display: none\"></button>",
+      "</div>"
+    ],
+    "overlayHtml": [
+      ""
+    ],
+    "overlayParent": null,
+    "focus": null,
+    "storage": {
+      "promptImprover.expanded": "1"
+    },
+    "calls": [
+      {
+        "method": "sendInput",
+        "args": [
+          "s1",
+          "Third"
+        ]
+      }
+    ],
+    "host": [
+      [
+        "focus",
+        "s1"
+      ]
+    ]
+  },
+  "applyRequests": {
+    "controlsHtml": [
+      "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-status\"></span>",
+      "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
+      "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "      <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+      "      <path d=\"M20 4v7h-7\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" title=\"Commands (Ctrl+Shift+K)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <rect height=\"18\" rx=\"3\" width=\"18\" x=\"3\" y=\"3\"></rect>",
+      "      <path d=\"M14.5 7.5l-5 9\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" title=\"Improve prompt (Ctrl+Shift+P)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "      <path d=\"M20 3v4\"></path>",
+      "      <path d=\"M22 5h-4\"></path>",
+      "      <path d=\"M4 17v2\"></path>",
+      "      <path d=\"M5 18H3\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button id=\"terminal-stop-btn\" title=\"Stop process\">",
+      "    <svg fill=\"currentColor\" height=\"12\" viewBox=\"0 0 12 12\" width=\"12\">",
+      "      <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+      "    </svg>",
+      "  </button>",
+      "</div>"
+    ],
+    "gridHtml": [
+      "<div id=\"grid-probe\">",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s1\"></button>",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s2\" style=\"display: none\"></button>",
+      "</div>"
+    ],
+    "overlayHtml": [
+      ""
+    ],
+    "overlayParent": null,
+    "focus": null,
+    "storage": {
+      "promptImprover.expanded": "1"
+    },
+    "calls": [
+      {
+        "method": "promptImproverApplied",
+        "args": [
+          "r1",
+          {
+            "ok": false,
+            "error": "The terminal's prompt changed since it was read: insert or copy it."
+          }
+        ]
+      },
+      {
+        "method": "promptImproverApplied",
+        "args": [
+          "r2",
+          {
+            "ok": false,
+            "error": "The session's terminal is not open in the main window."
+          }
+        ]
+      },
+      {
+        "method": "promptImproverApplied",
+        "args": [
+          "r3",
+          {
+            "ok": false,
+            "error": "There is nothing to put in the session."
+          }
+        ]
+      },
+      {
+        "method": "promptImproverApplied",
+        "args": [
+          "r4",
+          {
+            "ok": false,
+            "error": "The terminal's prompt changed since it was read: insert or copy it."
+          }
+        ]
+      }
+    ],
+    "host": []
+  },
+  "busy": {
+    "controlsHtml": [
+      "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-status\"></span>",
+      "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
+      "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "      <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+      "      <path d=\"M20 4v7h-7\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" title=\"Commands (Ctrl+Shift+K)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <rect height=\"18\" rx=\"3\" width=\"18\" x=\"3\" y=\"3\"></rect>",
+      "      <path d=\"M14.5 7.5l-5 9\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" title=\"Improve prompt (Ctrl+Shift+P)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "      <path d=\"M20 3v4\"></path>",
+      "      <path d=\"M22 5h-4\"></path>",
+      "      <path d=\"M4 17v2\"></path>",
+      "      <path d=\"M5 18H3\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button id=\"terminal-stop-btn\" title=\"Stop process\">",
+      "    <svg fill=\"currentColor\" height=\"12\" viewBox=\"0 0 12 12\" width=\"12\">",
+      "      <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+      "    </svg>",
+      "  </button>",
+      "</div>"
+    ],
+    "gridHtml": [
+      "<div id=\"grid-probe\">",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s1\"></button>",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s2\" style=\"display: none\"></button>",
+      "</div>"
+    ],
+    "overlayHtml": [
+      "<div class=\"add-project-overlay gg-dialog-overlay\">",
+      "  <div aria-busy=\"false\" aria-label=\"Improve prompt\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog pi-dialog pi-expanded\" role=\"dialog\">",
+      "    <div class=\"pi-head\">",
+      "      <h3>Improve prompt</h3>",
+      "      <div class=\"pi-tools\">",
+      "        <button aria-label=\"Back to its size\" aria-pressed=\"true\" class=\"cmdp-tool on pi-expand\" title=\"Back to its size\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M4 14h6v6\"></path>",
+      "            <path d=\"M20 10h-6V4\"></path>",
+      "            <path d=\"M14 10l7-7\"></path>",
+      "            <path d=\"M3 21l7-7\"></path>",
+      "          </svg>",
+      "        </button>",
+      "        <button aria-label=\"Open in a window of its own\" class=\"cmdp-tool pi-window\" title=\"Open in a window of its own\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M14 3h7v7\"></path>",
+      "            <path d=\"M21 3l-9 9\"></path>",
+      "            <path d=\"M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5\"></path>",
+      "          </svg>",
+      "        </button>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"gg-dialog-body pi-body\">",
+      "      <div class=\"pi-target\" role=\"note\">",
+      "        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "          <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "          <path d=\"M20 3v4\"></path>",
+      "          <path d=\"M22 5h-4\"></path>",
+      "          <path d=\"M4 17v2\"></path>",
+      "          <path d=\"M5 18H3\"></path>",
+      "        </svg>",
+      "        <span>",
+      "          Goes into",
+      "          <strong>Fix the</strong>",
+      "          <span class=\"pi-target-meta\">Claude Code · user/demo-shop</span>",
+      "          : the session this window was opened for. If you open it in a window of its own and change session, it still goes here.",
+      "        </span>",
+      "      </div>",
+      "      <div class=\"gg-field pi-grow\">",
+      "        <label class=\"gg-field-label\" for=\"pi-result\">",
+      "          Improved prompt",
+      "          <span class=\"pi-meta\">Claude Code · 0.0 s</span>",
+      "        </label>",
+      "        <textarea class=\"gg-field-input pi-text\" id=\"pi-result\" rows=\"12\" spellcheck=\"true\" @value=\"Busy one\">Busy one</textarea>",
+      "      </div>",
+      "      <details class=\"pi-original\">",
+      "        <summary>Original prompt</summary>",
+      "        <pre>something else</pre>",
+      "      </details>",
+      "      <span class=\"pi-note\">The CLI is working: wait for the turn to end, or insert it.</span>",
+      "    </div>",
+      "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+      "    <div class=\"add-project-actions pi-actions\">",
+      "      <button class=\"add-project-cancel-btn pi-cancel\" type=\"button\">Close</button>",
+      "      <button class=\"add-project-cancel-btn pi-again\" type=\"button\">Try again</button>",
+      "      <button class=\"add-project-cancel-btn pi-copy\" type=\"button\">Copy</button>",
+      "      <button class=\"add-project-add-btn gg-dialog-primary pi-insert\" type=\"button\">Insert</button>",
+      "      <button class=\"add-project-add-btn gg-dialog-primary pi-replace\" disabled=\"\" type=\"button\">Replace in terminal</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "overlayParent": "body",
+    "focus": "textarea#pi-result.gg-field-input pi-text",
+    "storage": {
+      "promptImprover.expanded": "1"
+    },
+    "calls": [
+      {
+        "method": "improvePrompt",
+        "args": [
+          "s1",
+          "something else",
+          {
+            "mode": "recent",
+            "runtime": "claude"
+          }
+        ]
+      }
+    ],
+    "host": []
+  },
+  "ownWindow": {
+    "controlsHtml": [
+      "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-status\"></span>",
+      "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
+      "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "      <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+      "      <path d=\"M20 4v7h-7\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" title=\"Commands (Ctrl+Shift+K)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <rect height=\"18\" rx=\"3\" width=\"18\" x=\"3\" y=\"3\"></rect>",
+      "      <path d=\"M14.5 7.5l-5 9\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" title=\"Improve prompt (Ctrl+Shift+P)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "      <path d=\"M20 3v4\"></path>",
+      "      <path d=\"M22 5h-4\"></path>",
+      "      <path d=\"M4 17v2\"></path>",
+      "      <path d=\"M5 18H3\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button id=\"terminal-stop-btn\" title=\"Stop process\">",
+      "    <svg fill=\"currentColor\" height=\"12\" viewBox=\"0 0 12 12\" width=\"12\">",
+      "      <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+      "    </svg>",
+      "  </button>",
+      "</div>"
+    ],
+    "gridHtml": [
+      "<div id=\"grid-probe\">",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s1\"></button>",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s2\" style=\"display: none\"></button>",
+      "</div>"
+    ],
+    "overlayHtml": [
+      ""
+    ],
+    "overlayParent": null,
+    "focus": null,
+    "storage": {
+      "promptImprover.expanded": "1"
+    },
+    "calls": [
+      {
+        "method": "openPromptImproverWindow",
+        "args": [
+          {
+            "sessionId": "s1",
+            "cli": "claude",
+            "title": "Fix the",
+            "folder": "user/demo-shop",
+            "read": {
+              "text": "something else",
+              "confident": true,
+              "reason": null
+            },
+            "original": "something else",
+            "improved": "Busy one",
+            "mode": "recent",
+            "engine": "claude",
+            "ms": 1
+          }
+        ]
+      }
+    ],
+    "host": []
+  },
+  "shadow": {
+    "controlsHtml": [
+      "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-status\"></span>",
+      "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
+      "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "      <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+      "      <path d=\"M20 4v7h-7\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" title=\"Commands (Ctrl+Shift+K)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <rect height=\"18\" rx=\"3\" width=\"18\" x=\"3\" y=\"3\"></rect>",
+      "      <path d=\"M14.5 7.5l-5 9\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" title=\"Improve prompt (Ctrl+Shift+P)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "      <path d=\"M20 3v4\"></path>",
+      "      <path d=\"M22 5h-4\"></path>",
+      "      <path d=\"M4 17v2\"></path>",
+      "      <path d=\"M5 18H3\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button id=\"terminal-stop-btn\" title=\"Stop process\">",
+      "    <svg fill=\"currentColor\" height=\"12\" viewBox=\"0 0 12 12\" width=\"12\">",
+      "      <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+      "    </svg>",
+      "  </button>",
+      "</div>"
+    ],
+    "gridHtml": [
+      "<div id=\"grid-probe\">",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s1\"></button>",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s2\" style=\"display: none\"></button>",
+      "</div>"
+    ],
+    "overlayHtml": [
+      "<div class=\"add-project-overlay gg-dialog-overlay\">",
+      "  <div aria-busy=\"false\" aria-label=\"Improve prompt\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog pi-dialog pi-expanded\" role=\"dialog\">",
+      "    <div class=\"pi-head\">",
+      "      <h3>Improve prompt</h3>",
+      "      <div class=\"pi-tools\">",
+      "        <button aria-label=\"Back to its size\" aria-pressed=\"true\" class=\"cmdp-tool on pi-expand\" title=\"Back to its size\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M4 14h6v6\"></path>",
+      "            <path d=\"M20 10h-6V4\"></path>",
+      "            <path d=\"M14 10l7-7\"></path>",
+      "            <path d=\"M3 21l7-7\"></path>",
+      "          </svg>",
+      "        </button>",
+      "        <button aria-label=\"Open in a window of its own\" class=\"cmdp-tool pi-window\" title=\"Open in a window of its own\" type=\"button\">",
+      "          <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
+      "            <path d=\"M14 3h7v7\"></path>",
+      "            <path d=\"M21 3l-9 9\"></path>",
+      "            <path d=\"M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5\"></path>",
+      "          </svg>",
+      "        </button>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"gg-dialog-body pi-body\">",
+      "      <div class=\"pi-target\" role=\"note\">",
+      "        <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "          <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "          <path d=\"M20 3v4\"></path>",
+      "          <path d=\"M22 5h-4\"></path>",
+      "          <path d=\"M4 17v2\"></path>",
+      "          <path d=\"M5 18H3\"></path>",
+      "        </svg>",
+      "        <span>",
+      "          Goes into",
+      "          <strong>Shadowed</strong>",
+      "          <span class=\"pi-target-meta\">Codex</span>",
+      "          : the session this window was opened for. If you open it in a window of its own and change session, it still goes here.",
+      "        </span>",
+      "      </div>",
+      "      <div class=\"gg-field pi-grow\">",
+      "        <label class=\"gg-field-label\" for=\"pi-source\">Prompt for Codex</label>",
+      "        <textarea class=\"gg-field-input pi-text\" id=\"pi-source\" rows=\"7\" spellcheck=\"true\" @value=\"\"></textarea>",
+      "        <span class=\"pi-note\">The session is in a window of its own: improve its prompt there. Write or paste the prompt here.</span>",
+      "      </div>",
+      "      <div class=\"pi-row\">",
+      "        <span class=\"pi-how\">Codex rewrites it with your subscription, out of sight. Context:</span>",
+      "        <select aria-label=\"Context\" class=\"gg-field-input pi-mode\" @value=\"recent\">",
+      "          <option selected=\"\" value=\"recent\">Prompt and the last turns</option>",
+      "          <option value=\"none\">Prompt only</option>",
+      "        </select>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+      "    <div class=\"add-project-actions pi-actions\">",
+      "      <button class=\"add-project-cancel-btn pi-cancel\" type=\"button\">Cancel</button>",
+      "      <button class=\"add-project-add-btn gg-dialog-primary pi-improve\" type=\"button\">Improve</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "overlayParent": "body",
+    "focus": "textarea#pi-source.gg-field-input pi-text",
+    "storage": {
+      "promptImprover.expanded": "1"
+    },
+    "calls": [],
+    "host": []
+  },
+  "disabled": {
+    "controlsHtml": [
+      "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-status\"></span>",
+      "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
+      "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+      "      <path d=\"M20 11a8.1 8.1 0 1 0 2 5.3\"></path>",
+      "      <path d=\"M20 4v7h-7\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" title=\"Commands (Ctrl+Shift+K)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <rect height=\"18\" rx=\"3\" width=\"18\" x=\"3\" y=\"3\"></rect>",
+      "      <path d=\"M14.5 7.5l-5 9\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (Ctrl+Shift+P)\" type=\"button\">",
+      "    <svg fill=\"none\" height=\"16\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"16\">",
+      "      <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path>",
+      "      <path d=\"M20 3v4\"></path>",
+      "      <path d=\"M22 5h-4\"></path>",
+      "      <path d=\"M4 17v2\"></path>",
+      "      <path d=\"M5 18H3\"></path>",
+      "    </svg>",
+      "  </button>",
+      "  <button id=\"terminal-stop-btn\" title=\"Stop process\">",
+      "    <svg fill=\"currentColor\" height=\"12\" viewBox=\"0 0 12 12\" width=\"12\">",
+      "      <rect height=\"8\" rx=\"1\" width=\"8\" x=\"2\" y=\"2\"></rect>",
+      "    </svg>",
+      "  </button>",
+      "</div>"
+    ],
+    "gridHtml": [
+      "<div id=\"grid-probe\">",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s1\" style=\"display: none\"></button>",
+      "  <button class=\"grid-card-improve-btn\" data-session-id=\"s2\" style=\"display: none\"></button>",
+      "</div>"
+    ],
+    "overlayHtml": [
+      ""
+    ],
+    "overlayParent": null,
+    "focus": null,
+    "storage": {
+      "promptImprover.expanded": "1"
+    },
+    "calls": [],
+    "host": [
+      [
+        "focus",
+        "s3"
+      ]
+    ]
+  }
+}

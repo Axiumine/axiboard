@@ -1,0 +1,61 @@
+{
+  "steps": [
+    {
+      "label": "done",
+      "overlayHtml": null,
+      "overlays": 0,
+      "addProjectHtml": null,
+      "addProjectOverlays": 0,
+      "popoverHtml": null,
+      "popovers": 0,
+      "calls": [],
+      "effects": [],
+      "world": {
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": []
+      },
+      "focus": null
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "world": {
+        "openSessions": [],
+        "pendingSessions": [],
+        "sessionMap": [],
+        "cachedProjects": [],
+        "cachedAllProjects": [],
+        "entries": []
+      },
+      "overlays": 0
+    }
+  ],
+  "results": [
+    {
+      "value": "Claude"
+    },
+    {
+      "value": "Codex"
+    },
+    {
+      "value": "OpenCode"
+    },
+    {
+      "value": "future-cli"
+    },
+    {
+      "value": "Claude"
+    },
+    {
+      "value": "Claude"
+    },
+    {
+      "value": "Claude"
+    }
+  ]
+}

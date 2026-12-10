@@ -1,0 +1,128 @@
+{
+  "result": {
+    "ok": true,
+    "pruned": 3
+  },
+  "steps": [
+    {
+      "label": "open",
+      "dialog": "<div aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog\" role=\"dialog\">\n  <h3>Prune shop?</h3>\n  <div class=\"wt-dialog-body\">\n    <div class=\"add-project-hint\">Git still has a record of these worktrees, but the folder is gone. Pruning drops the record; branches stay.</div>\n    <div class=\"done-running-list mono np-tree\">\n      <span class=\"np-tree-item\">/work/demo/shop.worktrees/a · a</span>\n      <span class=\"np-tree-item\">/work/demo/shop.worktrees/b</span>\n      <span class=\"np-tree-item\">/srv/demo/c · x &lt;y&gt;</span>\n    </div>\n  </div>\n  <div class=\"wt-dialog-error\" hidden=\"\"></div>\n  <div class=\"add-project-actions\">\n    <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>\n    <button class=\"add-project-add-btn\" type=\"button\">Prune</button>\n  </div>\n</div>",
+      "dialogOpen": true
+    },
+    {
+      "label": "closed",
+      "dialog": null,
+      "dialogOpen": false
+    }
+  ],
+  "api": [
+    {
+      "name": "previewWorktreePrune",
+      "args": [
+        "PROJECT",
+        "/work/demo/shop"
+      ],
+      "notice": null,
+      "dialogOpen": false,
+      "slot": "",
+      "confirm": null
+    },
+    {
+      "name": "pruneWorktrees",
+      "args": [
+        "PROJECT",
+        "/work/demo/shop",
+        {
+          "detachStale": false
+        }
+      ],
+      "notice": null,
+      "dialogOpen": true,
+      "slot": "",
+      "confirm": "Working…"
+    },
+    {
+      "name": "getProjectWorktrees",
+      "args": [
+        "PROJECT"
+      ],
+      "notice": {
+        "kind": "ok",
+        "text": "Pruned 3 worktree records"
+      },
+      "dialogOpen": false,
+      "slot": "<div class=\"wt-notice wt-notice--ok\" role=\"status\">\n  <span class=\"wt-notice-text\">Pruned 3 worktree records</span>\n  <button aria-label=\"Dismiss\" class=\"wt-notice-close\" title=\"Dismiss\" type=\"button\">\n    <svg fill=\"none\" height=\"10\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"10\">\n      <path d=\"M18 6 6 18\"></path>\n      <path d=\"m6 6 12 12\"></path>\n    </svg>\n  </button>\n</div>",
+      "confirm": null
+    }
+  ],
+  "page": [
+    [
+      "paint",
+      "tab",
+      {
+        "repositories": [
+          {
+            "id": "r1",
+            "name": "shop",
+            "mainPath": "/work/demo/shop",
+            "worktrees": []
+          }
+        ],
+        "selectedRepo": null,
+        "selectedRepos": [],
+        "tabsHtml": [
+          ""
+        ],
+        "settings": {
+          "sortOrder": "nameAsc"
+        },
+        "query": "",
+        "filter": "all",
+        "notice": {
+          "kind": "ok",
+          "text": "Pruned 3 worktree records"
+        },
+        "request": 1,
+        "dialogOpen": false
+      }
+    ]
+  ],
+  "slotHtml": [
+    "<div class=\"wt-notice wt-notice--ok\" role=\"status\">",
+    "  <span class=\"wt-notice-text\">Pruned 3 worktree records</span>",
+    "  <button aria-label=\"Dismiss\" class=\"wt-notice-close\" title=\"Dismiss\" type=\"button\">",
+    "    <svg fill=\"none\" height=\"10\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\" width=\"10\">",
+    "      <path d=\"M18 6 6 18\"></path>",
+    "      <path d=\"m6 6 12 12\"></path>",
+    "    </svg>",
+    "  </button>",
+    "</div>"
+  ],
+  "overlays": 0,
+  "state": {
+    "repositories": [
+      {
+        "id": "r1",
+        "name": "shop",
+        "mainPath": "/work/demo/shop",
+        "worktrees": []
+      }
+    ],
+    "selectedRepo": null,
+    "selectedRepos": [],
+    "tabsHtml": [
+      ""
+    ],
+    "settings": {
+      "sortOrder": "nameAsc"
+    },
+    "query": "",
+    "filter": "all",
+    "notice": {
+      "kind": "ok",
+      "text": "Pruned 3 worktree records"
+    },
+    "request": 1,
+    "dialogOpen": false
+  }
+}

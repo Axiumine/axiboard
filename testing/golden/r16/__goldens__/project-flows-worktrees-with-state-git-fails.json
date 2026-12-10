@@ -1,0 +1,43 @@
+{
+  "steps": [
+    {
+      "label": "web",
+      "html": [],
+      "calls": [
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p2",
+            {
+              "force": true
+            }
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "list": [
+          {
+            "path": "/work/demo/web.worktrees/a",
+            "branch": "a",
+            "dirty": false
+          },
+          {
+            "path": "/work/demo/web.worktrees/b",
+            "branch": "",
+            "dirty": false
+          }
+        ]
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

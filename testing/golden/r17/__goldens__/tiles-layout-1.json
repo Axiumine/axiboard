@@ -1,0 +1,186 @@
+{
+  "steps": [
+    {
+      "step": "shown",
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\">",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button aria-label=\"Split\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\">",
+        "        <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+        "          <rect height=\"16\" rx=\"2\" width=\"18\" x=\"3\" y=\"4\"></rect>",
+        "          <path d=\"M12 4v16\"></path>",
+        "          <path d=\"M12 12h9\"></path>",
+        "        </svg>",
+        "      </button>",
+        "      <button aria-label=\"Open in new window\" id=\"terminal-popout-btn\" title=\"Open in new window\" type=\"button\">",
+        "        <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+        "          <path d=\"M14 3h7v7\"></path>",
+        "          <path d=\"M21 3l-9 9\"></path>",
+        "          <path d=\"M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5\"></path>",
+        "        </svg>",
+        "      </button>",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "      <button aria-label=\"More\" id=\"terminal-more-btn\" title=\"More\" type=\"button\">",
+        "        <svg fill=\"currentColor\" height=\"15\" viewBox=\"0 0 24 24\" width=\"15\">",
+        "          <circle cx=\"5\" cy=\"12\" r=\"2\"></circle>",
+        "          <circle cx=\"12\" cy=\"12\" r=\"2\"></circle>",
+        "          <circle cx=\"19\" cy=\"12\" r=\"2\"></circle>",
+        "        </svg>",
+        "      </button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\">",
+        "    <div class=\"terminal-container visible\" data-session-id=\"S1-0000-aaaa-bbbb\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "onSessionDetected",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionForked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProcessExited",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onCliBusyState",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ],
+      "log": [
+        "showSession S1"
+      ],
+      "activeSessionId": "S1-0000-aaaa-bbbb",
+      "tile": {
+        "layoutId": null,
+        "focusedId": null,
+        "zoomedId": null,
+        "tree": null,
+        "panes": []
+      },
+      "keys": "body",
+      "storage": null
+    },
+    {
+      "step": "dots",
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\">",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button aria-label=\"Split\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\">",
+        "        <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+        "          <rect height=\"16\" rx=\"2\" width=\"18\" x=\"3\" y=\"4\"></rect>",
+        "          <path d=\"M12 4v16\"></path>",
+        "          <path d=\"M12 12h9\"></path>",
+        "        </svg>",
+        "      </button>",
+        "      <button aria-label=\"Open in new window\" id=\"terminal-popout-btn\" title=\"Open in new window\" type=\"button\">",
+        "        <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+        "          <path d=\"M14 3h7v7\"></path>",
+        "          <path d=\"M21 3l-9 9\"></path>",
+        "          <path d=\"M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5\"></path>",
+        "        </svg>",
+        "      </button>",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "      <button aria-label=\"More\" id=\"terminal-more-btn\" title=\"More\" type=\"button\">",
+        "        <svg fill=\"currentColor\" height=\"15\" viewBox=\"0 0 24 24\" width=\"15\">",
+        "          <circle cx=\"5\" cy=\"12\" r=\"2\"></circle>",
+        "          <circle cx=\"12\" cy=\"12\" r=\"2\"></circle>",
+        "          <circle cx=\"19\" cy=\"12\" r=\"2\"></circle>",
+        "        </svg>",
+        "      </button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\">",
+        "    <div class=\"terminal-container visible\" data-session-id=\"S1-0000-aaaa-bbbb\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [],
+      "activeSessionId": "S1-0000-aaaa-bbbb",
+      "tile": {
+        "layoutId": null,
+        "focusedId": null,
+        "zoomedId": null,
+        "tree": null,
+        "panes": []
+      },
+      "keys": "body",
+      "storage": null
+    },
+    {
+      "step": "last shown",
+      "html": [
+        "<div id=\"terminal-area\">",
+        "  <div id=\"terminal-header\">",
+        "    <span id=\"terminal-header-id\"></span>",
+        "    <div id=\"terminal-header-controls\">",
+        "      <button aria-label=\"Split\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\">",
+        "        <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+        "          <rect height=\"16\" rx=\"2\" width=\"18\" x=\"3\" y=\"4\"></rect>",
+        "          <path d=\"M12 4v16\"></path>",
+        "          <path d=\"M12 12h9\"></path>",
+        "        </svg>",
+        "      </button>",
+        "      <button aria-label=\"Open in new window\" id=\"terminal-popout-btn\" title=\"Open in new window\" type=\"button\">",
+        "        <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+        "          <path d=\"M14 3h7v7\"></path>",
+        "          <path d=\"M21 3l-9 9\"></path>",
+        "          <path d=\"M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5\"></path>",
+        "        </svg>",
+        "      </button>",
+        "      <button id=\"terminal-stop-btn\">Stop</button>",
+        "      <button aria-label=\"More\" id=\"terminal-more-btn\" title=\"More\" type=\"button\">",
+        "        <svg fill=\"currentColor\" height=\"15\" viewBox=\"0 0 24 24\" width=\"15\">",
+        "          <circle cx=\"5\" cy=\"12\" r=\"2\"></circle>",
+        "          <circle cx=\"12\" cy=\"12\" r=\"2\"></circle>",
+        "          <circle cx=\"19\" cy=\"12\" r=\"2\"></circle>",
+        "        </svg>",
+        "      </button>",
+        "    </div>",
+        "  </div>",
+        "  <div id=\"terminals\">",
+        "    <div class=\"terminal-container visible\" data-session-id=\"S1-0000-aaaa-bbbb\">",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [
+        "showSession S1"
+      ],
+      "activeSessionId": "S1-0000-aaaa-bbbb",
+      "tile": {
+        "layoutId": null,
+        "focusedId": null,
+        "zoomedId": null,
+        "tree": null,
+        "panes": []
+      },
+      "keys": "body",
+      "storage": null
+    }
+  ]
+}

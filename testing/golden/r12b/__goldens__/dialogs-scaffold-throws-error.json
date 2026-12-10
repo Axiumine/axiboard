@@ -1,0 +1,90 @@
+{
+  "steps": [
+    {
+      "step": "open",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>T</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <input id=\"f1\" @value=\"\">",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" hidden=\"\" role=\"alert\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">OK</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#f1",
+      "listeners": 1
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-primary\"}",
+      "html": [
+        "<div class=\"add-project-overlay gg-dialog-overlay\">",
+        "  <div aria-busy=\"false\" aria-modal=\"true\" class=\"add-project-dialog gg-dialog\" role=\"dialog\">",
+        "    <h3>T</h3>",
+        "    <div class=\"gg-dialog-body\">",
+        "      <input id=\"f1\" @value=\"\">",
+        "    </div>",
+        "    <div class=\"gg-dialog-error\" role=\"alert\">boom</div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn gg-dialog-cancel\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn gg-dialog-primary\" type=\"button\">OK</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "focus": "input#f1",
+      "listeners": 1,
+      "outcome": {
+        "status": "returned",
+        "keys": [
+          "cancel",
+          "close",
+          "dialog",
+          "overlay",
+          "showError"
+        ]
+      }
+    },
+    {
+      "step": "{\"click\":\".gg-dialog-primary\"}",
+      "html": [
+        "(unchanged)"
+      ],
+      "focus": "input#f1",
+      "listeners": 1,
+      "outcome": {
+        "status": "returned",
+        "keys": [
+          "cancel",
+          "close",
+          "dialog",
+          "overlay",
+          "showError"
+        ]
+      }
+    }
+  ],
+  "calls": [],
+  "refreshes": 0,
+  "log": [
+    "submit",
+    "idle",
+    "submit",
+    "idle"
+  ],
+  "outcome": {
+    "status": "returned",
+    "keys": [
+      "cancel",
+      "close",
+      "dialog",
+      "overlay",
+      "showError"
+    ]
+  }
+}

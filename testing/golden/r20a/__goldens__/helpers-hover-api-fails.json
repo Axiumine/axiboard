@@ -1,0 +1,30 @@
+{
+  "steps": [
+    {
+      "label": "the call throws",
+      "calls": [
+        {
+          "method": "getSessionLastMessage",
+          "args": [
+            "s3"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "paintSessionMemory": "s3"
+        }
+      ],
+      "dialogs": [],
+      "extra": {
+        "preview": false
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "steps": [
+    {
+      "label": "running",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "running": {
+          "sessions": [
+            {
+              "sessionId": "s1",
+              "name": "Fix login"
+            },
+            {
+              "sessionId": "s2",
+              "summary": "Terminal <x>"
+            }
+          ],
+          "tasks": [
+            {
+              "label": "dev server",
+              "projectPath": "/work/demo/shop",
+              "run": {
+                "running": true
+              }
+            }
+          ],
+          "busy": [
+            {
+              "sessionId": "s1",
+              "name": "Fix login"
+            }
+          ]
+        },
+        "any": true,
+        "lines": [
+          "Fix login  · working",
+          "Terminal <x>",
+          "dev server"
+        ],
+        "busy": "1 session is mid-turn; stopping interrupts work in progress."
+      }
+    },
+    {
+      "label": "idle",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "any": false,
+        "lines": [],
+        "busy": ""
+      }
+    },
+    {
+      "label": "two-busy",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "busy": "2 sessions are mid-turn; stopping interrupts work in progress.",
+        "lines": [
+          "Fix login  · working",
+          "Terminal <x>  · working"
+        ]
+      }
+    },
+    {
+      "label": "no-busy-field",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "busy": "",
+        "lines": [
+          "Fix login",
+          "Terminal <x>"
+        ]
+      }
+    },
+    {
+      "label": "none-running",
+      "html": [],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "focus": null,
+      "extra": {
+        "running": {
+          "sessions": [],
+          "tasks": [
+            {
+              "label": "dev server",
+              "projectPath": "/work/demo/shop",
+              "run": {
+                "running": true
+              }
+            }
+          ],
+          "busy": []
+        }
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "overlays": 0
+    }
+  ]
+}

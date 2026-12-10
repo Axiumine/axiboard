@@ -1,0 +1,8 @@
+{
+  "log": [],
+  "storage": {
+    "terminalHistory.v1": "{\"s1\":{\"text\":\"kept\",\"savedAt\":1768473000000}}",
+    "persistedRawTerminals.v1": "[{\"sessionId\":\"t1\",\"summary\":\"Terminal\",\"firstPrompt\":\"\",\"projectPath\":\"/work/app\",\"projectId\":\"p1\",\"trackId\":null,\"formerTrackName\":null,\"name\":null,\"starred\":0,\"archived\":0,\"messageCount\":0,\"modified\":\"2026-01-02T00:00:00.000Z\",\"created\":\"2026-01-02T00:00:00.000Z\",\"type\":\"terminal\"}]"
+  },
+  "raw": "term#2"
+}

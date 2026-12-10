@@ -1,0 +1,388 @@
+{
+  "byIndex": [
+    {
+      "fields": {
+        "id": "apply",
+        "label": "Apply Stash…"
+      },
+      "click": [
+        [
+          "gitGraphShowApplyStashDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "stashRef": "stash@{2}",
+            "stashLabel": "WIP on <main>"
+          }
+        ]
+      ],
+      "result": "gitGraphShowApplyStashDialog done"
+    },
+    {
+      "fields": {
+        "id": "createBranch",
+        "label": "Create Branch from Stash…",
+        "icon": "<svg data-icon=\"branch\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowStashCreateBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "stashRef": "stash@{2}"
+          }
+        ]
+      ],
+      "result": "gitGraphShowStashCreateBranchDialog done"
+    },
+    {
+      "fields": {
+        "id": "pop",
+        "label": "Pop Stash…"
+      },
+      "click": [
+        [
+          "gitGraphShowPopStashDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "stashRef": "stash@{2}",
+            "stashLabel": "WIP on <main>"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPopStashDialog done"
+    },
+    {
+      "fields": {
+        "id": "drop",
+        "label": "Drop Stash…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDropStashDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "stashRef": "stash@{2}",
+            "stashLabel": "WIP on <main>"
+          }
+        ]
+      ],
+      "result": "gitGraphShowDropStashDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Stash Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "WIP on <main>"
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "copyHash",
+        "label": "Copy Stash Hash to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "sh1"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "byRef": [
+    {
+      "fields": {
+        "id": "apply",
+        "label": "Apply Stash…"
+      },
+      "click": [
+        [
+          "gitGraphShowApplyStashDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "stashRef": "stash@{7}",
+            "stashLabel": "x"
+          }
+        ]
+      ],
+      "result": "gitGraphShowApplyStashDialog done"
+    },
+    {
+      "fields": {
+        "id": "createBranch",
+        "label": "Create Branch from Stash…",
+        "icon": "<svg data-icon=\"branch\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowStashCreateBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "stashRef": "stash@{7}"
+          }
+        ]
+      ],
+      "result": "gitGraphShowStashCreateBranchDialog done"
+    },
+    {
+      "fields": {
+        "id": "pop",
+        "label": "Pop Stash…"
+      },
+      "click": [
+        [
+          "gitGraphShowPopStashDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "stashRef": "stash@{7}",
+            "stashLabel": "x"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPopStashDialog done"
+    },
+    {
+      "fields": {
+        "id": "drop",
+        "label": "Drop Stash…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDropStashDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "stashRef": "stash@{7}",
+            "stashLabel": "x"
+          }
+        ]
+      ],
+      "result": "gitGraphShowDropStashDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Stash Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "x"
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "copyHash",
+        "label": "Copy Stash Hash to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "sh1"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "noStash": [
+    {
+      "fields": {
+        "id": "apply",
+        "label": "Apply Stash…"
+      },
+      "click": [
+        [
+          "gitGraphShowApplyStashDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "stashRef": "stash@{undefined}"
+          }
+        ]
+      ],
+      "result": "gitGraphShowApplyStashDialog done"
+    },
+    {
+      "fields": {
+        "id": "createBranch",
+        "label": "Create Branch from Stash…",
+        "icon": "<svg data-icon=\"branch\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowStashCreateBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "stashRef": "stash@{undefined}"
+          }
+        ]
+      ],
+      "result": "gitGraphShowStashCreateBranchDialog done"
+    },
+    {
+      "fields": {
+        "id": "pop",
+        "label": "Pop Stash…"
+      },
+      "click": [
+        [
+          "gitGraphShowPopStashDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "stashRef": "stash@{undefined}"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPopStashDialog done"
+    },
+    {
+      "fields": {
+        "id": "drop",
+        "label": "Drop Stash…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDropStashDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "stashRef": "stash@{undefined}"
+          }
+        ]
+      ],
+      "result": "gitGraphShowDropStashDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Stash Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          ""
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "copyHash",
+        "label": "Copy Stash Hash to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          ""
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "hidden": [
+    {
+      "fields": {
+        "id": "createBranch",
+        "label": "Create Branch from Stash…",
+        "icon": "<svg data-icon=\"branch\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowStashCreateBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "stashRef": "stash@{0}"
+          }
+        ]
+      ],
+      "result": "gitGraphShowStashCreateBranchDialog done"
+    },
+    {
+      "fields": {
+        "id": "drop",
+        "label": "Drop Stash…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDropStashDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "stashRef": "stash@{0}",
+            "stashLabel": "m"
+          }
+        ]
+      ],
+      "result": "gitGraphShowDropStashDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Stash Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "m"
+        ]
+      ],
+      "result": null
+    }
+  ]
+}

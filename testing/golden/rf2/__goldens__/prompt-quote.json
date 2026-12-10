@@ -1,0 +1,20 @@
+[
+  {
+    "html": [
+      "<div id=\"host\"></div>",
+      "<div class=\"add-project-overlay\">",
+      "  <div class=\"add-project-dialog ws-prompt\">",
+      "    <h3>Quote</h3>",
+      "    <div class=\"folder-input-row\">",
+      "      <input autocomplete=\"off\" id=\"ws-prompt-input\" one\"\"=\"\" placeholder=\"\" spellcheck=\"false\" type=\"text\" value=\"Shop \" @value=\"Shop \">",
+      "    </div>",
+      "    <div class=\"add-project-actions\">",
+      "      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>",
+      "      <button class=\"add-project-add-btn\" type=\"button\">Save</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "value": "Shop "
+  }
+]

@@ -1,0 +1,1104 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import path from 'path';
+import fs from 'fs';
+import { Worker } from 'worker_threads';
+import { getFolderIndexMtimeMs } from './folder-index-state';
+import { encodeProjectPath } from './encode-project-path';
+import { emit } from './broadcast';
+
+// What this module uses of the harness registry, spelled out: the registry is
+// plain JavaScript and its inferred types are a union of every harness.
+interface SessionRow {
+  sessionId: string;
+  folder: string;
+  summary: string;
+  created: string;
+  textContent?: string;
+  customTitle?: string | null;
+  aiTitle?: string | null;
+  sessionFile?: string;
+  fileMtime?: string | null;
+  projectPath?: string;
+}
+
+interface SessionStamp {
+  sessionId: string;
+  locator: string;
+  stamp: string | number | null;
+  size?: number;
+}
+
+interface Harness {
+  id: string;
+  folderPrefix?: string | null;
+  groupsByProject?: boolean;
+  available(): boolean;
+  folderPath(key: string): string;
+  listFolders(): string[];
+  folderExists?(folder: string): boolean;
+  folderStamp?(folder: string): number;
+  listSessionStamps?(folder: string): SessionStamp[];
+  listTranscripts(folderPath: string): string[];
+  sessionIdFromPath(filePath: string): string | null;
+  sessionStamp?(session: SessionRow): string | null;
+  deriveProjectPath(folderPath: string, folder: string): string | null;
+  readSessionFile(file: string, folder: string, projectPath: string | null, prev?: unknown): SessionRow | null;
+  readSessionTitles?(): Map<string, string> | null;
+}
+
+type TitleSource = Pick<Harness, 'id' | 'readSessionTitles'>;
+
+// harnesses/index keeps a CommonJS module.exports object (tests reassign its
+// members), so it is required and typed here rather than imported.
+interface HarnessRegistry {
+  getHarness(harnessId?: string): Harness;
+  DEFAULT_HARNESS: string;
+  harnessForFolder(folder: string): Harness;
+  availableHarnesses(): Harness[];
+}
+
+const { getHarness, DEFAULT_HARNESS, harnessForFolder, availableHarnesses } = require('./harnesses') as HarnessRegistry;
+
+interface CachedRow {
+  sessionId: string;
+  fileMtime?: string;
+  runtime?: string | null;
+  aiTitle?: string | null;
+  summary: string;
+  firstPrompt: string;
+  created: string;
+  modified: string;
+  messageCount: number;
+  projectPath?: string | null;
+  slug?: string | null;
+}
+
+interface SessionMeta {
+  name?: string | null;
+  starred?: number;
+  starTint?: string | null;
+  pinRank?: number | null;
+  archived?: number;
+  projectId?: string | null;
+  trackId?: string | null;
+  formerTrackName?: string | null;
+  scheduleId?: string | null;
+  scheduledAt?: string | number | null;
+  launchedBy?: string | null;
+  squadName?: string | null;
+}
+
+interface FolderMeta {
+  projectPath?: string | null;
+  indexMtimeMs?: number;
+}
+
+interface SearchEntry {
+  id: string;
+  type: string;
+  folder: string;
+  title: string;
+  body?: string;
+}
+
+interface GlobalSettings {
+  hiddenProjects?: string[];
+  hiddenProjectTimestamps?: Record<string, unknown>;
+  disabledHarnesses?: string[];
+}
+
+interface ActiveSession {
+  exited?: boolean;
+  isPlainTerminal?: boolean;
+  projectPath?: string;
+  _openedAt: number;
+  _cliTitle?: string | null;
+  realSessionId?: string;
+  runtime?: string;
+  projectId?: string | null;
+  trackId?: string | null;
+  formerTrackName?: string | null;
+}
+
+interface SessionCacheDb {
+  withImmediateTransaction?: <T>(fn: () => T) => T;
+  deleteCachedFolder(folder: string): void;
+  getCachedByFolder(folder: string): CachedRow[];
+  getCachedSession(sessionId: string): unknown;
+  upsertCachedSessions(sessions: SessionRow[]): void;
+  deleteCachedSession(sessionId: string): void;
+  deleteSearchFolder(folder: string): void;
+  deleteSearchSession(sessionId: string): void;
+  upsertSearchEntries(entries: SearchEntry[]): void;
+  setFolderMeta(folder: string, projectPath: string | null, indexMtimeMs: number): void;
+  getAllFolderMeta(): Map<string, FolderMeta>;
+  getAllMeta(): Map<string, SessionMeta>;
+  getAllCached(): CachedRow[];
+  getSetting(key: string): unknown;
+  setSetting(key: string, value: unknown): void;
+  getMeta(sessionId: string): SessionMeta | null | undefined;
+  setName(sessionId: string, name: string): void;
+  updateCachedAiTitle?(sessionId: string, title: string | null, harnessId: string): number;
+  updateSearchTitle?(id: string, type: string, text: string): void;
+}
+
+interface Indexer {
+  titles(harnessId: string): unknown;
+  folder(folder: string): unknown;
+  reconcile(): unknown;
+  populate(): unknown;
+}
+
+interface SessionCacheLog {
+  info(...args: unknown[]): void;
+  error(...args: unknown[]): void;
+}
+
+interface SessionCacheContext {
+  PROJECTS_DIR: string;
+  activeSessions: Map<string, ActiveSession>;
+  log: SessionCacheLog;
+  db: SessionCacheDb;
+  indexer?: Indexer | null;
+  inlineReadLimitBytes?: number;
+  getMainWindow?: () => unknown;
+}
+
+interface FolderPlan {
+  folder: string;
+  harnessId: string;
+  folderProject: string | null;
+  indexMtimeMs: number;
+  toRead: { filePath: string; sessionId: string; size: number }[];
+  removedIds: string[];
+}
+
+interface ProjectSession {
+  sessionId: string;
+  summary: string;
+  firstPrompt: string;
+  projectPath: string;
+  name: string | null;
+  starred: number;
+  starTint: string | null;
+  pinRank: number | null;
+  archived: number;
+  messageCount: number;
+  modified: string;
+  created: string;
+  type?: 'terminal';
+  runtime?: string;
+  aiTitle?: string | null;
+  slug?: string | null;
+  projectId?: string | null;
+  trackId?: string | null;
+  formerTrackName?: string | null;
+  scheduleId?: string | null;
+  scheduledAt?: string | number | null;
+  launchedBy?: string | null;
+  squadName?: string | null;
+}
+
+interface ProjectEntry {
+  folder: string;
+  projectPath: string;
+  sessions: ProjectSession[];
+}
+
+type ReadWorkerMessage =
+  | { type: 'done' }
+  | { type: 'folder'; index: number; sessions: SessionRow[]; error?: string };
+
+type ScanWorkerMessage =
+  | { type: 'progress'; text: string; ok?: undefined }
+  | { ok: true; results: { folder: string; projectPath: string; sessions: SessionRow[]; indexMtimeMs: number }[]; type?: undefined }
+  | { ok: false; error: string; type?: undefined };
+
+const claude = getHarness(DEFAULT_HARNESS);
+const { deriveProjectPath, readSessionFile } = claude;
+
+/**
+ * Folder key → the directory holding its transcripts.
+ *
+ * Claude's root is the injected PROJECTS_DIR, not claude.sessionsRoot(): init()
+ * is handed that path so tests and the dev data-dir override can repoint it, and
+ * resolving through the harness default would quietly ignore them. Prefixed keys
+ * belong to a harness with a fixed root of its own, so those do go through it.
+ */
+function resolveFolderPath(folder: string): string {
+  const h = harnessForFolder(folder);
+  if (!h.folderPrefix) return path.join(PROJECTS_DIR, folder);
+  return h.folderPath(String(folder).slice(h.folderPrefix.length));
+}
+
+// --- Folder and session stamps ---
+//
+// What the indexer knows about a folder without reading a transcript. For a
+// CLI with one file per session that is the filesystem (mtimes, the file
+// list); a CLI keeping sessions in a database answers itself through the
+// optional hooks described in harnesses/index.js.
+
+function folderExists(h: Harness, folder: string): boolean {
+  return h.folderExists ? h.folderExists(folder) : fs.existsSync(resolveFolderPath(folder));
+}
+
+function folderIndexStamp(h: Harness, folder: string): number {
+  return h.folderStamp ? h.folderStamp(folder) : getFolderIndexMtimeMs(resolveFolderPath(folder));
+}
+
+/**
+ * Has the folder changed since it was indexed? A file mtime only moves
+ * forward, so a newer one is a change; a database stamp is compared for
+ * equality, because deleting a session can lower it.
+ */
+function folderChanged(h: Harness, folder: string, meta: FolderMeta | undefined): boolean {
+  if (!meta) return true;
+  const now = folderIndexStamp(h, folder);
+  const then = meta.indexMtimeMs || 0;
+  return h.folderStamp ? now !== then : now > then;
+}
+
+/** Every session of a folder, with the stamp (its fileMtime) to compare against the cache. */
+function sessionStamps(h: Harness, folder: string, folderPath: string): SessionStamp[] {
+  if (h.listSessionStamps) return h.listSessionStamps(folder);
+  const out: SessionStamp[] = [];
+  for (const filePath of h.listTranscripts(folderPath)) {
+    // Derived from the file name, so this costs no read — which is the whole
+    // point of the mtime gate in planFolderRefresh.
+    const sessionId = h.sessionIdFromPath(filePath);
+    if (!sessionId) continue;
+    // A file that cannot be stat'ed is still there: not read, but not removed.
+    let stat: fs.Stats | null = null;
+    try { stat = fs.statSync(filePath); } catch {}
+    out.push({ sessionId, locator: filePath, stamp: stat ? stat.mtime.toISOString() : null, size: stat ? stat.size : 0 });
+  }
+  return out;
+}
+
+/** The stamp of a session read moments ago, to tell whether it changed meanwhile. */
+function currentSessionStamp(h: Harness, session: SessionRow, filePath: string | undefined): string | null {
+  if (h.sessionStamp) return h.sessionStamp(session);
+  try { return fs.statSync(filePath as string).mtime.toISOString(); } catch { return null; }
+}
+
+/**
+ * Session cache module.
+ * Call init(ctx) once with the shared context object.
+ */
+
+let PROJECTS_DIR: string, activeSessions: Map<string, ActiveSession>, log: SessionCacheLog;
+let deleteCachedFolder: SessionCacheDb['deleteCachedFolder'], getCachedByFolder: SessionCacheDb['getCachedByFolder'], getCachedSession: SessionCacheDb['getCachedSession'], upsertCachedSessions: SessionCacheDb['upsertCachedSessions'], deleteCachedSession: SessionCacheDb['deleteCachedSession'];
+let deleteSearchFolder: SessionCacheDb['deleteSearchFolder'], deleteSearchSession: SessionCacheDb['deleteSearchSession'], upsertSearchEntries: SessionCacheDb['upsertSearchEntries'];
+let setFolderMeta: SessionCacheDb['setFolderMeta'], getAllFolderMeta: SessionCacheDb['getAllFolderMeta'], getAllMeta: SessionCacheDb['getAllMeta'], getAllCached: SessionCacheDb['getAllCached'], getSetting: SessionCacheDb['getSetting'], setSetting: SessionCacheDb['setSetting'], getMeta: SessionCacheDb['getMeta'], setName: SessionCacheDb['setName'];
+let updateCachedAiTitle: SessionCacheDb['updateCachedAiTitle'], updateSearchTitle: SessionCacheDb['updateSearchTitle'];
+let indexer: Indexer | null = null;
+let withImmediateTransaction: SessionCacheDb['withImmediateTransaction'] | null = null;
+
+export function init(ctx: SessionCacheContext): void {
+  indexer = ctx.indexer || null;
+  withImmediateTransaction = ctx.db.withImmediateTransaction || null;
+  PROJECTS_DIR = ctx.PROJECTS_DIR;
+  activeSessions = ctx.activeSessions;
+  log = ctx.log;
+  // DB functions
+  deleteCachedFolder = ctx.db.deleteCachedFolder;
+  getCachedByFolder = ctx.db.getCachedByFolder;
+  getCachedSession = ctx.db.getCachedSession;
+  upsertCachedSessions = ctx.db.upsertCachedSessions;
+  deleteCachedSession = ctx.db.deleteCachedSession;
+  deleteSearchFolder = ctx.db.deleteSearchFolder;
+  deleteSearchSession = ctx.db.deleteSearchSession;
+  upsertSearchEntries = ctx.db.upsertSearchEntries;
+  setFolderMeta = ctx.db.setFolderMeta;
+  getAllFolderMeta = ctx.db.getAllFolderMeta;
+  getAllMeta = ctx.db.getAllMeta;
+  getAllCached = ctx.db.getAllCached;
+  getSetting = ctx.db.getSetting;
+  setSetting = ctx.db.setSetting;
+  getMeta = ctx.db.getMeta;
+  setName = ctx.db.setName;
+  updateCachedAiTitle = ctx.db.updateCachedAiTitle;
+  updateSearchTitle = ctx.db.updateSearchTitle;
+  inlineReadLimitBytes = ctx.inlineReadLimitBytes ?? INLINE_READ_LIMIT_BYTES;
+  backgroundReadFailed = false;
+}
+
+/**
+ * Give hidden projects from older builds a baseline time. Without one, the
+ * first ordinary rescan after upgrading could mistake an old transcript for a
+ * newly-created session and immediately undo the user's hide choice.
+ */
+export function initializeHiddenProjectTimestamps(now: number = Date.now()): void {
+  const global = (getSetting('global') || {}) as GlobalSettings;
+  const hidden = Array.isArray(global.hiddenProjects) ? global.hiddenProjects : [];
+  const timestamps: Record<string, unknown> = (global.hiddenProjectTimestamps
+    && typeof global.hiddenProjectTimestamps === 'object'
+    && !Array.isArray(global.hiddenProjectTimestamps))
+    ? { ...global.hiddenProjectTimestamps }
+    : {};
+  let changed = false;
+
+  for (const projectPath of hidden) {
+    if (!Number.isFinite(Number(timestamps[projectPath]))) {
+      timestamps[projectPath] = now;
+      changed = true;
+    }
+  }
+  for (const projectPath of Object.keys(timestamps)) {
+    if (!hidden.includes(projectPath)) {
+      delete timestamps[projectPath];
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    global.hiddenProjectTimestamps = timestamps;
+    setSetting('global', global);
+  }
+}
+
+/**
+ * Restore a hidden project when indexing finds a transcript file created after
+ * the project was hidden. File birth time distinguishes a new session from an
+ * old hidden session merely receiving more output; transcript `created` is a
+ * second signal for filesystems with coarse or unavailable birth times.
+ */
+function restoreProjectsWithNewSessions(sessions: SessionRow[]): string[] {
+  if (withImmediateTransaction) {
+    const hidden = new Set<string | undefined>(((getSetting('global') || {}) as GlobalSettings).hiddenProjects || []);
+    if (!sessions.some(s => hidden.has(s.projectPath))) return [];
+    return withImmediateTransaction(() => restoreProjectsWithNewSessionsImpl(sessions));
+  }
+  return restoreProjectsWithNewSessionsImpl(sessions);
+}
+
+function restoreProjectsWithNewSessionsImpl(sessions: SessionRow[]): string[] {
+  if (!sessions.length) return [];
+
+  const global = (getSetting('global') || {}) as GlobalSettings;
+  const hidden = new Set(global.hiddenProjects || []);
+  if (!hidden.size) return [];
+  const timestamps = global.hiddenProjectTimestamps || {};
+  const restored = new Set<string>();
+
+  for (const session of sessions) {
+    if (!hidden.has(session.projectPath as string)) continue;
+    const hiddenAt = Number(timestamps[session.projectPath as string]);
+    if (!Number.isFinite(hiddenAt)) continue;
+
+    const creationTimes: number[] = [];
+    if (session.sessionFile) {
+      try {
+        const birthtimeMs = fs.statSync(session.sessionFile).birthtimeMs;
+        if (Number.isFinite(birthtimeMs) && birthtimeMs > 0) creationTimes.push(birthtimeMs);
+      } catch {}
+    }
+    const transcriptCreatedAt = Date.parse(session.created);
+    if (Number.isFinite(transcriptCreatedAt)) creationTimes.push(transcriptCreatedAt);
+    const createdAt = creationTimes.length ? Math.max(...creationTimes) : NaN;
+
+    if (Number.isFinite(createdAt) && createdAt >= hiddenAt) {
+      restored.add(session.projectPath as string);
+    }
+  }
+
+  if (!restored.size) return [];
+  global.hiddenProjects = [...hidden].filter(projectPath => !restored.has(projectPath));
+  const nextTimestamps = { ...timestamps };
+  for (const projectPath of restored) delete nextTimestamps[projectPath];
+  global.hiddenProjectTimestamps = nextTimestamps;
+  setSetting('global', global);
+  for (const projectPath of restored) log.info(`[projects] restored hidden project after new session: ${projectPath}`);
+  return [...restored];
+}
+
+/**
+ * Pull titles stored outside transcripts into the shared cache.
+ *
+ * Codex writes automatic names and `/rename` changes to session_index.jsonl,
+ * not to a rollout. Keeping them in aiTitle preserves the established title
+ * precedence: a name set in Axiboard still wins, while Codex's latest title
+ * wins over the first-prompt summary.
+ */
+export function refreshHarnessTitles(harness: TitleSource): number {
+  if (indexer) { indexer.titles(harness.id); return 0; }
+  if (!harness?.readSessionTitles || !updateCachedAiTitle) return 0;
+  const titles = harness.readSessionTitles();
+  if (!(titles instanceof Map)) return 0; // unreadable: retain the last good data
+
+  const metaMap = getAllMeta();
+  let changed = 0;
+  for (const row of getAllCached()) {
+    if ((row.runtime || DEFAULT_HARNESS) !== harness.id) continue;
+    const title = titles.get(row.sessionId) || null;
+    if ((row.aiTitle || null) === title) continue;
+
+    changed += updateCachedAiTitle(row.sessionId, title, harness.id);
+    if (updateSearchTitle) {
+      const displayTitle = metaMap.get(row.sessionId)?.name || title || '';
+      updateSearchTitle(row.sessionId, 'session', (displayTitle ? displayTitle + ' ' : '') + (row.summary || ''));
+    }
+  }
+  return changed;
+}
+
+/**
+ * Which harnesses the user has switched off in settings.
+ *
+ * A disabled harness is not scanned and its sessions are not listed, but its
+ * cached rows stay in the database — so switching it back on is an incremental
+ * reconcile, not a full re-index.
+ */
+function disabledHarnessIds(): Set<string> {
+  const global = (getSetting('global') || {}) as GlobalSettings;
+  return new Set(global.disabledHarnesses || []);
+}
+
+/**
+ * Every folder key worth indexing, across every harness available here.
+ *
+ * Claude's come from the injected PROJECTS_DIR rather than its own root, for
+ * the same reason resolveFolderPath does — see the note there. A harness whose
+ * home directory is missing contributes nothing and costs one existsSync.
+ */
+function listAllFolders(): string[] {
+  const disabled = disabledHarnessIds();
+  const folders: string[] = [];
+  if (!disabled.has(DEFAULT_HARNESS)) {
+    try {
+      for (const d of fs.readdirSync(PROJECTS_DIR, { withFileTypes: true })) {
+        if (d.isDirectory() && d.name !== '.git') folders.push(d.name);
+      }
+    } catch {}
+  }
+  for (const h of availableHarnesses()) {
+    if (!h.folderPrefix) continue; // the unprefixed namespace is PROJECTS_DIR, above
+    if (disabled.has(h.id)) continue;
+    try { folders.push(...h.listFolders()); } catch {}
+  }
+  return folders;
+}
+
+/**
+ * Work out what refreshing a folder involves without reading a transcript:
+ * which files are new or changed (stat only) and which cached sessions lost
+ * their file. Null when the folder has nothing to index.
+ */
+function planFolderRefresh(folder: string, force: boolean = false): FolderPlan | null {
+  const h = harnessForFolder(folder);
+  const folderPath = resolveFolderPath(folder);
+  if (!folderExists(h, folder)) {
+    deleteCachedFolder(folder);
+    deleteSearchFolder(folder);
+    return null;
+  }
+  // Never mark writes that arrive during this pass as already indexed. The
+  // Claude parser deliberately stops at its initial file size; a later append
+  // must remain visible to reconciliation even if its watcher event is missed.
+  const indexMtimeMs = folderIndexStamp(h, folder);
+
+  // For Claude a folder IS a project, and one with no readable cwd is unusable.
+  // A codex folder is a date spanning many projects, so there is no folder-level
+  // project to derive — each transcript carries its own, and folderProject stays
+  // null (which is also what cache_meta records for it).
+  const folderProject = h.deriveProjectPath(folderPath, folder);
+  if (h.groupsByProject && !folderProject) {
+    setFolderMeta(folder, null, indexMtimeMs);
+    return null;
+  }
+
+  // Get what's currently cached for this folder
+  const cachedSessions = getCachedByFolder(folder);
+  const cachedMap = new Map<string, string | undefined>(); // sessionId → fileMtime ISO string (invalidation key)
+  for (const row of cachedSessions) {
+    cachedMap.set(row.sessionId, row.fileMtime);
+  }
+
+  const currentIds = new Set<string>();
+  const toRead: FolderPlan['toRead'] = [];
+
+  for (const { sessionId, locator, stamp, size } of sessionStamps(h, folder, folderPath)) {
+    currentIds.add(sessionId);
+    if (stamp == null) continue;
+    if (!force && cachedMap.has(sessionId) && cachedMap.get(sessionId) === stamp) {
+      continue; // unchanged, skip
+    }
+    // filePath is whatever readSessionFile takes: a path, or the harness's locator.
+    toRead.push({ filePath: locator, sessionId, size: size || 0 });
+  }
+
+  // Sessions whose transcripts were deleted
+  const removedIds = [...cachedMap.keys()].filter(sessionId => !currentIds.has(sessionId));
+
+  return { folder, harnessId: h.id, folderProject, indexMtimeMs, toRead, removedIds };
+}
+
+/** Read a plan's new or changed transcripts on this thread. */
+function readPlannedSessions(plan: FolderPlan): SessionRow[] {
+  const h = getHarness(plan.harnessId);
+  const sessions: SessionRow[] = [];
+  for (const { filePath, sessionId } of plan.toRead) {
+    // The cached row carries the resume state, so an append costs the size of
+    // the append rather than the size of the file. Fetched per changed session
+    // on purpose: a folder holds thousands of sessions and only a couple
+    // change per flush.
+    const sess = h.readSessionFile(filePath, plan.folder, plan.folderProject, getCachedSession(sessionId));
+    if (sess) sessions.push(sess);
+  }
+  return sessions;
+}
+
+/** Write a planned folder's freshly read sessions and its removals. */
+function applyFolderRefresh(plan: FolderPlan, sessions: SessionRow[], finalize: boolean = true): void {
+  // Cache rows and their search documents must commit together. Otherwise a
+  // worker stopped between the two writes could leave an apparently current
+  // transcript permanently absent from search on the next pass.
+  if (withImmediateTransaction) {
+    return withImmediateTransaction(() => applyFolderRefreshImpl(plan, sessions, finalize));
+  }
+  return applyFolderRefreshImpl(plan, sessions, finalize);
+}
+
+function applyFolderRefreshImpl(plan: FolderPlan, sessions: SessionRow[], finalize: boolean): void {
+  const searchEntriesToUpsert: SearchEntry[] = [];
+  const namesToSet: { id: string; name: string }[] = [];
+  for (const sess of sessions) {
+    // Title precedence: user rename (session_meta.name) > JSONL custom-title > JSONL ai-title.
+    // Only customTitle (Claude /title) promotes to session_meta.name — AI titles must NEVER
+    // be written there or they'd overwrite the user's UI rename on the next index pass.
+    const name = getMeta(sess.sessionId)?.name || sess.customTitle || sess.aiTitle || '';
+    searchEntriesToUpsert.push({
+      id: sess.sessionId, type: 'session', folder: sess.folder,
+      title: (name ? name + ' ' : '') + sess.summary, body: sess.textContent,
+    });
+    if (sess.customTitle) namesToSet.push({ id: sess.sessionId, name: sess.customTitle });
+  }
+
+  // Batch all DB writes to reduce lock contention
+  if (sessions.length > 0) {
+    upsertCachedSessions(sessions);
+  }
+  if (searchEntriesToUpsert.length > 0) {
+    // The DB upsert compares the existing content and replaces changed rows
+    // atomically. Deleting first would force tool-only updates to reindex.
+    upsertSearchEntries(searchEntriesToUpsert);
+  }
+  for (const { id, name } of namesToSet) {
+    setName(id, name);
+  }
+  for (const sessionId of finalize ? plan.removedIds : []) {
+    deleteCachedSession(sessionId);
+    deleteSearchSession(sessionId);
+  }
+
+  restoreProjectsWithNewSessions(sessions);
+
+  // Update folder mtime
+  if (finalize) setFolderMeta(plan.folder, plan.folderProject, plan.indexMtimeMs);
+}
+
+/**
+ * The folders of a database CLI that changed since they were indexed. A change
+ * to its database names no session, so this is how a watcher knows what to
+ * refresh: every folder the CLI lists, plus those only the cache still knows
+ * (a project whose last session went away has to be refreshed to be dropped),
+ * whose stamp moved.
+ */
+export function changedFolders(harness: Harness): string[] {
+  const metaMap = getAllFolderMeta();
+  const folders = new Set(harness.listFolders());
+  for (const folder of metaMap.keys()) {
+    if (harness.folderPrefix && String(folder).startsWith(harness.folderPrefix)) folders.add(folder);
+  }
+  return [...folders].filter(folder => folderChanged(harness, folder, metaMap.get(folder)));
+}
+
+/** Refresh a single folder incrementally: only re-read changed/new transcripts */
+export function refreshFolder(folder: string): unknown {
+  if (indexer) return indexer.folder(folder);
+  const plan = planFolderRefresh(folder);
+  if (plan) applyFolderRefresh(plan, readPlannedSessions(plan));
+}
+
+// A reconcile pass that has to re-read more than this many bytes of
+// transcripts reads them on a worker thread. Ordinary passes re-read a few
+// changed files and stay inline. A cleared cache can mean gigabytes (a Codex
+// transcript is re-read whole), which would stall the window and terminals.
+const INLINE_READ_LIMIT_BYTES = 64 * 1024 * 1024;
+let inlineReadLimitBytes: number = INLINE_READ_LIMIT_BYTES;
+let backgroundRead: Promise<void> | null = null; // resolves when the worker has reported every folder
+const backgroundFolders = new Set<string>(); // folders the worker owns until it reports them
+let backgroundReadFailed = false; // after a worker failure, read inline as before
+
+/**
+ * Read the planned transcripts on a worker thread. The database lives on this
+ * thread, so each folder's sessions are written here as the worker reports it.
+ */
+function readInBackground(plans: FolderPlan[]): Promise<void> {
+  const total = plans.reduce((n, plan) => n + plan.toRead.length, 0);
+  for (const plan of plans) backgroundFolders.add(plan.folder);
+  sendStatus(`Reading ${total} sessions…`, 'active');
+
+  return new Promise<void>(resolve => {
+    const worker = new Worker((require('./app-paths') as typeof import('./app-paths')).worker('read-transcripts'), {
+      workerData: {
+        plans: plans.map(plan => ({
+          folder: plan.folder, harnessId: plan.harnessId, folderProject: plan.folderProject,
+          files: plan.toRead.map(({ filePath, sessionId }) => ({ filePath, prev: getCachedSession(sessionId) })),
+        })),
+      },
+    });
+
+    let finished = false;
+    function finish(error?: string | null): void {
+      if (finished) return;
+      finished = true;
+      // Folders the worker never reported are planned again by the next pass.
+      backgroundFolders.clear();
+      backgroundRead = null;
+      if (error) {
+        backgroundReadFailed = true;
+        console.error('Background session read failed:', error);
+        sendStatus('Reading sessions failed: ' + error, 'error');
+      } else {
+        sendStatus(`Read ${total} sessions`, 'done');
+        setTimeout(() => sendStatus(''), 5000).unref?.();
+      }
+      notifyRendererProjectsChanged('sessions');
+      resolve();
+    }
+
+    worker.on('message', (msg: ReadWorkerMessage) => {
+      if (msg.type === 'done') { finish(); return; }
+      if (msg.type !== 'folder') return;
+      const plan = plans[msg.index];
+      if (msg.error) {
+        console.error('Error reconciling folder', plan.folder, msg.error);
+      } else {
+        try {
+          // A transcript written to after the worker read it is left for the
+          // next pass: its cached mtime stays stale, so it is read again.
+          const h = getHarness(plan.harnessId);
+          const sessions = msg.sessions.filter(s => currentSessionStamp(h, s, s.sessionFile) === s.fileMtime);
+          applyFolderRefresh(plan, sessions);
+          refreshHarnessTitles(getHarness(plan.harnessId));
+        } catch (err) {
+          console.error('Error reconciling folder', plan.folder, err);
+        }
+      }
+      backgroundFolders.delete(plan.folder);
+    });
+    worker.on('error', (err: Error) => finish(err.message));
+    worker.on('exit', (code: number) => finish(code === 0 ? null : `worker exited with code ${code}`));
+  });
+}
+
+/**
+ * Reconcile the cache with the filesystem.
+ *
+ * Re-indexes only folders that are new or whose newest .jsonl is newer than what
+ * we last indexed — a cheap, stat-only gate when nothing changed. This is what
+ * keeps sessions from silently going missing: a project folder that changed while
+ * the app was closed, or that predates the build which first indexed it, is
+ * otherwise never picked up, because the cold-start full scan
+ * (populateCacheViaWorker) only runs when the cache is completely empty.
+ *
+ * When the pass has more than INLINE_READ_LIMIT_BYTES to re-read, the reads
+ * run on a worker and this returns a promise that settles once they are
+ * written; otherwise everything is written before it returns null.
+ */
+export function reconcileCacheFromFilesystem(): unknown {
+  if (indexer) return indexer.reconcile();
+  const metaMap = getAllFolderMeta();
+  const plans: FolderPlan[] = [];
+
+  for (const folder of listAllFolders()) {
+    if (backgroundFolders.has(folder)) continue;
+    try {
+      const meta = metaMap.get(folder);
+      if (folderChanged(harnessForFolder(folder), folder, meta)) {
+        const plan = planFolderRefresh(folder);
+        if (plan) plans.push(plan);
+      }
+    } catch (err) {
+      // One unreadable folder must not stop the rest — before this loop was
+      // per-harness, a single bad directory aborted the whole pass.
+      console.error('Error reconciling folder', folder, err);
+    }
+  }
+
+  const bytesToRead = plans.reduce((sum, plan) => sum + plan.toRead.reduce((n, f) => n + f.size, 0), 0);
+  const inBackground = bytesToRead > inlineReadLimitBytes && !backgroundReadFailed;
+  if (inBackground && !backgroundRead) {
+    backgroundRead = readInBackground(plans.filter(plan => plan.toRead.length));
+  }
+  for (const plan of plans) {
+    // While another worker is still busy, these wait for a later pass.
+    if (inBackground && plan.toRead.length) continue;
+    try {
+      applyFolderRefresh(plan, readPlannedSessions(plan));
+    } catch (err) {
+      console.error('Error reconciling folder', plan.folder, err);
+    }
+  }
+
+  // Some harness metadata changes without touching a transcript. This remains
+  // necessary even when every folder above was skipped by the mtime gate.
+  const disabled = disabledHarnessIds();
+  for (const h of availableHarnesses()) {
+    if (!disabled.has(h.id)) refreshHarnessTitles(h);
+  }
+  return backgroundRead;
+}
+
+/** Build projects response from cached data */
+export function buildProjectsFromCache(showArchived?: boolean): ProjectEntry[] {
+  const metaMap = getAllMeta();
+  const cachedRows = getAllCached();
+  const global = (getSetting('global') || {}) as GlobalSettings;
+  const hiddenProjects = new Set(global.hiddenProjects || []);
+  const disabledHarnesses = new Set(global.disabledHarnesses || []);
+
+  // Group by projectPath, not on-disk folder name. Multiple ~/.claude/projects/<folder>/
+  // directories can resolve to the same projectPath (Claude Code's folder-name encoding
+  // scheme has changed over time, leaving legacy stragglers around), so we merge them into
+  // a single sidebar group to avoid duplicate-id collisions in the sidebar's render.
+  // Only insert a project entry once we have a session that survives the archive filter —
+  // otherwise folders whose sessions are all archived would appear in the sidebar as
+  // undismissable phantom entries.
+  const projectMap = new Map<string, ProjectEntry>();
+  for (const row of cachedRows) {
+    if (!row.projectPath) continue;
+    if (hiddenProjects.has(row.projectPath)) continue;
+    // Rows written before the runtime column existed are Claude's.
+    if (disabledHarnesses.has(row.runtime || DEFAULT_HARNESS)) continue;
+    const meta = metaMap.get(row.sessionId);
+    const s: ProjectSession = {
+      sessionId: row.sessionId,
+      summary: row.summary,
+      firstPrompt: row.firstPrompt,
+      created: row.created,
+      modified: row.modified,
+      messageCount: row.messageCount,
+      projectPath: row.projectPath,
+      slug: row.slug || null,
+      aiTitle: row.aiTitle || null,
+      runtime: row.runtime || DEFAULT_HARNESS,
+      name: meta?.name || null,
+      starred: meta?.starred || 0,
+      starTint: meta?.starred ? (meta.starTint ?? null) : null,
+      // Its place among its project's pinned sessions (pinned-order.js), null until a drag.
+      pinRank: meta?.starred ? (meta.pinRank ?? null) : null,
+      archived: meta?.archived || 0,
+      // Explicit filing into a project / track (projects.js). Null when the
+      // session was never filed; the tree builder then falls back to cwd.
+      projectId: meta?.projectId || null,
+      trackId: meta?.trackId || null,
+      formerTrackName: meta?.formerTrackName || null,
+      // Started by a schedule (projects.js recordScheduleRun): the row shows a
+      // clock chip with the schedule's name and the time it fired.
+      scheduleId: meta?.scheduleId || null,
+      scheduledAt: meta?.scheduledAt || null,
+      // Launched by another session (session-control.js): the row shows whose
+      // and the name it has in its squad. The squad id and the token hash stay
+      // in the database.
+      launchedBy: meta?.launchedBy || null,
+      squadName: meta?.squadName || null,
+    };
+    if (!showArchived && s.archived) continue;
+    if (!projectMap.has(row.projectPath)) {
+      projectMap.set(row.projectPath, {
+        folder: encodeProjectPath(row.projectPath),
+        projectPath: row.projectPath,
+        sessions: [],
+      });
+    }
+    (projectMap.get(row.projectPath) as ProjectEntry).sessions.push(s);
+  }
+
+  // Include empty project directories (no sessions yet). Resolve folder→projectPath
+  // through cache_meta (populated by the indexer) instead of re-reading a JSONL off
+  // disk for every directory on every render. Fall back to deriveProjectPath only
+  // for folders the indexer hasn't seen yet, and backfill cache_meta so subsequent
+  // renders are pure DB reads.
+  try {
+    const folderMeta = getAllFolderMeta();
+    const dirs: { name: string }[] = indexer
+      ? [...folderMeta.keys()].filter(folder => !harnessForFolder(folder).folderPrefix).map(name => ({ name }))
+      : fs.readdirSync(PROJECTS_DIR, { withFileTypes: true })
+        .filter(d => d.isDirectory() && d.name !== '.git');
+    for (const d of dirs) {
+      let projectPath = folderMeta.get(d.name)?.projectPath;
+      if (!projectPath && !indexer) {
+        projectPath = deriveProjectPath(path.join(PROJECTS_DIR, d.name), d.name);
+        if (projectPath) setFolderMeta(d.name, projectPath, 0);
+      }
+      if (!projectPath) continue;
+      if (hiddenProjects.has(projectPath)) continue;
+      if (!projectMap.has(projectPath)) {
+        projectMap.set(projectPath, {
+          folder: encodeProjectPath(projectPath),
+          projectPath,
+          sessions: [],
+        });
+      }
+    }
+  } catch {}
+
+  // Inject active plain terminal sessions so they participate in sorting
+  for (const [sessionId, session] of activeSessions) {
+    if (session.exited || !session.isPlainTerminal) continue;
+    if (!session.projectPath) continue;
+    if (hiddenProjects.has(session.projectPath)) continue;
+    if (!projectMap.has(session.projectPath)) {
+      projectMap.set(session.projectPath, {
+        folder: encodeProjectPath(session.projectPath),
+        projectPath: session.projectPath,
+        sessions: [],
+      });
+    }
+    const proj = projectMap.get(session.projectPath) as ProjectEntry;
+    if (!proj.sessions.some(s => s.sessionId === sessionId)) {
+      // A terminal has no transcript, so its name and star live only in session_meta.
+      const meta = metaMap.get(sessionId);
+      proj.sessions.push({
+        sessionId, summary: 'Terminal', firstPrompt: '', projectPath: session.projectPath,
+        name: meta?.name || null, starred: meta?.starred || 0, starTint: meta?.starred ? (meta.starTint ?? null) : null, pinRank: meta?.starred ? (meta.pinRank ?? null) : null, archived: 0, messageCount: 0,
+        modified: new Date(session._openedAt).toISOString(),
+        created: new Date(session._openedAt).toISOString(),
+        type: 'terminal',
+        projectId: session.projectId || null,
+        trackId: session.trackId || null,
+        formerTrackName: session.formerTrackName || null,
+      });
+    }
+  }
+
+  // A CLI session still starting has no transcript, so no row yet. List it
+  // anyway: one started from the phone, or one the window lost track of in a
+  // reload, would otherwise be missing until the CLI writes.
+  const listed = new Set<string>();
+  for (const proj of projectMap.values()) for (const s of proj.sessions) listed.add(s.sessionId);
+  const seen = new Set<ActiveSession>();
+  for (const [key, session] of activeSessions) {
+    if (session.exited || session.isPlainTerminal || seen.has(session)) continue;
+    seen.add(session);
+    const sessionId = session.realSessionId || key;
+    if (listed.has(sessionId) || !session.projectPath || hiddenProjects.has(session.projectPath)) continue;
+    // What the user set already applies: a name given before the CLI wrote
+    // anything (session_meta), a star, an archive, the project it was filed in.
+    const meta = metaMap.get(sessionId);
+    if (!showArchived && meta?.archived) continue;
+    if (!projectMap.has(session.projectPath)) {
+      projectMap.set(session.projectPath, { folder: encodeProjectPath(session.projectPath), projectPath: session.projectPath, sessions: [] });
+    }
+    (projectMap.get(session.projectPath) as ProjectEntry).sessions.push({
+      sessionId, summary: 'New session', firstPrompt: '', projectPath: session.projectPath,
+      runtime: session.runtime || 'claude',
+      // The title the CLI shows in the terminal stands in for the transcript's.
+      aiTitle: session._cliTitle || null,
+      name: meta?.name || null, starred: meta?.starred || 0, starTint: meta?.starred ? (meta.starTint ?? null) : null, pinRank: meta?.starred ? (meta.pinRank ?? null) : null, archived: meta?.archived || 0, messageCount: 0,
+      modified: new Date(session._openedAt).toISOString(),
+      created: new Date(session._openedAt).toISOString(),
+      projectId: session.projectId || meta?.projectId || null,
+      trackId: session.trackId || meta?.trackId || null,
+      scheduleId: meta?.scheduleId || null,
+      scheduledAt: meta?.scheduledAt || null,
+      launchedBy: meta?.launchedBy || null,
+      squadName: meta?.squadName || null,
+    });
+    listed.add(sessionId);
+  }
+
+  const projects: ProjectEntry[] = [];
+  for (const proj of projectMap.values()) {
+    proj.sessions.sort((a, b) => new Date(b.modified).getTime() - new Date(a.modified).getTime());
+    projects.push(proj);
+  }
+
+  projects.sort((a, b) => {
+    // Empty projects go to the bottom
+    if (a.sessions.length === 0 && b.sessions.length > 0) return 1;
+    if (b.sessions.length === 0 && a.sessions.length > 0) return -1;
+    const aDate = a.sessions[0]?.modified || '';
+    const bDate = b.sessions[0]?.modified || '';
+    return new Date(bDate).getTime() - new Date(aDate).getTime();
+  });
+
+  return projects;
+}
+
+
+/**
+ * Tell the renderer the project data moved. `reason` is 'sessions' when only
+ * the session list did — a transcript write, a title, a folder rescan. That
+ * fires several times a minute while a session runs, and the project page
+ * patches itself instead of rebuilding. Anything else defaults to 'project'.
+ */
+export function notifyRendererProjectsChanged(reason: string = 'project'): void {
+  emit('projects-changed', reason === 'sessions' ? 'sessions' : 'project');
+}
+
+export function sendStatus(text: string, type?: string): void {
+  if (text) log.info(`[status] (${type || 'info'}) ${text}`);
+  emit('status-update', text, type || 'info');
+}
+
+// --- Worker-based cache population (non-blocking) ---
+let populatingCache = false;
+
+export function populateCacheViaWorker(): unknown {
+  if (indexer) return indexer.populate();
+  if (populatingCache) return;
+  populatingCache = true;
+  sendStatus('Scanning projects\u2026', 'active');
+
+  const worker = new Worker((require('./app-paths') as typeof import('./app-paths')).worker('scan-projects'), {
+    workerData: { projectsDir: PROJECTS_DIR },
+  });
+
+  worker.on('message', (msg: ScanWorkerMessage) => {
+    // Progress updates from worker
+    if (msg.type === 'progress') {
+      sendStatus(msg.text, 'active');
+      return;
+    }
+
+    if (!msg.ok) {
+      console.error('Worker scan error:', msg.error);
+      sendStatus('Scan failed: ' + msg.error, 'error');
+      populatingCache = false;
+      return;
+    }
+
+    sendStatus(`Indexing ${msg.results.length} projects\u2026`, 'active');
+
+    // Write results to DB on main thread (fast)
+    let sessionCount = 0;
+    for (const { folder, projectPath, sessions, indexMtimeMs } of msg.results) {
+      deleteCachedFolder(folder);
+      deleteSearchFolder(folder);
+      if (sessions.length > 0) {
+        sessionCount += sessions.length;
+        upsertCachedSessions(sessions);
+        for (const s of sessions) {
+          // Only JSONL custom-title (genuine user title) promotes to the DB name column.
+          // AI titles must not — see refreshFolder for the rationale.
+          if (s.customTitle) setName(s.sessionId, s.customTitle);
+        }
+        upsertSearchEntries(sessions.map(s => {
+          // Search title precedence matches the sidebar: user rename > custom-title > ai-title.
+          const name = getMeta(s.sessionId)?.name || s.customTitle || s.aiTitle || '';
+          return {
+            id: s.sessionId, type: 'session', folder: s.folder,
+            title: (name ? name + ' ' : '') + s.summary,
+            body: s.textContent,
+          };
+        }));
+      }
+      restoreProjectsWithNewSessions(sessions);
+      setFolderMeta(folder, projectPath, indexMtimeMs);
+    }
+
+    populatingCache = false;
+    sendStatus(`Indexed ${sessionCount} sessions across ${msg.results.length} projects`, 'done');
+    // Clear status after a few seconds
+    setTimeout(() => sendStatus(''), 5000);
+    notifyRendererProjectsChanged();
+  });
+
+  worker.on('error', (err: Error) => {
+    console.error('Worker error:', err);
+    sendStatus('Worker error: ' + err.message, 'error');
+    populatingCache = false;
+  });
+
+  // If the worker exits abnormally (SIGSEGV, OOM, uncaught exception) without
+  // sending a message, neither the 'message' nor 'error' handler will fire.
+  // Reset the flag here to prevent a permanent lockout where the session list
+  // stays empty because populateCacheViaWorker() returns immediately.
+  worker.on('exit', (code: number) => {
+    if (populatingCache) {
+      populatingCache = false;
+      if (code !== 0) {
+        sendStatus('Scan worker exited unexpectedly', 'error');
+      }
+    }
+  });
+}
+
+// Used only inside the indexing worker. No transcript bodies cross back to the
+// main process. Each small commit releases SQLite's writer lock, then rests so
+// startup indexing does not monopolize CPU or disk bandwidth.
+interface IndexFoldersOptions {
+  folders?: string[];
+  force?: boolean;
+  progress?: (info: { text: string; count: number }) => void;
+  pauseMs?: number;
+}
+
+export async function indexFoldersInWorker({ folders, force = false, progress = () => {}, pauseMs = 10 }: IndexFoldersOptions = {}): Promise<{ count: number; changed: boolean }> {
+  const metaMap = getAllFolderMeta();
+  const allFolders = folders || listAllFolders();
+  let count = 0;
+  let changed = false;
+  const externalTitles = new Map<string, Map<string, string> | null>();
+  for (let i = 0; i < allFolders.length; i++) {
+    const folder = allFolders[i];
+    const meta = metaMap.get(folder);
+    const fh = harnessForFolder(folder);
+    if (!force && !folders && meta && folderExists(fh, folder) && !folderChanged(fh, folder, meta)) continue;
+    progress({ text: `Indexing folders (${i + 1}/${allFolders.length})…`, count });
+    try {
+      const plan = planFolderRefresh(folder, force);
+      if (!plan) { changed = true; continue; }
+      const h = getHarness(plan.harnessId);
+      if (!externalTitles.has(h.id)) externalTitles.set(h.id, h.readSessionTitles?.() || null);
+      let batch: SessionRow[] = [];
+      let bytes = 0;
+      let stable = true;
+      let batchStarted = Date.now();
+      const flush = async () => {
+        if (batch.length) {
+          applyFolderRefresh(plan, batch, false);
+          count += batch.length;
+          changed = true;
+          batch = [];
+          bytes = 0;
+        }
+        // Rest for at least a quarter of the preceding work time as well as
+        // yielding between small batches. Very large single files still stay
+        // off the UI thread, and do not cause more workers to be spawned.
+        await new Promise<void>(resolve => setTimeout(resolve, Math.max(pauseMs, (Date.now() - batchStarted) / 3)));
+        batchStarted = Date.now();
+      };
+      for (const { filePath, sessionId } of plan.toRead) {
+        const s = h.readSessionFile(filePath, folder, plan.folderProject, getCachedSession(sessionId));
+        if (!s) continue;
+        // Include external titles in the first FTS insert, rather than
+        // rewriting every Codex search document again after the initial scan.
+        const titles = externalTitles.get(h.id);
+        if (titles instanceof Map) s.aiTitle = titles.get(s.sessionId) || null;
+        // A growing transcript must remain eligible for the next pass.
+        if (currentSessionStamp(h, s, filePath) !== s.fileMtime) stable = false;
+        batch.push(s);
+        bytes += Buffer.byteLength(s.textContent || '', 'utf8');
+        if (batch.length >= 8 || bytes >= 512 * 1024) await flush();
+      }
+      await flush();
+      // Preserve the old folder watermark when a file changed during its read.
+      // Its cached parser state still makes the next read incremental.
+      if (!stable) plan.indexMtimeMs = meta?.indexMtimeMs || 0;
+      applyFolderRefresh(plan, []);
+      if (plan.removedIds.length) changed = true;
+    } catch (err) {
+      log.error('Error indexing folder', folder, err);
+      throw err;
+    }
+  }
+  for (const h of availableHarnesses()) {
+    if (!disabledHarnessIds().has(h.id) && refreshHarnessTitles(h)) changed = true;
+  }
+  return { count, changed };
+}

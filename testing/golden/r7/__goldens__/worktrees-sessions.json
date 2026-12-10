@@ -1,0 +1,61 @@
+{
+  "all": [
+    [
+      "/home/demo/projects/shop.worktrees/feat-cart",
+      [
+        "s1",
+        "s3",
+        "s5"
+      ]
+    ],
+    [
+      "/home/demo/projects/shop",
+      [
+        "s2"
+      ]
+    ],
+    [
+      "/home/demo/projects/shop/.claude/worktrees/fix-login",
+      [
+        "s4"
+      ]
+    ],
+    [
+      "/home/demo/projects/api",
+      [
+        "s8"
+      ]
+    ]
+  ],
+  "shop": [
+    [
+      "/home/demo/projects/shop.worktrees/feat-cart",
+      [
+        "s1",
+        "s3",
+        "s5"
+      ]
+    ],
+    [
+      "/home/demo/projects/shop",
+      [
+        "s2"
+      ]
+    ],
+    [
+      "/home/demo/projects/shop/.claude/worktrees/fix-login",
+      [
+        "s4"
+      ]
+    ]
+  ],
+  "api": [
+    [
+      "/home/demo/projects/api",
+      [
+        "s8"
+      ]
+    ]
+  ],
+  "none": []
+}

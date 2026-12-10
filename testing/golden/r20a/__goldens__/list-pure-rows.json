@@ -1,0 +1,149 @@
+{
+  "steps": [
+    {
+      "label": "numbers of rows",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "sort": [
+          1767268500000,
+          1767265200000,
+          1767261600000,
+          1766620800000,
+          0
+        ],
+        "stats": [
+          {
+            "key": "plan",
+            "label": "Plan",
+            "value": "1/2"
+          },
+          {
+            "key": "todos",
+            "label": "Todos",
+            "value": "2/3"
+          },
+          {
+            "key": "tracks",
+            "label": "Tracks",
+            "value": "2"
+          },
+          {
+            "key": "sessions",
+            "label": "Sessions",
+            "value": "4"
+          }
+        ],
+        "statsUnread": [
+          {
+            "key": "plan",
+            "label": "Plan",
+            "value": "…"
+          },
+          {
+            "key": "todos",
+            "label": "Todos",
+            "value": "…"
+          },
+          {
+            "key": "tracks",
+            "label": "Tracks",
+            "value": "—"
+          },
+          {
+            "key": "sessions",
+            "label": "Sessions",
+            "value": "1"
+          }
+        ],
+        "tail": [
+          "5m ago",
+          "wakes Sun 12:00 PM",
+          "woke 2h ago",
+          "needs input",
+          ""
+        ],
+        "subline": "Plan 1/2 · Todos 2/3 · Tracks 2 · Sessions 4 · 5m ago",
+        "html": [
+          "<span class=\"proj-stat\" data-stat=\"plan\"><span class=\"proj-stat-label\">Plan&nbsp;</span>1/2</span><span class=\"proj-stat-sep\"> · </span><span class=\"proj-stat\" data-stat=\"todos\"><span class=\"proj-stat-label\">Todos&nbsp;</span>2/3</span><span class=\"proj-stat-sep\"> · </span><span class=\"proj-stat\" data-stat=\"tracks\"><span class=\"proj-stat-label\">Tracks&nbsp;</span>2</span><span class=\"proj-stat-sep\"> · </span><span class=\"proj-stat\" data-stat=\"sessions\"><span class=\"proj-stat-label\">Sessions&nbsp;</span>4</span><span class=\"proj-stat-sep\"> · </span><span class=\"proj-stat-tail\">5m ago</span>"
+        ],
+        "star": [
+          "<button type=\"button\" class=\"proj-star starred\" title=\"Unstar project\" aria-label=\"Unstar Shop &lt;demo&gt;\" aria-pressed=\"true\"><svg class=\"star\" data-filled=\"true\" width=\"12\" height=\"12\"></svg></button>",
+          "<button type=\"button\" class=\"proj-star\" title=\"Star project\" aria-label=\"Star Nap\" aria-pressed=\"false\"><svg class=\"star\" data-filled=\"false\" width=\"12\" height=\"12\"></svg></button>"
+        ],
+        "drawerStats": {
+          "planDone": 1,
+          "planTotal": 2,
+          "todosOpen": 2,
+          "todosTotal": 3
+        }
+      }
+    },
+    {
+      "label": "the sections",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "starred": [
+          "p2",
+          "p1"
+        ],
+        "active": [
+          "p6",
+          "p3"
+        ],
+        "snoozed": [
+          "p4"
+        ],
+        "done": [
+          "p5"
+        ]
+      }
+    },
+    {
+      "label": "search matches of a project",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "blog": [
+          "c1"
+        ],
+        "shop": [
+          "a4"
+        ],
+        "openDuringSearch": false
+      }
+    },
+    {
+      "label": "drawer open flag",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "shop": true,
+        "blog": false
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

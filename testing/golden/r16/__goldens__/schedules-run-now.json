@@ -1,0 +1,91 @@
+{
+  "steps": [
+    {
+      "label": "load",
+      "calls": [
+        {
+          "method": "onScheduleDue",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "error",
+      "html": null,
+      "calls": [
+        {
+          "method": "resolveScheduleLaunch",
+          "args": [
+            "bad"
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": [
+        {
+          "type": "alert",
+          "message": "The folder is gone"
+        }
+      ],
+      "console": [],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "ok",
+      "html": null,
+      "calls": [
+        {
+          "method": "resolveScheduleLaunch",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/demo/shop"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "launchNewSession": {
+            "target": {
+              "projectPath": "/work/demo/shop"
+            },
+            "options": {
+              "codexSandbox": "",
+              "codexApproval": "",
+              "codexModel": "",
+              "codexEffort": "",
+              "dangerouslySkipPermissions": false,
+              "preLaunchCmd": "",
+              "addDirs": "",
+              "runtime": "codex",
+              "initialPrompt": "Summarize & report\nthe news",
+              "scheduleId": "s1"
+            },
+            "behavior": {
+              "focus": false
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "console": [],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "console": [],
+      "overlays": 0
+    }
+  ]
+}

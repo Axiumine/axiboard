@@ -1,0 +1,282 @@
+{
+  "steps": [
+    {
+      "step": "detached: the tip moves to the sidebar window and is placed with its width (300)",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere"
+      ],
+      "childBody": [
+        "div#app-container",
+        "div#sidebar-tip.sidebar-tip"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "parts": {
+        ".sidebar-tip": {
+          "in": "child",
+          "html": [
+            "<div class=\"sidebar-tip\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 194px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Global settings</span>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSidebarWindowOnTop",
+          "args": []
+        }
+      ],
+      "resizes": 1,
+      "log": [
+        "closeContextMenu()",
+        "closeTaskPopover()",
+        "closeSessionsViewPopover()",
+        "hideSessionHoverPreview()"
+      ],
+      "opens": [
+        {
+          "url": "about:blank",
+          "target": "axiboard-sidebar"
+        }
+      ],
+      "described": [
+        "Global settings: sidebar-tip"
+      ]
+    },
+    {
+      "step": "a tab with a button, in the sidebar window",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere"
+      ],
+      "childBody": [
+        "div#app-container",
+        "div#sidebar-tip.sidebar-tip.with-action"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "parts": {
+        ".sidebar-tip": {
+          "in": "child",
+          "html": [
+            "<div class=\"sidebar-tip with-action\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 144px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Stats</span>",
+            "  <button aria-label=\"Open Stats in a window of its own\" class=\"sidebar-tip-window\" title=\"Open in a window of its own\" type=\"button\">",
+            "    <svg size=\"13\" d=\"M14 3h7v7\"></svg>",
+            "  </button>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 1,
+      "described": [
+        "Stats: sidebar-tip"
+      ]
+    },
+    {
+      "step": "its button: openToolWindow, hidden",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere"
+      ],
+      "childBody": [
+        "div#app-container",
+        "div#sidebar-tip.sidebar-tip.with-action"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "parts": {
+        ".sidebar-tip": {
+          "in": "child",
+          "html": [
+            "<div class=\"sidebar-tip with-action\" hidden=\"\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 144px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Stats</span>",
+            "  <button aria-label=\"Open Stats in a window of its own\" class=\"sidebar-tip-window\" title=\"Open in a window of its own\" type=\"button\">",
+            "    <svg size=\"13\" d=\"M14 3h7v7\"></svg>",
+            "  </button>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": "1",
+      "calls": [
+        {
+          "method": "openToolWindow",
+          "args": [
+            "stats"
+          ]
+        }
+      ],
+      "resizes": 1,
+      "described": []
+    },
+    {
+      "step": "Escape in the sidebar window hides it",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere"
+      ],
+      "childBody": [
+        "div#app-container",
+        "div#sidebar-tip.sidebar-tip"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "parts": {
+        ".sidebar-tip": {
+          "in": "child",
+          "html": [
+            "<div class=\"sidebar-tip\" hidden=\"\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 194px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Global settings</span>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 1,
+      "described": []
+    },
+    {
+      "step": "blur of the sidebar window hides it",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere"
+      ],
+      "childBody": [
+        "div#app-container",
+        "div#sidebar-tip.sidebar-tip"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "parts": {
+        ".sidebar-tip": {
+          "in": "child",
+          "html": [
+            "<div class=\"sidebar-tip\" hidden=\"\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 194px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Global settings</span>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 1,
+      "described": []
+    },
+    {
+      "step": "resize of the sidebar window hides it",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere"
+      ],
+      "childBody": [
+        "div#app-container",
+        "div#sidebar-tip.sidebar-tip"
+      ],
+      "sidebarIn": "child",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": false
+      },
+      "parts": {
+        ".sidebar-tip": {
+          "in": "child",
+          "html": [
+            "<div class=\"sidebar-tip\" hidden=\"\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 194px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Global settings</span>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": "1",
+      "calls": [],
+      "resizes": 1,
+      "described": []
+    },
+    {
+      "step": "back in the main window: the tip comes back to it, placed with its width (1000)",
+      "mainBody": [
+        "div#app-container",
+        "input#elsewhere",
+        "div#sidebar-tip.sidebar-tip"
+      ],
+      "childBody": [
+        "div#app-container"
+      ],
+      "sidebarIn": "main",
+      "child": {
+        "title": "Axiboard · Sidebar",
+        "doctype": "html",
+        "compatMode": "CSS1Compat",
+        "closed": true
+      },
+      "parts": {
+        ".sidebar-tip": {
+          "in": "main",
+          "html": [
+            "<div class=\"sidebar-tip\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 366px; top: 44px\">",
+            "  <span class=\"sidebar-tip-label\">Global settings</span>",
+            "</div>"
+          ]
+        }
+      },
+      "storage": null,
+      "calls": [
+        {
+          "method": "closeSidebarWindow",
+          "args": []
+        }
+      ],
+      "resizes": 2,
+      "log": [
+        "closeContextMenu()",
+        "closeTaskPopover()",
+        "closeSessionsViewPopover()",
+        "hideSessionHoverPreview()"
+      ],
+      "described": [
+        "Global settings: sidebar-tip"
+      ]
+    }
+  ],
+  "errors": []
+}

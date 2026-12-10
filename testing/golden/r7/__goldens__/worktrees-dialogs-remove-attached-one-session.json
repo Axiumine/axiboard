@@ -1,0 +1,97 @@
+{
+  "steps": [
+    {
+      "label": "open",
+      "html": [
+        "<div class=\"add-project-overlay\">",
+        "  <div aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog\" role=\"dialog\">",
+        "    <h3>Remove the worktree attached?</h3>",
+        "    <div class=\"wt-dialog-body\">",
+        "      <div class=\"add-project-hint mono wt-dialog-path\" title=\"/work/demo/shop.worktrees/attached\">/work/demo/shop.worktrees/attached</div>",
+        "      <div class=\"done-choice-warn\">1 running session here will lose its folder.</div>",
+        "      <div class=\"done-running-list mono np-tree\">",
+        "        <span class=\"np-tree-item\">Only one</span>",
+        "      </div>",
+        "      <label class=\"wt-check\">",
+        "        <input id=\"wt-r-force\" type=\"checkbox\" @checked=\"false\">",
+        "        <span>",
+        "          Discard its uncommitted changes",
+        "          <span class=\"wt-check-help\">Only needed if it has any.</span>",
+        "        </span>",
+        "      </label>",
+        "      <label class=\"wt-check\">",
+        "        <input id=\"wt-r-branch\" type=\"checkbox\" @checked=\"false\">",
+        "        <span>",
+        "          Also delete the branch",
+        "          <span class=\"mono\">attached</span>",
+        "          <span class=\"wt-check-help\">If it is not merged you are asked again.</span>",
+        "        </span>",
+        "      </label>",
+        "      <div class=\"add-project-hint wt-hint\">Files git ignores there, like node_modules or a copied .env, go with the folder.</div>",
+        "      <div class=\"add-project-hint wt-hint\">It is detached from the project too.</div>",
+        "    </div>",
+        "    <div class=\"wt-dialog-error\" hidden=\"\"></div>",
+        "    <div class=\"add-project-actions\">",
+        "      <button class=\"add-project-cancel-btn\" type=\"button\">Cancel</button>",
+        "      <button class=\"add-project-add-btn wt-danger\" type=\"button\">Remove worktree</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "effects": [],
+      "dialogOpen": true,
+      "focus": "add-project-cancel-btn",
+      "overlays": 1
+    },
+    {
+      "label": "done",
+      "html": null,
+      "calls": [
+        {
+          "method": "removeWorktree",
+          "args": [
+            "p1",
+            "/work/demo/shop.worktrees/attached",
+            {
+              "unlock": false,
+              "force": false,
+              "deleteBranch": true
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "notice": {
+            "kind": "ok",
+            "text": "Removed attached"
+          }
+        },
+        {
+          "reload": true
+        },
+        {
+          "notice": {
+            "kind": "error",
+            "text": "Removed attached, but the branch stays: branch is checked out <elsewhere>"
+          }
+        }
+      ],
+      "dialogOpen": false,
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogOpen": false,
+      "overlays": 0
+    }
+  ],
+  "result": {
+    "ok": true,
+    "branchError": "branch is checked out <elsewhere>"
+  }
+}

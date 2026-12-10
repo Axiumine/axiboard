@@ -1,0 +1,55 @@
+{
+  "steps": [
+    {
+      "label": "before any load",
+      "html": [
+        "<div id=\"plans-content\"></div>"
+      ],
+      "controlsHtml": [
+        "<div id=\"plans-filters\" style=\"display: none\">",
+        "  <select aria-label=\"Group plans by\" class=\"session-filter-select\" id=\"plans-group-select\" title=\"Group the plans by\" @value=\"project\">",
+        "    <option value=\"none\">No groups</option>",
+        "    <option value=\"project\">By project</option>",
+        "    <option value=\"folder\">By folder</option>",
+        "    <option value=\"date\">By date</option>",
+        "  </select>",
+        "  <button aria-expanded=\"false\" aria-haspopup=\"menu\" aria-label=\"Filter plans\" class=\"session-filter-select\" id=\"plans-filter-btn\" title=\"Filter the plans\" type=\"button\">All plans</button>",
+        "  <select aria-label=\"Sort plans by\" class=\"session-filter-select\" id=\"plans-sort-select\" title=\"Sort the plans by\" @value=\"modified\">",
+        "    <option value=\"modified\">Last edited</option>",
+        "    <option value=\"oldest\">Oldest first</option>",
+        "    <option value=\"created\">Created</option>",
+        "    <option value=\"title\">Title A–Z</option>",
+        "  </select>",
+        "</div>"
+      ],
+      "viewers": {
+        "plan-viewer": "none",
+        "placeholder": "block",
+        "terminal-area": "block",
+        "stats-viewer": "block",
+        "memory-viewer": "block",
+        "settings-viewer": "block",
+        "process-viewer": "block",
+        "jsonl-viewer": "block"
+      },
+      "storage": {
+        "plans.group": null,
+        "plans.sort": null,
+        "plans.filter.project": null,
+        "plans.filter.folder": null,
+        "plans.filter.date": null,
+        "plans.filter.session": null
+      },
+      "activePlan": [
+        "",
+        "",
+        ""
+      ],
+      "effects": [],
+      "calls": [],
+      "dialogs": [],
+      "console": [],
+      "menu": []
+    }
+  ]
+}

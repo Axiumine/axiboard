@@ -1,0 +1,125 @@
+{
+  "frames": [
+    {
+      "label": "reading",
+      "html": [
+        "<div class=\"add-project-overlay\">",
+        "  <div aria-label=\"Uncommitted files and unpushed commits of main\" aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog wt-dialog--changes\" role=\"dialog\">",
+        "    <div class=\"wt-ch-top\">",
+        "      <h3>",
+        "        <svg aria-hidden=\"true\" fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+        "          <circle cx=\"5\" cy=\"6\" r=\"3\"></circle>",
+        "          <path d=\"M5 9v6\"></path>",
+        "          <circle cx=\"5\" cy=\"18\" r=\"3\"></circle>",
+        "          <path d=\"M12 3v18\"></path>",
+        "          <circle cx=\"19\" cy=\"6\" r=\"3\"></circle>",
+        "          <path d=\"M16 15.7A9 9 0 0 0 19 9\"></path>",
+        "        </svg>",
+        "        <span>main</span>",
+        "      </h3>",
+        "      <button class=\"ws-btn ws-btn--icon ws-btn--sm\" data-act=\"reload\" title=\"Read again\" type=\"button\">",
+        "        <svg aria-hidden=\"true\" fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "          <path d=\"M20 7v5h-5\"></path>",
+        "          <path d=\"M4 17v-5h5\"></path>",
+        "          <path d=\"M6.1 7a7 7 0 0 1 11.6-2L20 8M4 16l2.3 3A7 7 0 0 0 17.9 17\"></path>",
+        "        </svg>",
+        "      </button>",
+        "    </div>",
+        "    <div class=\"add-project-hint mono wt-dialog-path\" title=\"/home/demo/projects/shop\">~/projects/shop</div>",
+        "    <div class=\"wt-ch-body\">",
+        "      <div class=\"git-loading\">",
+        "        <span class=\"git-loading-dot\"></span>",
+        "        Reading the worktree…",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"add-project-actions wt-ch-actions\">",
+        "      <button class=\"add-project-add-btn\" data-act=\"close\" type=\"button\">Close</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        [
+          "getWorktreeChanges",
+          "p2",
+          "/home/demo/projects/shop"
+        ]
+      ],
+      "dialogOpen": true,
+      "focus": "close"
+    },
+    {
+      "label": "read",
+      "html": [
+        "<div class=\"add-project-overlay\">",
+        "  <div aria-label=\"Uncommitted files and unpushed commits of main\" aria-modal=\"true\" class=\"add-project-dialog ws-prompt wt-dialog wt-dialog--changes\" role=\"dialog\">",
+        "    <div class=\"wt-ch-top\">",
+        "      <h3>",
+        "        <svg aria-hidden=\"true\" fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+        "          <circle cx=\"5\" cy=\"6\" r=\"3\"></circle>",
+        "          <path d=\"M5 9v6\"></path>",
+        "          <circle cx=\"5\" cy=\"18\" r=\"3\"></circle>",
+        "          <path d=\"M12 3v18\"></path>",
+        "          <circle cx=\"19\" cy=\"6\" r=\"3\"></circle>",
+        "          <path d=\"M16 15.7A9 9 0 0 0 19 9\"></path>",
+        "        </svg>",
+        "        <span>main</span>",
+        "      </h3>",
+        "      <button class=\"ws-btn ws-btn--icon ws-btn--sm\" data-act=\"reload\" title=\"Read again\" type=\"button\">",
+        "        <svg aria-hidden=\"true\" fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "          <path d=\"M20 7v5h-5\"></path>",
+        "          <path d=\"M4 17v-5h5\"></path>",
+        "          <path d=\"M6.1 7a7 7 0 0 1 11.6-2L20 8M4 16l2.3 3A7 7 0 0 0 17.9 17\"></path>",
+        "        </svg>",
+        "      </button>",
+        "    </div>",
+        "    <div class=\"add-project-hint mono wt-dialog-path\" title=\"/home/demo/projects/shop\">~/projects/shop</div>",
+        "    <div class=\"wt-ch-body\">",
+        "      <div class=\"mono wt-ch-where\">main · abc1234</div>",
+        "      <div class=\"is-safe wt-ch-verdict\">",
+        "        <div>Nothing uncommitted, and every commit is on origin/main: removing it loses no work.</div>",
+        "      </div>",
+        "      <section class=\"wt-ch-section\">",
+        "        <div class=\"wt-ch-head\">",
+        "          <span class=\"wt-ch-title\">Uncommitted changes</span>",
+        "          <span class=\"wt-ch-meta\"></span>",
+        "        </div>",
+        "        <div class=\"wt-ch-empty\">Nothing to commit: the working tree is clean.</div>",
+        "      </section>",
+        "      <section class=\"wt-ch-section\">",
+        "        <div class=\"wt-ch-head\">",
+        "          <span class=\"wt-ch-title\">Unpushed commits</span>",
+        "          <span class=\"wt-ch-meta\">all on origin/main</span>",
+        "        </div>",
+        "        <div class=\"wt-ch-empty\">Everything is pushed to origin/main.</div>",
+        "      </section>",
+        "    </div>",
+        "    <div class=\"add-project-actions wt-ch-actions\">",
+        "      <button class=\"add-project-add-btn\" data-act=\"close\" type=\"button\">Close</button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "dialogOpen": true,
+      "focus": "close"
+    },
+    {
+      "label": "closed",
+      "html": [
+        ""
+      ],
+      "calls": [
+        [
+          "wtReload",
+          {
+            "id": "p2"
+          }
+        ]
+      ],
+      "dialogOpen": false,
+      "focus": null
+    }
+  ],
+  "result": "wtReload result"
+}

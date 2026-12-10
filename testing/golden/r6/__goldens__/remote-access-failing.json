@@ -1,0 +1,263 @@
+{
+  "loaded": {
+    "buttonsHtml": [
+      "<button aria-label=\"Mobile devices\" class=\"error\" id=\"remote-access-devices-btn\" title=\"Mobile app access: waiting: port 8787 already in use, trying again every few seconds\" type=\"button\">",
+      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
+      "    <path d=\"M11 18h2\"></path>",
+      "  </svg>",
+      "  <span class=\"none-connected remote-access-count\"></span>",
+      "</button>",
+      "<span class=\"remote-access-dot\"></span>"
+    ],
+    "html": [
+      ""
+    ],
+    "focus": null,
+    "dialogs": [],
+    "calls": [
+      {
+        "method": "onRemoteAccessStatus",
+        "args": [
+          "[fn]"
+        ]
+      },
+      {
+        "method": "remoteAccessStatus",
+        "args": []
+      }
+    ]
+  },
+  "opened": {
+    "buttonsHtml": [
+      "<button aria-label=\"Mobile devices\" class=\"error\" id=\"remote-access-devices-btn\" title=\"Mobile app access: waiting: port 8787 already in use, trying again every few seconds\" type=\"button\">",
+      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
+      "    <path d=\"M11 18h2\"></path>",
+      "  </svg>",
+      "  <span class=\"none-connected remote-access-count\"></span>",
+      "</button>",
+      "<span class=\"remote-access-dot\"></span>"
+    ],
+    "html": [
+      "<div class=\"add-project-overlay\">",
+      "  <div class=\"add-project-dialog remote-access-dialog\">",
+      "    <div class=\"remote-dialog-head\">",
+      "      <h3>Mobile app access</h3>",
+      "      <button aria-checked=\"true\" aria-label=\"Mobile app access\" class=\"error remote-dialog-switch\" role=\"switch\" type=\"button\">",
+      "        <span class=\"remote-switch-track\">",
+      "          <span class=\"remote-switch-knob\"></span>",
+      "        </span>",
+      "      </button>",
+      "    </div>",
+      "    <div class=\"remote-state\">waiting: port 8787 already in use, trying again every few seconds</div>",
+      "    <div class=\"add-project-hint\">While it is on, a paired phone or tablet on the same network (or the same Tailscale network, or from the Internet below) can see and drive Axiboard. Everything it sends is encrypted end to end.</div>",
+      "    <div class=\"remote-section-head\">",
+      "      <div class=\"remote-section-title\">Paired devices</div>",
+      "      <button class=\"add-project-browse-btn remote-pair-btn\" type=\"button\">Add a device</button>",
+      "    </div>",
+      "    <div class=\"add-project-hint\">No devices paired yet.</div>",
+      "    <div class=\"remote-section-title\">Access from the Internet</div>",
+      "    <div class=\"add-project-hint\">Away from this network, a phone reaches this computer through Cloudflare or ngrok, and can pair through them too. Only paired phones with this computer's access key get in, and what they send stays encrypted end to end.</div>",
+      "    <div class=\"remote-tunnel\" data-provider=\"cloudflare\">",
+      "      <div class=\"remote-device-text\">",
+      "        <div class=\"remote-device-name\">Cloudflare</div>",
+      "        <div class=\"remote-device-meta remote-tunnel-state\">Not set up</div>",
+      "      </div>",
+      "      <div class=\"remote-tunnel-buttons\">",
+      "        <button class=\"add-project-browse-btn remote-tunnel-open\" data-action=\"setup\" type=\"button\">Set up…</button>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"remote-tunnel\" data-provider=\"ngrok\">",
+      "      <div class=\"remote-device-text\">",
+      "        <div class=\"remote-device-name\">ngrok</div>",
+      "        <div class=\"remote-device-meta remote-tunnel-state\">Not set up</div>",
+      "      </div>",
+      "      <div class=\"remote-tunnel-buttons\">",
+      "        <button class=\"add-project-browse-btn remote-tunnel-open\" data-action=\"setup\" type=\"button\">Set up…</button>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"remote-section-title\">Port</div>",
+      "    <div class=\"folder-input-row\">",
+      "      <input class=\"remote-port-input\" max=\"65535\" min=\"1024\" type=\"number\" value=\"8787\" @value=\"8787\">",
+      "      <button class=\"add-project-browse-btn remote-port-btn\" type=\"button\">Save</button>",
+      "    </div>",
+      "    <div class=\"add-project-actions\">",
+      "      <button class=\"add-project-cancel-btn\" type=\"button\">Close</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "focus": null,
+    "dialogs": [],
+    "calls": [
+      {
+        "method": "listRemoteDevices",
+        "args": []
+      }
+    ]
+  },
+  "pairFailed": {
+    "buttonsHtml": [
+      "<button aria-label=\"Mobile devices\" class=\"error\" id=\"remote-access-devices-btn\" title=\"Mobile app access: waiting: port 8787 already in use, trying again every few seconds\" type=\"button\">",
+      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
+      "    <path d=\"M11 18h2\"></path>",
+      "  </svg>",
+      "  <span class=\"none-connected remote-access-count\"></span>",
+      "</button>",
+      "<span class=\"remote-access-dot\"></span>"
+    ],
+    "html": [
+      "<div class=\"add-project-overlay\">",
+      "  <div class=\"add-project-dialog remote-access-dialog\">",
+      "    <div class=\"remote-dialog-head\">",
+      "      <h3>Mobile app access</h3>",
+      "      <button aria-checked=\"true\" aria-label=\"Mobile app access\" class=\"error remote-dialog-switch\" role=\"switch\" type=\"button\">",
+      "        <span class=\"remote-switch-track\">",
+      "          <span class=\"remote-switch-knob\"></span>",
+      "        </span>",
+      "      </button>",
+      "    </div>",
+      "    <div class=\"remote-state\">waiting: port 8787 already in use, trying again every few seconds</div>",
+      "    <div class=\"add-project-hint\">While it is on, a paired phone or tablet on the same network (or the same Tailscale network, or from the Internet below) can see and drive Axiboard. Everything it sends is encrypted end to end.</div>",
+      "    <div class=\"remote-section-head\">",
+      "      <div class=\"remote-section-title\">Paired devices</div>",
+      "      <button class=\"add-project-browse-btn remote-pair-btn\" type=\"button\">Add a device</button>",
+      "    </div>",
+      "    <div class=\"remote-message\">waiting: port 8787 already in use, trying again every few seconds</div>",
+      "    <div class=\"add-project-hint\">No devices paired yet.</div>",
+      "    <div class=\"remote-section-title\">Access from the Internet</div>",
+      "    <div class=\"add-project-hint\">Away from this network, a phone reaches this computer through Cloudflare or ngrok, and can pair through them too. Only paired phones with this computer's access key get in, and what they send stays encrypted end to end.</div>",
+      "    <div class=\"remote-tunnel\" data-provider=\"cloudflare\">",
+      "      <div class=\"remote-device-text\">",
+      "        <div class=\"remote-device-name\">Cloudflare</div>",
+      "        <div class=\"remote-device-meta remote-tunnel-state\">Not set up</div>",
+      "      </div>",
+      "      <div class=\"remote-tunnel-buttons\">",
+      "        <button class=\"add-project-browse-btn remote-tunnel-open\" data-action=\"setup\" type=\"button\">Set up…</button>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"remote-tunnel\" data-provider=\"ngrok\">",
+      "      <div class=\"remote-device-text\">",
+      "        <div class=\"remote-device-name\">ngrok</div>",
+      "        <div class=\"remote-device-meta remote-tunnel-state\">Not set up</div>",
+      "      </div>",
+      "      <div class=\"remote-tunnel-buttons\">",
+      "        <button class=\"add-project-browse-btn remote-tunnel-open\" data-action=\"setup\" type=\"button\">Set up…</button>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"remote-section-title\">Port</div>",
+      "    <div class=\"folder-input-row\">",
+      "      <input class=\"remote-port-input\" max=\"65535\" min=\"1024\" type=\"number\" value=\"8787\" @value=\"8787\">",
+      "      <button class=\"add-project-browse-btn remote-port-btn\" type=\"button\">Save</button>",
+      "    </div>",
+      "    <div class=\"add-project-actions\">",
+      "      <button class=\"add-project-cancel-btn\" type=\"button\">Close</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "focus": null,
+    "dialogs": [],
+    "calls": []
+  },
+  "switched": {
+    "buttonsHtml": [
+      "<button aria-label=\"Mobile devices\" class=\"error\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Could not start: EACCES\" type=\"button\">",
+      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
+      "    <path d=\"M11 18h2\"></path>",
+      "  </svg>",
+      "  <span class=\"none-connected remote-access-count\"></span>",
+      "</button>",
+      "<span class=\"remote-access-dot\"></span>"
+    ],
+    "html": [
+      "<div class=\"add-project-overlay\">",
+      "  <div class=\"add-project-dialog remote-access-dialog\">",
+      "    <div class=\"remote-dialog-head\">",
+      "      <h3>Mobile app access</h3>",
+      "      <button aria-checked=\"true\" aria-label=\"Mobile app access\" class=\"error remote-dialog-switch\" role=\"switch\" type=\"button\">",
+      "        <span class=\"remote-switch-track\">",
+      "          <span class=\"remote-switch-knob\"></span>",
+      "        </span>",
+      "      </button>",
+      "    </div>",
+      "    <div class=\"remote-state\">Could not start: EACCES</div>",
+      "    <div class=\"add-project-hint\">While it is on, a paired phone or tablet on the same network (or the same Tailscale network, or from the Internet below) can see and drive Axiboard. Everything it sends is encrypted end to end.</div>",
+      "    <div class=\"remote-section-head\">",
+      "      <div class=\"remote-section-title\">Paired devices</div>",
+      "      <button class=\"add-project-browse-btn remote-pair-btn\" type=\"button\">Add a device</button>",
+      "    </div>",
+      "    <div class=\"add-project-hint\">No devices paired yet.</div>",
+      "    <div class=\"remote-section-title\">Access from the Internet</div>",
+      "    <div class=\"add-project-hint\">Away from this network, a phone reaches this computer through Cloudflare or ngrok, and can pair through them too. Only paired phones with this computer's access key get in, and what they send stays encrypted end to end.</div>",
+      "    <div class=\"remote-tunnel\" data-provider=\"cloudflare\">",
+      "      <div class=\"remote-device-text\">",
+      "        <div class=\"remote-device-name\">Cloudflare</div>",
+      "        <div class=\"remote-device-meta remote-tunnel-state\">Not set up</div>",
+      "      </div>",
+      "      <div class=\"remote-tunnel-buttons\">",
+      "        <button class=\"add-project-browse-btn remote-tunnel-open\" data-action=\"setup\" type=\"button\">Set up…</button>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"remote-tunnel\" data-provider=\"ngrok\">",
+      "      <div class=\"remote-device-text\">",
+      "        <div class=\"remote-device-name\">ngrok</div>",
+      "        <div class=\"remote-device-meta remote-tunnel-state\">Not set up</div>",
+      "      </div>",
+      "      <div class=\"remote-tunnel-buttons\">",
+      "        <button class=\"add-project-browse-btn remote-tunnel-open\" data-action=\"setup\" type=\"button\">Set up…</button>",
+      "      </div>",
+      "    </div>",
+      "    <div class=\"remote-section-title\">Port</div>",
+      "    <div class=\"folder-input-row\">",
+      "      <input class=\"remote-port-input\" max=\"65535\" min=\"1024\" type=\"number\" value=\"8787\" @value=\"8787\">",
+      "      <button class=\"add-project-browse-btn remote-port-btn\" type=\"button\">Save</button>",
+      "    </div>",
+      "    <div class=\"add-project-actions\">",
+      "      <button class=\"add-project-cancel-btn\" type=\"button\">Close</button>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "focus": null,
+    "dialogs": [],
+    "calls": [
+      {
+        "method": "setRemoteAccessEnabled",
+        "args": [
+          false
+        ]
+      },
+      {
+        "method": "listRemoteDevices",
+        "args": []
+      }
+    ]
+  },
+  "closed": {
+    "buttonsHtml": [
+      "<button aria-label=\"Mobile devices\" class=\"error\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Could not start: EACCES\" type=\"button\">",
+      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
+      "    <path d=\"M11 18h2\"></path>",
+      "  </svg>",
+      "  <span class=\"none-connected remote-access-count\"></span>",
+      "</button>",
+      "<span class=\"remote-access-dot\"></span>"
+    ],
+    "html": [
+      ""
+    ],
+    "focus": null,
+    "dialogs": [],
+    "calls": [
+      {
+        "method": "cancelRemotePairing",
+        "args": []
+      }
+    ]
+  }
+}

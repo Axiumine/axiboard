@@ -1,0 +1,88 @@
+{
+  "steps": [
+    {
+      "label": "working",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "tree": [
+          "p1:1",
+          "p2:1",
+          "p3:0"
+        ]
+      }
+    },
+    {
+      "label": "searching",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "tree": [
+          "p1:2",
+          "p2:1",
+          "p3:0"
+        ]
+      }
+    },
+    {
+      "label": "archived shown",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "tree": [
+          "p1:2",
+          "p2:1",
+          "p3:0"
+        ]
+      }
+    },
+    {
+      "label": "find",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "none": null,
+        "p1": "Shop <demo>",
+        "p2": "organization & sso",
+        "missing": null
+      }
+    },
+    {
+      "label": "only the full tree",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "p3": "x-ray_vision"
+      }
+    },
+    {
+      "label": "selected",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "name": "organization & sso"
+      }
+    },
+    {
+      "label": "selected gone",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "extra": {
+        "value": null
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

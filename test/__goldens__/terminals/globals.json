@@ -1,0 +1,59 @@
+{
+  "kinds": {
+    "isMac": "boolean",
+    "ESC_SYNC_START": "string",
+    "ESC_SYNC_END": "string",
+    "SYNC_BUFFER_TIMEOUT": "number",
+    "terminalWriteBuffers": "object",
+    "TERMINAL_THEME": "object",
+    "DEFAULT_TERMINAL_THEME": "object",
+    "appTerminalTheme": "function",
+    "getTerminalTheme": "function",
+    "terminalContrast": "function",
+    "terminalFontSize": "function",
+    "terminalInitialRows": "function",
+    "setTerminalFontSize": "function",
+    "clampTerminalFontSize": "function",
+    "createZoomWheelListener": "function",
+    "createTerminalZoomAddon": "function",
+    "isAtBottom": "function",
+    "safeFit": "function",
+    "fitAndScroll": "function",
+    "forgetTerminalHistory": "function",
+    "persistedTerminalSessions": "function",
+    "persistTerminalSession": "function",
+    "forgetPersistedTerminalSession": "function",
+    "rekeyTerminalHistory": "function",
+    "flushTerminalBuffer": "function",
+    "scheduleFlush": "function",
+    "createTerminalEntry": "function",
+    "wasIntentionalExit": "function",
+    "destroySession": "function",
+    "showSession": "function",
+    "setupDragAndDrop": "function"
+  },
+  "values": {
+    "isMac": true,
+    "ESC_SYNC_START": "\u001b[?2026h",
+    "ESC_SYNC_END": "\u001b[?2026l",
+    "SYNC_BUFFER_TIMEOUT": 500,
+    "size": 0,
+    "buffersIsMap": true
+  },
+  "gpu": [
+    "active",
+    "hold",
+    "register",
+    "rekey",
+    "touch",
+    "unregister"
+  ],
+  "log": [
+    [
+      "api.onSessionDetected"
+    ],
+    [
+      "api.onSessionForked"
+    ]
+  ]
+}

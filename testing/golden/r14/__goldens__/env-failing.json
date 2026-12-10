@@ -1,0 +1,48 @@
+{
+  "loaded": {
+    "html": [
+      "<div class=\"ws-body--files\" id=\"ws-body\">",
+      "  <div class=\"ws-env ws-files\">",
+      "    <div class=\"ws-env-side ws-files-side\">",
+      "      <details class=\"ws-env-rules\" open=\"\">",
+      "        <summary>How the files load</summary>",
+      "        <ul>",
+      "          <li>A session or terminal started in the project folder, or in a folder inside it that is not attached, loads only the project's file.</li>",
+      "          <li>One started in an attached folder, or in a worktree of it, loads the project's file first and then the folder's, so the folder wins when both set the same variable.</li>",
+      "          <li>The session's shell (bash, zsh or sh) sources them after your own startup files, between set -a and set +a: plain VAR=value lines are exported too. Under zsh, bash-only syntax such as arrays or shopt does not work.</li>",
+      "          <li>A change applies to sessions started after you save it; running sessions keep the environment they started with.</li>",
+      "          <li>fish, nu, PowerShell, cmd and WSL terminals do not load them.</li>",
+      "        </ul>",
+      "      </details>",
+      "      <div class=\"ws-env-error\" id=\"ws-env-error\" role=\"alert\">main is busy</div>",
+      "      <div aria-label=\"Preload files\" class=\"ws-env-list\" id=\"ws-env-list\" role=\"list\">",
+      "        <div class=\"ws-env-empty ws-help\">Loading…</div>",
+      "      </div>",
+      "    </div>",
+      "    <div aria-label=\"Resize the list\" aria-orientation=\"vertical\" class=\"ws-files-divider\" role=\"separator\" tabindex=\"0\"></div>",
+      "    <div class=\"ws-editor-area ws-env-area\">",
+      "      <div class=\"ws-env-order\" hidden=\"\" id=\"ws-env-order\"></div>",
+      "      <div class=\"ws-editor\" id=\"ws-env-editor\">",
+      "        <div class=\"ws-editor-empty\">Pick a folder to edit its local.sh.</div>",
+      "      </div>",
+      "    </div>",
+      "  </div>",
+      "</div>"
+    ],
+    "bodyClass": "ws-body--files",
+    "panel": [
+      [
+        "divider",
+        "p1"
+      ]
+    ],
+    "calls": [
+      {
+        "method": "projectEnvFiles",
+        "args": [
+          "p1"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "active": [],
+  "log": [],
+  "console": [
+    [
+      "warn",
+      "[terminal] WebGL addon failed, falling back to DOM renderer",
+      "no webgl"
+    ]
+  ]
+}

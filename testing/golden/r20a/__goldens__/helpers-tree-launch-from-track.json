@@ -1,0 +1,67 @@
+{
+  "steps": [
+    {
+      "label": "track with a cli",
+      "calls": [],
+      "effects": [
+        {
+          "resolveDefaultSessionOptions": {
+            "projectPath": "/work/demo/shop.worktrees/feat",
+            "projectId": "p1",
+            "trackId": "t1",
+            "projectName": "Shop <demo>"
+          }
+        },
+        {
+          "launchNewSession": {
+            "target": {
+              "projectPath": "/work/demo/shop.worktrees/feat",
+              "projectId": "p1",
+              "trackId": "t1",
+              "projectName": "Shop <demo>"
+            },
+            "options": {
+              "runtime": "codex",
+              "permissionMode": "default"
+            }
+          }
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "track without",
+      "calls": [],
+      "effects": [
+        {
+          "showNewSessionMenu": {
+            "project": "p1",
+            "track": "t2",
+            "anchor": {}
+          }
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "no track",
+      "calls": [],
+      "effects": [
+        {
+          "showNewSessionMenu": {
+            "project": "p1",
+            "track": null,
+            "anchor": {}
+          }
+        }
+      ],
+      "dialogs": []
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

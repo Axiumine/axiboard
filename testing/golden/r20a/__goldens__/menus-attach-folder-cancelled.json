@@ -1,0 +1,26 @@
+{
+  "steps": [
+    {
+      "label": "no folder picked",
+      "html": [
+        "<div id=\"projects-content\"></div>"
+      ],
+      "calls": [
+        {
+          "method": "browseFolder",
+          "args": [
+            "/work/demo/shop.worktrees/feat"
+          ]
+        }
+      ],
+      "effects": [],
+      "dialogs": []
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": []
+    }
+  ]
+}

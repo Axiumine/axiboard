@@ -1,0 +1,718 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// A session's launch: open-terminal, the handler a window, a phone, a
+// schedule and another session start or reattach a session through, and the
+// session's PTY, in herdr-core or in node-pty. Moved from main.js unchanged.
+// main.js's state is read through `get` when a session starts: once when a
+// launch begins, and again for main.js's lets that a launch reads after it
+// waited (the main window and the tools' server). main.js keeps a
+// spawnSessionPty function that hands over to this one, so a test may still
+// replace it on its vm, and register() is called where main.js registered
+// the handler.
+
+import type * as FsModule from 'fs';
+import type * as NodePty from 'node-pty';
+import type * as OsModule from 'os';
+import type * as PathModule from 'path';
+import type { HcEngine, HcPty } from '../hc-engine';
+import type * as SessionLaunchModule from '../session-launch';
+import type * as ShellProfilesModule from '../shell-profiles';
+import type { TerminalActivity } from '../terminal-activity';
+
+/** What a session's PTY is started with: node-pty's options, of which herdr-core takes the size, the folder and the environment. */
+export interface SessionPtyOptions {
+  name?: string;
+  cols: number;
+  rows: number;
+  cwd: string;
+  env: Record<string, string>;
+}
+
+export interface SpawnSessionPtyDeps {
+  hcEngine: HcEngine | null;
+  pty: { spawn(file: string, args: string[] | string, options: NodePty.IPtyForkOptions): NodePty.IPty };
+}
+
+export function createSpawnSessionPty(get: () => SpawnSessionPtyDeps) {
+  /** A session's PTY: in herdr-core when it runs, else node-pty. `labels` let a later start find it. */
+  function spawnSessionPty(file: string, args: string[], options: SessionPtyOptions, labels: Record<string, unknown>, privateToken?: string): HcPty | NodePty.IPty {
+    const { hcEngine, pty } = get();
+    if (hcEngine) {
+      return hcEngine.spawn(file, args, { cwd: options.cwd, env: options.env, cols: options.cols, rows: options.rows, labels, privateToken });
+    }
+    return pty.spawn(file, args, options);
+  }
+
+  return { spawnSessionPty };
+}
+
+/** What a window, a phone, a schedule or another session asks of a launch; only what open-terminal reads. */
+interface LaunchOptions {
+  type?: string;
+  resumeExisting?: boolean;
+  runtime?: string;
+  projectId?: string | null;
+  trackId?: string | null;
+  forkFrom?: string | null;
+  addDirs?: string;
+  worktree?: unknown;
+  worktreeName?: unknown;
+  customArgs?: unknown;
+  preLaunchCmd?: unknown;
+  unattended?: boolean;
+  mcpEmulation?: boolean;
+  opencodeModel?: string;
+  opencodeEffort?: string;
+  planItem?: { itemText?: string; file?: string } | null;
+  scheduleId?: string | null;
+  [option: string]: unknown;
+}
+
+/** The CLI that drives a session (harnesses/), as a launch uses it. */
+interface LaunchHarness {
+  id: string;
+  label: string;
+  binary: string;
+  canFork?: boolean;
+  buildLaunchArgs?(input: LaunchInput): string[];
+  newSessionId?(): string;
+  launchEnv?(sessionId: string): Record<string, string>;
+  needsIdDetection?(launch: { isNew: boolean; options?: LaunchOptions | null }): boolean;
+  originatorTag?(sessionId: string): string | null;
+}
+
+interface LaunchInput {
+  sessionId: string;
+  isNew: boolean;
+  options?: LaunchOptions | null;
+  settings?: unknown;
+}
+
+/** A session's PTY, from node-pty or herdr-core; herdr-core's can be given labels after the start. */
+interface SessionPty {
+  relabel?(labels: Record<string, unknown>): void;
+}
+
+interface McpServer {
+  port: number;
+  /** Its key in the IDE bridge, which herdr-core keeps in the session's labels. */
+  key: string;
+}
+
+/** Axiboard's tools for a session (giveTools in main.js). */
+interface GivenTools {
+  tools: { launchId?: string; tokenHash?: string };
+  options?: Record<string, unknown>;
+  env?: Record<string, string>;
+  token?: string;
+  proxyBypass?: string;
+}
+
+/** The code graph's MCP server for a session (knowledge.js sessionLaunch). */
+interface GraphLaunch {
+  claudeServers?: unknown;
+  mcpConfig?: unknown;
+  mcpServers?: unknown;
+  opencodeServer?: unknown;
+  [option: string]: unknown;
+}
+
+/** How an OpenCode session starts (opencode-tools.js plan). */
+interface OpencodeLaunch {
+  error?: string | null;
+  script?: string | null;
+  [field: string]: unknown;
+}
+
+/** A session open in the app, as a launch makes it. */
+export interface LaunchedSession {
+  pty: SessionPty;
+  rendererAttached: boolean;
+  exited: boolean;
+  outputBuffer: string[];
+  outputBufferSize: number;
+  altScreen: boolean;
+  projectPath: string;
+  firstResize: boolean;
+  projectFolder: string | null;
+  knownJsonlFiles: Set<string>;
+  sessionSlug: string | null;
+  isPlainTerminal: boolean;
+  runtime: string | null;
+  forkFrom: string | null;
+  launchAddDirs: string[];
+  activity: TerminalActivity | null;
+  projectId: string | null;
+  trackId: string | null;
+  pendingLaunch: { tag: string | null; forkFrom: string | null; projectPath: string; spawnedAt: number } | null;
+  mcpServer: McpServer | null;
+  _openedAt: number;
+  tools: GivenTools['tools'] | null;
+  launchedAs: string;
+  realSessionId?: string | null;
+}
+
+type OpenResult = { ok: boolean; error?: string; reattached?: boolean; mcpActive?: boolean; [field: string]: unknown };
+
+interface IpcEvent {
+  sender?: unknown;
+}
+
+interface Log {
+  info(...args: unknown[]): void;
+  warn(...args: unknown[]): void;
+  error(...args: unknown[]): void;
+}
+
+export interface OpenTerminalDeps {
+  withoutWindowLaunch(event: unknown, sessionOptions: LaunchOptions | null | undefined): LaunchOptions | null | undefined;
+  withForkProject(sessionOptions: LaunchOptions | null | undefined, isPlainTerminal: boolean): LaunchOptions | null | undefined;
+  reattachSession(sessionId: string, session: LaunchedSession | undefined, sender: unknown): OpenResult;
+  launchedSessionError(sessionOptions: LaunchOptions | null | undefined): string | null;
+  launchedSessionSettings(harnessId: string, sessionOptions: LaunchOptions | null | undefined, projectPath: string): unknown;
+  recordLaunchLink(sessionId: string, launch: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null }): void;
+  endFailedStart(sessionId: string, session: LaunchedSession, error: unknown): OpenResult;
+  mainWindow: unknown;
+  sessionsReady: PromiseLike<unknown> | null;
+  sessionControlReady: PromiseLike<unknown> | null;
+  shouldBlockArchivedSession: typeof SessionLaunchModule.shouldBlockArchivedSession;
+  shouldStartFresh: typeof SessionLaunchModule.shouldStartFresh;
+  findOpenSession: typeof SessionLaunchModule.findOpenSession;
+  getMeta(sessionId: string): { archived?: unknown; projectId?: string | null; trackId?: string | null } | null | undefined;
+  getCachedSession(sessionId: string): { runtime?: string | null } | null | undefined;
+  activeSessions: Map<string, LaunchedSession>;
+  projects: {
+    launchContext(projectId: string, projectPath: string): { addDirs: string[]; env: Record<string, string>; worktree?: unknown } | null;
+    mergeAddDirs(current: unknown, addDirs: string[]): string;
+    envFilesFor(projectId: string, projectPath: string): Promise<string[]>;
+    recordLaunchAssignment(sessionId: string, sessionOptions: LaunchOptions): { projectId: string; trackId: string | null } | null;
+    recordPlanLink(projectId: string, file: string | undefined, itemText: string, sessionId: string, how: string): unknown;
+    recordScheduleRun(scheduleId: string, sessionId: string): unknown;
+  };
+  DEFAULT_HARNESS: string;
+  getHarness(id: string): LaunchHarness;
+  BrowserWindow: { fromWebContents(contents: unknown): { isDestroyed(): boolean } | null };
+  confirmFolderTrust(win: unknown, dirs: string[]): Promise<unknown>;
+  effectiveShellProfileId(projectPath: string): string | null;
+  resolveShell: typeof ShellProfilesModule.resolveShell;
+  isWslShell: typeof ShellProfilesModule.isWslShell;
+  windowsToWslPath: typeof ShellProfilesModule.windowsToWslPath;
+  shellArgs: typeof ShellProfilesModule.shellArgs;
+  quoteArgvForShell: typeof ShellProfilesModule.quoteArgvForShell;
+  envSourcePrefix: typeof ShellProfilesModule.envSourcePrefix;
+  loopbackProxyPrefix: typeof ShellProfilesModule.loopbackProxyPrefix;
+  shellEnv: { terminalEnvLaunch(shell: string, files: string[], options: { wrapperDir: string; env: Record<string, string>; args: string[] }): { args: string[]; env: Record<string, string>; files: string[] } };
+  shellEnvWrapperDir(): string;
+  encodeProjectPath(projectPath: string): string;
+  readHead(filePath: string, maxBytes: number): string;
+  path: typeof PathModule;
+  fs: Pick<typeof FsModule, 'existsSync' | 'readdirSync'>;
+  os: Pick<typeof OsModule, 'homedir'>;
+  process: { platform: string };
+  PROJECTS_DIR: string;
+  cleanPtyEnv: Record<string, string>;
+  CLIS_WITH_TOOLS: Set<string>;
+  giveTools(sessionId: string, input: { harnessId: string; projectPath: string; graph: GraphLaunch }): GivenTools | null;
+  endTools(tools: GivenTools['tools'] | undefined): void;
+  isTokenVar(name: string): boolean;
+  withoutToken(text: unknown, token?: string | null): string;
+  bypassLoopbackProxy(env: Record<string, string | undefined>, address: string | undefined): void;
+  knowledge: { sessionLaunch(projectId: string | null, harnessId: string): GraphLaunch };
+  startMcpServer(sessionId: string, folders: string[], log: Log): Promise<McpServer>;
+  closeMcpServer(server: McpServer): void;
+  opencodeTools: {
+    checkChoice(input: { launchId: string; projectPath: string; isNew: boolean; options: LaunchOptions | null | undefined; shell: string }): Promise<{ error?: string } | null>;
+    plan(input: { launchId: string; projectPath: string; isNew: boolean; options: LaunchOptions | null | undefined; shell: string; choice: unknown; graph: unknown }): OpencodeLaunch;
+    command(launch: OpencodeLaunch, input: { shell: string; binary: string; args: string[]; customArgs: unknown; preLaunchCmd: unknown }): string;
+    started(sessionId: string, session: LaunchedSession, launch: OpencodeLaunch): Promise<{ ok: boolean; error?: string }> | null;
+    discard(launch: OpencodeLaunch): void;
+  };
+  createTerminalActivity(options: { shellName: string; canPollProcess: boolean }): TerminalActivity;
+  startTerminalActivitySweep(): void;
+  spawnSessionPty(file: string, args: string[], options: SessionPtyOptions, labels: Record<string, unknown>, privateToken?: string): SessionPty;
+  wireSessionPty(sessionId: string, session: LaunchedSession, harness: LaunchHarness | null): void;
+  claimKnownClaudeId(sessionId: string, session: LaunchedSession, options: { resumed: boolean }): void;
+  sessionWindows: { takeOwnership(session: LaunchedSession, sender: unknown): void };
+  log: Log;
+}
+
+export function register(ipcMain: { handle(channel: string, listener: (...args: never[]) => unknown): unknown }, get: () => OpenTerminalDeps): void {
+  ipcMain.handle('open-terminal', async (_event: IpcEvent | null | undefined, sessionId: string, projectPath: string, isNew: boolean, sessionOptions: LaunchOptions | null | undefined) => {
+    const {
+      withoutWindowLaunch, mainWindow, sessionsReady, shouldBlockArchivedSession, getMeta, activeSessions, reattachSession, fs,
+      getCachedSession, shouldStartFresh, log, withForkProject, projects, DEFAULT_HARNESS, getHarness, BrowserWindow,
+      confirmFolderTrust, effectiveShellProfileId, resolveShell, isWslShell, windowsToWslPath, path, encodeProjectPath,
+      PROJECTS_DIR, readHead, endTools, closeMcpServer, opencodeTools, findOpenSession, cleanPtyEnv, shellArgs, shellEnv,
+      shellEnvWrapperDir, spawnSessionPty, os, knowledge, CLIS_WITH_TOOLS, startMcpServer, launchedSessionError, giveTools,
+      launchedSessionSettings, quoteArgvForShell, envSourcePrefix, loopbackProxyPrefix, isTokenVar, bypassLoopbackProxy,
+      withoutToken, createTerminalActivity, process, claimKnownClaudeId, sessionWindows, startTerminalActivitySweep,
+      wireSessionPty, endFailedStart, recordLaunchLink,
+    } = get();
+    sessionOptions = withoutWindowLaunch(_event, sessionOptions);
+    if (!mainWindow) return { ok: false, error: 'no window' };
+    await sessionsReady;
+
+    const isPlainTerminal = sessionOptions?.type === 'terminal';
+    if (shouldBlockArchivedSession({
+      isNew,
+      isPlainTerminal,
+      archived: getMeta(sessionId)?.archived,
+    })) {
+      return { ok: false, error: 'Session is archived. Unarchive it before resuming.' };
+    }
+
+    // Reattach to existing session
+    if (activeSessions.has(sessionId)) {
+      return reattachSession(sessionId, activeSessions.get(sessionId), _event?.sender || null);
+    }
+    const openBefore = new Set(activeSessions.values()); // for reattachIfOpened, below
+
+    // Spawn new PTY
+    if (!fs.existsSync(projectPath)) {
+      return { ok: false, error: `project directory no longer exists: ${projectPath}` };
+    }
+
+    // A session that never wrote a transcript cannot be resumed — the CLI has no
+    // record of the id, and asking it to resume one produces an error the user
+    // can do nothing about ("No saved session found with ID ..."). Start it
+    // fresh instead, which is what re-opening a session that never got going
+    // means in practice.
+    const cachedSession = getCachedSession(sessionId);
+    const startFresh = shouldStartFresh({
+      isNew,
+      isPlainTerminal,
+      hasCachedSession: !!cachedSession,
+      resumeExisting: !!sessionOptions?.resumeExisting,
+    });
+    if (startFresh && !isNew && !isPlainTerminal) {
+      log.info(`[open-terminal] ${sessionId} has no transcript; starting a new session instead of resuming`);
+    }
+
+    // A session that belongs to a project gets the project folder and every
+    // attached folder as extra directories, so the brief loads wherever it
+    // starts and the agent can edit the repos. New sessions say which project
+    // in their options; resumed ones are looked up by their assignment.
+    let projectEnv: Record<string, string> = {};
+    sessionOptions = withForkProject(sessionOptions, isPlainTerminal);
+    if (!isPlainTerminal) {
+      const launchProjectId = sessionOptions?.projectId || getMeta(sessionId)?.projectId || null;
+      if (launchProjectId) {
+        try {
+          const ctx = projects.launchContext(launchProjectId, projectPath);
+          if (ctx && ctx.addDirs.length) {
+            sessionOptions = { ...(sessionOptions || {}), addDirs: projects.mergeAddDirs(sessionOptions?.addDirs, ctx.addDirs) };
+            projectEnv = ctx.env;
+          }
+          // A project worktree is already the isolated checkout; asking Claude
+          // for another one on top of it would nest worktrees.
+          if (ctx?.worktree && sessionOptions?.worktree) {
+            sessionOptions = { ...sessionOptions };
+            delete sessionOptions.worktree;
+            delete sessionOptions.worktreeName;
+          }
+        } catch (err) {
+          log.error('[projects] launch context failed', err);
+        }
+      }
+    }
+
+    // Which CLI drives this session. The cached row is authoritative for anything
+    // that already exists on disk; the caller only gets to say for a brand-new
+    // session, which has no row yet.
+    const runtimeId = isPlainTerminal
+      ? null
+      : (cachedSession?.runtime || sessionOptions?.runtime || DEFAULT_HARNESS);
+    // Null only for a plain terminal, where it is read through `harness &&` and `harness?.`.
+    const harness = (runtimeId ? getHarness(runtimeId) : null) as LaunchHarness;
+    const isClaudeSession = runtimeId === DEFAULT_HARNESS;
+
+    if (harness && !harness.buildLaunchArgs) {
+      return { ok: false, error: `${harness.label} sessions cannot be launched yet` };
+    }
+    if (harness && harness.canFork === false && sessionOptions?.forkFrom) {
+      return { ok: false, error: `${harness.label} sessions cannot be forked yet` };
+    }
+    // Both are raw shell by design, added to the command as they are (e.g.
+    // --settings '{"outputStyle": "Learning"}', or "aws-vault exec profile --"):
+    // only newlines are blocked, here, before anything is made or waited for.
+    for (const key of harness ? ['customArgs', 'preLaunchCmd'] : []) {
+      if (/[\r\n]/.test(String(sessionOptions?.[key] || ''))) return { ok: false, error: `${key} must not contain newlines` };
+    }
+
+    // The local.sh files the session's shell sources before it starts: in
+    // the project folder only the project's, in an attached folder the
+    // project's and then the folder's (projects.envFilesFor). A file that
+    // cannot be read is logged and the session starts without it.
+    let envFiles: string[] = [];
+    const envProjectId = sessionOptions?.projectId || getMeta(sessionId)?.projectId || null;
+    if (envProjectId) {
+      try {
+        envFiles = await projects.envFilesFor(envProjectId, projectPath);
+      } catch (err) {
+        log.error('[projects] environment files failed', err);
+      }
+    }
+
+    // Claude asks about every --add-dir it does not trust, again in every session.
+    // Ask once here instead, while someone is at the desktop; a phone or a
+    // schedule says it is unattended and gets Claude's own question.
+    if (isClaudeSession && sessionOptions?.addDirs && !sessionOptions?.unattended) {
+      const dirs = String(sessionOptions.addDirs).split(',').map(d => d.trim()).filter(Boolean);
+      const sender = _event?.sender ? BrowserWindow.fromWebContents(_event.sender) : null;
+      await confirmFolderTrust(sender && !sender.isDestroyed() ? sender : get().mainWindow, dirs);
+    }
+
+    // Resolve shell profile from effective settings
+    const effectiveProfileId = effectiveShellProfileId(projectPath);
+    // WSL profiles only work for plain terminals — Claude CLI sessions need the
+    // Windows shell because session data lives on the Windows filesystem.
+    const requestedProfile = resolveShell(effectiveProfileId);
+    const useWslProfile = isWslShell(requestedProfile.path) && isPlainTerminal;
+    const shellProfile = (isWslShell(requestedProfile.path) && !isPlainTerminal)
+      ? resolveShell('auto')
+      : requestedProfile;
+    const shell = shellProfile.path;
+    const shellExtraArgs = [...(shellProfile.args || [])];
+    const isWsl = isWslShell(shell);
+    // For WSL, convert Windows path to /mnt/ path and pass via --cd;
+    // the spawn cwd must remain a valid Windows path for wsl.exe itself.
+    if (isWsl) {
+      const wslCwd = windowsToWslPath(projectPath);
+      shellExtraArgs.unshift('--cd', wslCwd);
+    }
+    log.info(`[shell] profile=${shellProfile.id} shell=${shell} args=${JSON.stringify(shellExtraArgs)}`);
+
+    let knownJsonlFiles = new Set<string>();
+    let sessionSlug: string | null = null;
+    let projectFolder: string | null = null;
+
+    if (isClaudeSession) {
+      // Snapshot existing .jsonl files before spawning (for new session + fork/plan detection)
+      projectFolder = encodeProjectPath(projectPath);
+      const claudeProjectDir = path.join(PROJECTS_DIR, projectFolder);
+      if (fs.existsSync(claudeProjectDir)) {
+        try {
+          knownJsonlFiles = new Set(
+            fs.readdirSync(claudeProjectDir).filter(f => f.endsWith('.jsonl'))
+          );
+        } catch {}
+      }
+
+      // Read slug from the session's jsonl file (for plan-accept detection)
+      if (!startFresh) {
+        try {
+          const jsonlPath = path.join(claudeProjectDir, sessionId + '.jsonl');
+          const head = readHead(jsonlPath, 8192);
+          const firstLines = head.split('\n').filter(Boolean);
+          for (const line of firstLines) {
+            const entry = JSON.parse(line);
+            if (entry.slug) { sessionSlug = entry.slug; break; }
+          }
+        } catch {}
+      }
+    }
+
+    // A CLI that takes an id it did not make (OpenCode) is started on one in its
+    // own format. The session stays under the id the caller knows until the CLI
+    // records it, and is then re-keyed onto this one (resolvePendingLaunches).
+    const launchId = (startFresh && harness?.newSessionId) ? harness.newSessionId() : sessionId;
+
+    let ptyProcess: SessionPty;
+    let mcpServer: McpServer | null = null;
+    let given: GivenTools | null = null; // Axiboard's tools (giveTools)
+    let opencodeLaunch: OpencodeLaunch | null = null; // opencodeTools.plan's, for an OpenCode session
+    // Nothing this launch made may stay when its session does not start.
+    const undoLaunch = () => {
+      endTools(given?.tools);
+      if (mcpServer) closeMcpServer(mcpServer);
+      if (opencodeLaunch) opencodeTools.discard(opencodeLaunch);
+    };
+    // Asked again after the last wait: meanwhile, another launch may have started
+    // this session, or an open one may have got its id. It must not have two
+    // processes, so this launch ends and its window gets the open one.
+    const reattachIfOpened = () => {
+      const open = findOpenSession(activeSessions, sessionId, openBefore);
+      if (!open) return null;
+      undoLaunch();
+      return reattachSession(...open, _event?.sender || null);
+    };
+    try {
+      if (isPlainTerminal) {
+        const reattached = reattachIfOpened();
+        if (reattached) return reattached;
+
+        // Plain terminal: interactive login shell, no claude command
+        // Do not inherit Claude Code's nested-session marker if Axiboard was
+        // itself launched from Claude; this is the user's shell and `claude`
+        // should resolve normally from their profile/PATH.
+        const terminalEnv: Record<string, string> = {
+          ...cleanPtyEnv,
+          TERM: 'xterm-256color', COLORTERM: 'truecolor', TERM_PROGRAM: 'iTerm.app', TERM_PROGRAM_VERSION: '3.6.6', FORCE_COLOR: '3', ITERM_SESSION_ID: '1',
+        };
+        delete terminalEnv.CLAUDECODE;
+        // The environment files are sourced at the end of the shell's own
+        // startup, through the startup files of shell-env.js.
+        let terminalLaunch: { args: string[]; env: Record<string, string>; files: string[] } = { args: shellArgs(shell, undefined, shellExtraArgs), env: terminalEnv, files: [] };
+        if (envFiles.length && !isWsl) {
+          try {
+            terminalLaunch = shellEnv.terminalEnvLaunch(shell, envFiles, { wrapperDir: shellEnvWrapperDir(), env: terminalEnv, args: terminalLaunch.args });
+            if (terminalLaunch.files.length) log.info(`[env] ${sessionId} sources ${terminalLaunch.files.join(', ')}`);
+          } catch (err) {
+            log.error('[env] terminal startup files failed', err);
+          }
+        }
+        ptyProcess = spawnSessionPty(shell, terminalLaunch.args, {
+          name: 'xterm-256color',
+          cols: 120,
+          rows: 30,
+          cwd: isWsl ? os.homedir() : projectPath,
+          env: terminalLaunch.env,
+        }, {
+          sid: sessionId, kind: 'terminal', shell: path.basename(shell), projectPath,
+          projectId: sessionOptions?.projectId, trackId: sessionOptions?.trackId,
+        });
+      } else {
+        // A project with the code graph on: its sessions get CBM's MCP server
+        // when the agent has none of its own (knowledge.js sessionLaunch).
+        let graph: GraphLaunch = {};
+        try {
+          graph = knowledge.sessionLaunch(sessionOptions?.projectId || getMeta(sessionId)?.projectId || null, harness.id);
+          const { claudeServers: _forGiveTools, ...graphOptions } = graph;
+          if (graphOptions.mcpConfig || graphOptions.mcpServers) sessionOptions = { ...(sessionOptions || {}), ...graphOptions };
+        } catch (err) {
+          log.warn('[knowledge] session launch', (err as Error).message);
+        }
+
+        // Every wait comes before giveTools. While the app starts, the server for
+        // the tools may not run yet. Even if this wait failed, the session starts.
+        if (CLIS_WITH_TOOLS.has(harness.id)) {
+          try { await get().sessionControlReady; } catch (err) { log.error('[session-control] not ready', err); }
+        }
+
+        // Start MCP server for this session so Claude CLI sends diffs/file opens to Axiboard
+        // (skip if user disabled IDE emulation in global settings)
+        if (isClaudeSession && sessionOptions?.mcpEmulation !== false) {
+          try {
+            mcpServer = await startMcpServer(sessionId, [projectPath], log);
+          } catch (err) {
+            log.error(`[mcp] Failed to start MCP server for ${sessionId}: ${(err as Error).message}`);
+          }
+        }
+
+        // A model or effort chosen for OpenCode is checked with its service now,
+        // when one runs (opencode-tools.js checkChoice).
+        let opencodeChoice: { error?: string } | null = null;
+        if (harness.id === 'opencode' && (sessionOptions?.opencodeModel || sessionOptions?.opencodeEffort)) {
+          opencodeChoice = await opencodeTools.checkChoice({ launchId, projectPath, isNew: startFresh, options: sessionOptions, shell });
+          if (opencodeChoice?.error) {
+            undoLaunch();
+            return { ok: false, error: opencodeChoice.error };
+          }
+        }
+
+        // Nothing may be awaited from here until the process starts.
+        const reattached = reattachIfOpened();
+        if (reattached) return reattached;
+        // The options are final (giveTools only adds MCP servers to them).
+        const launchError = launchedSessionError(sessionOptions);
+        if (launchError) {
+          undoLaunch();
+          return { ok: false, error: launchError };
+        }
+        given = giveTools(sessionId, { harnessId: harness.id, projectPath, graph });
+        // OpenCode gets them from the app once it has started, and the code
+        // graph's server in its service; with either, or with a model chosen, it
+        // starts through its launch script (opencode-tools.js).
+        if (harness.id === 'opencode') {
+          opencodeLaunch = opencodeTools.plan({
+            launchId, projectPath, isNew: startFresh, options: sessionOptions, shell, choice: opencodeChoice, graph: graph.opencodeServer ?? null,
+          });
+          if (opencodeLaunch.error) {
+            undoLaunch();
+            return { ok: false, error: opencodeLaunch.error };
+          }
+        }
+
+        // Argv is built by the harness and quoted here, so a value can never be
+        // spliced into the command line as shell syntax. Only this code gives
+        // --settings: no option of a window, a phone or a schedule can.
+        const launchInput: LaunchInput = { sessionId: launchId, isNew: startFresh, options: given ? { ...sessionOptions, ...given.options } : sessionOptions };
+        const launchedSettings = launchedSessionSettings(harness.id, sessionOptions, projectPath);
+        if (launchedSettings) launchInput.settings = launchedSettings;
+        const cliArgs = harness.buildLaunchArgs!(launchInput); // a harness without it was refused above
+
+        let claudeCmd = harness.binary;
+        if (cliArgs.length) claudeCmd += ' ' + quoteArgvForShell(shell, cliArgs);
+        // The user's shell does the quoting of these two.
+        if (sessionOptions?.customArgs) claudeCmd += ' ' + String(sessionOptions.customArgs);
+        if (sessionOptions?.preLaunchCmd) claudeCmd = String(sessionOptions.preLaunchCmd) + ' ' + claudeCmd;
+        if (opencodeLaunch?.script) {
+          claudeCmd = opencodeTools.command(opencodeLaunch, {
+            shell, binary: harness.binary, args: cliArgs, customArgs: sessionOptions?.customArgs, preLaunchCmd: sessionOptions?.preLaunchCmd,
+          });
+        }
+
+        // The environment files come first, after the user's own startup files
+        // (-l -i) and ahead of preLaunchCmd, so its wrapper and the CLI both see
+        // the variables. Only bash, zsh and sh (envSourcePrefix). The proxy
+        // exclusions come after them.
+        const envPrefix = envSourcePrefix(shell, envFiles);
+        const proxyPrefix = given ? loopbackProxyPrefix(shell, given.proxyBypass) : '';
+        claudeCmd = envPrefix + proxyPrefix + claudeCmd;
+        if (envPrefix) log.info(`[env] ${sessionId} sources ${envFiles.join(', ')}`);
+
+        if (mcpServer) claudeCmd += ' --ide';
+
+        const ptyEnv: Record<string, string> = {
+          ...cleanPtyEnv,
+          TERM: 'xterm-256color', COLORTERM: 'truecolor',
+          TERM_PROGRAM: 'iTerm.app', TERM_PROGRAM_VERSION: '3.6.6', FORCE_COLOR: '3', ITERM_SESSION_ID: '1',
+          ...projectEnv,
+        };
+        // A harness that cannot be told its session id up front gets to stamp the
+        // environment instead, so its transcript can be recognised afterwards.
+        if (startFresh && harness.launchEnv) Object.assign(ptyEnv, harness.launchEnv(sessionId));
+        if (mcpServer) {
+          ptyEnv.CLAUDE_CODE_SSE_PORT = String(mcpServer.port);
+        }
+        // Only a session's own token, and only where its CLI looks for it.
+        for (const name of Object.keys(ptyEnv).filter(isTokenVar)) delete ptyEnv[name];
+        Object.assign(ptyEnv, given?.env);
+        if (given && !proxyPrefix) bypassLoopbackProxy(ptyEnv, given.proxyBypass);
+
+        ptyProcess = spawnSessionPty(shell, shellArgs(shell, claudeCmd, shellExtraArgs), {
+          name: 'xterm-256color',
+          cols: 120,
+          rows: 30,
+          cwd: isWsl ? os.homedir() : projectPath,
+          // TERM_PROGRAM=iTerm.app: Claude Code checks this to decide whether to emit
+          // OSC 9 notifications (e.g. "needs your attention"). Without it, the packaged
+          // app's minimal Electron environment won't trigger those sequences.
+          env: ptyEnv,
+        }, {
+          sid: sessionId, kind: 'cli', runtime: runtimeId, projectPath,
+          projectId: sessionOptions?.projectId, trackId: sessionOptions?.trackId, forkFrom: sessionOptions?.forkFrom,
+          ide: mcpServer ? '1' : undefined,
+          // The IDE server's key and port in the bridge: the next start finds the server again.
+          ideKey: mcpServer?.key,
+          idePort: mcpServer ? String(mcpServer.port) : undefined,
+          // Its file's name and the hash of its token (never the token), which a
+          // change of the session's id leaves as they are.
+          launchId: given?.tools.launchId,
+          tokenHash: given?.tools.tokenHash,
+        }, given?.token);
+
+      }
+    } catch (err) {
+      undoLaunch();
+      return { ok: false, error: `Error spawning PTY: ${withoutToken((err as Error).message, given?.token)}` };
+    }
+
+    const session: LaunchedSession = {
+      pty: ptyProcess, rendererAttached: true, exited: false,
+      outputBuffer: [], outputBufferSize: 0, altScreen: false,
+      projectPath, firstResize: true,
+      projectFolder, knownJsonlFiles, sessionSlug,
+      isPlainTerminal, runtime: runtimeId, forkFrom: sessionOptions?.forkFrom || null,
+      // The folders the CLI was given with --add-dir: their skills and commands
+      // are the session's too (the command catalog, command-catalog.js).
+      launchAddDirs: isPlainTerminal ? [] : String(sessionOptions?.addDirs || '').split(',').map(d => d.trim()).filter(Boolean),
+      // A plain terminal has no CLI to report a busy state, so one is derived
+      // from the shell's own OSC 133 prompt marks, or from the PTY's foreground
+      // process when the shell sends none. A harness session already has the
+      // OSC 0 / OSC 9;4 handlers below.
+      activity: isPlainTerminal ? createTerminalActivity({
+        shellName: path.basename(shell),
+        // On Windows `pty.process` is the console title, not a process name.
+        canPollProcess: process.platform !== 'win32',
+      }) : null,
+      // Plain terminals have no transcript row to carry their project filing.
+      // Keep the launch context on the live PTY so renderer reloads can put a
+      // terminal started in an attached folder back into the same project/track.
+      projectId: sessionOptions?.projectId || null,
+      trackId: sessionOptions?.trackId || null,
+      // Set for a harness whose real session id only appears once its transcript
+      // does; cleared by resolvePendingLaunches when the transcript is matched.
+      pendingLaunch: (harness?.needsIdDetection?.({ isNew: startFresh, options: sessionOptions })) ? {
+        // What identifies the launch once the CLI records it: the id it was
+        // started on, or the env tag a CLI copies into its transcript (codex).
+        tag: launchId !== sessionId ? launchId : (harness.originatorTag ? harness.originatorTag(sessionId) : null),
+        // A fork is identified by its parent, not by our env tag — codex copies
+        // the originator from the thread being forked.
+        forkFrom: sessionOptions?.forkFrom || null,
+        projectPath,
+        spawnedAt: Date.now(),
+      } : null,
+      mcpServer, _openedAt: Date.now(),
+      tools: given?.tools || null,
+      launchedAs: sessionId, // its first id, for findOpenSession
+    };
+    activeSessions.set(sessionId, session);
+    claimKnownClaudeId(sessionId, session, { resumed: !startFresh });
+    // Started from a session window: its output goes there (session-windows.js).
+    sessionWindows.takeOwnership(session, _event?.sender || null);
+    if (session.activity) startTerminalActivitySweep();
+    // In herdr-core, what a later start needs to pick this session up again.
+    if (ptyProcess.relabel) {
+      ptyProcess.relabel({
+        openedAt: session._openedAt,
+        pendingTag: session.pendingLaunch?.tag || '',
+        pendingSpawnedAt: session.pendingLaunch ? session.pendingLaunch.spawnedAt : '',
+      });
+    }
+
+    // An OpenCode session gets the tools now, and the start its script waits for
+    // is prepared (opencode-tools.js). Only one whose model was chosen waits for
+    // that here: it must not start without it, and then nothing of it stays.
+    const opencodeRequired = opencodeLaunch ? opencodeTools.started(sessionId, session, opencodeLaunch) : null;
+    if (opencodeRequired) {
+      wireSessionPty(sessionId, session, harness);
+      const prepared = await opencodeRequired;
+      if (!prepared.ok) return endFailedStart(sessionId, session, prepared.error);
+      // OpenCode may have written its row meanwhile, and resolvePendingLaunches
+      // re-keyed the session: what follows is recorded under the id it has now.
+      sessionId = session.realSessionId || sessionId;
+    }
+
+    // A session launched from a project is filed there. Recorded under whatever
+    // id the session has right now; resolvePendingLaunches moves it to the real
+    // id for a harness that only learns its id from the transcript.
+    if (startFresh && !isPlainTerminal && sessionOptions?.projectId) {
+      try {
+        const assignment = projects.recordLaunchAssignment(sessionId, sessionOptions);
+        if (assignment) {
+          session.projectId = assignment.projectId;
+          session.trackId = assignment.trackId;
+          // Started from a phase or a todo on the project page.
+          const item = sessionOptions.planItem;
+          if (item?.itemText) projects.recordPlanLink(assignment.projectId, item.file, item.itemText, sessionId, 'started');
+        }
+      } catch (err) {
+        log.error('[projects] could not record launch assignment', err);
+      }
+    }
+    // Started by a schedule: the session remembers which, the schedule
+    // remembers the run. Folder schedules have no project, so this is separate
+    // from the assignment above.
+    if (startFresh && !isPlainTerminal && sessionOptions?.scheduleId) {
+      try { projects.recordScheduleRun(sessionOptions.scheduleId, sessionId); } catch (err) {
+        log.error('[schedule] could not record the run', err);
+      }
+    }
+    // Started by another session: which one, and its squad.
+    recordLaunchLink(sessionId, { startFresh, isPlainTerminal, sessionOptions });
+    // A resumed project session is a project session too, for the plan watcher.
+    if (!isPlainTerminal && !session.projectId) {
+      const meta = getMeta(session.realSessionId || sessionId);
+      if (meta?.projectId) { session.projectId = meta.projectId; session.trackId = meta.trackId || null; }
+    }
+
+    if (!opencodeRequired) wireSessionPty(sessionId, session, harness);
+
+    if (sessionOptions?.forkFrom) {
+      log.info(`[fork-spawn] id=${sessionId} forkFrom=${sessionOptions.forkFrom} folder=${projectFolder} knownFiles=${knownJsonlFiles.size}`);
+    }
+
+    return { ok: true, reattached: false, mcpActive: !!mcpServer };
+  });
+}

@@ -1,0 +1,92 @@
+{
+  "body": "<div class=\"add-project-hint\">\n  In\n  <b>shop</b>\n  ·\n  <span class=\"mono\">~/projects/shop</span>\n</div>\n<label class=\"new-project-label\">Check out</label>\n<div class=\"wt-modes\" role=\"radiogroup\">\n  <label class=\"wt-mode\">\n    <input checked=\"\" name=\"wt-c-mode\" type=\"radio\" value=\"new\" @checked=\"true\">\n    <span>New branch</span>\n  </label>\n  <label class=\"wt-mode\">\n    <input name=\"wt-c-mode\" type=\"radio\" value=\"existing\" @checked=\"false\">\n    <span>Existing branch</span>\n  </label>\n  <label class=\"wt-mode\">\n    <input name=\"wt-c-mode\" type=\"radio\" value=\"remote\" @checked=\"false\">\n    <span>Remote branch</span>\n  </label>\n  <label class=\"wt-mode\">\n    <input name=\"wt-c-mode\" type=\"radio\" value=\"detached\" @checked=\"false\">\n    <span>Detached</span>\n  </label>\n</div>\n<div class=\"wt-c-fields\" data-for=\"new\">\n  <label class=\"new-project-label\">Branch name</label>\n  <input autocomplete=\"off\" class=\"ws-input wt-field\" id=\"wt-c-branch\" placeholder=\"feature/my-change\" spellcheck=\"false\" type=\"text\" @value=\"\">\n  <label class=\"new-project-label\">Start from</label>\n  <select class=\"ws-select wt-field\" id=\"wt-c-start\" @value=\"\">\n    <option selected=\"\" value=\"\">HEAD of the main worktree (main)</option>\n    <option value=\"main\">main</option>\n    <option value=\"feat/cart\">feat/cart</option>\n    <option value=\"fix &quot;login&quot;\">fix \"login\"</option>\n    <option value=\"origin/feat/remote-only\">origin/feat/remote-only</option>\n    <option value=\"upstream/dev\">upstream/dev</option>\n  </select>\n</div>\n<div class=\"wt-c-fields\" data-for=\"existing\" hidden=\"\">\n  <label class=\"new-project-label\">Branch</label>\n  <select class=\"ws-select wt-field\" id=\"wt-c-existing\" @value=\"feat/cart\">\n    <option disabled=\"\" value=\"main\">main (in shop)</option>\n    <option selected=\"\" value=\"feat/cart\">feat/cart</option>\n    <option disabled=\"\" value=\"fix &quot;login&quot;\">fix \"login\" (in fix-login)</option>\n  </select>\n</div>\n<div class=\"wt-c-fields\" data-for=\"remote\" hidden=\"\">\n  <label class=\"new-project-label\">Remote branch</label>\n  <select class=\"ws-select wt-field\" id=\"wt-c-remote\" @value=\"origin/feat/remote-only\">\n    <option selected=\"\" value=\"origin/feat/remote-only\">origin/feat/remote-only</option>\n    <option value=\"upstream/dev\">upstream/dev</option>\n  </select>\n  <label class=\"new-project-label\">Local branch</label>\n  <input autocomplete=\"off\" class=\"ws-input wt-field\" id=\"wt-c-local\" spellcheck=\"false\" type=\"text\" @value=\"feat/remote-only\">\n</div>\n<div class=\"wt-c-fields\" data-for=\"detached\" hidden=\"\">\n  <label class=\"new-project-label\">At</label>\n  <select class=\"ws-select wt-field\" id=\"wt-c-detach\" @value=\"\">\n    <option selected=\"\" value=\"\">The HEAD of the main worktree (main)</option>\n    <option value=\"main\">main</option>\n    <option value=\"feat/cart\">feat/cart</option>\n    <option value=\"fix &quot;login&quot;\">fix \"login\"</option>\n    <option value=\"origin/feat/remote-only\">origin/feat/remote-only</option>\n    <option value=\"upstream/dev\">upstream/dev</option>\n  </select>\n</div>\n<label class=\"new-project-label\">Folder</label>\n<div class=\"wt-path-row\">\n  <input autocomplete=\"off\" class=\"mono ws-input wt-field\" id=\"wt-c-path\" spellcheck=\"false\" type=\"text\" @value=\"/work/demo/x\">\n  <button class=\"ws-btn ws-btn--sm\" id=\"wt-c-browse\" title=\"Pick the folder to put the worktree in\" type=\"button\">Choose…</button>\n</div>\n<div class=\"add-project-hint wt-hint\">From the folder template in Worktree settings. Change it freely.</div>\n<label class=\"wt-check\">\n  <input id=\"wt-c-attach\" type=\"checkbox\" @checked=\"false\">\n  <span>\n    Attach to the project\n    <span class=\"wt-check-help\">Listed with the project's folders and in the Git tab, and added to new sessions of the project.</span>\n  </span>\n</label>\n<div id=\"wt-c-env\">\n  <label class=\"new-project-label\">Local files to copy</label>\n  <div class=\"wt-env-list\">\n    <label class=\"wt-check wt-check--inline\">\n      <input checked=\"\" data-env=\"0\" type=\"checkbox\" @checked=\"true\">\n      <span class=\"mono\">.env</span>\n    </label>\n    <label class=\"wt-check wt-check--inline\">\n      <input data-env=\"1\" type=\"checkbox\" @checked=\"false\">\n      <span class=\"mono\">.env.local</span>\n    </label>\n    <label class=\"wt-check wt-check--inline\">\n      <input data-env=\"2\" type=\"checkbox\" @checked=\"false\">\n      <span class=\"mono\">a&lt;b&gt;.json</span>\n    </label>\n  </div>\n</div>\n<div class=\"add-project-hint wt-hint\">\n  Also copies what matches\n  <span class=\"mono\">.env*, a&lt;b&gt;</span>\n  .\n</div>\n<label class=\"wt-check\">\n  <input checked=\"\" id=\"wt-c-post\" type=\"checkbox\" @checked=\"true\">\n  <span>\n    Then run\n    <code>npm ci &amp;&amp; \"x\"</code>\n    <span class=\"wt-check-help\">In the new worktree, before anything opens there.</span>\n  </span>\n</label>\n<label class=\"new-project-label\">Then open</label>\n<select class=\"ws-select wt-field\" id=\"wt-c-after\" @value=\"codex\">\n  <option value=\"none\">Nothing</option>\n  <option value=\"claude\">A Claude session</option>\n  <option selected=\"\" value=\"codex\">A Codex session</option>\n  <option value=\"opencode\">An OpenCode session</option>\n  <option value=\"terminal\">A terminal</option>\n</select>",
+  "calls": [
+    [
+      "listWorktreeBranches",
+      "p1",
+      "/home/demo/projects/shop"
+    ],
+    [
+      "listEnvFiles",
+      "/home/demo/projects/shop"
+    ],
+    [
+      "suggestWorktreePath",
+      "p1",
+      "/home/demo/projects/shop",
+      ""
+    ],
+    [
+      "suggestWorktreePath",
+      "p1",
+      "/home/demo/projects/shop",
+      "feat/x"
+    ],
+    [
+      "createWorktree",
+      "p1",
+      {
+        "repoPath": "/home/demo/projects/shop",
+        "mode": "new",
+        "path": "/work/demo/feat-x",
+        "attach": false,
+        "branch": "feat/x",
+        "startPoint": "",
+        "copyEnv": [
+          ".env"
+        ]
+      }
+    ],
+    [
+      "runWorktreePostCreate",
+      "p1",
+      "/work/demo/feat-x"
+    ]
+  ],
+  "log": [
+    {
+      "notice": {
+        "kind": "ok",
+        "text": "Created feat/x (copied .env; attached to the project)"
+      }
+    },
+    {
+      "reload": true
+    },
+    {
+      "notice": {
+        "kind": "busy",
+        "text": "Created feat/x (copied .env; attached to the project). Running the post-create command…"
+      }
+    },
+    {
+      "notice": {
+        "kind": "ok",
+        "text": "Created feat/x (copied .env; attached to the project). The post-create command finished.",
+        "output": "installed <3>"
+      }
+    },
+    {
+      "reload": true
+    },
+    {
+      "start": [
+        "/work/demo/feat-x",
+        "codex"
+      ]
+    }
+  ],
+  "outcome": {
+    "ok": true,
+    "worktree": {
+      "path": "/work/demo/feat-x",
+      "branch": "feat/x"
+    },
+    "copied": [
+      ".env"
+    ],
+    "attached": true,
+    "warnings": [],
+    "postCreateCmd": "npm ci"
+  }
+}

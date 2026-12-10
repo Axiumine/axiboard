@@ -1,0 +1,3254 @@
+{
+  "current": [
+    {
+      "fields": {
+        "id": "rename",
+        "label": "Rename Branch…"
+      },
+      "click": [
+        [
+          "gitGraphShowRenameBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "oldName": "main"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRenameBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Branch…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "main",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "ref": "main",
+              "refType": "branch",
+              "suggestedName": "main"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "id": "unselect",
+        "label": "Unselect in Branches Dropdown"
+      },
+      "click": [
+        [
+          "onUnselectBranch",
+          [
+            "main"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Branch Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "main"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "other": [
+    {
+      "fields": {
+        "id": "checkout",
+        "label": "Checkout Branch"
+      },
+      "click": [
+        [
+          "runGitGraphAction",
+          [
+            "p1",
+            "/work/shop",
+            "checkoutBranchImmediate",
+            {
+              "name": "feature/PROJ-42"
+            }
+          ]
+        ],
+        [
+          "refresh",
+          []
+        ]
+      ],
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "fields": {
+        "id": "rename",
+        "label": "Rename Branch…"
+      },
+      "click": [
+        [
+          "gitGraphShowRenameBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "oldName": "feature/PROJ-42"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRenameBranchDialog done"
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Branch…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "feature/PROJ-42",
+            "remoteMatches": []
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "merge",
+        "label": "Merge into current branch…",
+        "icon": "<svg data-icon=\"merge\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowMergeDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "ref": "feature/PROJ-42",
+            "refType": "branch",
+            "refLabel": "feature/PROJ-42",
+            "defaults": {
+              "squash": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowMergeDialog done"
+    },
+    {
+      "fields": {
+        "id": "rebase",
+        "label": "Rebase current branch on Branch…",
+        "icon": "<svg data-icon=\"rebase\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowRebaseDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "upstream": "feature/PROJ-42",
+            "upstreamRefType": "branch",
+            "upstreamLabel": "feature/PROJ-42"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRebaseDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Branch…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "feature/PROJ-42",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "ref": "feature/PROJ-42",
+              "refType": "branch",
+              "suggestedName": "feature/PROJ-42"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "id": "unselect",
+        "label": "Unselect in Branches Dropdown"
+      },
+      "click": [
+        [
+          "onUnselectBranch",
+          [
+            "feature/PROJ-42"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Branch Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "feature/PROJ-42"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "selectedSet": [
+    {
+      "fields": {
+        "id": "checkout",
+        "label": "Checkout Branch"
+      },
+      "click": [
+        [
+          "runGitGraphAction",
+          [
+            "p1",
+            "/work/shop",
+            "checkoutBranchImmediate",
+            {
+              "name": "dev"
+            }
+          ]
+        ],
+        [
+          "refresh",
+          []
+        ]
+      ],
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "fields": {
+        "id": "rename",
+        "label": "Rename Branch…"
+      },
+      "click": [
+        [
+          "gitGraphShowRenameBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "oldName": "dev"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRenameBranchDialog done"
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Branch…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "dev",
+            "remoteMatches": []
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "merge",
+        "label": "Merge into current branch…",
+        "icon": "<svg data-icon=\"merge\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowMergeDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "ref": "dev",
+            "refType": "branch",
+            "refLabel": "dev",
+            "defaults": {
+              "squash": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowMergeDialog done"
+    },
+    {
+      "fields": {
+        "id": "rebase",
+        "label": "Rebase current branch on Branch…",
+        "icon": "<svg data-icon=\"rebase\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowRebaseDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "upstream": "dev",
+            "upstreamRefType": "branch",
+            "upstreamLabel": "dev"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRebaseDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Branch…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "dev",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "ref": "dev",
+              "refType": "branch",
+              "suggestedName": "dev"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "id": "unselect",
+        "label": "Unselect in Branches Dropdown"
+      },
+      "click": [
+        [
+          "onUnselectBranch",
+          [
+            "dev"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Branch Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "dev"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "unselectedList": [
+    {
+      "fields": {
+        "id": "checkout",
+        "label": "Checkout Branch"
+      },
+      "click": [
+        [
+          "runGitGraphAction",
+          [
+            "p1",
+            "/work/shop",
+            "checkoutBranchImmediate",
+            {
+              "name": "dev"
+            }
+          ]
+        ],
+        [
+          "refresh",
+          []
+        ]
+      ],
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "fields": {
+        "id": "rename",
+        "label": "Rename Branch…"
+      },
+      "click": [
+        [
+          "gitGraphShowRenameBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "oldName": "dev"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRenameBranchDialog done"
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Branch…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "dev",
+            "remoteMatches": []
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "merge",
+        "label": "Merge into current branch…",
+        "icon": "<svg data-icon=\"merge\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowMergeDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "ref": "dev",
+            "refType": "branch",
+            "refLabel": "dev",
+            "defaults": {
+              "squash": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowMergeDialog done"
+    },
+    {
+      "fields": {
+        "id": "rebase",
+        "label": "Rebase current branch on Branch…",
+        "icon": "<svg data-icon=\"rebase\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowRebaseDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "upstream": "dev",
+            "upstreamRefType": "branch",
+            "upstreamLabel": "dev"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRebaseDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Branch…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "dev",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "ref": "dev",
+              "refType": "branch",
+              "suggestedName": "dev"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "id": "select",
+        "label": "Select in Branches Dropdown"
+      },
+      "click": [
+        [
+          "onSelectBranch",
+          [
+            "dev"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Branch Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "dev"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "nothingSelected": [
+    {
+      "fields": {
+        "id": "checkout",
+        "label": "Checkout Branch"
+      },
+      "click": [
+        [
+          "runGitGraphAction",
+          [
+            "p1",
+            "/work/shop",
+            "checkoutBranchImmediate",
+            {
+              "name": "dev"
+            }
+          ]
+        ],
+        [
+          "refresh",
+          []
+        ]
+      ],
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "fields": {
+        "id": "rename",
+        "label": "Rename Branch…"
+      },
+      "click": [
+        [
+          "gitGraphShowRenameBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "oldName": "dev"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRenameBranchDialog done"
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Branch…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "dev",
+            "remoteMatches": []
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "merge",
+        "label": "Merge into current branch…",
+        "icon": "<svg data-icon=\"merge\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowMergeDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "ref": "dev",
+            "refType": "branch",
+            "refLabel": "dev",
+            "defaults": {
+              "squash": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowMergeDialog done"
+    },
+    {
+      "fields": {
+        "id": "rebase",
+        "label": "Rebase current branch on Branch…",
+        "icon": "<svg data-icon=\"rebase\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowRebaseDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "upstream": "dev",
+            "upstreamRefType": "branch",
+            "upstreamLabel": "dev"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRebaseDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Branch…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "dev",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "ref": "dev",
+              "refType": "branch",
+              "suggestedName": "dev"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "id": "select",
+        "label": "Select in Branches Dropdown"
+      },
+      "click": [
+        [
+          "onSelectBranch",
+          [
+            "dev"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Branch Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "dev"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "issue": [
+    {
+      "fields": {
+        "id": "checkout",
+        "label": "Checkout Branch"
+      },
+      "click": [
+        [
+          "runGitGraphAction",
+          [
+            "p1",
+            "/work/shop",
+            "checkoutBranchImmediate",
+            {
+              "name": "feature/PROJ-42"
+            }
+          ]
+        ],
+        [
+          "refresh",
+          []
+        ]
+      ],
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "fields": {
+        "id": "rename",
+        "label": "Rename Branch…"
+      },
+      "click": [
+        [
+          "gitGraphShowRenameBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "oldName": "feature/PROJ-42"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRenameBranchDialog done"
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Branch…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "feature/PROJ-42",
+            "remoteMatches": []
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "merge",
+        "label": "Merge into current branch…",
+        "icon": "<svg data-icon=\"merge\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowMergeDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "ref": "feature/PROJ-42",
+            "refType": "branch",
+            "refLabel": "feature/PROJ-42",
+            "defaults": {
+              "squash": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowMergeDialog done"
+    },
+    {
+      "fields": {
+        "id": "rebase",
+        "label": "Rebase current branch on Branch…",
+        "icon": "<svg data-icon=\"rebase\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowRebaseDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "upstream": "feature/PROJ-42",
+            "upstreamRefType": "branch",
+            "upstreamLabel": "feature/PROJ-42"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRebaseDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Branch…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "feature/PROJ-42",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "viewIssue",
+        "label": "View Issue"
+      },
+      "click": [
+        [
+          "openExternal",
+          "https://issues.example.com/PROJ/42/"
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "ref": "feature/PROJ-42",
+              "refType": "branch",
+              "suggestedName": "feature/PROJ-42"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "id": "unselect",
+        "label": "Unselect in Branches Dropdown"
+      },
+      "click": [
+        [
+          "onUnselectBranch",
+          [
+            "feature/PROJ-42"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Branch Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "feature/PROJ-42"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "prGithub": [
+    {
+      "fields": {
+        "id": "checkout",
+        "label": "Checkout Branch"
+      },
+      "click": [
+        [
+          "runGitGraphAction",
+          [
+            "p1",
+            "/work/shop",
+            "checkoutBranchImmediate",
+            {
+              "name": "feat/x"
+            }
+          ]
+        ],
+        [
+          "refresh",
+          []
+        ]
+      ],
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "fields": {
+        "id": "rename",
+        "label": "Rename Branch…"
+      },
+      "click": [
+        [
+          "gitGraphShowRenameBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "oldName": "feat/x"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRenameBranchDialog done"
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Branch…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "feat/x",
+            "remoteMatches": []
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "merge",
+        "label": "Merge into current branch…",
+        "icon": "<svg data-icon=\"merge\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowMergeDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "ref": "feat/x",
+            "refType": "branch",
+            "refLabel": "feat/x",
+            "defaults": {
+              "squash": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowMergeDialog done"
+    },
+    {
+      "fields": {
+        "id": "rebase",
+        "label": "Rebase current branch on Branch…",
+        "icon": "<svg data-icon=\"rebase\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowRebaseDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "upstream": "feat/x",
+            "upstreamRefType": "branch",
+            "upstreamLabel": "feat/x"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRebaseDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Branch…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "feat/x",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "createPullRequest",
+        "label": "Create Pull Request…"
+      },
+      "click": [
+        [
+          "openExternal",
+          "https://github.com/acme/shop/compare/main...feat%2Fx?expand=1"
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "ref": "feat/x",
+              "refType": "branch",
+              "suggestedName": "feat/x"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "id": "unselect",
+        "label": "Unselect in Branches Dropdown"
+      },
+      "click": [
+        [
+          "onUnselectBranch",
+          [
+            "feat/x"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Branch Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "feat/x"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "prGitlab": [
+    {
+      "fields": {
+        "id": "checkout",
+        "label": "Checkout Branch"
+      },
+      "click": [
+        [
+          "runGitGraphAction",
+          [
+            "p1",
+            "/work/shop",
+            "checkoutBranchImmediate",
+            {
+              "name": "feat/x"
+            }
+          ]
+        ],
+        [
+          "refresh",
+          []
+        ]
+      ],
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "fields": {
+        "id": "rename",
+        "label": "Rename Branch…"
+      },
+      "click": [
+        [
+          "gitGraphShowRenameBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "oldName": "feat/x"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRenameBranchDialog done"
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Branch…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "feat/x",
+            "remoteMatches": []
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "merge",
+        "label": "Merge into current branch…",
+        "icon": "<svg data-icon=\"merge\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowMergeDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "ref": "feat/x",
+            "refType": "branch",
+            "refLabel": "feat/x",
+            "defaults": {
+              "squash": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowMergeDialog done"
+    },
+    {
+      "fields": {
+        "id": "rebase",
+        "label": "Rebase current branch on Branch…",
+        "icon": "<svg data-icon=\"rebase\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowRebaseDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "upstream": "feat/x",
+            "upstreamRefType": "branch",
+            "upstreamLabel": "feat/x"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRebaseDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Branch…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "feat/x",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "createPullRequest",
+        "label": "Create Pull Request…"
+      },
+      "click": [
+        [
+          "openExternal",
+          "https://gitlab.com/me/shop/-/merge_requests/new?merge_request%5Bsource_branch%5D=feat%2Fx&merge_request%5Btarget_branch%5D=main"
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "ref": "feat/x",
+              "refType": "branch",
+              "suggestedName": "feat/x"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "id": "unselect",
+        "label": "Unselect in Branches Dropdown"
+      },
+      "click": [
+        [
+          "onUnselectBranch",
+          [
+            "feat/x"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Branch Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "feat/x"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "prBitbucket": [
+    {
+      "fields": {
+        "id": "checkout",
+        "label": "Checkout Branch"
+      },
+      "click": [
+        [
+          "runGitGraphAction",
+          [
+            "p1",
+            "/work/shop",
+            "checkoutBranchImmediate",
+            {
+              "name": "feat/x"
+            }
+          ]
+        ],
+        [
+          "refresh",
+          []
+        ]
+      ],
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "fields": {
+        "id": "rename",
+        "label": "Rename Branch…"
+      },
+      "click": [
+        [
+          "gitGraphShowRenameBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "oldName": "feat/x"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRenameBranchDialog done"
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Branch…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "feat/x",
+            "remoteMatches": []
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "merge",
+        "label": "Merge into current branch…",
+        "icon": "<svg data-icon=\"merge\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowMergeDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "ref": "feat/x",
+            "refType": "branch",
+            "refLabel": "feat/x",
+            "defaults": {
+              "squash": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowMergeDialog done"
+    },
+    {
+      "fields": {
+        "id": "rebase",
+        "label": "Rebase current branch on Branch…",
+        "icon": "<svg data-icon=\"rebase\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowRebaseDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "upstream": "feat/x",
+            "upstreamRefType": "branch",
+            "upstreamLabel": "feat/x"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRebaseDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Branch…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "feat/x",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "createPullRequest",
+        "label": "Create Pull Request…"
+      },
+      "click": [
+        [
+          "openExternal",
+          "https://bitbucket.org/acme/shop/pull-requests/new?source=feat%2Fx&dest=develop"
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "ref": "feat/x",
+              "refType": "branch",
+              "suggestedName": "feat/x"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "id": "unselect",
+        "label": "Unselect in Branches Dropdown"
+      },
+      "click": [
+        [
+          "onUnselectBranch",
+          [
+            "feat/x"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Branch Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "feat/x"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "prCustom": [
+    {
+      "fields": {
+        "id": "checkout",
+        "label": "Checkout Branch"
+      },
+      "click": [
+        [
+          "runGitGraphAction",
+          [
+            "p1",
+            "/work/shop",
+            "checkoutBranchImmediate",
+            {
+              "name": "feat/x"
+            }
+          ]
+        ],
+        [
+          "refresh",
+          []
+        ]
+      ],
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "fields": {
+        "id": "rename",
+        "label": "Rename Branch…"
+      },
+      "click": [
+        [
+          "gitGraphShowRenameBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "oldName": "feat/x"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRenameBranchDialog done"
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Branch…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "feat/x",
+            "remoteMatches": []
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "merge",
+        "label": "Merge into current branch…",
+        "icon": "<svg data-icon=\"merge\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowMergeDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "ref": "feat/x",
+            "refType": "branch",
+            "refLabel": "feat/x",
+            "defaults": {
+              "squash": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowMergeDialog done"
+    },
+    {
+      "fields": {
+        "id": "rebase",
+        "label": "Rebase current branch on Branch…",
+        "icon": "<svg data-icon=\"rebase\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowRebaseDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "upstream": "feat/x",
+            "upstreamRefType": "branch",
+            "upstreamLabel": "feat/x"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRebaseDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Branch…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "feat/x",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "createPullRequest",
+        "label": "Create Pull Request…"
+      },
+      "click": [
+        [
+          "openExternal",
+          "https://pr.example.com/shop?b=feat/x&to=main"
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "ref": "feat/x",
+              "refType": "branch",
+              "suggestedName": "feat/x"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "id": "unselect",
+        "label": "Unselect in Branches Dropdown"
+      },
+      "click": [
+        [
+          "onUnselectBranch",
+          [
+            "feat/x"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Branch Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "feat/x"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "prNoRemotes": [
+    {
+      "fields": {
+        "id": "checkout",
+        "label": "Checkout Branch"
+      },
+      "click": [
+        [
+          "runGitGraphAction",
+          [
+            "p1",
+            "/work/shop",
+            "checkoutBranchImmediate",
+            {
+              "name": "feat/x"
+            }
+          ]
+        ],
+        [
+          "refresh",
+          []
+        ]
+      ],
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "fields": {
+        "id": "rename",
+        "label": "Rename Branch…"
+      },
+      "click": [
+        [
+          "gitGraphShowRenameBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "oldName": "feat/x"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRenameBranchDialog done"
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Branch…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "feat/x",
+            "remoteMatches": []
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "merge",
+        "label": "Merge into current branch…",
+        "icon": "<svg data-icon=\"merge\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowMergeDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "ref": "feat/x",
+            "refType": "branch",
+            "refLabel": "feat/x",
+            "defaults": {
+              "squash": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowMergeDialog done"
+    },
+    {
+      "fields": {
+        "id": "rebase",
+        "label": "Rebase current branch on Branch…",
+        "icon": "<svg data-icon=\"rebase\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowRebaseDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "upstream": "feat/x",
+            "upstreamRefType": "branch",
+            "upstreamLabel": "feat/x"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRebaseDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Branch…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "feat/x",
+            "remotes": [],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "ref": "feat/x",
+              "refType": "branch",
+              "suggestedName": "feat/x"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "id": "unselect",
+        "label": "Unselect in Branches Dropdown"
+      },
+      "click": [
+        [
+          "onUnselectBranch",
+          [
+            "feat/x"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Branch Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "feat/x"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "remoteMatches": [
+    {
+      "fields": {
+        "id": "checkout",
+        "label": "Checkout Branch"
+      },
+      "click": [
+        [
+          "runGitGraphAction",
+          [
+            "p1",
+            "/work/shop",
+            "checkoutBranchImmediate",
+            {
+              "name": "dev"
+            }
+          ]
+        ],
+        [
+          "refresh",
+          []
+        ]
+      ],
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "fields": {
+        "id": "rename",
+        "label": "Rename Branch…"
+      },
+      "click": [
+        [
+          "gitGraphShowRenameBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "oldName": "dev"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRenameBranchDialog done"
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Branch…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "dev",
+            "remoteMatches": [
+              {
+                "name": "origin"
+              },
+              {
+                "name": "fork"
+              }
+            ]
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "merge",
+        "label": "Merge into current branch…",
+        "icon": "<svg data-icon=\"merge\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowMergeDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "ref": "dev",
+            "refType": "branch",
+            "refLabel": "dev",
+            "defaults": {
+              "squash": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowMergeDialog done"
+    },
+    {
+      "fields": {
+        "id": "rebase",
+        "label": "Rebase current branch on Branch…",
+        "icon": "<svg data-icon=\"rebase\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowRebaseDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "upstream": "dev",
+            "upstreamRefType": "branch",
+            "upstreamLabel": "dev"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRebaseDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Branch…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "dev",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "ref": "dev",
+              "refType": "branch",
+              "suggestedName": "dev"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "id": "unselect",
+        "label": "Unselect in Branches Dropdown"
+      },
+      "click": [
+        [
+          "onUnselectBranch",
+          [
+            "dev"
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Branch Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "dev"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "noBranch": [
+    {
+      "fields": {
+        "id": "checkout",
+        "label": "Checkout Branch"
+      },
+      "click": [
+        [
+          "runGitGraphAction",
+          [
+            "p1",
+            "/work/shop",
+            "checkoutBranchImmediate",
+            {}
+          ]
+        ],
+        [
+          "refresh",
+          []
+        ]
+      ],
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "fields": {
+        "id": "rename",
+        "label": "Rename Branch…"
+      },
+      "click": [
+        [
+          "gitGraphShowRenameBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRenameBranchDialog done"
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Branch…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "remoteMatches": []
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "merge",
+        "label": "Merge into current branch…",
+        "icon": "<svg data-icon=\"merge\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowMergeDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "refType": "branch",
+            "defaults": {
+              "squash": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowMergeDialog done"
+    },
+    {
+      "fields": {
+        "id": "rebase",
+        "label": "Rebase current branch on Branch…",
+        "icon": "<svg data-icon=\"rebase\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowRebaseDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "upstreamRefType": "branch"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRebaseDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Branch…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "refType": "branch"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "id": "unselect",
+        "label": "Unselect in Branches Dropdown"
+      },
+      "click": [
+        [
+          "onUnselectBranch",
+          [
+            null
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Branch Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          ""
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "hidden": [
+    {
+      "fields": {
+        "id": "checkout",
+        "label": "Checkout Branch"
+      },
+      "click": [
+        [
+          "runGitGraphAction",
+          [
+            "p1",
+            "/work/shop",
+            "checkoutBranchImmediate",
+            {
+              "name": "dev"
+            }
+          ]
+        ],
+        [
+          "refresh",
+          []
+        ]
+      ],
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Branch…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "dev",
+            "remoteMatches": []
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "merge",
+        "label": "Merge into current branch…",
+        "icon": "<svg data-icon=\"merge\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowMergeDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "ref": "dev",
+            "refType": "branch",
+            "refLabel": "dev",
+            "defaults": {
+              "squash": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowMergeDialog done"
+    },
+    {
+      "fields": {
+        "id": "rebase",
+        "label": "Rebase current branch on Branch…",
+        "icon": "<svg data-icon=\"rebase\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowRebaseDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "upstream": "dev",
+            "upstreamRefType": "branch",
+            "upstreamLabel": "dev"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRebaseDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "ref": "dev",
+              "refType": "branch",
+              "suggestedName": "dev"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "id": "unselect",
+        "label": "Unselect in Branches Dropdown"
+      },
+      "click": [
+        [
+          "onUnselectBranch",
+          [
+            "dev"
+          ]
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "noCallbacks": [
+    {
+      "fields": {
+        "id": "checkout",
+        "label": "Checkout Branch"
+      },
+      "click": [
+        [
+          "runGitGraphAction",
+          [
+            "p1",
+            "/work/shop",
+            "checkoutBranchImmediate",
+            {
+              "name": "dev"
+            }
+          ]
+        ],
+        [
+          "refresh",
+          []
+        ]
+      ],
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "fields": {
+        "id": "rename",
+        "label": "Rename Branch…"
+      },
+      "click": [
+        [
+          "gitGraphShowRenameBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "oldName": "dev"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRenameBranchDialog done"
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Branch…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "dev",
+            "remoteMatches": []
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "merge",
+        "label": "Merge into current branch…",
+        "icon": "<svg data-icon=\"merge\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowMergeDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "ref": "dev",
+            "refType": "branch",
+            "refLabel": "dev"
+          }
+        ]
+      ],
+      "result": "gitGraphShowMergeDialog done"
+    },
+    {
+      "fields": {
+        "id": "rebase",
+        "label": "Rebase current branch on Branch…",
+        "icon": "<svg data-icon=\"rebase\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowRebaseDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "upstream": "dev",
+            "upstreamRefType": "branch",
+            "upstreamLabel": "dev"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRebaseDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Branch…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "dev",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "ref": "dev",
+              "refType": "branch",
+              "suggestedName": "dev"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "id": "select",
+        "label": "Select in Branches Dropdown"
+      },
+      "click": [],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Branch Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "dev"
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "unselectNoCallback": [
+    {
+      "fields": {
+        "id": "checkout",
+        "label": "Checkout Branch"
+      },
+      "click": [
+        [
+          "runGitGraphAction",
+          [
+            "p1",
+            "/work/shop",
+            "checkoutBranchImmediate",
+            {
+              "name": "dev"
+            }
+          ]
+        ],
+        [
+          "refresh",
+          []
+        ]
+      ],
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "fields": {
+        "id": "rename",
+        "label": "Rename Branch…"
+      },
+      "click": [
+        [
+          "gitGraphShowRenameBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "oldName": "dev"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRenameBranchDialog done"
+    },
+    {
+      "fields": {
+        "id": "delete",
+        "label": "Delete Branch…",
+        "danger": true
+      },
+      "click": [
+        [
+          "gitGraphShowDeleteBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "dev",
+            "remoteMatches": []
+          }
+        ]
+      ],
+      "result": "gitGraphShowDeleteBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "merge",
+        "label": "Merge into current branch…",
+        "icon": "<svg data-icon=\"merge\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowMergeDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "ref": "dev",
+            "refType": "branch",
+            "refLabel": "dev",
+            "defaults": {
+              "squash": true
+            }
+          }
+        ]
+      ],
+      "result": "gitGraphShowMergeDialog done"
+    },
+    {
+      "fields": {
+        "id": "rebase",
+        "label": "Rebase current branch on Branch…",
+        "icon": "<svg data-icon=\"rebase\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowRebaseDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "currentBranch": "main",
+            "upstream": "dev",
+            "upstreamRefType": "branch",
+            "upstreamLabel": "dev"
+          }
+        ]
+      ],
+      "result": "gitGraphShowRebaseDialog done"
+    },
+    {
+      "fields": {
+        "id": "push",
+        "label": "Push Branch…",
+        "icon": "<svg data-icon=\"push\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "gitGraphShowPushBranchDialog",
+          {
+            "projectId": "p1",
+            "folderPath": "/work/shop",
+            "refresh": "[fn]",
+            "name": "dev",
+            "remotes": [
+              {
+                "name": "origin",
+                "url": "https://github.com/acme/shop.git"
+              },
+              {
+                "name": "fork",
+                "url": "git@gitlab.com:me/shop.git"
+              }
+            ],
+            "defaultRemote": "origin"
+          }
+        ]
+      ],
+      "result": "gitGraphShowPushBranchDialog done"
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "createArchive",
+        "label": "Create Archive",
+        "icon": "<svg data-icon=\"archive\" data-size=\"12\"></svg>"
+      },
+      "click": [
+        [
+          "saveGitGraphArchive",
+          [
+            "p1",
+            "/work/shop",
+            {
+              "ref": "dev",
+              "refType": "branch",
+              "suggestedName": "dev"
+            }
+          ]
+        ]
+      ],
+      "result": {
+        "ok": true,
+        "path": "/tmp/x.zip"
+      }
+    },
+    {
+      "fields": {
+        "id": "unselect",
+        "label": "Unselect in Branches Dropdown"
+      },
+      "click": [],
+      "result": null
+    },
+    {
+      "fields": {
+        "sep": true
+      }
+    },
+    {
+      "fields": {
+        "id": "copyName",
+        "label": "Copy Branch Name to Clipboard"
+      },
+      "click": [
+        [
+          "writeClipboard",
+          "dev"
+        ]
+      ],
+      "result": null
+    }
+  ]
+}

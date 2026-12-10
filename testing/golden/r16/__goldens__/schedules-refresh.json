@@ -1,0 +1,67 @@
+{
+  "steps": [
+    {
+      "label": "load",
+      "calls": [
+        {
+          "method": "onScheduleDue",
+          "args": [
+            "[fn]"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "refreshed",
+      "html": null,
+      "calls": [
+        {
+          "method": "listSchedules",
+          "args": []
+        }
+      ],
+      "effects": [
+        {
+          "loadProjects": true
+        }
+      ],
+      "dialogs": [],
+      "console": [],
+      "focus": null,
+      "overlays": 0
+    },
+    {
+      "label": "by-id",
+      "value": {
+        "id": "s2",
+        "name": "Weekly review",
+        "prompt": "Review the week",
+        "every": "week",
+        "atHour": 17,
+        "atMinute": 30,
+        "weekday": 5,
+        "cron": null,
+        "enabled": false,
+        "catchUp": true,
+        "projectId": null,
+        "trackId": null,
+        "cwd": "/work/demo/shop",
+        "cli": "claude",
+        "lastRunAt": null,
+        "sessionConfig": {
+          "claude": {
+            "model": "opus"
+          }
+        }
+      }
+    },
+    {
+      "label": "end",
+      "calls": [],
+      "effects": [],
+      "dialogs": [],
+      "console": [],
+      "overlays": 0
+    }
+  ]
+}

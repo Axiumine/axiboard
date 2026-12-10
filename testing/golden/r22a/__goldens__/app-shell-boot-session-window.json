@@ -1,0 +1,1156 @@
+{
+  "steps": [
+    {
+      "step": "a session window opens its own session; nothing is saved or restored (no onProjectWindowRun, no notices)",
+      "shown": {
+        "main": {
+          "placeholder": "display:none",
+          "terminal-area": "shown",
+          "terminal-header": "shown",
+          "grid-viewer": "display:none",
+          "stats-viewer": "display:none",
+          "memory-viewer": "display:none",
+          "plan-viewer": "display:none",
+          "project-viewer": "display:none",
+          "settings-viewer": "display:none",
+          "process-viewer": "display:none",
+          "jsonl-viewer": "display:none",
+          "stopped-session": "hidden"
+        },
+        "sidebar": {
+          "sidebar-content": "shown",
+          "projects-content": "display:none",
+          "plans-content": "display:none",
+          "stats-content": "display:none",
+          "memory-content": "display:none",
+          "session-filters": "shown",
+          "search-bar": "shown",
+          "overview-panel": "hidden",
+          "files-filters": "display:none",
+          "plans-filters": "display:none",
+          "donate-bar": "hidden",
+          "search-actions": "hidden"
+        },
+        "sidebarClass": "",
+        "sidebarWidth": "",
+        "tabs": [
+          "projects:",
+          "sessions:active",
+          "plans:",
+          "memory:",
+          "stats:",
+          "task-manager-tab:",
+          "global-settings-btn:"
+        ],
+        "searchPlaceholder": "Search sessions...",
+        "searchValue": "",
+        "searchBar": ""
+      },
+      "bodyHtml": [
+        "<body class=\"session-window\">",
+        "  <div id=\"app-container\">",
+        "    <div id=\"sidebar\">",
+        "      <button id=\"sidebar-expand-btn\" title=\"Show sidebar\">",
+        "        <span class=\"remote-access-dot\"></span>",
+        "      </button>",
+        "      <div id=\"sidebar-header\">",
+        "        <div id=\"sidebar-tabs\">",
+        "          <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\"></button>",
+        "          <button aria-label=\"Sessions\" class=\"active sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\"></button>",
+        "          <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
+        "          <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
+        "          <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
+        "          <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
+        "          <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\"></button>",
+        "          <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
+        "            <span class=\"none-connected remote-access-count\"></span>",
+        "          </button>",
+        "          <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
+        "        </div>",
+        "        <div id=\"session-filters\">",
+        "          <div class=\"session-filter-row\">",
+        "            <select aria-label=\"Status\" class=\"session-filter-select\" id=\"session-status-select\" title=\"Show sessions by status\" @value=\"all\">",
+        "              <option value=\"all\">All statuses</option>",
+        "              <option value=\"running\">Running</option>",
+        "              <option value=\"attention\">Needs input</option>",
+        "              <option value=\"stopped\">Not running</option>",
+        "            </select>",
+        "            <select aria-label=\"Pinned\" class=\"session-filter-select\" id=\"session-pinned-select\" title=\"Show pinned or unpinned sessions\" @value=\"all\">",
+        "              <option value=\"all\">Pinned or not</option>",
+        "              <option value=\"pinned\">Pinned</option>",
+        "              <option value=\"unpinned\">Not pinned</option>",
+        "            </select>",
+        "            <select aria-label=\"Order\" class=\"session-filter-select\" id=\"session-order-select\" title=\"Order sessions by\" @value=\"recent\">",
+        "              <option value=\"recent\">Most recent first</option>",
+        "              <option value=\"priority\">Running &amp; pinned first</option>",
+        "            </select>",
+        "          </div>",
+        "          <div class=\"session-filter-row\">",
+        "            <label id=\"group-folders-label\" title=\"List sessions under their folders\">",
+        "              <input id=\"group-folders-toggle\" type=\"checkbox\" @checked=\"false\">",
+        "              <span>Group by folders</span>",
+        "            </label>",
+        "            <button id=\"archive-toggle\" title=\"Show archived sessions\"></button>",
+        "            <span id=\"loading-status\" style=\"display: none\">Loading…</span>",
+        "            <button id=\"resort-btn\" title=\"Re-sort sessions\"></button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "      <div id=\"search-bar\">",
+        "        <input id=\"search-input\" placeholder=\"Search sessions...\" type=\"text\" @value=\"\">",
+        "        <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
+        "        <button aria-label=\"Search titles only\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
+        "        <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",
+        "          <option value=\"time\">Time</option>",
+        "          <option value=\"track\">Track</option>",
+        "          <option value=\"state\">State</option>",
+        "          <option value=\"launcher\">Launched by</option>",
+        "        </select>",
+        "      </div>",
+        "      <div hidden=\"\" id=\"overview-panel\"></div>",
+        "      <div id=\"files-filters\" style=\"display: none\">",
+        "        <select aria-label=\"Show\" class=\"session-filter-select\" id=\"files-filter-select\" title=\"Show the files of the list\" @value=\"all\">",
+        "          <option value=\"all\">All files</option>",
+        "          <option value=\"agents\">Agent files</option>",
+        "          <option value=\"opened\">Opened files</option>",
+        "        </select>",
+        "      </div>",
+        "      <div id=\"plans-filters\" style=\"display: none\">",
+        "        <select aria-label=\"Group plans by\" class=\"session-filter-select\" id=\"plans-group-select\" title=\"Group the plans by\" @value=\"project\">",
+        "          <option value=\"none\">No groups</option>",
+        "          <option value=\"project\">By project</option>",
+        "          <option value=\"folder\">By folder</option>",
+        "          <option value=\"date\">By date</option>",
+        "        </select>",
+        "        <button aria-expanded=\"false\" aria-haspopup=\"menu\" aria-label=\"Filter plans\" class=\"session-filter-select\" id=\"plans-filter-btn\" title=\"Filter the plans\" type=\"button\">All plans</button>",
+        "        <select aria-label=\"Sort plans by\" class=\"session-filter-select\" id=\"plans-sort-select\" title=\"Sort the plans by\" @value=\"modified\">",
+        "          <option value=\"modified\">Last edited</option>",
+        "          <option value=\"oldest\">Oldest first</option>",
+        "          <option value=\"created\">Created</option>",
+        "          <option value=\"title\">Title A–Z</option>",
+        "        </select>",
+        "      </div>",
+        "      <div hidden=\"\" id=\"search-actions\">",
+        "        <span id=\"search-actions-count\"></span>",
+        "        <button hidden=\"\" id=\"search-restore-btn\" type=\"button\"></button>",
+        "        <button id=\"search-stop-btn\" type=\"button\"></button>",
+        "      </div>",
+        "      <div id=\"sidebar-content\">",
+        "        <div class=\"flat-sessions project-sessions\" id=\"sessions-flat\">",
+        "          <div class=\"active has-running-pty session-item\" data-session-id=\"a1\" id=\"si-a1\">",
+        "            <div class=\"session-row\">",
+        "              <div class=\"session-header\">",
+        "                <div class=\"session-summary\">Fix the login bug</div>",
+        "                <button aria-label=\"Unstar session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unstar session\" type=\"button\"></button>",
+        "              </div>",
+        "              <div class=\"session-middle\">",
+        "                <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
+        "                <span class=\"session-ram\" data-session-id=\"a1\" hidden=\"\"></span>",
+        "              </div>",
+        "              <div class=\"session-footer\">",
+        "                <div class=\"session-meta\">",
+        "                  <span class=\"session-mark\" title=\"Claude session\">",
+        "                    <span class=\"session-mark-icon\"></span>",
+        "                    <span class=\"running session-status-dot\"></span>",
+        "                  </span>",
+        "                  <span class=\"session-time\" title=\"a1\">2m ago · 4 msgs</span>",
+        "                </div>",
+        "                <div class=\"session-actions\">",
+        "                  <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "                  <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "                  <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "                  <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "                  <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "                </div>",
+        "              </div>",
+        "            </div>",
+        "          </div>",
+        "          <div class=\"is-codex session-item\" data-session-id=\"b1\" id=\"si-b1\">",
+        "            <div class=\"session-row\">",
+        "              <div class=\"session-header\">",
+        "                <div class=\"session-summary\">Codex session</div>",
+        "                <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "              </div>",
+        "              <div class=\"session-middle\">",
+        "                <div class=\"session-folder\" title=\"/work/alpha\">work/beta</div>",
+        "                <span class=\"session-ram\" data-session-id=\"b1\" hidden=\"\"></span>",
+        "              </div>",
+        "              <div class=\"session-footer\">",
+        "                <div class=\"session-meta\">",
+        "                  <span class=\"session-mark\" title=\"Codex session\">",
+        "                    <span class=\"session-mark-icon\"></span>",
+        "                    <span class=\"session-status-dot\"></span>",
+        "                  </span>",
+        "                  <span class=\"session-time\" title=\"b1\">7m ago · 4 msgs</span>",
+        "                </div>",
+        "                <div class=\"session-actions\">",
+        "                  <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "                  <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "                  <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "                  <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "                  <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "                </div>",
+        "              </div>",
+        "            </div>",
+        "          </div>",
+        "          <div class=\"session-item\" data-session-id=\"a2\" id=\"si-a2\">",
+        "            <div class=\"session-row\">",
+        "              <div class=\"session-header\">",
+        "                <div class=\"session-summary\">Add search to the list</div>",
+        "                <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "              </div>",
+        "              <div class=\"session-middle\">",
+        "                <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
+        "                <span class=\"session-ram\" data-session-id=\"a2\" hidden=\"\"></span>",
+        "              </div>",
+        "              <div class=\"session-footer\">",
+        "                <div class=\"session-meta\">",
+        "                  <span class=\"session-mark\" title=\"Claude session\">",
+        "                    <span class=\"session-mark-icon\"></span>",
+        "                    <span class=\"session-status-dot\"></span>",
+        "                  </span>",
+        "                  <span class=\"session-time\" title=\"a2\">15m ago · 4 msgs</span>",
+        "                </div>",
+        "                <div class=\"session-actions\">",
+        "                  <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "                  <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "                  <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "                  <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "                  <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "                </div>",
+        "              </div>",
+        "            </div>",
+        "          </div>",
+        "          <div class=\"collapsed slug-group\" id=\"slug-refactor-parser\">",
+        "            <div class=\"slug-group-header\">",
+        "              <div class=\"slug-group-row\">",
+        "                <span class=\"slug-group-expand\">",
+        "                  <span class=\"arrow\">▶</span>",
+        "                </span>",
+        "                <div class=\"slug-group-info\">",
+        "                  <div class=\"slug-group-name\">Refactor the parser</div>",
+        "                  <div class=\"slug-group-meta\">",
+        "                    <span class=\"slug-group-dot\"></span>",
+        "                    <span class=\"slug-group-count\">2 sessions</span>",
+        "                    1h ago",
+        "                    <span class=\"slug-group-folder\" title=\"work/alpha\">work/alpha</span>",
+        "                  </div>",
+        "                </div>",
+        "                <button class=\"slug-group-archive-btn\" title=\"Archive all sessions in group\"></button>",
+        "              </div>",
+        "            </div>",
+        "            <div class=\"slug-group-sessions\">",
+        "              <div class=\"session-item\" data-session-id=\"a3\" id=\"si-a3\">",
+        "                <div class=\"session-row\">",
+        "                  <div class=\"session-header\">",
+        "                    <div class=\"session-summary\">Refactor the parser</div>",
+        "                    <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "                  </div>",
+        "                  <div class=\"session-middle\">",
+        "                    <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
+        "                    <span class=\"session-ram\" data-session-id=\"a3\" hidden=\"\"></span>",
+        "                  </div>",
+        "                  <div class=\"session-footer\">",
+        "                    <div class=\"session-meta\">",
+        "                      <span class=\"session-mark\" title=\"Claude session\">",
+        "                        <span class=\"session-mark-icon\"></span>",
+        "                        <span class=\"session-status-dot\"></span>",
+        "                      </span>",
+        "                      <span class=\"session-time\" title=\"a3\">1h ago · 4 msgs</span>",
+        "                    </div>",
+        "                    <div class=\"session-actions\">",
+        "                      <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "                      <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "                      <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "                      <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "                      <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "                    </div>",
+        "                  </div>",
+        "                </div>",
+        "              </div>",
+        "              <div class=\"session-item\" data-session-id=\"a4\" id=\"si-a4\">",
+        "                <div class=\"session-row\">",
+        "                  <div class=\"session-header\">",
+        "                    <div class=\"session-summary\">Refactor the parser, round two</div>",
+        "                    <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "                  </div>",
+        "                  <div class=\"session-middle\">",
+        "                    <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
+        "                    <span class=\"session-ram\" data-session-id=\"a4\" hidden=\"\"></span>",
+        "                  </div>",
+        "                  <div class=\"session-footer\">",
+        "                    <div class=\"session-meta\">",
+        "                      <span class=\"session-mark\" title=\"Claude session\">",
+        "                        <span class=\"session-mark-icon\"></span>",
+        "                        <span class=\"session-status-dot\"></span>",
+        "                      </span>",
+        "                      <span class=\"session-time\" title=\"a4\">1h ago · 4 msgs</span>",
+        "                    </div>",
+        "                    <div class=\"session-actions\">",
+        "                      <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "                      <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "                      <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "                      <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "                      <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "                    </div>",
+        "                  </div>",
+        "                </div>",
+        "              </div>",
+        "            </div>",
+        "          </div>",
+        "          <div class=\"session-item\" data-session-id=\"g1\" id=\"si-g1\">",
+        "            <div class=\"session-row\">",
+        "              <div class=\"session-header\">",
+        "                <div class=\"session-summary\">Only session of gamma</div>",
+        "                <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "              </div>",
+        "              <div class=\"session-middle\">",
+        "                <div class=\"session-folder\" title=\"/work/alpha\">work/gamma</div>",
+        "                <span class=\"session-ram\" data-session-id=\"g1\" hidden=\"\"></span>",
+        "              </div>",
+        "              <div class=\"session-footer\">",
+        "                <div class=\"session-meta\">",
+        "                  <span class=\"session-mark\" title=\"Claude session\">",
+        "                    <span class=\"session-mark-icon\"></span>",
+        "                    <span class=\"session-status-dot\"></span>",
+        "                  </span>",
+        "                  <span class=\"session-time\" title=\"g1\">2h ago · 4 msgs</span>",
+        "                </div>",
+        "                <div class=\"session-actions\">",
+        "                  <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "                  <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "                  <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "                  <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "                  <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "                </div>",
+        "              </div>",
+        "            </div>",
+        "          </div>",
+        "          <div class=\"session-item\" data-session-id=\"b2\" id=\"si-b2\">",
+        "            <div class=\"session-row\">",
+        "              <div class=\"session-header\">",
+        "                <div class=\"session-summary\">Starred and old</div>",
+        "                <button aria-label=\"Unstar session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unstar session\" type=\"button\"></button>",
+        "              </div>",
+        "              <div class=\"session-middle\">",
+        "                <div class=\"session-folder\" title=\"/work/alpha\">work/beta</div>",
+        "                <span class=\"session-ram\" data-session-id=\"b2\" hidden=\"\"></span>",
+        "              </div>",
+        "              <div class=\"session-footer\">",
+        "                <div class=\"session-meta\">",
+        "                  <span class=\"session-mark\" title=\"Claude session\">",
+        "                    <span class=\"session-mark-icon\"></span>",
+        "                    <span class=\"session-status-dot\"></span>",
+        "                  </span>",
+        "                  <span class=\"session-time\" title=\"b2\">5d ago · 4 msgs</span>",
+        "                </div>",
+        "                <div class=\"session-actions\">",
+        "                  <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "                  <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "                  <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "                  <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "                  <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "                </div>",
+        "              </div>",
+        "            </div>",
+        "          </div>",
+        "          <div class=\"sessions-more-toggle\" id=\"older-flat\">",
+        "            <span class=\"sessions-more-label\">+ 1 older</span>",
+        "            <button aria-label=\"Archive all older sessions\" class=\"sessions-older-archive-btn\" title=\"Archive all older sessions\"></button>",
+        "          </div>",
+        "          <div class=\"sessions-older\" id=\"older-list-flat\" style=\"display: none\">",
+        "            <div class=\"session-item\" data-session-id=\"a6\" id=\"si-a6\">",
+        "              <div class=\"session-row\">",
+        "                <div class=\"session-header\">",
+        "                  <div class=\"session-summary\">Written a month ago</div>",
+        "                  <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "                </div>",
+        "                <div class=\"session-middle\">",
+        "                  <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
+        "                  <span class=\"session-ram\" data-session-id=\"a6\" hidden=\"\"></span>",
+        "                </div>",
+        "                <div class=\"session-footer\">",
+        "                  <div class=\"session-meta\">",
+        "                    <span class=\"session-mark\" title=\"Claude session\">",
+        "                      <span class=\"session-mark-icon\"></span>",
+        "                      <span class=\"session-status-dot\"></span>",
+        "                    </span>",
+        "                    <span class=\"session-time\" title=\"a6\">Dec 2 · 4 msgs</span>",
+        "                  </div>",
+        "                  <div class=\"session-actions\">",
+        "                    <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "                    <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "                    <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "                    <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "                    <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "                  </div>",
+        "                </div>",
+        "              </div>",
+        "            </div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "      <div id=\"projects-content\" style=\"display: none\">",
+        "        <div class=\"proj-toolbar\" id=\"proj-toolbar\">",
+        "          <button class=\"proj-new-btn\" id=\"proj-new-btn\" type=\"button\">",
+        "            <span>New project</span>",
+        "          </button>",
+        "        </div>",
+        "        <div class=\"projects-empty\" id=\"projects-empty\">",
+        "          <div class=\"projects-empty-text\">No projects yet. A project is a folder that holds a brief, a plan, and the sessions that work on it.</div>",
+        "        </div>",
+        "        <div aria-expanded=\"false\" class=\"proj-section proj-section--other proj-section--toggle\" id=\"proj-sec-other\" role=\"button\" title=\"Sessions that belong to no project, by folder\">",
+        "          <span>No project · 8</span>",
+        "        </div>",
+        "      </div>",
+        "      <div hidden=\"\" id=\"donate-bar\">",
+        "        <div class=\"donate-box\">",
+        "          <button aria-label=\"Close\" class=\"donate-close\" title=\"Close\" type=\"button\"></button>",
+        "          <div class=\"donate-copy\">",
+        "            <span class=\"donate-title\">Enjoying Axiboard?</span>",
+        "            <span class=\"donate-sub\">Support the work done so far with a donation.</span>",
+        "          </div>",
+        "          <div class=\"donate-row\">",
+        "            <select aria-label=\"Donation amount\" class=\"donate-amount session-filter-select\" title=\"Donation amount\" @value=\"1.49\">",
+        "              <option value=\"0.99\">€0.99</option>",
+        "              <option value=\"1.49\">€1.49</option>",
+        "              <option value=\"1.99\">€1.99</option>",
+        "              <option value=\"4.99\">€4.99</option>",
+        "              <option value=\"9.99\">€9.99</option>",
+        "            </select>",
+        "            <button class=\"donate-btn\" type=\"button\">",
+        "              <span>Donate</span>",
+        "            </button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "      <div id=\"plans-content\" style=\"display: none\"></div>",
+        "      <div id=\"stats-content\" style=\"display: none\">",
+        "        <div class=\"plans-empty\">Click the Stats tab to view activity heatmap.</div>",
+        "      </div>",
+        "      <div id=\"memory-content\" style=\"display: none\"></div>",
+        "      <div hidden=\"\" id=\"sidebar-drop-overlay\">",
+        "        <div class=\"sidebar-drop-half\" data-drop=\"here\">",
+        "          <span class=\"sidebar-drop-title\">Open here</span>",
+        "          <span class=\"sidebar-drop-hint\">In the Files tab's editor</span>",
+        "        </div>",
+        "        <div class=\"sidebar-drop-half\" data-drop=\"window\">",
+        "          <span class=\"sidebar-drop-title\">Open in new window</span>",
+        "          <span class=\"sidebar-drop-hint\">An editor of its own</span>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "    <div id=\"sidebar-resize-handle\"></div>",
+        "    <div id=\"main\">",
+        "      <div id=\"placeholder\" style=\"display: none\">",
+        "        <p>Select a session from the sidebar to begin.</p>",
+        "      </div>",
+        "      <div id=\"stats-viewer\" style=\"display: none\">",
+        "        <div id=\"stats-viewer-header\">",
+        "          <span id=\"stats-viewer-title\">Activity</span>",
+        "        </div>",
+        "        <div id=\"stats-viewer-body\"></div>",
+        "      </div>",
+        "      <div id=\"memory-viewer\" style=\"display: none\"></div>",
+        "      <div id=\"plan-viewer\" style=\"--viewer-font-step: 0; display: none\">",
+        "        <div class=\"viewer-toolbar\">",
+        "          <div class=\"viewer-toolbar-info\">",
+        "            <span class=\"viewer-toolbar-title\"></span>",
+        "            <span aria-label=\"Unsaved changes\" class=\"viewer-toolbar-dirty\" hidden=\"\" title=\"Unsaved changes\">●</span>",
+        "            <span class=\"viewer-toolbar-path\"></span>",
+        "            <button class=\"viewer-toolbar-copy-path\" title=\"Copy file path\"></button>",
+        "          </div>",
+        "          <div class=\"viewer-toolbar-controls\">",
+        "            <button aria-label=\"Smaller text\" class=\"fp-icon-btn fp-toolbar-btn\" title=\"Smaller text\"></button>",
+        "            <button aria-label=\"Larger text\" class=\"fp-icon-btn fp-toolbar-btn\" title=\"Larger text\"></button>",
+        "            <button class=\"fp-icon-btn fp-toolbar-btn\" style=\"display: none\" title=\"Toggle markdown preview\"></button>",
+        "            <button class=\"fp-icon-btn fp-toolbar-btn\" title=\"Copy raw content\"></button>",
+        "            <button class=\"fp-icon-btn fp-toolbar-btn\" title=\"Toggle line wrapping\"></button>",
+        "            <button aria-label=\"Find and replace\" class=\"fp-icon-btn fp-toolbar-btn\" title=\"Find and replace (Ctrl+F)\"></button>",
+        "            <button aria-label=\"Go to line\" class=\"fp-icon-btn fp-toolbar-btn\" title=\"Go to line (Ctrl+G)\"></button>",
+        "            <button class=\"fp-icon-btn fp-save-btn fp-toolbar-btn\" title=\"Save changes\"></button>",
+        "            <button aria-label=\"Open in default app\" class=\"fp-icon-btn fp-toolbar-btn\" title=\"Open in default app\"></button>",
+        "            <button aria-label=\"Share\" class=\"fp-icon-btn fp-toolbar-btn\" title=\"Share\"></button>",
+        "            <button aria-label=\"Reveal in Finder\" class=\"fp-icon-btn fp-toolbar-btn\" title=\"Reveal in Finder\"></button>",
+        "          </div>",
+        "        </div>",
+        "        <div class=\"viewer-panel-editor\"></div>",
+        "        <div class=\"viewer-find-anchor\"></div>",
+        "        <div class=\"markdown-preview\" style=\"display: none\" tabindex=\"-1\"></div>",
+        "      </div>",
+        "      <div id=\"project-viewer\" style=\"display: none\"></div>",
+        "      <div id=\"settings-viewer\" style=\"display: none\">",
+        "        <div id=\"settings-viewer-header\">",
+        "          <span id=\"settings-viewer-title\">Settings</span>",
+        "        </div>",
+        "        <div id=\"settings-viewer-body\"></div>",
+        "      </div>",
+        "      <div id=\"process-viewer\" style=\"display: none\">",
+        "        <div id=\"process-viewer-header\">",
+        "          <span id=\"process-viewer-title\">Task Manager</span>",
+        "          <span id=\"process-viewer-subtitle\">RAM per session</span>",
+        "          <span class=\"pm-status\" id=\"process-viewer-status\"></span>",
+        "          <button aria-label=\"Refresh now\" id=\"process-viewer-refresh\" title=\"Refresh now\" type=\"button\"></button>",
+        "          <button aria-label=\"Close\" id=\"process-viewer-close\" title=\"Close\" type=\"button\">×</button>",
+        "        </div>",
+        "        <div id=\"process-viewer-body\"></div>",
+        "      </div>",
+        "      <div id=\"jsonl-viewer\" style=\"display: none\">",
+        "        <div id=\"jsonl-viewer-header\">",
+        "          <span id=\"jsonl-viewer-title\">Message History</span>",
+        "          <span id=\"jsonl-viewer-session-id\"></span>",
+        "        </div>",
+        "        <div id=\"jsonl-viewer-body\"></div>",
+        "        <div hidden=\"\" id=\"stopped-session\">",
+        "          <div hidden=\"\" id=\"load-earlier\">",
+        "            <span aria-hidden=\"true\" hidden=\"\" id=\"load-earlier-bubble\"></span>",
+        "            <button id=\"load-earlier-btn\" title=\"Click to load them. Hold and slide up to load more at once (or use the up and down arrow keys).\" type=\"button\">",
+        "              <span aria-live=\"polite\" id=\"load-earlier-label\"></span>",
+        "            </button>",
+        "          </div>",
+        "          <span id=\"stopped-state\"></span>",
+        "          <span id=\"stopped-error\" role=\"alert\"></span>",
+        "          <button class=\"ws-btn ws-btn--primary\" id=\"stopped-resume\" type=\"button\">Resume</button>",
+        "          <button class=\"ws-btn\" id=\"stopped-options\" type=\"button\">Resume with options…</button>",
+        "          <button class=\"ws-btn\" id=\"stopped-fork\" type=\"button\">Fork</button>",
+        "        </div>",
+        "      </div>",
+        "      <div id=\"terminal-area\">",
+        "        <div id=\"terminal-header\">",
+        "          <div id=\"terminal-header-info\">",
+        "            <span id=\"terminal-header-name\">Fix the login bug</span>",
+        "            <span id=\"terminal-header-pty-title\" style=\"display: none\"></span>",
+        "            <span id=\"terminal-header-id\">a1</span>",
+        "            <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
+        "          </div>",
+        "          <div id=\"terminal-header-controls\">",
+        "            <span class=\"running\" id=\"terminal-header-status\" title=\"\">Running</span>",
+        "            <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
+        "            <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" style=\"display: none\" title=\"Commands (⌘⇧K)\" type=\"button\"></button>",
+        "            <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⌘⇧P)\" type=\"button\"></button>",
+        "            <button aria-label=\"Browse project files\" aria-pressed=\"false\" id=\"project-files-btn\" title=\"Browse project files\"></button>",
+        "            <span class=\"enabled mcp-toggle\" style=\"display: none\" title=\"IDE Emulation is active. Go to Global Settings to disable.\">IDE Emulation</span>",
+        "            <button aria-label=\"Split\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\"></button>",
+        "            <button aria-label=\"Open in new window\" hidden=\"\" id=\"terminal-popout-btn\" title=\"Open in new window\" type=\"button\"></button>",
+        "            <button id=\"terminal-stop-btn\" title=\"Stop process\"></button>",
+        "            <button aria-label=\"More\" id=\"terminal-more-btn\" title=\"More\" type=\"button\"></button>",
+        "            <button aria-label=\"Keep above other windows\" aria-pressed=\"false\" class=\"tool-window-btn\" id=\"session-window-pin\" title=\"Keep above other windows\" type=\"button\"></button>",
+        "          </div>",
+        "        </div>",
+        "        <div id=\"grid-viewer\" style=\"display: none\">",
+        "          <div id=\"grid-viewer-header\">",
+        "            <span id=\"grid-viewer-title\">Session Overview</span>",
+        "            <span id=\"grid-viewer-count\"></span>",
+        "          </div>",
+        "        </div>",
+        "        <div id=\"chat-view\"></div>",
+        "        <div id=\"terminal-split\">",
+        "          <div id=\"terminals\">",
+        "            <div class=\"terminal-container visible\" style=\"background-color: rgb(26, 26, 46)\">",
+        "              <div class=\"xterm\">",
+        "                <div class=\"xterm-screen\"></div>",
+        "                <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "              </div>",
+        "              <div class=\"terminal-find-host\">",
+        "                <div class=\"cm-find-bar find-widget terminal-search-bar\" style=\"display: none\">",
+        "                  <div class=\"cm-find-rows\">",
+        "                    <div class=\"cm-find-row\">",
+        "                      <span class=\"cm-find-box\">",
+        "                        <input aria-label=\"Find in terminal\" autocomplete=\"off\" class=\"cm-find-input terminal-search-input\" placeholder=\"Find\" spellcheck=\"false\" title=\"Find (↑↓ for history)\" type=\"text\" value=\"\" @value=\"\">",
+        "                        <button aria-label=\"Match Case\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"matchCase\" title=\"Match Case (Alt+C)\" type=\"button\"></button>",
+        "                        <button aria-label=\"Match Whole Word\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"wholeWord\" title=\"Match Whole Word (Alt+W)\" type=\"button\"></button>",
+        "                        <button aria-label=\"Use Regular Expression\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"isRegex\" title=\"Use Regular Expression (Alt+R)\" type=\"button\"></button>",
+        "                      </span>",
+        "                      <span aria-live=\"polite\" class=\"terminal-search-count\"></span>",
+        "                      <button aria-label=\"Previous Match\" class=\"terminal-search-prev\" title=\"Previous Match (Shift+Enter, Shift+F3)\" type=\"button\">▲</button>",
+        "                      <button aria-label=\"Next Match\" class=\"terminal-search-next\" title=\"Next Match (Enter, F3)\" type=\"button\">▼</button>",
+        "                      <button aria-label=\"Close\" class=\"terminal-search-close\" title=\"Close (Escape)\" type=\"button\">×</button>",
+        "                    </div>",
+        "                  </div>",
+        "                </div>",
+        "              </div>",
+        "            </div>",
+        "          </div>",
+        "          <div id=\"file-panel-resize-handle\" style=\"display: none\"></div>",
+        "          <div id=\"file-panel\" style=\"width: 0px\">",
+        "            <div id=\"file-panel-content\">",
+        "              <div id=\"project-file-browser\" style=\"display: none\">",
+        "                <div id=\"project-file-browser-header\">",
+        "                  <span id=\"project-file-browser-root\"></span>",
+        "                  <button aria-label=\"Refresh project files\" id=\"project-file-browser-refresh\" title=\"Refresh project files\"></button>",
+        "                </div>",
+        "                <div id=\"project-file-browser-tree\"></div>",
+        "              </div>",
+        "              <div id=\"file-panel-workspace\">",
+        "                <div id=\"file-panel-viewer\" style=\"display: none\"></div>",
+        "                <div id=\"file-panel-diff\" style=\"display: none\">",
+        "                  <div class=\"viewer-toolbar\">",
+        "                    <div class=\"viewer-toolbar-info\">",
+        "                      <span class=\"viewer-toolbar-title\" id=\"diff-title\"></span>",
+        "                      <span class=\"viewer-toolbar-path\" id=\"diff-path\"></span>",
+        "                    </div>",
+        "                    <div class=\"viewer-toolbar-controls\">",
+        "                      <button class=\"fp-toolbar-btn\" title=\"Switch to inline diff\">Inline</button>",
+        "                      <button class=\"fp-icon-btn fp-save-btn fp-toolbar-btn\" title=\"Save changes\"></button>",
+        "                      <button class=\"fp-close-btn fp-icon-btn fp-toolbar-btn\" title=\"Close diff\"></button>",
+        "                    </div>",
+        "                  </div>",
+        "                  <div id=\"file-panel-body\"></div>",
+        "                  <div id=\"file-panel-actions\" style=\"display: none\"></div>",
+        "                </div>",
+        "              </div>",
+        "            </div>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"hidden\" id=\"update-toast\">",
+        "    <span id=\"update-toast-msg\">Update ready — restart to apply</span>",
+        "    <button id=\"update-restart-btn\">Restart</button>",
+        "    <button id=\"update-dismiss-btn\">Later</button>",
+        "  </div>",
+        "  <div id=\"status-bar\">",
+        "    <span id=\"status-bar-info\">1 running · 10 sessions · 3 folders</span>",
+        "    <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
+        "    <span id=\"status-bar-quota\" style=\"display: none\">",
+        "      <span class=\"quota-track\">",
+        "        <span class=\"quota-fill\"></span>",
+        "      </span>",
+        "      <span class=\"quota-pct\"></span>",
+        "    </span>",
+        "    <span id=\"status-bar-activity\"></span>",
+        "    <span id=\"status-bar-updater\"></span>",
+        "  </div>",
+        "  <div hidden=\"\"></div>",
+        "  <div hidden=\"\"></div>",
+        "  <div hidden=\"\"></div>",
+        "  <div hidden=\"\"></div>",
+        "  <div hidden=\"\"></div>",
+        "  <div class=\"sidebar-tip\" hidden=\"\" role=\"tooltip\"></div>",
+        "</body>"
+      ],
+      "calls": [
+        {
+          "method": "onTaskManagerOpenOwner",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onCommandCatalogUpdated",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onPromptImproverSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onPromptImproverApplyRequest",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "licenseDocuments.onShow",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onRemoteAccessStatus",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "remoteAccessStatus",
+          "args": []
+        },
+        {
+          "method": "onSessionDetected",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionForked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onScheduleDue",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionDetected",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionForked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProcessExited",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onCliBusyState",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTaskOutput",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTaskStateChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProjectTasksChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onKnowledgeChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProjectPlanChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProjectNoteChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTerminalReplayed",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onMoveSessionToWindow",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionOwnerChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProcessExited",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onFileChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onDraftChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTerminalData",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionDetected",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionForked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProcessExited",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTerminalNotification",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onCliBusyState",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onCliSubagentState",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSessionStates",
+          "args": []
+        },
+        {
+          "method": "onWindowVisibility",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onRemoteViewing",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onRemoteMarkRead",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSetting",
+          "args": [
+            "searchTitlesOnly"
+          ]
+        },
+        {
+          "method": "getSetting",
+          "args": [
+            "global"
+          ]
+        },
+        {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getProjects",
+          "args": [
+            false
+          ]
+        },
+        {
+          "method": "getProjects",
+          "args": [
+            true
+          ]
+        },
+        {
+          "method": "getProjectTree",
+          "args": [
+            false
+          ]
+        },
+        {
+          "method": "getProjectTree",
+          "args": [
+            true
+          ]
+        },
+        {
+          "method": "listSchedules",
+          "args": []
+        },
+        {
+          "method": "onProjectsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "onStatusUpdate",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onUpdaterEvent",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getUsage",
+          "args": []
+        },
+        {
+          "method": "getCodexUsage",
+          "args": []
+        },
+        {
+          "method": "onHarnessesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onMcpOpenDiff",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onMcpOpenFile",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onMcpCloseAllDiffs",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onMcpCloseTab",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onMcpDiffResolved",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getCommandCatalogClis",
+          "args": []
+        },
+        {
+          "method": "getActiveTerminals",
+          "args": []
+        },
+        {
+          "method": "getPromptImproverSettings",
+          "args": []
+        },
+        {
+          "method": "listTasksForProjects",
+          "args": [
+            [
+              "/work/alpha",
+              "/work/beta",
+              "/work/gamma"
+            ]
+          ]
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getWindowOnTop",
+          "args": []
+        },
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            null
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "openTerminal",
+          "args": [
+            "a1",
+            "/work/alpha",
+            false,
+            {
+              "runtime": "claude"
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "setSessionWindowViewing",
+          "args": [
+            "a1"
+          ]
+        }
+      ],
+      "terminal": [
+        "term#1 created",
+        "term#1 focus"
+      ],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "state": {
+        "window": "session a1",
+        "activeSessionId": "a1",
+        "activeTab": "sessions",
+        "showArchived": false,
+        "gridViewActive": false,
+        "searchMatchIds": null,
+        "searchMatchProjectPaths": null,
+        "searchExcluded": {
+          "query": null,
+          "sessions": [],
+          "projects": []
+        },
+        "activePtyIds": [
+          "a1"
+        ],
+        "openSessions": [
+          "a1"
+        ],
+        "pendingSessions": [],
+        "sessionMap": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "b1",
+          "b2",
+          "b3",
+          "g1"
+        ],
+        "attention": [],
+        "responseReady": [],
+        "busy": [],
+        "subagents": [],
+        "eventTimes": [],
+        "windowOnScreen": true,
+        "remoteViewing": [],
+        "sessionListPrefs": {
+          "status": "all",
+          "pinned": "all",
+          "order": "recent",
+          "groupByFolders": false
+        },
+        "visibleSessionCount": 10,
+        "sessionMaxAgeDays": 3,
+        "cachedProjects": [
+          "/work/alpha:5",
+          "/work/beta:2",
+          "/work/gamma:1"
+        ],
+        "cachedAllProjects": [
+          "/work/alpha:6",
+          "/work/beta:3",
+          "/work/gamma:1"
+        ],
+        "cachedProjectTree": [],
+        "sortedOrder": [
+          {
+            "projectPath": "__flat__",
+            "itemIds": [
+              "si-a1",
+              "si-b1",
+              "si-a2",
+              "slug-refactor-parser",
+              "si-g1",
+              "si-b2",
+              "si-a6"
+            ]
+          }
+        ],
+        "projectsChangedWhileAway": false,
+        "activeTaskView": false
+      },
+      "storage": {
+        "local": {
+          "activeSessionId": "b1",
+          "lastTab": "projects"
+        },
+        "session": {
+          "activeSessionId": "b1",
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
+      "title": "Fix the login bug",
+      "bodyClass": "session-window",
+      "pendingTimers": 8
+    },
+    {
+      "step": "listeners of this window",
+      "listeners": {
+        "onProjectWindowRun": 0,
+        "onOpenSessionAlert": 0,
+        "onProjectsChanged": 1,
+        "onTerminalData": 1,
+        "onStatusUpdate": 1,
+        "onWindowVisibility": 1,
+        "onMoveSessionToWindow": 1
+      },
+      "calls": [],
+      "terminal": [],
+      "windowCloses": [],
+      "dialogs": [],
+      "opened": [],
+      "console": [],
+      "errors": [],
+      "storage": "= the step before",
+      "title": "Fix the login bug",
+      "bodyClass": "session-window",
+      "pendingTimers": 8
+    }
+  ]
+}

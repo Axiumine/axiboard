@@ -2,9 +2,7 @@
 # Enforces the commit message format and the banned-word policy.
 # npm install sets core.hooksPath to .githooks (scripts/install-hooks.mjs).
 #
-# Format rules (same as subprojects):
-#   Human: <type>(<scope>): <subject>
-#   AI:    🤖 <type>(<scope>): <subject>
+# Format: <type>(<scope>): <subject>
 # Allowed types: feat|fix|chore|docs|refactor|ci
 # Merge/revert commits bypass format checks (not banned-word check).
 # Whole message: max 150 chars, subject and body together, # comments not counted.
@@ -15,14 +13,14 @@ MSG=$(head -1 "$COMMIT_MSG_FILE")
 TYPES="feat|fix|chore|docs|refactor|ci"
 MAX_LEN=150
 
-# Banned words — no AI attribution anywhere in commit messages
-if grep -qiE 'Co-Authored-By|Claude|anthropic' "$COMMIT_MSG_FILE"; then
-  MATCHED=$(grep -iE 'Co-Authored-By|Claude|anthropic' "$COMMIT_MSG_FILE" | head -3)
+# Banned words — no AI attribution or agent marker anywhere in commit messages
+if grep -qiE 'Co-Authored-By|Claude|anthropic|🤖' "$COMMIT_MSG_FILE"; then
+  MATCHED=$(grep -iE 'Co-Authored-By|Claude|anthropic|🤖' "$COMMIT_MSG_FILE" | head -3)
   echo ""
   echo "  BANNED WORD IN COMMIT MESSAGE"
   echo ""
   echo "  Commit messages must not contain:"
-  echo "    Co-Authored-By · Claude · anthropic"
+  echo "    Co-Authored-By · Claude · anthropic · 🤖"
   echo "  Matched:"
   echo "$MATCHED" | sed 's/^/    /'
   echo ""
@@ -49,9 +47,8 @@ if [ "${#FULL_MSG}" -gt "$MAX_LEN" ]; then
   exit 1
 fi
 
-# Allow human format:  <type>(<scope>): <subject>
-# Allow AI format:     🤖 <type>(<scope>): <subject>
-if echo "$MSG" | grep -qE "^(🤖 )?($TYPES)(\(.+\))?: .+"; then
+# The format: <type>(<scope>): <subject>
+if echo "$MSG" | grep -qE "^($TYPES)(\(.+\))?: .+"; then
   exit 0
 fi
 
@@ -60,15 +57,13 @@ echo "  INVALID COMMIT MESSAGE"
 echo ""
 echo "  Got:      $MSG"
 echo ""
-echo "  Expected:"
-echo "    Human:  <type>(<scope>): <subject>"
-echo "    AI:     🤖 <type>(<scope>): <subject>"
+echo "  Expected: <type>(<scope>): <subject>"
 echo ""
 echo "  Types: feat | fix | chore | docs | refactor | ci"
 echo "  Scope: optional, e.g. feat(auth): ..."
 echo ""
 echo "  Examples:"
 echo "    docs: update COMPATIBILITY.md"
-echo "    🤖 chore: merge docs/audit-2026-06-12"
+echo "    chore(build): pin the GitHub CLI to 2.107.0"
 echo ""
 exit 1

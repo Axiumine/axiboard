@@ -130,6 +130,7 @@ export const API_TABLE = {
   setSideAnswers: { kind: 'invoke', channel: 'set-side-answers', args: ['on'] },
   getProjectGitStatus: { kind: 'invoke', channel: 'get-project-git-status', args: ['id', 'opts'] },
   getProjectGitInfo: { kind: 'invoke', channel: 'get-project-git-info', args: ['id'] },
+  initProjectFolderGit: { kind: 'invoke', channel: 'init-project-folder-git', args: ['id'] },
   getProjectGitDiff: { kind: 'invoke', channel: 'get-project-git-diff', args: ['id', 'folderPath', 'filePath', 'side'] },
   stageProjectGitFiles: { kind: 'invoke', channel: 'stage-project-git-files', args: ['id', 'folderPath', 'paths', 'stage'] },
   getProjectGitCommitMessage: { kind: 'invoke', channel: 'get-project-git-commit-message', args: ['id', 'folderPath'] },

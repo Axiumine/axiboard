@@ -102,6 +102,7 @@
   "getProjectGitDiff": "function",
   "getProjectGitGraph": "function",
   "getProjectGitInfo": "function",
+  "initProjectFolderGit": "function",
   "getProjectGitStatus": "function",
   "getProjectPlan": "function",
   "getProjectTree": "function",

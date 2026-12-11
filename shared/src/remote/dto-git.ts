@@ -20,11 +20,15 @@ export type Change = {
 
 export type Commit = { hash: string; shortHash: string; author: string; date: string; subject: string };
 
-/** A repository attached to a project (get-project-git-info). */
+/** A repository of a project (get-project-git-info): an attached folder, or the project folder itself. */
 export type Repository = {
   path: string;
   mode: 'in-place' | 'worktree';
   git: boolean;
+  /** The project folder, a Git repository of its own: listed first (newer desktops only). */
+  project?: boolean;
+  /** What its tab says when not its folder's name: "project" for the project folder. */
+  label?: string;
   branch?: string;
   detached?: boolean;
   head?: string;
@@ -37,8 +41,8 @@ export type Repository = {
   commits?: Commit[];
 };
 
-/** What get-project-git-info answers. */
-export type GitInfo = { ok?: boolean; repositories?: Repository[]; error?: string };
+/** What get-project-git-info answers; projectFolder: whether the project folder is a Git repository of its own. */
+export type GitInfo = { ok?: boolean; repositories?: Repository[]; projectFolder?: { path: string; git: boolean }; error?: string };
 
 /** A folder's git state, as get-project-git-status reports it. */
 export type FolderGit = { git: boolean; branch?: string; dirty?: boolean };

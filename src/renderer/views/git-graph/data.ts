@@ -14,8 +14,8 @@ import type { GgApiResult } from './state';
 import { pageDeps } from './page-deps';
 import {
   GG_INITIAL_LOAD, GG_LOAD_MORE, gitGraphAdoptPrimary, gitGraphApi, gitGraphCopySettings, gitGraphIsMulti,
-  gitGraphLoadUiPrefs, gitGraphMirrorPrimary, gitGraphPrimaryRepo, gitGraphRepoTag, gitGraphSelectionKey, gitGraphShownRepos,
-  gitGraphState, gitGraphSyncSlices, gitGraphTabState,
+  gitGraphLoadUiPrefs, gitGraphMirrorPrimary, gitGraphPrimaryRepo, gitGraphRepoName, gitGraphRepoTag, gitGraphSelectionKey, gitGraphShownRepos,
+  gitGraphSaveUiPrefs, gitGraphState, gitGraphSyncSlices, gitGraphTabState,
 } from './state';
 import { createElement } from 'react';
 import { GitGraphReadingRepository, gitGraphClearForSelection, gitGraphPaint } from './paint';
@@ -88,6 +88,9 @@ export function gitGraphRepoList(project: GgRepoListProject): GgRepo[] {
 
 export function gitGraphLoadRepositories(project: GgProject, state: GgState): Promise<GgRepo[]> {
   return gitGraphApi('getProjectGitInfo', project.id).then((result) => {
+    // Whether the project folder is a repository (the toolbar's git init offer): kept only when the answer says.
+    if (result && result.ok && result.projectFolder) state.projectFolder = result.projectFolder;
+    else delete state.projectFolder;
     const list = (result && result.ok && result.repositories) ? result.repositories : gitGraphRepoList(project);
     state.repositories = list.filter(r => r.git !== false);
     if (!state.repositories.length) state.repositories = list;
@@ -323,7 +326,7 @@ export function gitGraphFinishMulti(project: GgProject, state: GgState, body: Gg
   state.loading = false;
   state.loadingMore = false;
   if (slices.length && failed.length === slices.length) {
-    state.error = failed.map(slice => `${pageDeps.pathBasename(slice.path) || slice.path}: ${slice.error}`).join('; ');
+    state.error = failed.map(slice => `${gitGraphRepoName(state, slice.path)}: ${slice.error}`).join('; ');
     gitGraphPaint(project, state, body);
     return;
   }
@@ -460,6 +463,48 @@ export function gitGraphRefreshAfterCommit(projectId: string): void {
   }
 }
 
+// --- The project folder put under Git ---
+
+/**
+ * git init in the project folder (the toolbar's offer while it is not a
+ * repository): the repositories are read again and the project folder's,
+ * now the first tab ("project"), is shown alone. A failure is said beside the
+ * button, which stays.
+ */
+export function gitGraphInitProjectFolder(project: GgProject, state: GgState, body: GgBody): Promise<void> {
+  if (state.projectFolderBusy) return Promise.resolve();
+  state.projectFolderBusy = true;
+  state.projectFolderError = '';
+  gitGraphPaint(project, state, body, { preserveScroll: true });
+  const failed = (error: string) => {
+    state.projectFolderBusy = false;
+    state.projectFolderError = error || 'Could not initialize Git in the project folder.';
+    if (body.isConnected && gitGraphStillActive(project)) gitGraphPaint(project, state, body, { preserveScroll: true });
+  };
+  return gitGraphApi('initProjectFolderGit', project.id).then((result) => {
+    if (!result || !result.ok) { failed((result && result.error) || ''); return; }
+    state.projectFolderBusy = false;
+    const root = typeof result.path === 'string' ? result.path : (state.projectFolder && state.projectFolder.path) || '';
+    state.projectFolder = { path: root, git: true };
+    if (root) { state.selectedRepo = root; state.selectedRepos = [root]; }
+    gitGraphClearForSelection(state);
+    if (state.slices) state.slices.clear();
+    // The repository shown before is not this one: its HEAD, refs and commits go
+    // (a load keeps the HEAD it had when none of the new commits is HEAD, and a
+    // repository just made has no commit yet).
+    state.headHash = null;
+    state.headBranchName = null;
+    state.rawCommits = [];
+    state.refs = null;
+    state.stashes = [];
+    state.uncommitted = null;
+    delete state.loadedKey;
+    state.repositories = null;
+    gitGraphSaveUiPrefs(project.id, state);
+    if (body.isConnected && gitGraphStillActive(project)) renderProjectGitGraphTab(project, body);
+  }, (err: unknown) => failed((err as Error)?.message || ''));
+}
+
 // --- Entry point ---
 
 export function renderProjectGitGraphTab(project: GgProject, body: GgBody): void {
@@ -502,7 +547,9 @@ export function renderProjectGitGraphTab(project: GgProject, body: GgBody): void
     else if (state.pendingUncommittedRepo) gitGraphOpenPendingUncommitted(project, state, body);
     return;
   }
-  const firstLoad = !state.repositories;
+  // A list that was empty had no graph loaded (the project folder just put
+  // under Git, a first folder attached): it is read as on the first load.
+  const firstLoad = !state.repositories || !cachedPaths.length;
   if (firstLoad) gitGraphDraw(body, createElement(GitGraphReadingRepository), { keep: true, ctx: { project, state, body } });
   gitGraphLoadRepositories(project, state).then(() => {
     const repositories = state.repositories as GgRepo[];

@@ -178,6 +178,8 @@ const SCAN_MAX_REPOS = 40;
 const SCAN_SKIP = new Set(['node_modules', 'dist', 'build', 'out', 'vendor', 'target', 'venv', '__pycache__']);
 // Hidden folders are skipped, except the ones tools keep worktrees in.
 const SCAN_HIDDEN = new Set(['.claude', '.codex', '.repos', '.worktrees']);
+/** What the project folder's own repository is called, as in the other Git views. */
+const PROJECT_REPO_NAME = 'project';
 
 // Copying files a fresh checkout lacks (.env, local config).
 const COPY_SKIP_DIRS = new Set(['.git', 'node_modules', '.venv', 'venv', 'vendor', 'dist', 'build']);
@@ -311,6 +313,27 @@ function hasGitEntry(dir: string): boolean {
   try { fs.lstatSync(path.join(dir, '.git')); return true; } catch { return false; }
 }
 
+/** Whether the project folder is a Git repository of its own (a .git entry there, as projects.js reads it). */
+function projectRootIsRepo(project: ProjectRow): boolean {
+  return typeof project.root === 'string' && path.isAbsolute(project.root) && hasGitEntry(project.root);
+}
+
+/** Whether a worktree is the project folder, while that is a repository of its own. */
+function isProjectFolder(project: ProjectRow, worktreePath: string): boolean {
+  return projectRootIsRepo(project) && samePath(worktreePath, project.root);
+}
+
+/**
+ * The folders the project's repositories are looked for in: the attached
+ * ones, and the project folder first when it is a repository of its own (and
+ * not attached as well). The project folder is not searched for repositories
+ * inside it: those are the attached folders under repos/.
+ */
+function discoveryFolders(project: ProjectRow, folders: ProjectFolder[]): ProjectFolder[] {
+  if (!projectRootIsRepo(project) || folders.some(f => samePath(f.path, project.root))) return folders;
+  return [{ path: project.root, mode: 'in-place' }, ...folders];
+}
+
 /**
  * Repositories inside a folder that is not one: every directory with a .git
  * entry (a folder for a clone, a file for a worktree), at most SCAN_DEPTH
@@ -441,6 +464,9 @@ async function describeWorktree(project: ProjectRow, folders: ProjectFolder[], m
     exists,
     kind: worktreeKind(worktree, mainPath, project, folder),
     attached: !!folder,
+    // The project folder itself (a repository of its own): never attached,
+    // detached, moved or removed from here.
+    projectFolder: isProjectFolder(project, worktree.path),
     attachedMode: folder?.mode || null,
     // The path as the project stored it, which can differ from git's real path
     // (a symlink, /var vs /private/var); the renderer matches folders and
@@ -484,10 +510,13 @@ async function describeRepository(project: ProjectRow, folders: ProjectFolder[],
   }
   const mainPath = list[0].path;
   const worktrees = await mapLimit(list, STATUS_CONCURRENCY, item => describeWorktree(project, folders, mainPath, item));
+  // The project folder's own repository goes by "project", as in the other Git views.
+  const isProject = isProjectFolder(project, mainPath);
   return {
     id: group.commonDir,
     commonDir: group.commonDir,
-    name: repositoryName(mainPath),
+    name: isProject ? PROJECT_REPO_NAME : repositoryName(mainPath),
+    ...(isProject ? { project: true } : {}),
     mainPath,
     bare: !!list[0].bare,
     nested: group.nested,
@@ -500,9 +529,11 @@ async function describeRepository(project: ProjectRow, folders: ProjectFolder[],
 export async function listProjectWorktrees(projectId: string) {
   const project = requireProject(projectId);
   const folders = db.listProjectFolders(projectId);
-  const groups = await discoverRepos(folders);
+  const groups = await discoverRepos(discoveryFolders(project, folders));
   const repositories = await Promise.all(groups.map(group => describeRepository(project, folders, group)));
-  repositories.sort((a, b) => a.name.localeCompare(b.name) || a.mainPath.localeCompare(b.mainPath));
+  // The project folder's repository first, the others by name.
+  const rank = (repo: object) => ('project' in repo && repo.project ? 0 : 1);
+  repositories.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name) || a.mainPath.localeCompare(b.mainPath));
   return { ok: true, repositories, settings: settingsFor(projectId), homeDir: os.homedir() };
 }
 
@@ -526,7 +557,7 @@ export async function requireProjectRepository(projectId: string, somePath: unkn
   const target = typeof somePath === 'string' && somePath ? path.resolve(somePath) : '';
   if (!target) throw new Error('A worktree path is required');
   const folders = db.listProjectFolders(projectId);
-  for (const group of await discoverRepos(folders)) {
+  for (const group of await discoverRepos(discoveryFolders(project, folders))) {
     let list: GitWorktree[];
     try { list = await git.worktreeList(group.dirs[0]); } catch { continue; }
     const worktree = list.find(item => samePath(item.path, target));
@@ -539,6 +570,7 @@ export async function requireProjectRepository(projectId: string, somePath: unkn
 export async function requireProjectWorktree(projectId: string, worktreePath: unknown, { allowMain = false }: { allowMain?: boolean } = {}): Promise<RepositoryContext & { folder: ProjectFolder | null }> {
   const context = await requireProjectRepository(projectId, worktreePath);
   if (context.worktree.isMain && !allowMain) throw new Error('The main worktree cannot be changed here');
+  if (!allowMain && isProjectFolder(context.project, context.worktree.path)) throw new Error('The project folder cannot be changed here');
   const folder = context.folders.find(f => samePath(f.path, context.worktree.path)) || null;
   return { ...context, folder };
 }
@@ -1090,6 +1122,7 @@ export async function pruneWorktrees(projectId: string, repoPath: unknown, { det
 export async function attachToProject(projectId: string, worktreePath: unknown) {
   const context = await requireProjectWorktree(projectId, worktreePath, { allowMain: true });
   if (context.folder) return { ok: true, alreadyAttached: true };
+  if (isProjectFolder(context.project, context.worktree.path)) return { error: 'The project folder is part of the project already' };
   if (context.worktree.isMain) return projects.attachFolder(projectId, { path: context.worktree.path, mode: 'in-place' });
   return projects.registerWorktreeFolder(projectId, {
     path: context.worktree.path, sourcePath: context.mainPath, branch: context.worktree.branch,

@@ -19,7 +19,17 @@ export interface GgProject {
 export interface GgRepo {
   path: string;
   git?: boolean;
+  /** What its tab says, when not its folder's name: "project" for the project folder. */
+  label?: string;
+  /** The project folder itself, a repository of its own: always the first tab. */
+  project?: boolean;
   [key: string]: unknown;
+}
+
+/** The project folder, as getProjectGitInfo reports it: whether it is a Git repository of its own. */
+export interface GgProjectFolder {
+  path: string;
+  git: boolean;
 }
 
 /** A branch or remote branch of the refs (tags may also be plain name strings). */
@@ -97,6 +107,11 @@ export interface GgSlice {
 /** The tab state of one project (gitGraphState). Other legacy files (settings, dialogs) read and write it too. */
 export interface GgState {
   repositories: GgRepo[] | null;
+  /** The project folder; not a repository yet: the toolbar offers git init there. */
+  projectFolder?: GgProjectFolder | null;
+  /** git init in the project folder running, or what it failed with. */
+  projectFolderBusy?: boolean;
+  projectFolderError?: string;
   selectedRepo: string | null;
   selectedRepos: string[];
   slices: Map<string, GgSlice>;

@@ -20,7 +20,7 @@ import { gitGraphDraw, gitGraphHostStyle, gitGraphUndraw, useGgDraw } from './ro
 import { escapeAttr, escapeHtml } from './page-utils';
 import type { GgBody, GgProject, GgRepo, GgRow, GgState } from './types';
 import {
-  gitGraphApi, gitGraphDetailsRepo, gitGraphDetailsView, gitGraphRowRepo,
+  gitGraphApi, gitGraphDetailsRepo, gitGraphDetailsView, gitGraphRepoName, gitGraphRowRepo,
 } from './state';
 import { pageDeps } from './page-deps';
 import { gitGraphPaint, gitGraphDetailsKey } from './paint';
@@ -308,7 +308,7 @@ function GgUncommittedPanel({ state, data }: { state: GgState; data: GgDetailsDa
   const repo = gitGraphRowRepo(state, data.hash as string) as GgRepo;
   if (!repo || !repo.path) return null;
   const maximized = !!state.uncommittedMaximized;
-  const repoName = pageDeps.pathBasename(repo.path);
+  const repoName = gitGraphRepoName(state, repo.path);
   const maxLabel = maximized ? 'Back among the commits' : 'Expand over the History';
   return (
     <div className={`gg-uncommitted${maximized ? ' is-maximized' : ''}`} id="gg-uncommitted">

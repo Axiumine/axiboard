@@ -132,6 +132,8 @@ export interface WindowApi {
   setSideAnswers(on?: unknown): Promise<unknown>;
   getProjectGitStatus(id?: unknown, opts?: unknown): Promise<unknown>;
   getProjectGitInfo(id?: unknown): Promise<unknown>;
+  /** git init in the project folder, with its .gitignore block: { ok, path } or { ok: false, error }. */
+  initProjectFolderGit(id?: unknown): Promise<unknown>;
   getProjectGitDiff(id?: unknown, folderPath?: unknown, filePath?: unknown, side?: unknown): Promise<unknown>;
   stageProjectGitFiles(id?: unknown, folderPath?: unknown, paths?: unknown, stage?: unknown): Promise<unknown>;
   getProjectGitCommitMessage(id?: unknown, folderPath?: unknown): Promise<unknown>;

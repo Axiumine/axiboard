@@ -38,6 +38,8 @@ export interface Worktree {
   prunableReason?: string | null;
   exists?: boolean;
   attached?: boolean;
+  /** The project folder itself (a repository of its own): never attached, moved or removed from the tab. */
+  projectFolder?: boolean;
   dirty?: boolean | null;
   ahead?: number;
   behind?: number;
@@ -55,6 +57,8 @@ export interface WorktreeRepo {
   error?: string | null;
   nested?: boolean;
   attachedFolders?: string[];
+  /** The project folder's own repository, named "project" and listed first. */
+  project?: boolean;
 }
 
 export interface WorktreeSettings {
@@ -400,6 +404,7 @@ export function wtBadges(wt: Worktree): WtBadge[] {
   const kind = WT_KIND_LABELS[wt.kind as string];
   if (kind) badges.push({ className: `wt-badge wt-badge--${wt.kind}`, title: String(WT_KIND_HELP[wt.kind as string] ?? ''), text: kind });
   if (wt.attached && wt.kind !== 'axiboard') badges.push({ className: 'wt-badge wt-badge--axiboard', title: 'Attached to this project', text: 'In project' });
+  if (wt.projectFolder && !wt.attached) badges.push({ className: 'wt-badge wt-badge--axiboard', title: 'The project folder, a Git repository of its own', text: 'Project folder' });
   if (wt.detached) badges.push({ className: 'wt-badge', title: 'No branch checked out', text: 'Detached' });
   if (wt.locked) badges.push({ className: 'wt-badge wt-badge--locked', title: wt.lockReason ? `Locked: ${wt.lockReason}` : 'Locked', text: 'Locked', lockIcon: true });
   if (!wt.exists) badges.push({ className: 'wt-badge wt-badge--missing', title: wt.prunableReason || 'The folder is gone', text: 'Missing' });

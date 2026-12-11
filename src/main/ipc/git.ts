@@ -16,7 +16,7 @@ type Method = (...args: unknown[]) => unknown;
 
 export interface GitDeps {
   projects: Record<
-    | 'folderGitStatus' | 'projectGitInfo' | 'projectGitDiff' | 'stageProjectGitFiles' | 'projectGitCommitMessage'
+    | 'folderGitStatus' | 'projectGitInfo' | 'initProjectGit' | 'projectGitDiff' | 'stageProjectGitFiles' | 'projectGitCommitMessage'
     | 'stageProjectGitLines' | 'discardProjectGitFiles' | 'ignoreProjectGitPaths' | 'readProjectGitEditFile'
     | 'saveProjectGitEditFile' | 'folderGitInfo' | 'projectGitGraph' | 'projectGitGraphCommitDetail'
     | 'projectGitGraphCompareDetail' | 'projectGitGraphFileAtRevision' | 'projectGitGraphFileDiffBetween'
@@ -46,6 +46,8 @@ interface ArchiveOptions {
 export function register(ipcMain: IpcMainLike, { guarded }: Pick<Wrappers, 'guarded'>, get: () => GitDeps): void {
   ipcMain.handle('get-project-git-status', guarded((id: unknown, opts: unknown) => get().projects.folderGitStatus(id, opts || {})));
   ipcMain.handle('get-project-git-info', guarded((id: unknown) => get().projects.projectGitInfo(id)));
+  // git init in the project folder, with its .gitignore block (the window only, not the phone).
+  ipcMain.handle('init-project-folder-git', guarded((id: unknown) => get().projects.initProjectGit(id)));
   ipcMain.handle('get-project-git-diff', guarded((id: unknown, folderPath: unknown, filePath: unknown, side: unknown) => get().projects.projectGitDiff(id, folderPath, filePath, side)));
   ipcMain.handle('stage-project-git-files', guarded((id: unknown, folderPath: unknown, paths: unknown, stage: unknown) => get().projects.stageProjectGitFiles(id, String(folderPath || ''), paths ?? null, !!stage)));
   ipcMain.handle('get-project-git-commit-message', guarded((id: unknown, folderPath: unknown) => get().projects.projectGitCommitMessage(id, String(folderPath || ''))));

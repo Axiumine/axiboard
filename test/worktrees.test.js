@@ -396,6 +396,61 @@ test('attach and detach a worktree, including the main one, without touching the
   }
 });
 
+test('the project folder, once a repository of its own, is the tab\'s first repository, "project", never attached or removed from here', { skip }, async () => {
+  const t = await setup();
+  try {
+    let names = (await worktrees.listProjectWorktrees(t.projectId)).repositories.map(repo => repo.name);
+    assert.deepEqual(names, ['app', 'lib'], 'not a repository yet: not listed');
+
+    makeRepo(t.project.root);
+    const result = await worktrees.listProjectWorktrees(t.projectId);
+    names = result.repositories.map(repo => repo.name);
+    assert.deepEqual(names, ['project', 'app', 'lib'], 'first, then the others by name');
+    const own = result.repositories[0];
+    assert.equal(own.project, true);
+    assert.equal(own.mainPath, t.project.root);
+    assert.deepEqual(own.attachedFolders, [t.project.root], 'its tab carries the path History and Pull Requests use');
+    const main = own.worktrees[0];
+    assert.equal(main.projectFolder, true);
+    assert.equal(main.attached, false);
+    assert.equal(result.repositories[1].worktrees[0].projectFolder, false);
+
+    // Attach is refused; detach does nothing; the folder is never changed from here.
+    assert.match((await worktrees.attachToProject(t.projectId, t.project.root)).error, /part of the project already/);
+    assert.ok(!t.db.listProjectFolders(t.projectId).some(f => f.path === t.project.root));
+    assert.equal((await worktrees.detachFromProject(t.projectId, t.project.root)).ok, true);
+    assert.ok(fs.existsSync(t.project.root));
+    await assert.rejects(worktrees.removeWorktree(t.projectId, t.project.root), /main worktree|project folder/);
+
+    // Its worktrees are the project's repository's: one made from the tab is listed under it.
+    const extra = path.join(t.base, 'extra-wt');
+    gitIn(t.project.root, 'worktree', 'add', '-q', '-b', 'side', extra);
+    const again = (await worktrees.listProjectWorktrees(t.projectId)).repositories[0];
+    assert.deepEqual(again.worktrees.map(w => w.path).sort(), [extra, t.project.root].sort());
+    const context = await worktrees.requireProjectRepository(t.projectId, extra);
+    assert.equal(context.mainPath, t.project.root);
+  } finally {
+    t.cleanup();
+  }
+});
+
+test('a linked worktree as the project folder cannot be moved or removed from the tab', { skip }, async () => {
+  const t = await setup();
+  try {
+    // The project folder made a worktree of an attached repository (a .git file).
+    fs.rmSync(t.project.root, { recursive: true, force: true });
+    gitIn(t.app, 'worktree', 'add', '-q', '-b', 'proj', t.project.root);
+    const app = (await worktrees.listProjectWorktrees(t.projectId)).repositories.find(repo => repo.name === 'app');
+    assert.ok(app, 'grouped with the repository it is a worktree of, under that name');
+    assert.equal(app.worktrees.find(w => w.path === t.project.root).projectFolder, true);
+    await assert.rejects(worktrees.removeWorktree(t.projectId, t.project.root), /project folder/);
+    await assert.rejects(worktrees.moveWorktree(t.projectId, t.project.root, path.join(t.base, 'moved')), /project folder/);
+    assert.ok(fs.existsSync(t.project.root));
+  } finally {
+    t.cleanup();
+  }
+});
+
 test('runPostCreate runs the command in the worktree with its branch in the environment', { skip }, async () => {
   const t = await setup();
   try {

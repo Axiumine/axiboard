@@ -98,9 +98,15 @@ export function wtSessionMenuItems(project: WtMenuProject, wt: Worktree): WtMenu
   ];
 }
 
-/** The attached folder of the project that is this worktree (by git's path or the path it was attached under). */
+/**
+ * The attached folder of the project that is this worktree (by git's path or
+ * the path it was attached under); the project folder, as the Git tab lists it,
+ * when the worktree is that.
+ */
 export function wtFolderFor(project: WtMenuProject, wt: Worktree): WtFolder | null {
-  return ((project.folders || []) as WtFolder[]).find(f => f.path === wt.path || (!!wt.attachedPath && f.path === wt.attachedPath)) || null;
+  const attached = ((project.folders || []) as WtFolder[]).find(f => f.path === wt.path || (!!wt.attachedPath && f.path === wt.attachedPath)) || null;
+  if (attached || !wt.projectFolder) return attached;
+  return typeof project.root === 'string' && project.root ? { path: project.root } : { path: wt.path };
 }
 
 /** The menu of a worktree's row. */
@@ -141,10 +147,12 @@ export function wtRowMenuItems(project: WtMenuProject, repo: WorktreeRepo, wt: W
       onClick: () => pageDeps.knOpenImpact(project, (folder as WtFolder).path, 'branch', ''),
     });
   }
+  // The project folder is the project's already: nothing to attach, detach, move or remove.
+  if (wt.projectFolder && !wt.attached) return items;
   items.push(wt.attached
     ? { label: 'Detach from project', icon: WT_ICONS.unlink(13), hint: 'keeps the folder', onClick: () => wtActions().detach(asAction(project), repo, wt) }
     : { label: 'Attach to project', icon: WT_ICONS.link(13), disabled: !wt.exists, onClick: () => wtActions().attach(asAction(project), wt) });
-  if (wt.isMain) return items;
+  if (wt.isMain || wt.projectFolder) return items;
   items.push({ sep: true });
   items.push(wt.locked
     ? { label: 'Unlock', icon: WT_ICONS.unlock(13), onClick: () => wtActions().unlock(asAction(project), wt) }

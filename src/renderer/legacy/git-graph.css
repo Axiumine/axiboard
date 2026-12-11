@@ -925,3 +925,8 @@ body.project-window .ws-body:has(> .gg-file-in-window) { padding: 0; display: fl
 /* The Changes of one repository in a window of their own (renderGitChangesWindow). */
 body.project-window .ws-body:has(> .git-changes-window) { padding: 0; display: flex; }
 .git-changes-window { flex: 1 1 auto; min-width: 0; min-height: 0; height: 100%; overflow-y: auto; }
+
+/* The project folder put under Git (git init), offered while it is not a repository. */
+.gg-project-git-btn:disabled { opacity: 0.6; cursor: default; }
+.gg-project-git-error { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--axc-plain-df7180); font-size: 11.5px; }
+.gg-empty-actions { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 14px; }

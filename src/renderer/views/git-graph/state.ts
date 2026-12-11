@@ -11,7 +11,7 @@
 // the repository it belongs to; a row's key is "<tag>:<hash>" (see
 // gitGraphRepoKey in render.ts). With one repository shown, none of that
 // exists: the state holds the repository's data itself, as always.
-import type { GgRepo, GgRefs, GgRow, GgSlice, GgState } from './types';
+import type { GgProjectFolder, GgRepo, GgRefs, GgRow, GgSlice, GgState } from './types';
 import { gitGraphSplitKey } from './render';
 import { pageDeps } from './page-deps';
 
@@ -31,6 +31,7 @@ export interface GgApiResult {
   config?: Record<string, unknown>;
   preferences?: Record<string, unknown>;
   repositories?: GgRepo[];
+  projectFolder?: GgProjectFolder | null;
   [key: string]: unknown;
 }
 
@@ -223,6 +224,12 @@ export function gitGraphIsMulti(state: GgState): boolean {
 /** What the shown repositories are, as a string: a History loaded for another selection has to be loaded again. */
 export function gitGraphSelectionKey(state: GgState): string {
   return gitGraphShownRepos(state).map(r => r.path).join('\n');
+}
+
+/** What the History calls a repository: its tab's label ("project" for the project folder), else its folder's name. */
+export function gitGraphRepoName(state: GgState, path: string): string {
+  const repo = (state.repositories || []).find(r => r.path === path);
+  return (repo && repo.label) || pageDeps.pathBasename(path) || path;
 }
 
 /** "r<index>": the repository's position among the tabs, which names its rows (gitGraphRepoKey). */

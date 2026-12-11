@@ -85,8 +85,9 @@ export function pathBasename(p: string | null | undefined): string {
   return parts[parts.length - 1] || String(p || '');
 }
 
-export function gitRepoName(repo: { path: string }): string {
-  return pathBasename(repo.path) || repo.path;
+/** What a repository's tab says: its label ("project" for the project folder), else its folder's name. */
+export function gitRepoName(repo: { path: string; label?: unknown }): string {
+  return (typeof repo.label === 'string' && repo.label) || pathBasename(repo.path) || repo.path;
 }
 
 export function gitSyncText(repo: GitRepo): string {

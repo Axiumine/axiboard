@@ -11,6 +11,7 @@ import type { FormEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent as Reac
 import type { GgBody, GgProject, GgState } from './types';
 import { pageDeps } from './page-deps';
 import { gitGraphFindMatches } from './helpers';
+import { gitGraphRepoName } from './state';
 import { gitGraphPaint } from './paint';
 import { gitGraphOpenDetails } from './details';
 import { gitGraphHostStyle, gitGraphNotify, useGgDraw, useGitGraphTopic } from './root';
@@ -65,7 +66,7 @@ export function GgFindWidget({ state }: { state: GgState }): ReactElement | null
 /** A search with what `input` holds: the matches, the first of them current. */
 export function gitGraphFindRun(project: GgProject, state: GgState, body: GgBody, input: HTMLInputElement): void {
   const s = found(state);
-  s.findMatches = gitGraphFindMatches(state.rows, input.value, state.findCaseSensitive);
+  s.findMatches = gitGraphFindMatches(state.rows, input.value, state.findCaseSensitive, path => gitGraphRepoName(state, path));
   s.findIndex = s.findMatches.length ? 0 : -1;
   state.findQuery = input.value;
   gitGraphApplyFindHighlight(project, state, body);

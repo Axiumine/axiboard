@@ -161,7 +161,8 @@ export function gitGraphSortRepositories(repos: readonly GgRepo[] | null | undef
     list.sort((a, b) => a.path.localeCompare(b.path));
   }
   // 'attachmentOrder' (the default): leave in the order the project already lists them.
-  return list;
+  // The project folder (a repository of its own) stays the first tab whatever the order.
+  return [...list.filter(repo => repo.project), ...list.filter(repo => !repo.project)];
 }
 
 // --- Per-remote branch visibility ---

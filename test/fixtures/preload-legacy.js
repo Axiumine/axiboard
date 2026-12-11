@@ -156,6 +156,7 @@ contextBridge.exposeInMainWorld('api', {
   setSideAnswers: (on) => ipcRenderer.invoke('set-side-answers', on),
   getProjectGitStatus: (id, opts) => ipcRenderer.invoke('get-project-git-status', id, opts),
   getProjectGitInfo: (id) => ipcRenderer.invoke('get-project-git-info', id),
+  initProjectFolderGit: (id) => ipcRenderer.invoke('init-project-folder-git', id),
   getProjectGitDiff: (id, folderPath, filePath, side) => ipcRenderer.invoke('get-project-git-diff', id, folderPath, filePath, side),
   stageProjectGitFiles: (id, folderPath, paths, stage) => ipcRenderer.invoke('stage-project-git-files', id, folderPath, paths, stage),
   getProjectGitCommitMessage: (id, folderPath) => ipcRenderer.invoke('get-project-git-commit-message', id, folderPath),

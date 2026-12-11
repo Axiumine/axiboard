@@ -132,6 +132,7 @@
   "handle ignore-project-git-paths",
   "handle import-project-icon",
   "handle improve-prompt",
+  "handle init-project-folder-git",
   "handle kill-owned-process",
   "handle knowledge-adr",
   "handle knowledge-compare",

@@ -15,11 +15,11 @@ import type { CSSProperties, FormEvent, MouseEvent as ReactMouseEvent } from 're
 import { Icon } from '../../ui/Icon';
 import { gitGraphDraw, gitGraphDrawCount, gitGraphNotify, useGgDraw, useGitGraphTopic } from './root';
 import type { GgProject, GgRefs, GgRepo, GgRow, GgState } from './types';
-import { gitGraphApi, gitGraphIsMulti, gitGraphSaveUiPrefs, gitGraphShownRepos } from './state';
+import { gitGraphApi, gitGraphIsMulti, gitGraphRepoName, gitGraphSaveUiPrefs, gitGraphShownRepos } from './state';
 import { pageDeps } from './page-deps';
 import type { GgView } from './state';
 import { gitGraphIcon } from './render';
-import { gitGraphLoadGraph, gitGraphReloadSlice } from './data';
+import { gitGraphInitProjectFolder, gitGraphLoadGraph, gitGraphReloadSlice } from './data';
 import { gitGraphAllBranchKeys, gitGraphCommitSelections } from './menu-ctx';
 import { gitGraphPaint } from './paint';
 import { gitGraphToggleSettings } from './find';
@@ -148,12 +148,35 @@ export function GitGraphHeadBranches({ project, state }: { project: GgProject; s
   return chips.length ? <div className="gg-head-branches" id="gg-head-branches">{chips}</div> : null;
 }
 
+/**
+ * git init in the project folder, offered while it is not a Git repository
+ * (getProjectGitInfo's projectFolder): it then becomes the first tab,
+ * "project". Also in the History's empty state (GitGraphNoFolders).
+ */
+export function GitGraphProjectFolderButton({ state }: { state: GgState }) {
+  const ctx = useGgDraw();
+  const folder = state.projectFolder;
+  if (!folder || folder.git) return null;
+  const busy = !!state.projectFolderBusy;
+  const error = state.projectFolderError || '';
+  const title = `Initialize Git in the project folder (${folder.path}): it becomes the first repository, "project". Its local.sh and repos/ stay out (.gitignore).`;
+  const onClick = ctx && !busy ? () => { void gitGraphInitProjectFolder(ctx.project, ctx.state, ctx.body); } : undefined;
+  return (
+    <>
+      {error ? <span className="gg-project-git-error" role="alert" title={error}>{`Git init failed: ${error}`}</span> : null}
+      <button type="button" className="gg-toolbar-btn gg-project-git-btn" id="gg-project-git-btn" title={title} disabled={busy} onClick={onClick}>
+        <Icon svg={gitGraphIcon('branch', 13)} /><span>{busy ? 'Initializing…' : 'Init Git in project folder'}</span>
+      </button>
+    </>
+  );
+}
+
 /** Commit Staged Changes, there only while the primary repository has staged files. */
 export function GitGraphCommitButton({ state }: { state: GgState }) {
   const ctx = useGgDraw();
   const count = state.stagedCount || 0;
   if (!count) return null;
-  const repoName = state.selectedRepo ? pageDeps.pathBasename(state.selectedRepo) : '';
+  const repoName = state.selectedRepo ? gitGraphRepoName(state, state.selectedRepo) : '';
   const title = `Commit the ${count} staged file${count === 1 ? '' : 's'}${repoName ? ` of ${repoName}` : ''}`;
   const repo = (state.repositories || []).find(r => r.path === state.selectedRepo);
   const onClick = ctx && repo ? () => pageDeps.openCommitDialog({ projectId: ctx.project.id, repoPath: repo.path }) : undefined;
@@ -196,6 +219,7 @@ export function GitGraphControlBar({ project, state }: { project: GgProject; sta
           <GitGraphHeadBranches project={project} state={state} />
         </div>
         <div className="gg-toolbar-right">
+          <GitGraphProjectFolderButton state={state} />
           <GitGraphCompareSlot state={state} />
           <GitGraphCommitButton state={state} />
           <IconButton id="gg-find-btn" title="Find (Ctrl/Cmd+F)" icon="search" onClick={onFind} />

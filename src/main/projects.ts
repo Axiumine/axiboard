@@ -28,6 +28,7 @@ type Result = Record<string, unknown>;
 type AsyncResult = (...args: unknown[]) => Promise<Result>;
 
 interface GitApi {
+  run: (args: string[], cwd?: string) => Promise<string>;
   gitCommonDir: (...args: unknown[]) => Promise<string>;
   isIgnored: (...args: unknown[]) => Promise<boolean | null>;
   excludeLocally: AsyncResult;
@@ -108,6 +109,13 @@ const sessionConfig = require('../../shared/src/session-config') as { normalizeB
 const DEFAULT_ROOT_NAME = 'Axiboard';
 const REPOS_DIR = 'repos';
 const ADDED_FILES_DIR = 'added-files';
+// The block Axiboard keeps in the .gitignore of a project folder that is a Git
+// repository: the project's own local files and the repositories inside it.
+const GITIGNORE_FILE = '.gitignore';
+const GITIGNORE_START = '# axiboard:managed start (the project folder\'s local files and the repositories inside it; kept by Axiboard)';
+const GITIGNORE_END = '# axiboard:managed end';
+/** What a project folder's Git tab calls it. */
+const PROJECT_REPO_LABEL = 'project';
 const BRANCH_NAME_RE = /^(?!-)[A-Za-z0-9._\/-]+$/;
 const SLUG_MAX = 60;
 const FOLDER_MODES = new Set(['in-place', 'worktree']);
@@ -2697,27 +2705,150 @@ async function folderGitStatus(projectId: string, { force = false }: { force?: b
   return { ok: true, byPath };
 }
 
-/** Detailed, read-only Git information for the repositories attached to a project. */
+// --- The project folder as a Git repository ---
+// A project folder the user put under Git is one of the Git tab's
+// repositories, first and called "project". It counts only with a .git entry
+// of its own (a folder, or a file for a worktree): a project folder inside
+// some other repository (a home kept in Git) is not one, or every action would
+// land on that other repository.
+
+/** An attached folder, or the project folder when it is a repository (project: true). */
+type GitFolder = ProjectFolderRow & { project?: boolean };
+
+function hasGitEntry(dir: string): boolean {
+  try { fs.lstatSync(path.join(dir, '.git')); return true; } catch { return false; }
+}
+
+/** Whether the project folder is a Git repository of its own. */
+function projectRootIsRepo(project: ProjectRow | null | undefined): boolean {
+  return !!project && typeof project.root === 'string' && path.isAbsolute(project.root) && hasGitEntry(project.root);
+}
+
+/**
+ * The project's repositories for the Git tab: the project folder first when it
+ * is a repository, then the attached folders in their order. A project folder
+ * also attached is listed once, as the attached folder (its path is the one
+ * its settings are kept under).
+ */
+function projectGitFolders(projectId: string): GitFolder[] {
+  const project = db.getProject(projectId);
+  if (!project) throw new Error('Project not found');
+  const attached = db.listProjectFolders(projectId);
+  if (!projectRootIsRepo(project)) return attached;
+  const root = realOrResolved(project.root);
+  const same = attached.find(folder => realOrResolved(folder.path) === root) || null;
+  const first: GitFolder = same
+    ? { ...same, project: true }
+    : { projectId, path: project.root, mode: 'in-place', sourcePath: null, branch: null, sortOrder: -1, project: true };
+  return [first, ...attached.filter(folder => folder !== same)];
+}
+
+/** A path as an anchored .gitignore pattern for a folder: /a/b c/ with its special characters escaped. */
+function gitignoreFolderPattern(rel: string): string {
+  const escaped = rel.split('/').map(seg => seg.replace(/[\\*?[\]!#]/g, '\\$&').replace(/ +$/, m => m.replace(/ /g, '\\ '))).join('/');
+  return `/${escaped}/`;
+}
+
+/** What the project folder's .gitignore block leaves out: its local files, repos/ and every attached folder inside it. */
+function projectGitignoreLines(project: ProjectRow): string[] {
+  const lines = [`/${ENV_FILE_NAME}`, `/${LEGACY_ENV_FILE_NAME}`, `/${REPOS_DIR}/`];
+  const root = realOrResolved(project.root);
+  const repos = path.join(root, REPOS_DIR);
+  for (const folder of db.listProjectFolders(project.id)) {
+    const real = realOrResolved(folder.path);
+    if (real === root || !isInside(real, root) || isInside(real, repos)) continue;
+    const pattern = gitignoreFolderPattern(path.relative(root, real).split(path.sep).join('/'));
+    if (!lines.includes(pattern)) lines.push(pattern);
+  }
+  return lines;
+}
+
+/**
+ * Keep the block of the project folder's .gitignore that leaves out its local
+ * files and the repositories inside it. The block goes first, so a rule of the
+ * user's after it can take a file back; the rest of the file is kept as it is.
+ * Written only when the folder is a repository and the block changed; a
+ * .gitignore that is a link is left alone. Returns whether it wrote.
+ */
+function ensureProjectGitignore(project: ProjectRow): boolean {
+  if (!projectRootIsRepo(project)) return false;
+  const file = path.join(project.root, GITIGNORE_FILE);
+  let stat: fs.Stats | null = null;
+  try { stat = fs.lstatSync(file); } catch {}
+  if (stat && !stat.isFile()) return false;
+  let text = '';
+  if (stat) {
+    try { text = fs.readFileSync(file, 'utf8'); } catch { return false; }
+  }
+  const lines = text.split('\n');
+  const start = lines.findIndex(line => line.trim() === GITIGNORE_START);
+  let rest = text;
+  if (start >= 0) {
+    let end = lines.findIndex((line, i) => i > start && line.trim() === GITIGNORE_END);
+    if (end < 0) end = start;
+    rest = [...lines.slice(0, start), ...lines.slice(end + 1)].join('\n');
+  }
+  const block = [GITIGNORE_START, ...projectGitignoreLines(project), GITIGNORE_END].join('\n');
+  const tail = rest.replace(/^\n+/, '');
+  const next = `${block}\n${tail ? `\n${tail}` : ''}`;
+  if (next === text) return false;
+  try {
+    fs.writeFileSync(file, next, 'utf8');
+  } catch (err) {
+    log.error?.(`[projects] could not write ${file}`, errMessage(err));
+    return false;
+  }
+  return true;
+}
+
+/** { ok, path, git } for the project folder: whether it is a Git repository of its own. */
+function projectFolderGit(projectId: string) {
+  const project = db.getProject(projectId);
+  if (!project) throw new Error('Project not found');
+  return { ok: true, path: project.root, git: projectRootIsRepo(project) };
+}
+
+/** Put the project folder under Git (git init, no commit) with its .gitignore block. */
+async function initProjectGit(projectId: string) {
+  const project = db.getProject(projectId);
+  if (!project) throw new Error('Project not found');
+  if (!isDirectory(project.root)) return { ok: false, error: `The project folder is missing: ${project.root}` };
+  if (projectRootIsRepo(project)) return { ok: false, error: 'The project folder is already a Git repository' };
+  try {
+    await git.run(['init'], project.root);
+  } catch (err) {
+    return { ok: false, error: errMessage(err) };
+  }
+  ensureProjectGitignore(project);
+  gitStatusCache.delete(project.root);
+  return { ok: true, path: project.root };
+}
+
+/** Detailed, read-only Git information for the project's repositories (projectGitFolders). */
 async function projectGitInfo(projectId: string) {
-  if (!db.getProject(projectId)) throw new Error('Project not found');
-  const folders = db.listProjectFolders(projectId);
+  const folders = projectGitFolders(projectId);
+  if (folders[0] && folders[0].project) {
+    const project = db.getProject(projectId);
+    if (project) ensureProjectGitignore(project);
+  }
   const repositories = await Promise.all(folders.map(async (folder) => ({
     path: folder.path,
     mode: folder.mode || 'in-place',
     sourcePath: folder.sourcePath || null,
+    ...(folder.project ? { project: true, label: PROJECT_REPO_LABEL } : {}),
     ...(await git.snapshot(folder.path)),
   })));
-  return { ok: true, repositories };
+  // Whether the project folder is a repository: the History offers git init there when it is not.
+  const { path: rootPath, git: rootGit } = projectFolderGit(projectId);
+  return { ok: true, repositories, projectFolder: { path: rootPath, git: rootGit } };
 }
 
 /**
- * Diff one changed file, restricted to a folder already attached to the
- * project: against HEAD, or one side ('unstaged' / 'staged') to stage from.
+ * Diff one changed file, restricted to one of the project's repositories
+ * (requireGitFolder): against HEAD, or one side ('unstaged' / 'staged') to stage from.
  */
 async function projectGitDiff(projectId: string, folderPath: string, filePath: string, side: unknown) {
-  if (!db.getProject(projectId)) throw new Error('Project not found');
-  const folder = db.listProjectFolders(projectId).find(item => item.path === folderPath);
-  if (!folder) throw new Error('Repository is not attached to this project');
+  const folder = requireGitFolder(projectId, folderPath);
   if (side === 'unstaged' || side === 'staged') {
     const { change, ...diff } = await git.sideDiff(folder.path, filePath, side);
     return { ok: true, ...diff };
@@ -2727,21 +2858,21 @@ async function projectGitDiff(projectId: string, folderPath: string, filePath: s
 
 /** Stage or unstage whole files of an attached repository (`paths` null: every change). */
 async function stageProjectGitFiles(projectId: string, folderPath: string, paths: unknown, stage: unknown) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   await git.stageFiles(folder.path, paths, !!stage);
   return { ok: true };
 }
 
 /** A commit message for what is staged in an attached repository (commit-message.js: rules, no AI). */
 async function projectGitCommitMessage(projectId: string, folderPath: string) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   const result = commitMessage.generateCommitMessage(await gitActions.readStagedChanges(folder.path));
   return result ? { ok: true, empty: false, ...(result as Result) } : { ok: true, empty: true };
 }
 
 /** Stage (side 'unstaged') or unstage (side 'staged') the picked lines of a file's diff. */
 async function stageProjectGitLines(projectId: string, folderPath: string, filePath: string, side: unknown, diffId: unknown, lines: unknown) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   try {
     return { ok: true, ...(await git.stageLines(folder.path, filePath, side, diffId, lines)) };
   } catch (err) {
@@ -2752,37 +2883,38 @@ async function stageProjectGitLines(projectId: string, folderPath: string, fileP
 
 /** Discard the working-tree changes of files and folders (paths null: all); untracked files go to `trash`. */
 async function discardProjectGitFiles(projectId: string, folderPath: string, paths: unknown, { trash }: { trash?: unknown } = {}) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return { ok: true, ...(await git.discardFiles(folder.path, paths, { trash })) };
 }
 
 /** Add files and folders to the repository's .gitignore; with `untrack`, take what is tracked out of Git too. */
 async function ignoreProjectGitPaths(projectId: string, folderPath: string, paths: unknown, untrack: unknown) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return { ok: true, ...(await git.ignorePaths(folder.path, paths, { untrack: !!untrack })) };
 }
 
 /** A changed file's text to edit from the Git tab, with its version and the staged copy it is compared with. */
 async function readProjectGitEditFile(projectId: string, folderPath: string, filePath: string) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return { ok: true, ...(await git.readEditableFile(folder.path, filePath)) };
 }
 
 /** Save a file edited from the Git tab to the working tree; CHANGED when it changed on disk since `version`. */
 async function saveProjectGitEditFile(projectId: string, folderPath: string, filePath: string, content: unknown, version?: unknown) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return git.saveEditedFile(folder.path, filePath, content, version || null);
 }
 
 // --- Git Graph tab: mutating + extended read operations ---
-// Every function below re-checks the exact same attached-folder boundary as
-// projectGitDiff above before doing anything with folderPath — a folderPath
-// argument from the renderer is only ever used once it exactly matches a
-// path db.listProjectFolders(projectId) itself returned. Business logic
+// Every function below re-checks the exact same boundary as projectGitDiff
+// above (requireGitFolder) before doing anything with folderPath — a
+// folderPath argument from the renderer is only ever used once it exactly
+// matches a path projectGitFolders(projectId) itself returned: an attached
+// folder, or the project folder while it is a repository. Business logic
 // (payload assembly, action dispatch, config persistence) all lives one
 // layer down in git-graph-service.js; this section stays a thin boundary.
 
-/** Throws the same way projectGitDiff does when folderPath is not attached to projectId. */
+/** Throws when folderPath is not attached to projectId (the Knowledge tab's boundary too). */
 function requireAttachedFolder(projectId: string, folderPath: string) {
   if (!db.getProject(projectId)) throw new Error('Project not found');
   const folder = db.listProjectFolders(projectId).find(item => item.path === folderPath);
@@ -2790,91 +2922,103 @@ function requireAttachedFolder(projectId: string, folderPath: string) {
   return folder;
 }
 
+/**
+ * The boundary of every Git call: one of projectGitFolders(projectId), by its
+ * exact path (the project folder only while it is a repository of its own).
+ * Throws like requireAttachedFolder otherwise.
+ */
+function requireGitFolder(projectId: string, folderPath: string): GitFolder {
+  const folders = projectGitFolders(projectId);
+  const folder = folders.find(item => item.path === folderPath);
+  if (!folder) throw new Error('Repository is not attached to this project');
+  return folder;
+}
+
 /** Commits+refs+stashes+uncommitted for the Git Graph tab, paged. */
 async function projectGitGraph(projectId: string, folderPath: string, opts?: unknown) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   gitGraphService.ensureRepoWatch(folder.path).catch(() => {});
   return gitGraphService.getProjectGitGraph(folder.path, opts || {});
 }
 
 /** Lazily-loaded full detail (body, signature, file list) for one commit. */
 async function projectGitGraphCommitDetail(projectId: string, folderPath: string, hash: unknown) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return gitGraphService.getGitGraphCommitDetail(folder.path, hash);
 }
 
 /** File list for the Comparison View between two revisions (or the working tree). */
 async function projectGitGraphCompareDetail(projectId: string, folderPath: string, fromHash: unknown, toHash: unknown) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return gitGraphService.getGitGraphCompareDetail(folder.path, fromHash, toHash);
 }
 
 async function projectGitGraphFileAtRevision(projectId: string, folderPath: string, rev: unknown, filePath: unknown) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return gitGraphService.getGitGraphFileAtRevision(folder.path, rev, filePath);
 }
 
 async function projectGitGraphFileDiffBetween(projectId: string, folderPath: string, fromRev: unknown, toRevOrNull: unknown, filePath: unknown) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return gitGraphService.getGitGraphFileDiffBetween(folder.path, fromRev, toRevOrNull, filePath);
 }
 
 async function projectGitGraphRepoConfig(projectId: string, folderPath: string) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return gitGraphService.getGitGraphRepoConfig(folder.path);
 }
 
 async function setProjectGitGraphRepoConfig(projectId: string, folderPath: string, patch?: unknown) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return gitGraphService.setGitGraphRepoConfig(folder.path, patch || {});
 }
 
 async function trustProjectGitGraphRepoConfig(projectId: string, folderPath: string, trusted: unknown) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return gitGraphService.trustGitGraphRepoConfig(folder.path, !!trusted);
 }
 
 /** Only ever called after main.js's own confirmation dialog for this exact host. */
 async function setProjectGitGraphAvatarsSelfHostedGitLabHost(projectId: string, folderPath: string, host: unknown) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return gitGraphService.setGitGraphAvatarsSelfHostedGitLabHost(folder.path, host);
 }
 
 /** Writes the repo's shareable Git Graph settings to .axiboard-git-graph.json at its root. */
 async function exportProjectGitGraphRepoConfig(projectId: string, folderPath: string) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return gitGraphService.exportGitGraphRepoConfig(folder.path);
 }
 
 /** Local vs global git user.name/user.email for the User Details dialog. */
 async function projectGitGraphUserDetails(projectId: string, folderPath: string) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return gitGraphService.getGitGraphUserDetails(folder.path);
 }
 
 async function projectGitGraphRemotes(projectId: string, folderPath: string) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return gitGraphService.getGitGraphRemotes(folder.path);
 }
 
 async function projectGitGraphTagDetails(projectId: string, folderPath: string, tagName: unknown) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return gitGraphService.getGitGraphTagDetails(folder.path, tagName);
 }
 
 async function projectGitGraphAvatarUrl(projectId: string, folderPath: string, email: unknown) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return gitGraphService.getGitGraphAvatarUrl(folder.path, email);
 }
 
 /** The generic whitelisted-action dispatcher — actionId is looked up in git-actions.js's ACTIONS table. */
 async function runProjectGitGraphAction(projectId: string, folderPath: string, actionId: unknown, params?: unknown) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return gitGraphService.runGitGraphAction(folder.path, actionId, params || {});
 }
 
 function cancelProjectGitGraphAction(projectId: string, folderPath: string, actionId: unknown) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return gitGraphService.cancelGitGraphAction(folder.path, actionId);
 }
 
@@ -2882,130 +3026,131 @@ function cancelProjectGitGraphAction(projectId: string, folderPath: string, acti
 
 /** Every open pull request of the folder's GitHub repository, with its merge settings. */
 async function projectPullRequests(projectId: string, folderPath: string, opts?: Parameters<typeof pullRequests.listOpen>[1]) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return pullRequests.listOpen(folder.path, opts || {});
 }
 
 /** One page of its closed and/or merged pull requests. */
 async function projectPullRequestsPage(projectId: string, folderPath: string, opts?: Parameters<typeof pullRequests.listPage>[1]) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return pullRequests.listPage(folder.path, opts || {});
 }
 
 /** The changed files of one pull request, each with its patch. */
 async function projectPullRequestFiles(projectId: string, folderPath: string, opts?: Parameters<typeof pullRequests.files>[1]) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return pullRequests.files(folder.path, opts || {});
 }
 
 /** The diff of one file GitHub gave no patch for (a pull request's or a commit's), when its text can be compared. */
 async function projectPullRequestFileDiff(projectId: string, folderPath: string, opts?: Parameters<typeof pullRequestFileDiff.textDiff>[1]) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return pullRequestFileDiff.textDiff(folder.path, opts || {});
 }
 
 /** Merge, convert to draft, mark ready or close: pull-requests.js allows only those. */
 async function runProjectPullRequestAction(projectId: string, folderPath: string, params?: Parameters<typeof pullRequests.runAction>[1]) {
-  const folder = requireAttachedFolder(projectId, folderPath);
+  const folder = requireGitFolder(projectId, folderPath);
   return pullRequests.runAction(folder.path, params || {});
 }
 
 // What an open pull request shows, as GitHub's page does (pull-request-detail.js).
 async function projectPullRequestConversation(projectId: string, folderPath: string, opts?: Parameters<typeof pullRequestDetail.conversation>[1]) {
-  return pullRequestDetail.conversation(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return pullRequestDetail.conversation(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 async function projectPullRequestCommits(projectId: string, folderPath: string, opts?: Parameters<typeof pullRequestDetail.commits>[1]) {
-  return pullRequestDetail.commits(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return pullRequestDetail.commits(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 async function projectPullRequestCommitFiles(projectId: string, folderPath: string, opts?: Parameters<typeof pullRequestDetail.commitFiles>[1]) {
-  return pullRequestDetail.commitFiles(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return pullRequestDetail.commitFiles(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 async function projectPullRequestChecks(projectId: string, folderPath: string, opts?: Parameters<typeof pullRequestDetail.checks>[1]) {
-  return pullRequestDetail.checks(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return pullRequestDetail.checks(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 async function projectPullRequestJobLog(projectId: string, folderPath: string, opts?: Parameters<typeof pullRequestDetail.jobLog>[1]) {
-  return pullRequestDetail.jobLog(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return pullRequestDetail.jobLog(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 async function projectPullRequestViewed(projectId: string, folderPath: string, opts?: Parameters<typeof pullRequestDetail.viewed>[1]) {
-  return pullRequestDetail.viewed(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return pullRequestDetail.viewed(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 async function projectPullRequestBranches(projectId: string, folderPath: string, opts?: Parameters<typeof pullRequestDetail.branches>[1]) {
-  return pullRequestDetail.branches(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return pullRequestDetail.branches(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 async function projectPullRequestCandidates(projectId: string, folderPath: string, opts?: Parameters<typeof pullRequestDetail.candidates>[1]) {
-  return pullRequestDetail.candidates(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return pullRequestDetail.candidates(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 async function renderProjectPullRequestMarkdown(projectId: string, folderPath: string, opts?: Parameters<typeof pullRequestDetail.renderMarkdown>[1]) {
-  return pullRequestDetail.renderMarkdown(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return pullRequestDetail.renderMarkdown(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 
 /** What the list's search looks through: descriptions, comments, changed files' paths (pull-request-search.js). */
 async function projectPullRequestTexts(projectId: string, folderPath: string, opts?: Parameters<typeof pullRequestSearch.texts>[1]) {
-  return pullRequestSearch.texts(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return pullRequestSearch.texts(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 
 /** Title, description, base, comments, reviews, labels…: pull-request-edits.js allows only its own kinds. */
 async function editProjectPullRequest(projectId: string, folderPath: string, params?: Parameters<typeof pullRequestEdits.edit>[1]) {
-  return pullRequestEdits.edit(requireAttachedFolder(projectId, folderPath).path, params || {});
+  return pullRequestEdits.edit(requireGitFolder(projectId, folderPath).path, params || {});
 }
 
 // --- Actions tab: the same attached-folder boundary, then actions.js ---
 
 // What GitHub's Actions tab shows (actions.js): the workflows, runs, a run, a job and its logs, workflow files.
 async function projectActionsWorkflows(projectId: string, folderPath: string, opts?: Parameters<typeof actions.workflows>[1]) {
-  return actions.workflows(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return actions.workflows(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 async function projectActionsRuns(projectId: string, folderPath: string, opts?: Parameters<typeof actions.runs>[1]) {
-  return actions.runs(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return actions.runs(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 async function projectActionsRun(projectId: string, folderPath: string, opts?: Parameters<typeof actions.run>[1]) {
-  return actions.run(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return actions.run(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 async function projectActionsJob(projectId: string, folderPath: string, opts?: Parameters<typeof actions.job>[1]) {
-  return actions.job(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return actions.job(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 async function projectActionsStepLog(projectId: string, folderPath: string, opts?: Parameters<typeof actions.stepLog>[1]) {
-  return actions.stepLog(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return actions.stepLog(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 async function projectActionsJobLog(projectId: string, folderPath: string, opts?: Parameters<typeof actions.jobLog>[1]) {
-  return actions.jobLog(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return actions.jobLog(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 async function projectActionsWorkflowFile(projectId: string, folderPath: string, opts?: Parameters<typeof actions.workflowFile>[1]) {
-  return actions.workflowFile(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return actions.workflowFile(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 async function projectActionsDispatchForm(projectId: string, folderPath: string, opts?: Parameters<typeof actions.dispatchForm>[1]) {
-  return actions.dispatchForm(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return actions.dispatchForm(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 async function projectActionsRefs(projectId: string, folderPath: string, opts?: Parameters<typeof actions.refs>[1]) {
-  return actions.refs(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return actions.refs(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 async function projectActionsCaches(projectId: string, folderPath: string, opts?: Parameters<typeof actions.caches>[1]) {
-  return actions.caches(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return actions.caches(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 async function projectActionsRunners(projectId: string, folderPath: string, opts?: Parameters<typeof actions.runners>[1]) {
-  return actions.runners(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return actions.runners(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 async function projectActionsDeployments(projectId: string, folderPath: string, opts?: Parameters<typeof actions.deployments>[1]) {
-  return actions.deployments(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return actions.deployments(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 
 /** Run, re-run, cancel, delete, enable…: actions-edits.js allows only its own kinds. */
 async function editProjectActions(projectId: string, folderPath: string, params?: Parameters<typeof actionsEdits.edit>[1]) {
-  return actionsEdits.edit(requireAttachedFolder(projectId, folderPath).path, params || {});
+  return actionsEdits.edit(requireGitFolder(projectId, folderPath).path, params || {});
 }
 /** An artifact into a folder main.js asked the user for. */
 async function downloadProjectActionsArtifact(projectId: string, folderPath: string, opts?: Parameters<typeof actionsEdits.downloadArtifact>[1]) {
-  return actionsEdits.downloadArtifact(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return actionsEdits.downloadArtifact(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 /** A job's log or a run's log archive into a file main.js asked the user for. */
 async function saveProjectActionsLog(projectId: string, folderPath: string, opts?: Parameters<typeof actionsEdits.saveLog>[1]) {
-  return actionsEdits.saveLog(requireAttachedFolder(projectId, folderPath).path, opts || {});
+  return actionsEdits.saveLog(requireGitFolder(projectId, folderPath).path, opts || {});
 }
 
 export {
   init,
   projectsRoot, slugify, uniqueSlug, defaultBrief, managedBlock, addBriefSection, onFolderChange, onProjectCreated, onProjectDeleted,
   createProject, updateProject, setStarredOrder, setProjectIcon, projectIcon, deleteProject, attachFolder, detachFolder, requireAttachedFolder,
+  projectGitFolders, requireGitFolder, projectRootIsRepo, projectFolderGit, initProjectGit, ensureProjectGitignore,
   folderGitStatus, folderGitInfo, projectGitInfo, projectGitDiff, stageProjectGitFiles, stageProjectGitLines, projectGitCommitMessage, discardProjectGitFiles, ignoreProjectGitPaths, readProjectGitEditFile, saveProjectGitEditFile,
   projectGitGraph, projectGitGraphCommitDetail, projectGitGraphCompareDetail,
   projectGitGraphFileAtRevision, projectGitGraphFileDiffBetween,

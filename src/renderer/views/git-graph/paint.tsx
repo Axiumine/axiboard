@@ -15,7 +15,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { GgProject, GgRepo, GgSlice, GgState } from './types';
 import {
-  gitGraphAdoptPrimary, gitGraphCopySettings, gitGraphIsMulti, gitGraphSaveUiPrefs, gitGraphSelection,
+  gitGraphAdoptPrimary, gitGraphCopySettings, gitGraphIsMulti, gitGraphRepoName, gitGraphSaveUiPrefs, gitGraphSelection,
   gitGraphShownRepos,
 } from './state';
 import { pageDeps } from './page-deps';
@@ -24,7 +24,7 @@ import { GgFindWidget, gitGraphFindDrawn } from './find';
 import {
   GgDetailsBody, gitGraphDetailsDrawn, gitGraphIsUncommittedOpen, gitGraphMaybeAutoCenterDetails, gitGraphRenderDetailsPanel,
 } from './details';
-import { GitGraphControlBar, GitGraphProgressBar, gitGraphControlBarDrawn } from './control-bar';
+import { GitGraphControlBar, GitGraphProgressBar, GitGraphProjectFolderButton, gitGraphControlBarDrawn } from './control-bar';
 import {
   GitGraphHeader, GitGraphTBody, gitGraphClearFindMarks, gitGraphDraggedColumns, gitGraphHoldGraphWidth, gitGraphRowsDrawn,
   gitGraphScrollAutoLoad,
@@ -39,12 +39,19 @@ type GgBody = HTMLElement;
 
 // --- Painting ---
 
-/** What the tab shows when no folder is attached to the project. */
-export function GitGraphNoFolders() {
+/** What the tab shows when no folder is attached to the project; the project folder can be put under Git from here. */
+export function GitGraphNoFolders({ state }: { state?: GgState }) {
+  const offer = !!state && !!state.projectFolder && !state.projectFolder.git;
   return (
     <div className="gg-empty-state">
       <div className="gg-empty-title">No folders attached</div>
       <div>Attach a repository to this project to see its history here.</div>
+      {offer ? (
+        <div className="gg-empty-actions">
+          <div>Or put the project folder itself under Git: it becomes the first tab, "project".</div>
+          <GitGraphProjectFolderButton state={state} />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -177,7 +184,7 @@ export function gitGraphPaint(project: GgProject, state: GgState, body: GgBody, 
 
   const repos = state.repositories || [];
   if (!repos.length) {
-    draw(<GitGraphNoFolders />);
+    draw(<GitGraphNoFolders state={state} />);
     return;
   }
   const shown = gitGraphShownRepos(state);
@@ -326,7 +333,7 @@ export function gitGraphRestoreInlineScrolls(body: GgBody, state: GgState, saved
 export function gitGraphRepoColumnWidth(state: GgState): number {
   const dragged = state.columnWidths && Number(state.columnWidths.repo);
   if (dragged) return dragged;
-  const names = gitGraphShownRepos(state).map((repo) => pageDeps.pathBasename(repo.path) || repo.path);
+  const names = gitGraphShownRepos(state).map((repo) => gitGraphRepoName(state, repo.path));
   const longest = names.reduce((max, name) => Math.max(max, String(name).length), 0);
   return Math.max(90, Math.min(220, Math.round(longest * 6.6) + 22));
 }
@@ -406,7 +413,7 @@ export function GitGraphSliceErrors({ state }: { state: GgState }) {
   return (
     <div className="gg-slice-errors">
       {failed.map((slice: GgSlice) => {
-        const name = pageDeps.pathBasename(slice.path) || slice.path;
+        const name = gitGraphRepoName(state, slice.path);
         return (
           <div key={slice.path} className="gg-slice-error">
             <span className="gg-slice-error-text"><strong>{name}</strong>{` could not be read: ${slice.error}`}</span>

@@ -102,6 +102,7 @@
   "getProjectGitDiff": "invoke get-project-git-diff",
   "getProjectGitGraph": "invoke get-project-git-graph",
   "getProjectGitInfo": "invoke get-project-git-info",
+  "initProjectFolderGit": "invoke init-project-folder-git",
   "getProjectGitStatus": "invoke get-project-git-status",
   "getProjectPlan": "invoke get-project-plan",
   "getProjectTree": "invoke get-project-tree",

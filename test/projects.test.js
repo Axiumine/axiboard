@@ -1392,6 +1392,113 @@ test('projectGitInfo and projectGitDiff expose read-only data for attached repos
   }
 });
 
+test('the project folder is a Git repository only with a .git of its own, and then comes first as "project"', { skip: !haveGit && 'git not installed' }, async () => {
+  const t = setup();
+  const repo = makeRepo();
+  try {
+    const { project } = await projects.createProject({ name: 'Own repo', folders: [{ path: repo, mode: 'in-place' }] });
+    // Not a repository yet: only the attached folder, and the project folder is refused.
+    assert.equal(projects.projectFolderGit(project.id).git, false);
+    let info = await projects.projectGitInfo(project.id);
+    assert.deepEqual(info.repositories.map(r => r.path), [repo]);
+    assert.deepEqual(info.projectFolder, { path: project.root, git: false }, 'the History offers git init from this');
+    assert.throws(() => projects.requireGitFolder(project.id, project.root), /not attached/);
+    assert.equal(fs.existsSync(path.join(project.root, '.gitignore')), false, 'nothing is written while it is not a repository');
+
+    const init = await projects.initProjectGit(project.id);
+    assert.equal(init.ok, true);
+    assert.equal(projects.projectFolderGit(project.id).git, true);
+    assert.match((await projects.initProjectGit(project.id)).error, /already a Git repository/);
+
+    info = await projects.projectGitInfo(project.id);
+    assert.deepEqual(info.repositories.map(r => r.path), [project.root, repo], 'the project folder first, then the attached ones');
+    assert.deepEqual(info.projectFolder, { path: project.root, git: true });
+    assert.equal(info.repositories[0].project, true);
+    assert.equal(info.repositories[0].label, 'project');
+    assert.equal(info.repositories[0].git, true);
+    assert.equal(info.repositories[1].project, undefined);
+    assert.equal(info.repositories[1].label, undefined);
+
+    // Every Git call of the tab takes it: a diff of one of its files.
+    assert.equal(projects.requireGitFolder(project.id, project.root).project, true);
+    assert.throws(() => projects.requireAttachedFolder(project.id, project.root), /not attached/, 'the Knowledge tab boundary is unchanged');
+    gitIn(project.root, 'config', 'user.email', 'test@example.com');
+    gitIn(project.root, 'config', 'user.name', 'Test');
+    gitIn(project.root, 'add', 'CLAUDE.md');
+    gitIn(project.root, 'commit', '-q', '-m', 'brief');
+    fs.appendFileSync(path.join(project.root, 'CLAUDE.md'), '\nchanged\n');
+    const diff = await projects.projectGitDiff(project.id, project.root, 'CLAUDE.md');
+    assert.equal(diff.ok, true);
+    assert.match(diff.diff, /[+]changed/);
+  } finally {
+    rm(repo);
+    t.cleanup();
+  }
+});
+
+test('initProjectGit keeps a .gitignore block for local.sh, repos/ and the attached folders inside the project folder', { skip: !haveGit && 'git not installed' }, async () => {
+  const t = setup();
+  try {
+    const { project } = await projects.createProject({ name: 'Ignored' });
+    fs.writeFileSync(path.join(project.root, '.gitignore'), 'node_modules/\n!local.sh\n');
+    assert.equal((await projects.initProjectGit(project.id)).ok, true);
+    const first = fs.readFileSync(path.join(project.root, '.gitignore'), 'utf8');
+    const lines = first.split('\n');
+    assert.match(lines[0], /^# axiboard:managed start/);
+    assert.ok(lines.includes('/local.sh'));
+    assert.ok(lines.includes('/local.env.sh'));
+    assert.ok(lines.includes('/repos/'));
+    assert.ok(lines.includes('# axiboard:managed end'));
+    assert.ok(first.endsWith('\nnode_modules/\n!local.sh\n'), "the user's rules stay, after the block, so they can take a file back");
+    assert.equal(gitIn(project.root, 'check-ignore', 'local.sh', 'repos/x/file').split('\n').length, 1, 'repos/ is ignored, local.sh taken back by the user');
+
+    // Read again: unchanged. A folder attached inside the project folder joins the block.
+    await projects.projectGitInfo(project.id);
+    assert.equal(fs.readFileSync(path.join(project.root, '.gitignore'), 'utf8'), first);
+    const inner = path.join(project.root, 'code', 'app');
+    fs.mkdirSync(inner, { recursive: true });
+    gitIn(inner, 'init', '-q');
+    t.db.upsertProjectFolder({ projectId: project.id, path: inner, mode: 'in-place', sortOrder: 1 });
+    await projects.projectGitInfo(project.id);
+    const second = fs.readFileSync(path.join(project.root, '.gitignore'), 'utf8');
+    assert.ok(second.split('\n').includes('/code/app/'));
+    assert.equal(second.split('# axiboard:managed start').length, 2, 'one block');
+    assert.ok(second.endsWith('\nnode_modules/\n!local.sh\n'));
+  } finally {
+    t.cleanup();
+  }
+});
+
+test('a project folder inside another repository is not one of the Git tab\'s repositories', { skip: !haveGit && 'git not installed' }, async () => {
+  const t = setup();
+  try {
+    gitIn(t.root, 'init', '-q');
+    const { project } = await projects.createProject({ name: 'Inside' });
+    assert.equal(projects.projectFolderGit(project.id).git, false);
+    assert.deepEqual((await projects.projectGitInfo(project.id)).repositories, []);
+    assert.throws(() => projects.requireGitFolder(project.id, project.root), /not attached/);
+    await assert.rejects(projects.projectGitDiff(project.id, project.root, 'CLAUDE.md'), /not attached/);
+    // Put under Git of its own, it is one.
+    assert.equal((await projects.initProjectGit(project.id)).ok, true);
+    assert.deepEqual((await projects.projectGitInfo(project.id)).repositories.map(r => r.path), [project.root]);
+  } finally {
+    t.cleanup();
+  }
+});
+
+test('a project folder also attached is listed once, as the attached folder', { skip: !haveGit && 'git not installed' }, async () => {
+  const t = setup();
+  try {
+    const { project } = await projects.createProject({ name: 'Both' });
+    gitIn(project.root, 'init', '-q');
+    t.db.upsertProjectFolder({ projectId: project.id, path: project.root, mode: 'in-place', sortOrder: 0 });
+    const info = await projects.projectGitInfo(project.id);
+    assert.deepEqual(info.repositories.map(r => [r.path, r.label]), [[project.root, 'project']]);
+  } finally {
+    t.cleanup();
+  }
+});
+
 test('editPlanItem rewrites a checkbox line and keeps its tick', async () => {
   const t = setup();
   try {

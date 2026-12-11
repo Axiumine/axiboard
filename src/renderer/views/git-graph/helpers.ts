@@ -7,8 +7,11 @@ import type { GgRow } from './types';
 import { gitGraphRefName } from './render';
 import { pageDeps } from './page-deps';
 
-/** Case-sensitive/-insensitive substring match across message/date/author/hash/branch/tag. */
-export function gitGraphFindMatches(rows: GgRow[], query: string, caseSensitive: boolean): number[] {
+/**
+ * Case-sensitive/-insensitive substring match across message/date/author/hash/branch/tag;
+ * with several repositories, their names too (nameOf: what the History calls one, by its path).
+ */
+export function gitGraphFindMatches(rows: GgRow[], query: string, caseSensitive: boolean, nameOf: (path: string) => string = path => pageDeps.pathBasename(path)): number[] {
   if (!query) return [];
   const q = caseSensitive ? query : query.toLowerCase();
   const norm = (v: unknown): string => (caseSensitive ? String(v || '') : String(v || '').toLowerCase());
@@ -21,7 +24,7 @@ export function gitGraphFindMatches(rows: GgRow[], query: string, caseSensitive:
       ...((row.refs?.tags || []) as unknown[]).map(refName),
     ];
     // A History of several repositories: the repository's name and the hash git knows count too.
-    const repoName = row.repoPath ? pageDeps.pathBasename(row.repoPath) : '';
+    const repoName = row.repoPath ? nameOf(row.repoPath) : '';
     const haystacks = [row.subject, row.authorDate, row.commitDate, row.authorName, row.hash, row.sha, repoName, ...refNames];
     if (haystacks.some(h => norm(h).includes(q))) matches.push(index);
   });

@@ -42,7 +42,7 @@ const { execFileSync } = require('child_process');
  * @typedef {{ electronPlatformName: string, arch: number | string, appOutDir: string, packager: { appInfo: { productFilename: string } } }} PackContext
  */
 
-const GH_VERSION = '2.106.1';
+const GH_VERSION = '2.107.0';
 const RELEASES = 'https://github.com/cli/cli/releases/download';
 const LATEST_API = 'https://api.github.com/repos/cli/cli/releases/latest';
 // electron-builder's Arch enum (builder-util), by number.

@@ -47,6 +47,26 @@ The phone app, Axiboard Mobile, is a separate project that uses `shared/`.
 - The Node Knowledge tab runs codebase-memory-mcp (CBM), which is not in the build: the app uses the one installed on the computer (the agents' own, `src/main/cbm-locator.ts`), because every active CBM process must be one build over one cache (never set `CBM_CACHE_DIR` in tests). When there is none, it downloads the release pinned in `CBM_VERSION`. Check https://github.com/DeusData/codebase-memory-mcp/releases/latest before a release and update `CBM_VERSION` (and `MIN_VERSION` when the app needs the new one) in a commit of its own. `AXIBOARD_TEST_CBM=1 node testing/run-node-tests.mjs test/knowledge-real.test.js` runs the service against the real one. A file is in one graph: the project folder and every attached folder are graphs of their own, and a folder inside another with a graph of its own is left out of the graph around it through that block of its `.cbmignore` (`knowledge.ts`, `reconcileExclusions`). The app's own CBM session starts in the home folder, which CBM never indexes (with `auto_index` on, CBM reads the folder a session starts in).
 - Whenever you work on this repository, and before every release, check both pinned programs: https://releases.herdr.dev/core/latest.json for herdr-core and https://github.com/cli/cli/releases/latest (or `gh release view --repo cli/cli`) for gh. Every build also says when one is newer, as a warning in GitHub Actions. Update each in a commit of its own, apart from the work it comes with: `HC_VERSION` (then check that the new app picks up the sessions an older herdr-core kept running before you release it) or `GH_VERSION` (then run `npm test` and a build that packs it).
 
+## Test packages
+
+A package built to try a change (a branch that is not on `main` yet) and installed on a computer that has the production app must sit beside it and never touch its data. Every test package:
+
+- uses the icon with the yellow background: `build/icon-test.png` and `build/icons-test/`, which `npm run generate-icons` draws from `build/icon-source.svg` beside the production ones;
+- adds `-test` to the executable name (`axiboard-test`), and to the rest of its identity: product name `Axiboard-Test`, package name `axiboard-test`, app id `com.axiumine.axiboard.test`, so a deb installs in `/opt/Axiboard-Test` and shares no file with the production package; its version is `<next version>-test.<n>` (a deb: `1.4.2~test.1`, newer than the installed 1.4.1 and older than the real 1.4.2);
+- has paths of its own: an executable whose name ends in `-test` gets the data folder `~/.axiboard-test` (the database, the Electron profile with its single-instance lock, the phone access on port 47210 and the herdr-core session, as `AXIBOARD_DATA_DIR` does) and the projects folder `~/Axiboard-test` (`src/main/test-package.ts`). Never point it at `~/.axiboard` or `~/Axiboard`. It still shares the agents' own folders, such as `~/.claude`.
+
+Build one from the branch with (`npm run bundle` first):
+
+```bash
+npx electron-builder --linux deb \
+  --config.extraMetadata.version=1.4.2-test.1 --config.extraMetadata.name=axiboard-test --config.extraMetadata.productName=Axiboard-Test \
+  --config.productName=Axiboard-Test --config.appId=com.axiumine.axiboard.test \
+  --config.linux.executableName=axiboard-test --config.deb.packageName=axiboard-test \
+  --config.linux.icon=build/icons-test '--config.linux.artifactName=Axiboard-Test-${version}-${arch}.${ext}'
+```
+
+It writes `dist/Axiboard-Test-1.4.2-test.1-amd64.deb`. Test packages are never released or attached to a release.
+
 ## The code
 
 ```

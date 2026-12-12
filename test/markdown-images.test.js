@@ -29,3 +29,30 @@ test('without a file the image stays as written', () => {
 test('a Windows path gives a file URL with its drive', () => {
   assert.equal(resolveImageHref('img/logo.png', 'C:\\docs\\README.md'), 'file:///C:/docs/img/logo.png');
 });
+
+const { resolveHtmlImages } = require(srcPaths.file('src/renderer/views/viewer/markdown-images'));
+
+test('the src of a raw HTML <img> is read from the file\'s folder', () => {
+  assert.equal(
+    resolveHtmlImages('<p align="center"><img src="docs/logo/a.png" width="80"></p>', '/repo/README.md'),
+    '<p align="center"><img src="file:///repo/docs/logo/a.png" width="80"></p>',
+  );
+  assert.equal(resolveHtmlImages("<img alt='x' src='./a b.png'/>", '/repo/README.md'), '<img alt=\'x\' src="file:///repo/a%20b.png"/>');
+  assert.equal(resolveHtmlImages('<IMG SRC=img/a.png>', '/repo/README.md'), '<IMG src="file:///repo/img/a.png">');
+});
+
+test('a raw HTML <img> with a web, data, absolute or anchored src stays as written', () => {
+  for (const src of ['https://example.com/a.png', 'data:image/png;base64,AA', '/abs/a.png', '//cdn.example.com/a.png']) {
+    const html = `<img src="${src}">`;
+    assert.equal(resolveHtmlImages(html, '/repo/README.md'), html);
+  }
+});
+
+test('only the src of an <img> changes: data-src, other tags and text stay', () => {
+  const html = '<a href="docs/a.md"><img data-src="x/y.png" src="z.png"></a> <img src="a.png"> text';
+  assert.equal(
+    resolveHtmlImages(html, '/repo/README.md'),
+    '<a href="docs/a.md"><img data-src="x/y.png" src="file:///repo/z.png"></a> <img src="file:///repo/a.png"> text',
+  );
+  assert.equal(resolveHtmlImages('<img src="a.png">', ''), '<img src="a.png">');
+});

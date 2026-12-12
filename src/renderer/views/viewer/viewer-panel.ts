@@ -52,7 +52,7 @@
  * terminal-zoom.js (the zoom wheel)
  */
 
-import { resolveImageHref } from './markdown-images';
+import { resolveHtmlImages, resolveImageHref } from './markdown-images';
 import { createElement } from 'react';
 import type { EditorView } from '@codemirror/view';
 import type { Compartment } from '@codemirror/state';
@@ -1302,9 +1302,10 @@ export class ViewerPanel {
       className = 'json-reader';
       preview = this._jsonPreview(key);
     } else {
-      // A relative image is the file's folder's (markdown-images.ts).
-      const walkTokens = (token: { type: string; href?: string }) => {
+      // A relative image, Markdown or raw HTML <img>, is the file's folder's (markdown-images.ts).
+      const walkTokens = (token: { type: string; href?: string; text?: string }) => {
         if (token.type === 'image' && token.href) token.href = resolveImageHref(token.href, this.filePath);
+        else if (token.type === 'html' && token.text) token.text = resolveHtmlImages(token.text, this.filePath);
       };
       preview = { kind: 'markdown', html: sanitizeMarkdownHtml(pageMarked()!.parse(this.getContent(), { walkTokens }) as string) };
     }

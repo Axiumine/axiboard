@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The panel with a worktree's uncommitted files and unpushed commits shows the files as a folder tree, and is larger.
 
+### Fixed
+
+- The Markdown preview reads the relative `src` of a raw HTML `<img>` (`<img src="docs/logo.png">`) from the file's folder, as it already did for `![](...)` images.
+
 ## [1.3.1] - 2026-12-10
 
 ### Added

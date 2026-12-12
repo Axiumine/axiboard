@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="build/icons/256x256.png" alt="Axiboard logo" width="128" height="128">
+</p>
+
 # Axiboard
 
 Run and manage your coding-agent sessions (Claude Code, Codex, OpenCode) across every project.

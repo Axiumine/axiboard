@@ -114,6 +114,7 @@ export const API_TABLE = {
   stopAllTasks: { kind: 'invoke', channel: 'stop-all-tasks', args: ['projectPath'] },
   restartTask: { kind: 'invoke', channel: 'restart-task', args: ['projectPath', 'label'] },
   browseFolder: { kind: 'invoke', channel: 'browse-folder', args: ['lastAdded'] },
+  browseFolders: { kind: 'invoke', channel: 'browse-folders', args: ['lastAdded'] },
   addProject: { kind: 'invoke', channel: 'add-project', args: ['projectPath'] },
   removeProject: { kind: 'invoke', channel: 'remove-project', args: ['projectPath'] },
   getProjectTree: { kind: 'invoke', channel: 'get-project-tree', args: ['showArchived'] },

@@ -280,7 +280,8 @@ export class NewProjectController {
   }
 
   async browse(): Promise<void> {
-    await this.addFolder((await window.api.browseFolder(this.folders.at(-1)?.path)) as string | null | undefined);
+    const picked = (await window.api.browseFolders(this.folders.at(-1)?.path)) as string[] | null | undefined;
+    await Promise.all((picked || []).map(folder => this.addFolder(folder)));
   }
 
   // --- what the fields and buttons do ---

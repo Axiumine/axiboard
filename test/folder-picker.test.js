@@ -36,10 +36,44 @@ test('with no usable folder the system chooses', () => {
 
 test('Attach opens the picker after the folder attached last, a worktree after its repository', async () => {
   const asked = [];
-  const context = vm.createContext({ window: { api: { browseFolder: async last => { asked.push(last); return null; } } } });
+  const context = vm.createContext({ window: { api: { browseFolders: async last => { asked.push(last); return null; } } } });
   installProjectList(context);
   await context.attachFolderAsk({ folders: [] });
   await context.attachFolderAsk({ folders: [{ path: '/code/web' }, { path: '/code/api' }] });
   await context.attachFolderAsk({ folders: [{ path: '/p/repos/api', mode: 'worktree', sourcePath: '/src/api' }] });
   assert.deepEqual(asked, [null, '/code/api', '/src/api']);
+});
+
+/** A page whose picker answers `picked`; `repos` are the folders git knows. Records each attach. */
+function attachPage(picked, repos = []) {
+  const attached = [];
+  const context = vm.createContext({ window: { api: {
+    browseFolders: async () => picked,
+    getFolderGitStatus: async folder => ({ git: repos.includes(folder), branch: 'main' }),
+  } } });
+  installProjectList(context);
+  context.attachFolderFlow = async (_project, mode, folder) => { attached.push([folder, mode]); };
+  return { context, attached };
+}
+
+test('Attach takes every folder picked, in order', async () => {
+  const { context, attached } = attachPage(['/code/web', '/code/api', '/code/docs']);
+  await context.attachFolderAsk({ folders: [] });
+  assert.deepEqual(attached, [['/code/web', 'in-place'], ['/code/api', 'in-place'], ['/code/docs', 'in-place']]);
+});
+
+test('the folder picker lets several folders be selected, and the single one still gives a path', async () => {
+  const handlers = {};
+  const shown = [];
+  let answer = { canceled: false, filePaths: [repo, other] };
+  require(srcPaths.file('src/main/ipc/projects.ts')).register({ handle: (channel, fn) => { handlers[channel] = fn; } }, {
+    BrowserWindow: { fromWebContents: () => null }, mainWindow: null, LAST_ADDED_FOLDER_KEY: 'k', getSetting: () => null, pickerStartFolder,
+    dialog: { showOpenDialog: async (_window, options) => { shown.push(options.properties); return answer; } },
+    guarded: fn => fn, trustingNewFolders: fn => fn,
+  });
+  assert.deepEqual(await handlers['browse-folders']({}, null), [repo, other]);
+  assert.equal(await handlers['browse-folder']({}, null), repo);
+  assert.deepEqual(shown.map(properties => properties.includes('multiSelections')), [true, false]);
+  answer = { canceled: true, filePaths: [] };
+  assert.equal(await handlers['browse-folders']({}, null), null);
 });

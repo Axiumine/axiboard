@@ -7,7 +7,7 @@
       ],
       "calls": [
         {
-          "method": "browseFolder",
+          "method": "browseFolders",
           "args": [
             "/work/demo/shop.worktrees/feat"
           ]

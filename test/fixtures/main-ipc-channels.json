@@ -8,6 +8,7 @@
   "handle archive-session",
   "handle attach-project-folder",
   "handle browse-folder",
+  "handle browse-folders",
   "handle cancel-git-graph-action",
   "handle cancel-prompt-improvement",
   "handle clear-git-graph-avatar-cache",

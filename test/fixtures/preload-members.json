@@ -9,6 +9,7 @@
   "attachProjectFolder": "function",
   "attachWorktreeToProject": "function",
   "browseFolder": "function",
+  "browseFolders": "function",
   "cancelGitGraphAction": "function",
   "cancelPromptImprovement": "function",
   "cancelRemotePairing": "function",

@@ -9,6 +9,7 @@
   "attachProjectFolder": "invoke attach-project-folder",
   "attachWorktreeToProject": "invoke worktree-attach",
   "browseFolder": "invoke browse-folder",
+  "browseFolders": "invoke browse-folders",
   "cancelGitGraphAction": "invoke cancel-git-graph-action",
   "cancelPromptImprovement": "invoke cancel-prompt-improvement",
   "cancelRemotePairing": "invoke remote-access-cancel-pairing",

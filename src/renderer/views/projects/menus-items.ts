@@ -64,15 +64,23 @@ export function lastAttachedFolder(project: PProject): string | null {
   return (folder?.sourcePath as string | undefined) || folder?.path || null;
 }
 
-/** One Attach: a plain folder attaches as it is; a repository asks how the project should work in it. */
+/**
+ * One Attach, of one folder or several: a plain folder attaches as it is; for the repositories
+ * among them one question asks how the project should work in them. Cancel attaches nothing.
+ */
 export async function attachFolderAsk(project: PProject): Promise<void> {
-  const folder = await window.api.browseFolder(lastAttachedFolder(project)) as string | null | undefined;
-  if (!folder) return;
-  let info: { git?: boolean; branch?: string } | null | undefined = { git: false };
-  try { info = await window.api.getFolderGitStatus(folder) as typeof info; } catch {}
-  const mode = info?.git ? await askRepoMode(folder, info) : 'in-place';
-  if (!mode) return;
-  await E.attachFolderFlow(project, mode, folder);
+  const picked = await window.api.browseFolders(lastAttachedFolder(project)) as string[] | null | undefined;
+  if (!picked?.length) return;
+  const folders = await Promise.all(picked.map(async (path) => {
+    let info: { git?: boolean; branch?: string } | null | undefined = { git: false };
+    try { info = await window.api.getFolderGitStatus(path) as typeof info; } catch {}
+    return { path, info };
+  }));
+  const repos = folders.filter(folder => folder.info?.git);
+  const repoMode = repos.length ? await askRepoMode(repos.map(repo => repo.path), repos[0].info) : 'in-place';
+  if (!repoMode) return;
+  // One after the other: each may ask for its branch, and they keep the order they were picked in.
+  for (const folder of folders) await E.attachFolderFlow(project, folder.info?.git ? repoMode : 'in-place', folder.path);
 }
 
 /** "Stop all", with what it would stop, shown only when something is running. */

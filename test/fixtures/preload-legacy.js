@@ -138,6 +138,7 @@ contextBridge.exposeInMainWorld('api', {
   restartTask: (projectPath, label) => ipcRenderer.invoke('restart-task', projectPath, label),
 
   browseFolder: (lastAdded) => ipcRenderer.invoke('browse-folder', lastAdded),
+  browseFolders: (lastAdded) => ipcRenderer.invoke('browse-folders', lastAdded),
   addProject: (projectPath) => ipcRenderer.invoke('add-project', projectPath),
   removeProject: (projectPath) => ipcRenderer.invoke('remove-project', projectPath),
 

@@ -116,6 +116,7 @@ export interface WindowApi {
   stopAllTasks(projectPath?: unknown): Promise<unknown>;
   restartTask(projectPath?: unknown, label?: unknown): Promise<unknown>;
   browseFolder(lastAdded?: unknown): Promise<unknown>;
+  browseFolders(lastAdded?: unknown): Promise<unknown>;
   addProject(projectPath?: unknown): Promise<unknown>;
   removeProject(projectPath?: unknown): Promise<unknown>;
   getProjectTree(showArchived?: unknown): Promise<unknown>;

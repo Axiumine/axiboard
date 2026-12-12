@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-12
+
+The first published version of 1.4: the build of 1.4.0 stopped, so this one brings its changes too.
+
+### Fixed
+
+- The **Save** button saves a changed file edited in the Git tab's History (Uncommitted Changes), in conflict or not: a click on it did nothing, and only Cmd/Ctrl+S saved. It also follows the typing after the panel is expanded, closed or opened again, and each of several files in edit mode has its own.
+- The icons of files and folders show again in the Files and Git tabs.
+
 ## [1.4.0] - 2026-12-12
 
 ### Added

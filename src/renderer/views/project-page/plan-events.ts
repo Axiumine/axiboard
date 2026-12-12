@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the page does when main says a plan or a note changed (the two `window.api.on...` listeners
-// legacy projects-view.js registered as it loaded).
+// legacy projects-view.js registered as it loaded), and when a session still wrote one of the
+// plan's old files after the plan moved into the database.
 import { call, state as pageState } from './shell-page';
 import { own as shell } from './shell-calls';
 import { projectViewerEl, ui } from './shell-state';
@@ -29,6 +30,23 @@ export function onProjectPlanChanged(projectId: unknown): void {
       else shell.renderOverview();
     }
   });
+}
+
+/**
+ * A session wrote plan.md, plan-tracker.md or todos.md after the move (main read it into the plan):
+ * the Plan and Todos tabs say which session, so the user can restart it with the new rules.
+ */
+export function onProjectPlanStraggler(projectId: unknown, info: unknown): void {
+  const id = projectId as string;
+  const project = call.findTreeProject(id);
+  if (!project) return;
+  const { file, sessionId } = (info || {}) as { file?: unknown; sessionId?: unknown };
+  const state = own.planState(project);
+  const writers = state.writers || (state.writers = []);
+  const name = typeof file === 'string' ? file : 'a plan file';
+  const session = typeof sessionId === 'string' ? sessionId : null;
+  if (!writers.some(w => w.file === name && w.sessionId === session)) writers.push({ file: name, sessionId: session });
+  onProjectPlanChanged(id);
 }
 
 /** A note was written or emptied: only the dot on the Note button moves. */

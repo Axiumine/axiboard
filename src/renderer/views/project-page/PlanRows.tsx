@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The rows of the Plan tab (a phase, with its items) and of the Todos tab (a todo), as the legacy
-// buildPhaseRow and buildTodoRow drew them: a checkbox that ticks the line through set-plan-item,
-// the text (double-click edits it), the sessions that worked on it, and a Start button that opens a
-// menu of CLIs with the item as the session's first prompt.
+// buildPhaseRow and buildTodoRow drew them: a checkbox that ticks the entry (by its id through
+// apply-plan-ops; by line through set-plan-item for a plan without ids), the text (double-click
+// edits it), the sessions that worked on it, a Start button that opens a menu of CLIs with the item
+// as the session's first prompt, and a "…" menu that edits, moves and deletes it. A plan that could
+// not be moved into the database yet (store 'files') is only read: no tick, no edit, no menu.
 import { useDrawState } from './draw';
 import { flushSync } from 'react-dom';
 import type { ReactElement } from 'react';
@@ -11,19 +13,41 @@ import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
 import { mountIsland } from '../../app/mount';
 import { Checkbox } from './form-bits';
-import { EditableText } from './InlineEdit';
+import { EditableText, TodoInput } from './InlineEdit';
 import { LinkedBadge } from './LinkedBadge';
 import { own } from './tabs-calls';
+import { changePlan, itemPrompt, phaseKey, planReadOnly } from './plan-model';
 import type { PlanData, PlanItem, PlanPhase, PlanTabState } from './plan-model';
+import { showEntryMenu } from './plan-actions';
 import type { ShellProject } from './shell-state';
 import { alertOnTarget } from '../../ui/overlay-target';
 
-/** Tick a line through main; on an error the box goes back and the field is usable again. Resolves true when it was saved. */
-async function tick(project: ShellProject, kind: string, line: number, box: HTMLInputElement, setBusy: (busy: boolean) => void): Promise<boolean> {
+/** Tick an entry through main; on an error the box goes back and the field is usable again. Resolves true when it was saved. */
+async function tick(project: ShellProject, kind: string, entry: { id?: string; line: number }, box: HTMLInputElement, setBusy: (busy: boolean) => void): Promise<boolean> {
   setBusy(true);
-  const result = await window.api.setPlanItem(project.id, kind, line, box.checked) as { error?: string } | undefined;
-  if (result?.error) { alertOnTarget(result.error); flushSync(() => setBusy(false)); box.checked = !box.checked; return false; }
+  const error = entry.id
+    ? await changePlan(project, [{ op: 'set_done', id: entry.id, done: box.checked }])
+    : (await window.api.setPlanItem(project.id, kind, entry.line, box.checked) as { error?: string } | undefined)?.error;
+  if (error) { alertOnTarget(error); flushSync(() => setBusy(false)); box.checked = !box.checked; return false; }
   return true;
+}
+
+/** Open the edit field of the text span in the row of `button`. */
+function editInRow(project: ShellProject, kind: string, item: PlanItem, button: Element, rowSelector: string, textSelector: string, afterSave: () => unknown): void {
+  const span = button.closest(rowSelector)?.querySelector(textSelector);
+  if (span) own.editItemInline(project, kind, item, span, afterSave);
+}
+
+/** The "…" button of a row. */
+function MoreButton({ className, onOpen }: { className: string; onOpen(anchor: Element): void }): ReactElement {
+  return (
+    <button
+      type="button"
+      className={className}
+      title="Edit, move or delete"
+      onClick={e => { e.preventDefault(); e.stopPropagation(); onOpen(e.currentTarget); }}
+    ><Icon svg={PICONS.dots(11)} /></button>
+  );
 }
 
 // ---- a phase ----
@@ -33,16 +57,24 @@ interface PhaseModel {
   state: PlanTabState;
   data: PlanData;
   phase: PlanPhase;
+  /** Draw the tab again without reading the plan (an Add field opened or closed). */
+  redraw?: () => void;
 }
 
 /** Whether the next phase is this one. */
-const isNextPhase = (data: PlanData, phase: PlanPhase): boolean => !!(data.plan?.next && data.plan.next.line === phase.line);
+const isNextPhase = (data: PlanData, phase: PlanPhase): boolean => {
+  const next = data.plan?.next;
+  if (!next) return false;
+  return next.id !== undefined && phase.id !== undefined ? next.id === phase.id : next.line === phase.line;
+};
 
-/** The next phase opens by default; the user can still fold it. */
+/** The next phase opens by default; the user can still fold it. A phase whose Add field is open is open. */
 export function phaseStartsOpen(state: PlanTabState, data: PlanData, phase: PlanPhase): boolean {
   // The fold set is made with the first phase row (idempotent).
   if (!state.collapsed) state.collapsed = new Set();
-  return phase.items.length > 0 && ((isNextPhase(data, phase) && !state.collapsed.has(phase.line)) || state.expanded.has(phase.line));
+  if (phase.id !== undefined && state.adding === phase.id) return true;
+  const key = phaseKey(phase);
+  return phase.items.length > 0 && ((isNextPhase(data, phase) && !state.collapsed.has(key)) || state.expanded.has(key));
 }
 
 export const phaseClass = (data: PlanData, phase: PlanPhase, expanded: boolean): string =>
@@ -55,16 +87,32 @@ interface PhaseBodyProps extends PhaseModel {
 }
 
 /** What a phase row holds: its head and, when it has items, their list. */
-export function PhaseRowBody({ project, state, data, phase, expanded, onToggle }: PhaseBodyProps): ReactElement {
+export function PhaseRowBody({ project, state, data, phase, expanded, onToggle, redraw }: PhaseBodyProps): ReactElement {
+  const readOnly = planReadOnly(data);
+  const adding = !readOnly && phase.id !== undefined && state.adding === phase.id;
   const hasItems = phase.items.length > 0;
   const isNext = isNextPhase(data, phase);
   const [busy, setBusy] = useDrawState(false);
+  const again = redraw || (() => { void own.reloadPlanAndRender(project, state); });
+  const key = phaseKey(phase);
   const toggle = (): void => {
     const open = !expanded;
-    if (open) { state.expanded.add(phase.line); state.collapsed?.delete(phase.line); }
-    else { state.expanded.delete(phase.line); state.collapsed?.add(phase.line); }
+    if (open) { state.expanded.add(key); state.collapsed?.delete(key); }
+    else { state.expanded.delete(key); state.collapsed?.add(key); }
     onToggle(open);
   };
+  const titleItem: PlanItem = { id: phase.id, line: phase.line, text: phase.title, done: phase.done };
+  const phases = data.plan?.phases || [];
+  const openMenu = (anchor: Element): void => showEntryMenu({
+    project, state, anchor, list: phases, index: phases.indexOf(phase), text: phase.title, tab: 'plan',
+    editLabel: 'Rename', deleteLabel: 'Delete the phase',
+    first: [{
+      label: 'Add an item',
+      icon: PICONS.plus(13),
+      onClick: () => { state.adding = phase.id; state.expanded.add(key); state.collapsed?.delete(key); again(); },
+    }],
+    onEdit: () => editInRow(project, 'plan', titleItem, anchor, '.ws-phase-head', '.ws-phase-title', () => own.reloadPlanAndRender(project, state)),
+  });
   return (
     <>
       <div className="ws-phase-head" onClick={hasItems ? toggle : undefined}>
@@ -72,13 +120,13 @@ export function PhaseRowBody({ project, state, data, phase, expanded, onToggle }
           className="ws-phase-box"
           ticked={!!phase.done}
           title={phase.done ? 'Mark the phase as not done' : 'Mark the whole phase as done'}
-          disabled={busy}
+          disabled={busy || readOnly}
           onClick={e => e.stopPropagation()}
           onChange={async e => {
-            if (await tick(project, 'plan', phase.line, e.currentTarget, setBusy)) await own.reloadPlanAndRender(project, state);
+            if (await tick(project, 'plan', phase, e.currentTarget, setBusy)) await own.reloadPlanAndRender(project, state);
           }}
         />
-        <span className="ws-phase-title">{phase.title}</span>
+        <EditableText project={project} kind="plan" item={titleItem} className="ws-phase-title" noDoubleClick afterSave={() => own.reloadPlanAndRender(project, state)} />
         <span className="ws-phase-meta">{hasItems ? `${phase.ticked}/${phase.items.length}` : (isNext ? 'next' : '')}</span>
         <LinkedBadge data={data} kind="plan" text={phase.title} />
         <span className="ws-flex"></span>
@@ -93,11 +141,24 @@ export function PhaseRowBody({ project, state, data, phase, expanded, onToggle }
             <span>Start</span>
           </button>
         ) : null}
+        {!readOnly && phase.id !== undefined ? <MoreButton className="ws-ghost ws-ghost--sm ws-phase-more" onOpen={openMenu} /> : null}
         {hasItems ? <span className="ws-phase-chevron"><Icon svg={expanded ? PICONS.chevronDown(11) : PICONS.chevronRight(11)} /></span> : null}
       </div>
-      {hasItems ? (
+      {hasItems || adding ? (
         <div className="ws-phase-items">
-          {phase.items.map(item => <PhaseItem key={item.line} project={project} state={state} data={data} phase={phase} item={item} />)}
+          {phase.items.map(item => <PhaseItem key={item.id ?? item.line} project={project} state={state} data={data} phase={phase} item={item} />)}
+          {adding ? (
+            <TodoInput
+              placeholder="A new item"
+              onCancel={() => { state.adding = null; again(); }}
+              onSubmit={async (text, release) => {
+                const error = await changePlan(project, [{ op: 'add_item', phase: phase.id!, text }]);
+                if (error) { alertOnTarget(error); release(); return; }
+                state.adding = null;
+                await own.reloadPlanAndRender(project, state);
+              }}
+            />
+          ) : null}
         </div>
       ) : null}
     </>
@@ -105,17 +166,19 @@ export function PhaseRowBody({ project, state, data, phase, expanded, onToggle }
 }
 
 function PhaseItem({ project, state, data, phase, item }: PhaseModel & { item: PlanItem }): ReactElement {
+  const readOnly = planReadOnly(data);
   const [busy, setBusy] = useDrawState(false);
+  const items = phase.items;
   return (
     <div className={'ws-todo ws-phase-item' + (item.done ? ' done' : '')}>
       <Checkbox
         ticked={item.done}
-        disabled={busy}
+        disabled={busy || readOnly}
         onChange={async e => {
-          if (await tick(project, 'plan', item.line, e.currentTarget, setBusy)) await own.reloadPlanAndRender(project, state);
+          if (await tick(project, 'plan', item, e.currentTarget, setBusy)) await own.reloadPlanAndRender(project, state);
         }}
       />
-      <EditableText project={project} kind="plan" item={item} afterSave={() => own.loadProjectPlan(project)} />
+      <EditableText project={project} kind="plan" item={item} noDoubleClick={readOnly} afterSave={() => own.loadProjectPlan(project)} />
       <LinkedBadge data={data} kind="plan" text={item.text} />
       {!item.done ? (
         <button
@@ -125,10 +188,18 @@ function PhaseItem({ project, state, data, phase, item }: PhaseModel & { item: P
           onClick={e => {
             e.preventDefault();
             e.stopPropagation();
-            const prompt = `Work on this item from phase "${phase.title}" of the plan. The tracker is ${data.trackerPath}.\n\n${item.text}\n\nWhen it is done, tick it in the tracker.`;
-            own.showStartItemMenu(project, 'plan', item.text, prompt, e.currentTarget);
+            own.showStartItemMenu(project, 'plan', item.text, itemPrompt(data, phase, item), e.currentTarget);
           }}
         ><Icon svg={PICONS.play(10)} /></button>
+      ) : null}
+      {!readOnly && item.id !== undefined ? (
+        <MoreButton
+          className="ws-item-more"
+          onOpen={anchor => showEntryMenu({
+            project, state, anchor, list: items, index: items.indexOf(item), text: item.text, tab: 'plan',
+            onEdit: () => editInRow(project, 'plan', item, anchor, '.ws-phase-item', '.ws-todo-text', () => own.loadProjectPlan(project)),
+          })}
+        />
       ) : null}
     </div>
   );
@@ -169,20 +240,21 @@ const todoClass = (item: PlanItem): string => 'ws-todo' + (item.done ? ' done' :
 /** What a todo row of the Todos tab holds. */
 export function TodoRowBody({ project, state, item }: TodoModel): ReactElement {
   const data = state.data!;
+  const readOnly = planReadOnly(data);
   const [busy, setBusy] = useDrawState(false);
+  const todos = data.todos || [];
   return (
     <>
       <Checkbox
         ticked={item.done}
         title={item.done ? 'Mark open' : 'Mark done'}
-        disabled={busy}
+        disabled={busy || readOnly}
         onChange={async e => {
-          if (!await tick(project, 'todos', item.line, e.currentTarget, setBusy)) return;
-          await own.loadProjectFiles(project, { force: true });
+          if (!await tick(project, 'todos', item, e.currentTarget, setBusy)) return;
           await own.reloadPlanAndRender(project, state);
         }}
       />
-      <EditableText project={project} kind="todos" item={item} afterSave={() => own.loadProjectFiles(project, { force: true })} />
+      <EditableText project={project} kind="todos" item={item} noDoubleClick={readOnly} afterSave={() => own.loadProjectPlan(project)} />
       <LinkedBadge data={data} kind="todos" text={item.text} />
       {!item.done ? (
         <button
@@ -195,6 +267,15 @@ export function TodoRowBody({ project, state, item }: TodoModel): ReactElement {
             own.showStartItemMenu(project, 'todos', item.text, own.todoPrompt(data, item), e.currentTarget);
           }}
         ><Icon svg={PICONS.play(10)} /></button>
+      ) : null}
+      {!readOnly && item.id !== undefined ? (
+        <MoreButton
+          className="ws-item-more"
+          onOpen={anchor => showEntryMenu({
+            project, state, anchor, list: todos, index: todos.indexOf(item), text: item.text, tab: 'todos',
+            onEdit: () => editInRow(project, 'todos', item, anchor, '.ws-todo', '.ws-todo-text', () => own.loadProjectPlan(project)),
+          })}
+        />
       ) : null}
     </>
   );

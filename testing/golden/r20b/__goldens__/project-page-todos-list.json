@@ -11,10 +11,12 @@
         "        <span class=\"ws-card-meta\">2 open · 1 done</span>",
         "        <span class=\"ws-flex\"></span>",
         "        <button class=\"ws-ghost ws-ghost--muted ws-ghost--sm\" id=\"plan-todo-done\" type=\"button\">Show 1 done</button>",
-        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-todos\" title=\"The todos as written\" type=\"button\">todos.md</button>",
         "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-todo-add\" type=\"button\">",
         "          <svg data-icon=\"35d6ca7f\"></svg>",
         "          <span>Add</span>",
+        "        </button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-todos-more\" title=\"Export, backup\" type=\"button\">",
+        "          <svg data-icon=\"47c359f8\"></svg>",
         "        </button>",
         "      </div>",
         "      <div class=\"ws-todos\" id=\"ws-plan-todos\">",
@@ -25,6 +27,9 @@
         "          <button class=\"ws-item-start\" title=\"Start a session on this todo\" type=\"button\">",
         "            <svg data-icon=\"8fc058df\"></svg>",
         "          </button>",
+        "          <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "            <svg data-icon=\"47c359f8\"></svg>",
+        "          </button>",
         "        </div>",
         "        <div class=\"ws-todo\">",
         "          <input title=\"Mark done\" type=\"checkbox\" @checked=\"false\">",
@@ -33,6 +38,9 @@
         "Session s1\" type=\"button\">2 sessions</button>",
         "          <button class=\"ws-item-start\" title=\"Start a session on this todo\" type=\"button\">",
         "            <svg data-icon=\"8fc058df\"></svg>",
+        "          </button>",
+        "          <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "            <svg data-icon=\"47c359f8\"></svg>",
         "          </button>",
         "        </div>",
         "      </div>",
@@ -53,7 +61,7 @@
         "    <span class=\"proj-dot ws-tab-dot\"></span>",
         "  </button>",
         "  <span class=\"ws-tab-group\">",
-        "    <button class=\"ws-tab\" data-tab=\"plan\" title=\"Phases from plan-tracker.md, with the sessions that worked on them\" type=\"button\">",
+        "    <button class=\"ws-tab\" data-tab=\"plan\" title=\"The phases of the plan, with the sessions that worked on them\" type=\"button\">",
         "      Plan",
         "      <span class=\"ws-tab-meta\" id=\"ws-tab-plan-meta\">1/3</span>",
         "    </button>",
@@ -62,7 +70,7 @@
         "    </button>",
         "  </span>",
         "  <span class=\"ws-tab-group\">",
-        "    <button class=\"active ws-tab\" data-tab=\"todos\" title=\"The todos from todos.md, with the sessions that worked on them\" type=\"button\">",
+        "    <button class=\"active ws-tab\" data-tab=\"todos\" title=\"The todos, with the sessions that worked on them\" type=\"button\">",
         "      Todos",
         "      <span class=\"ws-tab-meta\" id=\"ws-tab-todos-meta\">2</span>",
         "    </button>",
@@ -71,7 +79,7 @@
         "    </button>",
         "  </span>",
         "  <span class=\"ws-tab-group\">",
-        "    <button class=\"ws-tab\" data-tab=\"files\" title=\"The project folder: brief, plan, todos and anything else the project keeps\" type=\"button\">Files</button>",
+        "    <button class=\"ws-tab\" data-tab=\"files\" title=\"The project folder: the brief and anything else the project keeps\" type=\"button\">Files</button>",
         "    <button aria-label=\"Open Files in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"files\" title=\"Open Files in a window of its own\" type=\"button\">",
         "      <svg data-icon=\"5fc60c16\"></svg>",
         "    </button>",
@@ -116,21 +124,15 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getProjectPlan",
           "args": [
-            "/demo/alpha/plan.md"
+            "p1"
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/demo/alpha/plan-tracker.md"
-          ]
-        },
-        {
-          "method": "readMemory",
-          "args": [
-            "/demo/alpha/todos.md"
+            "p1"
           ]
         },
         {
@@ -180,10 +182,12 @@
         "        <span class=\"ws-card-meta\">2 open · 1 done</span>",
         "        <span class=\"ws-flex\"></span>",
         "        <button class=\"ws-ghost ws-ghost--muted ws-ghost--sm\" id=\"plan-todo-done\" type=\"button\">Hide done</button>",
-        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-todos\" title=\"The todos as written\" type=\"button\">todos.md</button>",
         "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-todo-add\" type=\"button\">",
         "          <svg data-icon=\"35d6ca7f\"></svg>",
         "          <span>Add</span>",
+        "        </button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-todos-more\" title=\"Export, backup\" type=\"button\">",
+        "          <svg data-icon=\"47c359f8\"></svg>",
         "        </button>",
         "      </div>",
         "      <div class=\"ws-todos\" id=\"ws-plan-todos\">",
@@ -194,10 +198,16 @@
         "          <button class=\"ws-item-start\" title=\"Start a session on this todo\" type=\"button\">",
         "            <svg data-icon=\"8fc058df\"></svg>",
         "          </button>",
+        "          <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "            <svg data-icon=\"47c359f8\"></svg>",
+        "          </button>",
         "        </div>",
         "        <div class=\"done ws-todo\">",
         "          <input title=\"Mark open\" type=\"checkbox\" @checked=\"true\">",
         "          <span class=\"ws-todo-text\" title=\"Double-click to edit\">Fix the login bug</span>",
+        "          <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "            <svg data-icon=\"47c359f8\"></svg>",
+        "          </button>",
         "        </div>",
         "        <div class=\"ws-todo\">",
         "          <input title=\"Mark done\" type=\"checkbox\" @checked=\"false\">",
@@ -206,6 +216,9 @@
         "Session s1\" type=\"button\">2 sessions</button>",
         "          <button class=\"ws-item-start\" title=\"Start a session on this todo\" type=\"button\">",
         "            <svg data-icon=\"8fc058df\"></svg>",
+        "          </button>",
+        "          <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "            <svg data-icon=\"47c359f8\"></svg>",
         "          </button>",
         "        </div>",
         "      </div>",
@@ -247,10 +260,12 @@
         "        <span class=\"ws-card-meta\">2 open · 1 done</span>",
         "        <span class=\"ws-flex\"></span>",
         "        <button class=\"ws-ghost ws-ghost--muted ws-ghost--sm\" id=\"plan-todo-done\" type=\"button\">Show 1 done</button>",
-        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-todos\" title=\"The todos as written\" type=\"button\">todos.md</button>",
         "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-todo-add\" type=\"button\">",
         "          <svg data-icon=\"35d6ca7f\"></svg>",
         "          <span>Add</span>",
+        "        </button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-todos-more\" title=\"Export, backup\" type=\"button\">",
+        "          <svg data-icon=\"47c359f8\"></svg>",
         "        </button>",
         "      </div>",
         "      <div class=\"ws-todos\" id=\"ws-plan-todos\">",
@@ -261,6 +276,9 @@
         "          <button class=\"ws-item-start\" title=\"Start a session on this todo\" type=\"button\">",
         "            <svg data-icon=\"8fc058df\"></svg>",
         "          </button>",
+        "          <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "            <svg data-icon=\"47c359f8\"></svg>",
+        "          </button>",
         "        </div>",
         "        <div class=\"ws-todo\">",
         "          <input title=\"Mark done\" type=\"checkbox\" @checked=\"false\">",
@@ -269,6 +287,9 @@
         "Session s1\" type=\"button\">2 sessions</button>",
         "          <button class=\"ws-item-start\" title=\"Start a session on this todo\" type=\"button\">",
         "            <svg data-icon=\"8fc058df\"></svg>",
+        "          </button>",
+        "          <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "            <svg data-icon=\"47c359f8\"></svg>",
         "          </button>",
         "        </div>",
         "      </div>",
@@ -284,50 +305,6 @@
         "selected": "p1",
         "working": false,
         "tab": "todos",
-        "tabSession": null,
-        "track": null,
-        "activeTab": "projects",
-        "activeSessionId": null,
-        "doneCardsOpen": [],
-        "archivedOpen": [],
-        "expandedProjects": [],
-        "otherOpen": false,
-        "otherFolders": [],
-        "expandedLists": [],
-        "groupMode": "time",
-        "title": "Axiboard"
-      },
-      "focus": "body"
-    },
-    {
-      "step": "todos.md opens on the Files tab",
-      "html": [
-        "<div class=\"ws-body\" id=\"ws-body\">",
-        "  <div class=\"hosted-tab\" data-expanded=\"\" data-hosted=\"files\" data-project=\"p1\" data-selected=\"todos.md\"></div>",
-        "</div>"
-      ],
-      "calls": [
-        {
-          "method": "getProjectGitStatus",
-          "args": [
-            "p1",
-            {
-              "force": false
-            }
-          ]
-        }
-      ],
-      "log": [
-        "noteScreen()",
-        "bindRepoWebLinks(<div.ws-chips>)",
-        "renderFilesTab(project:p1, <div#ws-body.ws-body>)"
-      ],
-      "dialogs": [],
-      "storage": {},
-      "ui": {
-        "selected": "p1",
-        "working": false,
-        "tab": "files",
         "tabSession": null,
         "track": null,
         "activeTab": "projects",

@@ -8600,6 +8600,65 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
   background: var(--axc-plain-3ecf5a1a);
 }
 
+/* The "…" of a phase, an item or a todo: edit, move, delete. Shown on hover, like Start. */
+.ws-item-more {
+  background: transparent;
+  border: none;
+  color: var(--axc-plain-7a7a90);
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s;
+  padding: 0;
+}
+/* At the end of the row; right after Start when the row has one. */
+.ws-todo > .ws-item-more { margin-left: auto; }
+.ws-item-start + .ws-item-more { margin-left: 0; }
+.ws-phase-more { opacity: 0; transition: opacity 0.12s; }
+.ws-todo:hover .ws-item-more,
+.ws-phase-item:hover .ws-item-more,
+.ws-phase:hover > .ws-phase-head .ws-phase-more,
+.ws-item-more:focus-visible,
+.ws-phase-more:focus-visible { opacity: 1; }
+.ws-item-more:hover { color: var(--axc-plain-d0d0e8); background: var(--axc-plain-ffffff0f); }
+
+/* The notes above the Plan and Todos tabs: a plan not moved into the database yet, a file a
+   session wrote after the move, the sessions still writing the old files, Undo, an export. */
+.ws-plan-banners { display: flex; flex-direction: column; gap: 6px; }
+.ws-plan-banner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--axc-border-ffffff0f);
+  border-radius: 8px;
+  background: var(--axc-plain-ffffff0f);
+  color: var(--axc-plain-c8c8d8);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.ws-plan-banner--warn { color: var(--axc-plain-e6c07a); background: var(--axc-plain-e6c07a14); border-color: var(--axc-border-e0b87066); }
+.ws-plan-banner-text { flex: 1; min-width: 0; }
+.ws-plan-card .ws-plan-banner { margin: 4px 8px; }
+
+/* The Plan text view: the plan's own text in the editor, or two texts side by side. */
+.ws-plan-text .ws-plan-editor { min-height: 360px; height: 60vh; margin: 4px 8px 2px; border: 1px solid var(--axc-border-ffffff0f); border-radius: 6px; overflow: hidden; }
+.ws-plan-textarea {
+  resize: vertical;
+  background: var(--axc-plain-18181f);
+  color: var(--axc-plain-c8c8d8);
+  font: 12.5px/1.5 var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace);
+  padding: 8px 10px;
+}
+.ws-plan-merge { min-height: 360px; height: 60vh; margin: 4px 8px 2px; overflow: auto; }
+.ws-plan-merge--plain { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ws-plan-side { margin: 0; padding: 8px 10px; white-space: pre-wrap; font: 12px/1.5 var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); color: var(--axc-plain-c8c8d8); border: 1px solid var(--axc-border-ffffff0f); border-radius: 6px; }
+
 /* ========== NEW PROJECT DIALOG: form + what you get ========== */
 .add-project-dialog.np-dialog {
   width: 820px;

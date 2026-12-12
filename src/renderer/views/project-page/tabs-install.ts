@@ -5,7 +5,7 @@
 // projects-view.js registered as it loaded subscribe here, once. (The names those scripts declared, as page globals, are
 // the tests': testing/page-names/views/project-page/tabs-install.ts.)
 import { closeOnMenu } from '../../ui/context-menu';
-import { onProjectNoteChanged, onProjectPlanChanged } from './plan-events';
+import { onProjectNoteChanged, onProjectPlanChanged, onProjectPlanStraggler } from './plan-events';
 import { closeProjectPopover } from './move-popover';
 
 export function installProjectTabs(): void {
@@ -14,4 +14,6 @@ export function installProjectTabs(): void {
   // A session ticked something, or a file changed on disk; a note was written or emptied.
   window.api?.onProjectPlanChanged?.(onProjectPlanChanged);
   window.api?.onProjectNoteChanged?.(onProjectNoteChanged);
+  // A session that still writes the plan's old files.
+  window.api?.onProjectPlanStraggler?.(onProjectPlanStraggler);
 }

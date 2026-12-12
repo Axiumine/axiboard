@@ -42,21 +42,21 @@ export function renderPlanBody(project: ShellProject, body: HTMLElement, state: 
   else renderPhasesBody(project, body, state);
 }
 
-/** The Plan tab: the phases of plan-tracker.md, with plan.md and the tracker a click away. */
+/** The Plan tab: the phases of the plan, with its text a click away. */
 export function renderPhasesBody(project: ShellProject, body: HTMLElement, state: PlanTabState): void {
   draws += 1;
   mountIsland(body, <DrawContext.Provider value={draws}><PhasesView project={project} state={state} redraw={() => renderPhasesBody(project, body, state)} /></DrawContext.Provider>, { sync: true });
 }
 
-/** The Todos tab: the lines of todos.md, open first, the done ones on request. */
+/** The Todos tab: the todos, open first, the done ones on request. */
 export function renderTodosBody(project: ShellProject, body: HTMLElement, state: PlanTabState): void {
   draws += 1;
   mountIsland(body, <DrawContext.Provider value={draws}><TodosView project={project} state={state} redraw={() => own.renderTodosBody(project, body, state)} /></DrawContext.Provider>, { sync: true });
 }
 
+/** Read the plan again (the side cards and the metas count from the same answer) and draw the tab that shows it. */
 export async function reloadPlanAndRender(project: ShellProject, state: PlanTabState): Promise<void> {
   await own.loadProjectPlan(project);
-  await own.loadProjectFiles(project, { force: true });
   const body = projectViewerEl()?.querySelector<HTMLElement>('#ws-body');
   const tab = call.projectTab(project);
   if (!body || call.selectedProject()?.id !== project.id || !pageState.planTabs().has(tab)) return;

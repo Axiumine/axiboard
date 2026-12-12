@@ -16,6 +16,8 @@ import { htmlElements } from './html-elements';
 import { Checkbox } from './form-bits';
 import { EditableText, TodoInput } from './InlineEdit';
 import { recentFileDir, recentFilesByProject } from './recent-files';
+import { planEntryId } from './project-files';
+import { planReadOnly } from './plan-model';
 import { own as shell } from './shell-calls';
 import { call } from './shell-page';
 import type { ShellFolder, ShellProject } from './shell-state';
@@ -31,7 +33,7 @@ interface CardProps {
   side: HTMLElement;
 }
 
-interface Todo { line: number; text: string; done: boolean }
+interface Todo { id?: string; line: number; text: string; done: boolean }
 
 function PlanCard({ project }: { project: ShellProject }): ReactElement {
   const plan = more.parsePlan(own.fileContent(project, 'plan-tracker.md'));
@@ -43,8 +45,7 @@ function PlanCard({ project }: { project: ShellProject }): ReactElement {
         <span className="ws-card-title">Plan</span>
         <span className="ws-card-meta">{plan.phases.length ? `${plan.done} of ${plan.phases.length} phases` : ''}</span>
         <span className="ws-flex"></span>
-        <button type="button" className="ws-ghost ws-ghost--sm" id="ws-plan-tracker" title="plan-tracker.md: the phases Axiboard reads" onClick={() => own.openProjectFileInEditor(project, 'plan-tracker.md')}>Tracker</button>
-        <button type="button" className="ws-ghost ws-ghost--sm" id="ws-plan-open" title="plan.md: the plan as written" onClick={() => own.openProjectFileInEditor(project, 'plan.md')}>Open</button>
+        <button type="button" className="ws-ghost ws-ghost--sm" id="ws-plan-open" title="The Plan tab: the phases and the plan's text" onClick={() => shell.showProjectTab(project, 'plan')}>Open</button>
       </div>
       {plan.phases.length ? (
         <>
@@ -56,13 +57,15 @@ function PlanCard({ project }: { project: ShellProject }): ReactElement {
           </div>
         </>
       ) : (
-        <div className="ws-card-text muted">{planWritten ? 'A plan is written, but plan-tracker.md has no phases yet. Ask a session to keep the tracker up to date.' : 'No plan yet. Ask a session for one: it writes plan.md and keeps the phases in plan-tracker.md.'}</div>
+        <div className="ws-card-text muted">{planWritten ? 'A plan is written, but it has no phases yet. Ask a session to add them.' : 'No plan yet. Ask a session for one: it writes the plan and its phases into Axiboard.'}</div>
       )}
     </div>
   );
 }
 
 function SideTodo({ project, todo, side }: CardProps & { todo: Todo }): ReactElement {
+  // A plan not moved into the database yet is only read.
+  const readOnly = planReadOnly(own.planState(project).data);
   const [busy, setBusy] = useDrawState(false);
   return (
     <div className="ws-todo" data-line={todo.line}>
@@ -70,7 +73,7 @@ function SideTodo({ project, todo, side }: CardProps & { todo: Todo }): ReactEle
         ticked={false}
         data-line={todo.line}
         title="Mark done"
-        disabled={busy}
+        disabled={busy || readOnly}
         onChange={async e => {
           const box = e.currentTarget;
           setBusy(true);
@@ -78,7 +81,7 @@ function SideTodo({ project, todo, side }: CardProps & { todo: Todo }): ReactEle
           else flushSync(() => setBusy(false));
         }}
       />
-      <EditableText project={project} kind="todos" item={todo} afterSave={() => own.loadProjectFiles(project, { force: true })} />
+      <EditableText project={project} kind="todos" item={todo} noDoubleClick={readOnly} afterSave={() => own.loadProjectFiles(project, { force: true })} />
       <button
         type="button"
         className="ws-item-start"
@@ -88,8 +91,7 @@ function SideTodo({ project, todo, side }: CardProps & { todo: Todo }): ReactEle
           e.preventDefault();
           e.stopPropagation();
           // Same Start as the Plan tab: the todo becomes the session's first prompt.
-          const todosPath = project.root + '/todos.md';
-          own.showStartItemMenu(project, 'todos', todo.text, own.todoPrompt({ todosPath }, todo), e.currentTarget);
+          own.showStartItemMenu(project, 'todos', todo.text, own.todoPrompt(own.planState(project).data, todo), e.currentTarget);
         }}
       ><Icon svg={PICONS.play(10)} /></button>
     </div>
@@ -97,7 +99,9 @@ function SideTodo({ project, todo, side }: CardProps & { todo: Todo }): ReactEle
 }
 
 function TodosCard({ project, side }: CardProps): ReactElement {
-  const todos = more.parseTodos(own.fileContent(project, 'todos.md'));
+  // The todos as the page drew them from the plan, each with its entry's id.
+  const todos: Todo[] = more.parseTodos(own.fileContent(project, 'todos.md'))
+    .map(todo => ({ ...todo, id: planEntryId(project, 'todos.md', todo.line) ?? undefined }));
   const open = todos.filter(t => !t.done);
   const doneTodos = todos.length - open.length;
   const [adding, setAdding] = useDrawState(false);
@@ -107,10 +111,10 @@ function TodosCard({ project, side }: CardProps): ReactElement {
         <span className="ws-card-title">Todos</span>
         <span className="ws-card-meta">{`${open.length ? `${open.length} open` : ''}${doneTodos ? ` · ${doneTodos} done` : ''}`}</span>
         <span className="ws-flex"></span>
-        <button type="button" className="ws-ghost ws-ghost--sm" id="ws-todo-add" onClick={() => setAdding(true)}>
+        {planReadOnly(own.planState(project).data) ? null : <button type="button" className="ws-ghost ws-ghost--sm" id="ws-todo-add" onClick={() => setAdding(true)}>
           <Icon svg={PICONS.plus(11)} />
           <span>Add</span>
-        </button>
+        </button>}
       </div>
       <div id="ws-todos">
         {adding ? (
@@ -121,8 +125,8 @@ function TodosCard({ project, side }: CardProps): ReactElement {
         ) : null}
         {open.length
           ? open.slice(0, MORE_TODOS).map(t => <SideTodo key={t.line} project={project} side={side} todo={t} />)
-          : <div className="ws-card-text muted">Nothing open. Any session can add to todos.md.</div>}
-        {open.length > MORE_TODOS ? <button type="button" className="ws-ghost ws-ghost--muted" id="ws-todo-more" onClick={() => own.openProjectFileInEditor(project, 'todos.md')}>{`+ ${open.length - MORE_TODOS} more`}</button> : null}
+          : <div className="ws-card-text muted">Nothing open. Any session can add a todo.</div>}
+        {open.length > MORE_TODOS ? <button type="button" className="ws-ghost ws-ghost--muted" id="ws-todo-more" onClick={() => shell.showProjectTab(project, 'todos')}>{`+ ${open.length - MORE_TODOS} more`}</button> : null}
       </div>
       <div className="ws-card-hint">Any session can add here. Try "add a todo: …" in a session of this project.</div>
     </div>

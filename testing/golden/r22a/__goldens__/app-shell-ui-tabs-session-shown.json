@@ -140,9 +140,9 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/work/alpha/plan.md"
+            "p1"
           ]
         },
         {

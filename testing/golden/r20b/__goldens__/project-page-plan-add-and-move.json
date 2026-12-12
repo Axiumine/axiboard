@@ -1,0 +1,609 @@
+{
+  "steps": [
+    {
+      "step": "+ Phase opens a field under the phases",
+      "html": [
+        "<div class=\"ws-phases\" id=\"ws-phases\">",
+        "  <div class=\"done ws-phase\">",
+        "    <div class=\"ws-phase-head\">",
+        "      <input class=\"ws-phase-box\" title=\"Mark the phase as not done\" type=\"checkbox\" @checked=\"true\">",
+        "      <span class=\"ws-phase-title\">Phase 1: Setup</span>",
+        "      <span class=\"ws-phase-meta\">2/2</span>",
+        "      <span class=\"ws-flex\"></span>",
+        "      <button class=\"ws-ghost ws-ghost--sm ws-phase-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "        <svg data-icon=\"47c359f8\"></svg>",
+        "      </button>",
+        "      <span class=\"ws-phase-chevron\">",
+        "        <svg data-icon=\"3205b9bd\"></svg>",
+        "      </span>",
+        "    </div>",
+        "    <div class=\"ws-phase-items\">",
+        "      <div class=\"done ws-phase-item ws-todo\">",
+        "        <input type=\"checkbox\" @checked=\"true\">",
+        "        <span class=\"ws-todo-text\" title=\"Double-click to edit\">Install the tools</span>",
+        "        <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "          <svg data-icon=\"47c359f8\"></svg>",
+        "        </button>",
+        "      </div>",
+        "      <div class=\"done ws-phase-item ws-todo\">",
+        "        <input type=\"checkbox\" @checked=\"true\">",
+        "        <span class=\"ws-todo-text\" title=\"Double-click to edit\">Configure the build</span>",
+        "        <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "          <svg data-icon=\"47c359f8\"></svg>",
+        "        </button>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"expanded next ws-phase\">",
+        "    <div class=\"ws-phase-head\">",
+        "      <input class=\"ws-phase-box\" title=\"Mark the whole phase as done\" type=\"checkbox\" @checked=\"false\">",
+        "      <span class=\"ws-phase-title\">Phase 2: Build</span>",
+        "      <span class=\"ws-phase-meta\">1/3</span>",
+        "      <span class=\"ws-flex\"></span>",
+        "      <button class=\"ws-ghost ws-ghost--sm ws-phase-start\" title=\"Start a session on &quot;Phase 2: Build&quot;\" type=\"button\">",
+        "        <svg data-icon=\"01e2d363\"></svg>",
+        "        <span>Start</span>",
+        "      </button>",
+        "      <button class=\"ws-ghost ws-ghost--sm ws-phase-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "        <svg data-icon=\"47c359f8\"></svg>",
+        "      </button>",
+        "      <span class=\"ws-phase-chevron\">",
+        "        <svg data-icon=\"6199d401\"></svg>",
+        "      </span>",
+        "    </div>",
+        "    <div class=\"ws-phase-items\">",
+        "      <div class=\"done ws-phase-item ws-todo\">",
+        "        <input type=\"checkbox\" @checked=\"true\">",
+        "        <span class=\"ws-todo-text\" title=\"Double-click to edit\">The API</span>",
+        "        <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "          <svg data-icon=\"47c359f8\"></svg>",
+        "        </button>",
+        "      </div>",
+        "      <div class=\"ws-phase-item ws-todo\">",
+        "        <input type=\"checkbox\" @checked=\"false\">",
+        "        <span class=\"ws-todo-text\" title=\"Double-click to edit\">The screens</span>",
+        "        <button class=\"ws-item-start\" title=\"Start a session on this item\" type=\"button\">",
+        "          <svg data-icon=\"8fc058df\"></svg>",
+        "        </button>",
+        "        <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "          <svg data-icon=\"47c359f8\"></svg>",
+        "        </button>",
+        "      </div>",
+        "      <div class=\"ws-phase-item ws-todo\">",
+        "        <input type=\"checkbox\" @checked=\"false\">",
+        "        <span class=\"ws-todo-text\" title=\"Double-click to edit\">The docs</span>",
+        "        <button class=\"ws-item-start\" title=\"Start a session on this item\" type=\"button\">",
+        "          <svg data-icon=\"8fc058df\"></svg>",
+        "        </button>",
+        "        <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "          <svg data-icon=\"47c359f8\"></svg>",
+        "        </button>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"ws-phase\">",
+        "    <div class=\"ws-phase-head\">",
+        "      <input class=\"ws-phase-box\" title=\"Mark the whole phase as done\" type=\"checkbox\" @checked=\"false\">",
+        "      <span class=\"ws-phase-title\">Phase 3: Ship</span>",
+        "      <span class=\"ws-phase-meta\"></span>",
+        "      <span class=\"ws-flex\"></span>",
+        "      <button class=\"ws-ghost ws-ghost--sm ws-phase-start\" title=\"Start a session on &quot;Phase 3: Ship&quot;\" type=\"button\">",
+        "        <svg data-icon=\"01e2d363\"></svg>",
+        "        <span>Start</span>",
+        "      </button>",
+        "      <button class=\"ws-ghost ws-ghost--sm ws-phase-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "        <svg data-icon=\"47c359f8\"></svg>",
+        "      </button>",
+        "    </div>",
+        "  </div>",
+        "  <input class=\"ws-input ws-todo-input\" placeholder=\"A new phase\" type=\"text\" @value=\"\">",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getProjectPlan",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "getProjectPlan",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "getPlanText",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        }
+      ],
+      "log": [
+        "noteScreen()",
+        "hideAllViewers()",
+        "bindRepoWebLinks(<div.ws-chips>)"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "plan",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "<input.ws-input.ws-todo-input>"
+    },
+    {
+      "step": "Enter: apply-plan-ops (add_phase), the phase is last",
+      "html": [
+        "<div class=\"ws-phases\" id=\"ws-phases\">",
+        "  <div class=\"done ws-phase\">",
+        "    <div class=\"ws-phase-head\">",
+        "      <input class=\"ws-phase-box\" title=\"Mark the phase as not done\" type=\"checkbox\" @checked=\"true\">",
+        "      <span class=\"ws-phase-title\">Phase 1: Setup</span>",
+        "      <span class=\"ws-phase-meta\">2/2</span>",
+        "      <span class=\"ws-flex\"></span>",
+        "      <button class=\"ws-ghost ws-ghost--sm ws-phase-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "        <svg data-icon=\"47c359f8\"></svg>",
+        "      </button>",
+        "      <span class=\"ws-phase-chevron\">",
+        "        <svg data-icon=\"3205b9bd\"></svg>",
+        "      </span>",
+        "    </div>",
+        "    <div class=\"ws-phase-items\">",
+        "      <div class=\"done ws-phase-item ws-todo\">",
+        "        <input type=\"checkbox\" @checked=\"true\">",
+        "        <span class=\"ws-todo-text\" title=\"Double-click to edit\">Install the tools</span>",
+        "        <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "          <svg data-icon=\"47c359f8\"></svg>",
+        "        </button>",
+        "      </div>",
+        "      <div class=\"done ws-phase-item ws-todo\">",
+        "        <input type=\"checkbox\" @checked=\"true\">",
+        "        <span class=\"ws-todo-text\" title=\"Double-click to edit\">Configure the build</span>",
+        "        <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "          <svg data-icon=\"47c359f8\"></svg>",
+        "        </button>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"expanded next ws-phase\">",
+        "    <div class=\"ws-phase-head\">",
+        "      <input class=\"ws-phase-box\" title=\"Mark the whole phase as done\" type=\"checkbox\" @checked=\"false\">",
+        "      <span class=\"ws-phase-title\">Phase 2: Build</span>",
+        "      <span class=\"ws-phase-meta\">1/3</span>",
+        "      <span class=\"ws-flex\"></span>",
+        "      <button class=\"ws-ghost ws-ghost--sm ws-phase-start\" title=\"Start a session on &quot;Phase 2: Build&quot;\" type=\"button\">",
+        "        <svg data-icon=\"01e2d363\"></svg>",
+        "        <span>Start</span>",
+        "      </button>",
+        "      <button class=\"ws-ghost ws-ghost--sm ws-phase-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "        <svg data-icon=\"47c359f8\"></svg>",
+        "      </button>",
+        "      <span class=\"ws-phase-chevron\">",
+        "        <svg data-icon=\"6199d401\"></svg>",
+        "      </span>",
+        "    </div>",
+        "    <div class=\"ws-phase-items\">",
+        "      <div class=\"done ws-phase-item ws-todo\">",
+        "        <input type=\"checkbox\" @checked=\"true\">",
+        "        <span class=\"ws-todo-text\" title=\"Double-click to edit\">The API</span>",
+        "        <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "          <svg data-icon=\"47c359f8\"></svg>",
+        "        </button>",
+        "      </div>",
+        "      <div class=\"ws-phase-item ws-todo\">",
+        "        <input type=\"checkbox\" @checked=\"false\">",
+        "        <span class=\"ws-todo-text\" title=\"Double-click to edit\">The screens</span>",
+        "        <button class=\"ws-item-start\" title=\"Start a session on this item\" type=\"button\">",
+        "          <svg data-icon=\"8fc058df\"></svg>",
+        "        </button>",
+        "        <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "          <svg data-icon=\"47c359f8\"></svg>",
+        "        </button>",
+        "      </div>",
+        "      <div class=\"ws-phase-item ws-todo\">",
+        "        <input type=\"checkbox\" @checked=\"false\">",
+        "        <span class=\"ws-todo-text\" title=\"Double-click to edit\">The docs</span>",
+        "        <button class=\"ws-item-start\" title=\"Start a session on this item\" type=\"button\">",
+        "          <svg data-icon=\"8fc058df\"></svg>",
+        "        </button>",
+        "        <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "          <svg data-icon=\"47c359f8\"></svg>",
+        "        </button>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"ws-phase\">",
+        "    <div class=\"ws-phase-head\">",
+        "      <input class=\"ws-phase-box\" title=\"Mark the whole phase as done\" type=\"checkbox\" @checked=\"false\">",
+        "      <span class=\"ws-phase-title\">Phase 3: Ship</span>",
+        "      <span class=\"ws-phase-meta\"></span>",
+        "      <span class=\"ws-flex\"></span>",
+        "      <button class=\"ws-ghost ws-ghost--sm ws-phase-start\" title=\"Start a session on &quot;Phase 3: Ship&quot;\" type=\"button\">",
+        "        <svg data-icon=\"01e2d363\"></svg>",
+        "        <span>Start</span>",
+        "      </button>",
+        "      <button class=\"ws-ghost ws-ghost--sm ws-phase-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "        <svg data-icon=\"47c359f8\"></svg>",
+        "      </button>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"ws-phase\">",
+        "    <div class=\"ws-phase-head\">",
+        "      <input class=\"ws-phase-box\" title=\"Mark the whole phase as done\" type=\"checkbox\" @checked=\"false\">",
+        "      <span class=\"ws-phase-title\">Phase 4: Celebrate</span>",
+        "      <span class=\"ws-phase-meta\"></span>",
+        "      <span class=\"ws-flex\"></span>",
+        "      <button class=\"ws-ghost ws-ghost--sm ws-phase-start\" title=\"Start a session on &quot;Phase 4: Celebrate&quot;\" type=\"button\">",
+        "        <svg data-icon=\"01e2d363\"></svg>",
+        "        <span>Start</span>",
+        "      </button>",
+        "      <button class=\"ws-ghost ws-ghost--sm ws-phase-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "        <svg data-icon=\"47c359f8\"></svg>",
+        "      </button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "applyPlanOps",
+          "args": [
+            "p1",
+            [
+              {
+                "op": "add_phase",
+                "text": "Phase 4: Celebrate"
+              }
+            ]
+          ]
+        },
+        {
+          "method": "getProjectPlan",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "plan",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "tracker": "# Plan\n\n## Phase 1: Setup\n- [x] Install the tools\n- [x] Configure the build\n\n## Phase 2: Build\n- [x] The API\n- [ ] The screens\n- [ ] The docs\n\n## Phase 3: Ship\n\n## Phase 4: Celebrate\n"
+    },
+    {
+      "step": "Add an item opens the phase with a field in it",
+      "html": [
+        "<div class=\"expanded ws-phase\">",
+        "  <div class=\"ws-phase-head\">",
+        "    <input class=\"ws-phase-box\" title=\"Mark the whole phase as done\" type=\"checkbox\" @checked=\"false\">",
+        "    <span class=\"ws-phase-title\">Phase 3: Ship</span>",
+        "    <span class=\"ws-phase-meta\"></span>",
+        "    <span class=\"ws-flex\"></span>",
+        "    <button class=\"ws-ghost ws-ghost--sm ws-phase-start\" title=\"Start a session on &quot;Phase 3: Ship&quot;\" type=\"button\">",
+        "      <svg data-icon=\"01e2d363\"></svg>",
+        "      <span>Start</span>",
+        "    </button>",
+        "    <button class=\"ws-ghost ws-ghost--sm ws-phase-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "      <svg data-icon=\"47c359f8\"></svg>",
+        "    </button>",
+        "  </div>",
+        "  <div class=\"ws-phase-items\">",
+        "    <input class=\"ws-input ws-todo-input\" placeholder=\"A new item\" type=\"text\" @value=\"\">",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [],
+      "log": [
+        "menu anchor <button.ws-ghost.ws-ghost--sm.ws-phase-more> [Add an item * | Rename * | Move up | Move down | - | Delete the phase *]"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "plan",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "<input.ws-input.ws-todo-input>"
+    },
+    {
+      "step": "Enter: apply-plan-ops (add_item)",
+      "html": [
+        "<div class=\"expanded ws-phase\">",
+        "  <div class=\"ws-phase-head\">",
+        "    <input class=\"ws-phase-box\" title=\"Mark the whole phase as done\" type=\"checkbox\" @checked=\"false\">",
+        "    <span class=\"ws-phase-title\">Phase 3: Ship</span>",
+        "    <span class=\"ws-phase-meta\">0/1</span>",
+        "    <span class=\"ws-flex\"></span>",
+        "    <button class=\"ws-ghost ws-ghost--sm ws-phase-start\" title=\"Start a session on &quot;Phase 3: Ship&quot;\" type=\"button\">",
+        "      <svg data-icon=\"01e2d363\"></svg>",
+        "      <span>Start</span>",
+        "    </button>",
+        "    <button class=\"ws-ghost ws-ghost--sm ws-phase-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "      <svg data-icon=\"47c359f8\"></svg>",
+        "    </button>",
+        "    <span class=\"ws-phase-chevron\">",
+        "      <svg data-icon=\"6199d401\"></svg>",
+        "    </span>",
+        "  </div>",
+        "  <div class=\"ws-phase-items\">",
+        "    <div class=\"ws-phase-item ws-todo\">",
+        "      <input type=\"checkbox\" @checked=\"false\">",
+        "      <span class=\"ws-todo-text\" title=\"Double-click to edit\">Tag the release</span>",
+        "      <button class=\"ws-item-start\" title=\"Start a session on this item\" type=\"button\">",
+        "        <svg data-icon=\"8fc058df\"></svg>",
+        "      </button>",
+        "      <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "        <svg data-icon=\"47c359f8\"></svg>",
+        "      </button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "applyPlanOps",
+          "args": [
+            "p1",
+            [
+              {
+                "op": "add_item",
+                "phase": "t11",
+                "text": "Tag the release"
+              }
+            ]
+          ]
+        },
+        {
+          "method": "getProjectPlan",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "plan",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "tracker": "# Plan\n\n## Phase 1: Setup\n- [x] Install the tools\n- [x] Configure the build\n\n## Phase 2: Build\n- [x] The API\n- [ ] The screens\n- [ ] The docs\n\n## Phase 3: Ship\n- [ ] Tag the release\n\n## Phase 4: Celebrate\n"
+    },
+    {
+      "step": "Move up: apply-plan-ops (move after the item two places up)",
+      "html": [
+        "<div class=\"expanded next ws-phase\">",
+        "  <div class=\"ws-phase-head\">",
+        "    <input class=\"ws-phase-box\" title=\"Mark the whole phase as done\" type=\"checkbox\" @checked=\"false\">",
+        "    <span class=\"ws-phase-title\">Phase 2: Build</span>",
+        "    <span class=\"ws-phase-meta\">1/3</span>",
+        "    <span class=\"ws-flex\"></span>",
+        "    <button class=\"ws-ghost ws-ghost--sm ws-phase-start\" title=\"Start a session on &quot;Phase 2: Build&quot;\" type=\"button\">",
+        "      <svg data-icon=\"01e2d363\"></svg>",
+        "      <span>Start</span>",
+        "    </button>",
+        "    <button class=\"ws-ghost ws-ghost--sm ws-phase-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "      <svg data-icon=\"47c359f8\"></svg>",
+        "    </button>",
+        "    <span class=\"ws-phase-chevron\">",
+        "      <svg data-icon=\"6199d401\"></svg>",
+        "    </span>",
+        "  </div>",
+        "  <div class=\"ws-phase-items\">",
+        "    <div class=\"done ws-phase-item ws-todo\">",
+        "      <input type=\"checkbox\" @checked=\"true\">",
+        "      <span class=\"ws-todo-text\" title=\"Double-click to edit\">The API</span>",
+        "      <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "        <svg data-icon=\"47c359f8\"></svg>",
+        "      </button>",
+        "    </div>",
+        "    <div class=\"ws-phase-item ws-todo\">",
+        "      <input type=\"checkbox\" @checked=\"false\">",
+        "      <span class=\"ws-todo-text\" title=\"Double-click to edit\">The docs</span>",
+        "      <button class=\"ws-item-start\" title=\"Start a session on this item\" type=\"button\">",
+        "        <svg data-icon=\"8fc058df\"></svg>",
+        "      </button>",
+        "      <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "        <svg data-icon=\"47c359f8\"></svg>",
+        "      </button>",
+        "    </div>",
+        "    <div class=\"ws-phase-item ws-todo\">",
+        "      <input type=\"checkbox\" @checked=\"false\">",
+        "      <span class=\"ws-todo-text\" title=\"Double-click to edit\">The screens</span>",
+        "      <button class=\"ws-item-start\" title=\"Start a session on this item\" type=\"button\">",
+        "        <svg data-icon=\"8fc058df\"></svg>",
+        "      </button>",
+        "      <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "        <svg data-icon=\"47c359f8\"></svg>",
+        "      </button>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "applyPlanOps",
+          "args": [
+            "p1",
+            [
+              {
+                "op": "move",
+                "id": "t9",
+                "after": "t7"
+              }
+            ]
+          ]
+        },
+        {
+          "method": "getProjectPlan",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "log": [
+        "menu anchor <button.ws-item-more> [Edit * | Move up | Move down [disabled] | - | Delete *]"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "plan",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "tracker": "# Plan\n\n## Phase 1: Setup\n- [x] Install the tools\n- [x] Configure the build\n\n## Phase 2: Build\n- [x] The API\n- [ ] The docs\n- [ ] The screens\n\n## Phase 3: Ship\n- [ ] Tag the release\n\n## Phase 4: Celebrate\n"
+    },
+    {
+      "step": "Rename: the title becomes a field, Enter saves it (set_text)",
+      "html": [
+        "<div class=\"ws-phase-head\">",
+        "  <input class=\"ws-phase-box\" title=\"Mark the whole phase as done\" type=\"checkbox\" @checked=\"false\">",
+        "  <span class=\"ws-phase-title\">Phase 2: Build it</span>",
+        "  <span class=\"ws-phase-meta\">1/3</span>",
+        "  <span class=\"ws-flex\"></span>",
+        "  <button class=\"ws-ghost ws-ghost--sm ws-phase-start\" title=\"Start a session on &quot;Phase 2: Build it&quot;\" type=\"button\">",
+        "    <svg data-icon=\"01e2d363\"></svg>",
+        "    <span>Start</span>",
+        "  </button>",
+        "  <button class=\"ws-ghost ws-ghost--sm ws-phase-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "    <svg data-icon=\"47c359f8\"></svg>",
+        "  </button>",
+        "  <span class=\"ws-phase-chevron\">",
+        "    <svg data-icon=\"6199d401\"></svg>",
+        "  </span>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "applyPlanOps",
+          "args": [
+            "p1",
+            [
+              {
+                "op": "set_text",
+                "id": "t6",
+                "text": "Phase 2: Build it"
+              }
+            ]
+          ]
+        },
+        {
+          "method": "getProjectPlan",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "log": [
+        "menu anchor <button.ws-ghost.ws-ghost--sm.ws-phase-more> [Add an item * | Rename * | Move up | Move down | - | Delete the phase *]"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "plan",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "tracker": "# Plan\n\n## Phase 1: Setup\n- [x] Install the tools\n- [x] Configure the build\n\n## Phase 2: Build it\n- [x] The API\n- [ ] The docs\n- [ ] The screens\n\n## Phase 3: Ship\n- [ ] Tag the release\n\n## Phase 4: Celebrate\n"
+    }
+  ],
+  "errors": []
+}

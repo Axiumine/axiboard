@@ -29,6 +29,12 @@
           "args": [
             "[fn]"
           ]
+        },
+        {
+          "method": "onProjectPlanStraggler",
+          "args": [
+            "[fn]"
+          ]
         }
       ],
       "log": [],

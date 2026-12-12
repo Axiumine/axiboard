@@ -707,6 +707,12 @@
           ]
         },
         {
+          "method": "onProjectPlanStraggler",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onTerminalReplayed",
           "args": [
             "[fn]"

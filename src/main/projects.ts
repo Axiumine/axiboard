@@ -28,6 +28,7 @@ import type { PlanOp, PlanStore, TextEdit } from './plan-store';
 import { BACKUP_DIR, PLAN_FILES, createPlanMigration } from './plan-migration';
 import type { PlanFile, PlanMigration } from './plan-migration';
 import type { PlanDb } from './plan-types';
+import { planLineText } from './remote-plan';
 // The CommonJS modules this one requires, typed by what it calls on them.
 type Result = Record<string, unknown>;
 type AsyncResult = (...args: unknown[]) => Promise<Result>;
@@ -2529,14 +2530,16 @@ const STRAGGLER_FILES = new Set<string>(PLAN_FILES);
 
 let planStore: PlanStore | null = null;
 let planMigration: PlanMigration | null = null;
+let planTables: PlanDb | null = null;
 // The sessions already named once as still writing the plan files.
 const stragglerSessions = new Set<string>();
 
 /** The store and the move, made by init() from a db that has the plan tables. */
 function startPlans(planDb: ProjectsDb) {
   const full = planDb as ProjectsDb & Partial<PlanDb>;
-  if (typeof full.planTransaction !== 'function') { planStore = null; planMigration = null; return; }
+  if (typeof full.planTransaction !== 'function') { planStore = null; planMigration = null; planTables = null; return; }
   const tables = full as ProjectsDb & PlanDb;
+  planTables = tables;
   planStore = createPlanStore({ db: tables, onChange: id => planCtx?.send?.('project-plan-changed', id) });
   planMigration = createPlanMigration({
     db: tables as PlanDb & { getProject(id: string): ProjectRow | null; listProjects(): ProjectRow[] },
@@ -2740,6 +2743,90 @@ function savePlanText(projectId: string, body: unknown, baseRevision: unknown) {
   if (result.ok) return { ok: true, revision: result.revision };
   if ('conflict' in result && result.conflict) return { conflict: true, revision: result.revision, body: result.body };
   return { error: (result as { error: string }).error };
+}
+
+// --- The plan for a phone ---
+//
+// A phone of 1.4 changes a line of the tracker or the todos by its number,
+// with the text it saw there (main.js remotePlanEdit), and may open the
+// plan's files by their paths. Both keep working with the plan in the
+// database: the line is looked up and checked in one go, so the change lands
+// on the entry the phone saw, and the three paths are read from the database
+// (the text of plan.md can be saved too; the tracker and the todos only read).
+
+const PHONE_PLAN_CHANGED = 'The plan changed meanwhile. Pull to refresh and try again.';
+
+/**
+ * Tick ({ done }) or rewrite ({ text }) the entry on a line of the tracker
+ * ('plan') or the todos ('todos'), only if that line still holds `expected`.
+ * The answers are setPlanItem's and editPlanItem's.
+ */
+function changePlanLine(projectId: string, kind: string, lineNo: unknown, expected: unknown, change: { done: boolean } | { text: unknown }) {
+  const parts = planInDb(projectId);
+  if ('error' in parts) return parts;
+  if (!PLAN_FILE_BY_KIND[kind]) return { error: `Unknown file: ${kind}` };
+  const shot = parts.store.snapshot(parts.project.id);
+  if (planLineText({ plan: shot.plan, todos: shot.todos }, kind, Number(lineNo)) !== expected) return { error: PHONE_PLAN_CHANGED };
+  const at = entryAt(parts, kind, lineNo);
+  if ('error' in at) return at;
+  if ('done' in change) {
+    const result = parts.store.applyOps(parts.project.id, [{ op: 'set_done', id: at.id, done: !!change.done }]);
+    return result.ok ? { ok: true, text: entryText(parts, at.id) } : { error: result.error };
+  }
+  if (!String(change.text || '').trim()) return { error: 'Nothing to save' };
+  const previous = entryText(parts, at.id);
+  const result = parts.store.applyOps(parts.project.id, [{ op: 'set_text', id: at.id, text: String(change.text) }]);
+  return result.ok ? { ok: true, text: entryText(parts, at.id), previous } : { error: result.error };
+}
+
+/** The plan file of a project whose plan is in the database, by its path: plan.md, plan-tracker.md or todos.md in the project folder. */
+function planFileAt(filePath: unknown): { projectId: string; name: PlanFile } | null {
+  if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) return null;
+  const name = path.basename(filePath);
+  if (!(PLAN_FILES as readonly string[]).includes(name)) return null;
+  const dir = path.resolve(path.dirname(filePath));
+  const project = db.listProjects().find(row => row.planStore === 'db' && path.resolve(row.root) === dir);
+  return project ? { projectId: project.id, name: name as PlanFile } : null;
+}
+
+const sha1Of = (text: string) => crypto.createHash('sha1').update(Buffer.from(text, 'utf8')).digest('hex');
+
+/**
+ * A plan file as a phone reads one: its text from the database, and a version
+ * (the sha1 of the text, as a file's) to save it back with. The tracker and
+ * the todos are written out from their entries, and only read.
+ */
+function readPlanFile(projectId: string, name: unknown) {
+  const parts = planInDb(projectId);
+  if ('error' in parts) return { ok: false as const, error: parts.error };
+  if (!(PLAN_FILES as readonly string[]).includes(String(name))) return { ok: false as const, error: `Not a plan file: ${String(name)}` };
+  const content = parts.store.markdown(parts.project.id, parts.project.name)[name as PlanFile];
+  const doc = name === PLAN_FILE ? planTables?.getPlanDoc(parts.project.id) : null;
+  const modified = Date.parse(doc?.updatedAt || '') || 0;
+  return { ok: true as const, content, version: sha1Of(content), modified, readOnly: name !== PLAN_FILE };
+}
+
+/**
+ * Save the text of plan.md from a phone: with `expectedVersion` (the version
+ * it read), only if the text is still that one, else the CHANGED answer a file
+ * that moved on the computer gets. The tracker and the todos are not saved as
+ * text: their phases, items and todos are changed one by one.
+ */
+function savePlanFile(projectId: string, name: unknown, content: unknown, expectedVersion?: unknown) {
+  const parts = planInDb(projectId);
+  if ('error' in parts) return { ok: false as const, error: parts.error };
+  if (name !== PLAN_FILE) {
+    return { ok: false as const, error: `${String(name)} is written out from the plan in Axiboard and cannot be saved as text: change its entries in the plan instead.` };
+  }
+  if (typeof content !== 'string') return { ok: false as const, error: 'The text must be text.' };
+  const current = parts.store.readText(parts.project.id);
+  const version = sha1Of(current.body);
+  if (typeof expectedVersion === 'string' && expectedVersion !== version) {
+    return { ok: false as const, code: 'CHANGED', error: 'The file changed on the computer', version };
+  }
+  const result = parts.store.editText(parts.project.id, { body: content, baseRevision: current.revision });
+  if (!result.ok) return { ok: false as const, error: 'conflict' in result && result.conflict ? 'The file changed on the computer' : (result as { error: string }).error };
+  return { ok: true as const, version: sha1Of(content) };
 }
 
 /** 'use' or 'discard' the plan.md a session wrote after the text changed. */
@@ -3448,6 +3535,7 @@ export {
   PROJECT_FILES, ADDED_FILES_DIR,
   readProjectPlan, setPlanItem, appendPlanItem, recordPlanLink, adoptPlan,
   applyPlanOps, getPlanText, savePlanText, resolvePlanStraggler, exportPlanFiles, planBackupFolder, retryPlanMigration,
+  changePlanLine, planFileAt, readPlanFile, savePlanFile,
   migrateAllPlans, planTools,
   initPlanWatch, refreshPlanWatchers, stopPlanWatchers,
   listTemplates, templatesRoot, renderTemplateText, editPlanItem,

@@ -24,7 +24,7 @@ import {
   paintRepositories, prepareChanges, prepareRepository, refreshRepositories, requestDiff, rowMenuItems, setGitChangesViewMode, storeFor, tabState,
 } from './changes-store';
 import type { GitTabStore, Project } from './changes-store';
-import { gitEditButtons, gitExitEdit, gitSaveEdit, gitStartEdit } from './edit-mode';
+import { gitExitEdit, gitSaveEdit, gitStartEdit, gitEditState, gitWatchEdit } from './edit-mode';
 import type { GitEditSession } from './edit-mode';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 import { useIpcEvent } from '../../state/useIpcEvent';
@@ -233,6 +233,17 @@ function GroupRow({ store, repo, side, label, changes }: GroupRowProps): React.R
 
 // --- The diff pane ---
 
+/** Save is on with unsaved text, and says so while it saves. */
+function SaveEditButton({ store, repo, item, session }: { store: GitTabStore; repo: GitRepo; item: Item; session: GitEditSession }): React.ReactElement {
+  const watch = useCallback((listener: () => void) => gitWatchEdit(session, listener), [session]);
+  const read = (): ReturnType<typeof gitEditState> => gitEditState(session);
+  const state = useSyncExternalStore(watch, read, read);
+  return (
+    <button type="button" className="ws-ghost ws-ghost--sm git-edit-save" title="Save to disk (⌘S)" disabled={state !== 'dirty'}
+      onClick={() => { void gitSaveEdit(store, repo, item, session); }}>{state === 'saving' ? 'Saving…' : 'Save'}</button>
+  );
+}
+
 function DiffHead({ store, repo, item, cached, pickable, picked, edit }: {
   store: GitTabStore; repo: GitRepo; item: Item; cached: DiffEntry | null; pickable: boolean; picked: Set<number>; edit: EditSession | null;
 }): React.ReactElement {
@@ -246,8 +257,7 @@ function DiffHead({ store, repo, item, cached, pickable, picked, edit }: {
       <span className="git-diff-actions">
         <button type="button" className="ws-ghost ws-ghost--sm git-edit-exit" title="Back to the diff; what is not saved is dropped"
           onClick={() => { void gitExitEdit(store, repo, item); }}>Exit Edit Mode</button>
-        <button type="button" className="ws-ghost ws-ghost--sm git-edit-save" title="Save to disk (⌘S)" disabled
-          onClick={() => { void gitSaveEdit(store, repo, item, edit as GitEditSession); }}>Save</button>
+        <SaveEditButton store={store} repo={repo} item={item} session={edit as GitEditSession} />
       </span>
     );
   } else if (gitCanStage()) {
@@ -393,11 +403,11 @@ function DiffPane({ store, repo, item }: { store: GitTabStore; repo: GitRepo; it
         <div className="git-diff-note">{note}</div>
         <div
           className="git-edit-slot"
+          key={gitEditKey(repo, change.path)}
           ref={(slot) => {
             if (!slot || slot.contains(editing.host)) return;
             slot.appendChild(editing.host);
             (editing.view as { requestMeasure?: () => void }).requestMeasure?.();
-            gitEditButtons(store.body, editing as GitEditSession);
           }}
         />
       </>,

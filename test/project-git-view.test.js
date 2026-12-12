@@ -745,6 +745,101 @@ test('Exit Edit Mode drops the editor and what was not saved, and reads the diff
   await tab.env.unmount();
 });
 
+// --- The Save button, used as a person does: Edit, type, Save ---
+
+const conflicted = (p) => ({ ...porcelain(p, 'UU'), status: 'conflicted', staged: false });
+const MERGE = 'a\n<<<<<<< HEAD\nmine\n=======\ntheirs\n>>>>>>> topic\n';
+
+/** An editing tab whose editors can be typed into: `type(path, text)` changes the text and tells the page, as CodeMirror does. */
+async function typingTab(changes, options = {}) {
+  const editors = new Map();
+  const { tab } = await editingTab(changes, {
+    ...options,
+    results: {
+      readProjectGitEditFile: () => Promise.resolve({ ok: true, content: MERGE, base: MERGE, version: 'v1' }),
+      ...options.results,
+    },
+    setup: (win, state, mods, project) => {
+      win.createUnifiedMergeViewer = (host, base, content, filename, opts) => {
+        const view = fakeEditorView(content);
+        host.dataset.editorOf = filename;
+        editors.set(filename, { view, opts });
+        return view;
+      };
+      if (options.setup) options.setup(win, state, mods, project);
+    },
+  });
+  const type = (path, text) => tab.env.run(() => {
+    const { view, opts } = editors.get(path);
+    view.text = text;
+    opts.onDocChange();
+  });
+  const save = (body = tab.body) => body.querySelector('.git-edit-save');
+  const edit = async (path, side, body = tab.body) => {
+    await click(tab, rowByKey(body, `${side}\0${path}`));
+    await click(tab, body.querySelector('.git-edit-act'));
+  };
+  // The files in edit mode are the window's: one left dirty would be kept as a draft in the next test.
+  const close = async () => {
+    for (const session of [...tab.mods.edit.gitEditSessions]) tab.mods.edit.gitDropEditSession(session);
+    await tab.env.unmount();
+  };
+  return { tab, type, save, edit, close };
+}
+
+test('Save turns on as a file in conflict is typed in, and writes it', { skip }, async () => {
+  const { tab, type, save, edit, close } = await typingTab([conflicted('src/a.js')]);
+  await edit('src/a.js', 'merge');
+  assert.equal(save().disabled, true, 'nothing typed yet');
+  await type('src/a.js', 'a\nboth\n');
+  assert.equal(save().disabled, false);
+  tab.env.fake.take();
+  await click(tab, save());
+  assert.deepEqual(apiCalls(tab, 'saveProjectGitEditFile'), [['saveProjectGitEditFile', tab.project.id, '/repo', 'src/a.js', 'a\nboth\n', 'v1']]);
+  assert.equal(save().disabled, true, 'saved');
+  assert.equal(save().textContent, 'Save');
+  await close();
+});
+
+test('Save still follows the typing after the Changes are drawn in another element', { skip }, async () => {
+  const { tab, type, save, edit, close } = await typingTab([conflicted('src/a.js')]);
+  await edit('src/a.js', 'merge');
+  // The History closes and opens its panel, or expands it: the element goes, the file stays in edit mode.
+  const next = tab.env.document.createElement('div');
+  tab.body.remove();
+  tab.env.document.body.appendChild(next);
+  await tab.env.run(() => tab.mods.view.renderProjectGitTab(tab.project, next, { repoPath: '/repo' }));
+  await tab.env.settle();
+  assert.ok(next.querySelector('[data-editor-of="src/a.js"]'), 'the same editor, in its new place');
+  await type('src/a.js', 'a\nboth\n');
+  assert.equal(save(next).disabled, false);
+  tab.env.fake.take();
+  await click(tab, save(next));
+  assert.equal(apiCalls(tab, 'saveProjectGitEditFile').length, 1);
+  assert.equal(save(next).disabled, true, 'saved');
+  await close();
+});
+
+test('two files in edit mode: each shows its own editor and its own Save', { skip }, async () => {
+  const { tab, type, save, edit, close } = await typingTab([conflicted('a.txt'), conflicted('b.txt')]);
+  const shown = () => [...tab.body.querySelectorAll('[data-editor-of]')].map(el => el.dataset.editorOf);
+  await edit('a.txt', 'merge');
+  await type('a.txt', 'a\n');
+  await edit('b.txt', 'merge');
+  assert.deepEqual(shown(), ['b.txt']);
+  assert.equal(save().disabled, true, 'nothing typed in b.txt');
+  await type('b.txt', 'b\n');
+  assert.equal(save().disabled, false);
+  tab.env.fake.take();
+  await click(tab, save());
+  assert.deepEqual(apiCalls(tab, 'saveProjectGitEditFile').map(c => [c[3], c[4]]), [['b.txt', 'b\n']]);
+  // Back to the first: its text is still to save.
+  await click(tab, rowByKey(tab.body, 'merge\0a.txt'));
+  assert.deepEqual(shown(), ['a.txt']);
+  assert.equal(save().disabled, false);
+  await close();
+});
+
 // --- A diff's code in the editors' colours ---
 
 const DIFF = [

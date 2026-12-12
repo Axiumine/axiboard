@@ -119,6 +119,7 @@ export function gitFollowDraft(session: GitEditSession, { state, content }: { st
   session.kept = state === 'dirty' ? content : null;
   if (state !== 'dirty') session.saved = content;
   if (gitEditText(session.view) !== content) editorGlobal('cmSetText')?.(session.view as never, content);
+  gitEditChanged(session);
 }
 
 export function bindGitEditEvents(): void {
@@ -148,14 +149,26 @@ export function gitDropEditSession(session: GitEditSession): void {
   session.host.remove();
 }
 
-/** Save is on with unsaved text, and says so while it saves. */
-export function gitEditButtons(body: HTMLElement, session: GitEditSession): void {
-  const pane = body.querySelector && body.querySelector('#git-diff-pane');
-  if (!pane || !session.host.isConnected || !pane.contains(session.host)) return;
-  const save = pane.querySelector<HTMLButtonElement>('.git-edit-save');
-  if (!save) return;
-  save.disabled = session.busy || !gitEditDirty(session);
-  save.textContent = session.busy ? 'Saving…' : 'Save';
+// Who draws a file in edit mode (its Save button), by session: an edit outlives
+// the element it was started in, as the History draws its panel again.
+const editWatchers = new WeakMap<GitEditSession, Set<() => void>>();
+
+/** What Save shows of a file in edit mode: nothing to save, unsaved text, or a save under way. */
+export function gitEditState(session: GitEditSession): 'clean' | 'dirty' | 'saving' {
+  if (session.busy) return 'saving';
+  return gitEditDirty(session) ? 'dirty' : 'clean';
+}
+
+/** Hear when gitEditState may have changed; returns what stops it. */
+export function gitWatchEdit(session: GitEditSession, listener: () => void): () => void {
+  const watchers = editWatchers.get(session) ?? new Set();
+  editWatchers.set(session, watchers);
+  watchers.add(listener);
+  return () => { watchers.delete(listener); };
+}
+
+function gitEditChanged(session: GitEditSession): void {
+  for (const listener of [...(editWatchers.get(session) ?? [])]) listener();
 }
 
 // --- Drawing: the edit state is in the tab state, the store draws it ---
@@ -177,7 +190,6 @@ function repaintDiff(store: GitTabStore, state: GitTabState, repo: GitRepo, item
 
 export async function gitStartEdit(store: GitTabStore, repo: GitRepo, item: Item): Promise<void> {
   const state = tabState(store.project.id);
-  const body = store.body;
   const key = gitEditKey(repo, item.change.path);
   if (state.editors.has(key)) return;
   let result: EditFile | undefined;
@@ -194,7 +206,7 @@ export async function gitStartEdit(store: GitTabStore, repo: GitRepo, item: Item
   session.view = editor.createUnifiedMergeViewer(host, result.base as string, result.content as string, item.change.path, {
     readOnly: false, mergeControls: false, collapse: false,
     onDocChange: () => {
-      gitEditButtons(body, session);
+      gitEditChanged(session);
       gitStopDraftTimer(session);
       if (gitEditSessions.has(session)) session.draftTimer = setTimeout(() => gitKeepEdit(session), GIT_DRAFT_DELAY_MS);
     },
@@ -224,11 +236,10 @@ export async function gitStartEdit(store: GitTabStore, repo: GitRepo, item: Item
 }
 
 export async function gitSaveEdit(store: GitTabStore, repo: GitRepo, item: Item, session: GitEditSession, { force = false }: { force?: boolean } = {}): Promise<void> {
-  const body = store.body;
   if (session.busy || (!force && !gitEditDirty(session))) return;
   const text = gitEditText(session.view);
   session.busy = true;
-  gitEditButtons(body, session);
+  gitEditChanged(session);
   let result: EditFile | undefined;
   try { result = await api().saveProjectGitEditFile(store.project.id, repo.path, item.change.path, text, force ? null : session.version); } catch (err) { result = { ok: false, error: (err as Error).message }; }
   session.busy = false;
@@ -236,12 +247,12 @@ export async function gitSaveEdit(store: GitTabStore, repo: GitRepo, item: Item,
     session.version = result.version;
     session.saved = text;
     gitKeepEdit(session);
-    gitEditButtons(body, session);
+    gitEditChanged(session);
     // The lists, with the edit to stage.
     await refreshRepositories(store);
     return;
   }
-  gitEditButtons(body, session);
+  gitEditChanged(session);
   if (result && result.code === 'CHANGED') {
     const name = pathBasename(item.change.path) || item.change.path;
     const overwrite = await pageDeps.gitChangesConfirm({

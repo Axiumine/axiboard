@@ -35,6 +35,7 @@ import path from 'path';
 import * as planParser from '../../shared/src/plan-parser';
 import * as serializer from '../../shared/src/plan-serializer';
 import type { PlanDb, PlanImportRow, PlanStoreKind } from './plan-types';
+import { toLf } from './plan-store';
 import type { PlanOp, PlanStore } from './plan-store';
 
 export const BACKUP_DIR = '.axiboard-backup';
@@ -69,13 +70,29 @@ function isDirectory(dir: string): boolean {
   try { return fs.statSync(dir).isDirectory(); } catch { return false; }
 }
 
-/** The file's bytes, or null when it is not there (a folder or a link to nothing is not a file). */
+const MISSING = new Set(['ENOENT', 'ENOTDIR']);
+
+/**
+ * The file's bytes, or null when it is not there (a folder or a link to
+ * nothing is not a file). Any other failure (EACCES, EBUSY...) throws: a file
+ * that cannot be read is not a file that is missing, or the move would leave
+ * its plan behind.
+ */
 function readFile(file: string): Buffer | null {
-  try {
-    if (!fs.statSync(file).isFile()) return null;
-    return fs.readFileSync(file);
-  } catch { return null; }
+  let stat: fs.Stats;
+  try { stat = fs.statSync(file); } catch (err) {
+    if (MISSING.has((err as NodeJS.ErrnoException).code || '')) return null;
+    throw err;
+  }
+  if (!stat.isFile()) return null;
+  try { return fs.readFileSync(file); } catch (err) {
+    if (MISSING.has((err as NodeJS.ErrnoException).code || '')) return null;
+    throw err;
+  }
 }
+
+/** The text of a file, with its line ends as \n (the backup and plan_imports keep the bytes). */
+const lfText = (data: Buffer) => toLf(data.toString('utf8'));
 
 /** Written and flushed to the disk before this returns. */
 function writeDurable(file: string, data: Buffer | string) {
@@ -244,7 +261,7 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
         flushDir(backupRoot(project));
       }
       db.planTransaction(() => {
-        const text = (name: PlanFile) => files.get(name)?.toString('utf8') ?? '';
+        const text = (name: PlanFile) => { const data = files.get(name); return data ? lfText(data) : ''; };
         let body = store.readText(project.id).body;
         if (files.has('plan.md')) body = body.trim() ? withSection(body, text('plan.md')) : text('plan.md');
         const ops: PlanOp[] = [];
@@ -261,14 +278,13 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
           for (const todo of todos) ops.push({ op: 'add_todo', text: todo.text, done: todo.done });
           if (notes.length) body = withSection(body, notesSection('todos.md', date, notes));
         }
-        for (let i = 0; i < ops.length; i += 200) {
-          const result = store.applyOps(project.id, ops.slice(i, i + 200), null);
-          if (!result.ok) throw new Error(result.error);
-        }
+        // All of it in one go: no limit on how many entries, or how long a line, the old files had.
+        const imported = store.importOps(project.id, ops, null);
+        if (!imported.ok) throw new Error(imported.error);
         let revision: number | null = null;
         const current = store.readText(project.id);
         if (body !== current.body) {
-          const result = store.editText(project.id, { body, baseRevision: current.revision }, null);
+          const result = store.importText(project.id, body, null);
           if (!result.ok) throw new Error('conflict' in result && result.conflict ? 'The plan changed during the move.' : (result as { error: string }).error);
           revision = result.revision;
         } else if (files.has('plan.md')) {
@@ -292,9 +308,12 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
     // Only now, and only a file that did not change since it was read.
     for (const [name, data] of files) {
       const file = path.join(project.root, name);
-      const nowData = readFile(file);
-      if (!nowData || sha256(nowData) !== sha256(data)) continue;
-      try { fs.unlinkSync(file); } catch (err) { log.error?.(`[plans] could not delete ${file} after the move`, (err as Error).message); }
+      // A file changed since it was read stays: it is read as a straggler (the watcher, or the next start).
+      try {
+        const nowData = readFile(file);
+        if (!nowData || sha256(nowData) !== sha256(data)) continue;
+        fs.unlinkSync(file);
+      } catch (err) { log.error?.(`[plans] could not delete ${file} after the move`, (err as Error).message); }
     }
     if (files.size) log.info?.(`[plans] moved the plan of ${project.name} into the database; backup in ${backupDir}`);
     return { ok: true, migrated: true, backupDir };
@@ -328,12 +347,13 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
     return rows.length ? rows[rows.length - 1] : null;
   }
 
-  /** Into .axiboard-backup/stragglers/<time>-<name>, or deleted when it is a copy of what was imported. */
-  function putAway(project: PlanProject, name: string, stamp: string): string | null {
+  /** The file moved into .axiboard-backup/stragglers/<time>-<name>; its new path. */
+  function putAway(project: PlanProject, name: string, stamp: string): string {
     const from = path.join(project.root, name);
     const dir = path.join(backupRoot(project), 'stragglers');
     fs.mkdirSync(dir, { recursive: true });
-    const to = path.join(dir, `${fileStamp(stamp)}-${name}`);
+    let to = path.join(dir, `${fileStamp(stamp)}-${name}`);
+    for (let n = 2; fs.existsSync(to); n++) to = path.join(dir, `${fileStamp(stamp)}-${n}-${name}`);
     try {
       fs.renameSync(from, to);
     } catch {
@@ -346,7 +366,9 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
 
   /**
    * A plan file found in a project whose plan is in the database. `sessionId`
-   * is credited with its ticks.
+   * is credited with its ticks. The file is read, its changes go into the
+   * plan, and then it moves into the backup folder; if a session wrote it again
+   * in between, the moved copy is read too.
    */
   function importStraggler(project: PlanProject, name: PlanFile, sessionId: string | null): { imported: boolean; pending?: boolean } {
     const row = db.getProject(project.id);
@@ -354,7 +376,6 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
     const file = path.join(project.root, name);
     const data = readFile(file);
     if (!data) return { imported: false };
-    const stamp = now();
     const hash = sha256(data);
     const known = latestImport(project.id, name, imp => imp.sha256 === hash && imp.kind !== 'pending');
     if (known) {
@@ -362,7 +383,26 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
       try { fs.unlinkSync(file); } catch (err) { log.error?.(`[plans] could not delete ${file}`, (err as Error).message); }
       return { imported: false };
     }
-    const text = data.toString('utf8');
+    const stamp = now();
+    let result = readStraggler(project, name, data, sessionId, stamp);
+    const moved = putAway(project, name, stamp);
+    db.updatePlanImport(result.importId, { backupPath: moved });
+    // Written again between the read and the move: what the move took is read as well.
+    for (let tries = 0; tries < 5; tries++) {
+      const after = readFile(moved);
+      if (!after || sha256(after) === result.hash) break;
+      result = readStraggler(project, name, after, sessionId, now());
+      db.updatePlanImport(result.importId, { backupPath: moved });
+    }
+    log.info?.(`[plans] read ${name} written after the move into the plan of ${project.name}`);
+    onStraggler(project.id, { file: name, sessionId });
+    return { imported: true, ...(result.pending ? { pending: true } : {}) };
+  }
+
+  /** One version of a straggling file into the plan, and kept (plan_imports) as what the next one is compared with. */
+  function readStraggler(project: PlanProject, name: PlanFile, data: Buffer, sessionId: string | null, stamp: string) {
+    const hash = sha256(data);
+    const text = lfText(data);
     let pending = false;
     const importId = db.planTransaction(() => {
       let revision: number | null = null;
@@ -371,57 +411,87 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
         const current = store.readText(project.id);
         const untouched = last ? current.revision === last.revision : current.revision === 0 || !current.body.trim();
         if (untouched) {
-          const result = store.editText(project.id, { body: text, baseRevision: current.revision }, sessionId);
+          const result = store.importText(project.id, text, sessionId);
           if (!result.ok) throw new Error('conflict' in result && result.conflict ? 'The plan changed meanwhile.' : (result as { error: string }).error);
           revision = result.revision;
         } else {
           pending = true;
         }
       } else {
-        const ops = straggledOps(project.id, name, text);
-        if (ops.length) {
-          const result = store.applyOps(project.id, ops, sessionId);
-          if (!result.ok) throw new Error(result.error);
-        }
+        const result = store.importOps(project.id, straggledOps(project.id, name, text), sessionId);
+        if (!result.ok) throw new Error(result.error);
       }
       return db.insertPlanImport({
         projectId: project.id, file: name, kind: pending ? 'pending' : 'straggler', importedAt: stamp,
-        sha256: hash, content: text, backupPath: null, revision,
+        sha256: hash, content: data.toString('utf8'), backupPath: null, revision,
       });
     });
-    const moved = putAway(project, name, stamp);
-    db.updatePlanImport(importId, { backupPath: moved });
-    log.info?.(`[plans] read ${name} written after the move into the plan of ${project.name}`);
-    onStraggler(project.id, { file: name, sessionId });
-    return { imported: true, ...(pending ? { pending } : {}) };
+    return { importId, hash, pending };
   }
 
-  /** What a straggling tracker or todos file adds: phases, items and todos not there yet, and new ticks. Never a delete. */
+  /**
+   * What a straggling tracker or todos file changed since the last version
+   * Axiboard read of it (at the move, or the last straggler): a line added is
+   * added, or ticked when the plan has it already unticked and the line is
+   * ticked; a tick or an untick since is made on the entry of the same text, if
+   * the plan still has it. Nothing is deleted, and an entry deleted or renamed
+   * in the plan meanwhile is not brought back.
+   */
   function straggledOps(projectId: string, name: PlanFile, text: string): PlanOp[] {
+    const base = latestImport(projectId, name, imp => imp.kind === 'migration' || imp.kind === 'straggler');
+    const before = base ? toLf(base.content) : '';
     const shot = store.snapshot(projectId);
     const ops: PlanOp[] = [];
-    const same = (a: string, b: string) => serializer.oneLine(a) === serializer.oneLine(b);
+    const key = (value: string) => serializer.oneLine(value);
+    const tick = (id: string, done: boolean, was: boolean | null | undefined, now: boolean | null | undefined) => {
+      if (now === was || now === null || now === undefined) return;
+      ops.push({ op: 'set_done', id, done });
+    };
     if (name === 'todos.md') {
+      const old = new Map(readTodos(before).todos.map(todo => [key(todo.text), todo.done]));
+      const seen = new Set<string>();
       for (const todo of readTodos(text).todos) {
-        const found = shot.todos.find(t => same(t.text, todo.text));
-        if (!found) ops.push({ op: 'add_todo', text: todo.text, done: todo.done });
-        else if (todo.done && !found.done) ops.push({ op: 'set_done', id: found.id, done: true });
+        const k = key(todo.text);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        const found = shot.todos.find(t => key(t.text) === k);
+        if (!old.has(k)) {
+          if (!found) ops.push({ op: 'add_todo', text: todo.text, done: todo.done });
+          else if (todo.done && !found.done) ops.push({ op: 'set_done', id: found.id, done: true });
+          continue;
+        }
+        if (found && todo.done !== old.get(k) && found.done !== todo.done) tick(found.id, todo.done, old.get(k), todo.done);
       }
       return ops;
     }
+    const oldPhases = new Map(readTracker(before).phases.map(phase => [key(phase.text), phase]));
     readTracker(text).phases.forEach((phase, i) => {
-      const found = shot.plan.phases.find(p => same(p.title, phase.text));
-      if (!found) {
-        ops.push({ op: 'add_phase', text: phase.text, done: phase.done, ref: `straggler-${i}` });
-        for (const item of phase.items) ops.push({ op: 'add_item', phase: `straggler-${i}`, text: item.text, done: item.done });
-        return;
+      const k = key(phase.text);
+      const was = oldPhases.get(k);
+      let found = shot.plan.phases.find(p => key(p.title) === k);
+      let phaseRef: string | null = found ? found.id : null;
+      if (!was && !found) {
+        phaseRef = `straggler-${i}`;
+        ops.push({ op: 'add_phase', text: phase.text, done: phase.done, ref: phaseRef });
+      } else if (!was && found && phase.done === true && found.headingDone !== true) {
+        ops.push({ op: 'set_done', id: found.id, done: true });
+      } else if (was && found && phase.done !== was.done && phase.done !== null && found.headingDone !== phase.done) {
+        tick(found.id, phase.done, was.done, phase.done);
       }
-      if (phase.done === true && found.headingDone !== true) ops.push({ op: 'set_done', id: found.id, done: true });
+      // A phase the plan no longer has (deleted or renamed there) is not brought back, nor are its items.
+      if (!phaseRef) return;
+      const oldItems = new Map((was?.items || []).map(item => [key(item.text), item.done]));
       for (const item of phase.items) {
-        const known = found.items.find(it => same(it.text, item.text));
-        if (!known) ops.push({ op: 'add_item', phase: found.id, text: item.text, done: item.done });
-        else if (item.done && !known.done) ops.push({ op: 'set_done', id: known.id, done: true });
+        const ik = key(item.text);
+        const inPlan = found?.items.find(it => key(it.text) === ik);
+        if (!oldItems.has(ik)) {
+          if (!inPlan) ops.push({ op: 'add_item', phase: phaseRef, text: item.text, done: item.done });
+          else if (item.done && !inPlan.done) ops.push({ op: 'set_done', id: inPlan.id, done: true });
+          continue;
+        }
+        if (inPlan && item.done !== oldItems.get(ik) && inPlan.done !== item.done) tick(inPlan.id, item.done, oldItems.get(ik), item.done);
       }
+      found = undefined;
     });
     return ops;
   }
@@ -445,7 +515,7 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
     try {
       db.planTransaction(() => {
         const current = store.readText(projectId);
-        const result = store.editText(projectId, { body: pending.content, baseRevision: current.revision }, null);
+        const result = store.editText(projectId, { body: toLf(pending.content), baseRevision: current.revision }, null);
         if (!result.ok) throw new Error('conflict' in result && result.conflict ? 'The plan changed meanwhile.' : (result as { error: string }).error);
         revision = result.revision;
         for (const row of db.listPlanImports(projectId)) {
@@ -466,7 +536,11 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
    */
   function exportFiles(project: PlanProject, prefix = 'export'): { ok: true; dir: string } | { error: string } {
     if (!isDirectory(project.root)) return { error: `The project folder is not there: ${project.root}` };
-    const dir = path.join(backupRoot(project), `${prefix}-${fileStamp(now())}`);
+    return exportFilesTo(project, path.join(backupRoot(project), `${prefix}-${fileStamp(now())}`));
+  }
+
+  /** The same files into a folder of the caller's (made here), flushed to the disk. */
+  function exportFilesTo(project: PlanProject, dir: string): { ok: true; dir: string } | { error: string } {
     try {
       fs.mkdirSync(dir, { recursive: true });
       const texts = store.markdown(project.id, project.name);
@@ -490,7 +564,8 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
   }
 
   return {
-    migrateProject, migrateAll, importStraggler, pendingStraggler, resolveStraggler, exportFiles, backupDir, storeOf,
+    migrateProject, migrateAll, importStraggler, pendingStraggler, resolveStraggler, exportFiles, exportFilesTo, backupDir, storeOf,
+    stamp: () => fileStamp(now()),
     errorOf: (projectId: string) => errors.get(projectId) || null,
   };
 }

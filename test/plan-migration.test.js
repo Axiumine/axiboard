@@ -199,3 +199,119 @@ test('exportFiles writes the three files of 1.4 into the backup folder', (t) => 
   assert.equal(fs.readFileSync(path.join(result.dir, 'plan-tracker.md'), 'utf8'), '# Demo plan tracker\n\n## Phase 1\n- [x] One\n');
   assert.equal(fs.readFileSync(path.join(result.dir, 'todos.md'), 'utf8'), '# Demo todos\n\n- [ ] Later\n');
 });
+
+// --- Review findings ---
+
+test('a big tracker moves in one go: a phase with 250 items, and 150 phases of 2 items', (t) => {
+  for (const tracker of [
+    `## Phase 1\n${Array.from({ length: 250 }, (_, i) => `- [ ] item ${i}`).join('\n')}\n`,
+    Array.from({ length: 150 }, (_, i) => `## Phase ${i}\n- [ ] a${i}\n- [x] b${i}\n`).join('\n'),
+  ]) {
+    const { migration, projects, store, root } = migrationSetup(t, { 'plan-tracker.md': tracker });
+    const result = migration.migrateProject(projects[0]);
+    assert.equal(result.ok, true, result.error);
+    assert.equal(projects[0].planStore, 'db');
+    const phases = store.snapshot('p').plan.phases;
+    assert.equal(phases.reduce((n, phase) => n + phase.items.length, 0), phases.length === 1 ? 250 : 300);
+    if (phases.length > 1) assert.equal(phases.length, 150);
+    assert.equal(fs.existsSync(path.join(root, 'plan-tracker.md')), false);
+  }
+});
+
+test('a straggler with more than 200 changes is read whole', (t) => {
+  const { migration, projects, root, store } = migrationSetup(t, { 'todos.md': '- [ ] first\n' });
+  migration.migrateProject(projects[0]);
+  fs.writeFileSync(path.join(root, 'todos.md'), `- [ ] first\n${Array.from({ length: 300 }, (_, i) => `- [ ] new ${i}`).join('\n')}\n`);
+  assert.deepEqual(migration.importStraggler(projects[0], 'todos.md', null), { imported: true });
+  assert.equal(store.snapshot('p').todos.length, 301);
+});
+
+test('old files keep their length: a 2500-character item and a plan.md over 2,000,000 characters move', (t) => {
+  const long = 'x'.repeat(2500);
+  const big = `# Big\n\n${'y'.repeat(2_000_001)}\n`;
+  const { migration, projects, store } = migrationSetup(t, { 'plan-tracker.md': `## P\n- [ ] ${long}\n`, 'plan.md': big });
+  assert.equal(migration.migrateProject(projects[0]).ok, true);
+  assert.equal(store.snapshot('p').plan.phases[0].items[0].text, long);
+  assert.equal(store.readText('p').body, big);
+  // What people and agents send keeps its limits.
+  assert.match(store.applyOps('p', [{ op: 'add_todo', text: long }]).error, /at most 2000/);
+});
+
+test('a straggler written again between its read and its move is read again', (t) => {
+  const { migration, projects, root, store, db } = migrationSetup(t, { 'todos.md': '- [ ] one\n' });
+  migration.migrateProject(projects[0]);
+  const file = path.join(root, 'todos.md');
+  fs.writeFileSync(file, '- [ ] one\n- [ ] two\n');
+  // The session writes the file again while the first version is being read.
+  const insert = db.insertPlanImport;
+  let once = false;
+  db.insertPlanImport = (row) => {
+    if (!once) { once = true; fs.writeFileSync(file, '- [ ] one\n- [ ] two\n- [ ] three\n'); }
+    return insert(row);
+  };
+  migration.importStraggler(projects[0], 'todos.md', null);
+  db.insertPlanImport = insert;
+  assert.deepEqual(store.snapshot('p').todos.map(todo => todo.text), ['one', 'two', 'three']);
+  assert.equal(fs.existsSync(file), false);
+});
+
+test('a plan file that cannot be read fails the move, deletes nothing and is said', (t) => {
+  if (process.getuid && process.getuid() === 0) return t.skip('root reads any file');
+  if (process.platform === 'win32') return t.skip('no file modes');
+  const { migration, projects, root } = migrationSetup(t, { 'todos.md': '- [ ] one\n', 'plan.md': '# Plan\n' });
+  const locked = path.join(root, 'plan.md');
+  fs.chmodSync(locked, 0o000);
+  let result;
+  try { result = migration.migrateProject(projects[0]); } finally { fs.chmodSync(locked, 0o644); }
+  assert.equal(result.ok, false);
+  assert.match(result.error, /EACCES/);
+  assert.match(migration.errorOf('p'), /EACCES/);
+  assert.equal(projects[0].planStore, 'files');
+  assert.equal(fs.existsSync(path.join(root, 'todos.md')), true);
+});
+
+test('a straggler changes only what changed in its file since Axiboard last read it: deleted or unticked entries stay so', (t) => {
+  const { migration, projects, root, store } = migrationSetup(t, {
+    'plan-tracker.md': '## P1\n- [x] a\n- [ ] b\n- [ ] c\n- [x] e\n\n## P2\n- [ ] f\n',
+    'todos.md': '- [x] t1\n- [ ] t2\n',
+  });
+  migration.migrateProject(projects[0]);
+  let shot = store.snapshot('p');
+  const [p1, p2] = shot.plan.phases;
+  const item = text => p1.items.find(i => i.text === text).id;
+  // In Axiboard meanwhile: "a" unticked, "b" deleted, P2 renamed, t1 unticked, t2 deleted.
+  store.applyOps('p', [
+    { op: 'set_done', id: item('a'), done: false }, { op: 'delete', id: item('b') }, { op: 'set_text', id: p2.id, text: 'P2 renamed' },
+    { op: 'set_done', id: shot.todos[0].id, done: false }, { op: 'delete', id: shot.todos[1].id },
+  ]);
+  // A session with the old rules writes its stale copy, with its own changes: "c" ticked, "e" unticked, "d" and t3 added.
+  fs.writeFileSync(path.join(root, 'plan-tracker.md'), '## P1\n- [x] a\n- [ ] b\n- [x] c\n- [ ] e\n- [ ] d\n\n## P2\n- [x] f\n');
+  fs.writeFileSync(path.join(root, 'todos.md'), '- [x] t1\n- [ ] t2\n- [ ] t3\n');
+  migration.importStraggler(projects[0], 'plan-tracker.md', 's');
+  migration.importStraggler(projects[0], 'todos.md', 's');
+  shot = store.snapshot('p');
+  assert.deepEqual(shot.plan.phases.map(p => [p.title, p.items.map(i => [i.text, i.done])]), [
+    ['P1', [['a', false], ['c', true], ['e', false], ['d', false]]],
+    ['P2 renamed', [['f', false]]],
+  ]);
+  assert.deepEqual(shot.todos.map(todo => [todo.text, todo.done]), [['t1', false], ['t3', false]]);
+  // The straggler is now what the next one is compared with.
+  fs.writeFileSync(path.join(root, 'todos.md'), '- [x] t1\n- [ ] t2\n- [x] t3\n');
+  migration.importStraggler(projects[0], 'todos.md', 's');
+  assert.deepEqual(store.snapshot('p').todos.map(todo => [todo.text, todo.done]), [['t1', false], ['t3', true]]);
+});
+
+test('a plan.md with CRLF line ends is kept with \\n, so a piece given with \\n is found; the backup keeps the bytes', (t) => {
+  const crlf = '# Plan\r\n\r\nStep one.\r\nStep two.\r\n';
+  const { migration, projects, store, root } = migrationSetup(t, { 'plan.md': crlf });
+  migration.migrateProject(projects[0]);
+  assert.equal(store.readText('p').body, '# Plan\n\nStep one.\nStep two.\n');
+  assert.equal(store.editText('p', { oldText: 'Step one.\nStep two.', newText: 'Both steps.' }).ok, true);
+  assert.equal(fs.readFileSync(path.join(root, '.axiboard-backup', 'plan-files-2026-12-12', 'plan.md'), 'utf8'), crlf);
+  // What the editor or an agent sends is kept with \n too.
+  const { revision } = store.readText('p');
+  store.editText('p', { body: 'A\r\nB\r\n', baseRevision: revision });
+  assert.equal(store.readText('p').body, 'A\nB\n');
+  assert.equal(store.editText('p', { oldText: 'A\r\nB', newText: 'C' }).ok, true);
+  assert.equal(store.readText('p').body, 'C\n');
+});

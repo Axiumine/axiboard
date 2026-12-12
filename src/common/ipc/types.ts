@@ -213,9 +213,9 @@ export interface WindowApi {
   addProjectFiles(id?: unknown, sourcePaths?: unknown): Promise<unknown>;
   listRecentProjectFiles(id?: unknown): Promise<unknown>;
   getProjectPlan(id?: unknown): Promise<unknown>;
-  setPlanItem(id?: unknown, kind?: unknown, line?: unknown, done?: unknown): Promise<unknown>;
+  setPlanItem(id?: unknown, kind?: unknown, line?: unknown, done?: unknown, expected?: unknown): Promise<unknown>;
   appendPlanItem(id?: unknown, kind?: unknown, text?: unknown): Promise<unknown>;
-  editPlanItem(id?: unknown, kind?: unknown, line?: unknown, text?: unknown): Promise<unknown>;
+  editPlanItem(id?: unknown, kind?: unknown, line?: unknown, text?: unknown, expected?: unknown): Promise<unknown>;
   adoptPlan(id?: unknown, filename?: unknown, opts?: unknown): Promise<unknown>;
   applyPlanOps(id?: unknown, ops?: unknown): Promise<unknown>;
   getPlanText(id?: unknown): Promise<unknown>;

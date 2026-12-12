@@ -2242,3 +2242,59 @@ test('a repository and its submodule each get a worktree on the project\'s branc
     ]);
   } finally { rm(app); rm(source); t.cleanup(); }
 });
+
+test('a deleted project keeps its plan as files: in its folder, else in the data folder, else it is not deleted', async () => {
+  const t = setup();
+  const data = tmpDir('axiboard-data-');
+  const savedDataDir = process.env.AXIBOARD_DATA_DIR;
+  process.env.AXIBOARD_DATA_DIR = data;
+  try {
+    const make = async (name) => {
+      const { project } = await projects.createProject({ name });
+      projects.applyPlanOps(project.id, [{ op: 'add_todo', text: `Todo of ${name}` }]);
+      return project;
+    };
+    // The folder is gone: into <data dir>/plan-exports/<slug>-<time>/.
+    const gone = await make('Gone');
+    fs.rmSync(gone.root, { recursive: true, force: true });
+    const removed = projects.deleteProject(gone.id);
+    assert.equal(removed.ok, true);
+    assert.equal(path.dirname(removed.planExport), path.join(data, 'plan-exports'));
+    assert.match(path.basename(removed.planExport), /^gone-/);
+    assert.equal(fs.readFileSync(path.join(removed.planExport, 'todos.md'), 'utf8'), '# Gone todos\n\n- [ ] Todo of Gone\n');
+    // Neither the folder nor the data folder can take it: the project stays.
+    const stuck = await make('Stuck');
+    fs.rmSync(stuck.root, { recursive: true, force: true });
+    fs.writeFileSync(path.join(data, 'plan-exports-blocker'), 'a file');
+    process.env.AXIBOARD_DATA_DIR = path.join(data, 'plan-exports-blocker');
+    const refused = projects.deleteProject(stuck.id);
+    assert.match(refused.error, /was not removed: its plan could not be kept/);
+    assert.ok(t.db.getProject(stuck.id), 'still there');
+    assert.deepEqual(projects.readProjectPlan(stuck.id).todos.map(x => x.text), ['Todo of Stuck']);
+    // A project with an empty plan needs nothing kept.
+    const empty = (await projects.createProject({ name: 'Empty' })).project;
+    fs.rmSync(empty.root, { recursive: true, force: true });
+    assert.equal(projects.deleteProject(empty.id).ok, true);
+  } finally {
+    if (savedDataDir === undefined) delete process.env.AXIBOARD_DATA_DIR; else process.env.AXIBOARD_DATA_DIR = savedDataDir;
+    rm(data);
+    t.cleanup();
+  }
+});
+
+test('the line-based calls change a line only while it holds the text the caller saw there', async () => {
+  const t = setup();
+  try {
+    const { project } = await projects.createProject({ name: 'Lines' });
+    projects.applyPlanOps(project.id, [{ op: 'add_todo', text: 'First' }, { op: 'add_todo', text: 'Second' }]);
+    // Another window adds a todo at the top: line 0 now holds "Zero".
+    projects.applyPlanOps(project.id, [{ op: 'add_todo', text: 'Zero', after: null }]);
+    assert.match(projects.setPlanItem(project.id, 'todos', 0, true, 'First').error, /changed meanwhile/);
+    assert.match(projects.editPlanItem(project.id, 'todos', 0, 'Renamed', 'First').error, /changed meanwhile/);
+    assert.deepEqual(projects.readProjectPlan(project.id).todos.map(x => [x.text, x.done]), [['Zero', false], ['First', false], ['Second', false]]);
+    assert.deepEqual(projects.setPlanItem(project.id, 'todos', 1, true, 'First'), { ok: true, text: 'First' });
+    assert.deepEqual(projects.editPlanItem(project.id, 'todos', 2, 'Second one', 'Second'), { ok: true, text: 'Second one', previous: 'Second' });
+    // Without the text, as callers made before it.
+    assert.equal(projects.setPlanItem(project.id, 'todos', 0, true).ok, true);
+  } finally { t.cleanup(); }
+});

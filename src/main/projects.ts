@@ -1567,7 +1567,9 @@ function deleteProject(id: string) {
   const row = db.getProject(id);
   if (!row) return { error: 'Project not found' };
   const folders = db.listProjectFolders(id);
-  exportPlanBeforeDelete(row);
+  // Its plan is only in the database: kept as files first, or the project stays.
+  const kept = exportPlanBeforeDelete(row);
+  if ('error' in kept) return { error: kept.error };
   db.deleteProject(id);
   try {
     projectIcons.removeIcons(projectIconsDir(), id);
@@ -1579,7 +1581,7 @@ function deleteProject(id: string) {
   projectDeleted(id, row.root);
   refreshPlanWatchers();
   notifyRendererProjectsChanged();
-  return { ok: true, root: row.root };
+  return { ok: true, root: row.root, ...(kept.dir ? { planExport: kept.dir } : {}) };
 }
 
 async function attachFolder(id: string, spec: FolderSpec | null | undefined) {
@@ -2636,18 +2638,27 @@ function readProjectPlan(projectId: string) {
   };
 }
 
-/** The entry on a line of the tracker ('plan') or the todos ('todos'), as readProjectPlan numbers them. */
-function entryAt(parts: PlanParts, kind: string, lineNo: unknown): { id: string } | { error: string } {
+/**
+ * The entry on a line of the tracker ('plan') or the todos ('todos'), as
+ * readProjectPlan numbers them. With `expected` (the text the caller saw on
+ * that line), only if the line still holds it: a window that read the plan
+ * before it changed does not change another entry.
+ */
+function entryAt(parts: PlanParts, kind: string, lineNo: unknown, expected?: unknown): { id: string } | { error: string } {
   if (!PLAN_FILE_BY_KIND[kind]) return { error: `Unknown file: ${kind}` };
   const id = parts.store.entryAtLine(parts.project.id, kind, Number(lineNo));
-  return id ? { id } : { error: 'That line is not a checkbox' };
+  if (!id) return { error: 'That line is not a checkbox' };
+  if (expected !== undefined && expected !== null && entryText(parts, id) !== String(expected).trim()) {
+    return { error: 'The plan changed meanwhile. Read it again and try again.' };
+  }
+  return { id };
 }
 
 /** Tick or untick one line of the tracker ('plan') or the todos ('todos'): an item, or a phase's heading. */
-function setPlanItem(projectId: string, kind: string, lineNo: unknown, done: unknown) {
+function setPlanItem(projectId: string, kind: string, lineNo: unknown, done: unknown, expected?: unknown) {
   const parts = planInDb(projectId);
   if ('error' in parts) return parts;
-  const at = entryAt(parts, kind, lineNo);
+  const at = entryAt(parts, kind, lineNo, expected);
   if ('error' in at) return at;
   const result = parts.store.applyOps(parts.project.id, [{ op: 'set_done', id: at.id, done: !!done }]);
   if (!result.ok) return { error: result.error };
@@ -2655,12 +2666,12 @@ function setPlanItem(projectId: string, kind: string, lineNo: unknown, done: unk
 }
 
 /** Rewrite the text of one line of the tracker ('plan') or the todos ('todos'). */
-function editPlanItem(projectId: string, kind: string, lineNo: unknown, text: unknown) {
+function editPlanItem(projectId: string, kind: string, lineNo: unknown, text: unknown, expected?: unknown) {
   const parts = planInDb(projectId);
   if ('error' in parts) return parts;
   if (!PLAN_FILE_BY_KIND[kind]) return { error: `Unknown file: ${kind}` };
   if (!String(text || '').trim()) return { error: 'Nothing to save' };
-  const at = entryAt(parts, kind, lineNo);
+  const at = entryAt(parts, kind, lineNo, expected);
   if ('error' in at) return at;
   const previous = entryText(parts, at.id);
   const result = parts.store.applyOps(parts.project.id, [{ op: 'set_text', id: at.id, text: String(text) }]);
@@ -2806,13 +2817,26 @@ function adoptPlan(projectId: string, filename: unknown, { replace = false, dir 
   return { ok: true, planPath: path.join(parts.project.root, PLAN_FILE) };
 }
 
-/** Before a project's rows go: its plan, as the three files, into its folder's .axiboard-backup. */
-function exportPlanBeforeDelete(row: ProjectRow) {
-  if (!planStore || !planMigration || row.planStore !== 'db' || !isDirectory(row.root)) return;
+/**
+ * Before a project's rows go, its plan as the three files: into its folder's
+ * .axiboard-backup, or, when the folder is not there or cannot take them, into
+ * <data dir>/plan-exports/<slug>-<time>/. When neither can, the error: the
+ * project is not deleted, or its plan would be lost.
+ */
+function exportPlanBeforeDelete(row: ProjectRow & { slug?: string }): { dir: string | null } | { error: string } {
+  if (!planStore || !planMigration || row.planStore !== 'db') return { dir: null };
   const shot = planStore.snapshot(row.id);
-  if (!shot.body.trim() && !shot.plan.phases.length && !shot.todos.length) return;
-  const result = planMigration.exportFiles(row, 'removed-project');
-  if ('error' in result) log.error?.(`[projects] could not keep the plan of "${row.name}" in its folder`, result.error);
+  if (!shot.body.trim() && !shot.plan.phases.length && !shot.todos.length) return { dir: null };
+  const inFolder = planMigration.exportFiles(row, 'removed-project');
+  if ('dir' in inFolder) return { dir: inFolder.dir };
+  const name = `${row.slug || slugify(row.name) || row.id}-${planMigration.stamp()}`;
+  const inData = planMigration.exportFilesTo(row, path.join(dataDir(), 'plan-exports', name));
+  if ('dir' in inData) {
+    log.info?.(`[projects] the plan of "${row.name}" is kept in ${inData.dir} (${inFolder.error})`);
+    return { dir: inData.dir };
+  }
+  log.error?.(`[projects] could not keep the plan of "${row.name}"`, inFolder.error, inData.error);
+  return { error: `The project was not removed: its plan could not be kept as files (${inFolder.error}; ${inData.error}).` };
 }
 
 // The watcher: one fs.watch per project folder, for the plan files a session

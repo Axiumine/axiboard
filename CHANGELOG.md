@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The note panel can be resized again: its corner grip was hidden under the editor's status bar, which took the drag.
+
 ## [1.4.1] - 2026-12-12
 
 The first published version of 1.4: the build of 1.4.0 stopped, so this one brings its changes too.

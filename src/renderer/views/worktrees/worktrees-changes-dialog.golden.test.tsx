@@ -7,6 +7,7 @@
 // follow-ups. The legacy outputs are the goldens in
 // testing/golden/r7/__goldens__/worktrees-changes-dialog-open-*.json; without
 // the legacy file the test runs against the goldens alone.
+// The files as a folder tree came after the legacy panel: the goldens hold the tree.
 // Run: npx vitest run src/renderer/views/worktrees/worktrees-changes-dialog
 /// <reference types="node" />
 process.env.TZ = 'UTC';

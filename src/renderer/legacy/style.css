@@ -6965,12 +6965,13 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 .wt-changes-btn.has-pending { color: var(--axc-plain-e0aa63); }
 
 /* Uncommitted files and unpushed commits of a worktree */
-.wt-dialog--changes { width: min(760px, calc(100vw - 48px)); }
+/* Two classes: .ws-prompt, further down, has a width of its own. */
+.wt-dialog.wt-dialog--changes { display: flex; flex-direction: column; width: min(900px, calc(100vw - 48px)); min-height: min(620px, calc(100vh - 80px)); }
 .wt-ch-top { display: flex; align-items: center; gap: 8px; }
 .wt-ch-top h3 { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; margin: 0; }
 .wt-ch-top h3 svg { flex-shrink: 0; color: color-mix(in srgb, var(--accent) 74%, var(--axc-plain-a8a8a8)); }
 .wt-ch-top h3 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); }
-.wt-ch-body { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; transition: opacity 0.15s; }
+.wt-ch-body { display: flex; flex: 1 0 auto; flex-direction: column; gap: 12px; margin-top: 10px; transition: opacity 0.15s; }
 .wt-ch-body.is-busy { opacity: 0.55; }
 .wt-ch-where { color: var(--axc-plain-9a9ab0); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wt-ch-last { color: var(--axc-plain-6a6a80); font-family: inherit; }
@@ -6996,7 +6997,8 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 }
 .wt-ch-title { color: var(--axc-plain-c8c8dc); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
 .wt-ch-meta { margin-left: auto; color: var(--axc-plain-77778d); font-size: 10.5px; font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); }
-.wt-ch-list { display: flex; flex-direction: column; max-height: 340px; overflow-y: auto; }
+.wt-ch-list { display: flex; flex-direction: column; max-height: clamp(240px, calc(100vh - 460px), 520px); overflow-y: auto; }
+.wt-ch-list > * { flex-shrink: 0; }
 .wt-ch-empty { padding: 10px; color: var(--axc-plain-77778d); font-size: 12px; }
 .wt-ch-file {
   display: flex;
@@ -7004,7 +7006,7 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
   gap: 6px;
   width: 100%;
   min-width: 0;
-  padding: 5px 10px;
+  padding: 5px 10px 5px calc(10px + var(--depth, 0) * 14px);
   border: 0;
   background: transparent;
   color: inherit;
@@ -7017,10 +7019,10 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 .wt-ch-chevron { display: inline-flex; flex-shrink: 0; color: var(--axc-plain-6f6f84); transition: transform 0.12s; }
 .wt-ch-file.open .wt-ch-chevron { transform: rotate(90deg); }
 .wt-ch-file .git-file-code { padding-top: 0; }
-.wt-ch-name { flex-shrink: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--axc-plain-d0d0e2); font-size: 11.5px; }
+.wt-ch-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--axc-plain-d0d0e2); font-size: 11.5px; }
 .wt-ch-dir { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--axc-plain-64647a); font-size: 10.5px; direction: rtl; text-align: left; }
 .wt-ch-state { flex-shrink: 0; color: var(--axc-plain-77778d); font-size: 10px; }
-.wt-ch-diff { max-height: 360px; overflow: auto; background: var(--axc-plain-14141a); border-top: 1px solid var(--axc-border-ffffff0a); border-bottom: 1px solid var(--axc-border-ffffff0a); }
+.wt-ch-diff { max-height: 480px; overflow: auto; background: var(--axc-plain-14141a); border-top: 1px solid var(--axc-border-ffffff0a); border-bottom: 1px solid var(--axc-border-ffffff0a); }
 .wt-ch-diff .git-diff { padding-top: 4px; }
 .wt-ch-commit {
   display: grid;

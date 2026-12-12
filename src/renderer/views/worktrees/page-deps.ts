@@ -45,7 +45,7 @@ export interface WtPageDeps {
   gitGraphState(projectId: string): Record<string, unknown>;
   gitGraphSaveUiPrefs(projectId: string, state: Record<string, unknown>): unknown;
   gitDiffLines(diff: unknown): string;
-  fileIconHtml(name: string): string;
+  fileIconHtml(name: string, options?: { dir?: boolean; open?: boolean }): string;
   knOpenImpact(project: unknown, folder: string, against: string, ref: string): unknown;
   sessionTitle(session: unknown): string;
   sessionActivity(session: unknown): string;
@@ -102,7 +102,7 @@ export const pageDeps: WtPageDeps = {
   gitGraphState: (projectId) => gitGraphState(projectId) as unknown as Record<string, unknown>,
   gitGraphSaveUiPrefs: (projectId, state) => gitGraphSaveUiPrefs(projectId, state as Loose),
   gitDiffLines: (diff) => gitDiffLines(diff),
-  fileIconHtml: (name) => fileIconHtml(name),
+  fileIconHtml: (name, options) => fileIconHtml(name, options),
   knOpenImpact: (project, folder, against, ref) => knOpenImpact(project as Loose, folder, against, ref),
   sessionTitle: (session) => projectHelpers().sessionTitle(session as Loose),
   sessionActivity: (session) => projectHelpers().sessionActivity(session as Loose),

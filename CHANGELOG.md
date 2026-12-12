@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The project folder can be a Git repository of its own: the Git tab (History, Pull Requests, Actions, Worktrees) and the phone show it first, as "project", beside the attached folders. While it is not one, the History offers **Init Git in project folder**, which runs `git init` there. A block of its `.gitignore`, kept by Axiboard, leaves out `local.sh`, `repos/` and the attached folders inside it.
 - **Attach folder** and the New project dialog take several folders at once: select them together in the folder picker. One question asks how the project should work in the Git repositories among them.
 
+### Changed
+
+- The panel with a worktree's uncommitted files and unpushed commits shows the files as a folder tree, and is larger.
+
 ## [1.3.1] - 2026-12-10
 
 ### Added

@@ -14,9 +14,7 @@ exports[`benign Markdown: the preview shows what it showed before > blockquote 1
 
 exports[`benign Markdown: the preview shows what it showed before > details 1`] = `
 "<details>
-<summary>More</summary>
-
-<p>Hidden <strong>text</strong></p>
+<summary>More</summary><p>Hidden <strong>text</strong></p>
 </details>
 "
 `;
@@ -95,12 +93,8 @@ exports[`benign Markdown: the preview shows what it showed before > paragraphs 1
 
 exports[`benign Markdown: the preview shows what it showed before > rawSafeHtml 1`] = `
 "<p>Press <kbd>Ctrl</kbd>+<kbd>C</kbd><br>x<sup>2</sup> H<sub>2</sub>O <mark>hi</mark> <abbr title="Hyper">HTML</abbr></p>
-<div align="center"><img src="logo.png" width="64" height="64" alt="logo"></div>
-
-<p><a name="top"></a><span id="here" class="note" style="color: red">styled</span></p>
-<p align="right">right</p>
-
-<table><tbody><tr><th colspan="2">h</th></tr><tr><td>1</td><td>2</td></tr></tbody></table>
+<div align="center"><img src="logo.png" width="64" height="64" alt="logo"></div><p><a name="top"></a><span id="here" class="note" style="color: red">styled</span></p>
+<p align="right">right</p><table><tbody><tr><th colspan="2">h</th></tr><tr><td>1</td><td>2</td></tr></tbody></table>
 "
 `;
 

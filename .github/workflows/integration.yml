@@ -21,8 +21,18 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/checks
+        with:
+          fetch-depth: 2
+      # A push of Markdown files in the root and docs/ alone cannot break what the suite checks.
+      - id: scope
+        uses: ./.github/actions/docs-only
+        with:
+          base: ${{ github.event.before }}
+      - if: steps.scope.outputs.docs-only != 'true'
+        uses: ./.github/actions/checks
       # Known vulnerabilities in what the app ships.
-      - run: npm audit --omit=dev --audit-level=high
+      - if: steps.scope.outputs.docs-only != 'true'
+        run: npm audit --omit=dev --audit-level=high
       # The build the release packs.
-      - run: npm run bundle
+      - if: steps.scope.outputs.docs-only != 'true'
+        run: npm run bundle

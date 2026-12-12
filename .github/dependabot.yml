@@ -32,6 +32,12 @@ updates:
       # electron-reloader 2 is ESM-only and takes import.meta, not module: main.ts needs a change first.
       - dependency-name: "electron-reloader"
         update-types: ["version-update:semver-major"]
+      # Only OpenUI needs zustand, and @openuidev/react-headless 0.20 takes zustand 4 alone: with 5, npm ci stops.
+      - dependency-name: "zustand"
+        update-types: ["version-update:semver-major"]
+      # jsdom 31 writes styles in another form (inset for top, right, bottom and left): the goldens must be made again with it.
+      - dependency-name: "jsdom"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directories:

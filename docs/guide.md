@@ -176,16 +176,18 @@ The Session Overview can group sessions by the folder they run in. The **Project
 
 ### The project folder and brief
 
-Every project gets a real folder under `~/Axiboard/` (change it under **Projects Folder** in Global Settings). Axiboard writes a starter brief into `CLAUDE.md` and `AGENTS.md` there. The brief tells the agent where the project's files go, and the agent creates them when it first needs them:
+Every project gets a real folder under `~/Axiboard/` (change it under **Projects Folder** in Global Settings). Axiboard writes a starter brief into `CLAUDE.md` and `AGENTS.md` there. The brief tells the agent where the project's plan and notes go:
 
-| File | Purpose |
+| What | Where |
 |---|---|
-| `plan.md` | The plan, in whatever form fits the work |
-| `plan-tracker.md` | Phases with checkboxes, so Axiboard can show progress |
-| `todos.md` | Follow-ups and ideas |
-| `memory.md` | Anything worth remembering across sessions |
+| The plan, in whatever form fits the work | Axiboard's database, through the `read_plan` and `edit_plan` tools |
+| Phases with checkboxes, so Axiboard can show progress | Axiboard's database, through `update_plan` |
+| Follow-ups and ideas (todos) | Axiboard's database, through `update_plan` |
+| Anything worth remembering across sessions | `memory.md` in the project folder |
 
-None of these is read at the start of a session, only when the plan or the todos come up. The brief also lists the attached folders and tells the agent to read each folder's own instructions before changing files there. Attaching or detaching a folder updates that list. The rest of the brief is yours to edit.
+The plan, the phases and the todos are kept in Axiboard's database, not in files, so that two sessions changing them at the same time never undo each other's change: every change is applied on its own, to what is there at that moment. A session gets the tools from Axiboard's `axiboard` MCP server (Claude, Codex and OpenCode sessions started in Axiboard all have it). A session without them, such as one started outside Axiboard, is told not to write plan files and to say so to the user instead. None of this is read at the start of a session, only when the plan or the todos come up.
+
+Projects made with Axiboard 1.4 or earlier kept the plan in `plan.md`, `plan-tracker.md` and `todos.md`. The first start after the update moves each project's files into the database once: it copies them to `.axiboard-backup/plan-files-<date>/` in the project folder, checks the copy, imports them, and only then removes them. Lines of the tracker or the todos that are not a phase or a checkbox are added to the end of the plan text, under "Notes moved from …". The backup folder has a README and stays until you delete it; the database keeps a second copy. A project whose folder cannot be reached (an unmounted drive) is moved when it can. If the move fails, nothing is removed: the Plan tab shows the files read-only with the error and a Retry button. A session that was started before the update still has the old rules and may write the files again: Axiboard imports what it writes (adding new items and ticks, never removing any), moves the file to `.axiboard-backup/stragglers/`, and says which session to restart. To go back to 1.4, use **Export as Markdown** in the Plan tab and copy the three files from the export folder into the project folder. The brief also lists the attached folders and tells the agent to read each folder's own instructions before changing files there. Attaching or detaching a folder updates that list. The rest of the brief is yours to edit.
 
 ### Where sessions start
 
@@ -243,7 +245,7 @@ The project's **Settings** tab is a list of rows: the name, the start folder, fo
 
 ![Project View plan and todos](build/project-view-plan.png)
 
-The Plan tab shows the phases in `plan-tracker.md` with their items, the Todos tab the todos in `todos.md`, and both show which sessions started or finished each one. Tick items in place, or start a session on a phase or a todo: it opens with that item as its first prompt, filed under the project. A plan written in Claude Code's plan mode can be adopted into a project from the Plans list.
+The Plan tab shows the phases with their items, the Todos tab the todos, and both show which sessions started or finished each one. Tick, edit, add, move and delete items and phases in place (a delete can be undone), edit the plan text in the Plan tab's own editor, or start a session on a phase or a todo: it opens with that item as its first prompt, filed under the project. A plan written in Claude Code's plan mode can be adopted into a project from the Plans list.
 
 ### Worktrees
 

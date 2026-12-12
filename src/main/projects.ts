@@ -106,7 +106,8 @@ interface PlanParserApi {
 const planParser = require('../../shared/src/plan-parser') as PlanParserApi;
 const sessionConfig = require('../../shared/src/session-config') as { normalizeByCli: (value: unknown) => Record<string, unknown> };
 
-const DEFAULT_ROOT_NAME = 'Axiboard';
+// ~/Axiboard, and ~/Axiboard-test in a test package (test-package.ts).
+const DEFAULT_ROOT_NAME = (require('./test-package') as typeof import('./test-package')).defaultProjectsRootName(process.execPath);
 const REPOS_DIR = 'repos';
 const ADDED_FILES_DIR = 'added-files';
 // The block Axiboard keeps in the .gitignore of a project folder that is a Git

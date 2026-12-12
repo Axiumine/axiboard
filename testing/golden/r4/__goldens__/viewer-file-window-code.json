@@ -1219,19 +1219,13 @@
             "content": "const total = items.length + 1;\n"
           }
         ]
-      },
-      {
-        "method": "getFileChangeBase",
-        "args": [
-          "/home/user/demo-shop/src/app.js"
-        ]
       }
     ],
     "title": "app.js",
     "editor": [
       {
         "fn": "cmSetChangeBase",
-        "base": "const total = items.length;\nconsole.log('demo');\n"
+        "base": "const total = items.length + 1;\n"
       }
     ],
     "storage": {
@@ -1730,19 +1724,13 @@
         "args": [
           "/home/user/demo-shop/src/app.js"
         ]
-      },
-      {
-        "method": "getFileChangeBase",
-        "args": [
-          "/home/user/demo-shop/src/app.js"
-        ]
       }
     ],
     "title": "app.js",
     "editor": [
       {
         "fn": "cmSetChangeBase",
-        "base": "const total = items.length;\nconsole.log('demo');\n"
+        "base": "const total = items.length + 1;\n"
       }
     ],
     "storage": {

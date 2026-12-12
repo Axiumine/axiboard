@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The note panel can be resized again: its corner grip was hidden under the editor's status bar, which took the drag.
+- The file editor's change marks (the bars beside the line numbers for new, edited and removed lines) go away when the file is saved: from then on they show only what was typed since the save, instead of staying until the change was staged in Git.
 
 ## [1.4.1] - 2026-12-12
 

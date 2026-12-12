@@ -310,19 +310,13 @@
             "content": "buy milk\nbuy bread\n"
           }
         ]
-      },
-      {
-        "method": "getFileChangeBase",
-        "args": [
-          "/home/user/demo-shop/notes/todo.txt"
-        ]
       }
     ],
     "title": "todo.txt",
     "editor": [
       {
         "fn": "cmSetChangeBase",
-        "base": "buy milk\n"
+        "base": "buy milk\nbuy bread\n"
       }
     ],
     "storage": {}

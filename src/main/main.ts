@@ -1811,6 +1811,8 @@ const sessionControl = createSessionControl({
   emit,
   createWorktree: (projectId, spec) => createProjectWorktree(projectId, spec) as ReturnType<ControlDeps['createWorktree']>,
   carryClaudeAnswers,
+  // read_plan, edit_plan and update_plan: the projects' plans in the database (plan-store.ts).
+  plans: projects.planTools(),
 });
 addSink((channel, args) => sessionControl.onLiveEvent(channel, args));
 

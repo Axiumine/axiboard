@@ -440,11 +440,12 @@ function foldersSection(folderPaths: string[]) {
   return lines.join('\n') + '\n';
 }
 
-// The plan itself is the agent's to shape (plan.md). What Axiboard reads is
-// the tracker (plan-tracker.md), whose format is fixed so progress can be
-// parsed. Neither is read at the start of a session; the rules say to open
-// them only when the user brings the plan or the todos up. None of these
-// files is created up front: the agent makes them when it first needs them.
+// The plan, its phases and its todos are in the database since 1.5
+// (plan-store.ts): agents change them with Axiboard's tools (read_plan,
+// edit_plan, update_plan), and the rules say to read them only when the user
+// brings the plan or the todos up. plan.md, plan-tracker.md and todos.md are
+// the files they were kept in before, moved once by plan-migration.ts; a phone
+// still names them. memory.md is the agent's to create when it first needs it.
 // note.md is the user's own notes pad (the Note button), made when first opened.
 const PROJECT_FILES = ['plan.md', 'plan-tracker.md', 'todos.md', 'memory.md', 'note.md'];
 
@@ -551,28 +552,31 @@ function defaultBrief(name: string, root: string, folderPaths: string[] = [], he
 }
 
 function briefRules(root: string) {
-  const plan = path.join(root, 'plan.md');
-  const tracker = path.join(root, 'plan-tracker.md');
-  const todos = path.join(root, 'todos.md');
   const memory = path.join(root, 'memory.md');
   const note = path.join(root, NOTE_FILE);
   return `## Working rules
-- This folder is the project. Keep plans, notes and drafts here, not in the attached folders.
-- When the user asks for a plan, write it to ${plan} in whatever form fits the work.
-- Whenever you write or change a plan, also keep ${tracker} up to date: one
-  "## Phase N: title" heading per phase, each with "- [ ]" checkbox items under it.
-  Tick an item when it is finished and the heading's own checkbox when the whole
-  phase is done. Axiboard reads this file to show progress.
-- Keep follow-ups and ideas in ${todos} as "- [ ]" checkbox lines. When asked to
-  add a todo, append it there. Tick a todo when it is done. Work that is already
-  a phase or an item in the tracker does not belong in the todos as well.
-- Anything you want to remember across sessions goes in ${memory}.
+- This folder is the project. Keep notes and drafts here, not in the attached folders.
+- The project's plan, its phases and its todos are kept in Axiboard, not in files. Use
+  Axiboard's tools: read_plan reads them, with the id of each phase, item and todo;
+  edit_plan changes the plan's text; update_plan adds, ticks, edits, moves and deletes
+  phases, items and todos, several at once.
+- When the user asks for a plan, write it with edit_plan in whatever form fits the work,
+  and keep its phases up to date with update_plan: one phase per step of the work, each
+  with its items. Tick an item when it is finished, and a phase when the whole phase is
+  done. Axiboard shows this progress.
+- Keep follow-ups and ideas as todos (update_plan, add_todo). When asked to add a todo,
+  add it there. Tick a todo when it is done. Work that is already a phase or an item of
+  the plan does not belong in the todos as well.
+- Never create or edit plan.md, plan-tracker.md or todos.md: Axiboard no longer reads
+  them. Without Axiboard's tools (a session started outside Axiboard, or Axiboard is
+  closed), do not write the plan anywhere else: tell the user the change you would make.
+- Anything you want to remember across sessions goes in ${memory}. It may not exist yet:
+  create it when you first need it.
 - ${note} is the user's own notes pad. Do not write in it unless the user asks
   you to.
-- Read ${plan}, ${tracker} or ${todos} only when the user brings up the plan or
-  the todos. Not at the start of a session, and not again before each task.
-  What you have already read stays current until you change it.
-- These files may not exist yet. Create them when you first need them.
+- Read the plan or the todos only when the user brings up the plan or the todos. Not at
+  the start of a session, and not again before each task. What you have already read
+  stays current until you change it.
 `;
 }
 

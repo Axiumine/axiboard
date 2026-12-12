@@ -829,7 +829,9 @@ function onWholeApp(body) {
 test('the core gets the app\'s own functions', () => {
   onWholeApp(`
     assert.deepEqual(Object.keys(deps).sort(), ['agentState', 'carryClaudeAnswers', 'createWorktree', 'db', 'emit', 'hasTools', 'isCliEnabled', 'launcher',
-      'liveState', 'liveStates', 'log', 'newId', 'projects', 'readTail', 'settingsFor', 'squads', 'stopEnded', 'stopSession', 'wake']);
+      'liveState', 'liveStates', 'log', 'newId', 'plans', 'projects', 'readTail', 'settingsFor', 'squads', 'stopEnded', 'stopSession', 'wake']);
+    // read_plan, edit_plan and update_plan: projects.js's plan tools.
+    assert.deepEqual(Object.keys(deps.plans).sort(), ['applyOps', 'editText', 'read']);
     assert.equal(deps.launcher, app.read('sessionLauncher'));
     // Claude Code's answer about external CLAUDE.md imports, in the temporary home's config (claude-trust.js).
     const claudeConfig = path.join(require('node:os').homedir(), '.claude.json');

@@ -27,6 +27,7 @@ import { checkUiSource, uiGuide } from './genui-source';
 import * as genUiStore from './genui-store';
 import type { GenUiRecord } from '../common/genui-types';
 import type { SquadMember, SquadStore } from './squad-store';
+import type { OpsResult, PlanOp, TextEdit, TextResult } from './plan-store';
 
 // A legacy page module (UMD, still JavaScript), so a local type of what is used here.
 interface SessionConfig {
@@ -199,7 +200,21 @@ interface SessionControlDeps {
   carryClaudeAnswers?: (from: string, to: string) => Promise<unknown>;
   /** Where show_ui keeps what it shows (genui-store.ts, the default). */
   genUi?: { save(input: { sessionId: string; projectId: string | null; title: string; source: string }): GenUiRecord };
+  /** The projects' plans (projects.js planTools), for read_plan, edit_plan and update_plan. */
+  plans?: PlanTools;
 }
+
+/** A phase, an item or a todo as read_plan gives them. */
+interface PlanEntryView { id: string; title?: string; text?: string; done: boolean; items?: PlanEntryView[] }
+
+/** What the plan's tools use of the projects' plans (projects.js planTools). */
+export interface PlanTools {
+  read(projectId: string): { ok: true; text: string; revision: number; phases: PlanEntryView[]; todos: PlanEntryView[] } | { error: string };
+  editText(projectId: string, edit: TextEdit, sessionId: string): TextResult;
+  applyOps(projectId: string, ops: PlanOp[], sessionId: string): OpsResult;
+}
+
+const NO_PLANS = "Axiboard cannot reach the projects' plans now.";
 
 const LEAD = 'lead';
 // Where a message goes besides a name: every other session of the squad, the
@@ -356,7 +371,7 @@ const sameFolder = (a: string | null | undefined, b: string | null | undefined):
  */
 export function createSessionControl({
   launcher, db, projects, liveState, liveStates, readTail, stopSession, agentState, stopEnded = () => null, settingsFor, isCliEnabled, newId, log,
-  setTimer, clearTimer, squads, wake, hasTools, emit, createWorktree, carryClaudeAnswers = async () => {}, genUi = genUiStore,
+  setTimer, clearTimer, squads, wake, hasTools, emit, createWorktree, carryClaudeAnswers = async () => {}, genUi = genUiStore, plans,
 }: SessionControlDeps) {
   const live = createLiveSessions({ liveState, agentState, setTimer, clearTimer });
 
@@ -861,6 +876,70 @@ export function createSessionControl({
     return `Shown to the user in Axiboard: axiboard-ui://${id} (${title})\nWhat the user does in it reaches you as a new message.`;
   }
 
+  // --- The project's plan (plan-store.ts) ---
+
+  /** The project an agent named (by id, or by name), or the caller's own. */
+  function planProject(caller: FollowedSession, given: string | undefined): Project {
+    if (given === undefined) {
+      const { project } = placeOf(caller.id, rowOf(caller.id).projectPath);
+      return project || refuse('This session is not in a project. Name one with "project" (list_projects lists them).');
+    }
+    const rows = projects.listProjects();
+    return rows.find(project => project.id === given) || rows.find(project => sameName(project.name, given))
+      || refuse(`No project named "${given}".`);
+  }
+
+  function readPlan(caller: FollowedSession, { project: given }: { project?: string }) {
+    if (!plans) refuse(NO_PLANS);
+    const project = planProject(caller, given);
+    const plan = plans!.read(project.id);
+    if ('error' in plan) refuse(plan.error);
+    const { text, revision, phases, todos } = plan as Exclude<typeof plan, { error: string }>;
+    return {
+      project: { id: project.id, name: project.name },
+      text,
+      revision,
+      phases: phases.map(phase => ({ id: phase.id, title: phase.title, done: phase.done, items: (phase.items || []).map(({ id, text: itemText, done }) => ({ id, text: itemText, done })) })),
+      todos: todos.map(({ id, text: todoText, done }) => ({ id, text: todoText, done })),
+    };
+  }
+
+  type EditPlanArgs = { project?: string; old_text?: string; new_text?: string; append?: string; text?: string; base_revision?: number };
+
+  function editPlan(caller: FollowedSession, args: EditPlanArgs) {
+    if (!plans) refuse(NO_PLANS);
+    const given = (key: keyof EditPlanArgs) => args[key] !== undefined && args[key] !== null;
+    const ways = [given('old_text') || given('new_text'), given('append'), given('text') || given('base_revision')].filter(Boolean).length;
+    let edit: TextEdit | null = null;
+    if (ways === 1 && given('old_text') && given('new_text')) edit = { oldText: args.old_text as string, newText: args.new_text as string };
+    else if (ways === 1 && given('append')) edit = { append: args.append as string };
+    else if (ways === 1 && given('text') && given('base_revision')) edit = { body: args.text as string, baseRevision: args.base_revision as number };
+    if (!edit) refuse('Give old_text with new_text, or append, or text with base_revision: one of the three.');
+    const project = planProject(caller, args.project);
+    const result = plans!.editText(project.id, edit as TextEdit, caller.id);
+    if (result.ok) return { revision: result.revision, changed: result.changed };
+    if ('conflict' in result && result.conflict) {
+      return { written: false, reason: `The text changed since revision ${args.base_revision}: nothing was written. Here is the current one.`, revision: result.revision, text: result.body };
+    }
+    return refuse((result as { error: string }).error);
+  }
+
+  function updatePlan(caller: FollowedSession, { project: given, changes }: { project?: string; changes: Record<string, unknown>[] }) {
+    if (!plans) refuse(NO_PLANS);
+    const project = planProject(caller, given);
+    // null is left out; "after": "" is the first place.
+    const ops = changes.map(change => {
+      const op: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(change)) if (value !== null && value !== undefined) op[key] = value;
+      if (op.after === '') op.after = null;
+      return op as PlanOp;
+    });
+    const result = plans!.applyOps(project.id, ops, caller.id);
+    if (!result.ok) refuse(result.error);
+    const done = result as Extract<OpsResult, { ok: true }>;
+    return { changed: done.changed, added: done.created, refs: done.ids };
+  }
+
   /** "Squad messages" in a session's menu (main.js get-squad-story). */
   function squadStory(sessionId: string): { file: string } | { error: string } {
     const squadId = db.getMeta(sessionId)?.squadId;
@@ -890,6 +969,9 @@ export function createSessionControl({
     release_files: releaseFiles,
     ui_reference: uiReference,
     show_ui: showUi,
+    read_plan: readPlan,
+    edit_plan: editPlan,
+    update_plan: updatePlan,
   };
 
   async function call(callerId: string, name: string, args: unknown, context?: { signal?: AbortSignal }): Promise<CallOutcome> {

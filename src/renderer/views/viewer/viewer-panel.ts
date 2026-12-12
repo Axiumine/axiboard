@@ -352,6 +352,7 @@ export class ViewerPanel {
   declare _savedContent: string | null;
   declare _autosaveTimer: Timer | null;
   declare _openedContent: string | null;
+  declare _savedMarkBase: string | null;
   declare _changeBaseRequest: number;
   declare _changeBaseAt: number;
   declare previewType: string;
@@ -434,6 +435,8 @@ export class ViewerPanel {
     // The file's text as first opened here, and the latest read of git's copy
     // of it: what the change marks are measured from.
     this._openedContent = null;
+    // The text of the last save: from then on the marks show only what was typed since.
+    this._savedMarkBase = null;
     this._changeBaseRequest = 0;
     this._changeBaseAt = 0;
     this.previewType = 'text';
@@ -711,7 +714,10 @@ export class ViewerPanel {
       setToolbarButton(this.toolbar, 'previewBtn', { title: label, label, pressed: false });
     }
 
-    if (previousPath !== filePath) this._openedContent = null;
+    if (previousPath !== filePath) {
+      this._openedContent = null;
+      this._savedMarkBase = null;
+    }
 
     // Recreate when changing files so language, undo history and search state
     // cannot leak from the previous file into this one.
@@ -957,13 +963,17 @@ export class ViewerPanel {
     return !!this.opts.onSave && !this.opts.autosaveMs;
   }
 
-  /** The change marks are measured from git's staged copy of the file, else from the text as opened. */
+  /** The change marks are measured from the last save; before one, from git's staged copy of the file, else from the text as opened. */
   async _refreshChangeBase(): Promise<void> {
     const view = this.editorView;
     if (!view || !this.filePath || !this._marksChanges() || !pageEditor()?.cmSetChangeBase || this._isMedia()) return;
     const version = this._openVersion;
     const request = ++this._changeBaseRequest;
     this._changeBaseAt = Date.now();
+    if (this._savedMarkBase !== null) {
+      pageEditor()!.cmSetChangeBase!(view, this._savedMarkBase);
+      return;
+    }
     let staged = null;
     try { staged = (await api().getFileChangeBase?.(this.filePath))?.base; } catch {}
     // Another file, or a later read, since.
@@ -1383,6 +1393,7 @@ export class ViewerPanel {
             this._hideNotice();
           }
           this._base = this._savedContent;
+          this._savedMarkBase = this._savedContent;
           // What was on disk has been replaced: the question about it is answered.
           this._hideConflict();
         }
@@ -1486,6 +1497,7 @@ export class ViewerPanel {
     this._hideConflict();
     this._savedContent = null;
     this._openedContent = null;
+    this._savedMarkBase = null;
     this._openVersion++;
     this._destroyEditor();
     this._clearPreview();

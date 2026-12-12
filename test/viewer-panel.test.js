@@ -815,12 +815,29 @@ test('change marks are measured from the staged copy, else from the text as firs
   panel.open('Code', '/app.js', 'opened again');
   await settle();
   assert.equal(bases.at(-1), 'opened', 'the same file keeps the text it was first opened with');
-  await panel._save();
-  await settle();
-  assert.equal(bases.at(-1), 'opened', 'a save does not take the marks away');
   panel.open('Other', '/other.js', 'other');
   await settle();
   assert.equal(bases.at(-1), 'other');
+});
+
+test('a save takes the change marks away: they are measured from the saved text', async () => {
+  const { panel, api, context } = setup();
+  const bases = [];
+  context.window.cmSetChangeBase = (_view, base) => bases.push(base);
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  api.getFileChangeBase = async () => ({ base: 'staged' });
+  panel.open('Code', '/app.js', 'opened');
+  await settle();
+  assert.equal(bases.at(-1), 'staged');
+  await panel._save();
+  await settle();
+  assert.equal(bases.at(-1), panel.getContent(), 'the saved text is the base, not git\'s copy');
+  panel._refreshChangeBase();
+  await settle();
+  assert.equal(bases.at(-1), panel.getContent(), 'a later refresh keeps it');
+  panel.open('Other', '/other.js', 'other');
+  await settle();
+  assert.equal(bases.at(-1), 'staged', 'another file starts from git again');
 });
 
 test('an autosaving pad has no change marks', async () => {

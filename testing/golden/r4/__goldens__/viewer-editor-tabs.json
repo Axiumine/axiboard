@@ -2430,12 +2430,6 @@
         ]
       },
       {
-        "method": "getFileChangeBase",
-        "args": [
-          "/home/user/demo-shop/lib/app.js"
-        ]
-      },
-      {
         "method": "unwatchFile",
         "args": [
           "/home/user/demo-shop/lib/app.js"
@@ -2446,7 +2440,7 @@
     "editor": [
       {
         "fn": "cmSetChangeBase",
-        "base": "export const lib = 2;\n"
+        "base": "export const lib = 22;\n"
       },
       {
         "fn": "destroyEditor",
@@ -5539,12 +5533,6 @@
         ]
       },
       {
-        "method": "getFileChangeBase",
-        "args": [
-          "/home/user/demo-libs/app.js"
-        ]
-      },
-      {
         "method": "unwatchFile",
         "args": [
           "/home/user/demo-libs/app.js"
@@ -5630,7 +5618,7 @@
       },
       {
         "fn": "cmSetChangeBase",
-        "base": "export const libs = 3;\n"
+        "base": "export const libs = 33;\n"
       },
       {
         "fn": "destroyEditor",

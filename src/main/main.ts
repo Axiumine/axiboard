@@ -8,7 +8,6 @@
 import type { BrowserWindow as BrowserWindowType, MenuItemConstructorOptions, WindowOpenHandlerResponse } from 'electron';
 import type { HcEngine } from './hc-engine';
 import type { ClientHandle } from './remote-server';
-import type { PlanData } from './remote-plan';
 import type { Harness, SessionRow } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
 import type { SessionContext } from './command-catalog';
@@ -60,7 +59,7 @@ const { createSessionWindows } = require('./session-windows') as typeof import('
 const { createSidebarWindow } = require('./sidebar-window') as typeof import('./sidebar-window');
 const { listFolders, createFolder, createPhoneFiles } = require('./remote-files') as typeof import('./remote-files');
 const { createListedFiles, probeFiles, probeStats } = require('./remote-listed-files') as typeof import('./remote-listed-files');
-const { planLineText } = require('./remote-plan') as typeof import('./remote-plan');
+const { withPlanFiles } = require('./remote-plan') as typeof import('./remote-plan');
 const { createRemoteTasks } = require('./remote-tasks') as typeof import('./remote-tasks');
 const { createAttachments } = require('./remote-attachments') as typeof import('./remote-attachments');
 const { LAST_ADDED_FOLDER_KEY, pickerStartFolder } = require('./folder-picker') as typeof import('./folder-picker');
@@ -1548,14 +1547,11 @@ function openAlertSession(sessionId: string) {
 }
 
 // A phone's change to a line of the plan, only if the line still holds the
-// text the phone saw there (remote-plan.js).
+// text the phone saw there (remote-plan.js), checked and made in one go on
+// the plan in the database (projects.js changePlanLine).
 function remotePlanEdit(channel: string) {
-  return async (_client: ClientHandle, projectId: string, kind: string, line: number, value: unknown, expected: unknown) => {
-    const plan = await getHandler('get-project-plan')!.fn(null, projectId) as (PlanData & { error?: string }) | null | undefined;
-    if (plan?.error) return plan;
-    if (planLineText(plan, kind, line) !== expected) return { error: 'The plan changed meanwhile. Pull to refresh and try again.' };
-    return getHandler(channel)!.fn(null, projectId, kind, line, value);
-  };
+  return (_client: ClientHandle, projectId: string, kind: string, line: number, value: unknown, expected: unknown) =>
+    projects.changePlanLine(projectId, kind, line, expected, channel === 'set-plan-item' ? { done: !!value } : { text: value });
 }
 
 // Files a phone may list, read and save: inside a project's folder or one attached to it.
@@ -1597,6 +1593,14 @@ const listedFiles = createListedFiles({
 });
 const phoneTasks = createRemoteTasks({ roots: phoneRoots, taskManager });
 const phoneAttachments = createAttachments({ dir: path.join(dbModule.DATA_DIR, 'attachments') });
+
+// A phone's files, with the plan's three files answered from the database.
+const phonePlanFiles = withPlanFiles({
+  'read-project-file': (_client, projectPath, relativePath) => phoneFiles.read(projectPath, projects.phoneEnvFilePath(projectPath, relativePath)),
+  'read-project-file-chunk': (_client, projectPath, relativePath, offset) => phoneFiles.chunk(projectPath, relativePath, offset),
+  'save-project-file': (_client, projectPath, relativePath, content, expectedVersion) => phoneFiles.save(projectPath, projects.phoneEnvFilePath(projectPath, relativePath), content, expectedVersion),
+  'locate-file': (_client, filePath, cwd) => phoneFiles.locate(planPathForPhone(filePath), cwd),
+}, { projects, roots: phoneRoots });
 
 // Remote methods that need to know which phone is calling, or are not IPC handlers.
 const remoteLocalMethods = {
@@ -1642,9 +1646,9 @@ const remoteLocalMethods = {
   'list-folders': (_client: ClientHandle, dir: string | null | undefined, hidden: unknown) => listFolders(dir || undefined, { hidden: !!hidden }),
   'create-folder': (_client: ClientHandle, dir: unknown, name: unknown) => createFolder(dir, name),
   'list-project-directory': (_client: ClientHandle, projectPath: string, relativePath: string) => phoneFiles.list(projectPath, relativePath),
-  'read-project-file': (_client: ClientHandle, projectPath: string, relativePath: string) => phoneFiles.read(projectPath, projects.phoneEnvFilePath(projectPath, relativePath)),
-  'read-project-file-chunk': (_client: ClientHandle, projectPath: string, relativePath: string, offset?: number) => phoneFiles.chunk(projectPath, relativePath, offset),
-  'locate-file': (_client: ClientHandle, filePath: string, cwd?: string) => phoneFiles.locate(planPathForPhone(filePath), cwd),
+  // plan.md, plan-tracker.md and todos.md of a project whose plan is in the
+  // database are read (and plan.md saved) there (remote-plan.js withPlanFiles).
+  ...phonePlanFiles,
   'get-memories': () => phoneMemories(),
   // A phone pins only a file the lists already hold; unpinning is always allowed.
   // The Files tab's list for a phone: the files are touched off the main thread first (a macOS
@@ -1666,7 +1670,6 @@ const remoteLocalMethods = {
   },
   'read-listed-file': (_client: ClientHandle, filePath: string) => listedFiles.read(filePath),
   'save-listed-file': (_client: ClientHandle, filePath: string, content: string, expectedVersion?: string) => listedFiles.save(filePath, content, expectedVersion),
-  'save-project-file': (_client: ClientHandle, projectPath: string, relativePath: string, content: string, expectedVersion?: string) => phoneFiles.save(projectPath, projects.phoneEnvFilePath(projectPath, relativePath), content, expectedVersion),
   'manage-project-entry': (_client: ClientHandle, projectPath: string, relativePath: string, action: string, newName?: string) => phoneFiles.manage(projectPath, relativePath, action, newName),
   'trash-project-entries': (_client: ClientHandle, projectPath: string, relativePaths: string[]) => phoneFiles.trashMany(projectPath, relativePaths),
   'upload-project-file-chunk': (_client: ClientHandle, projectPath: string, folderRelative: string, name: string, piece: Parameters<typeof phoneFiles.upload>[3]) => phoneFiles.upload(projectPath, folderRelative, name, piece),

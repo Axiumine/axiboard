@@ -1220,6 +1220,201 @@ test("the plan's text: read, saved from its revision, and a stale save gets the 
   } finally { t.cleanup(); }
 });
 
+// --- A phone and the plan in the database ---
+//
+// What a phone calls goes through remote-api.js's checks, then to the
+// handlers main.js gives it: the same projects.js functions, the line-based
+// changes through changePlanLine, and the phone's files with the plan's three
+// files answered from the database (remote-plan.js withPlanFiles).
+
+const { createRemoteApi } = require(srcPaths.file('remote-api'));
+const { createPhoneFiles } = require(srcPaths.file('remote-files'));
+const { withPlanFiles } = require(srcPaths.file('remote-plan'));
+
+function phoneApi(roots) {
+  const phoneFiles = createPhoneFiles({ roots, shell: { showItemInFolder() {}, openPath: async () => '', trashItem: async () => {} } });
+  const handlers = {
+    'get-project-plan': (_e, id) => projects.readProjectPlan(id),
+    'append-plan-item': (_e, id, kind, text) => projects.appendPlanItem(id, kind, text),
+    'create-project-file': (_e, id, name, content) => projects.createProjectFile(id, name, content),
+    'get-plan-text': (_e, id) => projects.getPlanText(id),
+    'save-plan-text': (_e, id, body, revision) => projects.savePlanText(id, body, revision),
+    'apply-plan-ops': (_e, id, ops) => projects.applyPlanOps(id, ops),
+    'resolve-plan-straggler': (_e, id, action) => projects.resolvePlanStraggler(id, action),
+  };
+  const lineChange = (channel) => (_client, id, kind, line, value, expected) =>
+    projects.changePlanLine(id, kind, line, expected, channel === 'set-plan-item' ? { done: !!value } : { text: value });
+  const files = withPlanFiles({
+    'read-project-file': (_client, projectPath, relativePath) => phoneFiles.read(projectPath, relativePath),
+    'read-project-file-chunk': (_client, projectPath, relativePath, offset) => phoneFiles.chunk(projectPath, relativePath, offset),
+    'save-project-file': (_client, projectPath, relativePath, content, expectedVersion) => phoneFiles.save(projectPath, relativePath, content, expectedVersion),
+    'locate-file': (_client, filePath, cwd) => phoneFiles.locate(filePath, cwd),
+  }, { projects, roots });
+  const api = createRemoteApi({
+    getHandler: (channel) => (handlers[channel] ? { fn: handlers[channel] } : null),
+    localMethods: { 'set-plan-item': lineChange('set-plan-item'), 'edit-plan-item': lineChange('edit-plan-item'), ...files },
+  });
+  return async (method, params) => {
+    const answer = await api.call(method, params);
+    if ('error' in answer) throw new Error(answer.error);
+    return answer.result;
+  };
+}
+
+test('a phone of 1.4 reads, ticks, edits and adds to the plan in the database as it did with the files', async () => {
+  const t = setup();
+  try {
+    const { project } = await projects.createProject({ name: 'Phoned' });
+    const call = phoneApi(() => [project.root]);
+    assert.deepEqual(await call('append-plan-item', [project.id, 'plan', 'Phase 1: Start']), { ok: true });
+    const phase = projects.readProjectPlan(project.id).plan.phases[0].id;
+    assert.equal(projects.applyPlanOps(project.id, [{ op: 'add_item', phase, text: 'one' }, { op: 'add_item', phase, text: 'two' }]).ok, true);
+    assert.deepEqual(await call('append-plan-item', [project.id, 'todos', 'Call back']), { ok: true });
+
+    let plan = await call('get-project-plan', [project.id]);
+    assert.deepEqual(plan.plan.phases.map(p => [p.title, p.line, p.items.map(i => [i.text, i.line, i.done])]), [['Phase 1: Start', 0, [['one', 1, false], ['two', 2, false]]]]);
+    assert.deepEqual(plan.todos.map(x => [x.text, x.line]), [['Call back', 0]]);
+    assert.equal(plan.trackerPath, path.join(project.root, 'plan-tracker.md'));
+
+    // A tick and an edit with the text the phone saw on the line.
+    assert.deepEqual(await call('set-plan-item', [project.id, 'plan', 2, true, 'two']), { ok: true, text: 'two' });
+    assert.deepEqual(await call('edit-plan-item', [project.id, 'todos', 0, 'Call the client back', 'Call back']), { ok: true, text: 'Call the client back', previous: 'Call back' });
+    plan = await call('get-project-plan', [project.id]);
+    assert.deepEqual(plan.plan.phases[0].items.map(i => [i.text, i.done]), [['one', false], ['two', true]]);
+    assert.equal(plan.todos[0].text, 'Call the client back');
+
+    // A session adds an item at the top meanwhile: the line the phone saw now holds another text, and nothing changes.
+    assert.equal(projects.applyPlanOps(project.id, [{ op: 'add_item', phase, text: 'zero', after: null }]).ok, true);
+    assert.match((await call('set-plan-item', [project.id, 'plan', 1, true, 'one'])).error, /The plan changed meanwhile/);
+    assert.match((await call('edit-plan-item', [project.id, 'plan', 1, 'uno', 'one'])).error, /The plan changed meanwhile/);
+    plan = await call('get-project-plan', [project.id]);
+    assert.deepEqual(plan.plan.phases[0].items.map(i => [i.text, i.done]), [['zero', false], ['one', false], ['two', true]]);
+    // Pulled again, the phone ticks the line where the item is now.
+    assert.deepEqual(await call('set-plan-item', [project.id, 'plan', 2, true, 'one']), { ok: true, text: 'one' });
+    assert.deepEqual(await call('set-plan-item', [project.id, 'plan', 0, true, 'Phase 1: Start']), { ok: true, text: 'Phase 1: Start' }, "a phase's heading");
+    assert.match((await call('edit-plan-item', [project.id, 'todos', 0, ' ', 'Call the client back'])).error, /Nothing to save/);
+    await assert.rejects(call('edit-plan-item', [project.id, 'todos', 0, 'two\nlines', 'Call the client back']), /Wrong parameter 4/);
+
+    for (const name of ['plan.md', 'plan-tracker.md', 'todos.md']) assert.equal(fs.existsSync(path.join(project.root, name)), false, `no ${name}`);
+  } finally { t.cleanup(); }
+});
+
+test("a phone's create-project-file of a plan file writes no file once the plan is in the database", async () => {
+  const t = setup();
+  try {
+    const { project } = await projects.createProject({ name: 'Created' });
+    const call = phoneApi(() => [project.root]);
+    for (const name of ['plan-tracker.md', 'todos.md']) {
+      assert.equal((await call('create-project-file', [project.id, name])).ok, true);
+      assert.equal(fs.existsSync(path.join(project.root, name)), false, `no ${name}`);
+    }
+    assert.equal((await call('create-project-file', [project.id, 'plan.md', '# Plan\n\nFirst.\n'])).ok, true);
+    assert.equal(fs.existsSync(path.join(project.root, 'plan.md')), false);
+    assert.equal(projects.getPlanText(project.id).body, '# Plan\n\nFirst.\n');
+    // A plan already written is not replaced.
+    assert.equal((await call('create-project-file', [project.id, 'plan.md', 'other'])).ok, true);
+    assert.equal(projects.getPlanText(project.id).body, '# Plan\n\nFirst.\n');
+    // The note is still a file.
+    assert.equal((await call('create-project-file', [project.id, 'note.md'])).created, true);
+    assert.equal(fs.existsSync(path.join(project.root, 'note.md')), true);
+  } finally { t.cleanup(); }
+});
+
+test("a phone opens the plan's files by their paths: plan.md read and saved in the database, the tracker and the todos only read", async () => {
+  const t = setup();
+  try {
+    const { project } = await projects.createProject({ name: 'Opened' });
+    const call = phoneApi(() => [project.root]);
+    assert.equal(projects.savePlanText(project.id, '# Plan\n\nStep one.\n', 0).ok, true);
+    const phase = 'p';
+    assert.equal(projects.applyPlanOps(project.id, [{ op: 'add_phase', text: 'Phase 1: Start', ref: phase }, { op: 'add_item', phase, text: 'one', done: true }, { op: 'add_todo', text: 'Call back' }]).ok, true);
+    const sha1 = (text) => require('crypto').createHash('sha1').update(text, 'utf8').digest('hex');
+
+    const read = await call('read-project-file', [project.root, 'plan.md']);
+    assert.deepEqual(read, { ok: true, previewType: 'text', content: '# Plan\n\nStep one.\n', version: sha1('# Plan\n\nStep one.\n'), readOnly: false });
+    const saved = await call('save-project-file', [project.root, 'plan.md', '# Plan\n\nStep two.\n', read.version]);
+    assert.deepEqual(saved, { ok: true, version: sha1('# Plan\n\nStep two.\n') });
+    assert.deepEqual(projects.getPlanText(project.id).body, '# Plan\n\nStep two.\n');
+    assert.equal(fs.existsSync(path.join(project.root, 'plan.md')), false, 'no file written');
+    // From the version read before: the text moved on, and the phone gets the CHANGED answer with the current version.
+    assert.deepEqual(await call('save-project-file', [project.root, 'plan.md', 'stale', read.version]),
+      { ok: false, code: 'CHANGED', error: 'The file changed on the computer', version: sha1('# Plan\n\nStep two.\n') });
+    assert.equal(projects.getPlanText(project.id).body, '# Plan\n\nStep two.\n');
+
+    const tracker = await call('read-project-file', [project.root, './plan-tracker.md']);
+    assert.equal(tracker.readOnly, true);
+    assert.match(tracker.content, /^- \[x\] one$/m);
+    assert.match((await call('read-project-file', [project.root, 'todos.md'])).content, /^- \[ \] Call back$/m);
+    const refused = await call('save-project-file', [project.root, 'todos.md', '- [ ] other\n']);
+    assert.equal(refused.ok, false);
+    assert.match(refused.error, /cannot be saved as text/);
+
+    const chunk = await call('read-project-file-chunk', [project.root, 'plan.md', 0]);
+    assert.equal(Buffer.from(chunk.base64, 'base64').toString('utf8'), '# Plan\n\nStep two.\n');
+    assert.equal(chunk.size, Buffer.byteLength('# Plan\n\nStep two.\n'));
+    assert.equal((await call('read-project-file-chunk', [project.root, 'plan.md', 9999])).ok, false);
+
+    assert.deepEqual(await call('locate-file', [path.join(project.root, 'plan-tracker.md')]), { ok: true, root: project.root, relativePath: 'plan-tracker.md', type: 'file' });
+    assert.deepEqual(await call('locate-file', ['plan.md', project.root]), { ok: true, root: project.root, relativePath: 'plan.md', type: 'file' });
+
+    // Any other file is the phone's file, as before; a folder the phone may not reach is refused.
+    fs.writeFileSync(path.join(project.root, 'notes.md'), 'hello\n');
+    assert.equal((await call('read-project-file', [project.root, 'notes.md'])).content, 'hello\n');
+    const outside = phoneApi(() => []);
+    assert.deepEqual(await outside('read-project-file', [project.root, 'plan.md']), { ok: false, error: 'Not a folder of a project' });
+  } finally { t.cleanup(); }
+});
+
+test("a project whose plan is still in its files: a phone reads plan.md from the folder", async () => {
+  const t = setup();
+  try {
+    const { project } = await projects.createProject({ name: 'Unmoved' });
+    t.db.setProjectPlanStore(project.id, 'files');
+    fs.writeFileSync(path.join(project.root, 'plan.md'), '# On disk\n');
+    const call = phoneApi(() => [project.root]);
+    assert.equal((await call('read-project-file', [project.root, 'plan.md'])).content, '# On disk\n');
+    assert.equal(projects.planFileAt(path.join(project.root, 'plan.md')), null);
+    assert.match((await call('set-plan-item', [project.id, 'plan', 0, true, 'x'])).error, /still in its files/);
+  } finally { t.cleanup(); }
+});
+
+test('a phone that knows the plan in the database: get-plan-text, save-plan-text, apply-plan-ops, advertised in the hello', async () => {
+  const t = setup();
+  try {
+    const { project } = await projects.createProject({ name: 'New phone' });
+    const call = phoneApi(() => [project.root]);
+    assert.deepEqual(await call('get-plan-text', [project.id]), { ok: true, body: '', revision: 0, readOnly: false, straggler: null });
+    assert.deepEqual(await call('save-plan-text', [project.id, '# Plan\n', 0]), { ok: true, revision: 1 });
+    assert.deepEqual(await call('save-plan-text', [project.id, 'stale', 0]), { conflict: true, revision: 1, body: '# Plan\n' });
+
+    const added = await call('apply-plan-ops', [project.id, [
+      { op: 'add_phase', text: 'Phase 1', ref: 'a' },
+      { op: 'add_item', phase: 'a', text: 'one', ref: 'b' },
+      { op: 'add_todo', text: 'later' },
+    ]]);
+    assert.equal(added.ok, true);
+    assert.equal(added.plan.plan.phases[0].items[0].id, added.ids.b);
+    const done = await call('apply-plan-ops', [project.id, [{ op: 'set_done', id: added.ids.b, done: true }, { op: 'delete', id: added.plan.todos[0].id }]]);
+    assert.deepEqual([done.plan.plan.phases[0].ticked, done.plan.todos.length], [1, 0]);
+    // All or none: an unknown id stops the list, and the tick before it is not made.
+    assert.match((await call('apply-plan-ops', [project.id, [{ op: 'set_done', id: added.ids.b, done: false }, { op: 'delete', id: 'nope' }]])).error, /./);
+    assert.equal(projects.readProjectPlan(project.id).plan.phases[0].ticked, 1);
+
+    // The remote checks: only these fields, one line of text, at most 200 changes.
+    await assert.rejects(call('apply-plan-ops', [project.id, [{ op: 'drop_table' }]]), /Wrong parameter 2/);
+    await assert.rejects(call('apply-plan-ops', [project.id, [{ op: 'add_todo', text: 'a\nb' }]]), /Wrong parameter 2/);
+    await assert.rejects(call('apply-plan-ops', [project.id, [{ op: 'add_todo', text: 'a', extra: 1 }]]), /Wrong parameter 2/);
+    await assert.rejects(call('apply-plan-ops', [project.id, new Array(201).fill({ op: 'add_todo', text: 'a' })]), /Wrong parameter 2/);
+    await assert.rejects(call('save-plan-text', [project.id, 'x', -1]), /Wrong parameter 3/);
+    await assert.rejects(call('resolve-plan-straggler', [project.id, 'merge']), /Wrong parameter 2/);
+    assert.match((await call('resolve-plan-straggler', [project.id, 'use'])).error, /./, 'nothing waits');
+
+    // The hello lists the methods a desktop has: a phone uses these only when they are there.
+    const api = createRemoteApi({ getHandler: () => ({ fn: () => null }), localMethods: {} });
+    for (const method of ['get-plan-text', 'save-plan-text', 'apply-plan-ops', 'resolve-plan-straggler']) assert.ok(api.capabilities().includes(method), method);
+  } finally { t.cleanup(); }
+});
+
 test('a project of 1.4 keeps its plan files until the move, which reads them into the database with a backup', async () => {
   const t = setup();
   try {

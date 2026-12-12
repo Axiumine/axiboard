@@ -543,11 +543,15 @@ gitGraphAvatars.init({
 gitGraphService.init({ db: dbModule, log, send: emit });
 require('./pull-requests').init({ log });
 
+// Up to 1.4 a project's plan was plan.md, plan-tracker.md and todos.md in its
+// folder. Move each project's into the database once (plan-migration.ts, with
+// a backup), before the briefs below get the rules of the plan tools.
+try { projects.migrateAllPlans(); } catch (err) { log.error('[projects] plan move failed:', (err as Error)?.message || String(err)); }
 // An upgrade can change the working rules in the brief. Bring every project's
 // managed blocks up to date once at startup; unchanged files are not written.
 projects.syncAllProjectBriefs().catch(err => log.error('[projects] brief sync failed:', err?.message || String(err)));
-// Watch every project's plan-tracker.md and todos.md so a tick made by a
-// session is credited to it and the page refreshes.
+// Watch every project folder for the plan files a session with the old rules
+// still writes (they are read into the database) and for the note.
 projects.initPlanWatch({ activeSessions, send: emit });
 
 // --- IPC: projects and tracks (ipc/projects.ts) ---
@@ -684,7 +688,7 @@ require('./ipc/github').register(ipcMain, { guarded, guardedEvent }, () => ({
   projects, dialog, BrowserWindow, mainWindow, shell,
 }));
 // A project's files, its Preload tab and its plan (ipc/project-files.ts).
-require('./ipc/project-files').register(ipcMain, { guarded }, () => ({ projects, emit }));
+require('./ipc/project-files').register(ipcMain, { guarded }, () => ({ projects, emit, openPath: (dir: string) => shell.openPath(dir) }));
 
 // --- IPC: Worktrees tab ---
 // worktrees.js checks every path against the project's repositories itself.

@@ -9,6 +9,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { isDeepStrictEqual } = require('util');
 const { waitUntil } = require('../testing/wait-until');
+const { makeMemoryPlanDb } = require('../testing/memory-plan-db');
 
 const projects = require(srcPaths.file('projects'));
 
@@ -93,6 +94,8 @@ function makeFakeDb({ global = {} } = {}) {
     insertPlanLink: (row) => { rows.links = rows.links || []; rows.links.push({ ...row }); },
     listPlanLinks: (projectId) => (rows.links || []).filter(l => l.projectId === projectId),
   };
+  // The plan's tables (plan-store.ts), sharing the projects and the links above.
+  Object.assign(db, makeMemoryPlanDb({ projects: () => rows.projects, links: () => (rows.links = rows.links || []) }));
   return db;
 }
 
@@ -177,7 +180,7 @@ test('createProject writes the four files, the rows, and notifies', async () => 
         assert.ok(fs.existsSync(path.join(p.root, name)), name + ' exists');
       }
       for (const name of ['plan.md', 'plan-tracker.md', 'todos.md', 'memory.md']) {
-        assert.ok(!fs.existsSync(path.join(p.root, name)), name + ' is left for the agent to create');
+        assert.ok(!fs.existsSync(path.join(p.root, name)), name + ' is not made');
       }
       const brief = fs.readFileSync(path.join(p.root, 'CLAUDE.md'), 'utf8');
       assert.match(brief, /^<!-- axiboard:managed -->\n/, 'the managed block leads');
@@ -186,6 +189,7 @@ test('createProject writes the four files, the rows, and notifies', async () => 
       assert.match(brief, /plan\.md/);
       assert.match(brief, /todos\.md/);
       assert.equal(fs.readFileSync(path.join(p.root, 'AGENTS.md'), 'utf8'), brief);
+      assert.equal(t.db.getProject(p.id).planStore, 'db', 'a new project keeps its plan in the database');
       assert.equal(t.notifications(), 1);
     } finally { rm(repo); }
   } finally { t.cleanup(); }
@@ -224,9 +228,15 @@ test('the note is made empty; a note still holding only the title it was once ma
     projects.createProjectFile(project.id, 'note.md');
     assert.equal(fs.readFileSync(note, 'utf8'), '# Pad note\n\nCall the printer.\n');
 
-    // The agent's files keep their title.
-    projects.createProjectFile(project.id, 'todos.md');
-    assert.equal(fs.readFileSync(path.join(project.root, 'todos.md'), 'utf8'), '# Pad todos\n\n');
+    // The agent's memory keeps its title.
+    projects.createProjectFile(project.id, 'memory.md');
+    assert.equal(fs.readFileSync(path.join(project.root, 'memory.md'), 'utf8'), '# Pad memory\n\n');
+    // The plan's files are not made: the plan is in the database.
+    assert.deepEqual(projects.createProjectFile(project.id, 'todos.md'), { ok: true, filePath: path.join(project.root, 'todos.md'), created: false, inDatabase: true });
+    assert.equal(fs.existsSync(path.join(project.root, 'todos.md')), false);
+    projects.createProjectFile(project.id, 'plan.md', '# Pad plan\n\nFirst the printer.\n');
+    assert.equal(projects.getPlanText(project.id).body, '# Pad plan\n\nFirst the printer.\n', "a phone's new plan.md becomes the plan's text");
+    assert.equal(fs.existsSync(path.join(project.root, 'plan.md')), false);
   } finally { t.cleanup(); }
 });
 
@@ -1134,35 +1144,58 @@ test('listRecentProjectFiles: newest added first, without the briefs, repos, hid
   } finally { t.cleanup(); }
 });
 
-test('readProjectPlan, setPlanItem, appendPlanItem and links work on the tracker and todos', async () => {
+test('readProjectPlan, setPlanItem, appendPlanItem, editPlanItem and links work on the plan in the database', async () => {
   const t = setup();
   try {
     const { project } = await projects.createProject({ name: 'Tracked' });
     let read = projects.readProjectPlan(project.id);
     assert.equal(read.ok, true);
-    assert.deepEqual([read.hasPlan, read.hasTracker, read.hasTodos], [false, false, false], 'nothing exists up front');
+    assert.deepEqual([read.hasPlan, read.hasTracker, read.hasTodos], [false, false, false], 'nothing up front');
     assert.equal(read.plan.total, 0);
+    assert.deepEqual([read.store, read.revision, read.migrationError, read.straggler, read.backupDir], ['db', 0, null, null, null]);
+    assert.equal(read.planPath, path.join(project.root, 'plan.md'));
 
-    assert.match(projects.setPlanItem(project.id, 'plan', 0, true).error, /does not exist/);
+    assert.match(projects.setPlanItem(project.id, 'plan', 0, true).error, /not a checkbox/);
     assert.match(projects.setPlanItem(project.id, 'notes', 0, true).error, /Unknown file/);
 
-    fs.writeFileSync(path.join(project.root, 'plan-tracker.md'), '# Tracker\n\n## Phase 1: Start\n- [ ] one\n- [ ] two\n\n## Phase 2: Finish\n- [ ] three\n');
+    // The tracker's first item, as "- [ ] text" appended to an empty tracker was: a phase of its own.
+    assert.equal(projects.appendPlanItem(project.id, 'plan', 'Phase 1: Start').ok, true);
+    const ops = projects.applyPlanOps(project.id, [
+      { op: 'add_item', phase: projects.readProjectPlan(project.id).plan.phases[0].id, text: 'one' },
+      { op: 'add_item', phase: projects.readProjectPlan(project.id).plan.phases[0].id, text: 'two' },
+      { op: 'add_phase', text: 'Phase 2: Finish', ref: 'b' },
+      { op: 'add_item', phase: 'b', text: 'three' },
+    ]);
+    assert.equal(ops.ok, true);
+    assert.equal(ops.plan.plan.total, 2);
     read = projects.readProjectPlan(project.id);
-    assert.equal(read.plan.total, 2);
     assert.equal(read.plan.next.title, 'Phase 1: Start');
+    assert.equal(read.hasTracker, true);
+    // Lines as the Markdown of the tracker has them: "## [ ] Phase 1: Start", "- [ ] one", "- [ ] two", "", "## Phase 2: Finish"...
+    assert.deepEqual(read.plan.phases.map(p => [p.line, p.items.map(i => i.line)]), [[0, [1, 2]], [4, [5]]]);
+    assert.ok(read.plan.phases.every(p => typeof p.id === 'string' && p.items.every(i => typeof i.id === 'string')));
 
-    const ticked = projects.setPlanItem(project.id, 'plan', 3, true);
-    assert.equal(ticked.ok, true);
-    assert.equal(ticked.text, 'one');
-    assert.ok(fs.readFileSync(path.join(project.root, 'plan-tracker.md'), 'utf8').includes('- [x] one'));
-    assert.match(projects.setPlanItem(project.id, 'plan', 1, true).error, /not a checkbox/);
+    const ticked = projects.setPlanItem(project.id, 'plan', 1, true);
+    assert.deepEqual(ticked, { ok: true, text: 'one' });
+    assert.equal(projects.readProjectPlan(project.id).plan.phases[0].ticked, 1);
+    assert.match(projects.setPlanItem(project.id, 'plan', 3, true).error, /not a checkbox/, 'a blank line');
+    assert.deepEqual(projects.setPlanItem(project.id, 'plan', 4, true), { ok: true, text: 'Phase 2: Finish' }, "a phase's heading");
+    assert.equal(projects.readProjectPlan(project.id).plan.phases[1].done, true);
 
     assert.match(projects.appendPlanItem(project.id, 'todos', '   ').error, /Nothing/);
     assert.equal(projects.appendPlanItem(project.id, 'todos', 'Call back').ok, true);
     read = projects.readProjectPlan(project.id);
-    assert.equal(read.hasTodos, true, 'todos.md created on first append');
-    assert.deepEqual(read.todos.map(x => [x.text, x.done]), [['Call back', false]]);
-    assert.ok(fs.readFileSync(path.join(project.root, 'todos.md'), 'utf8').startsWith('# Tracked todos\n'));
+    assert.equal(read.hasTodos, true);
+    assert.deepEqual(read.todos.map(x => [x.text, x.done, x.line]), [['Call back', false, 0]]);
+    assert.equal(projects.appendPlanItem(project.id, 'plan', 'four').ok, true);
+    assert.deepEqual(projects.readProjectPlan(project.id).plan.phases[1].items.map(i => i.text), ['three', 'four'], 'into the last phase');
+    for (const name of ['plan.md', 'plan-tracker.md', 'todos.md']) assert.equal(fs.existsSync(path.join(project.root, name)), false, `no ${name}`);
+
+    const edited = projects.editPlanItem(project.id, 'todos', 0, '  Call the client back ');
+    assert.deepEqual(edited, { ok: true, text: 'Call the client back', previous: 'Call back' });
+    assert.match(projects.editPlanItem(project.id, 'todos', 0, '   ').error, /Nothing/);
+    assert.match(projects.editPlanItem(project.id, 'todos', 5, 'x').error, /not a checkbox/);
+    assert.match(projects.editPlanItem(project.id, 'notes', 0, 'x').error, /Unknown file/);
 
     assert.equal(projects.recordPlanLink(project.id, 'plan', 'Phase 1: Start', 'sess-1', 'started'), true);
     assert.equal(projects.recordPlanLink(project.id, 'plan', '', 'sess-1', 'started'), false);
@@ -1172,10 +1205,64 @@ test('readProjectPlan, setPlanItem, appendPlanItem and links work on the tracker
   } finally { t.cleanup(); }
 });
 
-test('the plan watcher credits a tick to the running project session', async () => {
+test("the plan's text: read, saved from its revision, and a stale save gets the current text", async () => {
+  const t = setup();
+  try {
+    const { project } = await projects.createProject({ name: 'Texted' });
+    assert.deepEqual(projects.getPlanText(project.id), { ok: true, body: '', revision: 0, readOnly: false, straggler: null });
+    assert.deepEqual(projects.savePlanText(project.id, '# Plan\n\nStep one.\n', 0), { ok: true, revision: 1 });
+    assert.deepEqual(projects.savePlanText(project.id, 'stale', 0), { conflict: true, revision: 1, body: '# Plan\n\nStep one.\n' });
+    assert.equal(projects.readProjectPlan(project.id).hasPlan, true);
+    assert.match(projects.savePlanText(project.id, 42, 1).error, /must be text/);
+    assert.equal(projects.getPlanText('nope').error, 'Project not found');
+  } finally { t.cleanup(); }
+});
+
+test('a project of 1.4 keeps its plan files until the move, which reads them into the database with a backup', async () => {
+  const t = setup();
+  try {
+    const { project } = await projects.createProject({ name: 'Older' });
+    // As an older Axiboard left it.
+    t.db.getProject(project.id).planStore = 'files';
+    fs.writeFileSync(path.join(project.root, 'plan.md'), '# Older plan\n\nShip it.\n');
+    fs.writeFileSync(path.join(project.root, 'plan-tracker.md'), '# Older plan tracker\n\n## Phase 1: Build\n- [x] Tables\n- [ ] Store\n');
+    fs.writeFileSync(path.join(project.root, 'todos.md'), '# Older todos\n\n- [ ] Icon\n');
+    let read = projects.readProjectPlan(project.id);
+    assert.equal(read.store, 'files', 'read from the files, before the move');
+    assert.equal(read.plan.total, 1);
+    assert.match(projects.setPlanItem(project.id, 'plan', 3, true).error, /still in its files/);
+    assert.equal(projects.getPlanText(project.id).readOnly, true);
+
+    const moved = projects.migrateAllPlans();
+    assert.deepEqual(moved.migrated, [project.id]);
+    read = projects.readProjectPlan(project.id);
+    assert.equal(read.store, 'db');
+    assert.deepEqual(read.plan.phases.map(p => [p.title, p.items.map(i => [i.text, i.done])]), [['Phase 1: Build', [['Tables', true], ['Store', false]]]]);
+    assert.deepEqual(read.todos.map(x => x.text), ['Icon']);
+    assert.equal(projects.getPlanText(project.id).body, '# Older plan\n\nShip it.\n');
+    const backup = path.join(project.root, '.axiboard-backup', fs.readdirSync(path.join(project.root, '.axiboard-backup'))[0]);
+    assert.equal(read.backupDir, backup);
+    assert.deepEqual(fs.readdirSync(backup).sort(), ['README.md', 'plan-tracker.md', 'plan.md', 'todos.md']);
+    for (const name of ['plan.md', 'plan-tracker.md', 'todos.md']) assert.equal(fs.existsSync(path.join(project.root, name)), false, `${name} moved`);
+    assert.deepEqual(projects.setPlanItem(project.id, 'plan', 2, true), { ok: true, text: 'Store' });
+
+    // Back to the 1.4 files, on request.
+    const exported = projects.exportPlanFiles(project.id);
+    assert.equal(exported.ok, true);
+    assert.equal(fs.readFileSync(path.join(exported.dir, 'plan-tracker.md'), 'utf8'), '# Older plan tracker\n\n## Phase 1: Build\n- [x] Tables\n- [x] Store\n');
+    assert.equal(projects.planBackupFolder(project.id).dir, path.join(project.root, '.axiboard-backup'));
+
+    // A deleted project leaves its plan in its folder.
+    projects.deleteProject(project.id);
+    assert.ok(fs.readdirSync(path.join(project.root, '.axiboard-backup')).some(name => name.startsWith('removed-project-')));
+  } finally { t.cleanup(); }
+});
+
+test('the plan watcher reads a plan file a session with the old rules writes, and credits its ticks to the running project session', async () => {
   const t = setup();
   try {
     const { project } = await projects.createProject({ name: 'Watched' });
+    projects.applyPlanOps(project.id, [{ op: 'add_phase', text: 'Phase 1: A', ref: 'a' }, { op: 'add_item', phase: 'a', text: 'one' }]);
     const sent = [];
     const activeSessions = new Map([
       ['s-old', { projectId: project.id, _openedAt: 1, exited: false }],
@@ -1183,21 +1270,25 @@ test('the plan watcher credits a tick to the running project session', async () 
       ['s-other', { projectId: 'someone-else', _openedAt: 3, exited: false }],
       ['s-dead', { projectId: project.id, _openedAt: 4, exited: true }],
     ]);
-    projects.initPlanWatch({ activeSessions, send: (channel, id) => sent.push([channel, id]) });
+    projects.initPlanWatch({ activeSessions, send: (channel, ...args) => sent.push([channel, ...args]) });
     try {
       const tracker = path.join(project.root, 'plan-tracker.md');
-      fs.writeFileSync(tracker, '## Phase 1: A\n- [ ] one\n');
-      await new Promise(r => setTimeout(r, 700));
-      fs.writeFileSync(tracker, '## Phase 1: A\n- [x] one\n');
-      await new Promise(r => setTimeout(r, 700));
-      const links = projects.readProjectPlan(project.id).links;
-      assert.deepEqual(links.map(l => [l.itemText, l.sessionId, l.kind]), [['one', 's-new', 'ticked']], 'newest running session of the project');
+      // macOS starts a folder watch a moment after fs.watch returns: write until the watcher has read it.
+      await waitUntil(() => {
+        if (!fs.existsSync(tracker) && projects.readProjectPlan(project.id).plan.phases[0].items[0].done) return true;
+        fs.writeFileSync(tracker, '## Phase 1: A\n- [x] one\n- [ ] two\n');
+        return false;
+      }, { interval: 500 });
+      const read = projects.readProjectPlan(project.id);
+      assert.deepEqual(read.plan.phases[0].items.map(i => [i.text, i.done]), [['one', true], ['two', false]]);
+      assert.deepEqual(read.links.map(l => [l.itemText, l.sessionId, l.kind]), [['one', 's-new', 'ticked']], 'newest running session of the project');
       assert.ok(sent.some(([channel, id]) => channel === 'project-plan-changed' && id === project.id));
+      assert.deepEqual(sent.filter(([channel]) => channel === 'project-plan-straggler'), [['project-plan-straggler', project.id, { file: 'plan-tracker.md', sessionId: 's-new' }]]);
+      assert.ok(fs.readdirSync(path.join(project.root, '.axiboard-backup', 'stragglers')).some(name => name.endsWith('-plan-tracker.md')));
 
       // A tick made through setPlanItem is the page's, not a session's.
-      const before = links.length;
-      projects.setPlanItem(project.id, 'plan', 0, true);
-      await new Promise(r => setTimeout(r, 700));
+      const before = read.links.length;
+      projects.setPlanItem(project.id, 'plan', 2, true);
       assert.equal(projects.readProjectPlan(project.id).links.length, before);
     } finally {
       projects.stopPlanWatchers();
@@ -1243,7 +1334,7 @@ test('a project says whether its note has text, and the watcher tells the page',
   } finally { t.cleanup(); }
 });
 
-test('adoptPlan copies a plan-mode plan into plan.md and refuses to clobber one', async () => {
+test("adoptPlan copies a plan-mode plan into the plan's text and refuses to clobber one", async () => {
   const t = setup();
   const plans = tmpDir('axiboard-plans-');
   try {
@@ -1252,12 +1343,13 @@ test('adoptPlan copies a plan-mode plan into plan.md and refuses to clobber one'
     const { project } = await projects.createProject({ name: 'Adopter' });
     assert.match(projects.adoptPlan(project.id, 'missing.md').error, /no longer exists/);
     assert.equal(projects.adoptPlan(project.id, '../big-idea.md').ok, true, 'basename only');
-    assert.equal(fs.readFileSync(path.join(project.root, 'plan.md'), 'utf8'), '# Big idea\n\nDo the thing.\n');
+    assert.equal(projects.getPlanText(project.id).body, '# Big idea\n\nDo the thing.\n');
+    assert.equal(fs.existsSync(path.join(project.root, 'plan.md')), false, 'no file');
     fs.writeFileSync(path.join(plans, 'other.md'), '# Other\n\nSomething else.\n');
     const refused = projects.adoptPlan(project.id, 'other.md');
     assert.equal(refused.exists, true);
     assert.equal(projects.adoptPlan(project.id, 'other.md', { replace: true }).ok, true);
-    assert.ok(fs.readFileSync(path.join(project.root, 'plan.md'), 'utf8').startsWith('# Other'));
+    assert.ok(projects.getPlanText(project.id).body.startsWith('# Other'));
   } finally {
     rm(plans);
     t.cleanup();
@@ -1499,11 +1591,11 @@ test('a project folder also attached is listed once, as the attached folder', { 
   }
 });
 
-test('editPlanItem rewrites a checkbox line and keeps its tick', async () => {
+test('editPlanItem rewrites a todo and keeps its tick and its place', async () => {
   const t = setup();
   try {
     const { project } = await projects.createProject({ name: 'Edited' });
-    assert.match(projects.editPlanItem(project.id, 'todos', 0, 'x').error, /does not exist/);
+    assert.match(projects.editPlanItem(project.id, 'todos', 0, 'x').error, /not a checkbox/);
     assert.equal(projects.appendPlanItem(project.id, 'todos', 'Call back').ok, true);
     assert.equal(projects.appendPlanItem(project.id, 'todos', 'Send invoice').ok, true);
     let read = projects.readProjectPlan(project.id);
@@ -1518,7 +1610,6 @@ test('editPlanItem rewrites a checkbox line and keeps its tick', async () => {
     assert.deepEqual(read.todos.map(x => [x.text, x.done]), [['Call the client back', true], ['Send invoice', false]], 'text changes, tick and order stay');
 
     assert.match(projects.editPlanItem(project.id, 'todos', first.line, '   ').error, /Nothing/);
-    assert.match(projects.editPlanItem(project.id, 'todos', 0, 'Heading').error, /not a checkbox/);
     assert.match(projects.editPlanItem(project.id, 'notes', 0, 'x').error, /Unknown file/);
   } finally {
     t.cleanup();

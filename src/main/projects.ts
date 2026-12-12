@@ -5,10 +5,10 @@
 // A project owns a root folder under the projects root (default ~/Axiboard),
 // attaches zero or more folders (the cwds sessions run in), and files sessions
 // under itself or under one of its tracks. The folder on disk carries the
-// context: CLAUDE.md / AGENTS.md is the brief every session below it reads,
-// plan.md holds the plan in whatever form the agent writes it, plan-tracker.md
-// is the fixed-format checklist Axiboard reads for progress, and todos.md
-// the follow-ups.
+// context: CLAUDE.md / AGENTS.md is the brief every session below it reads.
+// The project's plan (its text, the phases Axiboard shows progress from, and
+// the todos) is in the database (plan-store.ts); up to 1.4 it was plan.md,
+// plan-tracker.md and todos.md in the folder (plan-migration.ts moves them).
 //
 // Rows live in their own tables (db.js: projects, project_folders, tracks) and
 // the session ↔ project link is session_meta.projectId / trackId. Nothing here
@@ -23,6 +23,11 @@ import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import { pathToFileURL } from 'url';
+import { createPlanStore, hasBody } from './plan-store';
+import type { PlanOp, PlanStore, TextEdit } from './plan-store';
+import { BACKUP_DIR, PLAN_FILES, createPlanMigration } from './plan-migration';
+import type { PlanFile, PlanMigration } from './plan-migration';
+import type { PlanDb } from './plan-types';
 // The CommonJS modules this one requires, typed by what it calls on them.
 type Result = Record<string, unknown>;
 type AsyncResult = (...args: unknown[]) => Promise<Result>;
@@ -154,6 +159,8 @@ interface ProjectRow {
   starRank: number | null;
   lspServers: string | null;
   icon: string | null;
+  /** Where its plan is: 'files' until plan-migration.ts moved it, then 'db'. */
+  planStore?: string | null;
 }
 
 interface ProjectFolderRow {
@@ -366,6 +373,8 @@ function init(ctx: ProjectsInitCtx) {
   templatesDir = ctx.templatesDir || null;
   // The projects' pictures (project-icons.js); tests point this at a temp folder.
   iconsDir = ctx.iconsDir || null;
+  // The plan in the database (plan-store.ts), with the move of the old files.
+  startPlans(ctx.db);
 }
 
 // --- Root and slugs ---
@@ -740,6 +749,16 @@ function createProjectFile(projectId: string, name: string, content?: unknown) {
   if (!project) return { error: 'Project not found' };
   if (!PROJECT_FILES.includes(name)) return { error: `Not a project file: ${name}` };
   const filePath = path.join(project.root, name);
+  // The plan, the tracker and the todos are in the database once moved
+  // (plan-store.ts): no file is made, or a session would read it as one
+  // written with the old rules.
+  if ((PLAN_FILES as readonly string[]).includes(name) && project.planStore === 'db') {
+    if (name === 'plan.md' && typeof content === 'string' && content.trim() && planStore && !hasBody(planStore.readText(project.id).body)) {
+      const current = planStore.readText(project.id);
+      planStore.editText(project.id, { body: content, baseRevision: current.revision });
+    }
+    return { ok: true, filePath, created: false, inDatabase: true };
+  }
   if (fs.existsSync(filePath)) {
     if (name === NOTE_FILE) emptyUntouchedNote(filePath);
     return { ok: true, filePath, created: false };
@@ -1399,6 +1418,10 @@ async function createProject(spec?: CreateProjectSpec | null) {
     if (result.error) errors.push(`${f.path}: ${result.error}`);
   }
 
+  // Its plan is in the database from the start; plan files a template brought are read into it.
+  const made = db.getProject(row.id);
+  if (made && planMigration) planMigration.migrateProject(made);
+
   log.info?.(`[projects] created "${name}" at ${root}`);
   refreshPlanWatchers();
   notifyRendererProjectsChanged();
@@ -1540,6 +1563,7 @@ function deleteProject(id: string) {
   const row = db.getProject(id);
   if (!row) return { error: 'Project not found' };
   const folders = db.listProjectFolders(id);
+  exportPlanBeforeDelete(row);
   db.deleteProject(id);
   try {
     projectIcons.removeIcons(projectIconsDir(), id);
@@ -2473,94 +2497,280 @@ function buildProjectTree(showArchived?: boolean) {
   return { projects };
 }
 
-// --- Plan tracker and todos ---
+// --- The plan: its text, the tracker's phases and the todos ---
 //
-// plan-tracker.md and todos.md are parsed with shared's plan-parser, the same
-// code the page uses. Ticks are written line by line so the rest of the file
-// stays as the agent wrote it. A watcher on each project folder notices ticks
-// made by a session and records which session did them (plan_links), which is
-// how a phase shows the sessions that worked on it.
+// Since 1.5 they are in the database (plan-store.ts): every change is one
+// transaction, so sessions that change the plan at once no longer lose each
+// other's changes. A project made with an older Axiboard has them in plan.md,
+// plan-tracker.md and todos.md until plan-migration.ts moves them, once, with
+// a backup: at startup (migrateAllPlans, before the briefs get the new rules),
+// and whenever the watchers are refreshed (a folder that was not there comes
+// back). While a move has failed, the page reads the files and changes nothing.
+//
+// What the page and a phone read keeps the shape it had (ProjectPlan): an
+// entry's line is its line in the Markdown plan-serializer writes, which the
+// line-based calls (set-plan-item, edit-plan-item) map back to the entry.
+//
+// The watcher on each project folder now only reads the plan files a session
+// with the old rules still writes (stragglers, plan-migration.ts), and tells
+// the page whether the note has text.
 
+const PLAN_FILE = 'plan.md';
 const TRACKER_FILE = 'plan-tracker.md';
 const TODOS_FILE = 'todos.md';
 const PLAN_FILE_BY_KIND: Record<string, string | undefined> = { plan: TRACKER_FILE, todos: TODOS_FILE };
+const STRAGGLER_FILES = new Set<string>(PLAN_FILES);
+
+let planStore: PlanStore | null = null;
+let planMigration: PlanMigration | null = null;
+// The sessions already named once as still writing the plan files.
+const stragglerSessions = new Set<string>();
+
+/** The store and the move, made by init() from a db that has the plan tables. */
+function startPlans(planDb: ProjectsDb) {
+  const full = planDb as ProjectsDb & Partial<PlanDb>;
+  if (typeof full.planTransaction !== 'function') { planStore = null; planMigration = null; return; }
+  const tables = full as ProjectsDb & PlanDb;
+  planStore = createPlanStore({ db: tables, onChange: id => planCtx?.send?.('project-plan-changed', id) });
+  planMigration = createPlanMigration({
+    db: tables as PlanDb & { getProject(id: string): ProjectRow | null; listProjects(): ProjectRow[] },
+    store: planStore,
+    log,
+    onStraggler: (projectId, { file, sessionId }) => {
+      planCtx?.send?.('project-plan-changed', projectId);
+      if (!sessionId || stragglerSessions.has(sessionId)) return;
+      stragglerSessions.add(sessionId);
+      planCtx?.send?.('project-plan-straggler', projectId, { file, sessionId });
+    },
+  });
+}
+
+type PlanParts = { project: ProjectRow; store: PlanStore; migration: PlanMigration };
+
+/** The project, the store and the move, or the error for the page. */
+function planParts(projectId: unknown): PlanParts | { error: string } {
+  const project = db.getProject(String(projectId || ''));
+  if (!project) return { error: 'Project not found' };
+  if (!planStore || !planMigration) return { error: 'The plan is not available.' };
+  return { project, store: planStore, migration: planMigration };
+}
+
+/** The parts, only for a project whose plan is in the database. */
+function planInDb(projectId: unknown): PlanParts | { error: string } {
+  const parts = planParts(projectId);
+  if ('error' in parts) return parts;
+  if (parts.project.planStore !== 'db') {
+    const why = parts.migration.errorOf(parts.project.id);
+    return { error: `The plan of this project is still in its files and is not changed here${why ? `: ${why}` : ''}. Retry the move from the Plan tab.` };
+  }
+  return parts;
+}
 
 function readTextOrEmpty(filePath: string) {
   try { return fs.readFileSync(filePath, 'utf8'); } catch { return ''; }
 }
 
-function hasBody(content: unknown) {
-  return String(content || '').replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/)
-    .some(line => line.trim() && !/^#\s/.test(line.trim()));
+/** Move every project's plan files into the database that is not there yet (startup). */
+function migrateAllPlans() {
+  if (!planMigration) return { migrated: [], failed: [], waiting: [] };
+  return planMigration.migrateAll();
 }
 
-/** Everything the Plan tab shows: parsed tracker and todos, which files exist, and the session links. */
+/** The Plan tab's Retry, after a move that failed. */
+function retryPlanMigration(projectId: unknown) {
+  const parts = planParts(projectId);
+  if ('error' in parts) return parts;
+  const result = parts.migration.migrateProject(parts.project);
+  if (!result.ok) return { error: 'retry' in result && result.retry ? `The project folder is not there: ${parts.project.root}` : (result as { error: string }).error };
+  planCtx?.send?.('project-plan-changed', parts.project.id);
+  return { ok: true, backupDir: result.backupDir };
+}
+
+/** Everything the Plan tab shows: the phases and todos, whether a plan is written, the session links, and the move's state. */
 function readProjectPlan(projectId: string) {
-  const project = db.getProject(projectId);
-  if (!project) return { error: 'Project not found' };
-  const planPath = path.join(project.root, 'plan.md');
+  const parts = planParts(projectId);
+  if ('error' in parts) return parts;
+  const { project, store, migration } = parts;
+  const planPath = path.join(project.root, PLAN_FILE);
   const trackerPath = path.join(project.root, TRACKER_FILE);
   const todosPath = path.join(project.root, TODOS_FILE);
-  const trackerText = readTextOrEmpty(trackerPath);
-  const todosText = readTextOrEmpty(todosPath);
+  const paths = { planPath, trackerPath, todosPath };
+  if (project.planStore !== 'db') {
+    // Not moved yet: the files, read only.
+    return {
+      ok: true,
+      plan: planParser.parsePlan(readTextOrEmpty(trackerPath)),
+      todos: planParser.parseTodos(readTextOrEmpty(todosPath)),
+      links: db.listPlanLinks(projectId),
+      ...paths,
+      hasPlan: hasBody(readTextOrEmpty(planPath)),
+      hasTracker: fs.existsSync(trackerPath),
+      hasTodos: fs.existsSync(todosPath),
+      store: 'files',
+      revision: 0,
+      migrationError: migration.errorOf(project.id),
+      straggler: null,
+      backupDir: null,
+    };
+  }
+  const shot = store.snapshot(project.id);
+  const pending = migration.pendingStraggler(project.id);
   return {
     ok: true,
-    plan: planParser.parsePlan(trackerText),
-    todos: planParser.parseTodos(todosText),
+    plan: shot.plan,
+    todos: shot.todos,
     links: db.listPlanLinks(projectId),
-    planPath, trackerPath, todosPath,
-    hasPlan: hasBody(readTextOrEmpty(planPath)),
-    hasTracker: fs.existsSync(trackerPath),
-    hasTodos: fs.existsSync(todosPath),
+    ...paths,
+    hasPlan: hasBody(shot.body),
+    hasTracker: shot.plan.phases.length > 0,
+    hasTodos: shot.todos.length > 0,
+    store: 'db',
+    revision: shot.revision,
+    migrationError: null,
+    straggler: pending ? { file: pending.file, at: pending.importedAt } : null,
+    backupDir: migration.backupDir(project.id),
   };
 }
 
-/** Tick or untick one line of the tracker ('plan') or the todos ('todos'). */
+/** The entry on a line of the tracker ('plan') or the todos ('todos'), as readProjectPlan numbers them. */
+function entryAt(parts: PlanParts, kind: string, lineNo: unknown): { id: string } | { error: string } {
+  if (!PLAN_FILE_BY_KIND[kind]) return { error: `Unknown file: ${kind}` };
+  const id = parts.store.entryAtLine(parts.project.id, kind, Number(lineNo));
+  return id ? { id } : { error: 'That line is not a checkbox' };
+}
+
+/** Tick or untick one line of the tracker ('plan') or the todos ('todos'): an item, or a phase's heading. */
 function setPlanItem(projectId: string, kind: string, lineNo: unknown, done: unknown) {
-  const project = db.getProject(projectId);
-  if (!project) return { error: 'Project not found' };
-  const name = PLAN_FILE_BY_KIND[kind];
-  if (!name) return { error: `Unknown file: ${kind}` };
-  const filePath = path.join(project.root, name);
-  if (!fs.existsSync(filePath)) return { error: `${name} does not exist yet` };
-  const result = planParser.toggleLine(fs.readFileSync(filePath, 'utf8'), Number(lineNo), !!done);
-  if (!result.ok) return { error: 'That line is not a checkbox' };
-  fs.writeFileSync(filePath, result.content, 'utf8');
-  // The page did this, not a session: the watcher must not link it.
-  planWatchers.get(projectId)?.snapshots.set(name, result.content);
-  return { ok: true, text: result.text };
+  const parts = planInDb(projectId);
+  if ('error' in parts) return parts;
+  const at = entryAt(parts, kind, lineNo);
+  if ('error' in at) return at;
+  const result = parts.store.applyOps(parts.project.id, [{ op: 'set_done', id: at.id, done: !!done }]);
+  if (!result.ok) return { error: result.error };
+  return { ok: true, text: entryText(parts, at.id) };
 }
 
-/** Rewrite the text of one checkbox line of the tracker ('plan') or the todos ('todos'). */
+/** Rewrite the text of one line of the tracker ('plan') or the todos ('todos'). */
 function editPlanItem(projectId: string, kind: string, lineNo: unknown, text: unknown) {
-  const project = db.getProject(projectId);
-  if (!project) return { error: 'Project not found' };
-  const name = PLAN_FILE_BY_KIND[kind];
-  if (!name) return { error: `Unknown file: ${kind}` };
-  const filePath = path.join(project.root, name);
-  if (!fs.existsSync(filePath)) return { error: `${name} does not exist yet` };
+  const parts = planInDb(projectId);
+  if ('error' in parts) return parts;
+  if (!PLAN_FILE_BY_KIND[kind]) return { error: `Unknown file: ${kind}` };
   if (!String(text || '').trim()) return { error: 'Nothing to save' };
-  const result = planParser.setLineText(fs.readFileSync(filePath, 'utf8'), Number(lineNo), text);
-  if (!result.ok) return { error: 'That line is not a checkbox' };
-  fs.writeFileSync(filePath, result.content, 'utf8');
-  planWatchers.get(projectId)?.snapshots.set(name, result.content);
-  return { ok: true, text: result.text, previous: result.previous };
+  const at = entryAt(parts, kind, lineNo);
+  if ('error' in at) return at;
+  const previous = entryText(parts, at.id);
+  const result = parts.store.applyOps(parts.project.id, [{ op: 'set_text', id: at.id, text: String(text) }]);
+  if (!result.ok) return { error: result.error };
+  return { ok: true, text: entryText(parts, at.id), previous };
 }
 
-/** Append "- [ ] text" to the todos (or the tracker), creating the file when missing. */
+/** The text of an entry that is there. */
+function entryText(parts: PlanParts, id: string): string | null {
+  const shot = parts.store.snapshot(parts.project.id);
+  const phase = shot.plan.phases.find(p => p.id === id);
+  if (phase) return phase.title;
+  const item = shot.plan.phases.flatMap(p => p.items).find(it => it.id === id) || shot.todos.find(t => t.id === id);
+  return item ? item.text : null;
+}
+
+/**
+ * Add an unticked todo ('todos'), or an item at the end of the tracker
+ * ('plan'): into its last phase, or as a phase of its own when it has none,
+ * as "- [ ] text" appended to the file used to.
+ */
 function appendPlanItem(projectId: string, kind: string, text: unknown) {
-  const project = db.getProject(projectId);
-  if (!project) return { error: 'Project not found' };
-  const name = PLAN_FILE_BY_KIND[kind];
-  if (!name) return { error: `Unknown file: ${kind}` };
+  const parts = planInDb(projectId);
+  if ('error' in parts) return parts;
+  if (!PLAN_FILE_BY_KIND[kind]) return { error: `Unknown file: ${kind}` };
   const clean = String(text || '').trim();
   if (!clean) return { error: 'Nothing to add' };
-  const filePath = path.join(project.root, name);
-  const heading = `${project.name} ${kind === 'plan' ? 'plan tracker' : 'todos'}`;
-  const content = planParser.appendItem(readTextOrEmpty(filePath), clean, heading);
-  fs.writeFileSync(filePath, content, 'utf8');
-  planWatchers.get(projectId)?.snapshots.set(name, content);
-  return { ok: true };
+  const phases = parts.store.snapshot(parts.project.id).plan.phases;
+  const last = phases[phases.length - 1];
+  const op: PlanOp = kind === 'todos' ? { op: 'add_todo', text: clean }
+    : last ? { op: 'add_item', phase: last.id, text: clean } : { op: 'add_phase', text: clean, done: false };
+  const result = parts.store.applyOps(parts.project.id, [op]);
+  return result.ok ? { ok: true } : { error: result.error };
+}
+
+/** The Plan tab's changes to the phases, items and todos (plan-store.ts PlanOp), all or none. */
+function applyPlanOps(projectId: string, ops: unknown) {
+  const parts = planInDb(projectId);
+  if ('error' in parts) return parts;
+  if (!Array.isArray(ops)) return { error: 'The changes must be a list.' };
+  const result = parts.store.applyOps(parts.project.id, ops as PlanOp[]);
+  if (!result.ok) return { error: result.error };
+  return { ok: true, ids: result.ids, created: result.created, plan: readProjectPlan(parts.project.id) };
+}
+
+/** The plan's text and its revision, and a plan.md a session wrote after the text changed, waiting for the user. */
+function getPlanText(projectId: string) {
+  const parts = planInDb(projectId);
+  if ('error' in parts) {
+    // Not moved yet: plan.md, read only.
+    const project = db.getProject(String(projectId || ''));
+    if (!project || !planMigration) return parts;
+    return { ok: true, body: readTextOrEmpty(path.join(project.root, PLAN_FILE)), revision: 0, readOnly: true, straggler: null };
+  }
+  const { body, revision } = parts.store.readText(parts.project.id);
+  const pending = parts.migration.pendingStraggler(parts.project.id);
+  return { ok: true, body, revision, readOnly: false, straggler: pending ? { file: pending.file, at: pending.importedAt, body: pending.content } : null };
+}
+
+/** The Plan tab's editor saves the whole text from the revision it read: a text that changed meanwhile is not overwritten. */
+function savePlanText(projectId: string, body: unknown, baseRevision: unknown) {
+  const parts = planInDb(projectId);
+  if ('error' in parts) return parts;
+  if (typeof body !== 'string') return { error: 'The text must be text.' };
+  const result = parts.store.editText(parts.project.id, { body, baseRevision: Number(baseRevision) });
+  if (result.ok) return { ok: true, revision: result.revision };
+  if ('conflict' in result && result.conflict) return { conflict: true, revision: result.revision, body: result.body };
+  return { error: (result as { error: string }).error };
+}
+
+/** 'use' or 'discard' the plan.md a session wrote after the text changed. */
+function resolvePlanStraggler(projectId: string, action: unknown) {
+  const parts = planInDb(projectId);
+  if ('error' in parts) return parts;
+  const result = parts.migration.resolveStraggler(parts.project.id, action);
+  if ('ok' in result) planCtx?.send?.('project-plan-changed', parts.project.id);
+  return result;
+}
+
+/** The plan as the three files of 1.4, into the project's .axiboard-backup folder. */
+function exportPlanFiles(projectId: string) {
+  const parts = planInDb(projectId);
+  if ('error' in parts) return parts;
+  return parts.migration.exportFiles(parts.project);
+}
+
+/** The folder with the backups and the exports of the plan, for the Plan tab's link. */
+function planBackupFolder(projectId: string) {
+  const parts = planParts(projectId);
+  if ('error' in parts) return parts;
+  const dir = path.join(parts.project.root, BACKUP_DIR);
+  return isDirectory(dir) ? { ok: true, dir } : { error: 'This project has no backup of its plan files.' };
+}
+
+/** What a session's tools use of the plan (session-control.js read_plan, edit_plan, update_plan). */
+function planTools() {
+  return {
+    read(projectId: string) {
+      const parts = planInDb(projectId);
+      if ('error' in parts) return parts;
+      const shot = parts.store.snapshot(parts.project.id);
+      return { ok: true as const, text: shot.body, revision: shot.revision, phases: shot.plan.phases, todos: shot.todos };
+    },
+    editText(projectId: string, edit: TextEdit, sessionId: string) {
+      const parts = planInDb(projectId);
+      if ('error' in parts) return { ok: false as const, error: parts.error };
+      return parts.store.editText(parts.project.id, edit, sessionId);
+    },
+    applyOps(projectId: string, ops: PlanOp[], sessionId: string) {
+      const parts = planInDb(projectId);
+      if ('error' in parts) return { ok: false as const, error: parts.error };
+      return parts.store.applyOps(parts.project.id, ops, sessionId);
+    },
+  };
 }
 
 /** Remember which session started or finished an item. */
@@ -2571,28 +2781,39 @@ function recordPlanLink(projectId: string, kind: string, itemText: unknown, sess
 }
 
 /**
- * Copy a plan-mode plan from ~/.claude/plans into the project as plan.md.
+ * Copy a plan-mode plan from ~/.claude/plans into the project as its plan's text.
  * The tracker is left for a session to derive; the page says so.
  */
 function adoptPlan(projectId: string, filename: unknown, { replace = false, dir }: { replace?: boolean; dir?: string } = {}) {
-  const project = db.getProject(projectId);
-  if (!project) return { error: 'Project not found' };
+  const parts = planInDb(projectId);
+  if ('error' in parts) return parts;
   // `dir`: the plans folder of another Claude account, one of the known ones.
   const source = path.join(claudePlanDirs().find(known => known === dir) || plansDir, path.basename(String(filename || '')));
   if (!fs.existsSync(source)) return { error: 'That plan file no longer exists' };
-  const target = path.join(project.root, 'plan.md');
-  if (!replace && hasBody(readTextOrEmpty(target))) {
-    return { error: 'plan.md already has content', exists: true };
+  const current = parts.store.readText(parts.project.id);
+  if (!replace && hasBody(current.body)) {
+    return { error: 'The project already has a plan', exists: true };
   }
-  try { fs.copyFileSync(source, target); } catch (err) { return { error: errMessage(err) }; }
+  let body: string;
+  try { body = fs.readFileSync(source, 'utf8'); } catch (err) { return { error: errMessage(err) }; }
+  const result = parts.store.editText(parts.project.id, { body, baseRevision: current.revision });
+  if (!result.ok) return { error: 'conflict' in result && result.conflict ? 'The plan changed meanwhile. Try again.' : (result as { error: string }).error };
   notifyRendererProjectsChanged();
-  return { ok: true, planPath: target };
+  return { ok: true, planPath: path.join(parts.project.root, PLAN_FILE) };
 }
 
-// The watcher: one fs.watch per project folder, looking only at the two
-// checklist files and the note. When a tick appears that the page did not make,
-// the most recently started running session of that project gets the credit.
-// A change of the note only tells the page whether it has text.
+/** Before a project's rows go: its plan, as the three files, into its folder's .axiboard-backup. */
+function exportPlanBeforeDelete(row: ProjectRow) {
+  if (!planStore || !planMigration || row.planStore !== 'db' || !isDirectory(row.root)) return;
+  const shot = planStore.snapshot(row.id);
+  if (!shot.body.trim() && !shot.plan.phases.length && !shot.todos.length) return;
+  const result = planMigration.exportFiles(row, 'removed-project');
+  if ('error' in result) log.error?.(`[projects] could not keep the plan of "${row.name}" in its folder`, result.error);
+}
+
+// The watcher: one fs.watch per project folder, for the plan files a session
+// with the old rules still writes (their ticks are credited to the most
+// recently started running session of the project) and for the note.
 interface ActiveSession {
   exited?: boolean;
   isPlainTerminal?: boolean;
@@ -2606,7 +2827,7 @@ interface PlanCtx {
   send?: (channel: string, ...args: unknown[]) => void;
 }
 
-const planWatchers = new Map<string, { watcher: fs.FSWatcher; snapshots: Map<string, string> }>(); // projectId → { watcher, snapshots: Map<name, content> }
+const planWatchers = new Map<string, { watcher: fs.FSWatcher }>(); // projectId → { watcher }
 let planCtx: PlanCtx | null = null;             // { activeSessions, send }
 
 function initPlanWatch(ctx: PlanCtx) {
@@ -2614,6 +2835,11 @@ function initPlanWatch(ctx: PlanCtx) {
   refreshPlanWatchers();
 }
 
+/**
+ * A watcher for each project folder that is there, none for one that is gone;
+ * a project whose plan is still in files tries the move again (a folder that
+ * was not there at startup comes back).
+ */
 function refreshPlanWatchers() {
   if (!planCtx) return;
   const rows = db.listProjects();
@@ -2624,21 +2850,23 @@ function refreshPlanWatchers() {
     planWatchers.delete(id);
   }
   for (const row of rows) {
-    if (planWatchers.has(row.id) || !isDirectory(row.root)) continue;
-    startPlanWatcher(row);
+    if (!isDirectory(row.root)) continue;
+    if (planMigration && row.planStore !== 'db' && !planMigration.errorOf(row.id)) {
+      const result = planMigration.migrateProject(row);
+      if (result.ok && result.migrated) planCtx.send?.('project-plan-changed', row.id);
+    }
+    if (!planWatchers.has(row.id)) startPlanWatcher(row);
   }
 }
 
 function startPlanWatcher(row: ProjectRow) {
-  const snapshots = new Map<string, string>();
-  for (const name of [TRACKER_FILE, TODOS_FILE]) snapshots.set(name, readTextOrEmpty(path.join(row.root, name)));
   const pending = new Set<string>();
   let timer: ReturnType<typeof setTimeout> | null = null;
   let watcher: fs.FSWatcher;
   try {
     watcher = fs.watch(row.root, (_event, filename) => {
       const name = String(filename || '');
-      if (name !== TRACKER_FILE && name !== TODOS_FILE && name !== NOTE_FILE) return;
+      if (!STRAGGLER_FILES.has(name) && name !== NOTE_FILE) return;
       pending.add(name);
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
@@ -2648,7 +2876,7 @@ function startPlanWatcher(row: ProjectRow) {
         for (const n of names) {
           try {
             if (n === NOTE_FILE) planCtx?.send?.('project-note-changed', row.id, hasNote(row.root));
-            else onPlanFileChanged(row.id, n);
+            else onPlanFileChanged(row.id, n as PlanFile);
           } catch (err) { log.error?.('[projects] plan watch failed', err); }
         }
       }, 300);
@@ -2658,7 +2886,7 @@ function startPlanWatcher(row: ProjectRow) {
     return;
   }
   watcher.on('error', (err) => log.error?.(`[projects] watcher error for ${row.root}`, err));
-  planWatchers.set(row.id, { watcher, snapshots });
+  planWatchers.set(row.id, { watcher });
 }
 
 /** The running session of a project that most recently started, or null. */
@@ -2672,23 +2900,15 @@ function runningProjectSession(projectId: string) {
   return best ? best.id : null;
 }
 
-function onPlanFileChanged(projectId: string, name: string) {
+/** A plan file changed in the folder: read as a straggler once the plan is in the database, else the page reads the files again. */
+function onPlanFileChanged(projectId: string, name: PlanFile) {
   const project = db.getProject(projectId);
-  const entry = planWatchers.get(projectId);
-  if (!project || !entry) return;
-  const next = readTextOrEmpty(path.join(project.root, name));
-  const prev = entry.snapshots.get(name) || '';
-  entry.snapshots.set(name, next);
-  if (next === prev) return;
-  const before = planParser.tickedTexts(prev);
-  const newly = [...planParser.tickedTexts(next)].filter(text => !before.has(text));
-  if (newly.length) {
-    const sessionId = runningProjectSession(projectId);
-    if (sessionId) {
-      for (const text of newly) recordPlanLink(projectId, name === TRACKER_FILE ? 'plan' : 'todos', text, sessionId, 'ticked');
-    }
+  if (!project) return;
+  if (project.planStore !== 'db' || !planMigration) {
+    planCtx?.send?.('project-plan-changed', projectId);
+    return;
   }
-  planCtx!.send?.('project-plan-changed', projectId);
+  planMigration.importStraggler(project, name, runningProjectSession(projectId));
 }
 
 function stopPlanWatchers() {
@@ -3199,6 +3419,8 @@ export {
   claudeAccountOf, envFilesFor, envFilesState, createEnvFile, excludeEnvFile, ensureProjectEnvFile, migrateLegacyEnvFiles, phoneEnvFilePath, ENV_FILE_NAME,
   PROJECT_FILES, ADDED_FILES_DIR,
   readProjectPlan, setPlanItem, appendPlanItem, recordPlanLink, adoptPlan,
+  applyPlanOps, getPlanText, savePlanText, resolvePlanStraggler, exportPlanFiles, planBackupFolder, retryPlanMigration,
+  migrateAllPlans, planTools,
   initPlanWatch, refreshPlanWatchers, stopPlanWatchers,
   listTemplates, templatesRoot, renderTemplateText, editPlanItem,
   listEnvFiles, defaultEnvSelection, copyEnvFiles,

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Test packages: a build made to try a change beside the installed Axiboard has the icon on a yellow background (`build/icon-test.png`, `build/icons-test/`, drawn by `npm run generate-icons`). A program whose executable name ends in `-test` (`axiboard-test`) keeps its own data folder, `~/.axiboard-test` (the database, the Electron profile, the phone access on port 47210, the herdr-core session), and its own projects folder, `~/Axiboard-test`, so it never touches the data of the installed app. `AGENTS.md` says how to build one.
+
 ### Fixed
 
 - The note panel can be resized again: its corner grip was hidden under the editor's status bar, which took the drag.

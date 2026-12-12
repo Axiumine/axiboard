@@ -14,20 +14,18 @@ docs/      guide.md: what the app does, and how to work on it
 
 The phone app, Axiboard Mobile, is a separate project that uses `shared/`.
 
-- `dev` is the default branch, where all work is committed (see Branches). A release tags `vX.Y.Z` on `main` only; the version is the one of `package.json` (and `package-lock.json`).
+- `main` is the only branch and the default one, where all work is committed (see Branches). A release tags `vX.Y.Z` on `main` only; the version is the one of `package.json` (and `package-lock.json`).
 
 ## Branches
 
-`dev` -> `staging` -> `main`.
+`main` is the only long-lived branch.
 
-- All development lands on `dev`. A feature branch starts from `dev`, and every pull request goes into `dev`, merged with "Squash and merge".
-- `staging` and `main` change only through promotions, and only when the owner explicitly says "promote to staging" or "promote to main". Never promote on your own, and never open a feature pull request into `staging` or `main`. GitHub cannot stop the same identity from promoting, so this rule is the guard.
-- A promotion is a pull request `dev` -> `staging`, then one `staging` -> `main`, merged with "Create a merge commit". Never squash or rebase a promotion: the branches would drift apart. `docs/promotion.md` has the steps.
-- Checks: `fast` and `dependency-review` on every pull request into `dev`; `integration` on every push to `dev`; `candidate` on every push to `staging`; CodeQL everywhere; `branch-origin` on every pull request into `staging` and `main`. A promotion inherits the checks that ran on the push to its source branch: never re-run the fast suite on it.
+- All work lands on `main`. A feature branch starts from `main`, and every pull request goes into `main`, merged with "Squash and merge". There is no `dev`, no `staging` and no promotion.
+- Checks: `fast` and `dependency-review` on every pull request into `main`; `integration` (the checks, the audit of what ships and the build a release packs) on every push to `main`; CodeQL on every pull request and every push to `main`.
 - CI runs on the organisation's private runners (`runs-on: [self-hosted, Linux, X64]`), on a GitHub-hosted runner only where that is strictly required, and the `runs-on` says why in a comment: a pull request from a fork (code from outside never runs on our machines), the macOS and Windows release builds, the Linux one (it needs the glibc 2.34 of Ubuntu 24.04), the last job of the release (it cannot be tried without a tag) and Scorecard. The runners carry no Node: `actions/setup-node` installs Node 24 into their tool cache.
 - Tests run with `TZ=UTC` and an English locale, whatever the computer is set to (`testing/test-locale.mjs`, used by `testing/run-node-tests.mjs` and `vitest.config.mts`).
 - Every action of a workflow is pinned to a commit, with its version in a comment (`uses: owner/action@<sha> # vX.Y.Z`); Dependabot raises the pin. `SECURITY.md` says how to report a vulnerability (GitHub private vulnerability reporting).
-- Every commit on `dev`, `staging` and `main` must be signed and verified (a rule of their rulesets). A squash or merge made on GitHub is signed by GitHub; a commit made here is signed by `commit.gpgsign` (an SSH key of the committer, registered on GitHub). Never turn it off for a commit.
+- Every commit on `main` must be signed and verified. A squash or merge made on GitHub is signed by GitHub; a commit made here is signed by `commit.gpgsign` (an SSH key of the committer, registered on GitHub). Never turn it off for a commit.
 - The last job of `release.yml` attests the build provenance of every release file (`actions/attest`: SLSA, Sigstore); do not publish a release made by hand.
 - A change that a user or a packager would notice gets a line under `## [Unreleased]` in `CHANGELOG.md` (Keep a Changelog: Added, Changed, Deprecated, Removed, Fixed, Security), in the pull request that makes it. A release moves those lines under its version and date.
 - Tags `vX.Y.Z` only on `main` (`release.yml` stops any other). Production installs and README install lines follow `main` or a release tag.

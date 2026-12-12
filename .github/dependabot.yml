@@ -1,4 +1,4 @@
-# Updates go to the default branch (dev): there is no target-branch on purpose.
+# Updates go to the default branch (main): there is no target-branch on purpose.
 version: 2
 updates:
   - package-ecosystem: npm

@@ -622,7 +622,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       await d.call('openFileInProjectEditor', d.project, 'gone.md', { root: ROOT });
       d.snap('missing file with a draft');
       await d.call('openFileInProjectEditor', d.project, 'plan.md', { root: ROOT });
-      d.snap('a project own file is created when opened');
+      d.snap('plan.md is not made when opened: the plan is in the database, not a project file any more');
     },
   },
   // The header: the actions, the views, the "More Actions" menu.
@@ -1326,7 +1326,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       await save({ projectId: 'p1', root: ROOT, rel: 'CLAUDE.md', panel }, `${ROOT}/CLAUDE.md`, 'new brief', {});
       d.snap('the brief comes back with its block restored');
       await save({ projectId: 'p1', root: ROOT, rel: 'plan.md', panel }, `${ROOT}/plan.md`, 'a plan', {});
-      d.snap('plan.md is saved as a file and the plan meta follows');
+      d.snap('a plan.md in the project folder is saved as any file: the plan meta does not follow it');
       d.setResult('saveFileForPanel', () => Promise.resolve({ ok: false, error: 'Disk <full>' }));
       const failed = await save({ projectId: 'p1', root: ROOT, rel: 'a.md', panel }, `${ROOT}/a.md`, 'x', {});
       d.snap(`a failed save: ${JSON.stringify(failed)}`);

@@ -234,7 +234,7 @@ function planMeta(plan: Plan, mode: string, sort: string): string {
   return place ? `${when} · ${place}` : when;
 }
 
-/** The active projects a plan can be adopted into: a plan-mode plan can become a project's plan.md. */
+/** The active projects a plan can be adopted into: a plan-mode plan can become a project's plan. */
 function adoptTargets(): PlanProject[] {
   const projects = page.cachedProjectTreeAll()?.projects || [];
   const active = projects.filter(p => p.status === 'active');
@@ -297,11 +297,11 @@ function showAdoptMenu(plan: Plan, active: PlanProject[], anchor: HTMLElement): 
 
 export async function adoptPlanInto(project: PlanProject, plan: Plan): Promise<void> {
   let result = (await (plan.dir ? window.api.adoptPlan(project.id, plan.filename, { dir: plan.dir }) : window.api.adoptPlan(project.id, plan.filename))) as { exists?: boolean; error?: string } | null | undefined;
-  if (result?.exists && confirmOnTarget(`${project.name} already has a plan.md with content.\n\nReplace it with "${plan.title}"?`)) {
+  if (result?.exists && confirmOnTarget(`${project.name} already has a plan with text.\n\nReplace it with "${plan.title}"?`)) {
     result = (await window.api.adoptPlan(project.id, plan.filename, { replace: true, ...(plan.dir ? { dir: plan.dir } : {}) })) as typeof result;
   }
   if (result?.error) { if (!result.exists) alertOnTarget(result.error); return; }
-  if (confirmOnTarget(`Adopted into ${project.name} as plan.md.\n\nOpen the project?`)) {
+  if (confirmOnTarget(`Adopted into ${project.name} as its plan.\n\nOpen the project?`)) {
     const tab = queryInPage<HTMLElement>('.sidebar-tab[data-tab="projects"]');
     if (tab && page.activeTab() !== 'projects') tab.click();
     // By name it was the opener the page publishes (views/sidebar/reveal.ts).

@@ -97,7 +97,7 @@ export interface FilesTabViewProps {
   head: FilesHeadProps;
 }
 
-const PROJECT_HINT = 'CLAUDE.md is the brief every session reads. The agent creates plan.md, plan-tracker.md, todos.md and memory.md when it needs them. Each attached folder has its own tab above.';
+const PROJECT_HINT = 'CLAUDE.md is the brief every session reads. The plan and the todos are kept by Axiboard: the Plan and Todos tabs show them. Each attached folder has its own tab above.';
 
 /**
  * The tab: the folders' tabs, the side panel (header, then the explorer's tree and the

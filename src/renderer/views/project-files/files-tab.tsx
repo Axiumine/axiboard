@@ -279,8 +279,9 @@ function editorMessage(text: string): HTMLElement {
 
 const FILES_LIST_TTL_MS = 10 * 1000;
 // Files the brief names and the agent creates on demand; opening one from a
-// card creates it so there is something to edit.
-const PROJECT_OWN_FILES = ['plan.md', 'plan-tracker.md', 'todos.md', 'memory.md'];
+// card creates it so there is something to edit. (The plan, its phases and the
+// todos are in Axiboard's database since 1.5: the Plan and Todos tabs edit them.)
+const PROJECT_OWN_FILES = ['memory.md'];
 // The editor of each project's Files tab, made when first needed: project id ->
 // { id, host, tabs, panel, root, rel }; the last three are of the file shown.
 const projectEditors = new Map<string, ProjectEditor>();
@@ -489,7 +490,7 @@ export async function saveProjectEditorFile(ed: SaveTarget | null | undefined, f
     ed.panel.open(env.pathBasename(ed.rel as string), filePath, result.content, { fresh: true });
   }
   const saved = brief && typeof result.content === 'string' ? result.content : content;
-  if (project && ed.root === project.root && ['CLAUDE.md', 'plan.md', 'plan-tracker.md', 'todos.md'].includes(ed.rel as string)) {
+  if (project && ed.root === project.root && ed.rel === 'CLAUDE.md') {
     env.projectsUi.files.set(env.fileKey(project, ed.rel as string), { content: saved, at: Date.now() });
     env.renderPlanMeta(project);
   }

@@ -200,7 +200,6 @@ export class NewProjectController {
       `<span class="np-tree-root">${escapeHtml(this.shortPath(this.root))}/${escapeHtml(s)}/</span>`,
       `<span class="np-tree-item">CLAUDE.md <em>· the brief, read by every session</em></span>`,
       `<span class="np-tree-item">AGENTS.md <em>· the same brief, for Codex</em></span>`,
-      `<span class="np-tree-item">plan.md <em>· todos.md · when a session needs them</em></span>`,
     ];
     if (worktrees.length) {
       tree.push(`<span class="np-tree-item np-tree-dir">repos/</span>`);

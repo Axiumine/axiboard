@@ -932,6 +932,18 @@
           ]
         },
         {
+          "method": "getClaudeAccounts",
+          "args": [
+            null
+          ]
+        },
+        {
+          "method": "onClaudeAccountsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onMcpOpenDiff",
           "args": [
             "[fn]"

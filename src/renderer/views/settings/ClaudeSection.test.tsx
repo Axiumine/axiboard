@@ -37,7 +37,7 @@ test('in a tab not shown, reads Claude\'s settings only once the tab is', async 
   await waitFor(() => expect(getSideAnswers).toHaveBeenCalledTimes(1));
   pane.hidden = true;
   pane.hidden = false;
-  await waitFor(() => expect((container.querySelector('input') as HTMLInputElement).checked).toBe(true));
+  await waitFor(() => expect((container.querySelector('#sv-btw-answers') as HTMLInputElement).checked).toBe(true));
   expect(getSideAnswers).toHaveBeenCalledTimes(1);
 });
 

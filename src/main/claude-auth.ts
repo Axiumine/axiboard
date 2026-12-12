@@ -1,8 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // claude-auth.js — Read Claude Code OAuth credentials and fetch usage data
-// macOS: Keychain (primary) → ~/.claude/.credentials.json (fallback)
-// Linux/Windows: ~/.claude/.credentials.json only
+// macOS: Keychain (primary) → <folder>/.credentials.json (fallback)
+// Linux/Windows: <folder>/.credentials.json only
+//
+// Each function takes the account's CLAUDE_CONFIG_DIR (claude-accounts.ts):
+// null when it is unset (~/.claude), or the folder exactly as the variable
+// holds it, since the Keychain entry is named after a hash of that text.
+// Left out, it is the app's own variable. An access token is never renewed
+// here: Claude Code does it when a session of that account runs, and doing it
+// twice could sign the account out.
 
 import childProcess from 'child_process';
 import fs from 'fs';
@@ -59,24 +66,28 @@ function errorMessage(err: unknown): string {
   return (err as Error).message;
 }
 
-export function getConfigDir(): string {
-  return (process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'));
+/** CLAUDE_CONFIG_DIR of an account: null when unset. */
+type ConfigDir = string | null;
+const ownConfigDir = (): ConfigDir => process.env.CLAUDE_CONFIG_DIR || null;
+
+export function getConfigDir(configDir: ConfigDir = ownConfigDir()): string {
+  return configDir || path.join(os.homedir(), '.claude');
 }
 
-function getKeychainServiceName(): string {
+function getKeychainServiceName(configDir: ConfigDir): string {
   const suffix = '-credentials';
-  if (process.env.CLAUDE_CONFIG_DIR) {
+  if (configDir) {
     const crypto = require('crypto') as typeof import('crypto');
-    const hash = crypto.createHash('sha256').update(getConfigDir()).digest('hex').substring(0, 8);
+    const hash = crypto.createHash('sha256').update(configDir).digest('hex').substring(0, 8);
     return `Claude Code${suffix}-${hash}`;
   }
   return `Claude Code${suffix}`;
 }
 
-function readFromKeychain(): ClaudeCredentials | null {
+function readFromKeychain(configDir: ConfigDir): ClaudeCredentials | null {
   if (process.platform !== 'darwin') return null;
   try {
-    const service = getKeychainServiceName();
+    const service = getKeychainServiceName(configDir);
     const user = process.env.USER || os.userInfo().username;
     // execFileSync (no shell) so $USER can't be interpolated into a command string
     const json = childProcess.execFileSync(
@@ -91,9 +102,9 @@ function readFromKeychain(): ClaudeCredentials | null {
   }
 }
 
-function readFromFile(): ClaudeCredentials | null {
+function readFromFile(configDir: ConfigDir): ClaudeCredentials | null {
   try {
-    const credPath = path.join(getConfigDir(), '.credentials.json');
+    const credPath = path.join(getConfigDir(configDir), '.credentials.json');
     return JSON.parse(fs.readFileSync(credPath, 'utf8'));
   } catch (err) {
     console.error('[claude-auth] Credentials file read error:', errorMessage(err));
@@ -101,8 +112,8 @@ function readFromFile(): ClaudeCredentials | null {
   }
 }
 
-export function getOAuthToken(): ClaudeOAuth | null {
-  const creds = readFromKeychain() || readFromFile();
+export function getOAuthToken(configDir: ConfigDir = ownConfigDir()): ClaudeOAuth | null {
+  const creds = readFromKeychain(configDir) || readFromFile(configDir);
   return creds?.claudeAiOauth || null;
 }
 
@@ -213,8 +224,8 @@ function transformUsageResponse(apiUsage: ApiUsage | null | undefined): UsageRes
   return usage;
 }
 
-export async function fetchUsage(): Promise<ApiUsage | RateLimited | null> {
-  const oauth = getOAuthToken();
+export async function fetchUsage(configDir?: ConfigDir): Promise<ApiUsage | RateLimited | null> {
+  const oauth = getOAuthToken(configDir);
   if (!oauth?.accessToken) return null;
 
   const res = await fetch('https://api.anthropic.com/api/oauth/usage', {
@@ -239,9 +250,9 @@ export async function fetchUsage(): Promise<ApiUsage | RateLimited | null> {
   return await res.json() as ApiUsage;
 }
 
-export async function fetchAndTransformUsage(): Promise<UsageResult | RateLimited | { _error: true; message: string }> {
+export async function fetchAndTransformUsage(configDir?: ConfigDir): Promise<UsageResult | RateLimited | { _error: true; message: string }> {
   try {
-    const raw = await fetchUsage();
+    const raw = await fetchUsage(configDir);
     if (raw === null) {
       return { _error: true, message: 'Could not fetch usage (no token or API error)' };
     }

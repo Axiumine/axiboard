@@ -11,6 +11,8 @@ import { askRepoMode } from './menus-ask';
 import { E, standIn } from './list-env';
 import { withReveal } from '../sidebar/reveal';
 import type { MenuItems } from './list-env';
+import { accountLabel, claudeAccounts, severalAccounts } from '../../state/claude-accounts';
+import { openNewAccountDialog, openProjectAccountPicker } from '../claude-account/ClaudeDirPicker';
 import { toggleProjectStar } from './list-rows';
 import { selectProject } from './drawers-render';
 import type { LaunchTarget, PProject, PSession, PTrack } from './types';
@@ -38,10 +40,34 @@ export function terminalLaunchItems(project: PProject, target: LaunchTarget): Me
   }));
 }
 
+/**
+ * A session with one Claude account or another, when the computer has more:
+ * first the project's own, then one row for each of the others, as a command
+ * with its CLAUDE_CONFIG_DIR in front would start it, and a new one.
+ */
+function claudeAccountItems(project: PProject, start: (claudeConfigDir?: string) => void): MenuItem[] {
+  const icon = harnessIcon('claude', 14, cliIconClass('claude'));
+  const own = project.claudeConfigDir || null;
+  return [
+    { label: harnessLabel('claude'), icon, hint: own ? accountLabel(own) : 'automatic', onClick: () => start() },
+    ...claudeAccounts.get().filter(account => account.id !== own)
+      .map(account => ({ label: harnessLabel('claude'), icon, hint: account.label, onClick: () => start(account.id) })),
+    { label: `${harnessLabel('claude')}, new account…`, icon, onClick: () => openNewAccountDialog(start) },
+  ];
+}
+
 export function newSessionItems(project: PProject, track: PTrack | null): MenuItem[] {
   const target = E.launchTargetFor(project, track);
+  const start = async (cli: string, claudeConfigDir?: string): Promise<void> => {
+    const o = await E.resolveDefaultSessionOptions(target);
+    o.runtime = cli;
+    if (claudeConfigDir) o.claudeConfigDir = claudeConfigDir;
+    E.launchNewSession(target, o);
+  };
   return [
-    ...LAUNCH_CLIS.map(cli => ({ label: harnessLabel(cli), icon: harnessIcon(cli, 14, cliIconClass(cli)), onClick: async () => { const o = await E.resolveDefaultSessionOptions(target); o.runtime = cli; E.launchNewSession(target, o); } })),
+    ...LAUNCH_CLIS.flatMap(cli => (cli === 'claude' && severalAccounts()
+      ? claudeAccountItems(project, claudeConfigDir => { void start(cli, claudeConfigDir); })
+      : [{ label: harnessLabel(cli), icon: harnessIcon(cli, 14, cliIconClass(cli)), onClick: () => start(cli) }])),
     ...standIn('terminalLaunchItems', terminalLaunchItems)(project, target),
     { sep: true },
     ...LAUNCH_CLIS.map(cli => ({ label: `${harnessLabel(cli)}, configure…`, muted: true, onClick: () => E.showNewSessionDialog(target, cli) })),
@@ -130,6 +156,7 @@ export function projectMenuItems(project: PProject, { fromPage = false }: { from
     { sep: true },
     { label: 'Rename…', icon: PICONS.pencil(14), onClick: () => E.renameProjectFlow(project) },
     { label: 'Attach folder…', icon: PICONS.folder(14), onClick: () => standIn('attachFolderAsk', attachFolderAsk)(project) },
+    LAUNCH_CLIS.includes('claude') && { label: 'Claude account…', icon: harnessIcon('claude', 14, cliIconClass('claude')), hint: project.claudeConfigDir ? accountLabel(project.claudeConfigDir) : '', onClick: () => { void openProjectAccountPicker(project); } },
     { label: 'New scheduled task…', icon: PICONS.clock(14), onClick: () => E.showScheduleDialog({ projectId: project.id, trackId: null, project }) },
     standIn('projectTabMenuItem', projectTabMenuItem)(project, 'files', PICONS.file(14)),
     standIn('projectTabMenuItem', projectTabMenuItem)(project, 'git', PICONS.branch(14)),

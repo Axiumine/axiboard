@@ -20,11 +20,16 @@ export interface LicenseDocumentsApi {
 
 export interface WindowApi {
   getPlans(): Promise<unknown>;
-  readPlan(filename?: unknown): Promise<unknown>;
+  readPlan(filename?: unknown, dir?: unknown): Promise<unknown>;
   savePlan(filePath?: unknown, content?: unknown): Promise<unknown>;
-  getStats(): Promise<unknown>;
-  refreshStats(): Promise<unknown>;
-  getUsage(): Promise<unknown>;
+  getStats(account?: unknown): Promise<unknown>;
+  refreshStats(account?: unknown): Promise<unknown>;
+  getUsage(account?: unknown, force?: unknown): Promise<unknown>;
+  getClaudeAccounts(sessionId?: unknown, cwd?: unknown): Promise<unknown>;
+  addClaudeFolder(folder?: unknown, confirmed?: unknown): Promise<unknown>;
+  forgetClaudeFolder(account?: unknown): Promise<unknown>;
+  chooseClaudeFolder(): Promise<unknown>;
+  onClaudeAccountsChanged(callback: (sessionId: string | null) => void): Unsubscribe;
   getCodexUsage(): Promise<unknown>;
   getMemories(): Promise<unknown>;
   readMemory(filePath?: unknown): Promise<unknown>;

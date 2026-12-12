@@ -10,7 +10,7 @@
 // stays 1 (hello.ts). The desktop still checks parameters with its own
 // combinators: a desktop test compares this list with them.
 
-import type { Folder, Project, ProjectPlan } from './dto';
+import type { ClaudeAccountsAnswer, Folder, Project, ProjectPlan } from './dto';
 import type { CachesAnswer, DeploymentsAnswer, DispatchAnswer, EditAnswer as ActionsEditAnswer, FileAnswer, JobAnswer, LogAnswer as ActionsLogAnswer, OwnerActionResult, ProcessUsage, ProjectDiskUsage, ProjectTasksAnswer, RefsAnswer, RunAnswer, RunnersAnswer, RunsAnswer, TaskRunAnswer, WorkflowsAnswer } from './dto-actions';
 import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, LocatedFile, MemoriesAnswer, OkAnswer, OpenedFilesAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SessionAlert, SessionRead, UploadAnswer } from './dto-files';
 import type { Branches, CommitDetail, CommitStagedResult, DiscardResult, EnvFilesState, FileDiff, FileDiffBetween, FileTimelineDiff, GitGraphActionResult, GitInfo, GitRemotes, GraphData, IgnoreResult, MergedList, ProjectGitStatus, PrunePreview, PruneResult, PullBranchResult, ReadEditFileResult, RemoveResult, SaveEditFileResult, SideDiff, SuggestedWorktreePath, Timeline, WorktreeChanges, WorktreeEnvFiles, WorktreeListing, WorktreeMoveResult, WorktreeSettingsResult } from './dto-git';
@@ -47,6 +47,7 @@ type RemoteMethods = {
   'get-active-sessions': { params: []; result: unknown };
   'get-active-terminals': { params: []; result: unknown };
   'get-app-version': { params: []; result: unknown };
+  'get-claude-accounts': { params: [p1?: string | null | undefined]; result: ClaudeAccountsAnswer };
   'get-codex-models': { params: []; result: unknown };
   'get-codex-usage': { params: []; result: unknown };
   'get-command-catalog': { params: [p1: string, p2?: { cli?: string; runtime?: string } | null | undefined]; result: CommandCatalog | null };
@@ -72,8 +73,8 @@ type RemoteMethods = {
   'get-session-notices': { params: []; result: unknown };
   'get-session-previews': { params: [p1: string[]]; result: unknown };
   'get-session-states': { params: []; result: unknown };
-  'get-stats': { params: []; result: unknown };
-  'get-usage': { params: []; result: unknown };
+  'get-stats': { params: [p1?: string | null | undefined]; result: unknown };
+  'get-usage': { params: [p1?: string | null | undefined]; result: unknown };
   'ignore-project-git-paths': { params: [p1: string, p2: string, p3: string[], p4: boolean]; result: IgnoreResult | null };
   'import-project-icon': { params: [p1: string, p2: string, p3: string]; result: OkAnswer };
   'launch-session': { params: [p1: object]; result: unknown };
@@ -124,7 +125,7 @@ type RemoteMethods = {
   'toggle-star': { params: [p1: string]; result: unknown };
   'trash-project-entries': { params: [p1: string, p2: string[]]; result: unknown };
   'unfit-terminal': { params: [p1: string]; result: { cols: number; rows: number } | null };
-  'update-project': { params: [p1: string, p2: { name?: string; status?: 'active' | 'done'; sharedBranch?: boolean; branchName?: string | null | undefined; defaultCwd?: string | null | undefined; snoozedUntil?: string | null | undefined; starred?: boolean }]; result: unknown };
+  'update-project': { params: [p1: string, p2: { name?: string; status?: 'active' | 'done'; sharedBranch?: boolean; branchName?: string | null | undefined; defaultCwd?: string | null | undefined; claudeConfigDir?: string | null | undefined; snoozedUntil?: string | null | undefined; starred?: boolean }]; result: unknown };
   'update-schedule': { params: [p1: string, p2: { name?: string; prompt?: string; trackId?: string | null | undefined; every?: '15m' | '30m' | 'hour' | 'day' | 'weekdays' | 'week'; atHour?: number | null | undefined; atMinute?: number | null | undefined; weekday?: number | null | undefined; cli?: string | null | undefined; enabled?: boolean; catchUp?: boolean; sessionConfig?: object }]; result: unknown };
   'update-track': { params: [p1: string, p2: { name?: string; cwd?: string | null | undefined; cli?: string | null | undefined; status?: 'active' | 'done'; sortOrder?: number }]; result: unknown };
   'upload-project-file-chunk': { params: [p1: string, p2: string, p3: string, p4: { upload: string; offset: number; base64?: string | null | undefined; last?: boolean | null | undefined; conflict?: 'replace' | 'keep-both' | null | undefined; abort?: boolean | null | undefined }]; result: UploadAnswer };
@@ -296,6 +297,7 @@ const REMOTE_METHODS = [
   'get-active-sessions',
   'get-active-terminals',
   'get-app-version',
+  'get-claude-accounts',
   'get-codex-models',
   'get-codex-usage',
   'get-command-catalog',

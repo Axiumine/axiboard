@@ -161,6 +161,7 @@
           "overrides": {},
           "options": {
             "permissionMode": null,
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": true,
             "model": "",
             "effort": "",
@@ -344,6 +345,7 @@
           },
           "options": {
             "permissionMode": null,
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "",
             "effort": "",

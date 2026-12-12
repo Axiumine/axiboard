@@ -208,6 +208,7 @@
             },
             {
               "permissionMode": "acceptEdits",
+              "claudeConfigDir": "",
               "dangerouslySkipPermissions": false,
               "model": "opus",
               "effort": "",

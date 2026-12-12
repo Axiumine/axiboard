@@ -21,6 +21,7 @@
 // AXIBOARD_ variable is gone once the shell is up. Other shells, and WSL,
 // start as before.
 
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { isPosixShell, isWindows } from './shell-profiles';
@@ -91,6 +92,23 @@ export function ensureWrappers(dir: string): string {
     fs.writeFileSync(file, content, 'utf8');
   }
   return dir;
+}
+
+/**
+ * A file for a terminal to source after the project's own, with the Claude
+ * account chosen for the project (shell-profiles.ts claudeAccountPrefix makes
+ * its text); returns its path.
+ */
+export function ensureAccountFile(dir: string, text: string): string {
+  const file = path.join(dir, `claude-account-${crypto.createHash('sha1').update(text).digest('hex').slice(0, 12)}.sh`);
+  const content = `# Written by Axiboard: the Claude account of the project this terminal is in.\n${text}\n`;
+  let current: string | null = null;
+  try { current = fs.readFileSync(file, 'utf8'); } catch {}
+  if (current !== content) {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(file, content, 'utf8');
+  }
+  return file;
 }
 
 interface TerminalEnvLaunchOptions {

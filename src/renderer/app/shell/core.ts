@@ -8,6 +8,7 @@
 // Was legacy app.js lines 1-135 (R22a). App state (activeSessionId, openSessions,
 // planViewer, the window's mode) comes from state.ts; the other modules' functions
 // are imported (R23c).
+import { sessionInFront } from '../../state/claude-accounts';
 import { ViewerPanel, type ViewerSaveResult } from '../../views/viewer/viewer-panel';
 import { openFileHere } from '../../views/files/files-view';
 import { switchPanel } from '../../views/files/file-panel';
@@ -38,6 +39,7 @@ export function planPanel(): ViewerPanel | null {
 // (activeSessionId's first value: state.ts.)
 export function setActiveSession(id: string | null): void {
   app.activeSessionId = id;
+  sessionInFront.set(id);
   // The main window's session to restore is the main window's: a session
   // window's file panel and buttons follow its session, nothing is saved.
   if (projectWindow()) return;

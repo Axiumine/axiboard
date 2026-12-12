@@ -10,6 +10,8 @@
 // replace it on its vm, and register() is called where main.js registered
 // the handler.
 
+import { claudeFolderPath, otherAccountFolder } from '../claude-accounts';
+import type { ClaudeAccounts } from '../claude-accounts';
 import type * as FsModule from 'fs';
 import type * as NodePty from 'node-pty';
 import type * as OsModule from 'os';
@@ -54,6 +56,8 @@ interface LaunchOptions {
   projectId?: string | null;
   trackId?: string | null;
   forkFrom?: string | null;
+  /** The Claude account of this session alone: an id of claude-accounts.ts. */
+  claudeConfigDir?: string;
   addDirs?: string;
   worktree?: unknown;
   worktreeName?: unknown;
@@ -150,6 +154,8 @@ export interface LaunchedSession {
   tools: GivenTools['tools'] | null;
   launchedAs: string;
   realSessionId?: string | null;
+  /** The Claude account it was started for, when Axiboard chose it (claude-account-watch.ts). */
+  launchAccount?: string | null;
 }
 
 type OpenResult = { ok: boolean; error?: string; reattached?: boolean; mcpActive?: boolean; [field: string]: unknown };
@@ -179,12 +185,19 @@ export interface OpenTerminalDeps {
   shouldStartFresh: typeof SessionLaunchModule.shouldStartFresh;
   findOpenSession: typeof SessionLaunchModule.findOpenSession;
   getMeta(sessionId: string): { archived?: unknown; projectId?: string | null; trackId?: string | null } | null | undefined;
-  getCachedSession(sessionId: string): { runtime?: string | null } | null | undefined;
+  getCachedSession(sessionId: string): { runtime?: string | null; folder?: string | null } | null | undefined;
+  /** The Claude accounts (claude-accounts.ts), and what finds out a session's (claude-account-watch.ts). */
+  accounts: ClaudeAccounts;
+  accountWatch: { watch(session: LaunchedSession): void };
+  claudeAccountPrefix: typeof ShellProfilesModule.claudeAccountPrefix;
+  claudeConversationPrefix: typeof ShellProfilesModule.claudeConversationPrefix;
   activeSessions: Map<string, LaunchedSession>;
   projects: {
     launchContext(projectId: string, projectPath: string): { addDirs: string[]; env: Record<string, string>; worktree?: unknown } | null;
     mergeAddDirs(current: unknown, addDirs: string[]): string;
     envFilesFor(projectId: string, projectPath: string): Promise<string[]>;
+    /** The Claude account chosen for the project, or null. */
+    claudeAccountOf(projectId: string): string | null;
     recordLaunchAssignment(sessionId: string, sessionOptions: LaunchOptions): { projectId: string; trackId: string | null } | null;
     recordPlanLink(projectId: string, file: string | undefined, itemText: string, sessionId: string, how: string): unknown;
     recordScheduleRun(scheduleId: string, sessionId: string): unknown;
@@ -201,7 +214,7 @@ export interface OpenTerminalDeps {
   quoteArgvForShell: typeof ShellProfilesModule.quoteArgvForShell;
   envSourcePrefix: typeof ShellProfilesModule.envSourcePrefix;
   loopbackProxyPrefix: typeof ShellProfilesModule.loopbackProxyPrefix;
-  shellEnv: { terminalEnvLaunch(shell: string, files: string[], options: { wrapperDir: string; env: Record<string, string>; args: string[] }): { args: string[]; env: Record<string, string>; files: string[] } };
+  shellEnv: { ensureAccountFile(dir: string, text: string): string; terminalEnvLaunch(shell: string, files: string[], options: { wrapperDir: string; env: Record<string, string>; args: string[] }): { args: string[]; env: Record<string, string>; files: string[] } };
   shellEnvWrapperDir(): string;
   encodeProjectPath(projectPath: string): string;
   readHead(filePath: string, maxBytes: number): string;
@@ -217,7 +230,7 @@ export interface OpenTerminalDeps {
   isTokenVar(name: string): boolean;
   withoutToken(text: unknown, token?: string | null): string;
   bypassLoopbackProxy(env: Record<string, string | undefined>, address: string | undefined): void;
-  knowledge: { sessionLaunch(projectId: string | null, harnessId: string): GraphLaunch };
+  knowledge: { sessionLaunch(projectId: string | null, harnessId: string, claudeConfigFile?: string): GraphLaunch };
   startMcpServer(sessionId: string, folders: string[], log: Log): Promise<McpServer>;
   closeMcpServer(server: McpServer): void;
   opencodeTools: {
@@ -246,7 +259,7 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
       shellEnvWrapperDir, spawnSessionPty, os, knowledge, CLIS_WITH_TOOLS, startMcpServer, launchedSessionError, giveTools,
       launchedSessionSettings, quoteArgvForShell, envSourcePrefix, loopbackProxyPrefix, isTokenVar, bypassLoopbackProxy,
       withoutToken, createTerminalActivity, process, claimKnownClaudeId, sessionWindows, startTerminalActivitySweep,
-      wireSessionPty, endFailedStart, recordLaunchLink,
+      wireSessionPty, endFailedStart, recordLaunchLink, accounts, accountWatch, claudeAccountPrefix, claudeConversationPrefix,
     } = get();
     sessionOptions = withoutWindowLaunch(_event, sessionOptions);
     if (!mainWindow) return { ok: false, error: 'no window' };
@@ -353,6 +366,31 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
       }
     }
 
+    // The Claude account, the strongest first: the one chosen for this session,
+    // the one chosen for its project, and else what the environment files and
+    // the shell say (null: not known before it runs). A conversation that goes
+    // on, resumed or forked, stays in the account that keeps it. A
+    // CLAUDE_CONFIG_DIR written in preLaunchCmd is part of the command, so it
+    // wins over them all.
+    let account: string | null = null;
+    let conversation: { account: string; transcript: string } | null = null;
+    if (isClaudeSession || isPlainTerminal) {
+      const chosen = (isClaudeSession && sessionOptions?.claudeConfigDir) || (envProjectId && projects.claudeAccountOf(envProjectId)) || null;
+      if (chosen && accounts.has(chosen)) account = chosen;
+      // Never another account in its place: it would use that one's limits.
+      else if (chosen && isClaudeSession && (startFresh && !sessionOptions?.forkFrom)) return { ok: false, error: sessionOptions?.claudeConfigDir
+        ? `The Claude folder ${chosen} is not known or no longer exists. Choose another account.`
+        : `The Claude folder of this project, ${chosen}, no longer exists. Choose another one in the project's menu, Claude account…` };
+    }
+    if (isClaudeSession && (!startFresh || sessionOptions?.forkFrom)) {
+      const sourceId = sessionOptions?.forkFrom || sessionId;
+      const folder = getCachedSession(sourceId)?.folder;
+      if (folder) conversation = { account: accounts.idOfFolder(folder), transcript: ['projects', path.basename(folder), `${sourceId}.jsonl`].join('/') };
+    }
+    const launchAccount = conversation?.account ?? account;
+    /** The one it should have, for what is decided before it runs. */
+    const expectedAccount = launchAccount ?? accounts.lastUsedIn(projectPath);
+
     // Claude asks about every --add-dir it does not trust, again in every session.
     // Ask once here instead, while someone is at the desktop; a phone or a
     // schedule says it is unattended and gets Claude's own question.
@@ -388,8 +426,11 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
 
     if (isClaudeSession) {
       // Snapshot existing .jsonl files before spawning (for new session + fork/plan detection)
-      projectFolder = encodeProjectPath(projectPath);
-      const claudeProjectDir = path.join(PROJECTS_DIR, projectFolder);
+      // in the folder of the account it should have; the one it turns out to
+      // have is looked at again once Claude runs (claude-account-watch.ts).
+      projectFolder = otherAccountFolder(!startFresh ? cachedSession?.folder : null)
+        || accounts.folderKey(expectedAccount, encodeProjectPath(projectPath));
+      const claudeProjectDir = claudeFolderPath(PROJECTS_DIR, projectFolder);
       if (fs.existsSync(claudeProjectDir)) {
         try {
           knownJsonlFiles = new Set(
@@ -453,9 +494,12 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
         // The environment files are sourced at the end of the shell's own
         // startup, through the startup files of shell-env.js.
         let terminalLaunch: { args: string[]; env: Record<string, string>; files: string[] } = { args: shellArgs(shell, undefined, shellExtraArgs), env: terminalEnv, files: [] };
-        if (envFiles.length && !isWsl) {
+        // The project's Claude account last, for a `claude` typed here.
+        const accountText = account && !isWsl ? claudeAccountPrefix(shell, accounts.configDir(account)) : '';
+        if ((envFiles.length || accountText) && !isWsl) {
           try {
-            terminalLaunch = shellEnv.terminalEnvLaunch(shell, envFiles, { wrapperDir: shellEnvWrapperDir(), env: terminalEnv, args: terminalLaunch.args });
+            const files = accountText ? [...envFiles, shellEnv.ensureAccountFile(shellEnvWrapperDir(), accountText)] : envFiles;
+            terminalLaunch = shellEnv.terminalEnvLaunch(shell, files, { wrapperDir: shellEnvWrapperDir(), env: terminalEnv, args: terminalLaunch.args });
             if (terminalLaunch.files.length) log.info(`[env] ${sessionId} sources ${terminalLaunch.files.join(', ')}`);
           } catch (err) {
             log.error('[env] terminal startup files failed', err);
@@ -476,7 +520,8 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
         // when the agent has none of its own (knowledge.js sessionLaunch).
         let graph: GraphLaunch = {};
         try {
-          graph = knowledge.sessionLaunch(sessionOptions?.projectId || getMeta(sessionId)?.projectId || null, harness.id);
+          graph = knowledge.sessionLaunch(sessionOptions?.projectId || getMeta(sessionId)?.projectId || null, harness.id,
+            ...(isClaudeSession && expectedAccount !== accounts.fallback() ? [accounts.configFile(expectedAccount)] : []));
           const { claudeServers: _forGiveTools, ...graphOptions } = graph;
           if (graphOptions.mcpConfig || graphOptions.mcpServers) sessionOptions = { ...(sessionOptions || {}), ...graphOptions };
         } catch (err) {
@@ -558,7 +603,9 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
         // exclusions come after them.
         const envPrefix = envSourcePrefix(shell, envFiles);
         const proxyPrefix = given ? loopbackProxyPrefix(shell, given.proxyBypass) : '';
-        claudeCmd = envPrefix + proxyPrefix + claudeCmd;
+        const accountPrefix = (account ? claudeAccountPrefix(shell, accounts.configDir(account)) : '')
+          + (conversation ? claudeConversationPrefix(shell, accounts.configDir(conversation.account), conversation.transcript) : '');
+        claudeCmd = envPrefix + accountPrefix + proxyPrefix + claudeCmd;
         if (envPrefix) log.info(`[env] ${sessionId} sources ${envFiles.join(', ')}`);
 
         if (mcpServer) claudeCmd += ' --ide';
@@ -569,6 +616,11 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
           TERM_PROGRAM: 'iTerm.app', TERM_PROGRAM_VERSION: '3.6.6', FORCE_COLOR: '3', ITERM_SESSION_ID: '1',
           ...projectEnv,
         };
+        // A shell that takes no prefix has the account in its environment.
+        if (launchAccount && !accountPrefix) {
+          const configDir = accounts.configDir(launchAccount);
+          if (configDir) ptyEnv.CLAUDE_CONFIG_DIR = configDir; else delete ptyEnv.CLAUDE_CONFIG_DIR;
+        }
         // A harness that cannot be told its session id up front gets to stamp the
         // environment instead, so its transcript can be recognised afterwards.
         if (startFresh && harness.launchEnv) Object.assign(ptyEnv, harness.launchEnv(sessionId));
@@ -646,9 +698,11 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
       mcpServer, _openedAt: Date.now(),
       tools: given?.tools || null,
       launchedAs: sessionId, // its first id, for findOpenSession
+      launchAccount,
     };
     activeSessions.set(sessionId, session);
     claimKnownClaudeId(sessionId, session, { resumed: !startFresh });
+    accountWatch.watch(session);
     // Started from a session window: its output goes there (session-windows.js).
     sessionWindows.takeOwnership(session, _event?.sender || null);
     if (session.activity) startTerminalActivitySweep();

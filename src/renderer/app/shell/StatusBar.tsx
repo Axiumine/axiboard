@@ -29,6 +29,8 @@ export interface QuotaRow {
 export interface QuotaGroupView {
   runtime: string;
   rows: QuotaRow[];
+  /** The Claude account they are of, with more than one: its folder, and why there are no bars. */
+  account?: { label: string; dir: string; note?: string };
 }
 
 export interface StatusBarView {
@@ -98,6 +100,8 @@ function QuotaGroup({ group }: { group: QuotaGroupView }) {
       <span className="quota-runtime-icon" title={codex ? 'Codex' : 'Claude'}>
         {svgElements(codex ? ICONS.codex(12) : ICONS.claude(12))}
       </span>
+      {group.account ? <span className="quota-account" title={`Claude account: ${group.account.dir}`}>{group.account.label}</span> : null}
+      {group.account?.note ? <span className="quota-note" title={group.account.note}>n/a</span> : null}
       {group.rows.map((row, i) => <QuotaBar key={i} row={row} />)}
     </span>
   );

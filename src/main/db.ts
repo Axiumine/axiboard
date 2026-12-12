@@ -102,6 +102,7 @@ interface ProjectRow {
   created: string;
   modified: string;
   defaultCwd: string | null;
+  claudeConfigDir: string | null;
   snoozedUntil: string | null;
   snoozedAt: string | null;
   starred: number | null;
@@ -611,6 +612,8 @@ db.exec(`
   if (!cols.has('lspServers')) db.exec('ALTER TABLE projects ADD COLUMN lspServers TEXT');
   // The version of the project's picture (project-icons.js), null while it shows initials.
   if (!cols.has('icon')) db.exec('ALTER TABLE projects ADD COLUMN icon TEXT');
+  // The Claude account of its sessions (claude-accounts.ts): 'default' or a folder; null leaves it to local.sh and the shell.
+  if (!cols.has('claudeConfigDir')) db.exec('ALTER TABLE projects ADD COLUMN claudeConfigDir TEXT');
 }
 // Which session started or finished a plan phase or a todo. Items are matched
 // by their text, not their line, so editing the file above an item does not
@@ -1103,7 +1106,7 @@ function deleteSetting(key: string): void {
 
 // --- Project functions ---
 
-const PROJECT_PATCH_KEYS = ['name', 'status', 'sharedBranch', 'branchName', 'defaultCwd', 'snoozedUntil', 'snoozedAt', 'starred', 'starRank', 'icon', 'modified'];
+const PROJECT_PATCH_KEYS = ['name', 'status', 'sharedBranch', 'branchName', 'defaultCwd', 'claudeConfigDir', 'snoozedUntil', 'snoozedAt', 'starred', 'starRank', 'icon', 'modified'];
 const TRACK_PATCH_KEYS = ['name', 'cwd', 'cli', 'status', 'sortOrder'];
 const SCHEDULE_PATCH_KEYS = ['name', 'trackId', 'cwd', 'prompt', 'every', 'atHour', 'atMinute', 'weekday', 'cron', 'cli', 'enabled', 'catchUp', 'lastRunAt', 'lastSessionId', 'sessionConfig'];
 

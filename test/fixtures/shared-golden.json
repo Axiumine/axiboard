@@ -10585,6 +10585,15 @@
        ]
       },
       {
+       "key": "claudeConfigDir",
+       "label": "Claude account",
+       "type": "text",
+       "default": "",
+       "newOnly": true,
+       "accounts": true,
+       "description": "The folder Claude Code runs with (CLAUDE_CONFIG_DIR)"
+      },
+      {
        "key": "dangerouslySkipPermissions",
        "type": "boolean",
        "default": false,

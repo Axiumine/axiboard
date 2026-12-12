@@ -712,6 +712,10 @@
     "spinning": false,
     "calls": [
       {
+        "method": "getClaudeAccounts",
+        "args": []
+      },
+      {
         "method": "getCodexUsage",
         "args": []
       },
@@ -1437,6 +1441,10 @@
     ],
     "spinning": false,
     "calls": [
+      {
+        "method": "getClaudeAccounts",
+        "args": []
+      },
       {
         "method": "getCodexUsage",
         "args": []

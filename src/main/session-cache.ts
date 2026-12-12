@@ -6,6 +6,7 @@ import { Worker } from 'worker_threads';
 import { getFolderIndexMtimeMs } from './folder-index-state';
 import { encodeProjectPath } from './encode-project-path';
 import { emit } from './broadcast';
+import { claudeFolderPath } from './claude-accounts';
 
 // What this module uses of the harness registry, spelled out: the registry is
 // plain JavaScript and its inferred types are a union of every harness.
@@ -157,6 +158,8 @@ interface SessionCacheLog {
 
 interface SessionCacheContext {
   PROJECTS_DIR: string;
+  /** Every account's projects folder, PROJECTS_DIR first (claude-accounts.ts); only that one when left out. */
+  claudeRoots?: () => string[];
   activeSessions: Map<string, ActiveSession>;
   log: SessionCacheLog;
   db: SessionCacheDb;
@@ -223,12 +226,13 @@ const { deriveProjectPath, readSessionFile } = claude;
  *
  * Claude's root is the injected PROJECTS_DIR, not claude.sessionsRoot(): init()
  * is handed that path so tests and the dev data-dir override can repoint it, and
- * resolving through the harness default would quietly ignore them. Prefixed keys
- * belong to a harness with a fixed root of its own, so those do go through it.
+ * resolving through the harness default would quietly ignore them. The key of
+ * another account's folder is its whole path. Prefixed keys belong to a harness
+ * with a fixed root of its own, so those do go through it.
  */
 function resolveFolderPath(folder: string): string {
   const h = harnessForFolder(folder);
-  if (!h.folderPrefix) return path.join(PROJECTS_DIR, folder);
+  if (!h.folderPrefix) return claudeFolderPath(PROJECTS_DIR, folder);
   return h.folderPath(String(folder).slice(h.folderPrefix.length));
 }
 
@@ -287,6 +291,7 @@ function currentSessionStamp(h: Harness, session: SessionRow, filePath: string |
  * Call init(ctx) once with the shared context object.
  */
 
+let claudeRoots: () => string[] = () => [PROJECTS_DIR];
 let PROJECTS_DIR: string, activeSessions: Map<string, ActiveSession>, log: SessionCacheLog;
 let deleteCachedFolder: SessionCacheDb['deleteCachedFolder'], getCachedByFolder: SessionCacheDb['getCachedByFolder'], getCachedSession: SessionCacheDb['getCachedSession'], upsertCachedSessions: SessionCacheDb['upsertCachedSessions'], deleteCachedSession: SessionCacheDb['deleteCachedSession'];
 let deleteSearchFolder: SessionCacheDb['deleteSearchFolder'], deleteSearchSession: SessionCacheDb['deleteSearchSession'], upsertSearchEntries: SessionCacheDb['upsertSearchEntries'];
@@ -299,6 +304,7 @@ export function init(ctx: SessionCacheContext): void {
   indexer = ctx.indexer || null;
   withImmediateTransaction = ctx.db.withImmediateTransaction || null;
   PROJECTS_DIR = ctx.PROJECTS_DIR;
+  claudeRoots = ctx.claudeRoots || (() => [PROJECTS_DIR]);
   activeSessions = ctx.activeSessions;
   log = ctx.log;
   // DB functions
@@ -459,18 +465,21 @@ function disabledHarnessIds(): Set<string> {
  * Every folder key worth indexing, across every harness available here.
  *
  * Claude's come from the injected PROJECTS_DIR rather than its own root, for
- * the same reason resolveFolderPath does — see the note there. A harness whose
+ * the same reason resolveFolderPath does — see the note there — and from the
+ * folder of every other account (claude-accounts.ts). A harness whose
  * home directory is missing contributes nothing and costs one existsSync.
  */
 function listAllFolders(): string[] {
   const disabled = disabledHarnessIds();
   const folders: string[] = [];
   if (!disabled.has(DEFAULT_HARNESS)) {
-    try {
-      for (const d of fs.readdirSync(PROJECTS_DIR, { withFileTypes: true })) {
-        if (d.isDirectory() && d.name !== '.git') folders.push(d.name);
-      }
-    } catch {}
+    for (const root of claudeRoots()) {
+      try {
+        for (const d of fs.readdirSync(root, { withFileTypes: true })) {
+          if (d.isDirectory() && d.name !== '.git') folders.push(root === PROJECTS_DIR ? d.name : path.join(root, d.name));
+        }
+      } catch {}
+    }
   }
   for (const h of availableHarnesses()) {
     if (!h.folderPrefix) continue; // the unprefixed namespace is PROJECTS_DIR, above

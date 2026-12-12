@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The project folder can be a Git repository of its own: the Git tab (History, Pull Requests, Actions, Worktrees) and the phone show it first, as "project", beside the attached folders. While it is not one, the History offers **Init Git in project folder**, which runs `git init` there. A block of its `.gitignore`, kept by Axiboard, leaves out `local.sh`, `repos/` and the attached folders inside it.
+- Several Claude accounts at once, one for each folder that `CLAUDE_CONFIG_DIR` names. The status bar shows the usage of the account of the session in front, with its folder, and Stats has a tab for each account.
+- Choose the account when a session starts (**New session** in a project's menu has a row for each one) or for a whole project (**Claude account…** in its menu, or its Settings). A new folder can be written with `~/`. Settings › Claude Code lists the folders.
+- The conversations of every account are in the sidebar and in the search, and a resumed or forked one goes on in its own account. Plans, memories, side questions (`/btw`), folder trust, the Commands palette and the code graph follow the account too, and the phone shows each one's usage.
 - **Attach folder** and the New project dialog take several folders at once: select them together in the folder picker. One question asks how the project should work in the Git repositories among them.
 
 ### Changed

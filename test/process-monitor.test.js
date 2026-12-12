@@ -358,3 +358,26 @@ test('Linux lists the filesystems of home, the projects and the app, each once',
   assert.deepEqual(asked[0], ['-kP', '--', '/home/me', '/home/me/projects', '/opt/Axiboard']);
   assert.deepEqual(disks.map(d => [d.name, d.primary, d.freeBytes]), [['/home', true, 60 * 1024], ['/', false, 5 * 1024]]);
 });
+
+// --- Which account a Claude session runs with ---
+
+test("a session's CLAUDE_CONFIG_DIR is read from its Claude process, not from its arguments", async () => {
+  const monitorOf = (args, environment) => createProcessMonitor({
+    platform: 'darwin',
+    exec: async (file, argv) => (argv.includes('-A') ? PS : argv[0] === 'eww' ? `${args} ${environment}\n` : `${args}\n`),
+  });
+  const prompt = 'claude --ide use CLAUDE_CONFIG_DIR=/wrong here';
+  assert.equal(await monitorOf(prompt, 'HOME=/Users/me CLAUDE_CONFIG_DIR=/Users/me/My Dir TERM=xterm').claudeConfigDir(100), '/Users/me/My Dir');
+  assert.equal(await monitorOf('claude', 'HOME=/Users/me CLAUDE_CONFIG_DIR=/Users/me/.claude-work').claudeConfigDir(100), '/Users/me/.claude-work');
+  assert.equal(await monitorOf(prompt, 'HOME=/Users/me TERM=xterm').claudeConfigDir(100), null, 'not set');
+  assert.equal(await monitorOf('bash', 'HOME=/Users/me').claudeConfigDir(200), undefined, 'no Claude process yet');
+});
+
+test('on Linux it comes from /proc, and on Windows it cannot be read', async () => {
+  const linux = createProcessMonitor({
+    platform: 'linux', exec: async () => PS,
+    readFile: async (file) => { assert.equal(file, '/proc/101/environ'); return 'HOME=/home/me\0CLAUDE_CONFIG_DIR=/home/me/.claude-work\0'; },
+  });
+  assert.equal(await linux.claudeConfigDir(100), '/home/me/.claude-work');
+  assert.equal(await createProcessMonitor({ platform: 'win32', exec: async () => '' }).claudeConfigDir(100), undefined);
+});

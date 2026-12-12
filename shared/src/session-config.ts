@@ -20,6 +20,8 @@ type Field = {
   suggestions?: string[];
   catalog?: string;
   modelField?: string;
+  /** Its choices are the computer's Claude accounts (get-claude-accounts): a form offers them, and leaves the field out with only one. */
+  accounts?: boolean;
   /** CLIs with no way to take the field. */
   except?: string[];
 };
@@ -54,6 +56,8 @@ const CODEX_EFFORTS = [...CLAUDE_EFFORTS, { value: 'ultra', label: 'Ultra' }];
 const FIELDS: Record<string, Field[]> = {
   claude: [
     { key: 'permissionMode', label: 'Permission Mode', type: 'permission', default: null, choices: PERMISSION_MODES },
+    // The id of one of the computer's accounts (get-claude-accounts). newOnly: a conversation that goes on stays in its own.
+    { key: 'claudeConfigDir', label: 'Claude account', type: 'text', default: '', newOnly: true, accounts: true, description: 'The folder Claude Code runs with (CLAUDE_CONFIG_DIR)' },
     { key: 'dangerouslySkipPermissions', type: 'boolean', default: false, hidden: true },
     { key: 'model', label: 'Model', type: 'text', default: '', more: true, placeholder: 'default', suggestions: ['fable', 'opus', 'sonnet'], description: "Blank uses Claude's default. An alias or a full model name" },
     { key: 'effort', label: 'Effort', type: 'select', default: '', more: true, choices: CLAUDE_EFFORTS, description: "Default uses Claude's own setting" },

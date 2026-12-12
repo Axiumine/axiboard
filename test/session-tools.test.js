@@ -356,6 +356,7 @@ printf '%s\\0' "$@"
       ...load('squad-store'), ...load('squad-delivery'), newMessageId: load('opencode-sessions').newMessageId,
       getHarness, claudeHarness: getHarness('claude'), DEFAULT_HARNESS: harnesses.DEFAULT_HARNESS,
       progressBusyState: harnesses.progressBusyState,
+      ...require(path.join(root, 'testing', 'claude-account-names.js')).claudeAccountNames({ home, projectsDir }),
       PROJECTS_DIR: projectsDir, MAX_BUFFER_SIZE: 1 << 20, activeSessions: app.activeSessions,
       // The shells
       ...shells, resolveShell: () => ({ id: 'test', path: shell }), effectiveShellProfileId: () => 'test',

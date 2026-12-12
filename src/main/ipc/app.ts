@@ -18,6 +18,7 @@ import type * as FsModule from 'fs';
 import type * as NodePty from 'node-pty';
 import type * as OsModule from 'os';
 import type * as PathModule from 'path';
+import type { ClaudeAccounts } from '../claude-accounts';
 import type * as ClaudeAuthModule from '../claude-auth';
 import type * as CodexAuthModule from '../codex-auth';
 import type { createLicenseDocuments } from '../license-documents';
@@ -55,6 +56,8 @@ interface MessageBox {
 }
 
 export interface AppDeps {
+  claudeAccounts: Pick<ClaudeAccounts, 'has' | 'configDir' | 'statsFile' | 'each' | 'ids' | 'dir' | 'label' | 'plansDir' | 'projectsRoots'>;
+  claudeAccountPrefix: typeof ShellProfilesModule.claudeAccountPrefix;
   app: Pick<App, 'getVersion'>;
   autoUpdater: { checkForUpdates(): unknown; downloadUpdate(): unknown; quitAndInstall(): void } | null;
   BrowserWindow: Pick<typeof BrowserWindow, 'fromWebContents'>;
@@ -84,7 +87,7 @@ export interface AppDeps {
   mainWindow: BrowserWindow | null;
   openedFiles: typeof OpenedFilesModule;
   os: Pick<typeof OsModule, 'homedir'>;
-  path: Pick<typeof PathModule, 'join' | 'basename' | 'resolve'>;
+  path: Pick<typeof PathModule, 'join' | 'basename' | 'resolve' | 'sep'>;
   PLANS_DIR: string;
   projectResolver: typeof PlansSourceModule.projectResolver;
   projects: { projectForCwd: NonNullable<Parameters<typeof PlansSourceModule.projectResolver>[1]> };
@@ -100,7 +103,6 @@ export interface AppDeps {
   SETTING_DEFAULTS: { shellProfile?: string | null };
   shellArgs: typeof ShellProfilesModule.shellArgs;
   STATS_CACHE_PATH: string;
-  statsRefreshInFlight: Promise<unknown> | null;
   upsertSearchEntries(entries: Array<{ id: string; type: string; folder: string | null; title: string; body: string }>): unknown;
 }
 
@@ -134,19 +136,24 @@ export function register(ipcMain: IpcMainLike, ctx: AppDeps): void {
     return ['save', 'discard', 'cancel'][response] || 'cancel';
   });
 
+  /** The plans folder of each Claude account, ~/.claude's first. */
+  const planDirs = (): string[] => ctx.claudeAccounts.each(id => (id === 'default' ? ctx.PLANS_DIR : ctx.claudeAccounts.plansDir(id))).map(({ path: dir }) => dir);
+
   // --- IPC: get-plans ---
   // Each plan with the session that wrote it, its folder and project, for the
   // Plans tab's Group, Filter and Sort (plans-source.js, views/plans/plans-list.ts).
   ipcMain.handle('get-plans', () => {
     const { PLANS_DIR, console, dbModule, deleteSearchType, linkPlans, projectResolver, projects, readPlans, upsertSearchEntries } = ctx;
     try {
-      const plans = readPlans(PLANS_DIR);
+      const plans = planDirs().flatMap(dir => readPlans(dir).map(plan => (dir === PLANS_DIR ? plan : { ...plan, dir })))
+        .sort((a, b) => new Date(b.modified).getTime() - new Date(a.modified).getTime());
 
       // Index plans for FTS
       try {
         deleteSearchType('plan');
         upsertSearchEntries(plans.map(p => ({
-          id: p.filename, type: 'plan', folder: null,
+          // As the list tells them apart (views/plans/plan-key.ts).
+          id: p.dir ? `${p.dir}/${p.filename}` : p.filename, type: 'plan', folder: null,
           title: p.title,
           body: p.content,
         })));
@@ -168,10 +175,10 @@ export function register(ipcMain: IpcMainLike, ctx: AppDeps): void {
   });
 
   // --- IPC: read-plan ---
-  ipcMain.handle('read-plan', (_event: unknown, filename: string) => {
+  ipcMain.handle('read-plan', (_event: unknown, filename: string, dir?: unknown) => {
     const { PLANS_DIR, console, fs, path } = ctx;
     try {
-      const filePath = path.join(PLANS_DIR, path.basename(filename));
+      const filePath = path.join(planDirs().find(known => known === dir) || PLANS_DIR, path.basename(filename));
       const content = fs.readFileSync(filePath, 'utf8');
       return { content, filePath };
     } catch (err) {
@@ -182,10 +189,10 @@ export function register(ipcMain: IpcMainLike, ctx: AppDeps): void {
 
   // --- IPC: save-plan ---
   ipcMain.handle('save-plan', (_event: unknown, filePath: string, content: string) => {
-    const { PLANS_DIR, console, fs, path } = ctx;
+    const { console, fs, path } = ctx;
     try {
       const resolved = path.resolve(filePath);
-      if (!resolved.startsWith(PLANS_DIR)) {
+      if (!planDirs().some(dir => resolved.startsWith(dir + path.sep))) {
         return { ok: false, error: 'path outside plans directory' };
       }
       fs.writeFileSync(resolved, content, 'utf8');
@@ -196,13 +203,23 @@ export function register(ipcMain: IpcMainLike, ctx: AppDeps): void {
     }
   });
 
+  // The stats and the usage are an account's (claude-accounts.ts): `account` is
+  // its id. Left out, it is the app's own, as it was before there were more. One
+  // that is not known, or whose folder is gone, has none: never another's, which
+  // the page would show under its name.
+  const isGone = (account: unknown): boolean => account !== undefined && account !== null && !ctx.claudeAccounts.has(account);
+  const GONE = { _error: true, message: 'The folder of this Claude account is not known, or no longer there.' };
+  const knownAccount = (account: unknown): string | null => (ctx.claudeAccounts.has(account) ? account : null);
+  const statsFileOf = (account: string | null): string => (account ? ctx.claudeAccounts.statsFile(account) : ctx.STATS_CACHE_PATH);
+
   // --- IPC: get-stats ---
-  ipcMain.handle('get-stats', () => {
-    const { DEFAULT_HARNESS, STATS_CACHE_PATH, console, fs, harnessEnabled } = ctx;
-    if (!harnessEnabled(DEFAULT_HARNESS)) return null;
+  ipcMain.handle('get-stats', (_event: unknown, account?: unknown) => {
+    const { DEFAULT_HARNESS, console, fs, harnessEnabled } = ctx;
+    if (!harnessEnabled(DEFAULT_HARNESS) || isGone(account)) return null;
+    const statsFile = statsFileOf(knownAccount(account));
     try {
-      if (!fs.existsSync(STATS_CACHE_PATH)) return null;
-      const raw = fs.readFileSync(STATS_CACHE_PATH, 'utf8');
+      if (!fs.existsSync(statsFile)) return null;
+      const raw = fs.readFileSync(statsFile, 'utf8');
       return JSON.parse(raw);
     } catch (err) {
       console.error('Error reading stats cache:', err);
@@ -210,24 +227,30 @@ export function register(ipcMain: IpcMainLike, ctx: AppDeps): void {
     }
   });
 
-  ipcMain.handle('refresh-stats', async () => {
-    const { DEFAULT_HARNESS, SETTING_DEFAULTS, STATS_CACHE_PATH, cleanPtyEnv, fetchAndTransformUsage, getSetting, harnessEnabled, log, os, pty, refreshStatsCache, resolveShell, runStatsCommand, shellArgs } = ctx;
+  const statsRefreshes = new Map<string, Promise<unknown>>(); // account → its refresh, while it runs
+  ipcMain.handle('refresh-stats', async (_event: unknown, account?: unknown) => {
+    const { DEFAULT_HARNESS, SETTING_DEFAULTS, claudeAccountPrefix, cleanPtyEnv, fetchAndTransformUsage, getSetting, harnessEnabled, log, os, pty, refreshStatsCache, resolveShell, runStatsCommand, shellArgs } = ctx;
     if (!harnessEnabled(DEFAULT_HARNESS)) return { stats: null, usage: {} };
-    if (ctx.statsRefreshInFlight) return ctx.statsRefreshInFlight;
+    if (isGone(account)) return { stats: null, usage: GONE };
+    const id = knownAccount(account);
+    const running = statsRefreshes.get(id || '');
+    if (running) return running;
 
-    ctx.statsRefreshInFlight = (async () => {
-      const usagePromise = fetchAndTransformUsage().catch(() => ({}));
-      const result = await refreshStatsCache(STATS_CACHE_PATH, () => {
+    const configDir = id ? ctx.claudeAccounts.configDir(id) : undefined;
+    const refresh = (async () => {
+      const usagePromise = fetchAndTransformUsage(configDir).catch(() => ({}));
+      const result = await refreshStatsCache(statsFileOf(id), () => {
         const globalSettings = getSetting('global') || {};
         const profile = resolveShell(globalSettings.shellProfile || SETTING_DEFAULTS.shellProfile);
         return runStatsCommand({
           spawn: (...args: [string, string[], unknown]) => pty.spawn(...args),
           shell: profile.path,
-          args: shellArgs(profile.path, 'claude "/stats"', profile.args || []),
+          args: shellArgs(profile.path, (configDir === undefined ? '' : claudeAccountPrefix(profile.path, configDir)) + 'claude "/stats"', profile.args || []),
           options: {
             name: 'xterm-256color', cols: 120, rows: 40, cwd: os.homedir(),
             env: {
               ...cleanPtyEnv,
+              ...(configDir ? { CLAUDE_CONFIG_DIR: configDir } : {}),
               TERM: 'xterm-256color', COLORTERM: 'truecolor',
               TERM_PROGRAM: 'iTerm.app', TERM_PROGRAM_VERSION: '3.6.6',
               FORCE_COLOR: '3', ITERM_SESSION_ID: '1',
@@ -238,16 +261,29 @@ export function register(ipcMain: IpcMainLike, ctx: AppDeps): void {
       if (result.statsError) log.warn('Error refreshing stats:', result.statsError);
       return { ...result, usage: await usagePromise || {} };
     })();
-    try { return await ctx.statsRefreshInFlight; }
-    finally { ctx.statsRefreshInFlight = null; }
+    statsRefreshes.set(id || '', refresh);
+    try { return await refresh; }
+    finally { statsRefreshes.delete(id || ''); }
   });
 
   // --- IPC: get-usage (lightweight, API-only, no PTY) ---
-  ipcMain.handle('get-usage', async () => {
+  // An account's answer is kept for a minute: the status bar asks at every
+  // change of session, and the API limits how often it may be asked.
+  const USAGE_MAX_AGE_MS = 60 * 1000;
+  const usageOf = new Map<string, { at: number; answer: Promise<object> }>();
+  ipcMain.handle('get-usage', async (_event: unknown, account?: unknown, force?: unknown) => {
     const { DEFAULT_HARNESS, fetchAndTransformUsage, harnessEnabled, log } = ctx;
     if (!harnessEnabled(DEFAULT_HARNESS)) return {};
+    if (isGone(account)) return GONE;
+    const id = knownAccount(account);
     try {
-      return await fetchAndTransformUsage() || {};
+      if (!id) return await fetchAndTransformUsage() || {};
+      let kept = usageOf.get(id);
+      if (!kept || force === true || Date.now() - kept.at >= USAGE_MAX_AGE_MS) {
+        kept = { at: Date.now(), answer: fetchAndTransformUsage(ctx.claudeAccounts.configDir(id)) };
+        usageOf.set(id, kept);
+      }
+      return await kept.answer || {};
     } catch (err) {
       log.error('Error fetching usage:', err);
       return {};
@@ -269,23 +305,28 @@ export function register(ipcMain: IpcMainLike, ctx: AppDeps): void {
   });
 
   ipcMain.handle('get-memories', () => {
-    const { CLAUDE_DIR, PROJECTS_DIR, console, deleteSearchType, deriveProjectPath, folderToShortPath, fs, getSetting, path, scanMdFiles, upsertSearchEntries } = ctx;
+    const { CLAUDE_DIR, PROJECTS_DIR, claudeAccounts, console, deleteSearchType, deriveProjectPath, folderToShortPath, fs, getSetting, path, scanMdFiles, upsertSearchEntries } = ctx;
     const global = getSetting('global') || {};
     const hiddenProjects = new Set(global.hiddenProjects || []);
 
     // --- Global files ---
-    const globalFiles = scanMdFiles(CLAUDE_DIR).map(f => ({ ...f, displayPath: '~/.claude' }));
+    const globalFiles = claudeAccounts.each(id => (id === 'default' ? CLAUDE_DIR : claudeAccounts.dir(id)))
+      .flatMap(({ id, path: dir }) => scanMdFiles(dir).map(f => ({ ...f, displayPath: claudeAccounts.label(id) })));
 
     // --- Per-project files ---
     const projects: Array<{ folder: string; projectPath: string; shortName: string; files: Array<MdFile & { displayPath: string; source?: string }> }> = [];
+    // A project used with more than one account is one group, with the files of them all.
+    const groups = new Map<string, (typeof projects)[number]>();
     try {
-      if (fs.existsSync(PROJECTS_DIR)) {
-        const folders = fs.readdirSync(PROJECTS_DIR, { withFileTypes: true })
+      for (const { id, root } of claudeAccounts.projectsRoots()) {
+        if (!fs.existsSync(root)) continue;
+        const home = claudeAccounts.label(id);
+        const folders = fs.readdirSync(root, { withFileTypes: true })
           .filter(d => d.isDirectory() && d.name !== '.git')
           .map(d => d.name);
 
         for (const folder of folders) {
-          const folderPath = path.join(PROJECTS_DIR, folder);
+          const folderPath = path.join(root, folder);
           const projectPath = deriveProjectPath(folderPath, folder);
           if (projectPath && hiddenProjects.has(projectPath)) continue;
 
@@ -295,20 +336,21 @@ export function register(ipcMain: IpcMainLike, ctx: AppDeps): void {
           const shortName = projectPath
             ? projectPath.split(/[\\/]/).filter(Boolean).slice(-2).join('/')
             : folderToShortPath(folder);
-          const files: Array<MdFile & { displayPath: string; source?: string }> = [];
-          const seenPaths = new Set();
+          const known = projectPath ? groups.get(projectPath) : undefined;
+          const files: Array<MdFile & { displayPath: string; source?: string }> = known?.files || [];
+          const seenPaths = new Set(files.map(f => f.filePath));
 
           // 1. ~/.claude/projects/{folder}/ — claude-home .md files
           const claudeHomeFiles = scanMdFiles(folderPath);
           for (const f of claudeHomeFiles) {
-            files.push({ ...f, displayPath: '~/.claude', source: 'claude-home' });
+            files.push({ ...f, displayPath: home, source: 'claude-home' });
             seenPaths.add(f.filePath);
           }
           // memory/MEMORY.md
           const memoryDir = path.join(folderPath, 'memory');
           const memoryFiles = scanMdFiles(memoryDir);
           for (const f of memoryFiles) {
-            files.push({ ...f, displayPath: '~/.claude', source: 'claude-home' });
+            files.push({ ...f, displayPath: home, source: 'claude-home' });
             seenPaths.add(f.filePath);
           }
 
@@ -348,8 +390,10 @@ export function register(ipcMain: IpcMainLike, ctx: AppDeps): void {
             }
           }
 
-          if (files.length > 0) {
-            projects.push({ folder, projectPath: projectPath || '', shortName, files });
+          if (files.length > 0 && !known) {
+            const group = { folder: root === PROJECTS_DIR ? folder : folderPath, projectPath: projectPath || '', shortName, files };
+            projects.push(group);
+            if (projectPath) groups.set(projectPath, group);
           }
         }
       }

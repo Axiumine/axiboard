@@ -6,6 +6,7 @@
 // read through `get` when these run, so it may be declared after this is made.
 
 import type * as FsModule from 'fs';
+import { claudeFolderPath, otherAccountFolder } from '../claude-accounts';
 
 /** A record's labels, as herdr-core keeps them (hc-engine.js). */
 type HcLabels = Record<string, string | undefined>;
@@ -49,7 +50,7 @@ export interface HcAdoptDeps {
   encodeProjectPath(projectPath: string): string;
   getHarness(id: string): unknown;
   getMeta(sessionId: string): { projectId?: string | null; trackId?: string | null } | null | undefined;
-  getCachedSession(sessionId: string): unknown;
+  getCachedSession(sessionId: string): { folder?: string | null } | null | undefined;
   createTerminalActivity(options: { shellName: string; canPollProcess: boolean }): unknown;
   startTerminalActivitySweep(): void;
   activeSessions: Map<string, unknown>;
@@ -58,6 +59,8 @@ export interface HcAdoptDeps {
   opencodeTools: { adopted(sessionId: string, session: object, labels: HcLabels, options: { graph: unknown }): void };
   /** Its IDE server in the bridge, under the key its labels kept (mcp-bridge.ts); null without one. */
   adoptMcpServer(sessionId: string, key: string | undefined, port: number): { port: number; key: string } | null;
+  /** Finds out its Claude account (claude-account-watch.ts). */
+  accountWatch?: { watch(session: object): void };
   knowledge: { sessionLaunch(projectId: string | null, runtime: string): { opencodeServer?: unknown } };
   log: Log;
   hcEngine: {
@@ -70,7 +73,7 @@ export function createHcAdopt(get: () => HcAdoptDeps) {
   /** The .jsonl files of a Claude project folder, and the slug of one session, as open-terminal reads them. */
   function claudeFolderSnapshot(projectFolder: string | null, sessionId: string): { known: Set<string>; slug: string | null } {
     const { path, fs, PROJECTS_DIR, readHead } = get();
-    const dir = path.join(PROJECTS_DIR, projectFolder);
+    const dir = projectFolder ? claudeFolderPath(PROJECTS_DIR, projectFolder) : PROJECTS_DIR;
     let known = new Set<string>();
     let slug: string | null = null;
     try { known = new Set(fs.readdirSync(dir).filter(f => f.endsWith('.jsonl'))); } catch {}
@@ -194,7 +197,7 @@ export function createHcAdopt(get: () => HcAdoptDeps) {
   async function adoptHcSessions(): Promise<void> {
     const {
       process, DEFAULT_HARNESS, encodeProjectPath, getHarness, getMeta, createTerminalActivity, startTerminalActivitySweep,
-      activeSessions, wireSessionPty, opencodeTools, log, hcEngine, adoptMcpServer,
+      activeSessions, wireSessionPty, opencodeTools, log, hcEngine, adoptMcpServer, getCachedSession, accountWatch,
     } = get();
     const records = await hcEngine.list();
     claimKeptClaudeIds(records);
@@ -209,7 +212,8 @@ export function createHcAdopt(get: () => HcAdoptDeps) {
         const harness = runtimeId ? getHarness(runtimeId) : null;
         const projectPath = labels.projectPath || record.cwd;
         const isClaude = runtimeId === DEFAULT_HARNESS;
-        const projectFolder = isClaude ? encodeProjectPath(projectPath) : null;
+        // Where its transcript is, when it has one: an account's own folder (claude-accounts.ts).
+        const projectFolder = isClaude ? otherAccountFolder(getCachedSession(sessionId)?.folder) || encodeProjectPath(projectPath) : null;
         const { known, slug } = isClaude ? claudeFolderSnapshot(projectFolder, sessionId) : { known: new Set<string>(), slug: null };
         // Claude only: the others identify their launch by a tag that stays valid.
         const idIsReal = isClaude && !!labels.pendingSpawnedAt && adoptedIdIsReal(known, sessionId);
@@ -251,6 +255,7 @@ export function createHcAdopt(get: () => HcAdoptDeps) {
         claimKnownClaudeId(sessionId, session);
         if (session.activity) startTerminalActivitySweep();
         wireSessionPty(sessionId, session, harness);
+        accountWatch?.watch(session);
         // Its tools come back on a new connection to OpenCode's service, and its code graph there (opencode-tools.js).
         if (runtimeId === 'opencode') opencodeTools.adopted(sessionId, session, labels, { graph: opencodeGraphFor(session.projectId) });
         log.info(`[hc] picked up ${sessionId} (${labels.kind || 'cli'}) running in ${record.address}`);

@@ -332,6 +332,7 @@
           },
           "options": {
             "permissionMode": null,
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "good",
             "effort": "",

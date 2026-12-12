@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The IPC handlers of the Claude accounts (claude-accounts.ts): the known ones
+// and the one of a session, for the status bar, the Stats, the menus and a
+// phone; and adding or forgetting a folder, which only the app's windows can do.
+
+import path from 'path';
+import type { BrowserWindow, IpcMainInvokeEvent } from 'electron';
+import type { ClaudeAccounts } from '../claude-accounts';
+import type { IpcMainLike } from './handler-types';
+
+/** A running session, as these handlers read it. */
+interface LiveSession {
+  isPlainTerminal?: boolean;
+  runtime?: string | null;
+  projectPath?: string;
+  claudeAccount?: string;
+}
+
+export interface ClaudeAccountsDeps {
+  accounts: ClaudeAccounts;
+  DEFAULT_HARNESS: string;
+  /** The running session behind an id, or null. */
+  liveSession(sessionId: string): LiveSession | null;
+  liveSessions(): Iterable<LiveSession>;
+  getCachedSession(sessionId: string): { folder?: string | null; runtime?: string | null } | null | undefined;
+  frontSessionId: string | null;
+  /** The schedules, with the options each CLI starts with. */
+  listSchedules(): ({ name?: string; sessionConfig?: Record<string, { claudeConfigDir?: unknown } | undefined> | null } | null)[];
+  /** The keys of the folders in the sessions' index, and what takes one out of it (its sessions and their search). */
+  indexedFolders(): Iterable<string>;
+  removeIndexedFolder(folder: string): void;
+  listProjects(): { name?: string; claudeConfigDir?: string | null }[];
+  /** An account was added or forgotten. */
+  accountsChanged(): void;
+  BrowserWindow: { fromWebContents(contents: unknown): BrowserWindow | null };
+  mainWindow: BrowserWindow | null;
+  dialog: { showOpenDialog(win: BrowserWindow, options: object): Promise<{ canceled: boolean; filePaths: string[] }> };
+  homedir: string;
+}
+
+/**
+ * The account of a session: `current`, and `pending` while a session that has
+ * just started has not told it yet. A session of another CLI, a terminal or no
+ * session has the app's own.
+ */
+export function accountOf(deps: Pick<ClaudeAccountsDeps, 'accounts' | 'DEFAULT_HARNESS' | 'liveSession' | 'getCachedSession'>, sessionId: unknown): { current: string; pending: boolean } {
+  const { accounts, DEFAULT_HARNESS, liveSession, getCachedSession } = deps;
+  const own = { current: accounts.fallback(), pending: false };
+  if (typeof sessionId !== 'string' || !sessionId) return own;
+  const session = liveSession(sessionId);
+  if (session) {
+    if (session.isPlainTerminal || (session.runtime || DEFAULT_HARNESS) !== DEFAULT_HARNESS) return own;
+    return session.claudeAccount ? { current: session.claudeAccount, pending: false } : { current: own.current, pending: true };
+  }
+  const row = getCachedSession(sessionId);
+  if (!row || (row.runtime || DEFAULT_HARNESS) !== DEFAULT_HARNESS) return own;
+  return { current: accounts.idOfFolder(row.folder), pending: false };
+}
+
+export function register(ipcMain: IpcMainLike, get: () => ClaudeAccountsDeps): void {
+  ipcMain.handle('get-claude-accounts', (_event: unknown, sessionId: unknown, cwd: unknown) => {
+    const deps = get();
+    return {
+      accounts: deps.accounts.list(),
+      // No session named: the one in front in the main window (the Stats in a window of their own).
+      ...accountOf(deps, sessionId === undefined ? deps.frontSessionId : sessionId),
+      // What "Automatic" led to the last time, in this folder.
+      lastUsed: typeof cwd === 'string' ? deps.accounts.lastUsedIn(cwd) : undefined,
+    };
+  });
+
+  ipcMain.handle('add-claude-folder', (_event: unknown, folder: unknown, confirmed: unknown) => {
+    const { accounts, accountsChanged } = get();
+    const result = accounts.add(folder, { confirmed: confirmed === true });
+    if (result.ok && result.added) accountsChanged();
+    return result;
+  });
+
+  ipcMain.handle('forget-claude-folder', (_event: unknown, id: string) => {
+    const { accounts, liveSessions, listProjects, listSchedules, indexedFolders, removeIndexedFolder, accountsChanged } = get();
+    if (!accounts.has(id) || id === accounts.fallback() || accounts.configDir(id) === null) return { ok: false, error: 'This folder cannot be forgotten' };
+    const project = listProjects().find(p => p.claudeConfigDir === id);
+    if (project) return { ok: false, error: `The project ${project.name} uses it. Choose another account there first.` };
+    const schedule = listSchedules().find(s => Object.values(s?.sessionConfig || {}).some(options => options?.claudeConfigDir === id));
+    if (schedule) return { ok: false, error: `The scheduled task ${schedule.name} uses it. Choose another account there first.` };
+    if ([...liveSessions()].some(session => session.claudeAccount === id)) return { ok: false, error: 'A running session uses it. Stop it first.' };
+    // Its conversations leave the list: resuming one would bring the account back.
+    const folders = [...indexedFolders()].filter(folder => path.isAbsolute(folder) && accounts.idOfFolder(folder) === id);
+    accounts.forget(id);
+    for (const folder of folders) removeIndexedFolder(folder);
+    accountsChanged();
+    return { ok: true };
+  });
+
+  // Only a folder's path comes back: it is added once the user confirms it.
+  ipcMain.handle('choose-claude-folder', async (event: IpcMainInvokeEvent) => {
+    const { BrowserWindow, dialog, homedir, mainWindow } = get();
+    const result = await dialog.showOpenDialog((BrowserWindow.fromWebContents(event.sender) || mainWindow) as BrowserWindow, {
+      // Claude's folders start with a dot.
+      properties: ['openDirectory', 'createDirectory', 'showHiddenFiles'],
+      title: 'Select a Claude folder',
+      defaultPath: homedir,
+    });
+    return result.canceled || !result.filePaths.length ? null : result.filePaths[0];
+  });
+}

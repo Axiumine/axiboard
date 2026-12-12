@@ -778,6 +778,10 @@
     ],
     "calls": [
       {
+        "method": "getClaudeAccounts",
+        "args": []
+      },
+      {
         "method": "getCodexUsage",
         "args": []
       },
@@ -867,6 +871,10 @@
       "</div>"
     ],
     "calls": [
+      {
+        "method": "getClaudeAccounts",
+        "args": []
+      },
       {
         "method": "getCodexUsage",
         "args": []

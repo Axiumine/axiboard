@@ -79,6 +79,7 @@ const {
   shutdownAll: shutdownAllMcp, resolvePendingDiff, listPendingDiffs, rekeyMcpServer, cleanStaleLockFiles,
 } = require('./mcp-bridge') as typeof import('./mcp-bridge');
 const { fetchAndTransformUsage } = require('./claude-auth') as typeof import('./claude-auth');
+const { createClaudeAccounts, claudeFolderPath } = require('./claude-accounts') as typeof import('./claude-accounts');
 const { runStatsCommand, refreshStatsCache } = require('./stats-refresh') as typeof import('./stats-refresh');
 const { readHead } = require('./jsonl-scan') as typeof import('./jsonl-scan');
 const codexAuth = require('./codex-auth') as typeof import('./codex-auth');
@@ -113,7 +114,7 @@ const { shouldStartFresh, shouldBlockArchivedSession, findOpenSession } = requir
 const { createTerminalActivity } = require('./terminal-activity') as typeof import('./terminal-activity');
 
 // Shell profiles → shell-profiles.js
-const { discoverShellProfiles, getShellProfiles, resolveShell, isWindows, isWslShell, windowsToWslPath, shellArgs, quoteArgvForShell, envSourcePrefix, loopbackProxyPrefix } = require('./shell-profiles') as typeof import('./shell-profiles');
+const { discoverShellProfiles, getShellProfiles, resolveShell, isWindows, isWslShell, windowsToWslPath, shellArgs, quoteArgvForShell, envSourcePrefix, claudeAccountPrefix, claudeConversationPrefix, loopbackProxyPrefix } = require('./shell-profiles') as typeof import('./shell-profiles');
 const { scanSchedules } = require('./schedule-runner') as ScheduleRunnerModule;
 const shellEnv = require('./shell-env') as typeof import('./shell-env');
 const { encodeProjectPath } = require('./encode-project-path') as typeof import('./encode-project-path');
@@ -188,13 +189,17 @@ const { getHarness, DEFAULT_HARNESS, transcriptPath, availableHarnesses, allHarn
 const claudeHarness = getHarness(DEFAULT_HARNESS);
 const PROJECTS_DIR = claudeHarness.sessionsRoot();
 const PLANS_DIR = path.join(os.homedir(), '.claude', 'plans');
+/** The plans folder of each Claude account, ~/.claude's first. */
+const claudePlanDirs = () => claudeAccounts.each(id => claudeAccounts.plansDir(id)).map(entry => entry.path);
 const CLAUDE_DIR = path.join(os.homedir(), '.claude');
 const STATS_CACHE_PATH = path.join(CLAUDE_DIR, 'stats-cache.json');
 const PROMPT_HISTORY_PATH = path.join(CLAUDE_DIR, 'history.jsonl');
+// Every Claude account of the computer, one for each CLAUDE_CONFIG_DIR (claude-accounts.ts).
+const claudeAccounts = createClaudeAccounts({ getSetting, setSetting, defaultProjectsDir: PROJECTS_DIR });
 // The answers of side questions (/btw) our hook saves, in the projects folder.
 const sideAnswersFile = () => path.join(projects.projectsRoot(), ANSWERS_FILE_NAME);
 // A side question changes no transcript: the open chats are told to read again.
-const sideQuestions = sideQuestionReader(PROMPT_HISTORY_PATH, () => notifyRendererProjectsChanged('sessions'), 2000, sideAnswersFile);
+const sideQuestions = sideQuestionReader(() => claudeAccounts.each(id => (id === 'default' ? PROMPT_HISTORY_PATH : claudeAccounts.historyFile(id))).map(entry => entry.path), () => notifyRendererProjectsChanged('sessions'), 2000, sideAnswersFile);
 const MAX_BUFFER_SIZE = 256 * 1024;
 
 // Active PTY sessions
@@ -480,6 +485,7 @@ const sessionIndexer = new SessionIndexer({
 sessionCache.init({
   indexer: sessionIndexer,
   PROJECTS_DIR,
+  claudeRoots: () => claudeAccounts.projectsRoots().map(({ root }) => root),
   activeSessions,
   log,
   db: {
@@ -503,6 +509,8 @@ projects.init({
   notifyRendererProjectsChanged,
   isHarnessId: (id) => allHarnesses().some(h => h.id === id),
   plansDir: PLANS_DIR,
+  isClaudeAccount: id => claudeAccounts.has(id),
+  claudePlanDirs: () => claudePlanDirs(),
 });
 // --- Git Graph tab: service + SSRF-safe avatar cache ---
 const gitGraphService = require('./git-graph-service') as typeof import('./git-graph-service');
@@ -580,10 +588,24 @@ function projectFolderPaths(projectId: string): string[] {
 function trustFolders(folders: unknown[] | null | undefined) {
   const list = [...new Set((folders || []).filter(Boolean))] as string[];
   if (!list.length) return;
-  claudeTrust.recordTrust(list).then((result: { error?: string; keys?: string[] }) => {
+  void recordFolderTrust(list);
+}
+
+/**
+ * The config of each Claude account that has one, ~/.claude's always: the
+ * user's answer about a folder is one, whatever account a session there has.
+ */
+function claudeConfigFiles(): string[] {
+  return claudeAccounts.each(id => claudeAccounts.configFile(id)).filter(({ id, path: file }) => id === 'default' || fs.existsSync(file)).map(entry => entry.path);
+}
+
+/** Record the trust in every account's config. Never throws. */
+async function recordFolderTrust(folders: string[]) {
+  for (const file of claudeConfigFiles()) {
+    const result = await claudeTrust.recordTrust(folders, { file }) as { error?: string; keys?: string[] };
     if (result.error) log.warn(`[trust] could not record Claude Code's trust: ${result.error}`);
     else if (result.keys!.length) log.info(`[trust] Claude Code now trusts ${result.keys!.join(', ')}`);
-  });
+  }
 }
 
 /** Wrap a handler taking a project id first: trust the folders it added to that project. */
@@ -605,7 +627,8 @@ let folderTrustQueue: Promise<unknown> = Promise.resolve();
  */
 function confirmFolderTrust(win: BrowserWindowType | null | undefined, dirs: string[]) {
   const run = folderTrustQueue.then(async () => {
-    const untrusted = await claudeTrust.untrustedFolders(dirs);
+    const perAccount = await Promise.all(claudeConfigFiles().map(file => claudeTrust.untrustedFolders(dirs, { file })));
+    const untrusted = [...new Set(perAccount.flat())];
     if (!untrusted.length) return;
     const shown = untrusted.slice(0, 8).map(d => `• ${d}`);
     if (untrusted.length > shown.length) shown.push(`+ ${untrusted.length - shown.length} more`);
@@ -624,8 +647,7 @@ function confirmFolderTrust(win: BrowserWindowType | null | undefined, dirs: str
       ? await dialog.showMessageBox(win, options)
       : await dialog.showMessageBox(options);
     if (response !== 0) return;
-    const result = await claudeTrust.recordTrust(untrusted) as { error?: string };
-    if (result.error) log.warn(`[trust] could not record Claude Code's trust: ${result.error}`);
+    await recordFolderTrust(untrusted);
   }).catch((err) => log.warn('[trust] check failed', err));
   folderTrustQueue = run;
   return run;
@@ -773,8 +795,8 @@ const { findDefinitionInGraph } = require('./lsp/graph-definition') as typeof im
 // The Node Knowledge tab's handlers (ipc/knowledge.ts).
 require('./ipc/knowledge').register(ipcMain, () => ({ knowledge, dialog, mainWindow, log }));
 // --- IPC: Claude Code's hooks (ipc/claude-hooks.ts) ---
-require('./ipc/claude-hooks').register(ipcMain, {
-  settingsFile: path.join(CLAUDE_DIR, 'settings.json'), answersFile: sideAnswersFile,
+const sideAnswersHooks = require('./ipc/claude-hooks').register(ipcMain, {
+  settingsFiles: () => claudeAccounts.each(id => claudeAccounts.settingsFile(id)).map(entry => entry.path), answersFile: sideAnswersFile,
   execPath: process.execPath, script: appPaths.sideAnswersScript(), isPackaged: !!app.isPackaged,
 });
 
@@ -805,7 +827,7 @@ require('./ipc/app').register(ipcMain, {
   get saveOpenedFilesState() { return saveOpenedFilesState; }, get scanMdFiles() { return scanMdFiles; },
   get SETTING_DEFAULTS() { return SETTING_DEFAULTS; }, get shellArgs() { return shellArgs; },
   get STATS_CACHE_PATH() { return STATS_CACHE_PATH; },
-  get statsRefreshInFlight() { return statsRefreshInFlight; }, set statsRefreshInFlight(value) { statsRefreshInFlight = value; },
+  get claudeAccounts() { return claudeAccounts; }, get claudeAccountPrefix() { return claudeAccountPrefix; },
   get upsertSearchEntries() { return upsertSearchEntries; },
 });
 
@@ -862,7 +884,6 @@ app.on('web-contents-created', (_event, contents) => {
 require('./app/file-watch').register(ipcMain, () => ({ path, fs, emit, setTimeout, clearTimeout }));
 
 // --- IPC: refresh-stats ---
-let statsRefreshInFlight: Promise<unknown> | null = null;
 
 // --- IPC: get-memories ---
 function folderToShortPath(folder: string) {
@@ -981,9 +1002,7 @@ require('./ipc/settings').register(ipcMain, {
 function harnessSetChanged() {
   stopHarnessWatchers();
   startHarnessWatchers();
-  try { projectsWatcher?.close(); } catch {}
-  projectsWatcher = null;
-  startProjectsWatcher();
+  restartProjectsWatcher();
   try { reconcileCacheFromFilesystem(); } catch (err) { log.error('[harness-toggle]', (err as Error).message); }
   notifyRendererProjectsChanged();
   // The status bar quota gauge only re-reads on a 5-minute timer, so
@@ -1042,9 +1061,13 @@ function harnessEnabled(id: string | null | undefined) {
 // The docs packed with the app, refreshed at most once a day when a catalog
 // is opened (command-docs-refresh.js); Electron's fetch follows the system proxy.
 let commandDocs: ReturnType<typeof createDocsRefresher> | null = null;
+/** The user's own commands for a Claude session, from its account's folder. */
+function scanClaudeOf({ configDir, ...options }: { cwd?: string; addDirs?: string[]; configDir?: string | null }) {
+  return scanClaudeLocal({ ...options, ...(configDir === undefined ? {} : { env: { ...process.env, CLAUDE_CONFIG_DIR: configDir ?? undefined } }) });
+}
 const commandCatalog = createCommandCatalog({
   versionsFor: sessionVersion.versionsFor as CommandCatalogOptions['versionsFor'],
-  localScanners: { claude: scanClaudeLocal as unknown as CatalogLocalScanner, codex: scanCodexLocal as unknown as CatalogLocalScanner, opencode: scanOpencodeLocal as unknown as CatalogLocalScanner },
+  localScanners: { claude: scanClaudeOf as unknown as CatalogLocalScanner, codex: scanCodexLocal as unknown as CatalogLocalScanner, opencode: scanOpencodeLocal as unknown as CatalogLocalScanner },
   refreshed: (cli) => (commandDocs ? commandDocs.current(cli) : null),
 });
 commandDocs = createDocsRefresher({
@@ -1065,6 +1088,7 @@ function commandCatalogContext(sessionId: string, hint: string | null = null) {
   const session = activeSessions.get(sessionId) || null;
   const row = getCachedSession((session && session.realSessionId) || sessionId) || null;
   const isPlainTerminal = !!(session && session.isPlainTerminal) || (!session && hint === 'terminal');
+  const account = session?.claudeAccount || (row ? claudeAccounts.idOfFolder(String(row.folder)) : null);
   let transcript: string | null = null;
   if (!isPlainTerminal && row) {
     try { transcript = transcriptPath(row as Partial<SessionRow>); } catch { transcript = null; }
@@ -1076,6 +1100,7 @@ function commandCatalogContext(sessionId: string, hint: string | null = null) {
     transcript,
     projectPath: (session && session.projectPath) || (row && row.projectPath) || null,
     addDirs: (session && session.launchAddDirs) || [],
+    ...(account && account !== claudeAccounts.fallback() ? { configDir: claudeAccounts.configDir(String(account)) } : {}),
   };
 }
 
@@ -1086,6 +1111,12 @@ require('./ipc/commands').register(ipcMain, () => ({ commandCatalog, harnessEnab
 // session's CLI with that CLI, or the one chosen in Settings, run once out of
 // sight under the user's own sign-in: prompt-improver.js). Its settings are
 // `promptImprover` in the global settings (shared's prompt-improver-model).
+/** The improver runs with the session's own Claude account, or the one chosen for its project; nothing to say with only one. */
+function improverAccountPrefix(shellPath: string, sessionId: string, projectId: string | null) {
+  if (claudeAccounts.ids().length < 2) return '';
+  const id = ownedSession(sessionId)?.claudeAccount || (projectId && projects.claudeAccountOf(projectId));
+  return id && claudeAccounts.has(id) ? claudeAccountPrefix(shellPath, claudeAccounts.configDir(id)) : '';
+}
 const promptImprover = createPromptImprover({
   getSettings: () => ((getSetting('global') || {}) as GlobalSettings).promptImprover,
   getContext: async (sessionId, hint) => {
@@ -1117,7 +1148,7 @@ const promptImprover = createPromptImprover({
       version: (catalog && catalog.version && ((catalog.version as CatalogVersion).session || (catalog.version as CatalogVersion).installed)) || '',
       entries: (catalog && catalog.entries) || [],
       readEntries: (row ? async () => readViewerEntriesSince(getHarness(row.runtime) as TranscriptHarness, row, 0).entries : null) as (() => Promise<unknown[]>) | undefined,
-      launch: { shell: profile.path, extraArgs: [...(profile.args || [])], envFiles },
+      launch: { shell: profile.path, extraArgs: [...(profile.args || [])], envFiles, accountPrefix: improverAccountPrefix(profile.path, sessionId, projectId) },
       env: { ...cleanPtyEnv, ...Object.fromEntries(Object.entries(projectEnv).filter(([name]) => !isTokenVar(name))) } as Record<string, string>,
     };
   },
@@ -1174,6 +1205,34 @@ function ownedSession(sessionId: string) {
   if (!session) session = [...activeSessions.values()].find(s => s.realSessionId === sessionId);
   return session && !session.exited ? session : null;
 }
+
+/** The transcripts of a Claude project folder, by its key (claude-accounts.ts). */
+function transcriptsIn(folder: string): Set<string> {
+  try { return new Set(fs.readdirSync(claudeFolderPath(PROJECTS_DIR, folder)).filter(f => f.endsWith('.jsonl'))); } catch { return new Set(); }
+}
+
+/** An account was added or forgotten: its conversations come or go, and the windows read the list again. */
+function claudeAccountsChanged() {
+  notifyRendererProjectsChanged('sessions');
+  sideAnswersHooks.accountsChanged();
+  restartProjectsWatcher();
+  try { reconcileCacheFromFilesystem(); } catch (err) { log.error('[claude-account]', (err as Error).message); }
+  emit('claude-accounts-changed', null);
+}
+
+// Which account each running Claude session has (app/claude-account-watch.ts).
+const accountWatch = require('./app/claude-account-watch').createAccountWatch(() => ({
+  accounts: claudeAccounts, DEFAULT_HARNESS, activeSessions, claudeConfigDir: processMonitor.claudeConfigDir, encodeProjectPath,
+  transcriptsIn, emit, accountAdded: claudeAccountsChanged, setTimeout, platform: process.platform, log,
+}));
+
+// The accounts, for the status bar, the Stats, the menus and the phones (ipc/claude-accounts.ts).
+require('./ipc/claude-accounts').register(ipcMain, () => ({
+  accounts: claudeAccounts, DEFAULT_HARNESS, frontSessionId, liveSession: ownedSession, liveSessions: () => [...activeSessions.values()].filter(s => !s.exited),
+  getCachedSession, listProjects: dbModule.listProjects, listSchedules: dbModule.listSchedules as never,
+  indexedFolders: () => getAllFolderMeta().keys(), removeIndexedFolder: (folder: string) => { deleteCachedFolder(folder); deleteSearchFolder(folder); },
+  accountsChanged: claudeAccountsChanged, BrowserWindow, mainWindow, dialog, homedir: os.homedir(),
+}));
 
 /** One entry per live session and per running task, each with the pid its tree hangs from. */
 function processOwners() {
@@ -1498,7 +1557,16 @@ function remotePlanEdit(channel: string) {
 // Files a phone may list, read and save: inside a project's folder or one attached to it.
 // Claude's plans too, to read and save only: the chat opens the plan a session wrote.
 const phoneRoots = () => [...dbModule.listProjects().map(p => p.root), ...dbModule.listAllProjectFolders().map(f => f.path)];
-const phoneFiles = createPhoneFiles({ roots: phoneRoots, readRoots: () => [PLANS_DIR], shell, uploadsDir: path.join(dbModule.DATA_DIR, 'uploads') });
+/**
+ * A phone from before the Claude accounts looks for every plan in
+ * ~/.claude/plans: one that is not there is looked for in the other accounts'.
+ */
+function planPathForPhone(filePath: string) {
+  const name = /^~\/\.claude\/plans\/([^/\\]+\.md)$/.exec(filePath)?.[1];
+  if (!name) return filePath;
+  return claudePlanDirs().map(dir => path.join(dir, name)).find(file => fs.existsSync(file)) || filePath;
+}
+const phoneFiles = createPhoneFiles({ roots: phoneRoots, readRoots: claudePlanDirs, shell, uploadsDir: path.join(dbModule.DATA_DIR, 'uploads') });
 // The sidebar's Files tab, for a phone: its files one by one (remote-listed-files.ts), the
 // opened and pinned ones and the agent files main last answered a phone with.
 let phoneMemoryPaths: string[] | null = null;
@@ -1572,7 +1640,7 @@ const remoteLocalMethods = {
   'list-project-directory': (_client: ClientHandle, projectPath: string, relativePath: string) => phoneFiles.list(projectPath, relativePath),
   'read-project-file': (_client: ClientHandle, projectPath: string, relativePath: string) => phoneFiles.read(projectPath, projects.phoneEnvFilePath(projectPath, relativePath)),
   'read-project-file-chunk': (_client: ClientHandle, projectPath: string, relativePath: string, offset?: number) => phoneFiles.chunk(projectPath, relativePath, offset),
-  'locate-file': (_client: ClientHandle, filePath: string, cwd?: string) => phoneFiles.locate(filePath, cwd),
+  'locate-file': (_client: ClientHandle, filePath: string, cwd?: string) => phoneFiles.locate(planPathForPhone(filePath), cwd),
   'get-memories': () => phoneMemories(),
   // A phone pins only a file the lists already hold; unpinning is always allowed.
   // The Files tab's list for a phone: the files are touched off the main thread first (a macOS
@@ -1702,9 +1770,11 @@ const squadDelivery = createSquadDelivery({
  * so that it does not ask again there. Never throws.
  */
 async function carryClaudeAnswers(from: string, to: string) {
-  const result = await claudeTrust.copyIncludesDecision(from, to) as { error?: string; keys: string[] };
-  if (result.error) log.warn(`[trust] could not carry Claude Code's answer about CLAUDE.md imports: ${result.error}`);
-  else if (result.keys.length) log.info(`[trust] Claude Code's answer about CLAUDE.md imports now also applies to ${result.keys.join(', ')}`);
+  for (const file of claudeConfigFiles()) {
+    const result = await claudeTrust.copyIncludesDecision(from, to, { file }) as { error?: string; keys: string[] };
+    if (result.error) log.warn(`[trust] could not carry Claude Code's answer about CLAUDE.md imports: ${result.error}`);
+    else if (result.keys.length) log.info(`[trust] Claude Code's answer about CLAUDE.md imports now also applies to ${result.keys.join(', ')}`);
+  }
 }
 
 const sessionControl = createSessionControl({
@@ -2132,7 +2202,7 @@ async function startTerminalEngine() {
 const hcAdopt = require('./app/hc-adopt').createHcAdopt(() => ({
   path, fs, process, PROJECTS_DIR, DEFAULT_HARNESS, readHead, encodeProjectPath, getHarness, getMeta, getCachedSession,
   createTerminalActivity, startTerminalActivitySweep, activeSessions, claimSessionId, wireSessionPty,
-  opencodeTools, knowledge, log, hcEngine, adoptMcpServer,
+  opencodeTools, knowledge, log, hcEngine, adoptMcpServer, accountWatch,
 }));
 const { claimKnownClaudeId, recordedIds, adoptHcSessions } = hcAdopt;
 
@@ -2179,6 +2249,7 @@ require('./app/open-terminal').register(ipcMain, () => ({
   launchedSessionError, giveTools, launchedSessionSettings, quoteArgvForShell, envSourcePrefix, loopbackProxyPrefix,
   isTokenVar, bypassLoopbackProxy, withoutToken, createTerminalActivity, process, claimKnownClaudeId, sessionWindows,
   startTerminalActivitySweep, wireSessionPty, endFailedStart, recordLaunchLink,
+  accounts: claudeAccounts, accountWatch, claudeAccountPrefix, claudeConversationPrefix,
 }));
 
 // "Squad messages" in a session's menu: its squad's story.md, written now (ipc/squads.ts).
@@ -2275,18 +2346,27 @@ sessionTransitions.init({ PROJECTS_DIR, activeSessions, log, rekeyMcpServer, cop
 const { detectSessionTransitions, claimSessionId, isSessionIdClaimed } = sessionTransitions;
 
 // --- fs.watch on projects directory ---
-let projectsWatcher: import('fs').FSWatcher | null = null;
+let projectsWatchers: import('fs').FSWatcher[] = [];
 
-// Claude's projects folder, watched (app/projects-watcher.ts). main.js's state
-// is read when it starts, on each event and when the changes are flushed, and
-// the watcher is handed back to projectsWatcher.
+// Claude's projects folders, one for each account, watched
+// (app/projects-watcher.ts). main.js's state is read when it starts, on each
+// event and when the changes are flushed, and each watcher is handed back.
 const projectsWatching = require('./app/projects-watcher').createProjectsWatcher(() => ({
   fs, path, PROJECTS_DIR, DEFAULT_HARNESS, harnessEnabled, claudeHarness, hasPendingLaunches, resolvePendingLaunches,
   detectSessionTransitions, refreshFolder, notifyRendererProjectsChanged, setTimeout, clearTimeout, console,
-  setProjectsWatcher: (watcher: import('fs').FSWatcher | null) => { projectsWatcher = watcher; },
+  claudeRoots: () => claudeAccounts.projectsRoots().map(({ root }) => root),
+  setProjectsWatcher: (watcher: import('fs').FSWatcher) => { projectsWatchers.push(watcher); },
 }));
 function startProjectsWatcher() {
   projectsWatching.startProjectsWatcher();
+}
+function stopProjectsWatcher() {
+  for (const watcher of projectsWatchers) { try { watcher.close(); } catch {} }
+  projectsWatchers = [];
+}
+function restartProjectsWatcher() {
+  stopProjectsWatcher();
+  startProjectsWatcher();
 }
 
 // Pending launches (app/pending-launch.ts): a session started under a temporary
@@ -2483,10 +2563,7 @@ app.on('before-quit', (event) => {
   taskManager.shutdown();
 
   // Close filesystem watcher
-  if (projectsWatcher) {
-    projectsWatcher.close();
-    projectsWatcher = null;
-  }
+  stopProjectsWatcher();
 
   // Kill all PTY processes on quit. Sessions in herdr-core are left running:
   // Axiboard only stops viewing them, and the next start finds them again.

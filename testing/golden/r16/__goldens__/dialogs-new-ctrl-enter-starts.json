@@ -25,6 +25,7 @@
             },
             {
               "permissionMode": "plan",
+              "claudeConfigDir": "",
               "dangerouslySkipPermissions": false,
               "model": "haiku",
               "effort": "",

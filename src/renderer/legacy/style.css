@@ -4999,6 +4999,58 @@ button.cm-status-item:disabled { cursor: default; }
 
 .quota-group-codex .quota-runtime-icon { color: var(--axc-plain-10a37f); }
 
+/* Whose bars they are, with more than one Claude account: its folder. */
+.quota-account {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--axc-plain-b4b8d0);
+}
+.quota-note { color: var(--axc-plain-888888); }
+
+/* ---- Claude accounts: the Stats' tabs, the picker, the settings ---- */
+.stats-accounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.stats-account-tab {
+  padding: 5px 12px;
+  background: none;
+  border: 1px solid var(--axc-border-ffffff1f);
+  border-radius: 6px;
+  color: var(--axc-plain-b0b0c4);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.stats-account-tab:hover { background: var(--axc-plain-ffffff0f); }
+.stats-account-tab.active { border-color: var(--accent); color: var(--axc-plain-d0d0e8); }
+
+.claude-account-list { display: flex; flex-direction: column; gap: 8px; }
+.claude-account-option { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--axc-plain-d0d0e8); }
+.claude-account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.claude-account-note { color: var(--axc-plain-888888); font-size: 12px; }
+.claude-account-option .add-project-browse-btn { margin-left: auto; padding: 3px 10px; font-size: 12px; }
+.claude-account-add { display: flex; align-items: center; gap: 8px; }
+.claude-account-add .claude-folder-row { flex: 1; }
+.claude-folder-row { display: flex; gap: 8px; }
+.claude-folder-input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  background: var(--axc-plain-ffffff0f);
+  border: 1px solid var(--axc-border-ffffff1f);
+  border-radius: 6px;
+  color: var(--axc-plain-d0d0e8);
+  font: inherit;
+  font-size: 13px;
+}
+.claude-folder-input:focus { outline: none; border-color: var(--accent); }
+.popover-option-account { margin-left: auto; padding-left: 12px; color: var(--axc-plain-888888); font-size: 12px; font-weight: 400; }
+
 /* Bars are tinted by the CLI that reported them too — the label alone
    ("Week") is ambiguous once two CLIs are on the bar. */
 .quota-item-codex .quota-label { color: var(--axc-plain-10a37f); }

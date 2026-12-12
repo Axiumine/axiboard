@@ -3,11 +3,18 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 contextBridge.exposeInMainWorld('api', {
   // Invoke (request-response)
   getPlans: () => ipcRenderer.invoke('get-plans'),
-  readPlan: (filename) => ipcRenderer.invoke('read-plan', filename),
+  readPlan: (filename, dir) => ipcRenderer.invoke('read-plan', filename, dir),
   savePlan: (filePath, content) => ipcRenderer.invoke('save-plan', filePath, content),
-  getStats: () => ipcRenderer.invoke('get-stats'),
-  refreshStats: () => ipcRenderer.invoke('refresh-stats'),
-  getUsage: () => ipcRenderer.invoke('get-usage'),
+  getStats: (account) => ipcRenderer.invoke('get-stats', account),
+  refreshStats: (account) => ipcRenderer.invoke('refresh-stats', account),
+  getUsage: (account, force) => ipcRenderer.invoke('get-usage', account, force),
+  getClaudeAccounts: (sessionId, cwd) => ipcRenderer.invoke('get-claude-accounts', sessionId, cwd),
+  addClaudeFolder: (folder, confirmed) => ipcRenderer.invoke('add-claude-folder', folder, confirmed),
+  forgetClaudeFolder: (account) => ipcRenderer.invoke('forget-claude-folder', account),
+  chooseClaudeFolder: () => ipcRenderer.invoke('choose-claude-folder'),
+  onClaudeAccountsChanged: (callback) => {
+    ipcRenderer.on('claude-accounts-changed', (_event, sessionId) => callback(sessionId));
+  },
   getCodexUsage: () => ipcRenderer.invoke('get-codex-usage'),
   getMemories: () => ipcRenderer.invoke('get-memories'),
   readMemory: (filePath) => ipcRenderer.invoke('read-memory', filePath),

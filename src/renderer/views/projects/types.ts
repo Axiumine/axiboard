@@ -47,6 +47,7 @@ export interface PProject {
   slug?: string;
   root: string;
   defaultCwd?: string | null;
+  claudeConfigDir?: string | null;
   sharedBranch?: boolean;
   branchName?: string | null;
   iconUrl?: string | null;

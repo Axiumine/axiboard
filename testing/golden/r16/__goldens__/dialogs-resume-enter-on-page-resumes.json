@@ -190,6 +190,7 @@
             },
             {
               "permissionMode": "plan",
+              "claudeConfigDir": "",
               "dangerouslySkipPermissions": false,
               "model": "opus",
               "effort": "",

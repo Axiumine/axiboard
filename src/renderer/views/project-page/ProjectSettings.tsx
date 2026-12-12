@@ -20,6 +20,9 @@ import type { ShellFolder, ShellProject } from './shell-state';
 import { own } from './tabs-calls';
 import { more } from './tabs-page';
 import { alertOnTarget } from '../../ui/overlay-target';
+import { claudeAccounts } from '../../state/claude-accounts';
+import { useValue } from '../../state/useStore';
+import { openProjectAccountPicker } from '../claude-account/ClaudeDirPicker';
 
 /** The "Saved" mark that flashes beside a field when a save went through (flashSaved turns it on). */
 function SavedMark({ id, ref }: { id: string; ref: Ref<HTMLSpanElement> }): ReactElement {
@@ -79,6 +82,21 @@ function FolderRow({ project, folder }: { project: ShellProject; folder: ShellFo
 }
 
 /** The worktree branch: the name saves on Enter or blur, the switch saves at once. */
+/** The Claude account of the project's sessions: a folder (CLAUDE_CONFIG_DIR), chosen in the picker. */
+function ClaudeAccountRow({ project }: { project: ShellProject }): ReactElement {
+  const accounts = useValue(claudeAccounts);
+  const chosen = project.claudeConfigDir || null;
+  return (
+    <div className="ws-row">
+      <div className="ws-row-k"><b>Claude account</b><span>The folder Claude Code runs with. A session can pick its own.</span></div>
+      <div className="ws-row-v" id="ws-set-claude-account">
+        <span className={chosen ? 'mono ws-path ws-path--clip' : 'ws-path'} title={chosen || 'local.sh or the shell decide'}>{chosen ? accounts.find(account => account.id === chosen)?.label || chosen : 'Automatic'}</span>
+        <button type="button" className="ws-ghost ws-ghost--sm" onClick={() => { void openProjectAccountPicker(project as never); }}><span>Change…</span></button>
+      </div>
+    </div>
+  );
+}
+
 function BranchRow({ project }: { project: ShellProject }): ReactElement {
   // What the row was drawn with: the markup's own value and tick, which a later save does not rewrite.
   const [shared] = useDrawState(() => project.sharedBranch !== false);
@@ -175,6 +193,7 @@ export function ProjectSettings({ project }: { project: ShellProject }): ReactEl
             />
           </div>
         </div>
+        <ClaudeAccountRow project={project} />
       </div>
 
       <div className="ws-sec"><span>Folders</span><button type="button" className="ws-ghost ws-ghost--sm ws-ghost--accent" id="ws-set-attach" onClick={() => { void call.attachFolderAsk(project); }}><Icon svg={PICONS.plus(11)} /><span>Attach folder…</span></button></div>

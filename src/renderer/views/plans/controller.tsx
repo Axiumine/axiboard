@@ -4,6 +4,7 @@
 // controls over the plan list, the list itself (PlansList.tsx), opening a plan
 // in the plan viewer, adopting one into a project, and hiding the main area's
 // viewers. The page's globals are read when called (page.ts), never at load.
+import { planKey } from './plan-key';
 import { mountIsland } from '../../app/mount';
 import { noteScreen } from '../../app/nav/nav-back';
 import { showContextMenu } from '../../ui/context-menu';
@@ -270,7 +271,7 @@ export function renderPlans(): void {
   };
   if (all.length === 0) return empty('No plans found in ~/.claude/plans/');
   const now = Date.now();
-  const searched = plansSearchMatch ? all.filter(plan => plansSearchMatch!.has(plan.filename)) : all;
+  const searched = plansSearchMatch ? all.filter(plan => plansSearchMatch!.has(planKey(plan))) : all;
   const shown = sortPlans(filterPlans(searched, p, now), p.sort);
   if (shown.length === 0) {
     const filtered = activePlanFilterCount(p) > 0;
@@ -282,7 +283,7 @@ export function renderPlans(): void {
   draw();
 }
 
-/** Mark the plan with this file name in the list (and no other). */
+/** Mark the plan with this key (plan-key.ts) in the list, and no other. */
 export function markActivePlan(filename: string): void {
   markedPlan = filename;
   draw();
@@ -295,9 +296,9 @@ function showAdoptMenu(plan: Plan, active: PlanProject[], anchor: HTMLElement): 
 }
 
 export async function adoptPlanInto(project: PlanProject, plan: Plan): Promise<void> {
-  let result = (await window.api.adoptPlan(project.id, plan.filename)) as { exists?: boolean; error?: string } | null | undefined;
+  let result = (await (plan.dir ? window.api.adoptPlan(project.id, plan.filename, { dir: plan.dir }) : window.api.adoptPlan(project.id, plan.filename))) as { exists?: boolean; error?: string } | null | undefined;
   if (result?.exists && confirmOnTarget(`${project.name} already has a plan.md with content.\n\nReplace it with "${plan.title}"?`)) {
-    result = (await window.api.adoptPlan(project.id, plan.filename, { replace: true })) as typeof result;
+    result = (await window.api.adoptPlan(project.id, plan.filename, { replace: true, ...(plan.dir ? { dir: plan.dir } : {}) })) as typeof result;
   }
   if (result?.error) { if (!result.exists) alertOnTarget(result.error); return; }
   if (confirmOnTarget(`Adopted into ${project.name} as plan.md.\n\nOpen the project?`)) {
@@ -311,14 +312,14 @@ export async function adoptPlanInto(project: PlanProject, plan: Plan): Promise<v
 export async function openPlan(plan: Plan): Promise<void> {
   const planPanel = page.planPanel();
   // Unsaved changes in the plan shown: Save, Don't Save or stay on it.
-  if (planPanel.filePath && currentPlanFilename !== plan.filename && !(await planPanel.confirmLeave())) return;
+  if (planPanel.filePath && currentPlanFilename !== planKey(plan) && !(await planPanel.confirmLeave())) return;
   // Mark active in sidebar
-  markActivePlan(plan.filename);
+  markActivePlan(planKey(plan));
 
-  const result = (await window.api.readPlan(plan.filename)) as PlanFile;
+  const result = (await (plan.dir ? window.api.readPlan(plan.filename, plan.dir) : window.api.readPlan(plan.filename))) as PlanFile;
   currentPlanContent = result.content;
   currentPlanFilePath = result.filePath;
-  currentPlanFilename = plan.filename;
+  currentPlanFilename = planKey(plan);
 
   // Hide terminal area and placeholder, show plan viewer
   hideProjectChrome();

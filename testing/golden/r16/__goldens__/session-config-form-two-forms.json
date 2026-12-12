@@ -256,6 +256,7 @@
           "overrides": {},
           "options": {
             "permissionMode": null,
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "opus",
             "effort": "",
@@ -550,6 +551,7 @@
           },
           "options": {
             "permissionMode": null,
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "sonnet",
             "effort": "",

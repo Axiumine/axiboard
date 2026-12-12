@@ -18,6 +18,7 @@
 // helpers), openSettingsViewer and closeSettingsViewer (settingsMain()),
 // openProcessViewer and closeProcessViewer (processViewerMain()). Everything is
 // read when a screen is recorded or brought back, never at load.
+import { planKey } from '../../views/plans/plan-key';
 import { createNavHistory, type NavEntry, type NavHistory } from './nav-history';
 import { byIdInPage, queryInPage, listenOnThisWindow } from '../../views/sidebar/page-lookups';
 import { app, openSessions, projectWindow, sessionWindow } from '../shell/state';
@@ -170,7 +171,7 @@ export function installNavBack(): void {
         if (screen.projectTab === 'session' && !(screen.sessionId && openSessions.has(screen.sessionId))) return false;
         break;
       case 'plans':
-        if (screen.filename && !(app.cachedPlans as unknown as { filename: string }[]).some(plan => plan.filename === screen.filename)) return false;
+        if (screen.filename && !(app.cachedPlans as unknown as Plan[]).some(plan => planKey(plan) === screen.filename)) return false;
         break;
     }
 
@@ -189,7 +190,7 @@ export function installNavBack(): void {
         withReveal('selectProject', selectProject)(screen.projectId);
         break;
       case 'plans':
-        if (screen.filename) await withReveal('openPlan', openPlan)((app.cachedPlans as unknown as Plan[]).find(plan => plan.filename === screen.filename) as Plan);
+        if (screen.filename) await withReveal('openPlan', openPlan)((app.cachedPlans as unknown as Plan[]).find(plan => planKey(plan) === screen.filename) as Plan);
         break;
     }
     return true;

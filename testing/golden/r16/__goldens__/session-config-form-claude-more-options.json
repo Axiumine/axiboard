@@ -161,6 +161,7 @@
           "overrides": {},
           "options": {
             "permissionMode": null,
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "",
             "effort": "",
@@ -337,6 +338,7 @@
           "overrides": {},
           "options": {
             "permissionMode": null,
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "",
             "effort": "",
@@ -515,6 +517,7 @@
           },
           "options": {
             "permissionMode": null,
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "opus",
             "effort": "",
@@ -701,6 +704,7 @@
           },
           "options": {
             "permissionMode": null,
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "opus",
             "effort": "high",
@@ -890,6 +894,7 @@
           },
           "options": {
             "permissionMode": null,
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "opus",
             "effort": "high",
@@ -1085,6 +1090,7 @@
           },
           "options": {
             "permissionMode": null,
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "opus",
             "effort": "high",
@@ -1327,6 +1333,7 @@
           },
           "options": {
             "permissionMode": null,
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "opus",
             "effort": "high",

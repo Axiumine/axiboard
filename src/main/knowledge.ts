@@ -197,7 +197,7 @@ interface CbmLocator {
   assetFor(): unknown;
   isNewerVersion(a: string, b: string | null | undefined): boolean;
   defaultInstallDir(): string;
-  registeredServer(): unknown;
+  registeredServer(opts?: { configPath: string }): unknown;
   codexRegistered(): unknown;
   opencodeRegistered(): unknown;
   downloadCbm(opts: { fetchImpl: FetchImpl; onStep: (step: string) => void }): Promise<unknown>;
@@ -2169,9 +2169,10 @@ function agentsStatus(): AgentsStatus {
  * file for --mcp-config, and its servers, for a config that has others too:
  * session-mcp-config.js), { mcpServers } (Codex: -c overrides) or
  * { opencodeServer } (OpenCode: added to its shared service for the session's
- * folder, opencode-graph.js).
+ * folder, opencode-graph.js). `claudeConfigFile` is the config of the Claude
+ * account the session should have, when it is not the app's own.
  */
-function sessionLaunch(projectId: string | null | undefined, harnessId: string): Dict {
+function sessionLaunch(projectId: string | null | undefined, harnessId: string, claudeConfigFile?: string): Dict {
   if (!projectId) return {};
   const s = settingsFor(projectId);
   if (!s.enabled) return {};
@@ -2180,7 +2181,7 @@ function sessionLaunch(projectId: string | null | undefined, harnessId: string):
   const args = profileArgs(s.toolProfile);
   const agents = agentsStatus();
   if (harnessId === 'claude') {
-    if (agents.claude === 'global') return {};
+    if (claudeConfigFile ? locator.registeredServer({ configPath: claudeConfigFile }) : agents.claude === 'global') return {};
     const dir = typeof cbmDir === 'function' ? cbmDir() : cbmDir;
     if (!dir) return {};
     const file = path.join(dir, `mcp-${s.toolProfile || 'all'}.json`);

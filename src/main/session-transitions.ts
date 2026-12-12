@@ -8,6 +8,7 @@ import fs from 'fs';
  * Call init(ctx) once with shared context.
  */
 import { emit } from './broadcast';
+import { claudeFolderPath } from './claude-accounts';
 
 /** What this module reads and changes of an active session. */
 export interface TransitionSession {
@@ -196,7 +197,7 @@ function aForkOfIsWaiting(session: TransitionSession, sessionId: string): boolea
 
 /** Detect fork or plan-accept transitions for active PTY sessions in a folder */
 export function detectSessionTransitions(folder: string): void {
-  const folderPath = path.join(PROJECTS_DIR, folder);
+  const folderPath = claudeFolderPath(PROJECTS_DIR, folder);
   let currentFiles: string[];
   try {
     currentFiles = fs.readdirSync(folderPath).filter(f => f.endsWith('.jsonl'));

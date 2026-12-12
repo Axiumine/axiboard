@@ -19,6 +19,8 @@
 /** A plan as main.js get-plans returns it (plans-source.js). */
 export interface Plan {
   filename: string;
+  /** Its folder, for a plan of another Claude account than ~/.claude's. */
+  dir?: string;
   title: string;
   modified: string;
   created?: string;

@@ -95,6 +95,12 @@
             "click": "fn"
           },
           {
+            "label": "Claude account…",
+            "hint": "",
+            "icon": "svg:7ea47bcd",
+            "click": "fn"
+          },
+          {
             "label": "New scheduled task…",
             "icon": "svg:a42d9361",
             "click": "fn"
@@ -261,6 +267,12 @@
           {
             "label": "Attach folder…",
             "icon": "svg:132cc6e4",
+            "click": "fn"
+          },
+          {
+            "label": "Claude account…",
+            "hint": "",
+            "icon": "svg:7ea47bcd",
             "click": "fn"
           },
           {
@@ -432,6 +444,12 @@
             "click": "fn"
           },
           {
+            "label": "Claude account…",
+            "hint": "",
+            "icon": "svg:7ea47bcd",
+            "click": "fn"
+          },
+          {
             "label": "New scheduled task…",
             "icon": "svg:a42d9361",
             "click": "fn"
@@ -586,6 +604,12 @@
           {
             "label": "Attach folder…",
             "icon": "svg:132cc6e4",
+            "click": "fn"
+          },
+          {
+            "label": "Claude account…",
+            "hint": "",
+            "icon": "svg:7ea47bcd",
             "click": "fn"
           },
           {

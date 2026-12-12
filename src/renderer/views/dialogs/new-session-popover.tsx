@@ -13,6 +13,8 @@ import { overlayTarget } from '../../ui/overlay-target';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 import { escapeHtml, harnessIcon } from '../../ui/utils';
 import { ICONS } from '../../ui/icons';
+import { claudeAccounts, severalAccounts } from '../../state/claude-accounts';
+import { openNewAccountDialog } from '../claude-account/ClaudeDirPicker';
 import { showNewSessionDialog } from './dialogs';
 import type { LaunchProject } from './session-launch';
 import { launchTerminalSession, resolveDefaultSessionOptions } from './session-launch';
@@ -65,15 +67,30 @@ export function showNewSessionPopover(project: LaunchProject, anchorEl: HTMLElem
     const options: PopoverOption[] = [];
     for (const h of harnesses) {
       const icon = harnessIcon(h.id, 16, `popover-option-icon ${h.id}-icon`);
+      const start = async (claudeConfigDir?: string): Promise<void> => {
+        const options = await resolveDefaultSessionOptions(project);
+        options.runtime = h.id;
+        if (claudeConfigDir) options.claudeConfigDir = claudeConfigDir;
+        void launchNewSession(project as never, options);
+      };
       options.push({
         key: `${h.id}-launch`, html: `${icon} ${escapeHtml(h.label)}`, className: 'popover-option-' + h.id,
-        onClick: async () => {
-          close();
-          const options = await resolveDefaultSessionOptions(project);
-          options.runtime = h.id;
-          void launchNewSession(project as never, options);
-        },
+        onClick: async () => { close(); await start(); },
       });
+      // With more than one Claude account, a row for each (views/projects/menus-items.ts has them for a project).
+      if (h.id === 'claude' && severalAccounts()) {
+        for (const account of claudeAccounts.get()) {
+          options.push({
+            key: `claude-account-${account.id}`, className: 'popover-option-claude',
+            html: `${icon} ${escapeHtml(h.label)} <span class="popover-option-account">${escapeHtml(account.label)}</span>`,
+            onClick: () => { close(); void start(account.id); },
+          });
+        }
+        options.push({
+          key: 'claude-new-account', html: `${icon} ${escapeHtml(h.label)}, new account…`, className: 'popover-option-claude',
+          onClick: () => { close(); openNewAccountDialog(id => { void start(id); }); },
+        });
+      }
       options.push({
         key: `${h.id}-configure`, html: `${icon} ${escapeHtml(h.label)} (Configure...)`, className: 'popover-option-' + h.id,
         onClick: () => { close(); void showNewSessionDialog(project, h.id); },

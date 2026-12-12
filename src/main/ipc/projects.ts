@@ -87,18 +87,20 @@ export interface ProjectsDeps {
 
 export function register(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
   // --- IPC: browse-folder ---
-  ipcMain.handle('browse-folder', async (event: IpcMainInvokeEvent, lastAdded: unknown) => {
+  const browse = async (event: IpcMainInvokeEvent, lastAdded: unknown, several: boolean): Promise<string[] | null> => {
     const { BrowserWindow, LAST_ADDED_FOLDER_KEY, dialog, getSetting, pickerStartFolder } = ctx;
     // On the window that asked: a project's Settings can be in a window of its own.
     const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender) || ctx.mainWindow, {
-      properties: ['openDirectory', 'createDirectory'],
-      title: 'Select Project Folder',
+      properties: ['openDirectory', 'createDirectory', ...(several ? ['multiSelections' as const] : [])],
+      title: several ? 'Select Project Folders' : 'Select Project Folder',
       // The caller's last folder (the project's), else the last one added anywhere.
       defaultPath: pickerStartFolder([lastAdded, getSetting(LAST_ADDED_FOLDER_KEY)]),
     });
-    if (result.canceled || !result.filePaths.length) return null;
-    return result.filePaths[0];
-  });
+    return result.canceled || !result.filePaths.length ? null : result.filePaths;
+  };
+  ipcMain.handle('browse-folder', async (event: IpcMainInvokeEvent, lastAdded: unknown) => (await browse(event, lastAdded, false))?.[0] ?? null);
+  // --- IPC: browse-folders --- the same picker, with several folders at once (Attach folder, New project).
+  ipcMain.handle('browse-folders', (event: IpcMainInvokeEvent, lastAdded: unknown) => browse(event, lastAdded, true));
   // --- IPC: add-project ---
   ipcMain.handle('add-project', async (_event: unknown, projectPath: string) => {
     const { LAST_ADDED_FOLDER_KEY, PROJECTS_DIR, encodeProjectPath, fs, getSetting, notifyRendererProjectsChanged, path, refreshFolder, setSetting } = ctx;

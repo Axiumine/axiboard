@@ -3,6 +3,7 @@
 // The list the Plans tab draws into #plans-content: the empty states, or the
 // plans in groups (a header with arrow, name and count over its rows) or flat.
 // Class names and markup are the legacy ones (plans-memory-view.js).
+import { planKey } from './plan-key';
 import { useState } from 'react';
 import type { MouseEvent } from 'react';
 import type { Plan, PlanGroup } from './plans-list';
@@ -37,7 +38,7 @@ function PlanItem({ plan, props }: { plan: Plan; props: PlansListProps }) {
     props.onAdopt(plan, event.currentTarget);
   };
   return (
-    <div className={`session-item plan-item${props.active === plan.filename ? ' active' : ''}`} data-filename={plan.filename} onClick={() => props.onOpen(plan)}>
+    <div className={`session-item plan-item${props.active === planKey(plan) ? ' active' : ''}`} data-filename={plan.filename} onClick={() => props.onOpen(plan)}>
       <div className="session-row">
         <div className="session-info">
           <div className="session-summary">{plan.title}</div>
@@ -70,7 +71,7 @@ function Group({ stateKey, group, props }: { stateKey: string; group: PlanGroup;
         <span className="memory-file-count">{group.plans.length}</span>
       </div>
       <div className="project-sessions">
-        {group.plans.map(plan => <PlanItem key={plan.filename} plan={plan} props={props} />)}
+        {group.plans.map(plan => <PlanItem key={planKey(plan)} plan={plan} props={props} />)}
       </div>
     </div>
   );
@@ -87,7 +88,7 @@ export function PlansList(props: PlansListProps) {
     );
   }
   if (model.mode === 'none') {
-    return <>{model.groups.flatMap(group => group.plans.map(plan => <PlanItem key={plan.filename} plan={plan} props={props} />))}</>;
+    return <>{model.groups.flatMap(group => group.plans.map(plan => <PlanItem key={planKey(plan)} plan={plan} props={props} />))}</>;
   }
   return <>{model.groups.map(group => <Group key={`${model.mode}:${group.key}`} stateKey={`${model.mode}:${group.key}`} group={group} props={props} />)}</>;
 }

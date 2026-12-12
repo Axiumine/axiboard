@@ -170,7 +170,7 @@
       ],
       "calls": [
         {
-          "method": "browseFolder",
+          "method": "browseFolders",
           "args": [
             "[undefined]"
           ]
@@ -289,7 +289,7 @@
       ],
       "calls": [
         {
-          "method": "browseFolder",
+          "method": "browseFolders",
           "args": [
             "/work/demo/docs"
           ]
@@ -390,7 +390,7 @@
       ],
       "calls": [
         {
-          "method": "browseFolder",
+          "method": "browseFolders",
           "args": [
             "/work/demo/docs"
           ]
@@ -491,7 +491,7 @@
       ],
       "calls": [
         {
-          "method": "browseFolder",
+          "method": "browseFolders",
           "args": [
             "/work/demo/docs"
           ]
@@ -615,7 +615,7 @@
       ],
       "calls": [
         {
-          "method": "browseFolder",
+          "method": "browseFolders",
           "args": [
             "/work/demo/docs"
           ]
@@ -774,7 +774,7 @@
       ],
       "calls": [
         {
-          "method": "browseFolder",
+          "method": "browseFolders",
           "args": [
             "/work/demo/shop"
           ]

@@ -1889,7 +1889,7 @@ Do the task.`);
       allowedTools: 'Bash', appendSystemPrompt: 'other instructions',
       model: 'folder-model', effort: 'max',
     }, saved);
-    assert.deepEqual(options, saved, 'all previous launch defaults are explicitly pinned');
+    assert.deepEqual(options, { ...saved, claudeConfigDir: '' }, 'all previous launch defaults are explicitly pinned; the Claude account is the project\'s');
     const args = claude.buildLaunchArgs({ sessionId: 'imported', isNew: true, options: { ...options, initialPrompt: row.prompt, scheduleId: row.id } });
     assert.equal(args[args.indexOf('--model') + 1], 'old-model');
     assert.ok(!args.includes('--effort'), 'a folder effort does not reach an imported schedule');

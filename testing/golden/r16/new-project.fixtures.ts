@@ -345,7 +345,7 @@ export const SCENARIOS: Record<string, () => Built> = {
   'add-folder': () => {
     const picks: Array<string | null | undefined> = [DOCS, DOCS, null, undefined, SHOP, API];
     return {
-      results: { ...base(), browseFolder: () => Promise.resolve(picks.shift()) },
+      results: { ...base(), browseFolders: () => { const pick = picks.shift(); return Promise.resolve(pick ? [pick] : pick); } },
       async run(d) {
         await d.open({ name: 'Add' });
         d.snap('open');

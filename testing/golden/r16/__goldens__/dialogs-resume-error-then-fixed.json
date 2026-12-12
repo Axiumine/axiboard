@@ -186,6 +186,7 @@
             },
             {
               "permissionMode": "plan",
+              "claudeConfigDir": "",
               "dangerouslySkipPermissions": false,
               "model": "ok",
               "effort": "",

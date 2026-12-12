@@ -203,7 +203,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     knowledge: { startWatching: nothing, stopWatching: nothing }, cbmClient: { stop: nothing },
     lspManager: { stopAll: nothing }, shutdownAllMcp: nothing, taskManager: { shutdown: nothing },
     startIdeBridge: nothing, reconcileMcpServers: async () => {},
-    projectsWatcher: null, hcEngine: null,
+    stopProjectsWatcher: nothing, hcEngine: null,
   });
   vm.runInContext([
     cut("// --- Axiboard's tools for sessions", 'const remoteAuth = createRemoteAuth('),
@@ -690,6 +690,7 @@ async function startWholeApp(root, home) {
     },
     getHarness: harnesses.getHarness, DEFAULT_HARNESS: harnesses.DEFAULT_HARNESS, progressBusyState: harnesses.progressBusyState,
     PROJECTS_DIR: projectsDir, MAX_BUFFER_SIZE: 1 << 20,
+    ...require(path.join(root, 'testing', 'claude-account-names.js')).claudeAccountNames(),
     isWslShell: shells.isWslShell, shellArgs: shells.shellArgs, quoteArgvForShell: shells.quoteArgvForShell, envSourcePrefix: shells.envSourcePrefix,
     loopbackProxyPrefix: shells.loopbackProxyPrefix,
     resolveShell: () => ({ id: 'test', path: '/bin/zsh' }), effectiveShellProfileId: () => 'test',

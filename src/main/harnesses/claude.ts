@@ -17,6 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { scanLines } from '../jsonl-scan';
+import { claudeFolderPath } from '../claude-accounts';
 import { encodeProjectPath } from '../encode-project-path';
 import { emptyMessageWindows, pushMessageWindow, messageWindowColumns, parseMessageWindows } from '../message-windows';
 import type { Harness, LaunchArgsInput, PendingLaunch, SessionRow } from './types';
@@ -108,8 +109,9 @@ function listFolders(): string[] {
   }
 }
 
+/** A key is a name under sessionsRoot(), or the whole path of another account's folder (claude-accounts.ts). */
 function folderPath(folder: string): string {
-  return path.join(sessionsRoot(), folder);
+  return claudeFolderPath(sessionsRoot(), folder);
 }
 
 /** Which folder a project's sessions live in. */

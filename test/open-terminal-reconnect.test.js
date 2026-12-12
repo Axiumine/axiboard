@@ -129,6 +129,7 @@ function startApp(t, { temp = fs.realpathSync(os.tmpdir()), engine = null } = {}
     log: { info() {}, debug() {}, warn() {}, error: (...args) => app.errors.push(args.map(String).join(' ')) },
     ipcMain: { handle: (name, fn) => { handlers[name] = fn; } },
     mainWindow: { isDestroyed: () => false }, sessionsReady: Promise.resolve(), activeSessions, projects,
+    ...require('../testing/claude-account-names').claudeAccountNames({ projectsDir: at('claude-projects') }),
     PROJECTS_DIR: at('claude-projects'), DEFAULT_HARNESS, getHarness, encodeProjectPath, cleanPtyEnv: {},
     getMeta: db.getMeta, getCachedSession: db.getCachedSession, effectiveSettings: settingsFor,
     ...require(srcPaths.file('session-launch')),

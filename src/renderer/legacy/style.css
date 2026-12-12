@@ -4999,6 +4999,58 @@ button.cm-status-item:disabled { cursor: default; }
 
 .quota-group-codex .quota-runtime-icon { color: var(--axc-plain-10a37f); }
 
+/* Whose bars they are, with more than one Claude account: its folder. */
+.quota-account {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--axc-plain-b4b8d0);
+}
+.quota-note { color: var(--axc-plain-888888); }
+
+/* ---- Claude accounts: the Stats' tabs, the picker, the settings ---- */
+.stats-accounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.stats-account-tab {
+  padding: 5px 12px;
+  background: none;
+  border: 1px solid var(--axc-border-ffffff1f);
+  border-radius: 6px;
+  color: var(--axc-plain-b0b0c4);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.stats-account-tab:hover { background: var(--axc-plain-ffffff0f); }
+.stats-account-tab.active { border-color: var(--accent); color: var(--axc-plain-d0d0e8); }
+
+.claude-account-list { display: flex; flex-direction: column; gap: 8px; }
+.claude-account-option { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--axc-plain-d0d0e8); }
+.claude-account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.claude-account-note { color: var(--axc-plain-888888); font-size: 12px; }
+.claude-account-option .add-project-browse-btn { margin-left: auto; padding: 3px 10px; font-size: 12px; }
+.claude-account-add { display: flex; align-items: center; gap: 8px; }
+.claude-account-add .claude-folder-row { flex: 1; }
+.claude-folder-row { display: flex; gap: 8px; }
+.claude-folder-input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  background: var(--axc-plain-ffffff0f);
+  border: 1px solid var(--axc-border-ffffff1f);
+  border-radius: 6px;
+  color: var(--axc-plain-d0d0e8);
+  font: inherit;
+  font-size: 13px;
+}
+.claude-folder-input:focus { outline: none; border-color: var(--accent); }
+.popover-option-account { margin-left: auto; padding-left: 12px; color: var(--axc-plain-888888); font-size: 12px; font-weight: 400; }
+
 /* Bars are tinted by the CLI that reported them too — the label alone
    ("Week") is ambiguous once two CLIs are on the bar. */
 .quota-item-codex .quota-label { color: var(--axc-plain-10a37f); }
@@ -6965,12 +7017,13 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 .wt-changes-btn.has-pending { color: var(--axc-plain-e0aa63); }
 
 /* Uncommitted files and unpushed commits of a worktree */
-.wt-dialog--changes { width: min(760px, calc(100vw - 48px)); }
+/* Two classes: .ws-prompt, further down, has a width of its own. */
+.wt-dialog.wt-dialog--changes { display: flex; flex-direction: column; width: min(900px, calc(100vw - 48px)); min-height: min(620px, calc(100vh - 80px)); }
 .wt-ch-top { display: flex; align-items: center; gap: 8px; }
 .wt-ch-top h3 { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; margin: 0; }
 .wt-ch-top h3 svg { flex-shrink: 0; color: color-mix(in srgb, var(--accent) 74%, var(--axc-plain-a8a8a8)); }
 .wt-ch-top h3 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); }
-.wt-ch-body { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; transition: opacity 0.15s; }
+.wt-ch-body { display: flex; flex: 1 0 auto; flex-direction: column; gap: 12px; margin-top: 10px; transition: opacity 0.15s; }
 .wt-ch-body.is-busy { opacity: 0.55; }
 .wt-ch-where { color: var(--axc-plain-9a9ab0); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wt-ch-last { color: var(--axc-plain-6a6a80); font-family: inherit; }
@@ -6996,7 +7049,8 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 }
 .wt-ch-title { color: var(--axc-plain-c8c8dc); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
 .wt-ch-meta { margin-left: auto; color: var(--axc-plain-77778d); font-size: 10.5px; font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); }
-.wt-ch-list { display: flex; flex-direction: column; max-height: 340px; overflow-y: auto; }
+.wt-ch-list { display: flex; flex-direction: column; max-height: clamp(240px, calc(100vh - 460px), 520px); overflow-y: auto; }
+.wt-ch-list > * { flex-shrink: 0; }
 .wt-ch-empty { padding: 10px; color: var(--axc-plain-77778d); font-size: 12px; }
 .wt-ch-file {
   display: flex;
@@ -7004,7 +7058,7 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
   gap: 6px;
   width: 100%;
   min-width: 0;
-  padding: 5px 10px;
+  padding: 5px 10px 5px calc(10px + var(--depth, 0) * 14px);
   border: 0;
   background: transparent;
   color: inherit;
@@ -7017,10 +7071,10 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 .wt-ch-chevron { display: inline-flex; flex-shrink: 0; color: var(--axc-plain-6f6f84); transition: transform 0.12s; }
 .wt-ch-file.open .wt-ch-chevron { transform: rotate(90deg); }
 .wt-ch-file .git-file-code { padding-top: 0; }
-.wt-ch-name { flex-shrink: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--axc-plain-d0d0e2); font-size: 11.5px; }
+.wt-ch-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--axc-plain-d0d0e2); font-size: 11.5px; }
 .wt-ch-dir { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--axc-plain-64647a); font-size: 10.5px; direction: rtl; text-align: left; }
 .wt-ch-state { flex-shrink: 0; color: var(--axc-plain-77778d); font-size: 10px; }
-.wt-ch-diff { max-height: 360px; overflow: auto; background: var(--axc-plain-14141a); border-top: 1px solid var(--axc-border-ffffff0a); border-bottom: 1px solid var(--axc-border-ffffff0a); }
+.wt-ch-diff { max-height: 480px; overflow: auto; background: var(--axc-plain-14141a); border-top: 1px solid var(--axc-border-ffffff0a); border-bottom: 1px solid var(--axc-border-ffffff0a); }
 .wt-ch-diff .git-diff { padding-top: 4px; }
 .wt-ch-commit {
   display: grid;

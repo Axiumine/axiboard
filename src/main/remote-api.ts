@@ -145,7 +145,7 @@ allow('create-project', [fields({
 }, ['name'])]);
 allow('update-project', [isId, fields({
   name: isName, status: oneOf('active', 'done'), sharedBranch: isBool, branchName: optional(isName),
-  defaultCwd: optional(isPath), snoozedUntil: optional(isString(40)), starred: isBool,
+  defaultCwd: optional(isPath), claudeConfigDir: optional(isString(4096)), snoozedUntil: optional(isString(40)), starred: isBool,
 })]);
 // The Starred section, in the order it was dragged into.
 allow('set-starred-order', [arrayOf(isId, 1000)]);
@@ -279,9 +279,12 @@ allow('read-project-git-edit-file', [isId, isPath, isString(4096)]);
 allow('save-project-git-edit-file', [isId, isPath, isString(4096), isString(2_000_000), optional(isVersion)]);
 
 // Usage and app
-allow('get-usage');
+// The Claude accounts of the computer, and which one a session has. The usage
+// and the stats are one account's: the app's own when a phone names none.
+allow('get-claude-accounts', [optional(isId)]);
+allow('get-usage', [optional(isString(4096))]);
 allow('get-codex-usage');
-allow('get-stats');
+allow('get-stats', [optional(isString(4096))]);
 allow('get-app-version');
 
 /**

@@ -1,7 +1,7 @@
 {
   "name": "axiboard",
   "productName": "Axiboard",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "private": true,
   "description": "Axiboard: a desktop app for running and managing coding-agent sessions across projects",
   "homepage": "https://github.com/Axiumine/axiboard",

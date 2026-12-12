@@ -18,9 +18,8 @@ export interface SideQuestionEntry {
 
 const ASKED = /^\/btw\s+(?=\S)/;
 
-/** The side questions of a history file, by session. A missing or unreadable file has none. */
-function readAll(file: string): Map<string, SideQuestionEntry[]> {
-  const bySession = new Map<string, SideQuestionEntry[]>();
+/** Add the side questions of a history file to `bySession`. A missing or unreadable file has none. */
+function readInto(bySession: Map<string, SideQuestionEntry[]>, file: string): Map<string, SideQuestionEntry[]> {
   let text = '';
   try { text = fs.readFileSync(file, 'utf8'); } catch { return bySession; }
   for (const line of text.split('\n')) {
@@ -46,19 +45,21 @@ export interface SideQuestionReader {
 }
 
 /**
- * Reads the side questions of a history file, with the answers saved in
+ * Reads the side questions of a history file (or of several, asked for at each
+ * read: one for each Claude account), with the answers saved in
  * `answersFile` (asked for at each read: it moves with the projects folder),
- * and again only when one of the two has changed. A side question changes no
+ * and again only when one of them has changed. A side question changes no
  * transcript, so nothing else would read the session again: from the first
  * read on, both are watched and `onChange` is called when a question or an
  * answer is added.
  */
-export function sideQuestionReader(file: string, onChange?: () => void, interval = 2000, answersFile?: () => string): SideQuestionReader {
+export function sideQuestionReader(file: string | (() => string[]), onChange?: () => void, interval = 2000, answersFile?: () => string): SideQuestionReader {
   let seen = '';
   let count = 0;
   let watched: string[] = [];
   let bySession = new Map<string, SideQuestionEntry[]>();
-  const sources = () => [file, ...(answersFile ? [answersFile()] : [])];
+  const histories = () => (typeof file === 'function' ? file() : [file]);
+  const sources = () => [...histories(), ...(answersFile ? [answersFile()] : [])];
   const stamp = (source: string) => {
     try {
       const stat = fs.statSync(source);
@@ -69,7 +70,8 @@ export function sideQuestionReader(file: string, onChange?: () => void, interval
     const now = sources().map(stamp).join('|');
     if (now === seen) return;
     seen = now;
-    bySession = readAll(file);
+    bySession = new Map();
+    for (const history of histories()) readInto(bySession, history);
     for (const { sessionId, askedAt, answer } of answersFile ? readAnswers(answersFile()) : []) {
       const asked = bySession.get(sessionId)?.find((q) => q.timestamp === askedAt);
       if (asked) asked.answer = answer;

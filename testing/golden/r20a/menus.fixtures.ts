@@ -205,7 +205,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     },
   },
   'attach-folder-plain': {
-    results: { browseFolder: `${HOME}/pick`, getFolderGitStatus: { git: false } },
+    results: { browseFolders: [`${HOME}/pick`], getFolderGitStatus: { git: false } },
     async run(d) {
       const shop = project(d, 'p1');
       d.snap('last attached folder', { last: await d.call('lastAttachedFolder', shop), none: await d.call('lastAttachedFolder', { folders: [] }), source: await d.call('lastAttachedFolder', { folders: [{ path: '/a', sourcePath: '/src' }] }), noFolders: await d.call('lastAttachedFolder', {}) });
@@ -214,14 +214,14 @@ export const SCENARIOS: Record<string, Scenario> = {
     },
   },
   'attach-folder-cancelled': {
-    results: { browseFolder: null },
+    results: { browseFolders: null },
     async run(d) {
       await d.call('attachFolderAsk', project(d, 'p1'));
       d.snap('no folder picked');
     },
   },
   'attach-folder-git': {
-    results: { browseFolder: `${HOME}/repo`, getFolderGitStatus: { git: true, branch: 'feat/<x>' } },
+    results: { browseFolders: [`${HOME}/repo`], getFolderGitStatus: { git: true, branch: 'feat/<x>' } },
     async run(d) {
       const shop = project(d, 'p1');
       for (const [label, act] of [
@@ -241,7 +241,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     },
   },
   'attach-folder-git-error': {
-    results: { browseFolder: `${HOME}/repo`, getFolderGitStatus: () => { throw new Error('no git'); } },
+    results: { browseFolders: [`${HOME}/repo`], getFolderGitStatus: () => { throw new Error('no git'); } },
     async run(d) {
       await d.call('attachFolderAsk', project(d, 'p1'));
       d.snap('a failing git check is a plain folder');

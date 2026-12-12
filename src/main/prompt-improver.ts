@@ -67,6 +67,8 @@ interface Launch {
   shell?: string;
   extraArgs?: string[];
   envFiles?: string[];
+  /** Sets the session's Claude account, after the files (shell-profiles.ts claudeAccountPrefix). */
+  accountPrefix?: string;
 }
 
 /** One run through the shell. */
@@ -176,10 +178,10 @@ function turnsFromEntries(entries: unknown, count: number): Turn[] {
 function runThroughShell(spec: ShellRun, deps: { spawn?: Spawn; platform?: string } = {}): Promise<ShellResult> {
   const { spawn = cp.spawn as Spawn, platform = process.platform } = deps;
   const { binary, args, stdin, cwd, env, timeoutMs, onKill } = spec;
-  const { shell, extraArgs = [], envFiles = [] } = spec.launch || {};
+  const { shell, extraArgs = [], envFiles = [], accountPrefix = '' } = spec.launch || {};
   return new Promise<ShellResult>((resolve) => {
     let cmd = quoteArgvForShell(shell as string, [binary, ...args]);
-    if (isPosixShell(shell)) cmd = `${envSourcePrefix(shell as string, envFiles)}exec ${cmd}`;
+    if (isPosixShell(shell)) cmd = `${envSourcePrefix(shell as string, envFiles)}${accountPrefix}exec ${cmd}`;
     let child: ChildProcess;
     try {
       child = spawn(shell as string, shellArgs(shell as string, cmd, extraArgs), {

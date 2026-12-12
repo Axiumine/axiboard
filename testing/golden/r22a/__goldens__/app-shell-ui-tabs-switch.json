@@ -742,6 +742,10 @@
       ],
       "calls": [
         {
+          "method": "getClaudeAccounts",
+          "args": []
+        },
+        {
           "method": "getCodexUsage",
           "args": []
         },

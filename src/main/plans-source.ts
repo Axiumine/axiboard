@@ -19,6 +19,8 @@ import path from 'path';
 /** A plan file as readPlans reads it. */
 export interface Plan {
   filename: string;
+  /** The plans folder of another Claude account than ~/.claude's; left out for that one. */
+  dir?: string;
   title: string;
   modified: string;
   created: string;
@@ -138,6 +140,7 @@ export function linkPlans(plans: Plan[] | null | undefined, slugSessions: (SlugS
     const project = latest && resolveProject ? resolveProject(sessions) : null;
     return {
       filename: plan.filename,
+      ...(plan.dir ? { dir: plan.dir } : {}),
       title: plan.title,
       modified: plan.modified,
       created: firstSessionStart(sessions, plan),

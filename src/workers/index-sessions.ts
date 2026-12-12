@@ -7,6 +7,7 @@ import { parentPort, workerData } from 'worker_threads';
 type SessionCache = typeof import('../main/session-cache');
 const db = require('../main/db') as Parameters<SessionCache['init']>[0]['db'];
 const cache = require('../main/session-cache') as SessionCache;
+const { createClaudeAccounts } = require('../main/claude-accounts') as typeof import('../main/claude-accounts');
 const { getHarness } = require('../main/harnesses') as { getHarness(harnessId?: string): Parameters<SessionCache['refreshHarnessTitles']>[0] };
 
 interface IndexSessionsData {
@@ -24,7 +25,10 @@ if (!parentPort) throw new Error('index-sessions must run in a worker thread');
 const port = parentPort;
 const data: IndexSessionsData = workerData;
 
-cache.init({ PROJECTS_DIR: data.projectsDir, activeSessions: new Map(),
+// The accounts are read from the database at each pass: one may be added while the app runs.
+const accounts = createClaudeAccounts({ getSetting: db.getSetting, setSetting: db.setSetting, defaultProjectsDir: data.projectsDir });
+
+cache.init({ PROJECTS_DIR: data.projectsDir, claudeRoots: () => accounts.projectsRoots().map(({ root }) => root), activeSessions: new Map(),
   getMainWindow: () => null, log: console, db });
 
 port.on('message', async (args: IndexRequest) => {

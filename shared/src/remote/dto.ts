@@ -60,6 +60,8 @@ export type Schedule = {
 export type Project = {
   id: string; name: string; root: string; status: 'active' | 'done';
   snoozedUntil: string | null; defaultCwd: string | null;
+  /** The Claude account chosen for its sessions (get-claude-accounts), null for none; a desktop before accounts has none. */
+  claudeConfigDir?: string | null;
   /** Starred: listed above Active, and first on the Snoozed and Done shelves. */
   starred?: boolean;
   /** Its place in the Starred section (pinned-order.js); null until a drag, none from an older desktop. */
@@ -84,3 +86,9 @@ export type ProjectPlan = {
   planPath: string; trackerPath: string; todosPath: string;
   hasPlan: boolean; hasTracker: boolean; hasTodos: boolean;
 };
+
+/** One Claude account of the computer: `id` is what get-usage, get-stats and a launch's claudeConfigDir take, `label` its folder for the screen. */
+export type ClaudeAccount = { id: string; dir: string; label: string; signedIn: boolean };
+
+/** get-claude-accounts: the known accounts, the default one first, and the one of the session asked about (`pending` while it is not known yet). */
+export type ClaudeAccountsAnswer = { accounts: ClaudeAccount[]; current: string; pending: boolean; lastUsed?: string };

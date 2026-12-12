@@ -161,6 +161,7 @@
           "overrides": {},
           "options": {
             "permissionMode": null,
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "",
             "effort": "",
@@ -344,6 +345,7 @@
           },
           "options": {
             "permissionMode": "plan",
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "",
             "effort": "",
@@ -535,6 +537,7 @@
           },
           "options": {
             "permissionMode": null,
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": true,
             "model": "",
             "effort": "",
@@ -726,6 +729,7 @@
           },
           "options": {
             "permissionMode": "acceptEdits",
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "",
             "effort": "",
@@ -917,6 +921,7 @@
           },
           "options": {
             "permissionMode": null,
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "",
             "effort": "",
@@ -1115,6 +1120,7 @@
           },
           "options": {
             "permissionMode": null,
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "",
             "effort": "",

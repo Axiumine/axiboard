@@ -135,7 +135,9 @@ export async function refreshStatsCache(cachePath: string, run: () => Promise<St
 
   if (!error) {
     if (!after) {
-      error = 'Stats refresh finished without a readable cache.';
+      // Claude writes its first cache once a whole day is over: an account
+      // that is new has none yet, and that is no failure.
+      if (before || fs.existsSync(cachePath)) error = 'Stats refresh finished without a readable cache.';
     } else {
       // Claude caches completed UTC days; today's activity is computed in its
       // UI. An unchanged cache through yesterday is normal on repeat refreshes.

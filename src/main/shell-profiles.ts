@@ -219,6 +219,28 @@ export function envSourcePrefix(shellPath: string, files: unknown, { windows = i
   return `set -a; ${sources.join('; ')}; set +a; `;
 }
 
+/**
+ * What goes after the environment files and in front of the command, so that
+ * Claude Code runs with the account chosen in the app (claude-accounts.ts):
+ * its CLAUDE_CONFIG_DIR, or null to unset the variable (~/.claude). Empty for
+ * a shell that is not one of isPosixShell's, which gets it in its environment.
+ */
+export function claudeAccountPrefix(shellPath: string, configDir: string | null): string {
+  if (!isPosixShell(shellPath)) return '';
+  return configDir === null ? 'unset CLAUDE_CONFIG_DIR; ' : `export CLAUDE_CONFIG_DIR=${quoteArgForShell(shellPath, configDir)}; `;
+}
+
+/**
+ * For a conversation that goes on (a resume or a fork): Claude Code only finds
+ * it in the account that keeps it. Nothing changes when the account in force
+ * has its `transcript` (its path inside the account's folder, as accounts that
+ * share their conversations do); else the one of `configDir` takes its place.
+ */
+export function claudeConversationPrefix(shellPath: string, configDir: string | null, transcript: string): string {
+  if (!isPosixShell(shellPath)) return '';
+  return `[ -e "\${CLAUDE_CONFIG_DIR:-$HOME/.claude}/"${quoteArgForShell(shellPath, transcript)} ] || ${claudeAccountPrefix(shellPath, configDir)}`;
+}
+
 // Startup files can override the inherited proxy settings. Extend the final
 // values after sourcing those files, before starting the authenticated CLI.
 export function loopbackProxyPrefix(shellPath: string, address: unknown): string {

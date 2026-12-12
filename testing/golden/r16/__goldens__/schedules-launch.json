@@ -30,6 +30,7 @@
             },
             "options": {
               "permissionMode": null,
+              "claudeConfigDir": "",
               "dangerouslySkipPermissions": false,
               "model": "",
               "effort": "",
@@ -78,6 +79,7 @@
             },
             "options": {
               "permissionMode": null,
+              "claudeConfigDir": "",
               "dangerouslySkipPermissions": false,
               "model": "",
               "effort": "",
@@ -165,6 +167,7 @@
             },
             "options": {
               "permissionMode": "plan",
+              "claudeConfigDir": "",
               "dangerouslySkipPermissions": false,
               "model": "",
               "effort": "",

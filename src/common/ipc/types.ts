@@ -20,11 +20,16 @@ export interface LicenseDocumentsApi {
 
 export interface WindowApi {
   getPlans(): Promise<unknown>;
-  readPlan(filename?: unknown): Promise<unknown>;
+  readPlan(filename?: unknown, dir?: unknown): Promise<unknown>;
   savePlan(filePath?: unknown, content?: unknown): Promise<unknown>;
-  getStats(): Promise<unknown>;
-  refreshStats(): Promise<unknown>;
-  getUsage(): Promise<unknown>;
+  getStats(account?: unknown): Promise<unknown>;
+  refreshStats(account?: unknown): Promise<unknown>;
+  getUsage(account?: unknown, force?: unknown): Promise<unknown>;
+  getClaudeAccounts(sessionId?: unknown, cwd?: unknown): Promise<unknown>;
+  addClaudeFolder(folder?: unknown, confirmed?: unknown): Promise<unknown>;
+  forgetClaudeFolder(account?: unknown): Promise<unknown>;
+  chooseClaudeFolder(): Promise<unknown>;
+  onClaudeAccountsChanged(callback: (sessionId: string | null) => void): Unsubscribe;
   getCodexUsage(): Promise<unknown>;
   getMemories(): Promise<unknown>;
   readMemory(filePath?: unknown): Promise<unknown>;
@@ -116,6 +121,7 @@ export interface WindowApi {
   stopAllTasks(projectPath?: unknown): Promise<unknown>;
   restartTask(projectPath?: unknown, label?: unknown): Promise<unknown>;
   browseFolder(lastAdded?: unknown): Promise<unknown>;
+  browseFolders(lastAdded?: unknown): Promise<unknown>;
   addProject(projectPath?: unknown): Promise<unknown>;
   removeProject(projectPath?: unknown): Promise<unknown>;
   getProjectTree(showArchived?: unknown): Promise<unknown>;

@@ -164,6 +164,7 @@
           },
           "options": {
             "permissionMode": "plan",
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "sonnet",
             "effort": "low",
@@ -349,6 +350,7 @@
           },
           "options": {
             "permissionMode": "bypassPermissions",
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "sonnet",
             "effort": "low",

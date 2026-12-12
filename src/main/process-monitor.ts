@@ -288,6 +288,23 @@ function friendlyName(name: string | null | undefined, commandLine: string | nul
   return name as string;
 }
 
+// Claude Code as npm installs it: Node running its script.
+const CLAUDE_SCRIPT = /[\\/](?:claude-code[\\/]cli\.m?js|bin[\\/]claude)(?:\s|$)/;
+
+/**
+ * One variable of what `ps eww` prints for a process: its arguments (`args`,
+ * printed alone), then its environment, all on one line. The arguments are
+ * taken off first, as a prompt may have the same text in it; a value ends
+ * where the next variable starts. Null when the variable is not set.
+ */
+function parseEnvironmentValue(stdout: unknown, args: unknown, name: string): string | null {
+  const line = String(stdout || '').trim();
+  const command = String(args || '').trim();
+  const environment = line.startsWith(command) ? line.slice(command.length) : line;
+  const match = new RegExp(`(?:^|\\s)${name}=(.*?)(?=\\s[A-Za-z_][A-Za-z0-9_]*=|\\s*$)`, 's').exec(environment);
+  return match?.[1] || null;
+}
+
 /** Total memory, CPU and process count of one tree. */
 function summarizeTree(procs: ReadonlyArray<{ rssBytes?: number; cpu?: number | null }>): TreeSummary {
   let rssBytes = 0;
@@ -388,6 +405,38 @@ function createProcessMonitor(options: ProcessMonitorOptions = {}) {
     const live = new Set(procs.map(proc => proc.pid));
     for (const pid of footprintCache.keys()) if (!live.has(pid)) footprintCache.delete(pid);
     return sizes;
+  }
+
+  /**
+   * CLAUDE_CONFIG_DIR as the Claude Code under `rootPid` runs with it: null when
+   * it is not set, undefined while there is no Claude process or its
+   * environment cannot be read (Windows). Only this variable is ever taken out
+   * of the environment: the others may be secrets.
+   */
+  async function claudeConfigDir(rootPid: number | null | undefined): Promise<string | null | undefined> {
+    if (!rootPid || platform === 'win32') return undefined;
+    const name = 'CLAUDE_CONFIG_DIR';
+    try {
+      const tree = collectTree(await snapshot(), rootPid).sort((a, b) => a.depth - b.depth);
+      let claude = tree.find(proc => proc.name === 'claude');
+      if (!claude) {
+        const lines = await commandLines(tree.filter(proc => proc.name === 'node').map(proc => proc.pid));
+        claude = tree.find(proc => CLAUDE_SCRIPT.test(lines.get(proc.pid) || ''));
+      }
+      if (!claude) return undefined;
+      const pid = String(claude.pid);
+      if (platform === 'linux') {
+        const entry = (await readFile(`/proc/${pid}/environ`)).split('\0').find(item => item.startsWith(`${name}=`));
+        return entry?.slice(name.length + 1) || null;
+      }
+      const [args, all] = await Promise.all([
+        exec('ps', ['-ww', '-o', 'args=', '-p', pid], { env }),
+        exec('ps', ['eww', '-o', 'args=', '-p', pid], { env }),
+      ]);
+      return parseEnvironmentValue(all, args, name);
+    } catch {
+      return undefined;
+    }
   }
 
   /** The name of the measure: what each process's memory number is. */
@@ -564,13 +613,14 @@ function createProcessMonitor(options: ProcessMonitorOptions = {}) {
     return { ok: true, terminated, killed: left.length };
   }
 
-  return { snapshot, measure, usage, systemMemory, disks, killInTree, killTree, stopTree };
+  return { snapshot, claudeConfigDir, measure, usage, systemMemory, disks, killInTree, killTree, stopTree };
 }
 
 export type ProcessMonitor = ReturnType<typeof createProcessMonitor>;
 
 export {
   createProcessMonitor,
+  parseEnvironmentValue,
   parsePsTable,
   parseWindowsTable,
   parseCommandLines,

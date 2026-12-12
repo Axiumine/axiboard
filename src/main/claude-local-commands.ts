@@ -339,7 +339,7 @@ function scanPlugin(plugin: ActivePlugin, fsImpl: FsImpl): LocalEntry[] {
 }
 
 /** The MCP servers Claude Code would load for a project: the user's, the project's own in ~/.claude.json, its .mcp.json. */
-function mcpServers({ configFile, projectDirs: dirs, fsImpl }: { configFile: string; projectDirs: string[]; fsImpl: FsImpl }): LocalEntry[] {
+function mcpServers({ configFile, shownFile, projectDirs: dirs, fsImpl }: { configFile: string; shownFile: string; projectDirs: string[]; fsImpl: FsImpl }): LocalEntry[] {
   const out: LocalEntry[] = [];
   const seen = new Set<string>();
   const add = (servers: unknown, scope: string, origin: string): void => {
@@ -367,13 +367,13 @@ function mcpServers({ configFile, projectDirs: dirs, fsImpl }: { configFile: str
   const projects = (config && config.projects) || {};
   for (const dir of dirs) {
     const key = process.platform === 'win32' ? dir.replace(/\\/g, '/') : dir;
-    add(projects[key] && projects[key].mcpServers, 'local', '~/.claude.json');
+    add(projects[key] && projects[key].mcpServers, 'local', shownFile);
   }
   for (const dir of dirs) {
     const mcp = readJson<{ mcpServers?: unknown }>(path.join(dir, '.mcp.json'), fsImpl);
     add(mcp && mcp.mcpServers, 'project', '.mcp.json');
   }
-  add(config && config.mcpServers, 'user', '~/.claude.json');
+  add(config && config.mcpServers, 'user', shownFile);
   return out;
 }
 
@@ -385,6 +385,10 @@ function mcpServers({ configFile, projectDirs: dirs, fsImpl }: { configFile: str
 export function scanClaudeLocal({ cwd, addDirs = [], home = os.homedir(), env = process.env, fsImpl = fs }: { cwd?: string | null; addDirs?: string[]; home?: string; env?: NodeJS.ProcessEnv; fsImpl?: FsImpl } = {}): LocalEntry[] {
   const configDir = env.CLAUDE_CONFIG_DIR ? path.resolve(env.CLAUDE_CONFIG_DIR) : path.join(home, '.claude');
   const configFile = env.CLAUDE_CONFIG_DIR ? path.join(env.CLAUDE_CONFIG_DIR, '.claude.json') : path.join(home, '.claude.json');
+  // Where they come from, for the screen: ~/.claude, or another account's folder.
+  const homeRel = path.relative(home, configDir);
+  const shown = homeRel && !homeRel.startsWith('..') && !path.isAbsolute(homeRel) ? `~/${homeRel.split(path.sep).join('/')}` : configDir;
+  const shownFile = env.CLAUDE_CONFIG_DIR ? `${shown}/.claude.json` : '~/.claude.json';
   const dirs = projectDirs(cwd, fsImpl);
   const projectDir = dirs[0] || null;
   const rel = (from: string | null) => (p: string): string => path.relative(from as string, p) || '.';
@@ -392,7 +396,7 @@ export function scanClaudeLocal({ cwd, addDirs = [], home = os.homedir(), env = 
   const skills: LocalEntry[] = [];
   const commands: LocalEntry[] = [];
   // Personal over project (an enterprise folder is not read: it belongs to the organisation's setup).
-  skills.push(...scanSkills(path.join(configDir, 'skills'), { source: 'user', origin: (n) => `~/.claude/skills/${n}`, fsImpl }));
+  skills.push(...scanSkills(path.join(configDir, 'skills'), { source: 'user', origin: (n) => `${shown}/skills/${n}`, fsImpl }));
   for (const dir of dirs) {
     skills.push(...scanSkills(path.join(dir, '.claude', 'skills'), { source: 'project', origin: (n) => `${rel(projectDir)(path.join(dir, '.claude', 'skills', n))}`, fsImpl }));
   }
@@ -404,7 +408,7 @@ export function scanClaudeLocal({ cwd, addDirs = [], home = os.homedir(), env = 
       entry._addedPrefix = prefix;
     }
   }
-  commands.push(...scanCommands(path.join(configDir, 'commands'), { source: 'user', origin: (f) => `~/.claude/commands/${f}`, fsImpl }));
+  commands.push(...scanCommands(path.join(configDir, 'commands'), { source: 'user', origin: (f) => `${shown}/commands/${f}`, fsImpl }));
   for (const dir of [...dirs, ...addDirs]) {
     commands.push(...scanCommands(path.join(dir, '.claude', 'commands'), { source: 'project', origin: (f) => `${path.basename(dir)}/.claude/commands/${f}`, fsImpl }));
   }
@@ -432,6 +436,6 @@ export function scanClaudeLocal({ cwd, addDirs = [], home = os.homedir(), env = 
   }
   // Plugin skills are namespaced, so they never clash.
   for (const plugin of activePlugins({ configDir, projectDir, fsImpl })) scanPlugin(plugin, fsImpl).forEach(take);
-  for (const server of mcpServers({ configFile, projectDirs: dirs, fsImpl })) if (out.length < MAX_ENTRIES) out.push(server);
+  for (const server of mcpServers({ configFile, shownFile, projectDirs: dirs, fsImpl })) if (out.length < MAX_ENTRIES) out.push(server);
   return out;
 }

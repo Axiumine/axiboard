@@ -196,6 +196,7 @@
           },
           "options": {
             "permissionMode": "plan",
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "sonnet",
             "effort": "",
@@ -409,6 +410,7 @@
           "overrides": {},
           "options": {
             "permissionMode": "plan",
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "sonnet",
             "effort": "",
@@ -629,6 +631,7 @@
           },
           "options": {
             "permissionMode": "plan",
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "opus",
             "effort": "",
@@ -849,6 +852,7 @@
           "overrides": {},
           "options": {
             "permissionMode": "plan",
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "sonnet",
             "effort": "",
@@ -1070,6 +1074,7 @@
           },
           "options": {
             "permissionMode": "acceptEdits",
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "sonnet",
             "effort": "",
@@ -1291,6 +1296,7 @@
           "overrides": {},
           "options": {
             "permissionMode": "plan",
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "sonnet",
             "effort": "",
@@ -1512,6 +1518,7 @@
           },
           "options": {
             "permissionMode": null,
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": true,
             "model": "sonnet",
             "effort": "",
@@ -1733,6 +1740,7 @@
           "overrides": {},
           "options": {
             "permissionMode": "plan",
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "sonnet",
             "effort": "",
@@ -1949,6 +1957,7 @@
           },
           "options": {
             "permissionMode": "plan",
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "sonnet",
             "effort": "max",
@@ -2165,6 +2174,7 @@
           "overrides": {},
           "options": {
             "permissionMode": "plan",
+            "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "sonnet",
             "effort": "",

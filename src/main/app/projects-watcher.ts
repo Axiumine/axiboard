@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Claude's projects folder, watched with fs.watch: a transcript written or a
+// Claude's projects folders (one for each account, claude-accounts.ts), watched
+// with fs.watch: a transcript written or a
 // folder added or removed refreshes that folder's sessions, after a waiting
 // launch claimed its transcript and the transitions (a fork, an accepted plan)
 // were found. Moved from main.js unchanged. main.js's state is read through
@@ -10,6 +11,7 @@
 // may still call it on its vm.
 
 import type * as PathModule from 'path';
+import { claudeFolderPath } from '../claude-accounts';
 
 interface Watcher {
   on(event: 'error', listener: (err: Error) => void): unknown;
@@ -18,10 +20,13 @@ interface Watcher {
 export interface ProjectsWatcherDeps {
   fs: {
     existsSync(target: string): boolean;
+    mkdirSync?(target: string, options: { recursive: boolean }): unknown;
     watch(target: string, options: { recursive: boolean }, listener: (eventType: string, filename: string | null) => void): Watcher;
   };
   path: Pick<typeof PathModule, 'join' | 'sep'>;
   PROJECTS_DIR: string;
+  /** Every account's projects folder, PROJECTS_DIR first; only that one when left out. */
+  claudeRoots?(): string[];
   DEFAULT_HARNESS: string;
   harnessEnabled(id: string): boolean;
   claudeHarness: { listTranscripts(dir: string): string[] };
@@ -38,15 +43,24 @@ export interface ProjectsWatcherDeps {
 
 export function createProjectsWatcher(get: () => ProjectsWatcherDeps) {
   function startProjectsWatcher(): void {
-    const { fs, PROJECTS_DIR, harnessEnabled, DEFAULT_HARNESS, setProjectsWatcher, console } = get();
-    if (!fs.existsSync(PROJECTS_DIR)) return;
+    const { PROJECTS_DIR, claudeRoots } = get();
+    for (const root of claudeRoots ? claudeRoots() : [PROJECTS_DIR]) watchRoot(root);
+  }
+
+  function watchRoot(root: string): void {
+    const { fs, path, PROJECTS_DIR, harnessEnabled, DEFAULT_HARNESS, setProjectsWatcher, console } = get();
+    // An account that has not written a conversation yet has no folder to watch.
+    if (root !== PROJECTS_DIR && fs.mkdirSync) { try { fs.mkdirSync(root, { recursive: true }); } catch {} }
+    if (!fs.existsSync(root)) return;
     if (!harnessEnabled(DEFAULT_HARNESS)) return;
+    // Another account's folders go by their whole path.
+    const keyOf = (name: string): string => (root === PROJECTS_DIR ? name : path.join(root, name));
 
     const pendingFolders = new Set<string>();
     let debounceTimer: unknown = null;
 
     function flushChanges() {
-      const { hasPendingLaunches, claudeHarness, path, PROJECTS_DIR, resolvePendingLaunches, fs, detectSessionTransitions, refreshFolder, notifyRendererProjectsChanged } = get();
+      const { hasPendingLaunches, claudeHarness, PROJECTS_DIR, resolvePendingLaunches, fs, detectSessionTransitions, refreshFolder, notifyRendererProjectsChanged } = get();
       debounceTimer = null;
       const folders = new Set(pendingFolders);
       pendingFolders.clear();
@@ -59,14 +73,14 @@ export function createProjectsWatcher(get: () => ProjectsWatcherDeps) {
       if (hasPendingLaunches()) {
         const candidates: string[] = [];
         for (const folder of folders) {
-          try { candidates.push(...claudeHarness.listTranscripts(path.join(PROJECTS_DIR, folder))); } catch {}
+          try { candidates.push(...claudeHarness.listTranscripts(claudeFolderPath(PROJECTS_DIR, folder))); } catch {}
         }
         resolvePendingLaunches(candidates);
       }
 
       let changed = false;
       for (const folder of folders) {
-        const folderPath = path.join(PROJECTS_DIR, folder);
+        const folderPath = claudeFolderPath(PROJECTS_DIR, folder);
         if (fs.existsSync(folderPath)) {
           detectSessionTransitions(folder);
           refreshFolder(folder);
@@ -81,7 +95,7 @@ export function createProjectsWatcher(get: () => ProjectsWatcherDeps) {
     }
 
     try {
-      const projectsWatcher = fs.watch(PROJECTS_DIR, { recursive: true }, (_eventType, filename) => {
+      const projectsWatcher = fs.watch(root, { recursive: true }, (_eventType, filename) => {
         const { path, setTimeout, clearTimeout } = get();
         if (!filename) return;
 
@@ -93,9 +107,9 @@ export function createProjectsWatcher(get: () => ProjectsWatcherDeps) {
         // Only care about .jsonl changes or top-level folder add/remove
         const basename = parts[parts.length - 1];
         if (parts.length === 1) {
-          pendingFolders.add(folder);
+          pendingFolders.add(keyOf(folder));
         } else if (basename.endsWith('.jsonl')) {
-          pendingFolders.add(folder);
+          pendingFolders.add(keyOf(folder));
         } else {
           return;
         }

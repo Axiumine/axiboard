@@ -782,6 +782,7 @@ function startApp(root, db = null) {
     fs: { ...fs, watch: (_dir, _options, listener) => { folderChanged = listener; return { on() {} }; } },
     setTimeout: (fn) => { flush = fn; return 1; }, clearTimeout() {},
     log: { info() {}, debug() {}, warn() {}, error: (...args) => onError(...args) },
+    ...require(path.join(root, 'testing', 'claude-account-names.js')).claudeAccountNames({ projectsDir }),
     PROJECTS_DIR: projectsDir, DEFAULT_HARNESS, activeSessions, emit, encodeProjectPath,
     readHead: require(P.file('jsonl-scan')).readHead,
     ...require(P.file('session-launch')),

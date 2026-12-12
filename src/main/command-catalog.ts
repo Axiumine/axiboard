@@ -44,9 +44,11 @@ export interface SessionContext {
   transcript?: unknown;
   projectPath?: string;
   addDirs?: string[];
+  /** Claude only: the CLAUDE_CONFIG_DIR of its account, null when unset; left out when there is none to tell. */
+  configDir?: string | null;
 }
 
-type LocalScanner = (opts: { cwd: string; addDirs: string[] }) => CatalogEntry[] | null | undefined;
+type LocalScanner = (opts: { cwd: string; addDirs: string[]; configDir?: string | null }) => CatalogEntry[] | null | undefined;
 type VersionsFor = (opts: { cli: string; transcript?: unknown }) => unknown;
 
 export interface CommandCatalogOptions {
@@ -110,12 +112,12 @@ export function createCommandCatalog({
   function localEntries(cli: string, ctx: SessionContext): LocalEntries {
     const scan = localScanners[cli];
     if (!scan || !ctx.projectPath) return { entries: [] };
-    const key = JSON.stringify([cli, ctx.projectPath, ctx.addDirs || []]);
+    const key = JSON.stringify([cli, ctx.projectPath, ctx.addDirs || [], ctx.configDir === undefined, ctx.configDir]);
     const hit = localCache.get(key);
     if (hit && now() - hit.at < LOCAL_TTL_MS) return hit.value;
     let value: LocalEntries;
     try {
-      value = { entries: scan({ cwd: ctx.projectPath, addDirs: ctx.addDirs || [] }) || [] };
+      value = { entries: scan({ cwd: ctx.projectPath, addDirs: ctx.addDirs || [], ...(ctx.configDir !== undefined ? { configDir: ctx.configDir } : {}) }) || [] };
     } catch (err) {
       value = { entries: [], note: `Your own commands could not be read: ${(err as Error).message}` };
     }

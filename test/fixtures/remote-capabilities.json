@@ -183,6 +183,10 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-claude-accounts": {
+  "params": 1,
+  "kind": "channel"
+ },
  "get-codex-models": {
   "params": 0,
   "kind": "channel"
@@ -408,7 +412,7 @@
   "kind": "channel"
  },
  "get-stats": {
-  "params": 0,
+  "params": 1,
   "kind": "channel"
  },
  "get-task-run": {
@@ -416,7 +420,7 @@
   "kind": "local"
  },
  "get-usage": {
-  "params": 0,
+  "params": 1,
   "kind": "channel"
  },
  "get-worktree-settings": {

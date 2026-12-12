@@ -13,6 +13,8 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { MouseEvent, ReactElement } from 'react';
 import { mountIsland } from '../../app/mount';
+import { claudeAccounts } from '../../state/claude-accounts';
+import { useValue } from '../../state/useStore';
 import type { Field } from '../../../../shared/src/session-config';
 import { FormModel } from './form-model';
 import type { FormHandle, FormOptions } from './form-model';
@@ -52,6 +54,7 @@ export interface SessionConfigFormProps {
 
 export function SessionConfigForm({ model, uid, host }: SessionConfigFormProps): ReactElement {
   useSyncExternalStore(model.subscribe, model.getVersion);
+  const accounts = useValue(claudeAccounts);
   const [revealed, setRevealed] = useState(false);
   const [catalogOptions, setCatalogOptions] = useState<CodexModelInfo[]>([]);
   const [limits, setLimits] = useState<Record<string, EffortLimit>>({});
@@ -173,6 +176,15 @@ export function SessionConfigForm({ model, uid, host }: SessionConfigFormProps):
         </label>
       );
     }
+    if (field.accounts) {
+      return (
+        <select className="settings-select" data-config-input="" ref={setControl(field)} defaultValue={text(value)} aria-label={text(field.label)} onInput={onInput(field)}>
+          <option value="">Automatic</option>
+          {accounts.map(account => <option key={account.id} value={account.id}>{account.label}</option>)}
+          {value && !accounts.some(account => account.id === value) ? <option value={text(value)}>{text(value)}</option> : null}
+        </select>
+      );
+    }
     if (field.type === 'select') {
       const limit = limits[field.key];
       return (
@@ -226,7 +238,7 @@ export function SessionConfigForm({ model, uid, host }: SessionConfigFormProps):
 
   return (
     <>
-      {model.visible.map(row)}
+      {model.visible.filter(field => !field.accounts || accounts.length > 1 || !!model.initial[field.key]).map(row)}
       {model.tucked.length ? (
         <>
           {revealed ? null : (

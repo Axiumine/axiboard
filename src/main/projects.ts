@@ -145,6 +145,8 @@ interface ProjectRow {
   created: string;
   modified: string;
   defaultCwd: string | null;
+  /** The Claude account chosen for it (claude-accounts.ts), null for none. */
+  claudeConfigDir?: string | null;
   snoozedUntil: string | null;
   snoozedAt: string | null;
   starred: number | null;
@@ -330,6 +332,10 @@ interface ProjectsInitCtx {
   notifyRendererProjectsChanged?: () => void;
   isHarnessId?: (id: string) => boolean;
   plansDir?: string;
+  /** Is this one of the known Claude accounts (claude-accounts.ts). */
+  isClaudeAccount?(id: unknown): boolean;
+  /** The plans folder of each Claude account. */
+  claudePlanDirs?(): string[];
   templatesDir?: string | null;
   iconsDir?: string | null;
 }
@@ -340,6 +346,8 @@ let buildProjectsFromCache: (showArchived?: boolean) => SessionFolderLike[] | nu
 let notifyRendererProjectsChanged: () => void;
 let isHarnessId: (id: string) => boolean;
 let plansDir: string;
+let claudePlanDirs: () => string[] = () => [];
+let isClaudeAccount: (id: unknown) => boolean = id => id === 'default';
 
 function init(ctx: ProjectsInitCtx) {
   db = ctx.db;
@@ -351,6 +359,8 @@ function init(ctx: ProjectsInitCtx) {
   isHarnessId = ctx.isHarnessId || (() => true);
   // Where Claude Code keeps plan-mode plans (~/.claude/plans), for adopting one.
   plansDir = ctx.plansDir || path.join(os.homedir(), '.claude', 'plans');
+  claudePlanDirs = ctx.claudePlanDirs || (() => []);
+  isClaudeAccount = ctx.isClaudeAccount || (id => id === 'default');
   // Project templates; tests point this at a temp folder or the bundled one.
   templatesDir = ctx.templatesDir || null;
   // The projects' pictures (project-icons.js); tests point this at a temp folder.
@@ -1249,6 +1259,8 @@ interface ProjectNode {
   sharedBranch: boolean;
   branchName: string | null;
   defaultCwd: string | null;
+  /** The Claude account chosen for it (claude-accounts.ts), null for none. */
+  claudeConfigDir?: string | null;
   snoozedUntil: string | null;
   snoozedAt: string | null;
   starred: boolean;
@@ -1279,6 +1291,7 @@ function projectNode(row: ProjectRow, folderRows: ProjectFolderRow[] = [], track
     sharedBranch: row.sharedBranch === undefined ? true : !!row.sharedBranch,
     branchName: row.branchName || null,
     defaultCwd: row.defaultCwd || null,
+    claudeConfigDir: row.claudeConfigDir || null,
     snoozedUntil: row.snoozedUntil || null,
     snoozedAt: row.snoozedAt || null,
     starred: !!row.starred,
@@ -1398,6 +1411,7 @@ interface ProjectPatch {
   starred?: unknown;
   branchName?: unknown;
   defaultCwd?: unknown;
+  claudeConfigDir?: unknown;
   snoozedUntil?: unknown;
 }
 
@@ -1427,6 +1441,11 @@ function updateProject(id: string, patch?: ProjectPatch | null) {
     const cwd = normalizeCwdWithinProject(row, patch.defaultCwd);
     if (cwd.error) return { error: cwd.error };
     clean.defaultCwd = cwd.cwd;
+  }
+  if (patch?.claudeConfigDir !== undefined) {
+    const account = patch.claudeConfigDir || null;
+    if (account !== null && !isClaudeAccount(account)) return { error: 'This Claude folder is not known. Add it first.' };
+    clean.claudeConfigDir = account;
   }
   if (patch?.snoozedUntil !== undefined) {
     const snooze = normalizeSnooze(row, patch.snoozedUntil, clean.status || row.status);
@@ -1831,6 +1850,11 @@ function launchContext(projectId: string, cwd?: string | null) {
     env: addDirs.length ? { CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD: '1' } : {},
     worktree,
   };
+}
+
+/** The Claude account chosen for the project's sessions and terminals, or null (local.sh and the shell decide). */
+function claudeAccountOf(projectId: string): string | null {
+  return db.getProject(projectId)?.claudeConfigDir || null;
 }
 
 /** addDirs travels as a comma-separated string (see harnesses buildLaunchArgs). */
@@ -2549,10 +2573,11 @@ function recordPlanLink(projectId: string, kind: string, itemText: unknown, sess
  * Copy a plan-mode plan from ~/.claude/plans into the project as plan.md.
  * The tracker is left for a session to derive; the page says so.
  */
-function adoptPlan(projectId: string, filename: unknown, { replace = false }: { replace?: boolean } = {}) {
+function adoptPlan(projectId: string, filename: unknown, { replace = false, dir }: { replace?: boolean; dir?: string } = {}) {
   const project = db.getProject(projectId);
   if (!project) return { error: 'Project not found' };
-  const source = path.join(plansDir, path.basename(String(filename || '')));
+  // `dir`: the plans folder of another Claude account, one of the known ones.
+  const source = path.join(claudePlanDirs().find(known => known === dir) || plansDir, path.basename(String(filename || '')));
   if (!fs.existsSync(source)) return { error: 'That plan file no longer exists' };
   const target = path.join(project.root, 'plan.md');
   if (!replace && hasBody(readTextOrEmpty(target))) {
@@ -3170,7 +3195,7 @@ export {
   editProjectPullRequest,
   syncProjectBrief, syncAllProjectBriefs, saveBrief, createProjectFile, addProjectFiles, addProjectFileBytes, listAddedFiles, listRecentProjectFiles,
   launchContext, mergeAddDirs, worktreeParentFor,
-  envFilesFor, envFilesState, createEnvFile, excludeEnvFile, ensureProjectEnvFile, migrateLegacyEnvFiles, phoneEnvFilePath, ENV_FILE_NAME,
+  claudeAccountOf, envFilesFor, envFilesState, createEnvFile, excludeEnvFile, ensureProjectEnvFile, migrateLegacyEnvFiles, phoneEnvFilePath, ENV_FILE_NAME,
   PROJECT_FILES, ADDED_FILES_DIR,
   readProjectPlan, setPlanItem, appendPlanItem, recordPlanLink, adoptPlan,
   initPlanWatch, refreshPlanWatchers, stopPlanWatchers,

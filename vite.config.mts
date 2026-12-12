@@ -115,7 +115,7 @@ function relinkSharedPaths(): Plugin {
   return {
     name: 'relink-shared-paths',
     transform(code, id) {
-      if (!/[\\/]packages[\\/]shared[\\/]src[\\/][\w-]+\.ts$/.test(id) || !code.includes('../node_modules/')) return null;
+      if (!/[\\/]shared[\\/]src[\\/][\w-]+\.ts$/.test(id) || !code.includes('../node_modules/')) return null;
       return { code: relink(code), map: null };
     },
   };

@@ -2767,16 +2767,8 @@ function changePlanLine(projectId: string, kind: string, lineNo: unknown, expect
   if (!PLAN_FILE_BY_KIND[kind]) return { error: `Unknown file: ${kind}` };
   const shot = parts.store.snapshot(parts.project.id);
   if (planLineText({ plan: shot.plan, todos: shot.todos }, kind, Number(lineNo)) !== expected) return { error: PHONE_PLAN_CHANGED };
-  const at = entryAt(parts, kind, lineNo);
-  if ('error' in at) return at;
-  if ('done' in change) {
-    const result = parts.store.applyOps(parts.project.id, [{ op: 'set_done', id: at.id, done: !!change.done }]);
-    return result.ok ? { ok: true, text: entryText(parts, at.id) } : { error: result.error };
-  }
-  if (!String(change.text || '').trim()) return { error: 'Nothing to save' };
-  const previous = entryText(parts, at.id);
-  const result = parts.store.applyOps(parts.project.id, [{ op: 'set_text', id: at.id, text: String(change.text) }]);
-  return result.ok ? { ok: true, text: entryText(parts, at.id), previous } : { error: result.error };
+  // Synchronous from the check to the change: nothing can move the line in between.
+  return 'done' in change ? setPlanItem(projectId, kind, lineNo, change.done) : editPlanItem(projectId, kind, lineNo, change.text);
 }
 
 /** The plan file of a project whose plan is in the database, by its path: plan.md, plan-tracker.md or todos.md in the project folder. */

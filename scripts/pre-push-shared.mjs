@@ -22,12 +22,12 @@ const ZERO = /^0+$/;
 /** @param {string[]} args */
 const git = (args) => execFileSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
-/** The files the pushed commits change, against what the remote has (or, for a new branch, against origin/dev, else origin/main). */
+/** The files the pushed commits change, against what the remote has (or, for a new branch, against origin/main). */
 function changedFiles(/** @type {string} */ local, /** @type {string} */ remote) {
   if (!ZERO.test(remote)) {
     try { return git(['diff', '--name-only', `${remote}..${local}`]).split('\n'); } catch { /* the remote's commit is not here */ }
   }
-  for (const base of ['origin/dev', 'origin/main']) {
+  for (const base of ['origin/main']) {
     try { return git(['diff', '--name-only', `${base}...${local}`]).split('\n'); } catch { /* that branch is not here */ }
   }
   return git(['ls-tree', '-r', '--name-only', local]).split('\n');

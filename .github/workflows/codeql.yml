@@ -1,10 +1,10 @@
-# Each protected branch needs its own baseline analysis, and every pull request
-# into one of them is analysed: no branch filter on pull_request.
+# The default branch needs its own baseline analysis, and every pull request
+# is analysed: no branch filter on pull_request.
 name: CodeQL
 
 on:
   push:
-    branches: [dev, staging, main]
+    branches: [main]
   pull_request:
 
 permissions:

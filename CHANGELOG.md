@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-13
+
 ### Changed
 
 - A project's plan is only its phases with their items, and its todos: it has no free text any more. The text a plan had in 1.6 is copied to `.axiboard-backup/plan-text-<date>.md` and added to the project's note (`note.md`, the Note button) at the first start, and then emptied. The text of a `plan.md` moved from 1.5, or written by a session started before the update, and the lines of the tracker and the todos that are not a phase or a checkbox, go into the note too.

@@ -81,9 +81,12 @@ export function PhasesView({ project, state, redraw }: TabProps): ReactElement {
             <div className="ws-card-text muted">{state.error}</div>
           ) : !plan.total ? (
             addingPhase ? null : (
-              <div className="ws-card-text muted">{data?.hasPlan
-                ? 'The plan is written, but it has no phases yet. Ask a session to add them, or add one with + Phase.'
-                : 'No plan yet. Ask a session for one: it writes the plan and its phases into Axiboard.'}</div>
+              <div className="ws-card-text muted">{readOnly
+                // Still in its files (see the banner): nothing can be added here yet.
+                ? (data?.hasPlan ? 'The plan is written, but it has no phases yet.' : 'No plan yet.')
+                : data?.hasPlan
+                  ? 'The plan is written, but it has no phases yet. Ask a session to add them, or add one with + Phase.'
+                  : 'No plan yet. Ask a session for one: it writes the plan and its phases into Axiboard.'}</div>
             )
           ) : (
             plan.phases.map(phase => <PhaseRow key={phase.id ?? phase.line} project={project} state={state} data={data!} phase={phase} redraw={redraw} />)

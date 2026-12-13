@@ -1371,6 +1371,8 @@ test("a project whose plan is still in its files: a phone reads plan.md from the
     const { project } = await projects.createProject({ name: 'Unmoved' });
     t.db.setProjectPlanStore(project.id, 'files');
     fs.writeFileSync(path.join(project.root, 'plan.md'), '# On disk\n');
+    // Its move fails (the backup cannot be made), so it stays in its files.
+    fs.writeFileSync(path.join(project.root, '.axiboard-backup'), 'not a folder');
     const call = phoneApi(() => [project.root]);
     assert.equal((await call('read-project-file', [project.root, 'plan.md'])).content, '# On disk\n');
     assert.equal(projects.planFileAt(path.join(project.root, 'plan.md')), null);
@@ -1415,7 +1417,7 @@ test('a phone that knows the plan in the database: get-plan-text, save-plan-text
   } finally { t.cleanup(); }
 });
 
-test('a project of 1.4 keeps its plan files until the move, which reads them into the database with a backup', async () => {
+test('a project of 1.5 or earlier keeps its plan files until the move, which reads them into the database with a backup', async () => {
   const t = setup();
   try {
     const { project } = await projects.createProject({ name: 'Older' });
@@ -1424,14 +1426,32 @@ test('a project of 1.4 keeps its plan files until the move, which reads them int
     fs.writeFileSync(path.join(project.root, 'plan.md'), '# Older plan\n\nShip it.\n');
     fs.writeFileSync(path.join(project.root, 'plan-tracker.md'), '# Older plan tracker\n\n## Phase 1: Build\n- [x] Tables\n- [ ] Store\n');
     fs.writeFileSync(path.join(project.root, 'todos.md'), '# Older todos\n\n- [ ] Icon\n');
+
+    // Its folder away at startup (an unmounted drive): it waits, with no error, and reads as files.
+    const away = `${project.root}-away`;
+    fs.renameSync(project.root, away);
+    assert.deepEqual(projects.migrateAllPlans().waiting, [project.id]);
     let read = projects.readProjectPlan(project.id);
-    assert.equal(read.store, 'files', 'read from the files, before the move');
-    assert.equal(read.plan.total, 1);
+    assert.deepEqual([read.store, read.migrationError], ['files', null]);
     assert.match(projects.setPlanItem(project.id, 'plan', 3, true).error, /still in its files/);
     assert.equal(projects.getPlanText(project.id).readOnly, true);
+    fs.renameSync(away, project.root);
 
-    const moved = projects.migrateAllPlans();
-    assert.deepEqual(moved.migrated, [project.id]);
+    // Back, but the backup cannot be made: the move fails, nothing is removed, and the files read as they are.
+    const blocker = path.join(project.root, '.axiboard-backup');
+    fs.writeFileSync(blocker, 'not a folder');
+    read = projects.readProjectPlan(project.id);
+    assert.equal(read.store, 'files', 'read from the files, before the move');
+    assert.match(read.migrationError, /\.axiboard-backup/);
+    assert.equal(read.plan.total, 1);
+    assert.equal(projects.getPlanText(project.id).readOnly, true);
+    for (const name of ['plan.md', 'plan-tracker.md', 'todos.md']) assert.equal(fs.existsSync(path.join(project.root, name)), true, `${name} kept`);
+    assert.equal(projects.readProjectPlan(project.id).store, 'files', 'a failed move is not tried again on each read');
+    assert.match(projects.retryPlanMigration(project.id).error, /\.axiboard-backup/);
+
+    // Fixed: the Plan tab's Retry moves it.
+    fs.rmSync(blocker);
+    assert.equal(projects.retryPlanMigration(project.id).ok, true);
     read = projects.readProjectPlan(project.id);
     assert.equal(read.store, 'db');
     assert.deepEqual(read.plan.phases.map(p => [p.title, p.items.map(i => [i.text, i.done])]), [['Phase 1: Build', [['Tables', true], ['Store', false]]]]);
@@ -1452,6 +1472,28 @@ test('a project of 1.4 keeps its plan files until the move, which reads them int
     // A deleted project leaves its plan in its folder.
     projects.deleteProject(project.id);
     assert.ok(fs.readdirSync(path.join(project.root, '.axiboard-backup')).some(name => name.startsWith('removed-project-')));
+  } finally { t.cleanup(); }
+});
+
+test('a project whose folder was away at startup moves the first time its plan is read once the folder is back', async () => {
+  const t = setup();
+  try {
+    const { project } = await projects.createProject({ name: 'Away' });
+    t.db.getProject(project.id).planStore = 'files';
+    fs.writeFileSync(path.join(project.root, 'plan-tracker.md'), '## Phase 1: Later\n- [x] One\n- [ ] Two\n');
+    const away = `${project.root}-away`;
+    fs.renameSync(project.root, away);
+    assert.deepEqual(projects.migrateAllPlans().waiting, [project.id]);
+    assert.equal(projects.readProjectPlan(project.id).store, 'files');
+
+    fs.renameSync(away, project.root);
+    const read = projects.readProjectPlan(project.id);
+    assert.equal(read.store, 'db');
+    assert.deepEqual(read.plan.phases.map(p => [p.title, p.items.map(i => [i.text, i.done])]), [['Phase 1: Later', [['One', true], ['Two', false]]]]);
+    assert.equal(fs.existsSync(path.join(project.root, 'plan-tracker.md')), false, 'moved');
+    assert.equal(fs.existsSync(path.join(read.backupDir, 'plan-tracker.md')), true, 'backed up');
+    // A change works right away too: it is the database's.
+    assert.equal(projects.applyPlanOps(project.id, [{ op: 'add_todo', text: 'after the move' }]).ok, true);
   } finally { t.cleanup(); }
 });
 

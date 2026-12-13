@@ -2558,9 +2558,19 @@ type PlanParts = { project: ProjectRow; store: PlanStore; migration: PlanMigrati
 
 /** The project, the store and the move, or the error for the page. */
 function planParts(projectId: unknown): PlanParts | { error: string } {
-  const project = db.getProject(String(projectId || ''));
+  let project = db.getProject(String(projectId || ''));
   if (!project) return { error: 'Project not found' };
   if (!planStore || !planMigration) return { error: 'The plan is not available.' };
+  // A project left in its files because its folder was not there at startup
+  // (an unmounted drive) moves as soon as the folder is back: the first time its
+  // plan is read or changed. One whose move failed waits for the Plan tab's Retry.
+  if (project.planStore !== 'db' && !planMigration.errorOf(project.id)) {
+    const moved = planMigration.migrateProject(project);
+    if (moved.ok) {
+      project = db.getProject(project.id) || project;
+      planCtx?.send?.('project-plan-changed', project.id);
+    }
+  }
   return { project, store: planStore, migration: planMigration };
 }
 

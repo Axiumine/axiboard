@@ -26,6 +26,7 @@ vi.mock('../../ui/overlay-target', () => ({
 
 import { PlanTextView, openPlanText } from './PlanText';
 import { PlanBanners } from './PlanBanners';
+import { PhasesView } from './PlanTab';
 import { moveOp } from './plan-actions';
 import type { PlanData, PlanTabState } from './plan-model';
 import type { ShellProject } from './shell-state';
@@ -154,6 +155,16 @@ describe('Plan banners', () => {
     expect(seen).toEqual([['retryPlanMigration', ['p1']]]);
     expect(calls.reload).toBe(1);
     expect(calls.alerts).toEqual([]);
+  });
+
+  test('a plan still in its files with no phases does not offer + Phase, which it hides', () => {
+    fakeApi({});
+    const written = render(<PhasesView project={project} state={newState({ store: 'files', migrationError: 'x', hasPlan: true })} redraw={() => undefined} />);
+    expect(written.container.querySelector('#plan-phase-add')).toBeNull();
+    expect(written.container.querySelector('.ws-phases')!.textContent).toBe('The plan is written, but it has no phases yet.');
+    written.unmount();
+    const none = render(<PhasesView project={project} state={newState({ store: 'files', migrationError: 'x', hasPlan: false })} redraw={() => undefined} />);
+    expect(none.container.querySelector('.ws-phases')!.textContent).toBe('No plan yet.');
   });
 
   test('a plan.md written after the move: Use it and Discard', async () => {

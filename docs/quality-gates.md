@@ -51,7 +51,7 @@ The code was not written against these gates, so most of them start from a basel
 | `.knip-baseline.json` | `npm run knip -- --update-baseline` |
 | `eslint-suppressions.json` | `npm run lint:prune` (ESLint fails until a fixed finding is pruned) |
 | `.dependency-cruiser-known-violations.json` | `npm run deps:baseline`, only after fixing a cycle: it also records new ones |
-| `.coverage-baseline.json` | `npm run test:coverage && npm run coverage:check -- --update-baseline`, on Linux |
+| `.coverage-baseline.json` | `npm run coverage:check -- --update-baseline`, after two runs of the coverage with an empty home (below) that agree, on Linux |
 | `.type-coverage-baseline.json` | `npm run type-coverage -- --update-baseline` |
 
 No update ever adds a finding: the count gates refuse to update while something is new or grown. A baseline is never raised by hand to make a change pass.
@@ -59,6 +59,8 @@ No update ever adds a finding: the count gates refuse to update while something 
 Coverage counts what is uncovered (lines, branches, functions of each file), not a percentage: V8 counts some branches only when the code around them ran in a given way, so a file's total moves a little between two runs of the same code while what is uncovered does not.
 
 The gate runs in CI, on a runner whose home folder is empty, so a test must reach the same code on every computer: it never relies on what is in the real home folder (`~/.claude`, `~/.codex`, `~/.local/share/opencode`) or on two writes landing in the same clock tick. It sets `HOME`, `CODEX_HOME` or `XDG_DATA_HOME` to a folder of its own, or replaces what the clock or `fs.statSync` reports. To see what CI sees, run the coverage with an empty home: `env -i PATH="$PATH" HOME="$(mktemp -d)" CI=true npm run test:coverage`, then `npm run coverage:check`. When the gate fails in CI, the run keeps the summaries and the uncovered lines of each file (`coverage-final.json`) as the `coverage-reports` artifact.
+
+A failure on a file the change did not touch is a test that reaches some code only by timing or because of the computer it runs on. Find the line in `coverage-final.json`, make the test that should reach it do so every time, and lower the baseline when the coverage agrees. Never raise the count of that file.
 
 When `.strict-types-baseline.json` is empty, its two options move into `tsconfig.base.json` and `scripts/check-strict-types.ts` goes.
 

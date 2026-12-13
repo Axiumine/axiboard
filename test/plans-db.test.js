@@ -45,7 +45,7 @@ test('getSlugSessions lists the sessions with a slug, with their project filing 
   ]);
 });
 
-test('the plan tables: plan-store keeps its text, entries, imports and links in db.js', (t) => {
+test('the plan tables: plan-store keeps its entries, imports, links and the text 1.6 kept in db.js', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ax-plans-db-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const storePath = JSON.stringify(srcPaths.file('src/main/plan-store'));
@@ -64,16 +64,16 @@ test('the plan tables: plan-store keeps its text, entries, imports and links in 
     const failed = store.applyOps('p1', [{ op: 'add_todo', text: 'rolled back' }, { op: 'delete', id: 'missing' }]);
     const shot = store.snapshot('p1');
     store.applyOps('p1', [{ op: 'move', id: shot.plan.phases[0].items[1].id, after: null }, { op: 'delete', id: shot.todos[0].id }]);
-    const text1 = store.editText('p1', { body: '# Plan', baseRevision: 0 });
-    const stale = store.editText('p1', { body: 'stale', baseRevision: 0 });
-    for (let i = 0; i < 55; i++) store.editText('p1', { append: 'line ' + i });
+    // The text 1.6 kept: written by it, now only emptied.
+    for (let i = 1; i <= 55; i++) db.savePlanDoc({ projectId: 'p1', body: 'line ' + i, revision: i, updatedAt: 't', updatedBy: null });
+    const cleared = store.clearText('p1');
     db.insertPlanImport({ projectId: 'p1', file: 'todos.md', kind: 'migration', importedAt: 'x', sha256: 'h', content: '- [ ] Later', backupPath: '/b/todos.md', revision: null });
     db.setProjectPlanStore('p1', 'db');
     const result = {
       before, after: db.getProject('p1').planStore, added: added.ok, failed: failed.ok,
       items: store.snapshot('p1').plan.phases[0].items.map(i => [i.text, i.done]),
       todos: store.snapshot('p1').todos.length,
-      text1, stale: stale.conflict, revision: store.readText('p1').revision,
+      cleared, text: store.readText('p1'),
       kept: db.listPlanDocRevisions('p1', 100).length,
       links: db.listPlanLinks('p1').map(l => [l.itemText, l.sessionId, l.kind, !!l.entryId]),
       imports: db.listPlanImports('p1').map(i => [i.file, i.kind, i.backupPath]),
@@ -86,7 +86,7 @@ test('the plan tables: plan-store keeps its text, entries, imports and links in 
     before: 'files', after: 'db', added: true, failed: false,
     items: [['Two', false], ['One', true]],
     todos: 0,
-    text1: { ok: true, revision: 1, changed: true }, stale: true, revision: 56,
+    cleared: 56, text: { body: '', revision: 56 },
     kept: 50,
     links: [['One', 's1', 'ticked', true]],
     imports: [['todos.md', 'migration', '/b/todos.md']],

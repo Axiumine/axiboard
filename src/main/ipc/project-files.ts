@@ -20,7 +20,7 @@ export interface ProjectFilesDeps {
   projects: Record<
     | 'listEnvFiles' | 'defaultEnvSelection' | 'saveBrief' | 'createProjectFile' | 'envFilesState' | 'createEnvFile'
     | 'excludeEnvFile' | 'addProjectFiles' | 'listRecentProjectFiles' | 'readProjectPlan' | 'adoptPlan' | 'listTemplates'
-    | 'applyPlanOps' | 'getPlanText' | 'savePlanText' | 'resolvePlanStraggler' | 'exportPlanFiles' | 'retryPlanMigration',
+    | 'applyPlanOps' | 'exportPlanFiles' | 'retryPlanMigration',
     Method
   > & Record<'setPlanItem' | 'appendPlanItem' | 'editPlanItem', (...args: unknown[]) => PlanResult | null | undefined>
     & { planBackupFolder(id: unknown): { ok?: boolean; dir?: string; error?: string } };
@@ -58,9 +58,6 @@ export function register(ipcMain: IpcMainLike, { guarded }: Pick<Wrappers, 'guar
   // text from the revision it read, the plan.md a session wrote after the move,
   // the export to Markdown, the backup folder and the Retry of a failed move.
   ipcMain.handle('apply-plan-ops', guarded((id: unknown, ops: unknown) => get().projects.applyPlanOps(id, ops)));
-  ipcMain.handle('get-plan-text', guarded((id: unknown) => get().projects.getPlanText(id)));
-  ipcMain.handle('save-plan-text', guarded((id: unknown, body: unknown, baseRevision: unknown) => get().projects.savePlanText(id, body, baseRevision)));
-  ipcMain.handle('resolve-plan-straggler', guarded((id: unknown, action: unknown) => get().projects.resolvePlanStraggler(id, action)));
   ipcMain.handle('export-plan-files', guarded((id: unknown) => get().projects.exportPlanFiles(id)));
   ipcMain.handle('retry-plan-migration', guarded((id: unknown) => get().projects.retryPlanMigration(id)));
   ipcMain.handle('open-plan-backup', guarded(async (id: unknown) => {

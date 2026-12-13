@@ -168,7 +168,6 @@
         "buildPhaseRow": "function",
         "buildTodoRow": "function",
         "reloadPlanAndRender": "function",
-        "hasPlanText": "function",
         "bindAddedFilesCard": "function",
         "recentFilesByProject": "object",
         "loadRecentFiles": "function",

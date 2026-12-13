@@ -10,7 +10,6 @@
         "        <span class=\"ws-card-title\">Plan</span>",
         "        <span class=\"ws-card-meta\"></span>",
         "        <span class=\"ws-flex\"></span>",
-        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-plan\" title=\"The plan as written: its text, in the editor\" type=\"button\">Plan text</button>",
         "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-more\" title=\"Export, backup\" type=\"button\">",
         "          <svg data-icon=\"47c359f8\"></svg>",
         "        </button>",
@@ -37,12 +36,6 @@
         },
         {
           "method": "getProjectPlan",
-          "args": [
-            "p1"
-          ]
-        },
-        {
-          "method": "getPlanText",
           "args": [
             "p1"
           ]
@@ -99,7 +92,6 @@
         "        <span class=\"ws-card-title\">Plan</span>",
         "        <span class=\"ws-card-meta\"></span>",
         "        <span class=\"ws-flex\"></span>",
-        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-plan\" title=\"The plan as written: its text, in the editor\" type=\"button\">Plan text</button>",
         "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-more\" title=\"Export, backup\" type=\"button\">",
         "          <svg data-icon=\"47c359f8\"></svg>",
         "        </button>",
@@ -151,7 +143,6 @@
         "        <span class=\"ws-card-title\">Plan</span>",
         "        <span class=\"ws-card-meta\"></span>",
         "        <span class=\"ws-flex\"></span>",
-        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-plan\" title=\"The plan as written: its text, in the editor\" type=\"button\">Plan text</button>",
         "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-more\" title=\"Export, backup\" type=\"button\">",
         "          <svg data-icon=\"47c359f8\"></svg>",
         "        </button>",
@@ -203,7 +194,6 @@
         "        <span class=\"ws-card-title\">Plan</span>",
         "        <span class=\"ws-card-meta\"></span>",
         "        <span class=\"ws-flex\"></span>",
-        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-plan\" title=\"The plan as written: its text, in the editor\" type=\"button\">Plan text</button>",
         "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-phase-add\" title=\"Add a phase at the end\" type=\"button\">",
         "          <svg data-icon=\"35d6ca7f\"></svg>",
         "          <span>Phase</span>",
@@ -213,63 +203,7 @@
         "        </button>",
         "      </div>",
         "      <div class=\"ws-phases\" id=\"ws-phases\">",
-        "        <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it writes the plan and its phases into Axiboard.</div>",
-        "      </div>",
-        "    </div>",
-        "  </div>",
-        "</div>"
-      ],
-      "calls": [
-        {
-          "method": "getProjectPlan",
-          "args": [
-            "p1"
-          ]
-        }
-      ],
-      "log": [],
-      "dialogs": [],
-      "storage": {},
-      "ui": {
-        "selected": "p1",
-        "working": false,
-        "tab": "plan",
-        "tabSession": null,
-        "track": null,
-        "activeTab": "projects",
-        "activeSessionId": null,
-        "doneCardsOpen": [],
-        "archivedOpen": [],
-        "expandedProjects": [],
-        "otherOpen": false,
-        "otherFolders": [],
-        "expandedLists": [],
-        "groupMode": "time",
-        "title": "Axiboard"
-      },
-      "focus": "body"
-    },
-    {
-      "step": "the Plan tab when get-project-plan plan.md only",
-      "html": [
-        "<div class=\"ws-body\" id=\"ws-body\">",
-        "  <div class=\"ws-plan\">",
-        "    <div class=\"ws-card ws-plan-card\">",
-        "      <div class=\"ws-card-h\">",
-        "        <span class=\"ws-card-title\">Plan</span>",
-        "        <span class=\"ws-card-meta\"></span>",
-        "        <span class=\"ws-flex\"></span>",
-        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-plan\" title=\"The plan as written: its text, in the editor\" type=\"button\">Plan text</button>",
-        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-phase-add\" title=\"Add a phase at the end\" type=\"button\">",
-        "          <svg data-icon=\"35d6ca7f\"></svg>",
-        "          <span>Phase</span>",
-        "        </button>",
-        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-more\" title=\"Export, backup\" type=\"button\">",
-        "          <svg data-icon=\"47c359f8\"></svg>",
-        "        </button>",
-        "      </div>",
-        "      <div class=\"ws-phases\" id=\"ws-phases\">",
-        "        <div class=\"muted ws-card-text\">The plan is written, but it has no phases yet. Ask a session to add them, or add one with + Phase.</div>",
+        "        <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it adds the phases and their items into Axiboard, or add a phase with + Phase.</div>",
         "      </div>",
         "    </div>",
         "  </div>",
@@ -315,7 +249,6 @@
         "        <span class=\"ws-card-title\">Plan</span>",
         "        <span class=\"ws-card-meta\">0 of 2 phases</span>",
         "        <span class=\"ws-flex\"></span>",
-        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-plan\" title=\"The plan as written: its text, in the editor\" type=\"button\">Plan text</button>",
         "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-phase-add\" title=\"Add a phase at the end\" type=\"button\">",
         "          <svg data-icon=\"35d6ca7f\"></svg>",
         "          <span>Phase</span>",
@@ -403,7 +336,6 @@
         "        <span class=\"ws-card-title\">Plan</span>",
         "        <span class=\"ws-card-meta\">2 of 2 phases</span>",
         "        <span class=\"ws-flex\"></span>",
-        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-plan\" title=\"The plan as written: its text, in the editor\" type=\"button\">Plan text</button>",
         "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-phase-add\" title=\"Add a phase at the end\" type=\"button\">",
         "          <svg data-icon=\"35d6ca7f\"></svg>",
         "          <span>Phase</span>",

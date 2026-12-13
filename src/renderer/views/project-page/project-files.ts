@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The project's own files the page reads (CLAUDE.md, and the plan as plan.md, plan-tracker.md and
-// todos.md) and the writes the Plan and Todos tabs and the side cards make through main (legacy
-// projects-view.js, "Side cards" and "Files"). Since 1.5 the plan is in Axiboard's database: the
-// three plan files are no longer read from the folder but drawn from get-project-plan and
-// get-plan-text, as the Markdown they used to hold (shared plan-serializer, the inverse of
-// plan-parser), so the side cards, the tab metas and the project rows count it as before. A line
-// of that Markdown names its entry (`ids`), and a tick or an edit goes to that entry by id through
-// apply-plan-ops. parsePlan and parseTodos (plan-parser.js) are shared with main.
+// The project's own files the page reads (CLAUDE.md, and the plan as plan-tracker.md and todos.md)
+// and the writes the Plan and Todos tabs and the side cards make through main (legacy
+// projects-view.js, "Side cards" and "Files"). Since 1.5 the plan is in Axiboard's database, and
+// it is only phases, items and todos: the two plan files are no longer read from the folder but
+// drawn from get-project-plan, as the Markdown they used to hold (shared plan-serializer, the
+// inverse of plan-parser), so the side cards, the tab metas and the project rows count it as
+// before. A line of that Markdown names its entry (`ids`), and a tick or an edit goes to that
+// entry by id through apply-plan-ops. parsePlan and parseTodos (plan-parser.js) are shared with main.
 import { renderTodos, renderTracker } from '../../../../shared/src/plan-serializer';
 import { own } from './tabs-calls';
 import { more } from './tabs-page';
@@ -22,7 +22,7 @@ import type { PlanData } from './plan-model';
 interface FileEntry { content: string; at: number; ids?: (string | null)[] }
 
 /** The files that hold the plan in a 1.4 project folder, drawn from the database now. */
-const PLAN_FILES = ['plan.md', 'plan-tracker.md', 'todos.md'];
+const PLAN_FILES = ['plan-tracker.md', 'todos.md'];
 const CHECKLISTS = ['plan-tracker.md', 'todos.md'];
 
 export function fileKey(project: ShellProject, name: string): string { return `${project.id}:${name}`; }
@@ -31,7 +31,7 @@ export function fileContent(project: ShellProject, name: string): string | null 
   return (ui().files.get(own.fileKey(project, name)) as FileEntry | undefined)?.content ?? null;
 }
 
-export async function loadProjectFiles(project: ShellProject, { force = false, names = ['CLAUDE.md', 'plan.md', 'plan-tracker.md', 'todos.md'] }: { force?: boolean; names?: string[] } = {}): Promise<void> {
+export async function loadProjectFiles(project: ShellProject, { force = false, names = ['CLAUDE.md', 'plan-tracker.md', 'todos.md'] }: { force?: boolean; names?: string[] } = {}): Promise<void> {
   const fresh = (name: string): boolean => {
     const cached = ui().files.get(own.fileKey(project, name)) as FileEntry | undefined;
     return !force && !!cached && Date.now() - cached.at < 5000;
@@ -45,15 +45,7 @@ export async function loadProjectFiles(project: ShellProject, { force = false, n
     }),
     // The phases and the todos: one get-project-plan, which rememberPlanFiles draws as their files.
     wanted.some(name => CHECKLISTS.includes(name)) ? own.loadProjectPlan(project) : null,
-    wanted.includes('plan.md') ? loadPlanText(project) : null,
   ]);
-}
-
-/** The plan's own text as plan.md held it. */
-async function loadPlanText(project: ShellProject): Promise<void> {
-  let result: { ok?: boolean; body?: unknown } | null | undefined;
-  try { result = await window.api.getPlanText(project.id) as typeof result; } catch { result = null; /* no text is an empty one */ }
-  ui().files.set(own.fileKey(project, 'plan.md'), { content: result?.ok && typeof result.body === 'string' ? result.body : '', at: Date.now() });
 }
 
 /**
@@ -120,12 +112,3 @@ export function openProjectFileInEditor(project: ShellProject, name: string): vo
   for (let i = 1; i < parts.length; i++) state.expanded.add(parts.slice(0, i).join(sep));
   shell.showProjectTab(project, 'files');
 }
-
-/** True when the plan's text (what plan.md held) has more than its heading and the template comment. */
-export function hasPlanText(content: string | null | undefined): boolean {
-  if (!content) return false;
-  const stripped = content.replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/)
-    .filter(line => line.trim() && !/^#\s/.test(line.trim()));
-  return stripped.length > 0;
-}
-

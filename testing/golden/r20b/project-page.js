@@ -159,7 +159,7 @@ function svgHash(golden, node) {
  * @property {string} [activeTab]  app.js's activeTab at load (default 'projects')
  * @property {{ projectId: string, tab?: string, compare?: object | string, file?: object | string }} [window]  a project window: the query of the URL
  * @property {Record<string, string>} [localStorage]  saved choices
- * @property {Record<string, Record<string, string>>} [files]  per project id: the contents of CLAUDE.md, plan.md, plan-tracker.md, todos.md
+ * @property {Record<string, Record<string, string>>} [files]  per project id: the contents of CLAUDE.md, plan-tracker.md, todos.md
  * @property {Record<string, any>} [plan]  per project id: getProjectPlan's result
  * @property {Record<string, any>} [git]  per project id: getProjectGitStatus's result (or a function (id, options))
  * @property {Record<string, any>} [recent]  per project id: listRecentProjectFiles's result
@@ -256,12 +256,6 @@ async function loadProjectPage(golden, opts = {}) {
     getProjectGitStatus: (/** @type {string} */ id, /** @type {any} */ options) => {
       const git = opts.git && opts.git[id];
       return Promise.resolve(typeof git === 'function' ? git(id, options) : (git ?? { ok: false }));
-    },
-    // The plan's text (plan.md of the files above), as the database gives it since 1.5.
-    getPlanText: (/** @type {string} */ id) => {
-      const project = projects.find((/** @type {any} */ p) => p.id === id);
-      const body = project && files[project.id] ? files[project.id]['plan.md'] : undefined;
-      return Promise.resolve({ ok: true, body: body ?? '', revision: 1, readOnly: false, straggler: null });
     },
     getProjectPlan: (/** @type {string} */ id) => {
       const project = projects.find((/** @type {any} */ p) => p.id === id);

@@ -2426,14 +2426,14 @@ test('show_ui checks its arguments against the schema', async () => {
 
 // --- The project's plan ---
 
-test("read_plan, edit_plan and update_plan work on the caller's project, or the one it names", async () => {
+test("read_plan and update_plan work on the caller's project, or the one it names", async () => {
   const app = createApp();
   const value = async (tool, args = {}, caller = 'lead') => {
     const result = await app.call(caller, tool, args);
     assert.equal(result.ok, true, result.error);
     return result.value;
   };
-  assert.deepEqual(await value('read_plan'), { project: { id: 'p1', name: 'App' }, text: '', revision: 0, phases: [], todos: [] });
+  assert.deepEqual(await value('read_plan'), { project: { id: 'p1', name: 'App' }, phases: [], todos: [] });
 
   const update = await value('update_plan', { changes: [
     { op: 'add_phase', text: 'Phase 1: Build', ref: 'a' },
@@ -2451,13 +2451,6 @@ test("read_plan, edit_plan and update_plan work on the caller's project, or the 
   await value('update_plan', { changes: [{ op: 'set_done', id: 'entry-3', done: true }] });
   assert.deepEqual(app.planDb.planRows.links.map(link => [link.itemText, link.sessionId, link.entryId]), [['Tables', 'lead', 'entry-2'], ['Store', 'lead', 'entry-3']]);
 
-  assert.deepEqual(await value('edit_plan', { append: '# Plan\n\nBuild it.' }), { revision: 1, changed: true });
-  assert.deepEqual(await value('edit_plan', { old_text: 'Build it.', new_text: 'Build it first.' }), { revision: 2, changed: true });
-  assert.deepEqual(await value('edit_plan', { text: 'stale', base_revision: 1 }), {
-    written: false, reason: 'The text changed since revision 1: nothing was written. Here is the current one.', revision: 2, text: '# Plan\n\nBuild it first.\n',
-  });
-  assert.deepEqual(await value('edit_plan', { text: '# Plan\n', base_revision: 2 }), { revision: 3, changed: true });
-
   // Another project, by name or id.
   await value('update_plan', { project: 'other', changes: [{ op: 'add_todo', text: 'Elsewhere' }] });
   assert.deepEqual((await value('read_plan', { project: 'p2' })).todos.map(todo => todo.text), ['Elsewhere']);
@@ -2471,10 +2464,8 @@ test('the plan tools refuse what they cannot do, in a sentence', async () => {
     assert.equal(result.ok, false);
     return result.error;
   };
-  assert.match(await refused('edit_plan', {}), /one of the three/);
-  assert.match(await refused('edit_plan', { append: 'x', text: 'y', base_revision: 0 }), /one of the three/);
-  assert.match(await refused('edit_plan', { text: 'y' }), /one of the three/);
-  assert.match(await refused('edit_plan', { old_text: 'missing', new_text: 'x' }), /not in the plan/);
+  // The plan has no text: there is no tool to edit one.
+  assert.match(await refused('edit_plan', { append: 'x' }), /./);
   assert.match(await refused('update_plan', { changes: [{ op: 'set_done', id: 'nope', done: true }] }), /no nope in this plan/);
   assert.match(await refused('read_plan', { project: 'Nowhere' }), /No project named "Nowhere"/);
   app.open('loose', { projectPath: '/Users/demo/elsewhere' });

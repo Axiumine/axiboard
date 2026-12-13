@@ -27,7 +27,7 @@ import { checkUiSource, uiGuide } from './genui-source';
 import * as genUiStore from './genui-store';
 import type { GenUiRecord } from '../common/genui-types';
 import type { SquadMember, SquadStore } from './squad-store';
-import type { OpsResult, PlanOp, TextEdit, TextResult } from './plan-store';
+import type { OpsResult, PlanOp } from './plan-store';
 
 // A legacy page module (UMD, still JavaScript), so a local type of what is used here.
 interface SessionConfig {
@@ -200,7 +200,7 @@ interface SessionControlDeps {
   carryClaudeAnswers?: (from: string, to: string) => Promise<unknown>;
   /** Where show_ui keeps what it shows (genui-store.ts, the default). */
   genUi?: { save(input: { sessionId: string; projectId: string | null; title: string; source: string }): GenUiRecord };
-  /** The projects' plans (projects.js planTools), for read_plan, edit_plan and update_plan. */
+  /** The projects' plans (projects.js planTools), for read_plan and update_plan. */
   plans?: PlanTools;
 }
 
@@ -209,8 +209,7 @@ interface PlanEntryView { id: string; title?: string; text?: string; done: boole
 
 /** What the plan's tools use of the projects' plans (projects.js planTools). */
 export interface PlanTools {
-  read(projectId: string): { ok: true; text: string; revision: number; phases: PlanEntryView[]; todos: PlanEntryView[] } | { error: string };
-  editText(projectId: string, edit: TextEdit, sessionId: string): TextResult;
+  read(projectId: string): { ok: true; phases: PlanEntryView[]; todos: PlanEntryView[] } | { error: string };
   applyOps(projectId: string, ops: PlanOp[], sessionId: string): OpsResult;
 }
 
@@ -894,34 +893,12 @@ export function createSessionControl({
     const project = planProject(caller, given);
     const plan = plans!.read(project.id);
     if ('error' in plan) refuse(plan.error);
-    const { text, revision, phases, todos } = plan as Exclude<typeof plan, { error: string }>;
+    const { phases, todos } = plan as Exclude<typeof plan, { error: string }>;
     return {
       project: { id: project.id, name: project.name },
-      text,
-      revision,
       phases: phases.map(phase => ({ id: phase.id, title: phase.title, done: phase.done, items: (phase.items || []).map(({ id, text: itemText, done }) => ({ id, text: itemText, done })) })),
       todos: todos.map(({ id, text: todoText, done }) => ({ id, text: todoText, done })),
     };
-  }
-
-  type EditPlanArgs = { project?: string; old_text?: string; new_text?: string; append?: string; text?: string; base_revision?: number };
-
-  function editPlan(caller: FollowedSession, args: EditPlanArgs) {
-    if (!plans) refuse(NO_PLANS);
-    const given = (key: keyof EditPlanArgs) => args[key] !== undefined && args[key] !== null;
-    const ways = [given('old_text') || given('new_text'), given('append'), given('text') || given('base_revision')].filter(Boolean).length;
-    let edit: TextEdit | null = null;
-    if (ways === 1 && given('old_text') && given('new_text')) edit = { oldText: args.old_text as string, newText: args.new_text as string };
-    else if (ways === 1 && given('append')) edit = { append: args.append as string };
-    else if (ways === 1 && given('text') && given('base_revision')) edit = { body: args.text as string, baseRevision: args.base_revision as number };
-    if (!edit) refuse('Give old_text with new_text, or append, or text with base_revision: one of the three.');
-    const project = planProject(caller, args.project);
-    const result = plans!.editText(project.id, edit as TextEdit, caller.id);
-    if (result.ok) return { revision: result.revision, changed: result.changed };
-    if ('conflict' in result && result.conflict) {
-      return { written: false, reason: `The text changed since revision ${args.base_revision}: nothing was written. Here is the current one.`, revision: result.revision, text: result.body };
-    }
-    return refuse((result as { error: string }).error);
   }
 
   function updatePlan(caller: FollowedSession, { project: given, changes }: { project?: string; changes: Record<string, unknown>[] }) {
@@ -970,7 +947,6 @@ export function createSessionControl({
     ui_reference: uiReference,
     show_ui: showUi,
     read_plan: readPlan,
-    edit_plan: editPlan,
     update_plan: updatePlan,
   };
 

@@ -226,12 +226,6 @@
           ]
         },
         {
-          "method": "getPlanText",
-          "args": [
-            "p2"
-          ]
-        },
-        {
           "method": "getProjectGitStatus",
           "args": [
             "p2",

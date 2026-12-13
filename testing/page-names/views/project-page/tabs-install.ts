@@ -10,7 +10,7 @@ import { closeProjectPopover, dismissProjectPopover, showMovePopover } from '../
 import { buildPhaseRow, buildTodoRow } from '../../../../src/renderer/views/project-page/PlanRows';
 import { linksFor, linkedSessions, loadProjectPlan, phasePrompt, planSignature, planState, planTabState, todoPrompt } from '../../../../src/renderer/views/project-page/plan-model';
 import { reloadPlanAndRender, renderPhasesBody, renderPlanBody, renderPlanTab, renderTodosBody } from '../../../../src/renderer/views/project-page/plan-tab';
-import { appendTodo, fileContent, fileKey, hasPlanText, loadProjectFiles, openProjectFileInEditor, planKindFor, toggleFileLine } from '../../../../src/renderer/views/project-page/project-files';
+import { appendTodo, fileContent, fileKey, loadProjectFiles, openProjectFileInEditor, planKindFor, toggleFileLine } from '../../../../src/renderer/views/project-page/project-files';
 import { loadRecentFiles, recentFilesByProject, recentFilesHtml } from '../../../../src/renderer/views/project-page/recent-files';
 import { bindAddedFilesCard, bindRecentFilesCard, renderSideCards } from '../../../../src/renderer/views/project-page/side-cards';
 import { buildCwdField, buildTrackSettingsRow, chooseProjectIcon, flashSaved, renderSettings, saveProjectIcon, shortPathLabel, showSavedFlash } from '../../../../src/renderer/views/project-page/settings';
@@ -25,7 +25,7 @@ export const PROJECT_TABS_FUNCTIONS = {
   planState, loadProjectPlan, linksFor, linkedSessions, phasePrompt, todoPrompt, startItemRows, showStartItemMenu, linkedBadge,
   planSignature, renderPlanTab, renderPlanBody, renderPhasesBody, renderTodosBody, buildPhaseRow, buildTodoRow, reloadPlanAndRender,
   // Side cards.
-  hasPlanText, bindAddedFilesCard, loadRecentFiles, recentFilesHtml, bindRecentFilesCard, renderSideCards,
+  bindAddedFilesCard, loadRecentFiles, recentFilesHtml, bindRecentFilesCard, renderSideCards,
   // Settings.
   chooseProjectIcon, saveProjectIcon, renderSettings, flashSaved, showSavedFlash, shortPathLabel, buildTrackSettingsRow, buildCwdField,
   // The Move popover.

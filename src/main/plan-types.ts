@@ -52,10 +52,12 @@ export type PlanEntryPatch = Partial<Pick<PlanEntryRow, 'text' | 'done' | 'posit
 
 /**
  * A file read into the database: at the move ('migration'), or written by a
- * session after it ('straggler'). A plan.md written after the move over a plan
- * that changed since is kept as 'pending' until the user uses or discards it.
+ * session after it ('straggler'); or the free text 1.6 kept, when it moved into
+ * the note ('text'). 1.6 kept a plan.md written after the move over a changed
+ * text as 'pending' until the user used or discarded it; one still pending is
+ * moved into the note ('noted').
  */
-export type PlanImportKind = 'migration' | 'straggler' | 'pending' | 'used' | 'discarded';
+export type PlanImportKind = 'migration' | 'straggler' | 'text' | 'pending' | 'used' | 'discarded' | 'noted';
 
 export interface PlanImportRow {
   id: number;

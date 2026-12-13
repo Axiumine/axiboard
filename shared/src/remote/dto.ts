@@ -76,24 +76,23 @@ export type Project = {
   lastActivity?: string | null; modified?: string | null;
 };
 
-/** `id`: since 1.5, the entry in the database (apply-plan-ops); `line` is its line in the tracker or the todos as Markdown. */
+/** `id`: since 1.6, the entry in the database (apply-plan-ops); `line` is its line in the tracker or the todos as Markdown. */
 export type PlanItem = { line: number; text: string; done: boolean; id?: string };
 export type Phase = { title: string; line: number; headingDone: boolean | null; items: PlanItem[]; ticked: number; done: boolean; single?: boolean; id?: string };
 
 /**
- * get-project-plan: the phases (plan-tracker.md up to 1.4) and the todos
- * (todos.md). Since 1.5 they are in the database, the paths name the files
+ * get-project-plan: the phases (plan-tracker.md up to 1.5) and the todos
+ * (todos.md). Since 1.6 they are in the database, the paths name the files
  * they were, and `store` says where the plan is ('files' until it is moved),
- * with the text's `revision`, why a move failed, a plan.md a session wrote
- * after the move that waits for the user (`straggler`), and the backup folder.
+ * with why a move failed and the backup folder. Since 1.7 the plan has no
+ * text: `hasPlan` says it has phases.
  */
 export type ProjectPlan = {
   plan: { phases: Phase[]; done: number; total: number; next: Phase | null };
   todos: PlanItem[];
   planPath: string; trackerPath: string; todosPath: string;
   hasPlan: boolean; hasTracker: boolean; hasTodos: boolean;
-  store?: 'files' | 'db'; revision?: number; migrationError?: string | null;
-  straggler?: { file: string; at: string } | null; backupDir?: string | null;
+  store?: 'files' | 'db'; migrationError?: string | null; backupDir?: string | null;
 };
 
 /**
@@ -108,12 +107,6 @@ export type PlanChange = {
 
 /** apply-plan-ops: `ids` maps each `ref` to the id of the entry it added; `plan` is get-project-plan's answer after the changes. */
 export type PlanChangesAnswer = { ok?: boolean; error?: string; ids?: Record<string, string>; created?: string[]; plan?: ProjectPlan };
-
-/** get-plan-text: the plan's text and its revision; `readOnly` while the plan is still in its files. */
-export type PlanText = { ok?: boolean; error?: string; body?: string; revision?: number; readOnly?: boolean; straggler?: { file: string; at: string; body: string } | null };
-
-/** save-plan-text: the new revision, or the text that changed meanwhile (`conflict`) to start again from. */
-export type PlanTextSaved = { ok?: boolean; error?: string; revision?: number; conflict?: boolean; body?: string };
 
 /** One Claude account of the computer: `id` is what get-usage, get-stats and a launch's claudeConfigDir take, `label` its folder for the screen. */
 export type ClaudeAccount = { id: string; dir: string; label: string; signedIn: boolean };

@@ -192,11 +192,7 @@ const isPlanOp = fields({
   after: optional(isId),
   ref: isString(100),
 }, ['op']);
-allow('get-plan-text', [isId]);
-allow('save-plan-text', [isId, isString(2_000_000), isInt(0, Number.MAX_SAFE_INTEGER)]);
 allow('apply-plan-ops', [isId, arrayOf(isPlanOp, 200)]);
-// The plan.md a session with the old rules wrote after the plan's text changed: used or dropped.
-allow('resolve-plan-straggler', [isId, oneOf('use', 'discard')]);
 allow('save-project-brief', [isId, isString(2_000_000)]);
 // The Preload tab: the local.sh of the project folder and of each attached folder
 // (projects.js checks that the folder is one of the project's). Reading and saving

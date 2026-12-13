@@ -37,36 +37,17 @@ export interface PlanData {
   trackerPath: string;
   planPath: string;
   todosPath: string;
+  /** The plan has phases. */
   hasPlan?: boolean;
   /** Where the plan is: 'db' (Axiboard's database), or 'files' when it could not be moved yet (read only). */
   store?: 'db' | 'files';
-  revision?: number;
   /** Why the move into the database failed, for the banner with Retry. */
   migrationError?: string | null;
-  /** A plan.md a session wrote after the move, over a text that changed since: the user uses or discards it. */
-  straggler?: { file: string; at: string } | null;
   backupDir?: string | null;
 }
 
 /** A session that still wrote one of the old files after the move (project-plan-straggler). */
 export interface PlanWriter { file: string; sessionId: string | null }
-
-/** What the Plan text view holds while it is open. */
-export interface PlanTextState {
-  body: string;
-  revision: number;
-  readOnly: boolean;
-  /** The plan.md a session wrote after the move, waiting for the user. */
-  straggler: { file: string; at: string; body: string } | null;
-  /** Bumped when the editor must start again from `body` (after Take theirs or a reload). */
-  generation: number;
-  /** 'Saved' after a save, until the next edit. */
-  status: string;
-  /** The text was saved by someone else since it was read: mine and theirs, side by side. */
-  conflict: { mine: string; theirs: string; revision: number } | null;
-  /** The straggler side by side with the plan's text. */
-  comparing: boolean;
-}
 
 /** What a project's Plan and Todos tabs keep between draws. */
 export interface PlanTabState {
@@ -77,9 +58,6 @@ export interface PlanTabState {
   showDone: boolean;
   /** The phases the user folded (the next phase opens by default); made when the first phase row is drawn. */
   collapsed?: Set<number | string>;
-  /** The Plan tab shows the phases, or the plan's text in the editor. */
-  view?: 'phases' | 'text';
-  text?: PlanTextState | null;
   /** The last deletion, which Undo brings back, and the tab it was made on. */
   undo?: { id: string; text: string; tab: string } | null;
   /** The Add field that is open: a phase's id for an item, 'phase' for a new phase. */
@@ -147,7 +125,7 @@ const idNote = (entry: { id?: string }): string => (entry.id ? ` (id ${entry.id}
 /** The first prompt of a session started on a phase. */
 export function phasePrompt(data: PlanData, phase: PlanPhase): string {
   if (planReadOnly(data)) {
-    const lines = [`Work on this phase of the plan. The tracker is ${data.trackerPath}` + (data.hasPlan ? ` and the plan itself is ${data.planPath}.` : '.'), '', `Phase: ${phase.title}`];
+    const lines = [`Work on this phase of the plan. The tracker is ${data.trackerPath}.`, '', `Phase: ${phase.title}`];
     const open = phase.items.filter(it => !it.done);
     if (open.length) { lines.push('', 'Open items:'); for (const it of open) lines.push(`- ${it.text}`); }
     lines.push('', 'When an item is finished, tick it in the tracker. Tick the phase heading once the whole phase is done.');
@@ -185,6 +163,6 @@ export function planSignature(state: { data: PlanData | null; error: string | nu
       ? (data.plan?.phases || []).map(p => [p.id, p.line, p.title, p.done, (p.items || []).map(i => [i.id, i.line, i.text, i.done])])
       : (data.todos || []).map(t => [t.id, t.line, t.text, t.done]),
     (data.links || []).filter(l => l.file === file).map(l => [l.itemText, l.sessionId, l.kind]),
-    [data.store, data.migrationError, data.straggler?.at],
+    [data.store, data.migrationError],
   ]);
 }

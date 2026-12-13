@@ -10,7 +10,6 @@
         "        <span class=\"ws-card-title\">Plan</span>",
         "        <span class=\"ws-card-meta\">1 of 3 phases</span>",
         "        <span class=\"ws-flex\"></span>",
-        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-plan\" title=\"The plan as written: its text, in the editor\" type=\"button\">Plan text</button>",
         "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-phase-add\" title=\"Add a phase at the end\" type=\"button\">",
         "          <svg data-icon=\"35d6ca7f\"></svg>",
         "          <span>Phase</span>",
@@ -135,12 +134,6 @@
         },
         {
           "method": "getProjectPlan",
-          "args": [
-            "p1"
-          ]
-        },
-        {
-          "method": "getPlanText",
           "args": [
             "p1"
           ]

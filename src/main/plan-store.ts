@@ -1,17 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A project's plan in the database: its text (what plan.md held), its phases
-// with their items (plan-tracker.md) and its todos (todos.md).
+// A project's plan in the database: its phases with their items (what
+// plan-tracker.md held) and its todos (todos.md). The plan has no free text:
+// what plan.md held went into the project's note (plan-migration.ts).
 //
 // Every change is one transaction of db.ts, made in the main process, the only
 // writer: two sessions that change the plan at once both keep their change,
 // which files could not promise. The Plan tab, a phone and the sessions' tools
-// (read_plan, edit_plan, update_plan) all come here.
-//
-// The text changes either by replacing one exact piece of it (like an editor's
-// find and replace: the piece must be there once), by adding to its end, or
-// whole, from the revision the writer read: a text that changed meanwhile is
-// not overwritten, the answer gives the current one instead.
+// (read_plan, update_plan) all come here.
 //
 // What the page and a phone read keeps the shape it had when the plan was in
 // files (ProjectPlan of shared/src/remote/dto.ts): the line of an entry is its
@@ -22,9 +18,8 @@ import crypto from 'crypto';
 import * as serializer from '../../shared/src/plan-serializer';
 import type { PlanDb, PlanEntryKind, PlanEntryPatch, PlanEntryRow } from './plan-types';
 
-/** The longest text of a phase, an item or a todo, and of the plan's text. */
+/** The longest text of a phase, an item or a todo. */
 export const MAX_ENTRY_TEXT = 2000;
-export const MAX_PLAN_TEXT = 2_000_000;
 /** The most changes in one update_plan call or apply-plan-ops. */
 export const MAX_OPS = 200;
 
@@ -44,8 +39,6 @@ export interface PlanView { phases: PhaseView[]; done: number; total: number; ne
 export interface PlanSnapshot {
   plan: PlanView;
   todos: PlanItemView[];
-  body: string;
-  revision: number;
   /** ids[line] of the tracker's and the todos' Markdown: the entry on that line. */
   trackerIds: (string | null)[];
   todoIds: (string | null)[];
@@ -66,17 +59,6 @@ export type OpsResult =
   | { ok: true; changed: boolean; ids: Record<string, string>; created: string[]; previous: Record<string, string> }
   | { ok: false; error: string };
 
-/** A change to the plan's text: whole from a revision, one exact piece replaced, or text added at the end. */
-export type TextEdit =
-  | { body: string; baseRevision: number }
-  | { oldText: string; newText: string }
-  | { append: string };
-
-export type TextResult =
-  | { ok: true; revision: number; changed: boolean }
-  | { ok: false; conflict: true; revision: number; body: string }
-  | { ok: false; conflict?: false; error: string };
-
 export interface PlanStoreDeps {
   db: PlanDb;
   now?: () => string;
@@ -89,29 +71,6 @@ export interface PlanStoreDeps {
 export class PlanError extends Error {}
 
 const fail = (message: string): never => { throw new PlanError(message); };
-
-/**
- * The text without its HTML comments, each from its `<!--` to the first `-->`
- * after it; an unclosed one stays. Only read, never shown: a plain scan.
- */
-function withoutComments(text: string): string {
-  let out = '';
-  let at = 0;
-  for (;;) {
-    const open = text.indexOf('<!--', at);
-    if (open < 0) return out + text.slice(at);
-    const close = text.indexOf('-->', open + 4);
-    if (close < 0) return out + text.slice(open);
-    out += text.slice(at, open);
-    at = close + 3;
-  }
-}
-
-/** Has the text anything besides headings and comments? (plan.md's test for "a plan is written"). */
-export function hasBody(content: unknown): boolean {
-  return withoutComments(String(content || '')).split(/\r?\n/)
-    .some(line => line.trim() && !/^#\s/.test(line.trim()));
-}
 
 const byPlace = (a: PlanEntryRow, b: PlanEntryRow) => a.position - b.position || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
 
@@ -159,7 +118,7 @@ export function toLf(text: string): string {
 const listKey = (row: Pick<PlanEntryRow, 'kind' | 'phaseId'>) => (row.kind === 'item' ? `item:${row.phaseId}` : row.kind);
 
 export function createPlanStore({ db, now = () => new Date().toISOString(), newId = () => crypto.randomUUID(), onChange = () => {} }: PlanStoreDeps) {
-  /** The plan's text and its revision; an empty text at revision 0 when none was written. */
+  /** The text 1.6 kept and its revision; an empty text at revision 0 when none was written. */
   function readText(projectId: string): { body: string; revision: number } {
     const doc = db.getPlanDoc(projectId);
     return { body: doc?.body ?? '', revision: doc?.revision ?? 0 };
@@ -183,7 +142,6 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
       const done = phase.done === true || (phase.done === null && items.length > 0 && ticked === items.length);
       return { id: phase.id, title: phase.text, line: lineOf(tracker.ids, phase.id), headingDone: phase.done, items, ticked, done };
     });
-    const { body, revision } = readText(projectId);
     return {
       plan: {
         phases: phaseViews,
@@ -192,8 +150,6 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
         next: phaseViews.find(phase => !phase.done) || null,
       },
       todos: todos.map(todo => ({ id: todo.id, line: lineOf(todoText.ids, todo.id), text: todo.text, done: todo.done })),
-      body,
-      revision,
       trackerIds: tracker.ids,
       todoIds: todoText.ids,
     };
@@ -206,72 +162,29 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
     return Number.isInteger(line) ? ids[line] ?? null : null;
   }
 
-  /** The Markdown of the three files, as they were before the plan moved into the database. */
-  function markdown(projectId: string, projectName: string): Record<'plan.md' | 'plan-tracker.md' | 'todos.md', string> {
+  /** The Markdown of the tracker and the todos, as the files were before the plan moved into the database. */
+  function markdown(projectId: string, projectName: string): Record<'plan-tracker.md' | 'todos.md', string> {
     const shot = snapshot(projectId);
     const phases = shot.plan.phases.map(phase => ({ text: phase.title, done: phase.headingDone, items: phase.items }));
     return {
-      'plan.md': shot.body,
       'plan-tracker.md': serializer.renderTracker(phases, `${projectName} plan tracker`).text,
       'todos.md': serializer.renderTodos(shot.todos, `${projectName} todos`).text,
     };
   }
 
-  // --- The text ---
+  // --- The text of 1.6 ---
+  // 1.6 kept a free text besides the phases (what plan.md held). The plan is
+  // now its phases, items and todos only: plan-migration.ts moves a text that
+  // is left into the project's note, then empties it here. Nothing else
+  // writes it.
 
-  function writeText(projectId: string, body: string, by: string | null): number {
-    const revision = readText(projectId).revision + 1;
-    db.savePlanDoc({ projectId, body, revision, updatedAt: now(), updatedBy: by });
-    return revision;
-  }
-
-  /** One change to the text, from a person (by = null) or a session (its id). Line ends become \n. */
-  function editText(projectId: string, edit: TextEdit, by: string | null = null): TextResult {
-    return changeText(projectId, edit, by, true);
-  }
-
-  /** The text of an old plan.md, whole, without the limit of what people send (plan-migration.ts). */
-  function importText(projectId: string, body: string, by: string | null = null): TextResult {
-    return db.planTransaction(() => changeText(projectId, { body, baseRevision: readText(projectId).revision }, by, false));
-  }
-
-  function changeText(projectId: string, edit: TextEdit, by: string | null, limits: boolean): TextResult {
-    let result: TextResult;
-    const lf = (value: unknown) => (typeof value === 'string' ? toLf(value) : value);
-    try {
-      result = db.planTransaction((): TextResult => {
-        const current = readText(projectId);
-        let next: string;
-        if ('baseRevision' in edit) {
-          if (typeof edit.body !== 'string') fail('The text must be text.');
-          if (!Number.isInteger(edit.baseRevision)) fail('"base_revision" must be a whole number.');
-          if (edit.baseRevision !== current.revision) return { ok: false, conflict: true, revision: current.revision, body: current.body };
-          next = lf(edit.body) as string;
-        } else if ('oldText' in edit) {
-          const oldText = lf(edit.oldText);
-          const newText = lf(edit.newText);
-          if (typeof oldText !== 'string' || !oldText) fail('"old_text" must not be empty.');
-          if (typeof newText !== 'string') fail('"new_text" must be text.');
-          const count = current.body.split(oldText as string).length - 1;
-          if (count === 0) fail('"old_text" is not in the plan. Read it again with read_plan.');
-          if (count > 1) fail(`"old_text" is in the plan ${count} times. Give more of the text around it, so it is there once.`);
-          next = current.body.replace(oldText as string, () => newText as string);
-        } else {
-          const append = lf(edit.append);
-          if (typeof append !== 'string' || !append.trim()) fail('The text to add must not be blank.');
-          const base = current.body.replace(/\s+$/, '');
-          next = `${base ? `${base}\n\n` : ''}${(append as string).replace(/^\s*\n/, '').replace(/\s+$/, '')}\n`;
-        }
-        if (limits && next.length > MAX_PLAN_TEXT) fail(`The plan's text must be at most ${MAX_PLAN_TEXT} characters.`);
-        if (next === current.body) return { ok: true, revision: current.revision, changed: false };
-        return { ok: true, revision: writeText(projectId, next, by), changed: true };
-      });
-    } catch (err) {
-      if (err instanceof PlanError) return { ok: false, error: err.message };
-      throw err;
-    }
-    if (result.ok && result.changed) onChange(projectId);
-    return result;
+  /** Emptied, as a new version: the text it had stays among the last versions (plan_doc_revisions). */
+  function clearText(projectId: string, by: string | null = null): number {
+    return db.planTransaction(() => {
+      const revision = readText(projectId).revision + 1;
+      db.savePlanDoc({ projectId, body: '', revision, updatedAt: now(), updatedBy: by });
+      return revision;
+    });
   }
 
   // --- Phases, items and todos ---
@@ -460,7 +373,7 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
     return db.listPlanDocRevisions(projectId, limit);
   }
 
-  return { readText, snapshot, entryAtLine, markdown, editText, importText, applyOps, importOps, revisions };
+  return { readText, clearText, snapshot, entryAtLine, markdown, applyOps, importOps, revisions };
 }
 
 export type PlanStore = ReturnType<typeof createPlanStore>;

@@ -218,9 +218,6 @@ export interface WindowApi {
   editPlanItem(id?: unknown, kind?: unknown, line?: unknown, text?: unknown, expected?: unknown): Promise<unknown>;
   adoptPlan(id?: unknown, filename?: unknown, opts?: unknown): Promise<unknown>;
   applyPlanOps(id?: unknown, ops?: unknown): Promise<unknown>;
-  getPlanText(id?: unknown): Promise<unknown>;
-  savePlanText(id?: unknown, body?: unknown, baseRevision?: unknown): Promise<unknown>;
-  resolvePlanStraggler(id?: unknown, action?: unknown): Promise<unknown>;
   exportPlanFiles(id?: unknown): Promise<unknown>;
   openPlanBackup(id?: unknown): Promise<unknown>;
   retryPlanMigration(id?: unknown): Promise<unknown>;

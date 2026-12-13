@@ -39,11 +39,6 @@ export default {
     '!src/renderer/**/*.d.ts',
     '!src/renderer/legacy/**',
     '!src/renderer/test-setup.ts',
-    // Stryker's Babel 8 cannot parse `cond ? async (): Promise<void> => {...} : undefined` (an async arrow function
-    // with a return type in a conditional): these two files stop the run if `mutate` ever reaches views/pull-requests.
-    // Put parentheses around the arrow and drop these lines.
-    '!src/renderer/views/pull-requests/commits-checks.tsx',
-    '!src/renderer/views/pull-requests/conversation.tsx',
   ],
   coverageAnalysis: 'perTest',
   // A static mutant (in a top-level initialiser) needs the whole suite for each run: 6% of the mutants, 88% of the time.

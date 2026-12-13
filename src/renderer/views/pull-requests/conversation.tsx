@@ -111,11 +111,11 @@ function ChangeButtonBody({ className, act, method, params, tabs, children }: {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
-  const run = live?.change ? async (): Promise<void> => {
+  const run = live?.change ? (async (): Promise<void> => {
     setBusy(true);
     const ok = await live.change?.(params, tabs ? { tabs } : undefined);
     if (!ok && mounted.current) setBusy(false);
-  } : undefined;
+  }) : undefined;
   return (
     <button type="button" className={busy ? `${className} is-busy` : className} data-act={act} data-method={method} disabled={busy ? true : undefined} onClick={run}>{children}</button>
   );

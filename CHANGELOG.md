@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The limits of sessions started by sessions (sessions one session can start, levels, running at once) can be set up to 1000; they were 20, 5 and 50. The defaults are the same.
+
 ## [1.7.0] - 2026-12-13
 
 ### Changed

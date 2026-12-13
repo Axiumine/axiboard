@@ -8658,7 +8658,7 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
   font: 12.5px/1.5 var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace);
   padding: 8px 10px;
 }
-.ws-plan-merge { min-height: 360px; height: 60vh; margin: 4px 8px 2px; overflow: auto; }
+.ws-plan-merge { min-height: 360px; height: 60vh; margin: 4px 8px 2px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--axc-plain-ffffff14) transparent; }
 .ws-plan-merge--plain { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ws-plan-side { margin: 0; padding: 8px 10px; white-space: pre-wrap; font: 12px/1.5 var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); color: var(--axc-plain-c8c8d8); border: 1px solid var(--axc-border-ffffff0f); border-radius: 6px; }
 

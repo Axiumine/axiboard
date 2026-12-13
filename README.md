@@ -4,6 +4,8 @@
 
 # Axiboard
 
+https://github.com/user-attachments/assets/7d19e2b6-4d05-4579-9714-dd11db761af1
+
 Run and manage your coding-agent sessions (Claude Code, Codex, OpenCode) across every project.
 
 Downloads: **[the latest release](https://github.com/Axiumine/axiboard/releases/latest)** (macOS, Windows, Linux).

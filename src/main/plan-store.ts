@@ -90,9 +90,26 @@ export class PlanError extends Error {}
 
 const fail = (message: string): never => { throw new PlanError(message); };
 
+/**
+ * The text without its HTML comments, each from its `<!--` to the first `-->`
+ * after it; an unclosed one stays. Only read, never shown: a plain scan.
+ */
+function withoutComments(text: string): string {
+  let out = '';
+  let at = 0;
+  for (;;) {
+    const open = text.indexOf('<!--', at);
+    if (open < 0) return out + text.slice(at);
+    const close = text.indexOf('-->', open + 4);
+    if (close < 0) return out + text.slice(open);
+    out += text.slice(at, open);
+    at = close + 3;
+  }
+}
+
 /** Has the text anything besides headings and comments? (plan.md's test for "a plan is written"). */
 export function hasBody(content: unknown): boolean {
-  return String(content || '').replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/)
+  return withoutComments(String(content || '')).split(/\r?\n/)
     .some(line => line.trim() && !/^#\s/.test(line.trim()));
 }
 

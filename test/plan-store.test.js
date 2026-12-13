@@ -146,6 +146,12 @@ test('the text: whole from its revision, one exact piece, or added at the end', 
   assert.deepEqual(db.listPlanDocRevisions('p', 10).map(r => r.revision), [3, 2, 1]);
   assert.equal(hasBody('# Only a title\n<!-- note -->\n'), false);
   assert.equal(hasBody('# Title\n\nSome text\n'), true);
+  // Comments over several lines, side by side, and one left open, as the old regular expression read them.
+  assert.equal(hasBody('# T\n<!-- a\nb -->\n<!-- c --><!-- d -->\n'), false);
+  assert.equal(hasBody('# T\n<!-- a --> text <!-- b -->\n'), true);
+  assert.equal(hasBody('# T\n<!-- never closed\n'), true);
+  assert.equal(hasBody('# T\n<!-->\n'), true);
+  assert.equal(hasBody('<!-- <!-- nested --> -->\n'), true);
 });
 
 test('only the last 50 versions of the text are kept', () => {

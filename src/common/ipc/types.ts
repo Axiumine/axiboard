@@ -213,10 +213,17 @@ export interface WindowApi {
   addProjectFiles(id?: unknown, sourcePaths?: unknown): Promise<unknown>;
   listRecentProjectFiles(id?: unknown): Promise<unknown>;
   getProjectPlan(id?: unknown): Promise<unknown>;
-  setPlanItem(id?: unknown, kind?: unknown, line?: unknown, done?: unknown): Promise<unknown>;
+  setPlanItem(id?: unknown, kind?: unknown, line?: unknown, done?: unknown, expected?: unknown): Promise<unknown>;
   appendPlanItem(id?: unknown, kind?: unknown, text?: unknown): Promise<unknown>;
-  editPlanItem(id?: unknown, kind?: unknown, line?: unknown, text?: unknown): Promise<unknown>;
+  editPlanItem(id?: unknown, kind?: unknown, line?: unknown, text?: unknown, expected?: unknown): Promise<unknown>;
   adoptPlan(id?: unknown, filename?: unknown, opts?: unknown): Promise<unknown>;
+  applyPlanOps(id?: unknown, ops?: unknown): Promise<unknown>;
+  getPlanText(id?: unknown): Promise<unknown>;
+  savePlanText(id?: unknown, body?: unknown, baseRevision?: unknown): Promise<unknown>;
+  resolvePlanStraggler(id?: unknown, action?: unknown): Promise<unknown>;
+  exportPlanFiles(id?: unknown): Promise<unknown>;
+  openPlanBackup(id?: unknown): Promise<unknown>;
+  retryPlanMigration(id?: unknown): Promise<unknown>;
   listTemplates(): Promise<unknown>;
   getKnowledgeStatus(id?: unknown): Promise<unknown>;
   getKnowledgeSettings(id?: unknown): Promise<unknown>;
@@ -264,6 +271,7 @@ export interface WindowApi {
   getWorktreeChanges(id?: unknown, worktreePath?: unknown): Promise<unknown>;
   getWorktreeFileDiff(id?: unknown, worktreePath?: unknown, filePath?: unknown): Promise<unknown>;
   onProjectPlanChanged(callback: (projectId: unknown) => void): Unsubscribe;
+  onProjectPlanStraggler(callback: (projectId: unknown, info: unknown) => void): Unsubscribe;
   onProjectNoteChanged(callback: (projectId: unknown, hasNote: unknown) => void): Unsubscribe;
   listSchedules(): Promise<unknown>;
   createSchedule(spec?: unknown): Promise<unknown>;

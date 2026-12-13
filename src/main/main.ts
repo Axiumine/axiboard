@@ -8,7 +8,6 @@
 import type { BrowserWindow as BrowserWindowType, MenuItemConstructorOptions, WindowOpenHandlerResponse } from 'electron';
 import type { HcEngine } from './hc-engine';
 import type { ClientHandle } from './remote-server';
-import type { PlanData } from './remote-plan';
 import type { Harness, SessionRow } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
 import type { SessionContext } from './command-catalog';
@@ -60,7 +59,7 @@ const { createSessionWindows } = require('./session-windows') as typeof import('
 const { createSidebarWindow } = require('./sidebar-window') as typeof import('./sidebar-window');
 const { listFoldersForPhone, createFolder, createPhoneFiles } = require('./remote-files') as typeof import('./remote-files');
 const { createListedFiles, probeFiles, probeStats } = require('./remote-listed-files') as typeof import('./remote-listed-files');
-const { planLineText } = require('./remote-plan') as typeof import('./remote-plan');
+const { withPlanFiles } = require('./remote-plan') as typeof import('./remote-plan');
 const { createRemoteTasks } = require('./remote-tasks') as typeof import('./remote-tasks');
 const { createAttachments } = require('./remote-attachments') as typeof import('./remote-attachments');
 const { LAST_ADDED_FOLDER_KEY, pickerStartFolder } = require('./folder-picker') as typeof import('./folder-picker');
@@ -543,11 +542,15 @@ gitGraphAvatars.init({
 gitGraphService.init({ db: dbModule, log, send: emit });
 require('./pull-requests').init({ log });
 
+// Up to 1.4 a project's plan was plan.md, plan-tracker.md and todos.md in its
+// folder. Move each project's into the database once (plan-migration.ts, with
+// a backup), before the briefs below get the rules of the plan tools.
+try { projects.migrateAllPlans(); } catch (err) { log.error('[projects] plan move failed:', (err as Error)?.message || String(err)); }
 // An upgrade can change the working rules in the brief. Bring every project's
 // managed blocks up to date once at startup; unchanged files are not written.
 projects.syncAllProjectBriefs().catch(err => log.error('[projects] brief sync failed:', err?.message || String(err)));
-// Watch every project's plan-tracker.md and todos.md so a tick made by a
-// session is credited to it and the page refreshes.
+// Watch every project folder for the plan files a session with the old rules
+// still writes (they are read into the database) and for the note.
 projects.initPlanWatch({ activeSessions, send: emit });
 
 // --- IPC: projects and tracks (ipc/projects.ts) ---
@@ -684,7 +687,7 @@ require('./ipc/github').register(ipcMain, { guarded, guardedEvent }, () => ({
   projects, dialog, BrowserWindow, mainWindow, shell,
 }));
 // A project's files, its Preload tab and its plan (ipc/project-files.ts).
-require('./ipc/project-files').register(ipcMain, { guarded }, () => ({ projects, emit }));
+require('./ipc/project-files').register(ipcMain, { guarded }, () => ({ projects, emit, openPath: (dir: string) => shell.openPath(dir) }));
 
 // --- IPC: Worktrees tab ---
 // worktrees.js checks every path against the project's repositories itself.
@@ -1544,14 +1547,11 @@ function openAlertSession(sessionId: string) {
 }
 
 // A phone's change to a line of the plan, only if the line still holds the
-// text the phone saw there (remote-plan.js).
+// text the phone saw there (remote-plan.js), checked and made in one go on
+// the plan in the database (projects.js changePlanLine).
 function remotePlanEdit(channel: string) {
-  return async (_client: ClientHandle, projectId: string, kind: string, line: number, value: unknown, expected: unknown) => {
-    const plan = await getHandler('get-project-plan')!.fn(null, projectId) as (PlanData & { error?: string }) | null | undefined;
-    if (plan?.error) return plan;
-    if (planLineText(plan, kind, line) !== expected) return { error: 'The plan changed meanwhile. Pull to refresh and try again.' };
-    return getHandler(channel)!.fn(null, projectId, kind, line, value);
-  };
+  return (_client: ClientHandle, projectId: string, kind: string, line: number, value: unknown, expected: unknown) =>
+    projects.changePlanLine(projectId, kind, line, expected, channel === 'set-plan-item' ? { done: !!value } : { text: value });
 }
 
 // Files a phone may list, read and save: inside a project's folder or one attached to it.
@@ -1593,6 +1593,14 @@ const listedFiles = createListedFiles({
 });
 const phoneTasks = createRemoteTasks({ roots: phoneRoots, taskManager });
 const phoneAttachments = createAttachments({ dir: path.join(dbModule.DATA_DIR, 'attachments') });
+
+// A phone's files, with the plan's three files answered from the database.
+const phonePlanFiles = withPlanFiles({
+  'read-project-file': (_client, projectPath, relativePath) => phoneFiles.read(projectPath, projects.phoneEnvFilePath(projectPath, relativePath)),
+  'read-project-file-chunk': (_client, projectPath, relativePath, offset) => phoneFiles.chunk(projectPath, relativePath, offset),
+  'save-project-file': (_client, projectPath, relativePath, content, expectedVersion) => phoneFiles.save(projectPath, projects.phoneEnvFilePath(projectPath, relativePath), content, expectedVersion),
+  'locate-file': (_client, filePath, cwd) => phoneFiles.locate(planPathForPhone(filePath), cwd),
+}, { projects, roots: phoneRoots });
 
 // Remote methods that need to know which phone is calling, or are not IPC handlers.
 const remoteLocalMethods = {
@@ -1638,9 +1646,9 @@ const remoteLocalMethods = {
   'list-folders': (_client: ClientHandle, dir: string | null | undefined, hidden: unknown) => listFoldersForPhone(dir || undefined, { hidden: !!hidden }),
   'create-folder': (_client: ClientHandle, dir: unknown, name: unknown) => createFolder(dir, name),
   'list-project-directory': (_client: ClientHandle, projectPath: string, relativePath: string) => phoneFiles.list(projectPath, relativePath),
-  'read-project-file': (_client: ClientHandle, projectPath: string, relativePath: string) => phoneFiles.read(projectPath, projects.phoneEnvFilePath(projectPath, relativePath)),
-  'read-project-file-chunk': (_client: ClientHandle, projectPath: string, relativePath: string, offset?: number) => phoneFiles.chunk(projectPath, relativePath, offset),
-  'locate-file': (_client: ClientHandle, filePath: string, cwd?: string) => phoneFiles.locate(planPathForPhone(filePath), cwd),
+  // plan.md, plan-tracker.md and todos.md of a project whose plan is in the
+  // database are read (and plan.md saved) there (remote-plan.js withPlanFiles).
+  ...phonePlanFiles,
   'get-memories': () => phoneMemories(),
   // A phone pins only a file the lists already hold; unpinning is always allowed.
   // The Files tab's list for a phone: the files are touched off the main thread first (a macOS
@@ -1662,7 +1670,6 @@ const remoteLocalMethods = {
   },
   'read-listed-file': (_client: ClientHandle, filePath: string) => listedFiles.read(filePath),
   'save-listed-file': (_client: ClientHandle, filePath: string, content: string, expectedVersion?: string) => listedFiles.save(filePath, content, expectedVersion),
-  'save-project-file': (_client: ClientHandle, projectPath: string, relativePath: string, content: string, expectedVersion?: string) => phoneFiles.save(projectPath, projects.phoneEnvFilePath(projectPath, relativePath), content, expectedVersion),
   'manage-project-entry': (_client: ClientHandle, projectPath: string, relativePath: string, action: string, newName?: string) => phoneFiles.manage(projectPath, relativePath, action, newName),
   'trash-project-entries': (_client: ClientHandle, projectPath: string, relativePaths: string[]) => phoneFiles.trashMany(projectPath, relativePaths),
   'upload-project-file-chunk': (_client: ClientHandle, projectPath: string, folderRelative: string, name: string, piece: Parameters<typeof phoneFiles.upload>[3]) => phoneFiles.upload(projectPath, folderRelative, name, piece),
@@ -1807,6 +1814,8 @@ const sessionControl = createSessionControl({
   emit,
   createWorktree: (projectId, spec) => createProjectWorktree(projectId, spec) as ReturnType<ControlDeps['createWorktree']>,
   carryClaudeAnswers,
+  // read_plan, edit_plan and update_plan: the projects' plans in the database (plan-store.ts).
+  plans: projects.planTools(),
 });
 addSink((channel, args) => sessionControl.onLiveEvent(channel, args));
 

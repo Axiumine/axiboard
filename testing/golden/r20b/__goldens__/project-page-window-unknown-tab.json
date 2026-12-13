@@ -292,8 +292,7 @@
         "              <span class=\"ws-card-title\">Plan</span>",
         "              <span class=\"ws-card-meta\">1 of 3 phases</span>",
         "              <span class=\"ws-flex\"></span>",
-        "              <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-tracker\" title=\"plan-tracker.md: the phases Axiboard reads\" type=\"button\">Tracker</button>",
-        "              <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"plan.md: the plan as written\" type=\"button\">Open</button>",
+        "              <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases and the plan's text\" type=\"button\">Open</button>",
         "            </div>",
         "            <div class=\"ws-progress\">",
         "              <div class=\"ws-progress-fill\" style=\"width: 33%\"></div>",
@@ -314,17 +313,17 @@
         "              </button>",
         "            </div>",
         "            <div id=\"ws-todos\">",
-        "              <div class=\"ws-todo\" data-line=\"1\">",
-        "                <input data-line=\"1\" title=\"Mark done\" type=\"checkbox\" @checked=\"false\">",
+        "              <div class=\"ws-todo\" data-line=\"0\">",
+        "                <input data-line=\"0\" title=\"Mark done\" type=\"checkbox\" @checked=\"false\">",
         "                <span class=\"ws-todo-text\" title=\"Double-click to edit\">Write the changelog</span>",
-        "                <button class=\"ws-item-start\" data-line=\"1\" title=\"Start a session on this todo\" type=\"button\">",
+        "                <button class=\"ws-item-start\" data-line=\"0\" title=\"Start a session on this todo\" type=\"button\">",
         "                  <svg data-icon=\"8fc058df\"></svg>",
         "                </button>",
         "              </div>",
-        "              <div class=\"ws-todo\" data-line=\"3\">",
-        "                <input data-line=\"3\" title=\"Mark done\" type=\"checkbox\" @checked=\"false\">",
+        "              <div class=\"ws-todo\" data-line=\"2\">",
+        "                <input data-line=\"2\" title=\"Mark done\" type=\"checkbox\" @checked=\"false\">",
         "                <span class=\"ws-todo-text\" title=\"Double-click to edit\">Update the logo</span>",
-        "                <button class=\"ws-item-start\" data-line=\"3\" title=\"Start a session on this todo\" type=\"button\">",
+        "                <button class=\"ws-item-start\" data-line=\"2\" title=\"Start a session on this todo\" type=\"button\">",
         "                  <svg data-icon=\"8fc058df\"></svg>",
         "                </button>",
         "              </div>",
@@ -415,21 +414,15 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getProjectPlan",
           "args": [
-            "/demo/alpha/plan.md"
+            "p1"
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/demo/alpha/plan-tracker.md"
-          ]
-        },
-        {
-          "method": "readMemory",
-          "args": [
-            "/demo/alpha/todos.md"
+            "p1"
           ]
         },
         {
@@ -439,21 +432,15 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getProjectPlan",
           "args": [
-            "/demo/alpha/plan.md"
+            "p1"
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/demo/alpha/plan-tracker.md"
-          ]
-        },
-        {
-          "method": "readMemory",
-          "args": [
-            "/demo/alpha/todos.md"
+            "p1"
           ]
         },
         {

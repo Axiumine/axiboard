@@ -191,7 +191,7 @@
         "            <span class=\"idle proj-dot ws-tab-dot\" title=\"Open\"></span>",
         "          </button>",
         "          <span class=\"ws-tab-group\">",
-        "            <button class=\"ws-tab\" data-tab=\"plan\" title=\"Phases from plan-tracker.md, with the sessions that worked on them\" type=\"button\">",
+        "            <button class=\"ws-tab\" data-tab=\"plan\" title=\"The phases of the plan, with the sessions that worked on them\" type=\"button\">",
         "              Plan",
         "              <span class=\"ws-tab-meta\" id=\"ws-tab-plan-meta\">1/3</span>",
         "            </button>",
@@ -200,7 +200,7 @@
         "            </button>",
         "          </span>",
         "          <span class=\"ws-tab-group\">",
-        "            <button class=\"ws-tab\" data-tab=\"todos\" title=\"The todos from todos.md, with the sessions that worked on them\" type=\"button\">",
+        "            <button class=\"ws-tab\" data-tab=\"todos\" title=\"The todos, with the sessions that worked on them\" type=\"button\">",
         "              Todos",
         "              <span class=\"ws-tab-meta\" id=\"ws-tab-todos-meta\">2</span>",
         "            </button>",
@@ -209,7 +209,7 @@
         "            </button>",
         "          </span>",
         "          <span class=\"ws-tab-group\">",
-        "            <button class=\"ws-tab\" data-tab=\"files\" title=\"The project folder: brief, plan, todos and anything else the project keeps\" type=\"button\">Files</button>",
+        "            <button class=\"ws-tab\" data-tab=\"files\" title=\"The project folder: the brief and anything else the project keeps\" type=\"button\">Files</button>",
         "            <button aria-label=\"Open Files in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"files\" title=\"Open Files in a window of its own\" type=\"button\">",
         "              <svg data-icon=\"5fc60c16\"></svg>",
         "            </button>",
@@ -272,21 +272,15 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getProjectPlan",
           "args": [
-            "/demo/alpha/plan.md"
+            "p1"
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/demo/alpha/plan-tracker.md"
-          ]
-        },
-        {
-          "method": "readMemory",
-          "args": [
-            "/demo/alpha/todos.md"
+            "p1"
           ]
         },
         {

@@ -77,8 +77,9 @@ export function replaceDrawerContent(el: Element, next: HTMLElement): boolean {
 const projectCountsLoading = new Set<string>();
 
 /**
- * Plan and todo counts come from the project folder: read plan-tracker.md and
- * todos.md once, then show them on the row and in its drawer. Later changes
+ * Plan and todo counts come from the plan in Axiboard's database, which the page
+ * reads as plan-tracker.md and todos.md (project-page/project-files.ts) once, then
+ * shows on the row and in its drawer. Later changes
  * arrive through onProjectPlanChanged.
  */
 export function loadProjectCounts(project: PProject): void {

@@ -47,7 +47,7 @@ function PlanItem({ plan, props }: { plan: Plan; props: PlansListProps }) {
         </div>
         {props.adoptTargets.length > 0 && (
           <div className="session-actions">
-            <button className="session-move-btn" title="Adopt into a project as plan.md" onClick={adopt} dangerouslySetInnerHTML={{ __html: ADOPT_ICON }} />
+            <button className="session-move-btn" title="Adopt into a project as its plan" onClick={adopt} dangerouslySetInnerHTML={{ __html: ADOPT_ICON }} />
           </div>
         )}
       </div>

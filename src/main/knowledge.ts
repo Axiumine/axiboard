@@ -83,6 +83,8 @@ const PROJECT_MODE = 'project';
 const IGNORE_FILE = '.cbmignore';
 const IGNORE_START = '# axiboard:managed start (folders with a code graph of their own; kept by Axiboard)';
 const IGNORE_END = '# axiboard:managed end';
+// The folder plan-migration.ts keeps the old plan files in (its BACKUP_DIR).
+const PLAN_BACKUP_DIR = '.axiboard-backup';
 // Repositories looked for inside a folder (modules()): how deep, how many folders read, how many found.
 const MODULE_DEPTH = 4;
 const MODULE_MAX_DIRS = 5000;
@@ -1610,6 +1612,12 @@ const exclusionIssues = new Map<string, ExclusionIssue>();
  */
 async function reconcileFolder(folderPath: string, known?: Map<string, FolderEntry>): Promise<{ changed: boolean }> {
   const inside = foldersToLeaveOut(folderPath, known);
+  // The backup of a project's plan files (plan-migration.ts) is not code of the
+  // project: it stays out of its graph through the same block.
+  let hasBackup = false;
+  try { hasBackup = fs.lstatSync(path.join(folderPath, PLAN_BACKUP_DIR)).isDirectory(); } catch {}
+  if (hasBackup && !inside.includes(PLAN_BACKUP_DIR)) inside.push(PLAN_BACKUP_DIR);
+  inside.sort();
   const file = path.join(folderPath, IGNORE_FILE);
   let stat: Stats | null = null;
   try { stat = fs.lstatSync(file); } catch {}

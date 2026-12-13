@@ -246,10 +246,17 @@ contextBridge.exposeInMainWorld('api', {
   addProjectFiles: (id, sourcePaths) => ipcRenderer.invoke('add-project-files', id, sourcePaths),
   listRecentProjectFiles: (id) => ipcRenderer.invoke('list-recent-project-files', id),
   getProjectPlan: (id) => ipcRenderer.invoke('get-project-plan', id),
-  setPlanItem: (id, kind, line, done) => ipcRenderer.invoke('set-plan-item', id, kind, line, done),
+  setPlanItem: (id, kind, line, done, expected) => ipcRenderer.invoke('set-plan-item', id, kind, line, done, expected),
   appendPlanItem: (id, kind, text) => ipcRenderer.invoke('append-plan-item', id, kind, text),
-  editPlanItem: (id, kind, line, text) => ipcRenderer.invoke('edit-plan-item', id, kind, line, text),
+  editPlanItem: (id, kind, line, text, expected) => ipcRenderer.invoke('edit-plan-item', id, kind, line, text, expected),
   adoptPlan: (id, filename, opts) => ipcRenderer.invoke('adopt-plan', id, filename, opts),
+  applyPlanOps: (id, ops) => ipcRenderer.invoke('apply-plan-ops', id, ops),
+  getPlanText: (id) => ipcRenderer.invoke('get-plan-text', id),
+  savePlanText: (id, body, baseRevision) => ipcRenderer.invoke('save-plan-text', id, body, baseRevision),
+  resolvePlanStraggler: (id, action) => ipcRenderer.invoke('resolve-plan-straggler', id, action),
+  exportPlanFiles: (id) => ipcRenderer.invoke('export-plan-files', id),
+  openPlanBackup: (id) => ipcRenderer.invoke('open-plan-backup', id),
+  retryPlanMigration: (id) => ipcRenderer.invoke('retry-plan-migration', id),
   listTemplates: () => ipcRenderer.invoke('list-templates'),
   // Node Knowledge tab (knowledge.js, codebase-memory-mcp)
   getKnowledgeStatus: (id) => ipcRenderer.invoke('get-knowledge-status', id),
@@ -305,6 +312,9 @@ contextBridge.exposeInMainWorld('api', {
   getWorktreeFileDiff: (id, worktreePath, filePath) => ipcRenderer.invoke('worktree-file-diff', id, worktreePath, filePath),
   onProjectPlanChanged: (callback) => {
     ipcRenderer.on('project-plan-changed', (_event, projectId) => callback(projectId));
+  },
+  onProjectPlanStraggler: (callback) => {
+    ipcRenderer.on('project-plan-straggler', (_event, projectId, info) => callback(projectId, info));
   },
   onProjectNoteChanged: (callback) => {
     ipcRenderer.on('project-note-changed', (_event, projectId, hasNote) => callback(projectId, hasNote));

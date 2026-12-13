@@ -8,10 +8,9 @@
         "    <span class=\"ws-card-title\">Plan</span>",
         "    <span class=\"ws-card-meta\"></span>",
         "    <span class=\"ws-flex\"></span>",
-        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-tracker\" title=\"plan-tracker.md: the phases Axiboard reads\" type=\"button\">Tracker</button>",
-        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"plan.md: the plan as written\" type=\"button\">Open</button>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases and the plan's text\" type=\"button\">Open</button>",
         "  </div>",
-        "  <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it writes plan.md and keeps the phases in plan-tracker.md.</div>",
+        "  <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it writes the plan and its phases into Axiboard.</div>",
         "</div>"
       ],
       "calls": [
@@ -22,21 +21,15 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getProjectPlan",
           "args": [
-            "/demo/alpha/plan.md"
+            "p1"
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/demo/alpha/plan-tracker.md"
-          ]
-        },
-        {
-          "method": "readMemory",
-          "args": [
-            "/demo/alpha/todos.md"
+            "p1"
           ]
         },
         {
@@ -46,21 +39,15 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getProjectPlan",
           "args": [
-            "/demo/alpha/plan.md"
+            "p1"
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/demo/alpha/plan-tracker.md"
-          ]
-        },
-        {
-          "method": "readMemory",
-          "args": [
-            "/demo/alpha/todos.md"
+            "p1"
           ]
         },
         {
@@ -114,10 +101,9 @@
         "    <span class=\"ws-card-title\">Plan</span>",
         "    <span class=\"ws-card-meta\"></span>",
         "    <span class=\"ws-flex\"></span>",
-        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-tracker\" title=\"plan-tracker.md: the phases Axiboard reads\" type=\"button\">Tracker</button>",
-        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"plan.md: the plan as written\" type=\"button\">Open</button>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases and the plan's text\" type=\"button\">Open</button>",
         "  </div>",
-        "  <div class=\"muted ws-card-text\">A plan is written, but plan-tracker.md has no phases yet. Ask a session to keep the tracker up to date.</div>",
+        "  <div class=\"muted ws-card-text\">A plan is written, but it has no phases yet. Ask a session to add them.</div>",
         "</div>"
       ],
       "calls": [
@@ -128,21 +114,15 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getProjectPlan",
           "args": [
-            "/demo/alpha/plan.md"
+            "p1"
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/demo/alpha/plan-tracker.md"
-          ]
-        },
-        {
-          "method": "readMemory",
-          "args": [
-            "/demo/alpha/todos.md"
+            "p1"
           ]
         },
         {
@@ -152,21 +132,15 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getProjectPlan",
           "args": [
-            "/demo/alpha/plan.md"
+            "p1"
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/demo/alpha/plan-tracker.md"
-          ]
-        },
-        {
-          "method": "readMemory",
-          "args": [
-            "/demo/alpha/todos.md"
+            "p1"
           ]
         },
         {
@@ -214,8 +188,7 @@
         "    <span class=\"ws-card-title\">Plan</span>",
         "    <span class=\"ws-card-meta\">1 of 3 phases</span>",
         "    <span class=\"ws-flex\"></span>",
-        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-tracker\" title=\"plan-tracker.md: the phases Axiboard reads\" type=\"button\">Tracker</button>",
-        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"plan.md: the plan as written\" type=\"button\">Open</button>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases and the plan's text\" type=\"button\">Open</button>",
         "  </div>",
         "  <div class=\"ws-progress\">",
         "    <div class=\"ws-progress-fill\" style=\"width: 33%\"></div>",
@@ -234,21 +207,15 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getProjectPlan",
           "args": [
-            "/demo/alpha/plan.md"
+            "p1"
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/demo/alpha/plan-tracker.md"
-          ]
-        },
-        {
-          "method": "readMemory",
-          "args": [
-            "/demo/alpha/todos.md"
+            "p1"
           ]
         },
         {
@@ -258,21 +225,15 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getProjectPlan",
           "args": [
-            "/demo/alpha/plan.md"
+            "p1"
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/demo/alpha/plan-tracker.md"
-          ]
-        },
-        {
-          "method": "readMemory",
-          "args": [
-            "/demo/alpha/todos.md"
+            "p1"
           ]
         },
         {
@@ -320,8 +281,7 @@
         "    <span class=\"ws-card-title\">Plan</span>",
         "    <span class=\"ws-card-meta\">2 of 2 phases</span>",
         "    <span class=\"ws-flex\"></span>",
-        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-tracker\" title=\"plan-tracker.md: the phases Axiboard reads\" type=\"button\">Tracker</button>",
-        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"plan.md: the plan as written\" type=\"button\">Open</button>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases and the plan's text\" type=\"button\">Open</button>",
         "  </div>",
         "  <div class=\"ws-progress\">",
         "    <div class=\"ws-progress-fill\" style=\"width: 100%\"></div>",
@@ -340,21 +300,15 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getProjectPlan",
           "args": [
-            "/demo/alpha/plan.md"
+            "p1"
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/demo/alpha/plan-tracker.md"
-          ]
-        },
-        {
-          "method": "readMemory",
-          "args": [
-            "/demo/alpha/todos.md"
+            "p1"
           ]
         },
         {
@@ -364,21 +318,15 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getProjectPlan",
           "args": [
-            "/demo/alpha/plan.md"
+            "p1"
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/demo/alpha/plan-tracker.md"
-          ]
-        },
-        {
-          "method": "readMemory",
-          "args": [
-            "/demo/alpha/todos.md"
+            "p1"
           ]
         },
         {
@@ -426,10 +374,9 @@
         "    <span class=\"ws-card-title\">Plan</span>",
         "    <span class=\"ws-card-meta\"></span>",
         "    <span class=\"ws-flex\"></span>",
-        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-tracker\" title=\"plan-tracker.md: the phases Axiboard reads\" type=\"button\">Tracker</button>",
-        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"plan.md: the plan as written\" type=\"button\">Open</button>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases and the plan's text\" type=\"button\">Open</button>",
         "  </div>",
-        "  <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it writes plan.md and keeps the phases in plan-tracker.md.</div>",
+        "  <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it writes the plan and its phases into Axiboard.</div>",
         "</div>"
       ],
       "calls": [
@@ -440,21 +387,15 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getProjectPlan",
           "args": [
-            "/demo/alpha/plan.md"
+            "p1"
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/demo/alpha/plan-tracker.md"
-          ]
-        },
-        {
-          "method": "readMemory",
-          "args": [
-            "/demo/alpha/todos.md"
+            "p1"
           ]
         },
         {
@@ -464,21 +405,15 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getProjectPlan",
           "args": [
-            "/demo/alpha/plan.md"
+            "p1"
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/demo/alpha/plan-tracker.md"
-          ]
-        },
-        {
-          "method": "readMemory",
-          "args": [
-            "/demo/alpha/todos.md"
+            "p1"
           ]
         },
         {
@@ -519,64 +454,36 @@
       "focus": "body"
     },
     {
-      "step": "Open goes to plan.md on the Files tab",
+      "step": "Open goes to the Plan tab",
       "html": [
         "<div class=\"ws-body\" id=\"ws-body\">",
-        "  <div class=\"hosted-tab\" data-expanded=\"\" data-hosted=\"files\" data-project=\"p1\" data-selected=\"plan.md\"></div>",
+        "  <div class=\"ws-plan\">",
+        "    <div class=\"ws-card ws-plan-card\">",
+        "      <div class=\"ws-card-h\">",
+        "        <span class=\"ws-card-title\">Plan</span>",
+        "        <span class=\"ws-card-meta\"></span>",
+        "        <span class=\"ws-flex\"></span>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-plan\" title=\"The plan as written: its text, in the editor\" type=\"button\">Plan text</button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-phase-add\" title=\"Add a phase at the end\" type=\"button\">",
+        "          <svg data-icon=\"35d6ca7f\"></svg>",
+        "          <span>Phase</span>",
+        "        </button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-more\" title=\"Export, backup\" type=\"button\">",
+        "          <svg data-icon=\"47c359f8\"></svg>",
+        "        </button>",
+        "      </div>",
+        "      <div class=\"ws-phases\" id=\"ws-phases\">",
+        "        <div class=\"muted ws-card-text\">The plan is written, but it has no phases yet. Ask a session to add them, or add one with + Phase.</div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
         "</div>"
       ],
       "calls": [
         {
-          "method": "getProjectGitStatus",
+          "method": "getProjectPlan",
           "args": [
-            "p1",
-            {
-              "force": false
-            }
-          ]
-        }
-      ],
-      "log": [
-        "noteScreen()",
-        "bindRepoWebLinks(<div.ws-chips>)",
-        "renderFilesTab(project:p1, <div#ws-body.ws-body>)"
-      ],
-      "dialogs": [],
-      "storage": {},
-      "ui": {
-        "selected": "p1",
-        "working": false,
-        "tab": "files",
-        "tabSession": null,
-        "track": null,
-        "activeTab": "projects",
-        "activeSessionId": null,
-        "doneCardsOpen": [],
-        "archivedOpen": [],
-        "expandedProjects": [],
-        "otherOpen": false,
-        "otherFolders": [],
-        "expandedLists": [],
-        "groupMode": "time",
-        "title": "Axiboard"
-      },
-      "focus": "body"
-    },
-    {
-      "step": "Tracker goes to plan-tracker.md",
-      "html": [
-        "<div class=\"ws-body\" id=\"ws-body\">",
-        "  <div class=\"hosted-tab\" data-expanded=\"\" data-hosted=\"files\" data-project=\"p1\" data-selected=\"plan-tracker.md\"></div>",
-        "</div>"
-      ],
-      "calls": [
-        {
-          "method": "getProjectGitStatus",
-          "args": [
-            "p1",
-            {
-              "force": false
-            }
+            "p1"
           ]
         },
         {
@@ -591,20 +498,14 @@
       ],
       "log": [
         "noteScreen()",
-        "hideAllViewers()",
-        "bindRepoWebLinks(<div.ws-chips>)",
-        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
-        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
-        "noteScreen()",
-        "bindRepoWebLinks(<div.ws-chips>)",
-        "renderFilesTab(project:p1, <div#ws-body.ws-body>)"
+        "bindRepoWebLinks(<div.ws-chips>)"
       ],
       "dialogs": [],
       "storage": {},
       "ui": {
         "selected": "p1",
         "working": false,
-        "tab": "files",
+        "tab": "plan",
         "tabSession": null,
         "track": null,
         "activeTab": "projects",

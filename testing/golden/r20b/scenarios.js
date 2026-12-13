@@ -52,10 +52,26 @@ const TRACKER = ['# Plan', '', '## Phase 1: Setup', '- [x] Install the tools', '
 const TODOS = ['# Todos', '- [ ] Write the changelog', '- [x] Fix the login bug', '- [ ] Update the logo', ''].join('\n');
 const PLAN_MD = '# Plan\n\nBuild it, then ship it.\n';
 
+/**
+ * The plan of a tracker and a todo list as the database gives it since 1.5: every phase, item and
+ * todo with an id. Here the id names the line of the text it was read from (t<line> in the
+ * tracker, d<line> in the todos), so the live plan below can apply a change by id to its text.
+ * @param {string} tracker @param {string} todos
+ */
+function withIds(tracker, todos) {
+  const plan = planParser.parsePlan(tracker);
+  for (const phase of plan.phases) {
+    phase.id = `t${phase.line}`;
+    for (const item of phase.items) item.id = `t${item.line}`;
+  }
+  const items = planParser.parseTodos(todos).map((/** @type {any} */ todo) => ({ ...todo, id: `d${todo.line}` }));
+  return { plan, todos: items };
+}
+
 /** get-project-plan's answer for a project root. @param {string} root @param {Record<string, any>} [more] */
 function planData(root, more = {}) {
   const { tracker = TRACKER, todos = TODOS, links = [], hasPlan = true } = more;
-  return planResult(root, { plan: planParser.parsePlan(tracker), todos: planParser.parseTodos(todos), links, hasPlan });
+  return planResult(root, { ...withIds(tracker, todos), links, hasPlan, store: 'db', revision: 1, migrationError: null, straggler: null, backupDir: null });
 }
 /** The files of a project the page reads (readMemory). @param {Record<string, string>} [more] */
 const filesOf = (more = {}) => ({ 'plan.md': PLAN_MD, 'plan-tracker.md': TRACKER, 'todos.md': TODOS, ...more });
@@ -873,8 +889,10 @@ SCENARIOS['git-detach-buttons'] = golden => run(golden, many(), async (page, add
 // ---- plan ----
 
 /**
- * A plan that main would keep: the tracker and todos as text, answering get-project-plan and the
- * edits (set, edit, append) the way the file watcher's owner does.
+ * A plan that main would keep: the tracker and todos as text, answering get-project-plan, the
+ * changes by id of apply-plan-ops (an id is t<line> or d<line>, withIds), and the plan's text with
+ * its revision (get-plan-text, save-plan-text). `deleted` keeps what a delete took away, for
+ * restore.
  * @param {string} root
  * @param {{ tracker?: string, todos?: string, links?: any[] }} [more]
  */
@@ -882,13 +900,107 @@ function live(root, more = {}) {
   /** @type {Record<string, string>} */
   const text = { 'plan-tracker.md': more.tracker ?? TRACKER, 'todos.md': more.todos ?? TODOS, 'plan.md': PLAN_MD, 'CLAUDE.md': '' };
   const links = more.links || [];
-  const data = () => planResult(root, { plan: planParser.parsePlan(text['plan-tracker.md']), todos: planParser.parseTodos(text['todos.md']), links, hasPlan: true });
+  const doc = { revision: 1 };
+  /** @type {Map<string, { file: string, at: number, lines: string[] }>} */
+  const deleted = new Map();
+  const data = () => planResult(root, { ...withIds(text['plan-tracker.md'], text['todos.md']), links, hasPlan: true, store: 'db', revision: doc.revision, migrationError: null, straggler: null, backupDir: null });
   const fileOf = (/** @type {string} */ kind) => (kind === 'todos' ? 'todos.md' : 'plan-tracker.md');
+  const lines = (/** @type {string} */ file) => text[file].split('\n');
+  const isHeading = (/** @type {string} */ line) => /^##\s/.test(line);
+  /** The file and the line an id names. @param {string} id */
+  const at = id => ({ file: id[0] === 'd' ? 'todos.md' : 'plan-tracker.md', line: Number(id.slice(1)) });
+  /** How many lines from `line` belong to the entry there: a phase's heading takes its items along. @param {string[]} all @param {number} line */
+  const span = (all, line) => {
+    if (!isHeading(all[line])) return 1;
+    let end = line + 1;
+    while (end < all.length && !isHeading(all[end]) && all[end].trim()) end++;
+    return end - line;
+  };
+  /** @param {any} op */
+  const apply = op => {
+    switch (op.op) {
+      case 'set_done': case 'set_text': {
+        const { file, line } = at(op.id);
+        if (op.op === 'set_text' && isHeading(lines(file)[line] || '')) {
+          const all = lines(file);
+          all[line] = all[line].replace(/^(##\s+(?:\[[ xX]\]\s+)?).*$/, `$1${op.text}`);
+          text[file] = all.join('\n');
+          return null;
+        }
+        const result = op.op === 'set_done' ? planParser.toggleLine(text[file], line, op.done) : planParser.setLineText(text[file], line, op.text);
+        if (!result.ok) return 'There is no such entry any more.';
+        text[file] = result.content;
+        return null;
+      }
+      case 'add_todo':
+        text['todos.md'] = planParser.appendItem(text['todos.md'], op.text, 'Todos');
+        return null;
+      case 'add_phase':
+        text['plan-tracker.md'] = `${text['plan-tracker.md'].replace(/\n*$/, '\n')}\n## ${op.text}\n`;
+        return null;
+      case 'add_item': {
+        const all = lines('plan-tracker.md');
+        const { line } = at(op.phase);
+        all.splice(line + span(all, line), 0, `- [ ] ${op.text}`);
+        text['plan-tracker.md'] = all.join('\n');
+        return null;
+      }
+      case 'delete': {
+        const { file, line } = at(op.id);
+        const all = lines(file);
+        deleted.set(op.id, { file, at: line, lines: all.splice(line, span(all, line)) });
+        text[file] = all.join('\n');
+        return null;
+      }
+      case 'restore': {
+        const gone = deleted.get(op.id);
+        if (!gone) return 'There is nothing to restore.';
+        deleted.delete(op.id);
+        const all = lines(gone.file);
+        all.splice(gone.at, 0, ...gone.lines);
+        text[gone.file] = all.join('\n');
+        return null;
+      }
+      case 'move': {
+        const { file, line } = at(op.id);
+        const all = lines(file);
+        const [moved] = all.splice(line, 1);
+        const target = op.after ? at(op.after).line : null;
+        // Into the place after the sibling, counted before the line left; null: before the first sibling.
+        const first = () => {
+          if (file === 'todos.md') return all.findIndex(l => /^\s*- \[/.test(l));
+          let heading = line - 1;
+          while (heading >= 0 && !isHeading(all[heading])) heading--;
+          return heading + 1;
+        };
+        const to = target === null ? first() : (target < line ? target + 1 : target);
+        all.splice(to, 0, moved);
+        text[file] = all.join('\n');
+        return null;
+      }
+      default:
+        return `This fake has no ${op.op}.`;
+    }
+  };
   return {
-    text, links,
+    text, links, doc, deleted,
     results: {
       getProjectPlan: () => Promise.resolve(data()),
       readMemory: (/** @type {string} */ file) => Promise.resolve(text[file.slice(root.length + 1)] ?? ''),
+      applyPlanOps: (/** @type {string} */ id, /** @type {any[]} */ ops) => {
+        for (const op of ops) {
+          const error = apply(op);
+          if (error) return Promise.resolve({ error });
+        }
+        return Promise.resolve({ ok: true, ids: {}, created: [], plan: data() });
+      },
+      getPlanText: () => Promise.resolve({ ok: true, body: text['plan.md'], revision: doc.revision, readOnly: false, straggler: null }),
+      savePlanText: (/** @type {string} */ id, /** @type {string} */ body, /** @type {number} */ base) => {
+        if (base !== doc.revision) return Promise.resolve({ conflict: true, revision: doc.revision, body: text['plan.md'] });
+        text['plan.md'] = body;
+        doc.revision += 1;
+        return Promise.resolve({ ok: true, revision: doc.revision });
+      },
       setPlanItem: (/** @type {string} */ id, /** @type {string} */ kind, /** @type {number} */ line, /** @type {boolean} */ done) => {
         const result = planParser.toggleLine(text[fileOf(kind)], line, done);
         if (!result.ok) return Promise.resolve({ error: 'There is no such line any more.' });
@@ -984,7 +1096,7 @@ SCENARIOS['plan-toggle-phase'] = golden => {
 };
 
 SCENARIOS['plan-toggle-error'] = golden => {
-  const { opts } = withPlan({}, { results: { ...live('/demo/alpha').results, setPlanItem: () => Promise.resolve({ error: 'The tracker changed on disk.' }) } });
+  const { opts } = withPlan({}, { results: { ...live('/demo/alpha').results, applyPlanOps: () => Promise.resolve({ error: 'The plan changed meanwhile.' }) } });
   return run(golden, opts, async (page, add) => {
     await page.open('p1', 'plan');
     await page.env.click('.ws-phase.next .ws-phase-item:nth-child(2) input');
@@ -1016,12 +1128,12 @@ SCENARIOS['plan-inline-edit'] = golden => {
     await page.env.dispatch(text, 'dblclick', {}, 'MouseEvent');
     await page.env.input('.ws-todo-edit', 'The new screens');
     await page.env.keydown('.ws-todo-edit', 'Enter');
-    add('Enter with a new text: edit-plan-item, the item shows the new text, the plan is read again', { selectors: { html: '#ws-body' } });
+    add('Enter with a new text: apply-plan-ops (set_text), the item shows the new text, the plan is read again', { selectors: { html: '#ws-body' } });
   });
 };
 
 SCENARIOS['plan-inline-edit-error'] = golden => {
-  const { opts } = withPlan({}, { results: { ...live('/demo/alpha').results, editPlanItem: () => Promise.resolve({ error: 'Nothing to edit there.' }) } });
+  const { opts } = withPlan({}, { results: { ...live('/demo/alpha').results, applyPlanOps: () => Promise.resolve({ error: 'Nothing to edit there.' }) } });
   return run(golden, opts, async (page, add) => {
     await page.open('p1', 'plan');
     await page.env.dispatch('.ws-phase.next .ws-phase-item:nth-child(2) .ws-todo-text', 'dblclick', {}, 'MouseEvent');
@@ -1117,17 +1229,120 @@ SCENARIOS['plan-open-files'] = golden => {
   const { opts } = withPlan();
   return run(golden, opts, async (page, add) => {
     await page.open('p1', 'plan');
-    await page.env.click('#plan-open-plan');
-    add('plan.md opens on the Files tab with the file selected', { selectors: { html: '#ws-body' } });
-    await page.env.click('.ws-tab[data-tab="plan"]');
-    await page.env.click('#plan-open-tracker');
-    add('plan-tracker.md', { selectors: { html: '#ws-body' } });
     await page.env.run((/** @type {any} */ w) => w.openProjectFileInEditor(page.project('p1'), 'docs/notes/today.md'));
     add('a nested file expands its folders in the tree', { selectors: { html: '#ws-body' } });
     await page.env.run((/** @type {any} */ w) => w.openProjectFileInEditor(page.project('p1'), 'docs\\win\\x.md'));
     add('a path with backslashes expands with them', { selectors: { html: '#ws-body' } });
   });
 };
+
+SCENARIOS['plan-text'] = golden => {
+  const { store, opts } = withPlan();
+  return run(golden, opts, async (page, add) => {
+    await page.open('p1', 'plan');
+    await page.env.click('#plan-open-plan');
+    add('Plan text: the plan\'s text in the tab, read with get-plan-text', { selectors: { html: '#ws-body' } });
+    await page.env.input('.ws-plan-textarea', '# Plan\n\nBuild it, test it, then ship it.\n');
+    await page.env.click('#plan-text-save');
+    add('Save: save-plan-text from the revision it read, "Saved"', { selectors: { html: '#ws-body' }, extra: { text: store.text['plan.md'], revision: store.doc.revision } });
+    // A session saves the text meanwhile.
+    store.text['plan.md'] = '# Plan\n\nA session rewrote it.\n';
+    store.doc.revision += 1;
+    await page.env.input('.ws-plan-textarea', '# Plan\n\nMine.\n');
+    await page.env.click('#plan-text-save');
+    add('saved by someone else meanwhile: nothing is overwritten, the two texts side by side', { selectors: { html: '#ws-body' }, extra: { text: store.text['plan.md'] } });
+    await page.env.click('#plan-conflict-mine');
+    add('Keep mine: saved again on the new revision', { selectors: { html: '#ws-body' }, extra: { text: store.text['plan.md'], revision: store.doc.revision } });
+    store.text['plan.md'] = '# Plan\n\nTheirs again.\n';
+    store.doc.revision += 1;
+    await page.env.input('.ws-plan-textarea', '# Plan\n\nMine again.\n');
+    await page.env.click('#plan-text-save');
+    await page.env.click('#plan-conflict-theirs');
+    add('Take theirs: the editor starts again from the saved text', { selectors: { html: '#ws-body' }, extra: { text: store.text['plan.md'], field: q(page, '.ws-plan-textarea').value } });
+    await page.env.click('#plan-text-close');
+    add('Phases goes back to the phases', { selectors: { html: '#ws-body' } });
+  });
+};
+
+SCENARIOS['plan-delete-undo'] = golden => {
+  const { store, opts } = withPlan();
+  return run(golden, opts, async (page, add) => {
+    await page.open('p1', 'plan');
+    await page.env.click('.ws-phase.next .ws-phase-item:nth-child(2) .ws-item-more');
+    add('the "…" of an item: edit, move, delete');
+    await page.menuClick('Delete');
+    add('Delete: apply-plan-ops (delete), the item is gone, the Undo bar says which', { selectors: { html: '#ws-body' }, extra: { tracker: store.text['plan-tracker.md'] } });
+    await page.env.click('#plan-undo');
+    add('Undo: apply-plan-ops (restore), the item is back, the bar is gone', { selectors: { html: '#ws-body' }, extra: { tracker: store.text['plan-tracker.md'] } });
+    await page.env.click('.ws-phase:nth-child(1) .ws-phase-more');
+    await page.menuClick('Delete the phase');
+    add('deleting a phase takes its items along', { selectors: { html: '#ws-body' } });
+    await page.env.click('#plan-undo-close');
+    add('the bar can be dismissed', { selectors: { html: '#ws-body' } });
+  });
+};
+
+SCENARIOS['plan-add-and-move'] = golden => {
+  const { store, opts } = withPlan();
+  return run(golden, opts, async (page, add) => {
+    await page.open('p1', 'plan');
+    await page.env.click('#plan-phase-add');
+    add('+ Phase opens a field under the phases', { selectors: { html: '#ws-phases' } });
+    await page.env.input('.ws-todo-input', 'Phase 4: Celebrate');
+    await page.env.keydown('.ws-todo-input', 'Enter');
+    add('Enter: apply-plan-ops (add_phase), the phase is last', { selectors: { html: '#ws-phases' }, extra: { tracker: store.text['plan-tracker.md'] } });
+    await page.env.click('.ws-phase:nth-child(3) .ws-phase-more');
+    await page.menuClick('Add an item');
+    add('Add an item opens the phase with a field in it', { selectors: { html: '.ws-phase:nth-child(3)' } });
+    await page.env.input('.ws-todo-input', 'Tag the release');
+    await page.env.keydown('.ws-todo-input', 'Enter');
+    add('Enter: apply-plan-ops (add_item)', { selectors: { html: '.ws-phase:nth-child(3)' }, extra: { tracker: store.text['plan-tracker.md'] } });
+    await page.env.click('.ws-phase.next .ws-phase-item:nth-child(3) .ws-item-more');
+    await page.menuClick('Move up');
+    add('Move up: apply-plan-ops (move after the item two places up)', { selectors: { html: '.ws-phase.next' }, extra: { tracker: store.text['plan-tracker.md'] } });
+    await page.env.click('.ws-phase.next .ws-phase-more');
+    await page.menuClick('Rename');
+    await page.env.input('.ws-todo-edit', 'Phase 2: Build it');
+    await page.env.keydown('.ws-todo-edit', 'Enter');
+    add('Rename: the title becomes a field, Enter saves it (set_text)', { selectors: { html: '.ws-phase.next .ws-phase-head' }, extra: { tracker: store.text['plan-tracker.md'] } });
+  });
+};
+
+SCENARIOS['plan-banners'] = golden => {
+  const files = planData('/demo/alpha');
+  const notMoved = { ...files, store: 'files', migrationError: 'The backup of plan.md could not be checked.' };
+  return run(golden, many({ plan: { p1: notMoved }, results: { retryPlanMigration: () => Promise.resolve({ error: 'Still no luck.' }) } }), async (page, add) => {
+    await page.open('p1', 'plan');
+    add('a plan not moved yet: the banner with the reason and Retry, read only', { selectors: { html: '#ws-body' } });
+    await page.env.click('#plan-migrate-retry');
+    add('Retry: retry-plan-migration, its refusal', { selectors: { html: '#plan-migrate-banner' } });
+    page.env.fake.setResult('getProjectPlan', () => Promise.resolve({ ...files, straggler: { file: 'plan.md', at: iso(3) } }));
+    page.env.fake.setResult('resolvePlanStraggler', () => Promise.resolve({ ok: true }));
+    page.env.fake.setResult('getPlanText', () => Promise.resolve({ ok: true, body: '# Plan\n\nThe plan.\n', revision: 4, readOnly: false, straggler: { file: 'plan.md', at: iso(3), body: '# Plan\n\nWhat a session wrote.\n' } }));
+    await page.open('p1', 'todos');
+    await page.open('p1', 'plan');
+    add('a plan.md a session wrote after the move: Compare, Use it, Discard', { selectors: { html: '#plan-straggler-banner' } });
+    await page.env.click('#plan-straggler-compare');
+    add('Compare: the plan\'s text beside what the session wrote', { selectors: { html: '#ws-body' } });
+    await page.env.click('#plan-straggler-use');
+    add('Use it: resolve-plan-straggler (use), back to the phases');
+    await page.env.emit('onProjectPlanStraggler', 'p1', { file: 'plan-tracker.md', sessionId: 's1' });
+    add('a session still writes plan-tracker.md: the banner names it', { selectors: { html: '#plan-writers-banner' } });
+    await page.env.click('#plan-writers-close');
+    add('dismissed', { selectors: { html: '#ws-body .ws-plan-banners' } });
+  });
+};
+
+SCENARIOS['plan-export'] = golden => run(golden, many({ results: { exportPlanFiles: () => Promise.resolve({ ok: true, dir: '/demo/alpha/.axiboard-backup/export-2026-01-01' }), openPlanBackup: () => Promise.resolve({ ok: true, dir: '/demo/alpha/.axiboard-backup' }) } }), async (page, add) => {
+  await page.open('p1', 'plan');
+  await page.env.click('#plan-more');
+  add('the Plan card\'s "…": Export as Markdown, Open the backup folder');
+  await page.menuClick('Export as Markdown');
+  add('Export: export-plan-files, a note says where', { selectors: { html: '#plan-notice' } });
+  await page.env.click('#plan-more');
+  await page.menuClick('Open the backup folder');
+  add('Open the backup folder: open-plan-backup');
+});
 
 SCENARIOS['plan-helpers'] = golden => {
   const { opts } = withPlan({ links: LINKS });
@@ -1145,6 +1360,9 @@ SCENARIOS['plan-helpers'] = golden => {
         phasePrompt: w.phasePrompt(data, phase),
         phasePromptNoPlan: w.phasePrompt({ ...data, hasPlan: false }, data.plan.phases[2]),
         todoPrompt: w.todoPrompt(data, data.todos[0]),
+        // A plan that could not be moved into the database yet: the prompts still name its files.
+        phasePromptFiles: w.phasePrompt({ ...data, store: 'files' }, phase),
+        todoPromptFiles: w.todoPrompt({ ...data, store: 'files' }, data.todos[0]),
         fileKey: w.fileKey(project, 'plan.md'),
         fileContent: [w.fileContent(project, 'plan-tracker.md'), w.fileContent(project, 'nope.md')],
         hasPlanText: [w.hasPlanText(''), w.hasPlanText(null), w.hasPlanText('# Plan\n<!-- the template -->\n'), w.hasPlanText('# Plan\nreal text'), w.hasPlanText('# A\n\n# B')],
@@ -1170,8 +1388,6 @@ SCENARIOS['todos-list'] = golden => {
     add('Show done lists the done ones too', { selectors: { html: '#ws-body' } });
     await page.env.click('#plan-todo-done');
     add('Hide done', { selectors: { html: '#ws-body' } });
-    await page.env.click('#plan-open-todos');
-    add('todos.md opens on the Files tab', { selectors: { html: '#ws-body' } });
   });
 };
 
@@ -1196,7 +1412,7 @@ SCENARIOS['todos-toggle'] = golden => {
 };
 
 SCENARIOS['todos-toggle-error'] = golden => {
-  const { opts } = withPlan({}, { results: { ...live('/demo/alpha').results, setPlanItem: () => Promise.resolve({ error: 'Cannot write todos.md.' }) } });
+  const { opts } = withPlan({}, { results: { ...live('/demo/alpha').results, applyPlanOps: () => Promise.resolve({ error: 'Cannot change the todos.' }) } });
   return run(golden, opts, async (page, add) => {
     await page.open('p1', 'todos');
     await page.env.click('.ws-todo:nth-child(1) input');
@@ -1224,7 +1440,7 @@ SCENARIOS['todos-add'] = golden => {
 };
 
 SCENARIOS['todos-add-error'] = golden => {
-  const { opts } = withPlan({}, { results: { ...live('/demo/alpha').results, appendPlanItem: () => Promise.resolve({ error: 'todos.md is read-only.' }) } });
+  const { opts } = withPlan({}, { results: { ...live('/demo/alpha').results, applyPlanOps: () => Promise.resolve({ error: 'The todos are read only.' }) } });
   return run(golden, opts, async (page, add) => {
     await page.open('p1', 'todos');
     await page.env.click('#plan-todo-add');
@@ -1271,15 +1487,14 @@ SCENARIOS['side-plan-card'] = golden => {
   return run(golden, many(), async (page, add) => {
     for (const [label, files] of variants) {
       page.w.projectsUi.files.clear();
-      page.env.fake.setResult('readMemory', (/** @type {string} */ file) => Promise.resolve(files[file.split('/').pop() || ''] ?? ''));
+      // The plan is in the database: its text through get-plan-text, its phases through get-project-plan.
+      page.env.fake.setResult('getPlanText', () => Promise.resolve({ ok: true, body: files['plan.md'], revision: 1, readOnly: false, straggler: null }));
+      page.env.fake.setResult('getProjectPlan', () => Promise.resolve(planData('/demo/alpha', { tracker: files['plan-tracker.md'], hasPlan: !!files['plan.md'] })));
       await page.open('p1');
       add(`the Plan card: ${label}`, { selectors: { html: '#ws-side .ws-card:nth-child(1)' } });
     }
     await page.env.click('#ws-plan-open');
-    add('Open goes to plan.md on the Files tab', { selectors: { html: '#ws-body' } });
-    await page.open('p1', 'overview');
-    await page.env.click('#ws-plan-tracker');
-    add('Tracker goes to plan-tracker.md', { selectors: { html: '#ws-body' } });
+    add('Open goes to the Plan tab', { selectors: { html: '#ws-body' } });
   });
 };
 
@@ -1290,7 +1505,7 @@ SCENARIOS['side-todos-card'] = golden => {
     await page.open('p1');
     add('the Todos card: the first eight, "+ 3 more", the counts', { selectors: { html: '#ws-side .ws-card:nth-child(2)' } });
     await page.env.click('#ws-todo-more');
-    add('+ more opens todos.md on the Files tab', { selectors: { html: '#ws-body' } });
+    add('+ more opens the Todos tab', { selectors: { html: '#ws-body' } });
     await page.open('p1', 'overview');
     await page.env.click('#ws-todos .ws-todo:nth-child(1) input');
     add('ticking a todo writes it and redraws the card', { selectors: { html: '#ws-side .ws-card:nth-child(2)' } });
@@ -1302,7 +1517,7 @@ SCENARIOS['side-todos-card'] = golden => {
     await page.env.click('#ws-todos .ws-todo:nth-child(2) .ws-item-start');
     add('Start on a todo of the card');
     await page.menuClick('Claude');
-    add('launched with the todo prompt (the card knows only the file path)');
+    add('launched with the todo prompt (it names the todo by its id)');
     await page.env.click('#ws-todo-add');
     await page.env.input('.ws-todo-input', 'A card todo');
     await page.env.keydown('.ws-todo-input', 'Enter');

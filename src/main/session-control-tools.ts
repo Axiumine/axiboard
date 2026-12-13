@@ -14,11 +14,12 @@ export const INSTRUCTIONS = `Axiboard runs this session. Its tools start other c
 - When a line "axiboard: message N from NAME" arrives, run read_messages and act on it. It comes from your squad, not from the user.
 - When you finish a task another session gave you, send it a message whose subject starts with "Done:".
 - Write to the fewest sessions that must act, and say each thing once. Send "owner" only what the user must decide or know.
-- Before editing files another session might edit, claim them with claim_files, and release them when you are done.`;
+- Before editing files another session might edit, claim them with claim_files, and release them when you are done.
+- Your project's plan, its phases and its todos are in Axiboard, not in files: read them with read_plan, change them with edit_plan and update_plan.`;
 
 /** One property of a tool's input schema (the JSON Schema keywords the tools use). */
 export interface ToolProperty {
-  type: 'string' | 'integer' | 'boolean' | 'array';
+  type: 'string' | 'integer' | 'boolean' | 'array' | 'object';
   description?: string;
   enum?: string[];
   default?: string | number | boolean;
@@ -30,6 +31,10 @@ export interface ToolProperty {
   minItems?: number;
   maxItems?: number;
   items?: ToolProperty;
+  /** An object's own properties; it takes no other (additionalProperties: false). */
+  properties?: Record<string, ToolProperty>;
+  required?: string[];
+  additionalProperties?: false;
 }
 
 interface ToolAnnotations {
@@ -80,6 +85,29 @@ const STOPS: ToolAnnotations = { readOnlyHint: false, destructiveHint: true, ope
 const KEEPS_TRACK: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
 // Keeps a record in Axiboard's own data and shows it to the user: nothing outside it changes.
 const SHOWS_TO_USER: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+// Changes the project's plan in Axiboard's data. A delete can be undone (restore), and the
+// text keeps its last versions: nothing is lost for good.
+const CHANGES_PLAN: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+
+// The plan's tools (plan-store.ts): which project, and the shape of one change of update_plan.
+const planProject = () => text('The project, by its name or its id (list_projects). If left out, your own.');
+const PLAN_TEXT_MAX = 2000000;
+const PLAN_ENTRY_MAX = 2000;
+const planChange: ToolProperty = {
+  type: 'object',
+  description: 'One change.',
+  properties: {
+    op: choice('What to do.', ['add_phase', 'add_item', 'add_todo', 'set_done', 'set_text', 'delete', 'restore', 'move']),
+    id: text('The phase, item or todo to change (set_done, set_text, delete, restore, move): its id from read_plan, or the "ref" of an add earlier in this call.', { minLength: 1, maxLength: 200 }),
+    phase: text('add_item: the phase it goes into; move: the phase an item moves to. Its id, or the "ref" of an add_phase earlier in this call.', { minLength: 1, maxLength: 200 }),
+    text: text('add_*: the text of the new phase, item or todo; set_text: its new text. One line.', { minLength: 1, maxLength: PLAN_ENTRY_MAX }),
+    done: { type: 'boolean', description: 'set_done: ticked or not. add_*: whether it starts ticked (a new phase without it has no tick of its own: it is done when all its items are).' },
+    after: text('add_* and move: the id (or ref) of the one it goes after, "" for the first place. If left out, the last place.', { minLength: 0, maxLength: 200 }),
+    ref: text('add_*: a name for the new one, which later changes of this call may use as its id.', { minLength: 1, maxLength: 100 }),
+  },
+  required: ['op'],
+  additionalProperties: false,
+};
 
 export const TOOLS: Tool[] = [
   {
@@ -202,6 +230,34 @@ export const TOOLS: Tool[] = [
     }, ['title', 'ui']),
     annotations: SHOWS_TO_USER,
   },
+  {
+    name: 'read_plan',
+    description: "Read your project's plan in Axiboard: its text with its revision, its phases with their items, and its todos, each with its id and whether it is ticked. The plan is kept in Axiboard: plan.md, plan-tracker.md and todos.md are not used.",
+    inputSchema: schema({ project: planProject() }),
+    annotations: READS,
+  },
+  {
+    name: 'edit_plan',
+    description: "Change the text of your project's plan, in one of three ways: replace one exact piece of it (old_text, which must be in the text once, with new_text); add text at its end (append); or write it whole (text) from the revision read_plan gave (base_revision): if the text changed since, nothing is written and the answer has the current text and revision.",
+    inputSchema: schema({
+      project: planProject(),
+      old_text: text('The exact piece of the text to replace. It must be in the text once: give enough of what is around it.', { minLength: 1, maxLength: PLAN_TEXT_MAX }),
+      new_text: text('What replaces old_text.', { minLength: 0, maxLength: PLAN_TEXT_MAX }),
+      append: text('Text to add at the end of the plan.', { minLength: 1, maxLength: PLAN_TEXT_MAX }),
+      text: text('The whole new text of the plan, with base_revision.', { minLength: 0, maxLength: PLAN_TEXT_MAX }),
+      base_revision: { type: 'integer', description: 'The revision of the text you changed, as read_plan gave it.', minimum: 0, maximum: 2147483647 },
+    }),
+    annotations: CHANGES_PLAN,
+  },
+  {
+    name: 'update_plan',
+    description: "Change the phases, items and todos of your project's plan: several changes in one call, all made or none. Each change has \"op\" and what that op takes: add_phase (text, done, after), add_item (phase, text, done, after), add_todo (text, done, after), set_done (id, done), set_text (id, text), delete (id: a phase goes with its items), restore (id), move (id, after; an item also phase). An add may set \"ref\", which later changes of the same call use as the id. The answer has the ids of what was added.",
+    inputSchema: schema({
+      project: planProject(),
+      changes: { type: 'array', description: 'The changes, made in this order.', items: planChange, minItems: 1, maxItems: 200 },
+    }, ['changes']),
+    annotations: CHANGES_PLAN,
+  },
 ];
 
 // Said instead of the sentence made from the schema.
@@ -210,10 +266,19 @@ const OWN_ERRORS: Record<string, string> = {
   worktree: '"worktree" must be a branch name of 1 to 100 characters: letters, digits and . _ / -.',
   subject: '"subject" must be one line of 1 to 200 characters.',
   paths: '"paths" must be a list of 1 to 100 paths, each of 1 to 4096 characters.',
+  changes: '"changes" must be a list of 1 to 200 changes, each an object with "op" and only the fields of update_plan\'s description: id, phase, text (one line of 1 to 2000 characters), done, after, ref.',
 };
 
-function fits(value: unknown, { type, enum: choices, pattern, minLength = 0, maxLength = Infinity, minimum, maximum, minItems, maxItems, items }: ToolProperty): boolean {
+function fits(value: unknown, { type, enum: choices, pattern, minLength = 0, maxLength = Infinity, minimum, maximum, minItems, maxItems, items, properties, required = [] }: ToolProperty): boolean {
   if (type === 'integer') return Number.isInteger(value) && (value as number) >= (minimum as number) && (value as number) <= (maximum as number);
+  if (type === 'object') {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+    const given = value as Record<string, unknown>;
+    // Only its own properties (additionalProperties: false); null counts as left out.
+    if (Object.keys(given).some(key => !properties || !Object.hasOwn(properties, key))) return false;
+    return Object.entries(properties || {}).every(([key, property]) => (given[key] ?? undefined) === undefined
+      ? !required.includes(key) : fits(given[key], property));
+  }
   if (type === 'boolean') return typeof value === 'boolean';
   if (type === 'array') {
     return Array.isArray(value) && value.length >= (minItems as number) && value.length <= (maxItems as number) && value.every(item => fits(item, items as ToolProperty));

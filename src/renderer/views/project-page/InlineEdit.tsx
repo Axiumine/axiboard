@@ -3,7 +3,8 @@
 // The text of a checkbox line, and the fields that edit or add one.
 //
 // Double-click editing for a checkbox line (legacy editItemInline): the text span becomes an
-// input; Enter saves through edit-plan-item, Escape or leaving the field puts the text back. Only
+// input; Enter saves (by the entry's id through apply-plan-ops, or by line through edit-plan-item
+// for a plan without ids), Escape or leaving the field puts the text back. Only
 // the checkbox ever changes the tick. The span is React's, the field replaces it while it is
 // open, and `editItemInline(project, kind, item, textEl, afterSave)` (the published name, called by
 // the span's double-click) opens the field of the span it is given.
@@ -12,6 +13,7 @@ import type { KeyboardEvent, ReactElement } from 'react';
 import { flushSync } from 'react-dom';
 import { TextField } from './form-bits';
 import { own } from './tabs-calls';
+import { changePlan } from './plan-model';
 import type { PlanItem } from './plan-model';
 import type { ShellProject } from './shell-state';
 import { alertOnTarget } from '../../ui/overlay-target';
@@ -53,9 +55,11 @@ function EditField({ project, kind, item, onClose, afterSave }: EditFieldProps):
     const text = field.value.trim();
     if (!text || text === item.text) { restore(); return; }
     setSaving(true);
-    const result = await window.api.editPlanItem(project.id, kind, item.line, text) as { error?: string } | undefined;
-    if (result?.error) {
-      alertOnTarget(result.error);
+    const error = item.id
+      ? await changePlan(project, [{ op: 'set_text', id: item.id, text }])
+      : (await window.api.editPlanItem(project.id, kind, item.line, text) as { error?: string } | undefined)?.error;
+    if (error) {
+      alertOnTarget(error);
       flushSync(() => setSaving(false));
       input.current?.focus();
       return;
@@ -74,6 +78,7 @@ function EditField({ project, kind, item, onClose, afterSave }: EditFieldProps):
       grab
       disabled={saving}
       onKeyDown={onKeyDown}
+      onClick={e => e.stopPropagation()}
       onBlurNative={e => { if (!(e.currentTarget as HTMLInputElement).disabled) restore(); }}
     />
   );
@@ -85,16 +90,21 @@ interface EditableTextProps {
   item: PlanItem;
   /** Run after a save (the page keeps its own copy of the file in step). */
   afterSave: AfterSave;
+  /** The span's class (a phase's title has its own). */
+  className?: string;
+  /** No double-click edit: the plan is read only, or the row opens its field otherwise (a phase's Rename). */
+  noDoubleClick?: boolean;
 }
 
 /** The text of a checkbox line: a span, which a double-click turns into its field. */
-export function EditableText({ project, kind, item, afterSave }: EditableTextProps): ReactElement {
+export function EditableText({ project, kind, item, afterSave, className = 'ws-todo-text', noDoubleClick = false }: EditableTextProps): ReactElement {
   const span = useRef<HTMLSpanElement | null>(null);
   const [editing, setEditing] = useState<{ afterSave: AfterSave } | null>(null);
   useLayoutEffect(() => {
     const node = span.current;
     if (!node) return undefined;
-    editors.set(node, (_project, _kind, _item, after) => setEditing({ afterSave: after }));
+    // Drawn at once: a menu's Edit or Rename opens the field outside a React event.
+    editors.set(node, (_project, _kind, _item, after) => flushSync(() => setEditing({ afterSave: after })));
     return () => { editors.delete(node); };
   });
   if (editing) {
@@ -103,9 +113,9 @@ export function EditableText({ project, kind, item, afterSave }: EditableTextPro
   return (
     <span
       ref={span}
-      className="ws-todo-text"
-      title="Double-click to edit"
-      onDoubleClick={e => own.editItemInline(project, kind, item, e.currentTarget, afterSave)}
+      className={className}
+      title={noDoubleClick ? undefined : 'Double-click to edit'}
+      onDoubleClick={noDoubleClick ? undefined : e => own.editItemInline(project, kind, item, e.currentTarget, afterSave)}
     >{item.text}</span>
   );
 }
@@ -114,15 +124,16 @@ interface TodoInputProps {
   /** Enter on a non-empty text: save it; `release` makes the field editable again. */
   onSubmit(text: string, release: () => void): unknown;
   onCancel(): void;
+  placeholder?: string;
 }
 
 /** The field that adds a todo ("What needs doing?"): Escape takes it away, Enter on a text saves it. */
-export function TodoInput({ onSubmit, onCancel }: TodoInputProps): ReactElement {
+export function TodoInput({ onSubmit, onCancel, placeholder = 'What needs doing?' }: TodoInputProps): ReactElement {
   const [disabled, setDisabled] = useState(false);
   return (
     <TextField
       className="ws-input ws-todo-input"
-      placeholder="What needs doing?"
+      placeholder={placeholder}
       grab
       disabled={disabled}
       onKeyDown={e => {

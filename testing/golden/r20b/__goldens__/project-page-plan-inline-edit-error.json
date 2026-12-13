@@ -10,8 +10,14 @@
         "        <span class=\"ws-card-title\">Plan</span>",
         "        <span class=\"ws-card-meta\">1 of 3 phases</span>",
         "        <span class=\"ws-flex\"></span>",
-        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-plan\" title=\"The plan as written\" type=\"button\">plan.md</button>",
-        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-tracker\" title=\"The phases Axiboard reads\" type=\"button\">plan-tracker.md</button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-plan\" title=\"The plan as written: its text, in the editor\" type=\"button\">Plan text</button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-phase-add\" title=\"Add a phase at the end\" type=\"button\">",
+        "          <svg data-icon=\"35d6ca7f\"></svg>",
+        "          <span>Phase</span>",
+        "        </button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-more\" title=\"Export, backup\" type=\"button\">",
+        "          <svg data-icon=\"47c359f8\"></svg>",
+        "        </button>",
         "      </div>",
         "      <div class=\"ws-progress\">",
         "        <div class=\"ws-progress-fill\" style=\"width: 33%\"></div>",
@@ -23,6 +29,9 @@
         "            <span class=\"ws-phase-title\">Phase 1: Setup</span>",
         "            <span class=\"ws-phase-meta\">2/2</span>",
         "            <span class=\"ws-flex\"></span>",
+        "            <button class=\"ws-ghost ws-ghost--sm ws-phase-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "              <svg data-icon=\"47c359f8\"></svg>",
+        "            </button>",
         "            <span class=\"ws-phase-chevron\">",
         "              <svg data-icon=\"3205b9bd\"></svg>",
         "            </span>",
@@ -31,10 +40,16 @@
         "            <div class=\"done ws-phase-item ws-todo\">",
         "              <input type=\"checkbox\" @checked=\"true\">",
         "              <span class=\"ws-todo-text\" title=\"Double-click to edit\">Install the tools</span>",
+        "              <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "                <svg data-icon=\"47c359f8\"></svg>",
+        "              </button>",
         "            </div>",
         "            <div class=\"done ws-phase-item ws-todo\">",
         "              <input type=\"checkbox\" @checked=\"true\">",
         "              <span class=\"ws-todo-text\" title=\"Double-click to edit\">Configure the build</span>",
+        "              <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "                <svg data-icon=\"47c359f8\"></svg>",
+        "              </button>",
         "            </div>",
         "          </div>",
         "        </div>",
@@ -48,6 +63,9 @@
         "              <svg data-icon=\"01e2d363\"></svg>",
         "              <span>Start</span>",
         "            </button>",
+        "            <button class=\"ws-ghost ws-ghost--sm ws-phase-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "              <svg data-icon=\"47c359f8\"></svg>",
+        "            </button>",
         "            <span class=\"ws-phase-chevron\">",
         "              <svg data-icon=\"6199d401\"></svg>",
         "            </span>",
@@ -56,6 +74,9 @@
         "            <div class=\"done ws-phase-item ws-todo\">",
         "              <input type=\"checkbox\" @checked=\"true\">",
         "              <span class=\"ws-todo-text\" title=\"Double-click to edit\">The API</span>",
+        "              <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "                <svg data-icon=\"47c359f8\"></svg>",
+        "              </button>",
         "            </div>",
         "            <div class=\"ws-phase-item ws-todo\">",
         "              <input type=\"checkbox\" @checked=\"false\">",
@@ -63,12 +84,18 @@
         "              <button class=\"ws-item-start\" title=\"Start a session on this item\" type=\"button\">",
         "                <svg data-icon=\"8fc058df\"></svg>",
         "              </button>",
+        "              <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "                <svg data-icon=\"47c359f8\"></svg>",
+        "              </button>",
         "            </div>",
         "            <div class=\"ws-phase-item ws-todo\">",
         "              <input type=\"checkbox\" @checked=\"false\">",
         "              <span class=\"ws-todo-text\" title=\"Double-click to edit\">The docs</span>",
         "              <button class=\"ws-item-start\" title=\"Start a session on this item\" type=\"button\">",
         "                <svg data-icon=\"8fc058df\"></svg>",
+        "              </button>",
+        "              <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "                <svg data-icon=\"47c359f8\"></svg>",
         "              </button>",
         "            </div>",
         "          </div>",
@@ -82,6 +109,9 @@
         "            <button class=\"ws-ghost ws-ghost--sm ws-phase-start\" title=\"Start a session on &quot;Phase 3: Ship&quot;\" type=\"button\">",
         "              <svg data-icon=\"01e2d363\"></svg>",
         "              <span>Start</span>",
+        "            </button>",
+        "            <button class=\"ws-ghost ws-ghost--sm ws-phase-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "              <svg data-icon=\"47c359f8\"></svg>",
         "            </button>",
         "          </div>",
         "        </div>",
@@ -104,21 +134,15 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getProjectPlan",
           "args": [
-            "/demo/alpha/plan.md"
+            "p1"
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/demo/alpha/plan-tracker.md"
-          ]
-        },
-        {
-          "method": "readMemory",
-          "args": [
-            "/demo/alpha/todos.md"
+            "p1"
           ]
         },
         {
@@ -131,12 +155,16 @@
           ]
         },
         {
-          "method": "editPlanItem",
+          "method": "applyPlanOps",
           "args": [
             "p1",
-            "plan",
-            8,
-            "Something else"
+            [
+              {
+                "op": "set_text",
+                "id": "t8",
+                "text": "Something else"
+              }
+            ]
           ]
         }
       ],

@@ -36,9 +36,9 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/work/alpha/plan.md"
+            "p1"
           ]
         },
         {
@@ -48,9 +48,9 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/work/alpha/plan.md"
+            "p1"
           ]
         },
         {
@@ -99,9 +99,9 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/work/alpha/plan.md"
+            "p1"
           ]
         },
         {

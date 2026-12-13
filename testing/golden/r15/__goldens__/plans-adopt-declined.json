@@ -19,7 +19,7 @@
         "            <div class=\"session-meta\" title=\"/work/demo/shop\">1h ago · demo/shop</div>",
         "          </div>",
         "          <div class=\"session-actions\">",
-        "            <button class=\"session-move-btn\" title=\"Adopt into a project as plan.md\">",
+        "            <button class=\"session-move-btn\" title=\"Adopt into a project as its plan\">",
         "              <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
         "                <path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"></path>",
         "                <path d=\"M9 13h6\"></path>",
@@ -37,7 +37,7 @@
         "            <div class=\"session-meta\" title=\"/work/demo/shop/api\">1d ago · shop/api</div>",
         "          </div>",
         "          <div class=\"session-actions\">",
-        "            <button class=\"session-move-btn\" title=\"Adopt into a project as plan.md\">",
+        "            <button class=\"session-move-btn\" title=\"Adopt into a project as its plan\">",
         "              <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
         "                <path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"></path>",
         "                <path d=\"M9 13h6\"></path>",
@@ -64,7 +64,7 @@
         "            <div class=\"session-meta\" title=\"/work/demo/blog\">3d ago · demo/blog</div>",
         "          </div>",
         "          <div class=\"session-actions\">",
-        "            <button class=\"session-move-btn\" title=\"Adopt into a project as plan.md\">",
+        "            <button class=\"session-move-btn\" title=\"Adopt into a project as its plan\">",
         "              <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
         "                <path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"></path>",
         "                <path d=\"M9 13h6\"></path>",
@@ -82,7 +82,7 @@
         "            <div class=\"session-meta\" title=\"/work/demo/blog/docs\">5d ago · blog/docs</div>",
         "          </div>",
         "          <div class=\"session-actions\">",
-        "            <button class=\"session-move-btn\" title=\"Adopt into a project as plan.md\">",
+        "            <button class=\"session-move-btn\" title=\"Adopt into a project as its plan\">",
         "              <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
         "                <path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"></path>",
         "                <path d=\"M9 13h6\"></path>",
@@ -109,7 +109,7 @@
         "            <div class=\"session-meta\" title=\"/work/old/idea\">Dec 12 · old/idea</div>",
         "          </div>",
         "          <div class=\"session-actions\">",
-        "            <button class=\"session-move-btn\" title=\"Adopt into a project as plan.md\">",
+        "            <button class=\"session-move-btn\" title=\"Adopt into a project as its plan\">",
         "              <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
         "                <path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"></path>",
         "                <path d=\"M9 13h6\"></path>",
@@ -127,7 +127,7 @@
         "            <div class=\"session-meta\">Nov 17</div>",
         "          </div>",
         "          <div class=\"session-actions\">",
-        "            <button class=\"session-move-btn\" title=\"Adopt into a project as plan.md\">",
+        "            <button class=\"session-move-btn\" title=\"Adopt into a project as its plan\">",
         "              <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
         "                <path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"></path>",
         "                <path d=\"M9 13h6\"></path>",
@@ -206,11 +206,11 @@
       "dialogs": [
         {
           "type": "confirm",
-          "message": "Blog already has a plan.md with content.\n\nReplace it with \"zeta notes\"?"
+          "message": "Blog already has a plan with text.\n\nReplace it with \"zeta notes\"?"
         },
         {
           "type": "confirm",
-          "message": "Adopted into Blog as plan.md.\n\nOpen the project?"
+          "message": "Adopted into Blog as its plan.\n\nOpen the project?"
         }
       ],
       "console": [],
@@ -247,7 +247,7 @@
         "            <div class=\"session-meta\" title=\"/work/demo/shop\">1h ago · demo/shop</div>",
         "          </div>",
         "          <div class=\"session-actions\">",
-        "            <button class=\"session-move-btn\" title=\"Adopt into a project as plan.md\">",
+        "            <button class=\"session-move-btn\" title=\"Adopt into a project as its plan\">",
         "              <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
         "                <path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"></path>",
         "                <path d=\"M9 13h6\"></path>",
@@ -265,7 +265,7 @@
         "            <div class=\"session-meta\" title=\"/work/demo/shop/api\">1d ago · shop/api</div>",
         "          </div>",
         "          <div class=\"session-actions\">",
-        "            <button class=\"session-move-btn\" title=\"Adopt into a project as plan.md\">",
+        "            <button class=\"session-move-btn\" title=\"Adopt into a project as its plan\">",
         "              <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
         "                <path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"></path>",
         "                <path d=\"M9 13h6\"></path>",
@@ -292,7 +292,7 @@
         "            <div class=\"session-meta\" title=\"/work/demo/blog\">3d ago · demo/blog</div>",
         "          </div>",
         "          <div class=\"session-actions\">",
-        "            <button class=\"session-move-btn\" title=\"Adopt into a project as plan.md\">",
+        "            <button class=\"session-move-btn\" title=\"Adopt into a project as its plan\">",
         "              <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
         "                <path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"></path>",
         "                <path d=\"M9 13h6\"></path>",
@@ -310,7 +310,7 @@
         "            <div class=\"session-meta\" title=\"/work/demo/blog/docs\">5d ago · blog/docs</div>",
         "          </div>",
         "          <div class=\"session-actions\">",
-        "            <button class=\"session-move-btn\" title=\"Adopt into a project as plan.md\">",
+        "            <button class=\"session-move-btn\" title=\"Adopt into a project as its plan\">",
         "              <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
         "                <path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"></path>",
         "                <path d=\"M9 13h6\"></path>",
@@ -337,7 +337,7 @@
         "            <div class=\"session-meta\" title=\"/work/old/idea\">Dec 12 · old/idea</div>",
         "          </div>",
         "          <div class=\"session-actions\">",
-        "            <button class=\"session-move-btn\" title=\"Adopt into a project as plan.md\">",
+        "            <button class=\"session-move-btn\" title=\"Adopt into a project as its plan\">",
         "              <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
         "                <path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"></path>",
         "                <path d=\"M9 13h6\"></path>",
@@ -355,7 +355,7 @@
         "            <div class=\"session-meta\">Nov 17</div>",
         "          </div>",
         "          <div class=\"session-actions\">",
-        "            <button class=\"session-move-btn\" title=\"Adopt into a project as plan.md\">",
+        "            <button class=\"session-move-btn\" title=\"Adopt into a project as its plan\">",
         "              <svg fill=\"none\" height=\"14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"14\">",
         "                <path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"></path>",
         "                <path d=\"M9 13h6\"></path>",
@@ -430,7 +430,7 @@
       "dialogs": [
         {
           "type": "confirm",
-          "message": "Adopted into Blog as plan.md.\n\nOpen the project?"
+          "message": "Adopted into Blog as its plan.\n\nOpen the project?"
         }
       ],
       "console": [],

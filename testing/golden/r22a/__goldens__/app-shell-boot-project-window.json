@@ -568,10 +568,9 @@
         "                  <span class=\"ws-card-title\">Plan</span>",
         "                  <span class=\"ws-card-meta\"></span>",
         "                  <span class=\"ws-flex\"></span>",
-        "                  <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-tracker\" title=\"plan-tracker.md: the phases Axiboard reads\" type=\"button\">Tracker</button>",
-        "                  <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"plan.md: the plan as written\" type=\"button\">Open</button>",
+        "                  <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases and the plan's text\" type=\"button\">Open</button>",
         "                </div>",
-        "                <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it writes plan.md and keeps the phases in plan-tracker.md.</div>",
+        "                <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it writes the plan and its phases into Axiboard.</div>",
         "              </div>",
         "              <div class=\"ws-card\">",
         "                <div class=\"ws-card-h\">",
@@ -583,7 +582,7 @@
         "                  </button>",
         "                </div>",
         "                <div id=\"ws-todos\">",
-        "                  <div class=\"muted ws-card-text\">Nothing open. Any session can add to todos.md.</div>",
+        "                  <div class=\"muted ws-card-text\">Nothing open. Any session can add a todo.</div>",
         "                </div>",
         "                <div class=\"ws-card-hint\">Any session can add here. Try \"add a todo: …\" in a session of this project.</div>",
         "              </div>",
@@ -844,6 +843,12 @@
           ]
         },
         {
+          "method": "onProjectPlanStraggler",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onTerminalReplayed",
           "args": [
             "[fn]"
@@ -1076,15 +1081,9 @@
           "args": []
         },
         {
-          "method": "readMemory",
+          "method": "getProjectPlan",
           "args": [
-            "/work/alpha/plan-tracker.md"
-          ]
-        },
-        {
-          "method": "readMemory",
-          "args": [
-            "/work/alpha/todos.md"
+            "p1"
           ]
         },
         {
@@ -1100,21 +1099,15 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getProjectPlan",
           "args": [
-            "/work/alpha/plan.md"
+            "p1"
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/work/alpha/plan-tracker.md"
-          ]
-        },
-        {
-          "method": "readMemory",
-          "args": [
-            "/work/alpha/todos.md"
+            "p1"
           ]
         },
         {
@@ -1128,21 +1121,15 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getProjectPlan",
           "args": [
-            "/work/alpha/plan.md"
+            "p1"
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/work/alpha/plan-tracker.md"
-          ]
-        },
-        {
-          "method": "readMemory",
-          "args": [
-            "/work/alpha/todos.md"
+            "p1"
           ]
         },
         {

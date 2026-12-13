@@ -24,6 +24,7 @@ test('the instructions are the exact ones', () => {
     '- When you finish a task another session gave you, send it a message whose subject starts with "Done:".',
     '- Write to the fewest sessions that must act, and say each thing once. Send "owner" only what the user must decide or know.',
     '- Before editing files another session might edit, claim them with claim_files, and release them when you are done.',
+    "- Your project's plan, its phases and its todos are in Axiboard, not in files: read them with read_plan, change them with edit_plan and update_plan.",
   ].join('\n'));
 });
 
@@ -48,6 +49,10 @@ test('tool annotations tell the truth', () => {
     release_files: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     ui_reference: reads,
     show_ui: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    read_plan: reads,
+    // A delete can be restored and the text keeps its last versions.
+    edit_plan: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    update_plan: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   });
 });
 
@@ -105,6 +110,18 @@ test('the schemas have the arguments and the limits of the design', () => {
   assert.deepEqual(shape('release_files'), { paths });
   assert.deepEqual(shape('ui_reference'), {});
   assert.deepEqual(shape('show_ui'), { title: { type: 'string', minLength: 1, maxLength: 120 }, ui: { type: 'string', minLength: 1, maxLength: 100000 } });
+  assert.deepEqual(shape('read_plan'), { project: text });
+  const planText = { type: 'string', minLength: 1, maxLength: 2000000 };
+  assert.deepEqual(shape('edit_plan'), {
+    project: text, old_text: planText, new_text: { ...planText, minLength: 0 }, append: planText, text: { ...planText, minLength: 0 },
+    base_revision: { type: 'integer', minimum: 0, maximum: 2147483647 },
+  });
+  const changes = shape('update_plan').changes;
+  assert.deepEqual({ ...changes, items: undefined }, { type: 'array', items: undefined, minItems: 1, maxItems: 200 });
+  assert.deepEqual(changes.items.required, ['op']);
+  assert.equal(changes.items.additionalProperties, false);
+  assert.deepEqual(Object.keys(changes.items.properties), ['op', 'id', 'phase', 'text', 'done', 'after', 'ref']);
+  assert.deepEqual(changes.items.properties.op.enum, ['add_phase', 'add_item', 'add_todo', 'set_done', 'set_text', 'delete', 'restore', 'move']);
 
   assert.deepEqual(TOOLS.map(t => [t.name, required(t.name)]), [
     ['list_projects', []], ['list_sessions', []], ['start_session', ['prompt']],
@@ -112,6 +129,7 @@ test('the schemas have the arguments and the limits of the design', () => {
     ['send_message', ['to', 'subject', 'body']], ['read_messages', []],
     ['set_status', []], ['claim_files', ['paths']], ['release_files', []],
     ['ui_reference', []], ['show_ui', ['title', 'ui']],
+    ['read_plan', []], ['edit_plan', []], ['update_plan', ['changes']],
   ]);
 });
 
@@ -226,4 +244,16 @@ test("model and effort say how each CLI names them, OpenCode's too", () => {
   const { model, effort } = properties('start_session');
   assert.equal(model.description, 'The model, as the CLI names it; for OpenCode, "provider/model". If left out, the one in the folder\'s settings, or the CLI\'s own.');
   assert.equal(effort.description, 'The reasoning effort: low, medium, high, xhigh or max; Codex also takes ultra. For OpenCode, one of the model\'s variants. If left out, the one in the folder\'s settings, or the CLI\'s own.');
+});
+
+test("update_plan's changes are objects with only their own fields", () => {
+  const ok = read('update_plan', { changes: [{ op: 'add_phase', text: 'Phase 1', ref: 'a' }, { op: 'add_item', phase: 'a', text: 'One', done: false, after: null }] });
+  assert.equal(ok.error, undefined);
+  assert.equal(ok.values.changes.length, 2);
+  for (const changes of [[], [{ text: 'no op' }], [{ op: 'explode' }], [{ op: 'add_todo', text: 'x', color: 'red' }], [{ op: 'add_todo', text: 'x'.repeat(2001) }], ['add_todo'], [null]]) {
+    assert.match(read('update_plan', { changes }).error, /"changes" must be a list of 1 to 200 changes/, JSON.stringify(changes).slice(0, 60));
+  }
+  assert.equal(read('update_plan', { changes: Array(200).fill({ op: 'add_todo', text: 't' }) }).error, undefined);
+  assert.match(read('update_plan', {}).error, /"changes"/);
+  assert.match(read('edit_plan', { base_revision: -1 }).error, /"base_revision" must be a whole number from 0/);
 });

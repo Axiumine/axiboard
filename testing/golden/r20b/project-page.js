@@ -257,6 +257,12 @@ async function loadProjectPage(golden, opts = {}) {
       const git = opts.git && opts.git[id];
       return Promise.resolve(typeof git === 'function' ? git(id, options) : (git ?? { ok: false }));
     },
+    // The plan's text (plan.md of the files above), as the database gives it since 1.5.
+    getPlanText: (/** @type {string} */ id) => {
+      const project = projects.find((/** @type {any} */ p) => p.id === id);
+      const body = project && files[project.id] ? files[project.id]['plan.md'] : undefined;
+      return Promise.resolve({ ok: true, body: body ?? '', revision: 1, readOnly: false, straggler: null });
+    },
     getProjectPlan: (/** @type {string} */ id) => {
       const project = projects.find((/** @type {any} */ p) => p.id === id);
       const given = opts.plan && opts.plan[id];

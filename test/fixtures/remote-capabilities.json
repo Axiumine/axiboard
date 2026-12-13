@@ -7,6 +7,10 @@
   "params": 3,
   "kind": "channel"
  },
+ "apply-plan-ops": {
+  "params": 2,
+  "kind": "channel"
+ },
  "archive-session": {
   "params": 2,
   "kind": "channel"
@@ -286,6 +290,10 @@
  "get-opened-files": {
   "params": 0,
   "kind": "local"
+ },
+ "get-plan-text": {
+  "params": 1,
+  "kind": "channel"
  },
  "get-plans": {
   "params": 0,
@@ -603,6 +611,10 @@
   "params": 2,
   "kind": "local"
  },
+ "resolve-plan-straggler": {
+  "params": 2,
+  "kind": "channel"
+ },
  "resolve-schedule-launch": {
   "params": 1,
   "kind": "channel"
@@ -626,6 +638,10 @@
  "save-listed-file": {
   "params": 3,
   "kind": "local"
+ },
+ "save-plan-text": {
+  "params": 3,
+  "kind": "channel"
  },
  "save-project-brief": {
   "params": 2,

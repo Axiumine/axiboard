@@ -177,6 +177,26 @@ allow('set-plan-item', [isId, isPlanFile, isLine, isBool, isString(2000)], { loc
 allow('edit-plan-item', [isId, isPlanFile, isLine, isItemText, isString(2000)], { local: true });
 allow('append-plan-item', [isId, isPlanFile, isItemText]);
 allow('create-project-file', [isId, oneOf('plan.md', 'plan-tracker.md', 'todos.md', 'memory.md', 'note.md'), optional(isString(2_000_000))]);
+// Since 1.5 the plan is in the database (plan-store.ts): a phone that knows
+// these changes its phases, items and todos by id, all of a list or none, and
+// saves the plan's text from the revision it read (a text that changed
+// meanwhile answers { conflict, revision, body }). `id`, `phase` and `after`
+// are an entry's id, or the `ref` of one added earlier in the same list;
+// `after` null is the first place, left out the last.
+const isPlanOp = fields({
+  op: oneOf('add_phase', 'add_item', 'add_todo', 'set_done', 'set_text', 'delete', 'restore', 'move'),
+  id: isId,
+  phase: isId,
+  text: isItemText,
+  done: optional(isBool),
+  after: optional(isId),
+  ref: isString(100),
+}, ['op']);
+allow('get-plan-text', [isId]);
+allow('save-plan-text', [isId, isString(2_000_000), isInt(0, Number.MAX_SAFE_INTEGER)]);
+allow('apply-plan-ops', [isId, arrayOf(isPlanOp, 200)]);
+// The plan.md a session with the old rules wrote after the plan's text changed: used or dropped.
+allow('resolve-plan-straggler', [isId, oneOf('use', 'discard')]);
 allow('save-project-brief', [isId, isString(2_000_000)]);
 // The Preload tab: the local.sh of the project folder and of each attached folder
 // (projects.js checks that the folder is one of the project's). Reading and saving

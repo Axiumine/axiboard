@@ -317,6 +317,21 @@ test('a folder with a graph of its own inside another is left out of that one th
   assert.match(fs.readFileSync(path.join(ax, '.cbmignore'), 'utf8'), /\/repos\/api-wt\//);
 });
 
+test('the backup of the plan files (.axiboard-backup) is left out of the project folder\'s graph through the same block', async (t) => {
+  const root = tmp();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const ax = path.join(root, 'ax', 'p1');
+  fs.mkdirSync(path.join(ax, '.axiboard-backup', 'plan-files-2026-12-12'), { recursive: true });
+  const db = fakeDb();
+  db.addProject('p1', { root: ax, folders: [] });
+  const { client } = cbmWorld();
+  setup({ db, client });
+  settingsWith(db, 'p1', { enabled: true });
+  await knowledge.index('p1', ax, { wait: true });
+  await knowledge.reconcileExclusions();
+  assert.match(fs.readFileSync(path.join(ax, '.cbmignore'), 'utf8'), /# axiboard:managed start[^\n]*\n\/\.axiboard-backup\/\n# axiboard:managed end\n$/);
+});
+
 test('a folder without a graph stays in the graph around it, whichever project has it', async (t) => {
   const root = tmp();
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));

@@ -1,0 +1,478 @@
+{
+  "steps": [
+    {
+      "step": "Plan text: the plan's text in the tab, read with get-plan-text",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\">",
+        "  <div class=\"ws-plan\">",
+        "    <div class=\"ws-card ws-plan-card ws-plan-text\">",
+        "      <div class=\"ws-card-h\">",
+        "        <span class=\"ws-card-title\">Plan text</span>",
+        "        <span class=\"ws-card-meta\" id=\"plan-text-status\"></span>",
+        "        <span class=\"ws-flex\"></span>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-text-save\" title=\"Save the text (Cmd/Ctrl+S in the editor)\" type=\"button\">Save</button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-text-close\" title=\"Back to the phases\" type=\"button\">Phases</button>",
+        "      </div>",
+        "      <textarea class=\"ws-plan-editor ws-plan-textarea\" spellcheck=\"false\" @value=\"# Plan",
+        "",
+        "Build it, then ship it.",
+        "\"># Plan Build it, then ship it.</textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getProjectPlan",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/demo/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "getProjectPlan",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "getPlanText",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "getPlanText",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "log": [
+        "noteScreen()",
+        "hideAllViewers()",
+        "bindRepoWebLinks(<div.ws-chips>)"
+      ],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "plan",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    },
+    {
+      "step": "Save: save-plan-text from the revision it read, \"Saved\"",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\">",
+        "  <div class=\"ws-plan\">",
+        "    <div class=\"ws-card ws-plan-card ws-plan-text\">",
+        "      <div class=\"ws-card-h\">",
+        "        <span class=\"ws-card-title\">Plan text</span>",
+        "        <span class=\"ws-card-meta\" id=\"plan-text-status\">Saved</span>",
+        "        <span class=\"ws-flex\"></span>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-text-save\" title=\"Save the text (Cmd/Ctrl+S in the editor)\" type=\"button\">Save</button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-text-close\" title=\"Back to the phases\" type=\"button\">Phases</button>",
+        "      </div>",
+        "      <textarea class=\"ws-plan-editor ws-plan-textarea\" spellcheck=\"false\" @value=\"# Plan",
+        "",
+        "Build it, test it, then ship it.",
+        "\"># Plan Build it, test it, then ship it.</textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "savePlanText",
+          "args": [
+            "p1",
+            "# Plan\n\nBuild it, test it, then ship it.\n",
+            1
+          ]
+        },
+        {
+          "method": "getProjectPlan",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "plan",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "text": "# Plan\n\nBuild it, test it, then ship it.\n",
+      "revision": 2
+    },
+    {
+      "step": "saved by someone else meanwhile: nothing is overwritten, the two texts side by side",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\">",
+        "  <div class=\"ws-plan\">",
+        "    <div class=\"ws-card ws-plan-card ws-plan-text\">",
+        "      <div class=\"ws-card-h\">",
+        "        <span class=\"ws-card-title\">Plan text</span>",
+        "        <span class=\"ws-card-meta\" id=\"plan-text-status\">changed meanwhile</span>",
+        "        <span class=\"ws-flex\"></span>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-text-close\" title=\"Back to the phases\" type=\"button\">Phases</button>",
+        "      </div>",
+        "      <div class=\"ws-plan-banner ws-plan-banner--warn\" id=\"plan-text-conflict\">",
+        "        <span class=\"ws-plan-banner-text\">The plan text was saved by someone else while you edited it. Left: the saved text. Right: yours.</span>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-conflict-mine\" type=\"button\">Keep mine</button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-conflict-theirs\" type=\"button\">Take theirs</button>",
+        "      </div>",
+        "      <div class=\"ws-plan-merge ws-plan-merge--plain\">",
+        "        <pre class=\"ws-plan-side ws-plan-side--theirs\"># Plan A session rewrote it.</pre>",
+        "        <pre class=\"ws-plan-side ws-plan-side--mine\"># Plan Mine.</pre>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "savePlanText",
+          "args": [
+            "p1",
+            "# Plan\n\nMine.\n",
+            2
+          ]
+        }
+      ],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "plan",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "text": "# Plan\n\nA session rewrote it.\n"
+    },
+    {
+      "step": "Keep mine: saved again on the new revision",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\">",
+        "  <div class=\"ws-plan\">",
+        "    <div class=\"ws-card ws-plan-card ws-plan-text\">",
+        "      <div class=\"ws-card-h\">",
+        "        <span class=\"ws-card-title\">Plan text</span>",
+        "        <span class=\"ws-card-meta\" id=\"plan-text-status\">Saved</span>",
+        "        <span class=\"ws-flex\"></span>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-text-save\" title=\"Save the text (Cmd/Ctrl+S in the editor)\" type=\"button\">Save</button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-text-close\" title=\"Back to the phases\" type=\"button\">Phases</button>",
+        "      </div>",
+        "      <textarea class=\"ws-plan-editor ws-plan-textarea\" spellcheck=\"false\" @value=\"# Plan",
+        "",
+        "Mine.",
+        "\"># Plan Mine.</textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "savePlanText",
+          "args": [
+            "p1",
+            "# Plan\n\nMine.\n",
+            3
+          ]
+        },
+        {
+          "method": "getProjectPlan",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "plan",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "text": "# Plan\n\nMine.\n",
+      "revision": 4
+    },
+    {
+      "step": "Take theirs: the editor starts again from the saved text",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\">",
+        "  <div class=\"ws-plan\">",
+        "    <div class=\"ws-card ws-plan-card ws-plan-text\">",
+        "      <div class=\"ws-card-h\">",
+        "        <span class=\"ws-card-title\">Plan text</span>",
+        "        <span class=\"ws-card-meta\" id=\"plan-text-status\"></span>",
+        "        <span class=\"ws-flex\"></span>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-text-save\" title=\"Save the text (Cmd/Ctrl+S in the editor)\" type=\"button\">Save</button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-text-close\" title=\"Back to the phases\" type=\"button\">Phases</button>",
+        "      </div>",
+        "      <textarea class=\"ws-plan-editor ws-plan-textarea\" spellcheck=\"false\" @value=\"# Plan",
+        "",
+        "Theirs again.",
+        "\"># Plan Theirs again.</textarea>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "savePlanText",
+          "args": [
+            "p1",
+            "# Plan\n\nMine again.\n",
+            4
+          ]
+        }
+      ],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "plan",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body",
+      "text": "# Plan\n\nTheirs again.\n",
+      "field": "# Plan\n\nTheirs again.\n"
+    },
+    {
+      "step": "Phases goes back to the phases",
+      "html": [
+        "<div class=\"ws-body\" id=\"ws-body\">",
+        "  <div class=\"ws-plan\">",
+        "    <div class=\"ws-card ws-plan-card\">",
+        "      <div class=\"ws-card-h\">",
+        "        <span class=\"ws-card-title\">Plan</span>",
+        "        <span class=\"ws-card-meta\">1 of 3 phases</span>",
+        "        <span class=\"ws-flex\"></span>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-plan\" title=\"The plan as written: its text, in the editor\" type=\"button\">Plan text</button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-phase-add\" title=\"Add a phase at the end\" type=\"button\">",
+        "          <svg data-icon=\"35d6ca7f\"></svg>",
+        "          <span>Phase</span>",
+        "        </button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-more\" title=\"Export, backup\" type=\"button\">",
+        "          <svg data-icon=\"47c359f8\"></svg>",
+        "        </button>",
+        "      </div>",
+        "      <div class=\"ws-progress\">",
+        "        <div class=\"ws-progress-fill\" style=\"width: 33%\"></div>",
+        "      </div>",
+        "      <div class=\"ws-phases\" id=\"ws-phases\">",
+        "        <div class=\"done ws-phase\">",
+        "          <div class=\"ws-phase-head\">",
+        "            <input class=\"ws-phase-box\" title=\"Mark the phase as not done\" type=\"checkbox\" @checked=\"true\">",
+        "            <span class=\"ws-phase-title\">Phase 1: Setup</span>",
+        "            <span class=\"ws-phase-meta\">2/2</span>",
+        "            <span class=\"ws-flex\"></span>",
+        "            <button class=\"ws-ghost ws-ghost--sm ws-phase-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "              <svg data-icon=\"47c359f8\"></svg>",
+        "            </button>",
+        "            <span class=\"ws-phase-chevron\">",
+        "              <svg data-icon=\"3205b9bd\"></svg>",
+        "            </span>",
+        "          </div>",
+        "          <div class=\"ws-phase-items\">",
+        "            <div class=\"done ws-phase-item ws-todo\">",
+        "              <input type=\"checkbox\" @checked=\"true\">",
+        "              <span class=\"ws-todo-text\" title=\"Double-click to edit\">Install the tools</span>",
+        "              <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "                <svg data-icon=\"47c359f8\"></svg>",
+        "              </button>",
+        "            </div>",
+        "            <div class=\"done ws-phase-item ws-todo\">",
+        "              <input type=\"checkbox\" @checked=\"true\">",
+        "              <span class=\"ws-todo-text\" title=\"Double-click to edit\">Configure the build</span>",
+        "              <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "                <svg data-icon=\"47c359f8\"></svg>",
+        "              </button>",
+        "            </div>",
+        "          </div>",
+        "        </div>",
+        "        <div class=\"expanded next ws-phase\">",
+        "          <div class=\"ws-phase-head\">",
+        "            <input class=\"ws-phase-box\" title=\"Mark the whole phase as done\" type=\"checkbox\" @checked=\"false\">",
+        "            <span class=\"ws-phase-title\">Phase 2: Build</span>",
+        "            <span class=\"ws-phase-meta\">1/3</span>",
+        "            <span class=\"ws-flex\"></span>",
+        "            <button class=\"ws-ghost ws-ghost--sm ws-phase-start\" title=\"Start a session on &quot;Phase 2: Build&quot;\" type=\"button\">",
+        "              <svg data-icon=\"01e2d363\"></svg>",
+        "              <span>Start</span>",
+        "            </button>",
+        "            <button class=\"ws-ghost ws-ghost--sm ws-phase-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "              <svg data-icon=\"47c359f8\"></svg>",
+        "            </button>",
+        "            <span class=\"ws-phase-chevron\">",
+        "              <svg data-icon=\"6199d401\"></svg>",
+        "            </span>",
+        "          </div>",
+        "          <div class=\"ws-phase-items\">",
+        "            <div class=\"done ws-phase-item ws-todo\">",
+        "              <input type=\"checkbox\" @checked=\"true\">",
+        "              <span class=\"ws-todo-text\" title=\"Double-click to edit\">The API</span>",
+        "              <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "                <svg data-icon=\"47c359f8\"></svg>",
+        "              </button>",
+        "            </div>",
+        "            <div class=\"ws-phase-item ws-todo\">",
+        "              <input type=\"checkbox\" @checked=\"false\">",
+        "              <span class=\"ws-todo-text\" title=\"Double-click to edit\">The screens</span>",
+        "              <button class=\"ws-item-start\" title=\"Start a session on this item\" type=\"button\">",
+        "                <svg data-icon=\"8fc058df\"></svg>",
+        "              </button>",
+        "              <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "                <svg data-icon=\"47c359f8\"></svg>",
+        "              </button>",
+        "            </div>",
+        "            <div class=\"ws-phase-item ws-todo\">",
+        "              <input type=\"checkbox\" @checked=\"false\">",
+        "              <span class=\"ws-todo-text\" title=\"Double-click to edit\">The docs</span>",
+        "              <button class=\"ws-item-start\" title=\"Start a session on this item\" type=\"button\">",
+        "                <svg data-icon=\"8fc058df\"></svg>",
+        "              </button>",
+        "              <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "                <svg data-icon=\"47c359f8\"></svg>",
+        "              </button>",
+        "            </div>",
+        "          </div>",
+        "        </div>",
+        "        <div class=\"ws-phase\">",
+        "          <div class=\"ws-phase-head\">",
+        "            <input class=\"ws-phase-box\" title=\"Mark the whole phase as done\" type=\"checkbox\" @checked=\"false\">",
+        "            <span class=\"ws-phase-title\">Phase 3: Ship</span>",
+        "            <span class=\"ws-phase-meta\"></span>",
+        "            <span class=\"ws-flex\"></span>",
+        "            <button class=\"ws-ghost ws-ghost--sm ws-phase-start\" title=\"Start a session on &quot;Phase 3: Ship&quot;\" type=\"button\">",
+        "              <svg data-icon=\"01e2d363\"></svg>",
+        "              <span>Start</span>",
+        "            </button>",
+        "            <button class=\"ws-ghost ws-ghost--sm ws-phase-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "              <svg data-icon=\"47c359f8\"></svg>",
+        "            </button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
+      ],
+      "calls": [
+        {
+          "method": "getProjectPlan",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "log": [],
+      "dialogs": [],
+      "storage": {},
+      "ui": {
+        "selected": "p1",
+        "working": false,
+        "tab": "plan",
+        "tabSession": null,
+        "track": null,
+        "activeTab": "projects",
+        "activeSessionId": null,
+        "doneCardsOpen": [],
+        "archivedOpen": [],
+        "expandedProjects": [],
+        "otherOpen": false,
+        "otherFolders": [],
+        "expandedLists": [],
+        "groupMode": "time",
+        "title": "Axiboard"
+      },
+      "focus": "body"
+    }
+  ],
+  "errors": []
+}

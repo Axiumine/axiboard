@@ -11,10 +11,12 @@
         "        <span class=\"ws-card-meta\">2 open · 1 done</span>",
         "        <span class=\"ws-flex\"></span>",
         "        <button class=\"ws-ghost ws-ghost--muted ws-ghost--sm\" id=\"plan-todo-done\" type=\"button\">Show 1 done</button>",
-        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-todos\" title=\"The todos as written\" type=\"button\">todos.md</button>",
         "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-todo-add\" type=\"button\">",
         "          <svg data-icon=\"35d6ca7f\"></svg>",
         "          <span>Add</span>",
+        "        </button>",
+        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-todos-more\" title=\"Export, backup\" type=\"button\">",
+        "          <svg data-icon=\"47c359f8\"></svg>",
         "        </button>",
         "      </div>",
         "      <div class=\"ws-todos\" id=\"ws-plan-todos\">",
@@ -24,12 +26,18 @@
         "          <button class=\"ws-item-start\" title=\"Start a session on this todo\" type=\"button\">",
         "            <svg data-icon=\"8fc058df\"></svg>",
         "          </button>",
+        "          <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "            <svg data-icon=\"47c359f8\"></svg>",
+        "          </button>",
         "        </div>",
         "        <div class=\"ws-todo\">",
         "          <input title=\"Mark done\" type=\"checkbox\" @checked=\"false\">",
         "          <span class=\"ws-todo-text\" title=\"Double-click to edit\">Update the logo</span>",
         "          <button class=\"ws-item-start\" title=\"Start a session on this todo\" type=\"button\">",
         "            <svg data-icon=\"8fc058df\"></svg>",
+        "          </button>",
+        "          <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "            <svg data-icon=\"47c359f8\"></svg>",
         "          </button>",
         "        </div>",
         "      </div>",
@@ -51,21 +59,15 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getProjectPlan",
           "args": [
-            "/demo/alpha/plan.md"
+            "p1"
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getPlanText",
           "args": [
-            "/demo/alpha/plan-tracker.md"
-          ]
-        },
-        {
-          "method": "readMemory",
-          "args": [
-            "/demo/alpha/todos.md"
+            "p1"
           ]
         },
         {
@@ -78,12 +80,16 @@
           ]
         },
         {
-          "method": "setPlanItem",
+          "method": "applyPlanOps",
           "args": [
             "p1",
-            "todos",
-            1,
-            true
+            [
+              {
+                "op": "set_done",
+                "id": "d1",
+                "done": true
+              }
+            ]
           ]
         }
       ],
@@ -95,7 +101,7 @@
       "dialogs": [
         {
           "type": "alert",
-          "message": "Cannot write todos.md."
+          "message": "Cannot change the todos."
         }
       ],
       "storage": {},

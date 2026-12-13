@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A project's files as its tabs and dialogs use them: the .env files a folder
 // has (for a new worktree), the brief, a new or added file, the recent files,
-// the Preload tab's local.sh files, the plan and its items, and the templates.
+// the Preload tab's local.sh files, the plan and its items (in the database
+// since 1.5, plan-store.ts), and the templates.
 // Every handler delegates into projects.js. Moved from main.js unchanged;
 // register() is called where main.js registered the handlers, and main.js's
 // state is read through `get` when a page asks.
@@ -18,10 +19,14 @@ interface PlanResult {
 export interface ProjectFilesDeps {
   projects: Record<
     | 'listEnvFiles' | 'defaultEnvSelection' | 'saveBrief' | 'createProjectFile' | 'envFilesState' | 'createEnvFile'
-    | 'excludeEnvFile' | 'addProjectFiles' | 'listRecentProjectFiles' | 'readProjectPlan' | 'adoptPlan' | 'listTemplates',
+    | 'excludeEnvFile' | 'addProjectFiles' | 'listRecentProjectFiles' | 'readProjectPlan' | 'adoptPlan' | 'listTemplates'
+    | 'applyPlanOps' | 'getPlanText' | 'savePlanText' | 'resolvePlanStraggler' | 'exportPlanFiles' | 'retryPlanMigration',
     Method
-  > & Record<'setPlanItem' | 'appendPlanItem' | 'editPlanItem', (...args: unknown[]) => PlanResult | null | undefined>;
+  > & Record<'setPlanItem' | 'appendPlanItem' | 'editPlanItem', (...args: unknown[]) => PlanResult | null | undefined>
+    & { planBackupFolder(id: unknown): { ok?: boolean; dir?: string; error?: string } };
   emit(channel: string, ...args: unknown[]): void;
+  /** Opens a folder in the system's file manager: '' when it did, else why not (Electron's shell.openPath). */
+  openPath(dir: string): Promise<string>;
 }
 
 export function register(ipcMain: IpcMainLike, { guarded }: Pick<Wrappers, 'guarded'>, get: () => ProjectFilesDeps): void {
@@ -42,11 +47,27 @@ export function register(ipcMain: IpcMainLike, { guarded }: Pick<Wrappers, 'guar
   ipcMain.handle('add-project-files', guarded((id: unknown, sourcePaths: unknown) => get().projects.addProjectFiles(id, sourcePaths)));
   ipcMain.handle('list-recent-project-files', guarded((id: unknown) => get().projects.listRecentProjectFiles(id)));
   ipcMain.handle('get-project-plan', guarded((id: unknown) => get().projects.readProjectPlan(id)));
-  // Every client hears of an edit, wherever it was made; the window redraws only what moved.
-  const planEdited = (id: unknown, result: PlanResult | null | undefined) => { if (result?.ok) get().emit('project-plan-changed', id); return result; };
-  ipcMain.handle('set-plan-item', guarded((id: unknown, kind: unknown, line: unknown, done: unknown) => planEdited(id, get().projects.setPlanItem(id, kind, line, done))));
-  ipcMain.handle('append-plan-item', guarded((id: unknown, kind: unknown, text: unknown) => planEdited(id, get().projects.appendPlanItem(id, kind, text))));
-  ipcMain.handle('edit-plan-item', guarded((id: unknown, kind: unknown, line: unknown, text: unknown) => planEdited(id, get().projects.editPlanItem(id, kind, line, text))));
+  // Every client hears of an edit, wherever it was made (the plan's store sends
+  // project-plan-changed after each change); the window redraws only what moved.
+  // `expected`, when given: the text the window saw on that line; a line that holds another one is not changed.
+  ipcMain.handle('set-plan-item', guarded((id: unknown, kind: unknown, line: unknown, done: unknown, expected?: unknown) => get().projects.setPlanItem(id, kind, line, done, expected)));
+  ipcMain.handle('append-plan-item', guarded((id: unknown, kind: unknown, text: unknown) => get().projects.appendPlanItem(id, kind, text)));
+  ipcMain.handle('edit-plan-item', guarded((id: unknown, kind: unknown, line: unknown, text: unknown, expected?: unknown) => get().projects.editPlanItem(id, kind, line, text, expected)));
   ipcMain.handle('adopt-plan', guarded((id: unknown, filename: unknown, opts: unknown) => get().projects.adoptPlan(id, filename, opts || {})));
+  // The Plan tab's own changes: the phases, items and todos by id, the plan's
+  // text from the revision it read, the plan.md a session wrote after the move,
+  // the export to Markdown, the backup folder and the Retry of a failed move.
+  ipcMain.handle('apply-plan-ops', guarded((id: unknown, ops: unknown) => get().projects.applyPlanOps(id, ops)));
+  ipcMain.handle('get-plan-text', guarded((id: unknown) => get().projects.getPlanText(id)));
+  ipcMain.handle('save-plan-text', guarded((id: unknown, body: unknown, baseRevision: unknown) => get().projects.savePlanText(id, body, baseRevision)));
+  ipcMain.handle('resolve-plan-straggler', guarded((id: unknown, action: unknown) => get().projects.resolvePlanStraggler(id, action)));
+  ipcMain.handle('export-plan-files', guarded((id: unknown) => get().projects.exportPlanFiles(id)));
+  ipcMain.handle('retry-plan-migration', guarded((id: unknown) => get().projects.retryPlanMigration(id)));
+  ipcMain.handle('open-plan-backup', guarded(async (id: unknown) => {
+    const folder = get().projects.planBackupFolder(id);
+    if (!folder.ok || !folder.dir) return { error: folder.error || 'This project has no backup of its plan files.' };
+    const error = await get().openPath(folder.dir);
+    return error ? { error } : { ok: true, dir: folder.dir };
+  }));
   ipcMain.handle('list-templates', guarded(() => get().projects.listTemplates()));
 }

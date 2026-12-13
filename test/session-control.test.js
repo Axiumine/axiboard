@@ -26,6 +26,8 @@ const opencode = require(srcPaths.file('harnesses/opencode'));
 const { TOOLS } = require(srcPaths.file('session-control-tools'));
 const { createSessionControl, lastMessages } = require(srcPaths.file('session-control'));
 const { createSquadStore } = require(srcPaths.file('squad-store'));
+const { createPlanStore } = require(srcPaths.file('src/main/plan-store'));
+const { makeMemoryPlanDb } = require('../testing/memory-plan-db');
 
 // The squads' files, a folder for each app, all removed at the end.
 const SQUADS = fs.mkdtempSync(path.join(os.tmpdir(), 'squad-control-'));
@@ -80,11 +82,16 @@ function createApp({ settings = {}, folders = {}, projectRows = PROJECTS, genUi 
   };
 
   const setRow = (id, values) => { rows.set(id, { ...emptyRow(id), ...rows.get(id), ...values }); };
+  // The projects' plans, in memory (read_plan, edit_plan, update_plan).
+  const planDb = makeMemoryPlanDb();
+  let planIds = 0;
+  const planStore = createPlanStore({ db: planDb, newId: () => `entry-${++planIds}` });
 
   const app = {
     rows, cached, live, timers,
     launches: [], saved: [], stops: [], errors: [], sessionFolders: new Set(), projectSessions: {},
     clisOff: new Set(),
+    planDb, planStore,
     beforeOpen: async () => {}, afterOpen: async () => {}, launchFails: () => null,
     tail: async () => ({ messages: [] }),
     stop: async (id) => { app.exit(id); return { ok: true }; },
@@ -231,6 +238,14 @@ function createApp({ settings = {}, folders = {}, projectRows = PROJECTS, genUi 
     carryClaudeAnswers: (from, to) => { app.carried.push([from, to, app.launches.length]); return app.carry(from, to); },
     // show_ui keeps nothing on the disk unless a test brings the real store (genUiFolder).
     genUi: genUi || { save: input => { app.shown.push(input); return { ...input, id: 'AAAAAAAAAA', createdAt: 1 }; } },
+    plans: {
+      read: id => {
+        const shot = planStore.snapshot(id);
+        return { ok: true, text: shot.body, revision: shot.revision, phases: shot.plan.phases, todos: shot.todos };
+      },
+      editText: (id, edit, sessionId) => planStore.editText(id, edit, sessionId),
+      applyOps: (id, ops, sessionId) => planStore.applyOps(id, ops, sessionId),
+    },
   });
 
   // The caller of most tests: a Claude session in p1.
@@ -1918,6 +1933,8 @@ test('tools() are the tools of session-control-tools.js, and each one can be cal
     send_message: { to: 'sibling', subject: 'Task: parser', body: 'Write it.' }, claim_files: { paths: ['src/'] },
   };
   args.show_ui = { title: 'Pick', ui: 'root = Stack([t])\nt = TextContent("Hi")' };
+  args.edit_plan = { append: 'More.' };
+  args.update_plan = { changes: [{ op: 'add_todo', text: 'Later' }] };
   for (const { name } of TOOLS) assert.equal((await app.call('lead', name, args[name])).ok, true, name);
 });
 
@@ -2406,3 +2423,62 @@ test('show_ui checks its arguments against the schema', async () => {
   assert.deepEqual(await app.call('lead', 'show_ui', { title: 'T' }), { ok: false, error: '"ui" must be text of 1 to 100000 characters.' });
   assert.deepEqual(await app.call('lead', 'show_ui', { title: 'T', ui: 'x'.repeat(100001) }), { ok: false, error: '"ui" must be text of 1 to 100000 characters.' });
 });
+
+// --- The project's plan ---
+
+test("read_plan, edit_plan and update_plan work on the caller's project, or the one it names", async () => {
+  const app = createApp();
+  const value = async (tool, args = {}, caller = 'lead') => {
+    const result = await app.call(caller, tool, args);
+    assert.equal(result.ok, true, result.error);
+    return result.value;
+  };
+  assert.deepEqual(await value('read_plan'), { project: { id: 'p1', name: 'App' }, text: '', revision: 0, phases: [], todos: [] });
+
+  const update = await value('update_plan', { changes: [
+    { op: 'add_phase', text: 'Phase 1: Build', ref: 'a' },
+    { op: 'add_item', phase: 'a', text: 'Tables', done: true, after: null },
+    { op: 'add_item', phase: 'a', text: 'Store', after: '' },
+    { op: 'add_todo', text: 'Ask about the icon' },
+  ] });
+  assert.deepEqual(update, { changed: true, added: ['entry-1', 'entry-2', 'entry-3', 'entry-4'], refs: { a: 'entry-1' } });
+  let plan = await value('read_plan');
+  assert.deepEqual(plan.phases, [{ id: 'entry-1', title: 'Phase 1: Build', done: false, items: [
+    { id: 'entry-3', text: 'Store', done: false }, { id: 'entry-2', text: 'Tables', done: true },
+  ] }], '"after": "" is the first place');
+  assert.deepEqual(plan.todos, [{ id: 'entry-4', text: 'Ask about the icon', done: false }]);
+  // The tick is the caller's.
+  await value('update_plan', { changes: [{ op: 'set_done', id: 'entry-3', done: true }] });
+  assert.deepEqual(app.planDb.planRows.links.map(link => [link.itemText, link.sessionId, link.entryId]), [['Tables', 'lead', 'entry-2'], ['Store', 'lead', 'entry-3']]);
+
+  assert.deepEqual(await value('edit_plan', { append: '# Plan\n\nBuild it.' }), { revision: 1, changed: true });
+  assert.deepEqual(await value('edit_plan', { old_text: 'Build it.', new_text: 'Build it first.' }), { revision: 2, changed: true });
+  assert.deepEqual(await value('edit_plan', { text: 'stale', base_revision: 1 }), {
+    written: false, reason: 'The text changed since revision 1: nothing was written. Here is the current one.', revision: 2, text: '# Plan\n\nBuild it first.\n',
+  });
+  assert.deepEqual(await value('edit_plan', { text: '# Plan\n', base_revision: 2 }), { revision: 3, changed: true });
+
+  // Another project, by name or id.
+  await value('update_plan', { project: 'other', changes: [{ op: 'add_todo', text: 'Elsewhere' }] });
+  assert.deepEqual((await value('read_plan', { project: 'p2' })).todos.map(todo => todo.text), ['Elsewhere']);
+  assert.deepEqual((await value('read_plan')).todos.map(todo => todo.text), ['Ask about the icon']);
+});
+
+test('the plan tools refuse what they cannot do, in a sentence', async () => {
+  const app = createApp();
+  const refused = async (tool, args, caller = 'lead') => {
+    const result = await app.call(caller, tool, args);
+    assert.equal(result.ok, false);
+    return result.error;
+  };
+  assert.match(await refused('edit_plan', {}), /one of the three/);
+  assert.match(await refused('edit_plan', { append: 'x', text: 'y', base_revision: 0 }), /one of the three/);
+  assert.match(await refused('edit_plan', { text: 'y' }), /one of the three/);
+  assert.match(await refused('edit_plan', { old_text: 'missing', new_text: 'x' }), /not in the plan/);
+  assert.match(await refused('update_plan', { changes: [{ op: 'set_done', id: 'nope', done: true }] }), /no nope in this plan/);
+  assert.match(await refused('read_plan', { project: 'Nowhere' }), /No project named "Nowhere"/);
+  app.open('loose', { projectPath: '/Users/demo/elsewhere' });
+  assert.match(await refused('read_plan', {}, 'loose'), /not in a project/);
+  assert.deepEqual(app.errors, []);
+});
+

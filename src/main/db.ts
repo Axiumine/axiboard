@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import * as starTints from '../../shared/src/star-tints';
+import type { PlanDocRevisionRow, PlanDocRow, PlanEntryPatch, PlanEntryRow, PlanImportInput, PlanImportRow } from './plan-types';
 
 /** A value SQLite can store; `undefined` is what a caller leaves out of an optional field. */
 type SqlValue = string | number | bigint | Buffer | null;
@@ -109,6 +110,8 @@ interface ProjectRow {
   starRank: number | null;
   lspServers: string | null;
   icon: string | null;
+  /** Where its plan is: 'files' until plan-migration.ts moved it, then 'db'. */
+  planStore: string | null;
 }
 
 interface ProjectFolderRow {
@@ -164,6 +167,8 @@ interface PlanLinkRow {
   sessionId: string;
   kind: string;
   at: string;
+  /** The phase, item or todo (plan_entries.id); null for a link made while the plan was in files. */
+  entryId: string | null;
 }
 
 interface CachedSessionInput {
@@ -259,6 +264,7 @@ interface PlanLinkInput {
   sessionId: string;
   kind: string;
   at?: string | null;
+  entryId?: string | null;
 }
 
 interface SessionLaunchInput {
@@ -630,6 +636,77 @@ db.exec(`
   )
 `);
 db.exec('CREATE INDEX IF NOT EXISTS idx_plan_links_project ON plan_links(projectId)');
+{
+  const cols = new Set(db.prepare<[], { name: string }>('PRAGMA table_info(plan_links)').all().map(c => c.name));
+  // The entry a link is about, once the plan is in the database (plan-store.ts).
+  if (!cols.has('entryId')) db.exec('ALTER TABLE plan_links ADD COLUMN entryId TEXT');
+}
+
+// --- The plan of a project (plan-store.ts) ---
+// Before 1.5 a project's plan was three files in its folder: plan.md (the
+// text), plan-tracker.md (the phases and their items) and todos.md. Sessions
+// that edited them at once could lose each other's changes. Now they are rows,
+// each change one transaction; plan-migration.ts moves a project's files here
+// once, with a backup, and projects.planStore says whether it did.
+{
+  const cols = new Set(db.prepare<[], { name: string }>('PRAGMA table_info(projects)').all().map(c => c.name));
+  // 'files' until its plan is moved; every project that existed before starts so.
+  if (!cols.has('planStore')) db.exec("ALTER TABLE projects ADD COLUMN planStore TEXT DEFAULT 'files'");
+}
+db.exec(`
+  CREATE TABLE IF NOT EXISTS plan_docs (
+    projectId TEXT PRIMARY KEY,
+    body TEXT NOT NULL DEFAULT '',
+    revision INTEGER NOT NULL DEFAULT 0,
+    updatedAt TEXT,
+    updatedBy TEXT
+  )
+`);
+// The last versions of each plan's text (PLAN_REVISIONS_KEPT), to go back to one.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS plan_doc_revisions (
+    projectId TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    body TEXT NOT NULL,
+    at TEXT NOT NULL,
+    by TEXT,
+    PRIMARY KEY (projectId, revision)
+  )
+`);
+db.exec(`
+  CREATE TABLE IF NOT EXISTS plan_entries (
+    id TEXT PRIMARY KEY,
+    projectId TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    phaseId TEXT,
+    position INTEGER NOT NULL DEFAULT 0,
+    text TEXT NOT NULL,
+    done INTEGER,
+    createdAt TEXT NOT NULL,
+    createdBy TEXT,
+    updatedAt TEXT NOT NULL,
+    updatedBy TEXT,
+    deletedAt TEXT
+  )
+`);
+db.exec('CREATE INDEX IF NOT EXISTS idx_plan_entries_project ON plan_entries(projectId)');
+// Every plan file read into the database, with its whole text: a second
+// backup besides the copy in the project folder.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS plan_imports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    projectId TEXT NOT NULL,
+    file TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    importedAt TEXT NOT NULL,
+    sha256 TEXT NOT NULL,
+    content TEXT NOT NULL,
+    backupPath TEXT,
+    revision INTEGER
+  )
+`);
+db.exec('CREATE INDEX IF NOT EXISTS idx_plan_imports_project ON plan_imports(projectId)');
+const PLAN_REVISIONS_KEPT = 50;
 
 // --- FTS5 full-text search ---
 db.exec(`
@@ -861,10 +938,34 @@ const stmts = {
   assignmentClearProject: db.prepare<[string]>('UPDATE session_meta SET projectId = NULL, trackId = NULL WHERE projectId = ?'),
   assignmentClearTrack: db.prepare<[string]>('UPDATE session_meta SET trackId = NULL WHERE trackId = ?'),
   // Plan links
-  planLinkInsert: db.prepare<[string, string, string, string, string, string]>('INSERT INTO plan_links (projectId, file, itemText, sessionId, kind, at) VALUES (?, ?, ?, ?, ?, ?)'),
+  planLinkInsert: db.prepare<[string, string, string, string, string, string, string | null]>('INSERT INTO plan_links (projectId, file, itemText, sessionId, kind, at, entryId) VALUES (?, ?, ?, ?, ?, ?, ?)'),
   planLinksByProject: db.prepare<[string], PlanLinkRow>('SELECT * FROM plan_links WHERE projectId = ? ORDER BY at'),
   planLinksDeleteByProject: db.prepare<[string]>('DELETE FROM plan_links WHERE projectId = ?'),
   planLinksRekey: db.prepare<[string, string]>('UPDATE plan_links SET sessionId = ? WHERE sessionId = ?'),
+  // The plan
+  planDocGet: db.prepare<[string], PlanDocRow>('SELECT projectId, body, revision, updatedAt, updatedBy FROM plan_docs WHERE projectId = ?'),
+  planDocUpsert: db.prepare<PlanDocRow>(`
+    INSERT INTO plan_docs (projectId, body, revision, updatedAt, updatedBy) VALUES (@projectId, @body, @revision, @updatedAt, @updatedBy)
+    ON CONFLICT(projectId) DO UPDATE SET body = excluded.body, revision = excluded.revision, updatedAt = excluded.updatedAt, updatedBy = excluded.updatedBy
+  `),
+  planRevisionInsert: db.prepare<[string, number, string, string, string | null]>('INSERT OR REPLACE INTO plan_doc_revisions (projectId, revision, body, at, by) VALUES (?, ?, ?, ?, ?)'),
+  planRevisionsPrune: db.prepare<[string, number]>('DELETE FROM plan_doc_revisions WHERE projectId = ? AND revision <= ?'),
+  planRevisionsList: db.prepare<[string, number], PlanDocRevisionRow>('SELECT revision, body, at, by FROM plan_doc_revisions WHERE projectId = ? ORDER BY revision DESC LIMIT ?'),
+  planEntriesList: db.prepare<[string], PlanEntryRow>("SELECT * FROM plan_entries WHERE projectId = ? ORDER BY CASE kind WHEN 'phase' THEN 0 WHEN 'item' THEN 1 ELSE 2 END, phaseId, position, createdAt"),
+  planEntryInsert: db.prepare<PlanEntryRow>(`
+    INSERT INTO plan_entries (id, projectId, kind, phaseId, position, text, done, createdAt, createdBy, updatedAt, updatedBy, deletedAt)
+    VALUES (@id, @projectId, @kind, @phaseId, @position, @text, @done, @createdAt, @createdBy, @updatedAt, @updatedBy, @deletedAt)
+  `),
+  planImportInsert: db.prepare<PlanImportInput>(`
+    INSERT INTO plan_imports (projectId, file, kind, importedAt, sha256, content, backupPath, revision)
+    VALUES (@projectId, @file, @kind, @importedAt, @sha256, @content, @backupPath, @revision)
+  `),
+  planImportsList: db.prepare<[string], PlanImportRow>('SELECT * FROM plan_imports WHERE projectId = ? ORDER BY id'),
+  projectPlanStoreSet: db.prepare<[string, string]>('UPDATE projects SET planStore = ? WHERE id = ?'),
+  planDocsDeleteByProject: db.prepare<[string]>('DELETE FROM plan_docs WHERE projectId = ?'),
+  planRevisionsDeleteByProject: db.prepare<[string]>('DELETE FROM plan_doc_revisions WHERE projectId = ?'),
+  planEntriesDeleteByProject: db.prepare<[string]>('DELETE FROM plan_entries WHERE projectId = ?'),
+  planImportsDeleteByProject: db.prepare<[string]>('DELETE FROM plan_imports WHERE projectId = ?'),
 };
 
 function getMeta(sessionId: string): SessionMetaRow | null {
@@ -1157,13 +1258,18 @@ const deleteProjectTx = db.transaction((id: string) => {
   stmts.schedulesDeleteByProject.run(id);
   stmts.projectFoldersDeleteByProject.run(id);
   stmts.planLinksDeleteByProject.run(id);
+  // projects.ts exports the plan into the folder first (plan-migration.ts exportPlanFiles).
+  stmts.planDocsDeleteByProject.run(id);
+  stmts.planRevisionsDeleteByProject.run(id);
+  stmts.planEntriesDeleteByProject.run(id);
+  stmts.planImportsDeleteByProject.run(id);
   stmts.projectDelete.run(id);
 });
 
 // --- Plan links ---
 
 function insertPlanLink(row: PlanLinkInput): void {
-  stmts.planLinkInsert.run(row.projectId, row.file, row.itemText, row.sessionId, row.kind, row.at || new Date().toISOString());
+  stmts.planLinkInsert.run(row.projectId, row.file, row.itemText, row.sessionId, row.kind, row.at || new Date().toISOString(), row.entryId || null);
 }
 
 function listPlanLinks(projectId: string): PlanLinkRow[] {
@@ -1177,6 +1283,71 @@ function rekeyPlanLinks(fromId: string, toId: string): number {
 
 function deleteProject(id: string): void {
   deleteProjectTx(id);
+}
+
+// --- The plan (plan-store.ts) ---
+
+function getPlanDoc(projectId: string): PlanDocRow | null {
+  return stmts.planDocGet.get(projectId) || null;
+}
+
+/** The text, and the same text as one of the last versions; older ones go. */
+const savePlanDocTx = db.transaction((row: PlanDocRow) => {
+  stmts.planDocUpsert.run(row);
+  stmts.planRevisionInsert.run(row.projectId, row.revision, row.body, row.updatedAt || new Date().toISOString(), row.updatedBy);
+  stmts.planRevisionsPrune.run(row.projectId, row.revision - PLAN_REVISIONS_KEPT);
+});
+
+function savePlanDoc(row: PlanDocRow): void {
+  savePlanDocTx(row);
+}
+
+function listPlanDocRevisions(projectId: string, limit: number): PlanDocRevisionRow[] {
+  return stmts.planRevisionsList.all(projectId, limit);
+}
+
+function listPlanEntries(projectId: string): PlanEntryRow[] {
+  return stmts.planEntriesList.all(projectId);
+}
+
+function insertPlanEntry(row: PlanEntryRow): void {
+  stmts.planEntryInsert.run(row);
+}
+
+const PLAN_ENTRY_PATCH_KEYS = ['text', 'done', 'position', 'phaseId', 'deletedAt', 'updatedAt', 'updatedBy'];
+
+function updatePlanEntry(id: string, patch: PlanEntryPatch): number {
+  const keys = PLAN_ENTRY_PATCH_KEYS.filter(key => key in patch);
+  if (!keys.length) return 0;
+  const values = keys.map(key => {
+    const value = (patch as Record<string, unknown>)[key];
+    return (value === undefined ? null : value) as SqlValue;
+  });
+  return db.prepare(`UPDATE plan_entries SET ${keys.map(key => `${key} = ?`).join(', ')} WHERE id = ?`).run(...values, id).changes;
+}
+
+function insertPlanImport(row: PlanImportInput): number {
+  return Number(stmts.planImportInsert.run(row).lastInsertRowid);
+}
+
+function listPlanImports(projectId: string): PlanImportRow[] {
+  return stmts.planImportsList.all(projectId);
+}
+
+function updatePlanImport(id: number, patch: { kind?: string; backupPath?: string | null; revision?: number | null }): number {
+  const keys = ['kind', 'backupPath', 'revision'].filter(key => key in patch);
+  if (!keys.length) return 0;
+  const values = keys.map(key => ((patch as Record<string, unknown>)[key] ?? null) as SqlValue);
+  return db.prepare(`UPDATE plan_imports SET ${keys.map(key => `${key} = ?`).join(', ')} WHERE id = ?`).run(...values, id).changes;
+}
+
+function setProjectPlanStore(projectId: string, store: string): void {
+  stmts.projectPlanStoreSet.run(store, projectId);
+}
+
+/** fn as one transaction, taken before reading (a nested call is a savepoint of the outer one). */
+function planTransaction<T>(fn: () => T): T {
+  return db.inTransaction ? db.transaction(fn)() : db.transaction(fn).immediate();
 }
 
 function listProjectFolders(projectId: string): ProjectFolderRow[] {
@@ -1442,6 +1613,8 @@ const api = {
   setSessionLaunch, setControlTokenHash, sessionIdForTokenHash, clearControlTokenHash, clearControlTokenHashes, rekeySessionLaunch, countLaunchedBy, squadMembers,
   setOpencodeText,
   insertPlanLink, listPlanLinks, rekeyPlanLinks,
+  getPlanDoc, savePlanDoc, listPlanDocRevisions, listPlanEntries, insertPlanEntry, updatePlanEntry,
+  insertPlanImport, listPlanImports, updatePlanImport, setProjectPlanStore, planTransaction,
   closeDb,
   DATA_DIR,
   withImmediateTransaction,

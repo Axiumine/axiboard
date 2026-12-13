@@ -702,8 +702,8 @@
       "functions": 3
     },
     "src/main/harnesses/codex.ts": {
-      "lines": 12,
-      "branches": 32,
+      "lines": 10,
+      "branches": 31,
       "functions": 2
     },
     "src/main/harnesses/commands/claude.ts": {

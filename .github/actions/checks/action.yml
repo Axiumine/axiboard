@@ -55,13 +55,20 @@ runs:
     - name: actionlint
       shell: bash
       run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
-    # The tests, measured: a new file at 100% lines, branches and functions, no file below its floor
-    # (scripts/check-coverage.ts). Linux only, where coverage is the same on every run.
+    # The tests, measured: a new file at 100% lines, branches and functions, no file with more uncovered
+    # than in its baseline (scripts/check-coverage.ts). Linux only, where coverage is the same on every run.
     - shell: bash
       run: npm run test:coverage
     - name: Coverage per file (.coverage-baseline.json)
+      id: coverage
       shell: bash
       run: npm run coverage:check
+    - name: Keep the coverage summaries
+      if: failure() && steps.coverage.outcome == 'failure'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: coverage-summaries
+        path: coverage/*/coverage-summary.json
     - name: Type coverage per tsconfig (.type-coverage-baseline.json)
       shell: bash
       run: npm run type-coverage

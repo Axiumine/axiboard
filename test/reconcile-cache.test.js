@@ -527,26 +527,26 @@ test('reconcile captures Codex auto-titles and rename changes without a transcri
   }
 });
 
-test('a codex home that does not exist contributes nothing and does not throw', () => {
-  const projectsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-nocodex-'));
-  const prevHome = process.env.CODEX_HOME;
+test('a codex home that does not exist contributes nothing, and an installed Claude is listed once, through PROJECTS_DIR', () => {
+  // A home of its own, where Claude is installed: what counts as installed must not depend on the computer.
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-nocodex-'));
+  const projectsDir = path.join(home, '.claude', 'projects');
+  const previous = { HOME: process.env.HOME, CODEX_HOME: process.env.CODEX_HOME };
   try {
-    process.env.CODEX_HOME = path.join(os.tmpdir(), 'axiboard-definitely-absent-' + process.pid);
+    Object.assign(process.env, { HOME: home, CODEX_HOME: path.join(home, 'definitely-absent') });
     writeSession(path.join(projectsDir, 'proj'), '/tmp/proj');
 
-    const metaMap = new Map();
-    const fake = makeFakeDb(metaMap);
+    const fake = makeFakeDb(new Map());
     sessionCache.init({
       PROJECTS_DIR: projectsDir, activeSessions: new Map(),
       getMainWindow: () => null, log: console, db: fake.db,
     });
 
     sessionCache.reconcileCacheFromFilesystem();
-    assert.ok(fake.indexedFolders.has('proj'), 'claude folders still indexed');
-    assert.equal([...fake.indexedFolders].filter(f => f.startsWith('codex/')).length, 0);
+    assert.deepEqual([...fake.indexedFolders], ['proj'], 'the claude folder, once, and nothing of codex');
   } finally {
-    if (prevHome === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = prevHome;
-    fs.rmSync(projectsDir, { recursive: true, force: true });
+    for (const [name, value] of Object.entries(previous)) if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    fs.rmSync(home, { recursive: true, force: true });
   }
 });
 

@@ -58,6 +58,8 @@ No update ever adds a finding: the count gates refuse to update while something 
 
 Coverage counts what is uncovered (lines, branches, functions of each file), not a percentage: V8 counts some branches only when the code around them ran in a given way, so a file's total moves a little between two runs of the same code while what is uncovered does not.
 
+The gate runs in CI, on a runner whose home folder is empty, so a test must reach the same code on every computer: it never relies on what is in the real home folder (`~/.claude`, `~/.codex`, `~/.local/share/opencode`) or on two writes landing in the same clock tick. It sets `HOME`, `CODEX_HOME` or `XDG_DATA_HOME` to a folder of its own, or replaces what the clock or `fs.statSync` reports. To see what CI sees, run the coverage with an empty home: `env -i PATH="$PATH" HOME="$(mktemp -d)" CI=true npm run test:coverage`, then `npm run coverage:check`. When the gate fails in CI, the run keeps the two summaries as the `coverage-summaries` artifact.
+
 When `.strict-types-baseline.json` is empty, its two options move into `tsconfig.base.json` and `scripts/check-strict-types.ts` goes.
 
 ## What was considered and left out

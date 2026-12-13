@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The limits of sessions started by sessions (sessions one session can start, levels, running at once) can be set up to 1000; they were 20, 5 and 50. The defaults are the same.
 
+### Fixed
+
+- The Markdown preview plays the videos of a README: a GitHub upload's address alone in its paragraph shows a player with its link, and a relative `<video>`, `<source>` or `poster` is read from the file's folder.
+
 ## [1.7.0] - 2026-12-13
 
 ### Changed

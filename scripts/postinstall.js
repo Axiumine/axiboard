@@ -7,6 +7,10 @@ const path = require('path');
 const fs = require('fs');
 
 if (require.main === module) {
+  // Electron 42 and later no longer download themselves at install: fetch the
+  // binary now, for the tests and the licences that read it.
+  execFileSync(process.execPath, [require.resolve('electron/install.js')], { stdio: 'inherit' });
+
   // Install native dependencies for Electron
   try {
     execSync('npx electron-builder install-app-deps', { stdio: 'inherit' });

@@ -3,7 +3,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Node this repository needs: package.json, engines.node (">=24.23.0 <25").
 // npm runs it before an install (preinstall) and the CI checks run it, so any
-// other Node stops there. The app runs on the Node 24 of Electron 41, and
+// other Node stops there. The app runs on the Node 24 of Electron 43, and
 // better-sqlite3 lists Node up to 25. npm's engine-strict is not used: it also
 // holds every dependency to its own range.
 import { readFileSync } from 'node:fs';

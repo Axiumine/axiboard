@@ -355,7 +355,6 @@ const running = new Map<string, { worker: WorkerThread; resolve: (result: Search
 const SEARCH_TIMEOUT_MS = 60 * 1000;
 
 function runInWorker(key: string | null, job: WorkerJob): Promise<SearchResult | ReplaceResult> {
-  // eslint-disable-next-line global-require
   const { Worker } = require('worker_threads') as typeof import('worker_threads');
   const previous = key ? running.get(key) : null;
   if (previous) {

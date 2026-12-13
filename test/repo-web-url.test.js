@@ -51,6 +51,8 @@ test('Azure DevOps remotes lead to the repository', () => {
 });
 
 test('a user name, password or token never reaches the page', () => {
+  // A fake credential: the test proves it never reaches the page.
+  // secretlint-disable-next-line @secretlint/secretlint-rule-basicauth
   assert.equal(remoteWebUrl('https://x-access-token:secret@github.com/acme/widgets.git'), PAGE);
   assert.equal(remoteWebUrl('https://someone@github.com/acme/widgets.git?token=secret#secret'), PAGE);
   assert.equal(remoteWebUrl('ssh://someone:secret@github.com/acme/widgets.git'), PAGE);

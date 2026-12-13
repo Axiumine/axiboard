@@ -1,0 +1,9 @@
+{
+  // The end-to-end specs and the Playwright config: Node, and the DOM for what page.evaluate runs in the window.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"]
+  },
+  "include": ["./**/*.ts", "../playwright.config.ts"]
+}

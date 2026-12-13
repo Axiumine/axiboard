@@ -121,7 +121,7 @@ class AppWorkspace extends Workspace {
     return this.versions[uri];
   }
 
-  getFile(uri: string): AppFile | null {
+  override getFile(uri: string): AppFile | null {
     return this.files.find(f => f.uri === uri) || this.files.find(f => sameFile(f.uri, uri)) || null;
   }
 
@@ -155,7 +155,7 @@ class AppWorkspace extends Workspace {
     this.client.didClose(file.uri);
   }
 
-  async requestFile(uri: string): Promise<WorkspaceFile | null> {
+  override async requestFile(uri: string): Promise<WorkspaceFile | null> {
     const open = this.getFile(uri);
     if (open) return open;
     const read = (await window.api.readFileForPanel(uriPath(uri)).catch(() => null)) as { ok?: boolean; content?: unknown } | null;
@@ -163,7 +163,7 @@ class AppWorkspace extends Workspace {
     return { uri, languageId: '', version: 0, doc: Text.of(read.content.split(/\r\n|\r|\n/)), getView: () => null };
   }
 
-  async displayFile(uri: string): Promise<EditorView | null> {
+  override async displayFile(uri: string): Promise<EditorView | null> {
     const open = this.getFile(uri);
     if (open) return open.view;
     return this.opener ? this.opener(uriPath(uri)) : null;

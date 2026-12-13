@@ -24,7 +24,6 @@ import { PrEditor } from './pr-editor';
 import type { EditorButton, PrEditorPreviewResult } from './pr-editor';
 
 const require = createRequire(import.meta.url);
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const golden = require('../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r10/__goldens__');

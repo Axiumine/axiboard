@@ -42,7 +42,7 @@ interface BoundaryProps { source: string; className?: string; children?: ReactNo
 interface BoundaryState { error: Error | null; source: string }
 
 class GenUiBoundary extends Component<BoundaryProps, BoundaryState> {
-  state: BoundaryState = { error: null, source: this.props.source };
+  override state: BoundaryState = { error: null, source: this.props.source };
 
   static getDerivedStateFromError(error: unknown): Partial<BoundaryState> {
     return { error: error instanceof Error ? error : new Error(String(error)) };
@@ -53,11 +53,11 @@ class GenUiBoundary extends Component<BoundaryProps, BoundaryState> {
     return props.source !== state.source ? { error: null, source: props.source } : null;
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo): void {
+  override componentDidCatch(error: Error, info: ErrorInfo): void {
     console.warn('[genui] the view failed', error, info.componentStack);
   }
 
-  render(): ReactNode {
+  override render(): ReactNode {
     if (this.state.error) return <Failure message={this.state.error.message || 'Unknown error'} source={this.props.source} className={this.props.className} />;
     return this.props.children;
   }

@@ -38,5 +38,13 @@ export default defineConfig({
     include: ['src/renderer/**/*.test.tsx'],
     environment: 'jsdom',
     setupFiles: ['src/renderer/test-setup.ts'],
+    // npm run test:coverage (vitest run --coverage); scripts/check-coverage.ts reads the summary.
+    coverage: {
+      provider: 'v8',
+      include: ['src/renderer/**/*.{ts,tsx}'],
+      exclude: ['**/*.test.tsx', '**/*.scenarios.ts', '**/*.generated.*', 'src/renderer/legacy/**', 'src/renderer/test-setup.ts'],
+      reporter: ['json-summary', 'text-summary'],
+      reportsDirectory: 'coverage/vitest',
+    },
   },
 });

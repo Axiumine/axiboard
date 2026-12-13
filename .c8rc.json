@@ -1,0 +1,17 @@
+{
+  "all": true,
+  "src": ["src", "shared/src", "scripts"],
+  "include": ["src/**", "shared/src/**", "scripts/**"],
+  "exclude": [
+    "**/*.test.*",
+    "**/*.scenarios.*",
+    "**/*.generated.*",
+    "**/*.d.ts",
+    "src/renderer/legacy/**",
+    "src/renderer/test-setup.ts"
+  ],
+  "extension": [".js", ".mjs", ".cjs", ".ts", ".tsx", ".mts"],
+  "exclude-after-remap": true,
+  "reporter": ["json-summary", "text-summary"],
+  "reports-dir": "coverage/node"
+}

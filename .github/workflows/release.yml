@@ -14,8 +14,9 @@ name: Release
 #
 # The tag must be the version the app already carries (package.json): the
 # release is the commit that numbers it, so a tag that does not match stops
-# before any build. The tests and the typecheck run first; a build starts
-# only when they pass. The release stays a draft until it is published on
+# before any build. Every gate runs first (docs/quality-gates.md: the checks
+# of a pull request, then the release-only ones); a build starts only when
+# they pass. The release stays a draft until it is published on
 # GitHub. Local builds are untouched: they are made by hand, when wanted
 # (npm run build:mac, build:win, build:linux).
 #
@@ -41,7 +42,7 @@ jobs:
     # Our private runners: the tests run on Linux (the fast suite does the same). It runs
     # for a tag from a maintainer or by hand, never for a fork.
     runs-on: [self-hosted, Linux, X64]
-    timeout-minutes: 30
+    timeout-minutes: 60
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -58,13 +59,10 @@ jobs:
             exit 1
           fi
 
-      # Our private runners carry no Node: this installs Node 24 into the runner's tool cache.
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          check-latest: true
-          cache: npm
-          cache-dependency-path: package-lock.json
+      # Every gate of a pull request (docs/quality-gates.md): the pre-push checks, actionlint, the tests with
+      # coverage, type coverage. It installs Node 24 on the runner, which carries none, and runs npm ci: the
+      # install fetches Electron and rebuilds better-sqlite3 for it (the database tests run under Electron as Node).
+      - uses: ./.github/actions/checks
 
       - name: The tag is the version of the app
         id: version
@@ -89,11 +87,123 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      # The install fetches Electron and rebuilds better-sqlite3 for it: the
-      # database tests run under Electron as Node.
+      # The gates that run only for a release (docs/quality-gates.md).
+      - name: Known vulnerabilities in what the app ships
+        run: npm audit --omit=dev --audit-level=high
+      - name: Registry signatures and provenance of the installed packages
+        run: npm audit signatures
+
+  # Semgrep (scripts/semgrep.mjs): the registry rulesets p/typescript, p/javascript, p/react, p/nodejsscan and
+  # p/secrets, on what changed since the previous release tag (it needs the tags and the history). A finding that is
+  # new fails; one that is not a problem is accepted in the code with `// nosemgrep: <rule id> -- why`.
+  semgrep:
+    name: semgrep
+    # Our private runners: they pull the semgrep/semgrep image, pinned by digest in scripts/semgrep.mjs.
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          check-latest: true
+      - name: Semgrep, against the previous release
+        run: node scripts/semgrep.mjs --docker --output "$RUNNER_TEMP/semgrep.json"
+      - name: Keep the result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: semgrep-result
+          path: ${{ runner.temp }}/semgrep.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # Qodana (qodana.yaml: the jetbrains/qodana-js image pinned by digest, the profile, the exclusions, the bootstrap
+  # and the failure conditions). It needs the repository secret QODANA_TOKEN, the Qodana Cloud token of this project;
+  # `npm run qodana` runs the same scan on a computer, with the token from Infisical or .env. When
+  # .qodana-baseline.sarif.json is there, the findings it lists are tolerated and only new ones count
+  # (docs/quality-gates.md).
+  qodana:
+    name: qodana
+    # Our private runners: the linter runs in Docker. Never GitHub-hosted: the token is in the job.
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 60
+    steps:
+      - name: The QODANA_TOKEN secret is there
+        env:
+          # A boolean: the secret itself does not enter this step.
+          HAS_TOKEN: ${{ secrets.QODANA_TOKEN != '' }}
+        run: |
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::error::The repository secret QODANA_TOKEN is missing: a release is scanned by Qodana. Add it (gh secret set QODANA_TOKEN --repo $GITHUB_REPOSITORY)."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The baseline, when there is one
+        id: baseline
+        run: |
+          if [ -f .qodana-baseline.sarif.json ]; then
+            echo "args=--baseline,.qodana-baseline.sarif.json" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: JetBrains/qodana-action@ebc36052f1e11cb3d0c02c2de950d70d538d9e30 # v2026.3.2
+        env:
+          QODANA_TOKEN: ${{ secrets.QODANA_TOKEN }}
+        with:
+          args: ${{ steps.baseline.outputs.args }}
+          # A whole-project scan: a release is not a pull request.
+          pr-mode: false
+          use-annotations: false
+          post-pr-comment: false
+          # The runner keeps its own Docker layers; a cache of GitHub's would only add a download.
+          use-caches: false
+          # The SARIF and the HTML report stay with the run.
+          upload-result: true
+
+  # Mutation testing of the renderer (stryker.config.mjs: its scope, its thresholds). The incremental file is kept
+  # between releases, so only the mutants of code that changed run again: a cold run takes about an hour.
+  mutation:
+    name: mutation
+    # Our private runners: about an hour of CPU on a cold run.
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          check-latest: true
+          cache: npm
+          cache-dependency-path: package-lock.json
       - run: npm ci
-      - run: npm test
-      - run: npm run typecheck
+      - name: The results of the last run
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: reports/stryker-incremental.json
+          key: stryker-${{ github.sha }}
+          restore-keys: stryker-
+      - name: Mutation testing
+        run: npm run test:mutation
+      - name: Keep the results for the next run
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: reports/stryker-incremental.json
+          key: stryker-${{ github.sha }}
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-report
+          path: reports/mutation/mutation.html
+          if-no-files-found: ignore
+          retention-days: 30
 
   desktop:
     name: ${{ matrix.name }}
@@ -133,10 +243,11 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      # The pacman package is made with bsdtar.
+      # The pacman package is made with bsdtar; the end-to-end tests run the
+      # app under a virtual display (xvfb).
       - name: Linux packaging tools
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libarchive-tools
+        run: sudo apt-get update && sudo apt-get install -y libarchive-tools xvfb
 
       # postinstall rebuilds the native modules (better-sqlite3, node-pty)
       # for Electron; electron-builder rebuilds them again for each arch.
@@ -151,7 +262,10 @@ jobs:
           # package.json), as on a Mac without one.
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
           GH_TOKEN: ${{ github.token }}
-        run: npx electron-builder $ARGS --publish never
+        run: |
+          # ARGS holds several flags: it is split on purpose.
+          # shellcheck disable=SC2086
+          npx electron-builder $ARGS --publish never
 
       # scripts/after-pack-herdr.js puts herdr-core in each Mac and Linux app,
       # or stops the build; an app without it would lose its sessions on quit.
@@ -246,6 +360,24 @@ jobs:
           done
           exit $status
 
+      # The end-to-end smoke tests (e2e/, playwright.config.ts) on the packed
+      # Linux app: it starts, draws its shell, opens its main screens and quits.
+      - name: End-to-end tests of the Linux app
+        if: runner.os == 'Linux'
+        env:
+          AXIBOARD_E2E_EXECUTABLE: dist/linux-unpacked/axiboard
+          CI: "1"
+        run: xvfb-run -a npm run test:e2e
+
+      - name: Keep the end-to-end report
+        if: failure() && runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-report
+          path: reports/e2e
+          if-no-files-found: ignore
+          retention-days: 30
+
       # What the app of this system is made of (scripts/third-party-notices.js).
       - name: SBOM
         env:
@@ -267,7 +399,8 @@ jobs:
 
   release:
     name: draft release
-    needs: [check, desktop]
+    # Every gate of a release, and the builds: a draft release is made only when all of them pass.
+    needs: [check, semgrep, qodana, mutation, desktop]
     if: github.ref_type == 'tag'
     # GitHub-hosted on purpose: this job runs once per release and cannot be tried
     # without a tag (a v* tag cannot be deleted or moved), so it keeps the runner it

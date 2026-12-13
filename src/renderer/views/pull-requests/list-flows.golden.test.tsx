@@ -25,7 +25,6 @@ import { createRequire } from 'node:module';
 import { Fragment, createElement } from 'react';
 
 const require = createRequire(import.meta.url);
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const golden = require('../../../../testing/golden/index.js');
 const { installRepoTabs } = require('../../../../testing/repo-tabs-vm.js') as { installRepoTabs(context: unknown, tabs: unknown): unknown };
 const legacyDir = path.join(import.meta.dirname, '../../legacy');

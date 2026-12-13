@@ -27,7 +27,6 @@ import { wtPatternsText } from './worktrees-changes';
 import { pointPage, resetWorktreesPage, setPageSessions } from '../../../../testing/worktrees-page';
 
 const require = createRequire(import.meta.url);
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const golden = require('../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');

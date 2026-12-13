@@ -1,0 +1,190 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// Runs the Qodana scan of this repository on this computer (npm run qodana): the same scan, with the same qodana.yaml,
+// that the release workflow runs on a version tag.
+//
+//   node scripts/qodana.mjs [qodana scan options...]
+//
+// It scans the repository it is run in: run it from the root of the repository, as npm run qodana does.
+// - It checks what it needs first (git, Docker with a running daemon, the qodana CLI) and lists every one that is missing
+//   in a single message.
+// - QODANA_TOKEN comes from Infisical, then the repository's .env file, then the environment (scripts/qodana-token.mjs
+//   says how). The token reaches `qodana scan` only through that child's environment: never a command line, never a file.
+// - The scan reads a COPY of the files git knows (tracked, plus untracked and not ignored), made in a temporary folder
+//   and committed there as a repository of its own: the .env file, node_modules and the build output never reach the
+//   container, which holds the token. Results go to .qodana/results, the cache to .qodana/cache (both in the
+//   repository, which should ignore .qodana/).
+//
+// Exit status: the one of `qodana scan` (255 when a failure condition of qodana.yaml is reached), 1 for a prerequisite
+// or a token that is missing.
+import { spawnSync } from 'node:child_process';
+import { cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { resolveQodanaToken, TokenError } from './qodana-token.mjs';
+import { run } from './run-program.mjs';
+
+const RESULTS = join('.qodana', 'results');
+const CACHE = join('.qodana', 'cache');
+// Never copied, whatever git says: git's own folder, the results of an earlier scan, and every .env file.
+const NEVER_COPIED = [/^\.git\//, /^\.qodana\//, /(^|\/)\.env($|\.)/];
+
+const SOURCES = {
+  infisical: 'Infisical',
+  'infisical-cli': 'the infisical CLI',
+  'env-file': 'the .env file',
+  environment: 'the environment',
+};
+
+const PREREQUISITES = [
+  ['git', ['--version'], 'git'],
+  ['docker', ['version', '--format', '{{.Server.Version}}'], 'Docker, installed and with its daemon running'],
+  ['qodana', ['--version'], 'the qodana CLI (https://www.jetbrains.com/help/qodana/qodana-cli.html)'],
+];
+
+/** What is wrong with a CLI older than the image of qodana.yaml (the CLI warns "non-compatible linter"), or undefined. */
+export function outdatedCli(cliOutput, yaml) {
+  const tag = yaml.split('\n').find((line) => line.startsWith('image:'))?.split('@')[0].split(':').at(-1);
+  const [imageMajor, imageMinor] = (tag ?? '').trim().split('.').map(Number);
+  const version = cliOutput.split('\n')[0].split(' ').find((word) => word.split('.').length === 3 && word.split('.').every((part) => Number.isInteger(Number.parseInt(part, 10))));
+  if (!Number.isInteger(imageMajor) || !Number.isInteger(imageMinor) || version === undefined) return undefined;
+
+  const [major, minor] = version.split('.').map(Number);
+  const older = major < imageMajor || (major === imageMajor && minor < imageMinor);
+  return older ? `the qodana CLI ${imageMajor}.${imageMinor} or newer, for the image of qodana.yaml (this one is ${version})` : undefined;
+}
+
+/** What is missing of the programs the scan needs, each described for the person who installs it. */
+export function missingPrerequisites(runProgram = run, yaml = '') {
+  const missing = [];
+  for (const [command, args, what] of PREREQUISITES) {
+    const done = runProgram(command, args);
+    if (done.status !== 0) missing.push(what);
+    else if (command === 'qodana') missing.push(...[outdatedCli(done.stdout, yaml)].filter(Boolean));
+  }
+  return missing;
+}
+
+/** The files git knows in `root` and the scan may read, by path from `root`. */
+export function knownFiles(root, runProgram = run) {
+  const listed = runProgram('git', ['-C', root, 'ls-files', '--cached', '--others', '--exclude-standard', '-z']);
+  if (listed.status !== 0) throw new Error(`git ls-files failed in ${root}: ${listed.stderr.trim()}`);
+
+  return listed.stdout.split('\0').filter((file) => file !== '' && !NEVER_COPIED.some((never) => never.test(file)));
+}
+
+/** Copies `files` from `root` to `dest`. A file that is gone and a folder (a submodule) are left out. Answers the count. */
+export function copyFiles({ root, dest, files }) {
+  let copied = 0;
+  for (const file of files) {
+    const from = join(root, file);
+    const stat = lstatSync(from, { throwIfNoEntry: false });
+    if (stat === undefined || stat.isDirectory()) continue;
+
+    mkdirSync(dirname(join(dest, file)), { recursive: true });
+    cpSync(from, join(dest, file), { verbatimSymlinks: true });
+    copied += 1;
+  }
+  return copied;
+}
+
+/**
+ * Makes a repository of one commit of the copy, which Qodana asks for (the revision of a report, the files it may read).
+ * `-f`: the copy holds only what was chosen, whatever a .gitignore or the user's own git configuration would say.
+ */
+export function commitCopy(dest, runProgram = run) {
+  const author = ['-c', 'user.name=qodana', '-c', 'user.email=qodana@example.invalid'];
+  const quiet = ['-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false'];
+  const steps = [
+    ['init', ['init', '-q']],
+    ['add', ['add', '-A', '-f']],
+    ['commit', [...author, ...quiet, 'commit', '-q', '-m', 'scan']],
+  ];
+
+  for (const [name, args] of steps) {
+    const done = runProgram('git', ['-C', dest, ...args]);
+    if (done.status !== 0) throw new Error(`git ${name} failed in the copy: ${done.stderr.trim()}`);
+  }
+}
+
+/** The environment of the scan: the process's, without the Infisical settings, and the token. */
+export function scanEnvironment(env, token) {
+  const kept = Object.entries(env).filter(([name]) => !name.startsWith('INFISICAL_'));
+  return { ...Object.fromEntries(kept), QODANA_TOKEN: token };
+}
+
+export function scanArguments({ project, results, cache, extra }) {
+  return ['scan', '--project-dir', project, '--results-dir', results, '--cache-dir', cache, ...extra];
+}
+
+function describeFailure(error) {
+  return error instanceof TokenError ? error.message : `${error.name} ${error.code ?? ''}`.trim();
+}
+
+/** `qodana scan` in the terminal of this process. The token travels in the child's environment and nowhere else. */
+function scan(args, token) {
+  // eslint-disable-next-line sonarjs/no-os-command-from-path -- the qodana CLI from the PATH, as every hook of this repository
+  const done = spawnSync('qodana', args, { stdio: 'inherit', env: scanEnvironment(process.env, token) });
+  return done.status ?? 1;
+}
+
+/** Scans a copy of the known files, which is gone when this returns or the process exits (a Ctrl-C included). */
+function scanCopy({ root, extra, token, deps }) {
+  const copy = mkdtempSync(join(tmpdir(), 'axiboard-qodana-'));
+  const remove = () => {
+    rmSync(copy, { recursive: true, force: true });
+  };
+  process.once('exit', remove);
+
+  try {
+    const count = copyFiles({ root, dest: copy, files: knownFiles(root, deps.run) });
+    commitCopy(copy, deps.run);
+    const results = join(root, RESULTS);
+    const cache = join(root, CACHE);
+    mkdirSync(results, { recursive: true });
+    mkdirSync(cache, { recursive: true });
+    console.error(`qodana: scanning a copy of ${count} files; results in ${RESULTS}`);
+
+    return deps.scan(scanArguments({ project: copy, results, cache, extra }), token);
+  } finally {
+    remove();
+    process.removeListener('exit', remove);
+  }
+}
+
+/** Answers the exit status. `deps` is for tests: `root`, `run`, `scan`. */
+export async function main(extra, given = {}) {
+  const deps = { root: process.cwd(), run, scan, ...given };
+
+  const yaml = readFileSync(join(deps.root, 'qodana.yaml'), 'utf8');
+  const missing = missingPrerequisites(deps.run, yaml);
+  if (missing.length > 0) {
+    const list = missing.map((what) => `  - ${what}`).join('\n');
+    console.error(`qodana: missing prerequisites:\n${list}`);
+    return 1;
+  }
+
+  const found = await resolveQodanaToken({ root: deps.root }).catch((error) => {
+    console.error(`qodana: ${describeFailure(error)}`);
+  });
+  if (found === undefined) return 1;
+  console.error(`qodana: QODANA_TOKEN from ${SOURCES[found.source]}`);
+
+  return scanCopy({ root: deps.root, extra, token: found.token, deps });
+}
+
+/** A Ctrl-C ends the scan, and exiting through process.exit runs the 'exit' listener that removes the copy. */
+export function interrupted() {
+  process.exit(130);
+}
+
+// Run, not imported.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.once('SIGINT', interrupted);
+  process.exitCode = await main(process.argv.slice(2)).catch((error) => {
+    console.error(`qodana: ${describeFailure(error)}`);
+    return 1;
+  });
+}

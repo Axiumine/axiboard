@@ -29,7 +29,6 @@ interface Golden {
   expectGolden(name: string, value: unknown, opts: { dir: string }): void;
   matchGolden(name: string, value: unknown, opts: { dir: string }): void;
 }
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const golden = require('../../../../testing/golden/index.js') as Golden;
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r10/__goldens__');
 const skip = !!golden.missingDeps();
@@ -91,7 +90,6 @@ function plainSearch(s: ReturnType<Api['prParseSearch']>): Json {
 }
 
 function jsdomDocument(): Document {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { JSDOM } = require('jsdom') as { JSDOM: new (html: string) => { window: { document: Document } } };
   return new JSDOM('<!doctype html><body></body></html>').window.document;
 }

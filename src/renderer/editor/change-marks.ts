@@ -175,12 +175,12 @@ class ChangeMarker extends GutterMarker {
     Object.assign(this, { kind, start, end, deletedAbove, deletedBelow });
   }
 
-  eq(other: ChangeMarker): boolean {
+  override eq(other: ChangeMarker): boolean {
     return this.kind === other.kind && this.start === other.start && this.end === other.end
       && this.deletedAbove === other.deletedAbove && this.deletedBelow === other.deletedBelow;
   }
 
-  toDOM(): HTMLElement {
+  override toDOM(): HTMLElement {
     const wrap = document.createElement('span');
     const add = (className: string): void => {
       const el = document.createElement('div');

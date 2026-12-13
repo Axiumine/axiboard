@@ -26,7 +26,6 @@ import type { WtBranches } from './worktrees-create';
 import type { WorktreeRepo } from './worktrees-list';
 
 const require = createRequire(import.meta.url);
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const golden = require('../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');

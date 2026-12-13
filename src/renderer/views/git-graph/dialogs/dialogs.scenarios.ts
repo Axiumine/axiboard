@@ -11,7 +11,6 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 export const golden = require('../../../../../testing/golden/index.js');
 
 export const GOLDENS = path.join(import.meta.dirname, '../../../../../testing/golden/r12b/__goldens__');

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Before a commit: the fast checks of the staged files (scripts/hooks.ts, docs/quality-gates.md).
+# npm install sets core.hooksPath to .githooks (scripts/install-hooks.mjs).
+cd "$(git rev-parse --show-toplevel)" || exit 1
+exec node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/hooks.ts pre-commit

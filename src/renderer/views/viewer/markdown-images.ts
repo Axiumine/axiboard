@@ -41,6 +41,7 @@ function resolveSrcOfTag(tag: string, filePath: string): string {
 
 /** `html` (raw HTML inside Markdown) with the relative `src` and `poster` of its media read from the folder of `filePath`. */
 export function resolveHtmlMedia(html: string, filePath: string): string {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- a fixed alternation with no repetition: it cannot backtrack
   if (!filePath || !/<(?:img|video|source)\b/i.test(html)) return html;
   return html.replace(MEDIA_TAG, (tag) => resolveSrcOfTag(tag, filePath));
 }

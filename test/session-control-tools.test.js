@@ -24,7 +24,7 @@ test('the instructions are the exact ones', () => {
     '- When you finish a task another session gave you, send it a message whose subject starts with "Done:".',
     '- Write to the fewest sessions that must act, and say each thing once. Send "owner" only what the user must decide or know.',
     '- Before editing files another session might edit, claim them with claim_files, and release them when you are done.',
-    "- Your project's plan, its phases and its todos are in Axiboard, not in files: read them with read_plan, change them with edit_plan and update_plan.",
+    "- Your project's plan (its phases with their items) and its todos are in Axiboard, not in files: read them with read_plan, change them with update_plan.",
   ].join('\n'));
 });
 
@@ -51,7 +51,6 @@ test('tool annotations tell the truth', () => {
     show_ui: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     read_plan: reads,
     // A delete can be restored and the text keeps its last versions.
-    edit_plan: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     update_plan: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   });
 });
@@ -111,11 +110,6 @@ test('the schemas have the arguments and the limits of the design', () => {
   assert.deepEqual(shape('ui_reference'), {});
   assert.deepEqual(shape('show_ui'), { title: { type: 'string', minLength: 1, maxLength: 120 }, ui: { type: 'string', minLength: 1, maxLength: 100000 } });
   assert.deepEqual(shape('read_plan'), { project: text });
-  const planText = { type: 'string', minLength: 1, maxLength: 2000000 };
-  assert.deepEqual(shape('edit_plan'), {
-    project: text, old_text: planText, new_text: { ...planText, minLength: 0 }, append: planText, text: { ...planText, minLength: 0 },
-    base_revision: { type: 'integer', minimum: 0, maximum: 2147483647 },
-  });
   const changes = shape('update_plan').changes;
   assert.deepEqual({ ...changes, items: undefined }, { type: 'array', items: undefined, minItems: 1, maxItems: 200 });
   assert.deepEqual(changes.items.required, ['op']);
@@ -129,7 +123,7 @@ test('the schemas have the arguments and the limits of the design', () => {
     ['send_message', ['to', 'subject', 'body']], ['read_messages', []],
     ['set_status', []], ['claim_files', ['paths']], ['release_files', []],
     ['ui_reference', []], ['show_ui', ['title', 'ui']],
-    ['read_plan', []], ['edit_plan', []], ['update_plan', ['changes']],
+    ['read_plan', []], ['update_plan', ['changes']],
   ]);
 });
 
@@ -255,5 +249,4 @@ test("update_plan's changes are objects with only their own fields", () => {
   }
   assert.equal(read('update_plan', { changes: Array(200).fill({ op: 'add_todo', text: 't' }) }).error, undefined);
   assert.match(read('update_plan', {}).error, /"changes"/);
-  assert.match(read('edit_plan', { base_revision: -1 }).error, /"base_revision" must be a whole number from 0/);
 });

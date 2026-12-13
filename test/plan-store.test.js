@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 
 const { parsePlan, parseTodos } = require(srcPaths.file('shared/src/plan-parser'));
 const { renderTracker, renderTodos } = require(srcPaths.file('shared/src/plan-serializer'));
-const { createPlanStore, hasBody } = require(srcPaths.file('src/main/plan-store'));
+const { createPlanStore } = require(srcPaths.file('src/main/plan-store'));
 const { makeMemoryPlanDb } = require('../testing/memory-plan-db');
 
 function clock(start = Date.parse('2026-12-12T10:00:00.000Z')) {
@@ -131,34 +131,15 @@ test('changes made one after the other from stale reads are all kept', () => {
   assert.deepEqual(shot.todos.map(t => t.text), ['From A', 'From B']);
 });
 
-test('the text: whole from its revision, one exact piece, or added at the end', () => {
+test('the text 1.6 kept is only read, and emptied as a new version: the old one stays among the versions', () => {
   const { store, db } = setup();
   assert.deepEqual(store.readText('p'), { body: '', revision: 0 });
-  assert.deepEqual(store.editText('p', { body: '# Plan\n\nStep one.\n', baseRevision: 0 }), { ok: true, revision: 1, changed: true });
-  // A writer that read revision 0 does not overwrite revision 1.
-  assert.deepEqual(store.editText('p', { body: 'stale', baseRevision: 0 }), { ok: false, conflict: true, revision: 1, body: '# Plan\n\nStep one.\n' });
-  assert.deepEqual(store.editText('p', { oldText: 'Step one.', newText: 'Step one, done.' }, 's1'), { ok: true, revision: 2, changed: true });
-  assert.match(store.editText('p', { oldText: 'missing', newText: 'x' }).error, /not in the plan/);
-  store.editText('p', { append: 'Step two.' });
-  assert.equal(store.readText('p').body, '# Plan\n\nStep one, done.\n\nStep two.\n');
-  assert.match(store.editText('p', { oldText: 'Step', newText: 'x' }).error, /2 times/);
-  assert.deepEqual(store.editText('p', { body: store.readText('p').body, baseRevision: 3 }), { ok: true, revision: 3, changed: false });
-  assert.deepEqual(db.listPlanDocRevisions('p', 10).map(r => r.revision), [3, 2, 1]);
-  assert.equal(hasBody('# Only a title\n<!-- note -->\n'), false);
-  assert.equal(hasBody('# Title\n\nSome text\n'), true);
-  // Comments over several lines, side by side, and one left open, as the old regular expression read them.
-  assert.equal(hasBody('# T\n<!-- a\nb -->\n<!-- c --><!-- d -->\n'), false);
-  assert.equal(hasBody('# T\n<!-- a --> text <!-- b -->\n'), true);
-  assert.equal(hasBody('# T\n<!-- never closed\n'), true);
-  assert.equal(hasBody('# T\n<!-->\n'), true);
-  assert.equal(hasBody('<!-- <!-- nested --> -->\n'), true);
-});
-
-test('only the last 50 versions of the text are kept', () => {
-  const { store, db } = setup();
-  for (let i = 1; i <= 55; i++) store.editText('p', { body: `v${i}`, baseRevision: i - 1 });
-  const kept = db.listPlanDocRevisions('p', 100).map(r => r.revision);
-  assert.equal(kept.length, 50);
-  assert.equal(kept[0], 55);
-  assert.equal(kept[49], 6);
+  db.savePlanDoc({ projectId: 'p', body: '# Plan\n\nStep one.\n', revision: 1, updatedAt: 't', updatedBy: null });
+  assert.deepEqual(store.readText('p'), { body: '# Plan\n\nStep one.\n', revision: 1 });
+  assert.equal(store.clearText('p'), 2);
+  assert.deepEqual(store.readText('p'), { body: '', revision: 2 });
+  assert.deepEqual(db.listPlanDocRevisions('p', 10).map(r => [r.revision, r.body]), [[2, ''], [1, '# Plan\n\nStep one.\n']]);
+  // Nothing writes it any more.
+  for (const name of ['editText', 'importText']) assert.equal(store[name], undefined, name);
+  assert.deepEqual(Object.keys(store.markdown('p', 'P')), ['plan-tracker.md', 'todos.md']);
 });

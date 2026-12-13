@@ -10,7 +10,7 @@
 // stays 1 (hello.ts). The desktop still checks parameters with its own
 // combinators: a desktop test compares this list with them.
 
-import type { ClaudeAccountsAnswer, Folder, PlanChange, PlanChangesAnswer, PlanText, PlanTextSaved, Project, ProjectPlan } from './dto';
+import type { ClaudeAccountsAnswer, Folder, PlanChange, PlanChangesAnswer, Project, ProjectPlan } from './dto';
 import type { CachesAnswer, DeploymentsAnswer, DispatchAnswer, EditAnswer as ActionsEditAnswer, FileAnswer, JobAnswer, LogAnswer as ActionsLogAnswer, OwnerActionResult, ProcessUsage, ProjectDiskUsage, ProjectTasksAnswer, RefsAnswer, RunAnswer, RunnersAnswer, RunsAnswer, TaskRunAnswer, WorkflowsAnswer } from './dto-actions';
 import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, LocatedFile, MemoriesAnswer, OkAnswer, OpenedFilesAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SessionAlert, SessionRead, UploadAnswer } from './dto-files';
 import type { Branches, CommitDetail, CommitStagedResult, DiscardResult, EnvFilesState, FileDiff, FileDiffBetween, FileTimelineDiff, GitGraphActionResult, GitInfo, GitRemotes, GraphData, IgnoreResult, MergedList, ProjectGitStatus, PrunePreview, PruneResult, PullBranchResult, ReadEditFileResult, RemoveResult, SaveEditFileResult, SideDiff, SuggestedWorktreePath, Timeline, WorktreeChanges, WorktreeEnvFiles, WorktreeListing, WorktreeMoveResult, WorktreeSettingsResult } from './dto-git';
@@ -59,7 +59,6 @@ type RemoteMethods = {
   'get-harnesses': { params: []; result: Harness[] };
   'get-memories': { params: []; result: MemoriesAnswer };
   'get-opened-files': { params: []; result: OpenedFilesAnswer };
-  'get-plan-text': { params: [p1: string]; result: PlanText };
   'get-plans': { params: []; result: Plan[] };
   'get-project-git-diff': { params: [p1: string, p2: string, p3: string, p4?: 'unstaged' | 'staged' | null | undefined]; result: SideDiff };
   'get-project-git-info': { params: [p1: string]; result: GitInfo };
@@ -103,11 +102,9 @@ type RemoteMethods = {
   'remove-opened-file': { params: [p1: string]; result: OpenedFilesAnswer };
   'rename-session': { params: [p1: string, p2?: string | null | undefined]; result: unknown };
   'replace-in-project-files': { params: [p1: string, p2: { query: string; isRegex?: boolean | null | undefined; matchCase?: boolean | null | undefined; wholeWord?: boolean | null | undefined; include?: string | null | undefined; exclude?: string | null | undefined; replace: string; files: ({ path: string; matches?: ({ line: number; column: number; length?: number; text: string })[] | null | undefined })[] }]; result: ReplaceResult };
-  'resolve-plan-straggler': { params: [p1: string, p2: 'use' | 'discard']; result: OkAnswer };
   'resolve-schedule-launch': { params: [p1: string]; result: unknown };
   'run-schedule': { params: [p1: string]; result: unknown };
   'save-listed-file': { params: [p1: string, p2: string, p3?: string | null | undefined]; result: unknown };
-  'save-plan-text': { params: [p1: string, p2: string, p3: number]; result: PlanTextSaved };
   'save-project-brief': { params: [p1: string, p2: string]; result: unknown };
   'save-project-file': { params: [p1: string, p2: string, p3: string, p4?: string | null | undefined]; result: unknown };
   'save-project-git-edit-file': { params: [p1: string, p2: string, p3: string, p4: string, p5?: string | null | undefined]; result: SaveEditFileResult | null };
@@ -328,7 +325,6 @@ const REMOTE_METHODS = [
   'get-knowledge-status',
   'get-memories',
   'get-opened-files',
-  'get-plan-text',
   'get-plans',
   'get-process-usage',
   'get-project-disk-usage',
@@ -408,14 +404,12 @@ const REMOTE_METHODS = [
   'rename-session',
   'render-pull-request-markdown',
   'replace-in-project-files',
-  'resolve-plan-straggler',
   'resolve-schedule-launch',
   'restart-task',
   'run-git-graph-action',
   'run-pull-request-action',
   'run-schedule',
   'save-listed-file',
-  'save-plan-text',
   'save-project-brief',
   'save-project-file',
   'save-project-git-edit-file',

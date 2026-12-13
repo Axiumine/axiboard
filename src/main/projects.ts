@@ -23,9 +23,9 @@ import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import { pathToFileURL } from 'url';
-import { createPlanStore, hasBody } from './plan-store';
-import type { PlanOp, PlanStore, TextEdit } from './plan-store';
-import { BACKUP_DIR, PLAN_FILES, createPlanMigration } from './plan-migration';
+import { createPlanStore } from './plan-store';
+import type { PlanOp, PlanStore } from './plan-store';
+import { BACKUP_DIR, PLAN_FILES, createPlanMigration, readPlanSteps } from './plan-migration';
 import type { PlanFile, PlanMigration } from './plan-migration';
 import type { PlanDb } from './plan-types';
 import { planLineText } from './remote-plan';
@@ -101,7 +101,7 @@ const pullRequestEdits = require('./pull-request-edits') as typeof import('./pul
 const actions = require('./actions') as typeof import('./actions');
 const actionsEdits = require('./actions-edits') as typeof import('./actions-edits');
 interface PlanParserApi {
-  parsePlan: (text: string) => unknown;
+  parsePlan: (text: string) => { total: number };
   parseTodos: (text: string) => unknown;
   toggleLine: (text: string, lineNo: number, done: boolean) => { ok: boolean; content: string; text: string };
   setLineText: (text: string, lineNo: number, newText: unknown) => { ok: boolean; content: string; text: string; previous: string };
@@ -441,10 +441,10 @@ function foldersSection(folderPaths: string[]) {
   return lines.join('\n') + '\n';
 }
 
-// The plan, its phases and its todos are in the database since 1.5
-// (plan-store.ts): agents change them with Axiboard's tools (read_plan,
-// edit_plan, update_plan), and the rules say to read them only when the user
-// brings the plan or the todos up. plan.md, plan-tracker.md and todos.md are
+// The plan (its phases with their items) and its todos are in the database
+// since 1.6 (plan-store.ts), with no free text since 1.7: agents change them
+// with Axiboard's tools (read_plan, update_plan), and the rules say to read
+// them only when the user brings the plan or the todos up. plan.md, plan-tracker.md and todos.md are
 // the files they were kept in before, moved once by plan-migration.ts; a phone
 // still names them. memory.md is the agent's to create when it first needs it.
 // note.md is the user's own notes pad (the Note button), made when first opened.
@@ -557,20 +557,19 @@ function briefRules(root: string) {
   const note = path.join(root, NOTE_FILE);
   return `## Working rules
 - This folder is the project. Keep notes and drafts here, not in the attached folders.
-- The project's plan, its phases and its todos are kept in Axiboard, not in files. Use
-  Axiboard's tools: read_plan reads them, with the id of each phase, item and todo;
-  edit_plan changes the plan's text; update_plan adds, ticks, edits, moves and deletes
-  phases, items and todos, several at once.
-- When the user asks for a plan, write it with edit_plan in whatever form fits the work,
-  and keep its phases up to date with update_plan: one phase per step of the work, each
-  with its items. Tick an item when it is finished, and a phase when the whole phase is
+- The project's plan (its phases with their items) and its todos are kept in Axiboard,
+  not in files. Use Axiboard's tools: read_plan reads them, with the id of each phase,
+  item and todo; update_plan adds, ticks, edits, moves and deletes them, several at once.
+- When the user asks for a plan, write it with update_plan as phases: one phase per step
+  of the work, each with its items. The plan has no free text: say what each step does
+  in its items. Tick an item when it is finished, and a phase when the whole phase is
   done. Axiboard shows this progress.
 - Keep follow-ups and ideas as todos (update_plan, add_todo). When asked to add a todo,
   add it there. Tick a todo when it is done. Work that is already a phase or an item of
   the plan does not belong in the todos as well.
-- Never create or edit plan.md, plan-tracker.md or todos.md: Axiboard no longer reads
-  them. Without Axiboard's tools (a session started outside Axiboard, or Axiboard is
-  closed), do not write the plan anywhere else: tell the user the change you would make.
+- Never create or edit plan.md, plan-tracker.md or todos.md, and do not write the plan in
+  any other file: Axiboard no longer reads them. Without Axiboard's tools (a session
+  started outside Axiboard, or Axiboard is closed), tell the user the change you would make.
 - Anything you want to remember across sessions goes in ${memory}. It may not exist yet:
   create it when you first need it.
 - ${note} is the user's own notes pad. Do not write in it unless the user asks
@@ -754,13 +753,15 @@ function createProjectFile(projectId: string, name: string, content?: unknown) {
   if (!project) return { error: 'Project not found' };
   if (!PROJECT_FILES.includes(name)) return { error: `Not a project file: ${name}` };
   const filePath = path.join(project.root, name);
-  // The plan, the tracker and the todos are in the database once moved
-  // (plan-store.ts): no file is made, or a session would read it as one
-  // written with the old rules.
+  // The phases and the todos are in the database once moved (plan-store.ts):
+  // no file is made, or a session would read it as one written with the old
+  // rules. The plan has no text: one sent for plan.md (an older phone) goes
+  // into the project's note, not lost.
   if ((PLAN_FILES as readonly string[]).includes(name) && project.planStore === 'db') {
-    if (name === 'plan.md' && typeof content === 'string' && content.trim() && planStore && !hasBody(planStore.readText(project.id).body)) {
-      const current = planStore.readText(project.id);
-      planStore.editText(project.id, { body: content, baseRevision: current.revision });
+    if (name === PLAN_FILE && typeof content === 'string' && content.trim() && planMigration) {
+      try {
+        planMigration.addToNote(project, [{ heading: `plan.md sent on ${new Date().toISOString().slice(0, 10)}`, text: content }]);
+      } catch (err) { return { error: errMessage(err) }; }
     }
     return { ok: true, filePath, created: false, inDatabase: true };
   }
@@ -2605,7 +2606,7 @@ function retryPlanMigration(projectId: unknown) {
   return { ok: true, backupDir: result.backupDir };
 }
 
-/** Everything the Plan tab shows: the phases and todos, whether a plan is written, the session links, and the move's state. */
+/** Everything the Plan tab shows: the phases and todos, the session links, and the move's state. `hasPlan`: it has phases. */
 function readProjectPlan(projectId: string) {
   const parts = planParts(projectId);
   if ('error' in parts) return parts;
@@ -2616,37 +2617,33 @@ function readProjectPlan(projectId: string) {
   const paths = { planPath, trackerPath, todosPath };
   if (project.planStore !== 'db') {
     // Not moved yet: the files, read only.
+    const plan = planParser.parsePlan(readTextOrEmpty(trackerPath));
     return {
       ok: true,
-      plan: planParser.parsePlan(readTextOrEmpty(trackerPath)),
+      plan,
       todos: planParser.parseTodos(readTextOrEmpty(todosPath)),
       links: db.listPlanLinks(projectId),
       ...paths,
-      hasPlan: hasBody(readTextOrEmpty(planPath)),
+      hasPlan: plan.total > 0,
       hasTracker: fs.existsSync(trackerPath),
       hasTodos: fs.existsSync(todosPath),
       store: 'files',
-      revision: 0,
       migrationError: migration.errorOf(project.id),
-      straggler: null,
       backupDir: null,
     };
   }
   const shot = store.snapshot(project.id);
-  const pending = migration.pendingStraggler(project.id);
   return {
     ok: true,
     plan: shot.plan,
     todos: shot.todos,
     links: db.listPlanLinks(projectId),
     ...paths,
-    hasPlan: hasBody(shot.body),
+    hasPlan: shot.plan.phases.length > 0,
     hasTracker: shot.plan.phases.length > 0,
     hasTodos: shot.todos.length > 0,
     store: 'db',
-    revision: shot.revision,
     migrationError: null,
-    straggler: pending ? { file: pending.file, at: pending.importedAt } : null,
     backupDir: migration.backupDir(project.id),
   };
 }
@@ -2730,39 +2727,15 @@ function applyPlanOps(projectId: string, ops: unknown) {
   return { ok: true, ids: result.ids, created: result.created, plan: readProjectPlan(parts.project.id) };
 }
 
-/** The plan's text and its revision, and a plan.md a session wrote after the text changed, waiting for the user. */
-function getPlanText(projectId: string) {
-  const parts = planInDb(projectId);
-  if ('error' in parts) {
-    // Not moved yet: plan.md, read only.
-    const project = db.getProject(String(projectId || ''));
-    if (!project || !planMigration) return parts;
-    return { ok: true, body: readTextOrEmpty(path.join(project.root, PLAN_FILE)), revision: 0, readOnly: true, straggler: null };
-  }
-  const { body, revision } = parts.store.readText(parts.project.id);
-  const pending = parts.migration.pendingStraggler(parts.project.id);
-  return { ok: true, body, revision, readOnly: false, straggler: pending ? { file: pending.file, at: pending.importedAt, body: pending.content } : null };
-}
-
-/** The Plan tab's editor saves the whole text from the revision it read: a text that changed meanwhile is not overwritten. */
-function savePlanText(projectId: string, body: unknown, baseRevision: unknown) {
-  const parts = planInDb(projectId);
-  if ('error' in parts) return parts;
-  if (typeof body !== 'string') return { error: 'The text must be text.' };
-  const result = parts.store.editText(parts.project.id, { body, baseRevision: Number(baseRevision) });
-  if (result.ok) return { ok: true, revision: result.revision };
-  if ('conflict' in result && result.conflict) return { conflict: true, revision: result.revision, body: result.body };
-  return { error: (result as { error: string }).error };
-}
-
 // --- The plan for a phone ---
 //
 // A phone of 1.5 or earlier changes a line of the tracker or the todos by its number,
 // with the text it saw there (main.js remotePlanEdit), and may open the
 // plan's files by their paths. Both keep working with the plan in the
 // database: the line is looked up and checked in one go, so the change lands
-// on the entry the phone saw, and the three paths are read from the database
-// (the text of plan.md can be saved too; the tracker and the todos only read).
+// on the entry the phone saw, and the tracker and the todos are written out
+// from the database, read only. The plan has no text: plan.md reads empty, and
+// is not saved.
 
 const PHONE_PLAN_CHANGED = 'The plan changed meanwhile. Pull to refresh and try again.';
 
@@ -2794,53 +2767,29 @@ function planFileAt(filePath: unknown): { projectId: string; name: PlanFile } | 
 const sha1Of = (text: string) => crypto.createHash('sha1').update(Buffer.from(text, 'utf8')).digest('hex');
 
 /**
- * A plan file as a phone reads one: its text from the database, and a version
- * (the sha1 of the text, as a file's) to save it back with. The tracker and
- * the todos are written out from their entries, and only read.
+ * A plan file as a phone reads one, with a version (the sha1 of the text, as
+ * a file's), read only: the tracker and the todos written out from their
+ * entries, and plan.md empty (the plan has no text).
  */
 function readPlanFile(projectId: string, name: unknown) {
   const parts = planInDb(projectId);
   if ('error' in parts) return { ok: false as const, error: parts.error };
   if (!(PLAN_FILES as readonly string[]).includes(String(name))) return { ok: false as const, error: `Not a plan file: ${String(name)}` };
-  const content = parts.store.markdown(parts.project.id, parts.project.name)[name as PlanFile];
-  const doc = name === PLAN_FILE ? planTables?.getPlanDoc(parts.project.id) : null;
-  const modified = Date.parse(doc?.updatedAt || '') || 0;
-  return { ok: true as const, content, version: sha1Of(content), modified, readOnly: name !== PLAN_FILE };
+  const content = name === PLAN_FILE ? '' : parts.store.markdown(parts.project.id, parts.project.name)[name as 'plan-tracker.md' | 'todos.md'];
+  return { ok: true as const, content, version: sha1Of(content), modified: 0, readOnly: true };
 }
 
-/**
- * Save the text of plan.md from a phone: with `expectedVersion` (the version
- * it read), only if the text is still that one, else the CHANGED answer a file
- * that moved on the computer gets. The tracker and the todos are not saved as
- * text: their phases, items and todos are changed one by one.
- */
-function savePlanFile(projectId: string, name: unknown, content: unknown, expectedVersion?: unknown) {
+/** A phone's save of a plan file: refused, the plan is changed entry by entry (and has no text to save). */
+function savePlanFile(projectId: string, name: unknown) {
   const parts = planInDb(projectId);
   if ('error' in parts) return { ok: false as const, error: parts.error };
-  if (name !== PLAN_FILE) {
-    return { ok: false as const, error: `${String(name)} is written out from the plan in Axiboard and cannot be saved as text: change its entries in the plan instead.` };
+  if (name === PLAN_FILE) {
+    return { ok: false as const, error: 'Axiboard keeps no plan text any more: the plan is its phases and todos. Put this text in the project\'s note.' };
   }
-  if (typeof content !== 'string') return { ok: false as const, error: 'The text must be text.' };
-  const current = parts.store.readText(parts.project.id);
-  const version = sha1Of(current.body);
-  if (typeof expectedVersion === 'string' && expectedVersion !== version) {
-    return { ok: false as const, code: 'CHANGED', error: 'The file changed on the computer', version };
-  }
-  const result = parts.store.editText(parts.project.id, { body: content, baseRevision: current.revision });
-  if (!result.ok) return { ok: false as const, error: 'conflict' in result && result.conflict ? 'The file changed on the computer' : (result as { error: string }).error };
-  return { ok: true as const, version: sha1Of(content) };
+  return { ok: false as const, error: `${String(name)} is written out from the plan in Axiboard and cannot be saved as text: change its entries in the plan instead.` };
 }
 
-/** 'use' or 'discard' the plan.md a session wrote after the text changed. */
-function resolvePlanStraggler(projectId: string, action: unknown) {
-  const parts = planInDb(projectId);
-  if ('error' in parts) return parts;
-  const result = parts.migration.resolveStraggler(parts.project.id, action);
-  if ('ok' in result) planCtx?.send?.('project-plan-changed', parts.project.id);
-  return result;
-}
-
-/** The plan as the three files of 1.5 and earlier, into the project's .axiboard-backup folder. */
+/** The plan as plan-tracker.md and todos.md, the files of 1.5 and earlier, into the project's .axiboard-backup folder. */
 function exportPlanFiles(projectId: string) {
   const parts = planInDb(projectId);
   if ('error' in parts) return parts;
@@ -2855,19 +2804,14 @@ function planBackupFolder(projectId: string) {
   return isDirectory(dir) ? { ok: true, dir } : { error: 'This project has no backup of its plan files.' };
 }
 
-/** What a session's tools use of the plan (session-control.js read_plan, edit_plan, update_plan). */
+/** What a session's tools use of the plan (session-control.js read_plan, update_plan). */
 function planTools() {
   return {
     read(projectId: string) {
       const parts = planInDb(projectId);
       if ('error' in parts) return parts;
       const shot = parts.store.snapshot(parts.project.id);
-      return { ok: true as const, text: shot.body, revision: shot.revision, phases: shot.plan.phases, todos: shot.todos };
-    },
-    editText(projectId: string, edit: TextEdit, sessionId: string) {
-      const parts = planInDb(projectId);
-      if ('error' in parts) return { ok: false as const, error: parts.error };
-      return parts.store.editText(parts.project.id, edit, sessionId);
+      return { ok: true as const, phases: shot.plan.phases, todos: shot.todos };
     },
     applyOps(projectId: string, ops: PlanOp[], sessionId: string) {
       const parts = planInDb(projectId);
@@ -2885,29 +2829,34 @@ function recordPlanLink(projectId: string, kind: string, itemText: unknown, sess
 }
 
 /**
- * Copy a plan-mode plan from ~/.claude/plans into the project as its plan's text.
- * The tracker is left for a session to derive; the page says so.
+ * A plan-mode plan from ~/.claude/plans into the project: its steps become
+ * phases with their items, added after the project's own (readPlanSteps).
+ * Its other text stays in the plan file.
  */
-function adoptPlan(projectId: string, filename: unknown, { replace = false, dir }: { replace?: boolean; dir?: string } = {}) {
+function adoptPlan(projectId: string, filename: unknown, { dir }: { replace?: boolean; dir?: string } = {}) {
   const parts = planInDb(projectId);
   if ('error' in parts) return parts;
   // `dir`: the plans folder of another Claude account, one of the known ones.
   const source = path.join(claudePlanDirs().find(known => known === dir) || plansDir, path.basename(String(filename || '')));
   if (!fs.existsSync(source)) return { error: 'That plan file no longer exists' };
-  const current = parts.store.readText(parts.project.id);
-  if (!replace && hasBody(current.body)) {
-    return { error: 'The project already has a plan', exists: true };
-  }
   let body: string;
   try { body = fs.readFileSync(source, 'utf8'); } catch (err) { return { error: errMessage(err) }; }
-  const result = parts.store.editText(parts.project.id, { body, baseRevision: current.revision });
-  if (!result.ok) return { error: 'conflict' in result && result.conflict ? 'The plan changed meanwhile. Try again.' : (result as { error: string }).error };
+  const phases = readPlanSteps(body, path.basename(source, '.md'));
+  if (!phases.length) return { error: 'This plan has no steps to make phases of: no list under a heading.' };
+  const ops: PlanOp[] = [];
+  phases.forEach((phase, i) => {
+    ops.push({ op: 'add_phase', text: phase.text, done: phase.done, ref: `adopted-${i}` });
+    for (const item of phase.items) ops.push({ op: 'add_item', phase: `adopted-${i}`, text: item.text, done: item.done });
+  });
+  // As the files were read at the move: a plan's steps may be many, and long.
+  const result = parts.store.importOps(parts.project.id, ops, null);
+  if (!result.ok) return { error: result.error };
   notifyRendererProjectsChanged();
-  return { ok: true, planPath: path.join(parts.project.root, PLAN_FILE) };
+  return { ok: true, phases: phases.length };
 }
 
 /**
- * Before a project's rows go, its plan as the three files: into its folder's
+ * Before a project's rows go, its plan as plan-tracker.md and todos.md: into its folder's
  * .axiboard-backup, or, when the folder is not there or cannot take them, into
  * <data dir>/plan-exports/<slug>-<time>/. When neither can, the error: the
  * project is not deleted, or its plan would be lost.
@@ -2915,7 +2864,7 @@ function adoptPlan(projectId: string, filename: unknown, { replace = false, dir 
 function exportPlanBeforeDelete(row: ProjectRow & { slug?: string }): { dir: string | null } | { error: string } {
   if (!planStore || !planMigration || row.planStore !== 'db') return { dir: null };
   const shot = planStore.snapshot(row.id);
-  if (!shot.body.trim() && !shot.plan.phases.length && !shot.todos.length) return { dir: null };
+  if (!shot.plan.phases.length && !shot.todos.length) return { dir: null };
   const inFolder = planMigration.exportFiles(row, 'removed-project');
   if ('dir' in inFolder) return { dir: inFolder.dir };
   const name = `${row.slug || slugify(row.name) || row.id}-${planMigration.stamp()}`;
@@ -3536,7 +3485,7 @@ export {
   claudeAccountOf, envFilesFor, envFilesState, createEnvFile, excludeEnvFile, ensureProjectEnvFile, migrateLegacyEnvFiles, phoneEnvFilePath, ENV_FILE_NAME,
   PROJECT_FILES, ADDED_FILES_DIR,
   readProjectPlan, setPlanItem, appendPlanItem, recordPlanLink, adoptPlan,
-  applyPlanOps, getPlanText, savePlanText, resolvePlanStraggler, exportPlanFiles, planBackupFolder, retryPlanMigration,
+  applyPlanOps, exportPlanFiles, planBackupFolder, retryPlanMigration,
   changePlanLine, planFileAt, readPlanFile, savePlanFile,
   migrateAllPlans, planTools,
   initPlanWatch, refreshPlanWatchers, stopPlanWatchers,

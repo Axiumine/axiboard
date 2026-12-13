@@ -15,7 +15,7 @@ export const INSTRUCTIONS = `Axiboard runs this session. Its tools start other c
 - When you finish a task another session gave you, send it a message whose subject starts with "Done:".
 - Write to the fewest sessions that must act, and say each thing once. Send "owner" only what the user must decide or know.
 - Before editing files another session might edit, claim them with claim_files, and release them when you are done.
-- Your project's plan, its phases and its todos are in Axiboard, not in files: read them with read_plan, change them with edit_plan and update_plan.`;
+- Your project's plan (its phases with their items) and its todos are in Axiboard, not in files: read them with read_plan, change them with update_plan.`;
 
 /** One property of a tool's input schema (the JSON Schema keywords the tools use). */
 export interface ToolProperty {
@@ -91,7 +91,6 @@ const CHANGES_PLAN: ToolAnnotations = { readOnlyHint: false, destructiveHint: fa
 
 // The plan's tools (plan-store.ts): which project, and the shape of one change of update_plan.
 const planProject = () => text('The project, by its name or its id (list_projects). If left out, your own.');
-const PLAN_TEXT_MAX = 2000000;
 const PLAN_ENTRY_MAX = 2000;
 const planChange: ToolProperty = {
   type: 'object',
@@ -232,22 +231,9 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'read_plan',
-    description: "Read your project's plan in Axiboard: its text with its revision, its phases with their items, and its todos, each with its id and whether it is ticked. The plan is kept in Axiboard: plan.md, plan-tracker.md and todos.md are not used.",
+    description: "Read your project's plan in Axiboard: its phases with their items, and its todos, each with its id and whether it is ticked. The plan is kept in Axiboard, as phases, items and todos only (it has no free text): plan.md, plan-tracker.md and todos.md are not used.",
     inputSchema: schema({ project: planProject() }),
     annotations: READS,
-  },
-  {
-    name: 'edit_plan',
-    description: "Change the text of your project's plan, in one of three ways: replace one exact piece of it (old_text, which must be in the text once, with new_text); add text at its end (append); or write it whole (text) from the revision read_plan gave (base_revision): if the text changed since, nothing is written and the answer has the current text and revision.",
-    inputSchema: schema({
-      project: planProject(),
-      old_text: text('The exact piece of the text to replace. It must be in the text once: give enough of what is around it.', { minLength: 1, maxLength: PLAN_TEXT_MAX }),
-      new_text: text('What replaces old_text.', { minLength: 0, maxLength: PLAN_TEXT_MAX }),
-      append: text('Text to add at the end of the plan.', { minLength: 1, maxLength: PLAN_TEXT_MAX }),
-      text: text('The whole new text of the plan, with base_revision.', { minLength: 0, maxLength: PLAN_TEXT_MAX }),
-      base_revision: { type: 'integer', description: 'The revision of the text you changed, as read_plan gave it.', minimum: 0, maximum: 2147483647 },
-    }),
-    annotations: CHANGES_PLAN,
   },
   {
     name: 'update_plan',

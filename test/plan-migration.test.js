@@ -94,14 +94,17 @@ test('the move: backup first, then the database, then the files go', (t) => {
     ['Phase 2: Ship', []],
   ]);
   assert.deepEqual(shot.todos.map(t => [t.text, t.done]), [['Icon', false], ['Name', true]]);
-  assert.equal(shot.body, '# Demo plan\n\nBuild it.\n\n## Notes moved from plan-tracker.md (2026-12-12)\n\nA note\n');
+  // The plan has no text: plan.md, and the lines that are not a phase or an item, go into the note.
+  assert.deepEqual(store.readText('p'), { body: '', revision: 0 });
+  assert.equal(fs.readFileSync(path.join(root, 'note.md'), 'utf8'),
+    '## plan.md, moved here from the project folder (2026-12-12)\n\n# Demo plan\n\nBuild it.\n\n'
+    + '## Lines of plan-tracker.md that were not a phase or an item (2026-12-12)\n\nA note\n');
   const imports = db.listPlanImports('p');
-  assert.deepEqual(imports.map(i => [i.file, i.kind, i.sha256, i.content]), [
-    ['plan.md', 'migration', sha(plan), plan],
-    ['plan-tracker.md', 'migration', sha(tracker), tracker],
-    ['todos.md', 'migration', sha(todos), todos],
+  assert.deepEqual(imports.map(i => [i.file, i.kind, i.sha256, i.content, i.revision]), [
+    ['plan.md', 'migration', sha(plan), plan, null],
+    ['plan-tracker.md', 'migration', sha(tracker), tracker, null],
+    ['todos.md', 'migration', sha(todos), todos, null],
   ]);
-  assert.equal(imports[0].revision, shot.revision);
   assert.equal(migration.backupDir('p'), backup);
   // Run again: nothing more happens.
   assert.deepEqual(migration.migrateProject(projects[0]), { ok: true, migrated: false, backupDir: null });
@@ -168,34 +171,30 @@ test('stragglers: new entries and ticks are added, none deleted, and the file is
   assert.deepEqual(stragglers, [['p', { file: 'plan-tracker.md', sessionId: 'old-session' }], ['p', { file: 'todos.md', sessionId: 'old-session' }]]);
 });
 
-test('a straggling plan.md replaces an untouched text, and waits for the user over a changed one', (t) => {
-  const { migration, projects, root, store } = migrationSetup(t, { 'plan.md': '# Plan\n\nv1\n' });
+test('a straggling plan.md goes into the note, once, and the file is put away', (t) => {
+  const { migration, projects, root, store, db } = migrationSetup(t, { 'plan.md': '# Plan\n\nv1\n' });
   migration.migrateProject(projects[0]);
   fs.writeFileSync(path.join(root, 'plan.md'), '# Plan\n\nv2 from an old session\n');
   assert.deepEqual(migration.importStraggler(projects[0], 'plan.md', null), { imported: true });
-  assert.equal(store.readText('p').body, '# Plan\n\nv2 from an old session\n');
-  assert.equal(migration.pendingStraggler('p'), null);
-  // The user changes the text; then an old session writes plan.md again.
-  store.editText('p', { oldText: 'v2', newText: 'v3' });
-  fs.writeFileSync(path.join(root, 'plan.md'), '# Plan\n\nv4 from the old session\n');
-  assert.deepEqual(migration.importStraggler(projects[0], 'plan.md', null), { imported: true, pending: true });
-  assert.match(store.readText('p').body, /v3/);
-  assert.equal(migration.pendingStraggler('p').content, '# Plan\n\nv4 from the old session\n');
-  assert.equal(migration.resolveStraggler('p', 'use').ok, true);
-  assert.equal(store.readText('p').body, '# Plan\n\nv4 from the old session\n');
-  assert.equal(migration.pendingStraggler('p'), null);
-  assert.match(migration.resolveStraggler('p', 'discard').error, /no plan\.md waiting/);
+  assert.equal(fs.existsSync(path.join(root, 'plan.md')), false);
+  assert.deepEqual(store.readText('p'), { body: '', revision: 0 });
+  const note = fs.readFileSync(path.join(root, 'note.md'), 'utf8');
+  assert.match(note, /## plan\.md written by a session after the plan moved into Axiboard \(2026-12-12 10:00 UTC\)\n\n# Plan\n\nv2 from an old session\n$/);
+  assert.deepEqual(db.listPlanImports('p').map(i => [i.file, i.kind]).slice(-1), [['plan.md', 'straggler']]);
+  // The same text written again: put away, and not added twice.
+  fs.writeFileSync(path.join(root, 'plan.md'), '# Plan\n\nv2 from an old session\n');
+  migration.importStraggler(projects[0], 'plan.md', null);
+  assert.equal(fs.readFileSync(path.join(root, 'note.md'), 'utf8'), note);
 });
 
-test('exportFiles writes the three files of 1.5 and earlier into the backup folder', (t) => {
+test('exportFiles writes the tracker and the todos of 1.5 and earlier into the backup folder', (t) => {
   const { migration, projects, root, store } = migrationSetup(t);
   migration.migrateProject(projects[0]);
-  store.editText('p', { body: '# Plan\n', baseRevision: 0 });
   store.applyOps('p', [{ op: 'add_phase', text: 'Phase 1', ref: 'a' }, { op: 'add_item', phase: 'a', text: 'One', done: true }, { op: 'add_todo', text: 'Later' }]);
   const result = migration.exportFiles(projects[0]);
   assert.equal(result.ok, true);
   assert.equal(path.dirname(result.dir), path.join(root, '.axiboard-backup'));
-  assert.equal(fs.readFileSync(path.join(result.dir, 'plan.md'), 'utf8'), '# Plan\n');
+  assert.deepEqual(fs.readdirSync(result.dir).sort(), ['plan-tracker.md', 'todos.md']);
   assert.equal(fs.readFileSync(path.join(result.dir, 'plan-tracker.md'), 'utf8'), '# Demo plan tracker\n\n## Phase 1\n- [x] One\n');
   assert.equal(fs.readFileSync(path.join(result.dir, 'todos.md'), 'utf8'), '# Demo todos\n\n- [ ] Later\n');
 });
@@ -226,13 +225,13 @@ test('a straggler with more than 200 changes is read whole', (t) => {
   assert.equal(store.snapshot('p').todos.length, 301);
 });
 
-test('old files keep their length: a 2500-character item and a plan.md over 2,000,000 characters move', (t) => {
+test('old files keep their length: a 2500-character item moves, and a plan.md over 2,000,000 characters goes whole into the note', (t) => {
   const long = 'x'.repeat(2500);
   const big = `# Big\n\n${'y'.repeat(2_000_001)}\n`;
-  const { migration, projects, store } = migrationSetup(t, { 'plan-tracker.md': `## P\n- [ ] ${long}\n`, 'plan.md': big });
+  const { migration, projects, store, root } = migrationSetup(t, { 'plan-tracker.md': `## P\n- [ ] ${long}\n`, 'plan.md': big });
   assert.equal(migration.migrateProject(projects[0]).ok, true);
   assert.equal(store.snapshot('p').plan.phases[0].items[0].text, long);
-  assert.equal(store.readText('p').body, big);
+  assert.ok(fs.readFileSync(path.join(root, 'note.md'), 'utf8').includes(big.trim()));
   // What people and agents send keeps its limits.
   assert.match(store.applyOps('p', [{ op: 'add_todo', text: long }]).error, /at most 2000/);
 });
@@ -301,17 +300,52 @@ test('a straggler changes only what changed in its file since Axiboard last read
   assert.deepEqual(store.snapshot('p').todos.map(todo => [todo.text, todo.done]), [['t1', false], ['t3', true]]);
 });
 
-test('a plan.md with CRLF line ends is kept with \\n, so a piece given with \\n is found; the backup keeps the bytes', (t) => {
+test('a plan.md with CRLF line ends goes into the note with \\n; the backup keeps the bytes', (t) => {
   const crlf = '# Plan\r\n\r\nStep one.\r\nStep two.\r\n';
-  const { migration, projects, store, root } = migrationSetup(t, { 'plan.md': crlf });
+  const { migration, projects, root } = migrationSetup(t, { 'plan.md': crlf });
   migration.migrateProject(projects[0]);
-  assert.equal(store.readText('p').body, '# Plan\n\nStep one.\nStep two.\n');
-  assert.equal(store.editText('p', { oldText: 'Step one.\nStep two.', newText: 'Both steps.' }).ok, true);
+  assert.match(fs.readFileSync(path.join(root, 'note.md'), 'utf8'), /\n\n# Plan\n\nStep one\.\nStep two\.\n$/);
   assert.equal(fs.readFileSync(path.join(root, '.axiboard-backup', 'plan-files-2026-12-12', 'plan.md'), 'utf8'), crlf);
-  // What the editor or an agent sends is kept with \n too.
-  const { revision } = store.readText('p');
-  store.editText('p', { body: 'A\r\nB\r\n', baseRevision: revision });
-  assert.equal(store.readText('p').body, 'A\nB\n');
-  assert.equal(store.editText('p', { oldText: 'A\r\nB', newText: 'C' }).ok, true);
-  assert.equal(store.readText('p').body, 'C\n');
+});
+
+test('the text 1.6 kept moves into the note once, after a checked copy in the backup folder; a pending plan.md goes there too', (t) => {
+  const { migration, projects, root, store, db } = migrationSetup(t, { 'plan-tracker.md': '## P\n- [ ] one\n' });
+  migration.migrateProject(projects[0]);
+  fs.writeFileSync(path.join(root, 'note.md'), 'My own note.\n');
+  db.savePlanDoc({ projectId: 'p', body: '# Plan of 1.6\n\nWhy and how.\n', revision: 4, updatedAt: 't', updatedBy: null });
+  db.insertPlanImport({ projectId: 'p', file: 'plan.md', kind: 'pending', importedAt: '2026-12-11T09:30:00.000Z', sha256: 'x', content: 'A plan.md left waiting.\r\n', backupPath: null, revision: null });
+  const moved = migration.migrateAll();
+  assert.deepEqual(moved.migrated, []);
+  assert.equal(fs.readFileSync(path.join(root, '.axiboard-backup', 'plan-text-2026-12-12.md'), 'utf8'), '# Plan of 1.6\n\nWhy and how.\n');
+  assert.equal(fs.readFileSync(path.join(root, 'note.md'), 'utf8'),
+    'My own note.\n\n## The plan\'s text, moved here from Axiboard\'s Plan tab (2026-12-12)\n\n# Plan of 1.6\n\nWhy and how.\n\n'
+    + '## plan.md written by a session after the plan moved into Axiboard (2026-12-11 09:30 UTC)\n\nA plan.md left waiting.\n');
+  assert.deepEqual(store.readText('p'), { body: '', revision: 5 });
+  assert.deepEqual(db.listPlanImports('p').filter(i => i.kind === 'text' || i.kind === 'noted').map(i => [i.kind, i.content, i.revision]), [
+    ['noted', 'A plan.md left waiting.\r\n', null],
+    ['text', '# Plan of 1.6\n\nWhy and how.\n', 4],
+  ]);
+  // The next start: nothing more.
+  const note = fs.readFileSync(path.join(root, 'note.md'), 'utf8');
+  migration.migrateAll();
+  assert.equal(fs.readFileSync(path.join(root, 'note.md'), 'utf8'), note);
+  assert.deepEqual(store.readText('p'), { body: '', revision: 5 });
+});
+
+test('a text 1.6 kept stays when its note cannot be written, and moves on the next start', (t) => {
+  const { migration, projects, root, store, db } = migrationSetup(t);
+  migration.migrateProject(projects[0]);
+  db.savePlanDoc({ projectId: 'p', body: 'Kept text.\n', revision: 1, updatedAt: 't', updatedBy: null });
+  // A folder where the note should be: it cannot be written.
+  const notePath = path.join(root, 'note.md');
+  fs.mkdirSync(notePath);
+  assert.equal(migration.retireText(projects[0]), false);
+  assert.deepEqual(store.readText('p'), { body: 'Kept text.\n', revision: 1 });
+  assert.equal(db.listPlanImports('p').some(i => i.kind === 'text'), false);
+  fs.rmdirSync(notePath);
+  assert.equal(migration.retireText(projects[0]), true);
+  assert.equal(fs.readFileSync(notePath, 'utf8'), "## The plan's text, moved here from Axiboard's Plan tab (2026-12-12)\n\nKept text.\n");
+  // The copy of the first try is the same text: used again, not doubled.
+  assert.deepEqual(fs.readdirSync(path.join(root, '.axiboard-backup')).filter(name => name.startsWith('plan-text-')), ['plan-text-2026-12-12.md']);
+  assert.deepEqual(store.readText('p'), { body: '', revision: 2 });
 });

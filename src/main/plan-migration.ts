@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The move of a project's plan from its files into the database, once, with a
-// backup; and the files a session still writes after it.
+// backup; the files a session still writes after it; and the text 1.6 kept.
 //
 // Up to 1.5 a project's plan was plan.md (its text), plan-tracker.md (the
 // phases and their items) and todos.md, in the project folder. For each
@@ -9,25 +9,28 @@
 // files it has:
 //   1. the file is copied into <project folder>/.axiboard-backup/plan-files-<date>/,
 //      flushed to the disk and read back: the copy must have the same hash;
-//   2. it is read into the database in one transaction, which also keeps its
-//      whole text (plan_imports) and sets planStore = 'db';
-//   3. only then is the file deleted, and only if it did not change meanwhile.
-// A failure before 2 changes nothing: the project stays 'files', its plan is
-// read (not changed) from the files, and the error is shown with a Retry. A
-// folder that is not there (a drive not mounted) is tried again when the
-// watchers are refreshed. A crash between 2 and 3 leaves a file whose hash is
-// the imported one: the next look deletes it.
+//   2. what is text and not a phase, an item or a todo (plan.md, and the lines
+//      of the other two that are neither) is added to the project's note
+//      (note.md, the Note button), each section once;
+//   3. the phases, items and todos are read into the database in one
+//      transaction, which also keeps each file's whole text (plan_imports) and
+//      sets planStore = 'db';
+//   4. only then is the file deleted, and only if it did not change meanwhile.
+// A failure before 3 leaves the plan in its files: it is read (not changed)
+// from them, and the error is shown with a Retry; a note section added before
+// it is not added again by the next try. A folder that is not there (a drive
+// not mounted) is tried again when it is back. A crash between 3 and 4 leaves a
+// file whose hash is the imported one: the next look deletes it.
 //
-// What the tracker and the todos have besides headings and checkboxes (notes,
-// links) is added to the plan's text under "Notes moved from <file> (<date>)",
-// so nothing that was visible is lost.
+// The plan has no free text any more. 1.6 kept one in the database
+// (plan_docs): at startup it is copied into
+// .axiboard-backup/plan-text-<date>.md, added to the note, and emptied.
 //
 // A session started before the update keeps the old rules and may write the
 // files again (herdr-core keeps sessions running through an update). Such a
 // file is a straggler: its new phases, items, todos and ticks are added (none
-// is deleted), its plan.md replaces the text if the text did not change since
-// the last import, or else waits for the user (Use it / Discard), and the file
-// moves into .axiboard-backup/stragglers/.
+// is deleted), a plan.md goes into the note, and the file moves into
+// .axiboard-backup/stragglers/.
 
 import crypto from 'crypto';
 import fs from 'fs';
@@ -177,27 +180,69 @@ export function readTodos(text: string): { todos: { text: string; done: boolean 
   return { todos, notes };
 }
 
-function notesSection(file: string, date: string, notes: string[]): string {
-  return `## Notes moved from ${file} (${date})\n\n${notes.join('\n')}\n`;
+/**
+ * The phases of a plan written as text (a plan-mode plan of Claude Code): each
+ * heading of level 2 or deeper with list items under it is a phase, and those
+ * items (bullets, numbered steps or checkboxes, at any depth) are its items.
+ * Items before the first such heading make a phase named after the plan's
+ * title (its level-1 heading, else `fallbackTitle`). Code blocks are skipped,
+ * and a heading with no items is left out.
+ */
+export function readPlanSteps(text: string, fallbackTitle: string): FilePhase[] {
+  const phases: FilePhase[] = [];
+  const loose: FilePhase['items'] = [];
+  let title = '';
+  let current: FilePhase | null = null;
+  let fence: string | null = null;
+  for (const line of toLf(text).split('\n')) {
+    const fenceMark = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (fenceMark) {
+      if (!fence) fence = fenceMark[1];
+      else if (fenceMark[1].startsWith(fence)) fence = null;
+      continue;
+    }
+    if (fence) continue;
+    const heading = /^(#{1,6})\s+(?:\[( |x|X)\]\s+)?(.*?)(?:\s+#+)?\s*$/.exec(line);
+    if (heading) {
+      const headingText = serializer.oneLine(heading[3]);
+      if (heading[1].length === 1) {
+        if (!title) title = headingText;
+        current = null;
+      } else {
+        current = headingText ? { text: headingText, done: heading[2] ? heading[2] !== ' ' : null, items: [] } : null;
+        if (current) phases.push(current);
+      }
+      continue;
+    }
+    const item = /^\s*(?:[-*+]|\d+[.)])\s+(?:\[( |x|X)\]\s+)?(.*)$/.exec(line);
+    const itemText = item ? serializer.oneLine(item[2]) : '';
+    if (!itemText) continue;
+    (current ? current.items : loose).push({ text: itemText, done: item![1] ? item![1] !== ' ' : false });
+  }
+  const steps = phases.filter(phase => phase.items.length);
+  return loose.length ? [{ text: title || serializer.oneLine(fallbackTitle) || 'Plan', done: null, items: loose }, ...steps] : steps;
 }
 
-function withSection(body: string, section: string): string {
-  const base = body.replace(/\s+$/, '');
-  return base ? `${base}\n\n${section}` : section;
-}
+/** The user's notes pad of a project (projects.ts NOTE_FILE): where text that is not a phase, an item or a todo goes. */
+export const NOTE_FILE = 'note.md';
+
+/** A section for the note: a heading, and the text under it. */
+type NoteSection = { heading: string; text: string };
 
 const README = (date: string) => `# Plan files moved into Axiboard
 
 On ${date} Axiboard moved this project's plan into its own database:
 
-- plan.md: the plan's text
 - plan-tracker.md: the phases and their items
 - todos.md: the todos
+- plan.md: the plan's text, added to the project's note (note.md, the Note
+  button), with the lines of the other two that were not a phase, an item or
+  a todo
 
 The files in this folder are copies of them, exactly as they were. Axiboard
 no longer reads or writes plan.md, plan-tracker.md or todos.md in the project
 folder: the Plan tab shows and edits the plan, and sessions change it with
-Axiboard's tools (read_plan, edit_plan, update_plan).
+Axiboard's tools (read_plan, update_plan).
 
 To go back to Axiboard 1.5 or earlier, copy these files back into the project folder.
 "Export as Markdown" in the Plan tab first writes what changed since.
@@ -238,6 +283,89 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
     if (!back || sha256(back) !== sha256(data)) throw new Error(`The backup of ${name} does not match the file.`);
   }
 
+  /**
+   * Adds sections at the end of the project's note, each once: one whose text
+   * the note has already is left out, so a try made again adds nothing twice.
+   * Written whole through a file beside it, flushed, then renamed over it.
+   */
+  function addToNote(project: PlanProject, sections: NoteSection[]) {
+    const file = path.join(project.root, NOTE_FILE);
+    const current = readFile(file);
+    const before = current ? current.toString('utf8') : '';
+    let note = before;
+    for (const { heading, text } of sections) {
+      const body = toLf(text).trim();
+      if (!body || toLf(note).includes(body)) continue;
+      const base = note.replace(/\s+$/, '');
+      note = `${base ? `${base}\n\n` : ''}## ${heading}\n\n${body}\n`;
+    }
+    if (note === before) return;
+    const tmp = path.join(project.root, `.${NOTE_FILE}.axiboard-${process.pid}.tmp`);
+    try {
+      writeDurable(tmp, note);
+      fs.renameSync(tmp, file);
+    } catch (err) {
+      try { fs.unlinkSync(tmp); } catch {}
+      throw err;
+    }
+    flushDir(project.root);
+  }
+
+  /**
+   * The free text 1.6 kept (plan_docs), when a project still has one: copied
+   * into .axiboard-backup/plan-text-<date>.md (flushed and read back), added to
+   * the note, then emptied in the database, where its versions stay
+   * (plan_doc_revisions) and its whole text (plan_imports, kind 'text').
+   * Nothing changes when a step fails: the next start tries again.
+   */
+  function retireText(project: PlanProject): boolean {
+    const row = db.getProject(project.id);
+    if (!row || row.planStore !== 'db' || !isDirectory(row.root)) return false;
+    const { body } = store.readText(row.id);
+    if (!body.trim()) return false;
+    const stamp = now();
+    const date = stamp.slice(0, 10);
+    const data = Buffer.from(body, 'utf8');
+    try {
+      const dir = backupRoot(row);
+      fs.mkdirSync(dir, { recursive: true });
+      let name = `plan-text-${date}.md`;
+      for (let n = 2; ; n++) {
+        const existing = readFile(path.join(dir, name));
+        if (!existing || sha256(existing) === sha256(data)) break;
+        name = `plan-text-${date}-${n}.md`;
+      }
+      backUp(dir, name, data);
+      flushDir(dir);
+      addToNote(row, [{ heading: `The plan's text, moved here from Axiboard's Plan tab (${date})`, text: body }]);
+      db.planTransaction(() => {
+        db.insertPlanImport({
+          projectId: row.id, file: 'plan.md', kind: 'text', importedAt: stamp, sha256: sha256(data),
+          content: body, backupPath: path.join(dir, name), revision: store.readText(row.id).revision,
+        });
+        store.clearText(row.id, null);
+      });
+    } catch (err) {
+      log.error?.(`[plans] could not move the plan's text of ${row.name} into its note`, (err as Error)?.message || String(err));
+      return false;
+    }
+    log.info?.(`[plans] moved the plan's text of ${row.name} into its note; a copy is in ${path.join(backupRoot(row), 'plan-text-*.md')}`);
+    return true;
+  }
+
+  /** A plan.md 1.6 kept waiting for Use it or Discard: into the note too, as the Plan tab no longer offers them. */
+  function notePending(project: PlanProject) {
+    for (const row of db.listPlanImports(project.id)) {
+      if (row.kind !== 'pending') continue;
+      try {
+        addToNote(project, [{ heading: `plan.md written by a session after the plan moved into Axiboard (${row.importedAt.slice(0, 16).replace('T', ' ')} UTC)`, text: toLf(row.content) }]);
+        db.updatePlanImport(row.id, { kind: 'noted' });
+      } catch (err) {
+        log.error?.(`[plans] could not move a plan.md of ${project.name} into its note`, (err as Error)?.message || String(err));
+      }
+    }
+  }
+
   /** Moves one project's files into the database (see the top of this file). */
   function migrateProject(project: PlanProject): MigrationResult {
     if ((project.planStore || 'files') !== 'files') return { ok: true, migrated: false, backupDir: null };
@@ -260,40 +388,33 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
         flushDir(backupDir);
         flushDir(backupRoot(project));
       }
+      const text = (name: PlanFile) => { const data = files.get(name); return data ? lfText(data) : ''; };
+      const sections: NoteSection[] = [];
+      const ops: PlanOp[] = [];
+      if (files.has('plan.md')) sections.push({ heading: `plan.md, moved here from the project folder (${date})`, text: text('plan.md') });
+      if (files.has('plan-tracker.md')) {
+        const { phases, notes } = readTracker(text('plan-tracker.md'));
+        phases.forEach((phase, i) => {
+          ops.push({ op: 'add_phase', text: phase.text, done: phase.done, ref: `phase-${i}` });
+          for (const item of phase.items) ops.push({ op: 'add_item', phase: `phase-${i}`, text: item.text, done: item.done });
+        });
+        if (notes.length) sections.push({ heading: `Lines of plan-tracker.md that were not a phase or an item (${date})`, text: notes.join('\n') });
+      }
+      if (files.has('todos.md')) {
+        const { todos, notes } = readTodos(text('todos.md'));
+        for (const todo of todos) ops.push({ op: 'add_todo', text: todo.text, done: todo.done });
+        if (notes.length) sections.push({ heading: `Lines of todos.md that were not a todo (${date})`, text: notes.join('\n') });
+      }
+      // Before the phases: a failure after it leaves the files, and the next try does not add the note twice.
+      addToNote(project, sections);
       db.planTransaction(() => {
-        const text = (name: PlanFile) => { const data = files.get(name); return data ? lfText(data) : ''; };
-        let body = store.readText(project.id).body;
-        if (files.has('plan.md')) body = body.trim() ? withSection(body, text('plan.md')) : text('plan.md');
-        const ops: PlanOp[] = [];
-        if (files.has('plan-tracker.md')) {
-          const { phases, notes } = readTracker(text('plan-tracker.md'));
-          phases.forEach((phase, i) => {
-            ops.push({ op: 'add_phase', text: phase.text, done: phase.done, ref: `phase-${i}` });
-            for (const item of phase.items) ops.push({ op: 'add_item', phase: `phase-${i}`, text: item.text, done: item.done });
-          });
-          if (notes.length) body = withSection(body, notesSection('plan-tracker.md', date, notes));
-        }
-        if (files.has('todos.md')) {
-          const { todos, notes } = readTodos(text('todos.md'));
-          for (const todo of todos) ops.push({ op: 'add_todo', text: todo.text, done: todo.done });
-          if (notes.length) body = withSection(body, notesSection('todos.md', date, notes));
-        }
         // All of it in one go: no limit on how many entries, or how long a line, the old files had.
         const imported = store.importOps(project.id, ops, null);
         if (!imported.ok) throw new Error(imported.error);
-        let revision: number | null = null;
-        const current = store.readText(project.id);
-        if (body !== current.body) {
-          const result = store.importText(project.id, body, null);
-          if (!result.ok) throw new Error('conflict' in result && result.conflict ? 'The plan changed during the move.' : (result as { error: string }).error);
-          revision = result.revision;
-        } else if (files.has('plan.md')) {
-          revision = current.revision;
-        }
         for (const [name, data] of files) {
           db.insertPlanImport({
             projectId: project.id, file: name, kind: 'migration', importedAt: stamp, sha256: sha256(data),
-            content: data.toString('utf8'), backupPath: path.join(backupDir as string, name), revision: name === 'plan.md' ? revision : null,
+            content: data.toString('utf8'), backupPath: path.join(backupDir as string, name), revision: null,
           });
         }
         db.setProjectPlanStore(project.id, 'db');
@@ -319,7 +440,7 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
     return { ok: true, migrated: true, backupDir };
   }
 
-  /** Every project still in files; then each one in the database looks for stragglers. */
+  /** Every project still in files; then each one in the database moves a text 1.6 left out of it and looks for stragglers. */
   function migrateAll(): { migrated: string[]; failed: string[]; waiting: string[] } {
     const migrated: string[] = [];
     const failed: string[] = [];
@@ -332,6 +453,8 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
       else if (result.migrated) migrated.push(project.id);
       const row = db.getProject(project.id);
       if (row && row.planStore === 'db' && isDirectory(row.root)) {
+        retireText(row);
+        notePending(row);
         for (const name of PLAN_FILES) {
           try { importStraggler(row, name, null); } catch (err) { log.error?.(`[plans] could not read ${name} of ${row.name}`, err); }
         }
@@ -370,14 +493,14 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
    * plan, and then it moves into the backup folder; if a session wrote it again
    * in between, the moved copy is read too.
    */
-  function importStraggler(project: PlanProject, name: PlanFile, sessionId: string | null): { imported: boolean; pending?: boolean } {
+  function importStraggler(project: PlanProject, name: PlanFile, sessionId: string | null): { imported: boolean } {
     const row = db.getProject(project.id);
     if (!row || row.planStore !== 'db') return { imported: false };
     const file = path.join(project.root, name);
     const data = readFile(file);
     if (!data) return { imported: false };
     const hash = sha256(data);
-    const known = latestImport(project.id, name, imp => imp.sha256 === hash && imp.kind !== 'pending');
+    const known = latestImport(project.id, name, imp => imp.sha256 === hash && imp.kind !== 'text');
     if (known) {
       // Read before (a crash between the import and the delete, or the same file written again).
       try { fs.unlinkSync(file); } catch (err) { log.error?.(`[plans] could not delete ${file}`, (err as Error).message); }
@@ -396,37 +519,25 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
     }
     log.info?.(`[plans] read ${name} written after the move into the plan of ${project.name}`);
     onStraggler(project.id, { file: name, sessionId });
-    return { imported: true, ...(result.pending ? { pending: true } : {}) };
+    return { imported: true };
   }
 
-  /** One version of a straggling file into the plan, and kept (plan_imports) as what the next one is compared with. */
+  /** One version of a straggling file into the plan (a plan.md into the note), and kept (plan_imports) as what the next one is compared with. */
   function readStraggler(project: PlanProject, name: PlanFile, data: Buffer, sessionId: string | null, stamp: string) {
     const hash = sha256(data);
     const text = lfText(data);
-    let pending = false;
+    if (name === 'plan.md') addToNote(project, [{ heading: `plan.md written by a session after the plan moved into Axiboard (${stamp.slice(0, 16).replace('T', ' ')} UTC)`, text }]);
     const importId = db.planTransaction(() => {
-      let revision: number | null = null;
-      if (name === 'plan.md') {
-        const last = latestImport(project.id, name, imp => imp.revision !== null);
-        const current = store.readText(project.id);
-        const untouched = last ? current.revision === last.revision : current.revision === 0 || !current.body.trim();
-        if (untouched) {
-          const result = store.importText(project.id, text, sessionId);
-          if (!result.ok) throw new Error('conflict' in result && result.conflict ? 'The plan changed meanwhile.' : (result as { error: string }).error);
-          revision = result.revision;
-        } else {
-          pending = true;
-        }
-      } else {
+      if (name !== 'plan.md') {
         const result = store.importOps(project.id, straggledOps(project.id, name, text), sessionId);
         if (!result.ok) throw new Error(result.error);
       }
       return db.insertPlanImport({
-        projectId: project.id, file: name, kind: pending ? 'pending' : 'straggler', importedAt: stamp,
-        sha256: hash, content: data.toString('utf8'), backupPath: null, revision,
+        projectId: project.id, file: name, kind: 'straggler', importedAt: stamp,
+        sha256: hash, content: data.toString('utf8'), backupPath: null, revision: null,
       });
     });
-    return { importId, hash, pending };
+    return { importId, hash };
   }
 
   /**
@@ -496,43 +607,11 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
     return ops;
   }
 
-  /** The plan.md a session wrote after the text changed: waiting for the user. */
-  function pendingStraggler(projectId: string): PlanImportRow | null {
-    const rows = db.listPlanImports(projectId).filter(row => row.kind === 'pending');
-    return rows.length ? rows[rows.length - 1] : null;
-  }
-
-  /** 'use': it becomes the plan's text (the current one stays among the last versions). 'discard': it stays only in the backup. */
-  function resolveStraggler(projectId: string, action: unknown): { ok: true; revision?: number } | { error: string } {
-    if (action !== 'use' && action !== 'discard') return { error: 'Unknown choice: use or discard.' };
-    const pending = pendingStraggler(projectId);
-    if (!pending) return { error: 'There is no plan.md waiting.' };
-    if (action === 'discard') {
-      for (const row of db.listPlanImports(projectId)) if (row.kind === 'pending') db.updatePlanImport(row.id, { kind: 'discarded' });
-      return { ok: true };
-    }
-    let revision = 0;
-    try {
-      db.planTransaction(() => {
-        const current = store.readText(projectId);
-        const result = store.editText(projectId, { body: toLf(pending.content), baseRevision: current.revision }, null);
-        if (!result.ok) throw new Error('conflict' in result && result.conflict ? 'The plan changed meanwhile.' : (result as { error: string }).error);
-        revision = result.revision;
-        for (const row of db.listPlanImports(projectId)) {
-          if (row.kind === 'pending') db.updatePlanImport(row.id, row.id === pending.id ? { kind: 'used', revision } : { kind: 'discarded' });
-        }
-      });
-    } catch (err) {
-      return { error: (err as Error).message };
-    }
-    return { ok: true, revision };
-  }
-
   // --- Exports and the backup folder ---
 
   /**
-   * The plan as the three files of 1.5 and earlier, into .axiboard-backup/<prefix>-<time>/:
-   * for git, for sharing, or to go back to 1.5.
+   * The plan as plan-tracker.md and todos.md, the files of 1.5 and earlier,
+   * into .axiboard-backup/<prefix>-<time>/: for git, for sharing, or to go back.
    */
   function exportFiles(project: PlanProject, prefix = 'export'): { ok: true; dir: string } | { error: string } {
     if (!isDirectory(project.root)) return { error: `The project folder is not there: ${project.root}` };
@@ -544,7 +623,7 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
     try {
       fs.mkdirSync(dir, { recursive: true });
       const texts = store.markdown(project.id, project.name);
-      for (const name of PLAN_FILES) writeDurable(path.join(dir, name), texts[name]);
+      for (const name of ['plan-tracker.md', 'todos.md'] as const) writeDurable(path.join(dir, name), texts[name]);
       flushDir(dir);
     } catch (err) {
       return { error: (err as Error).message };
@@ -564,7 +643,7 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
   }
 
   return {
-    migrateProject, migrateAll, importStraggler, pendingStraggler, resolveStraggler, exportFiles, exportFilesTo, backupDir, storeOf,
+    migrateProject, migrateAll, retireText, importStraggler, addToNote, exportFiles, exportFilesTo, backupDir, storeOf,
     stamp: () => fileStamp(now()),
     errorOf: (projectId: string) => errors.get(projectId) || null,
   };

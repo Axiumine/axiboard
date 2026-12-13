@@ -7,13 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-13
+
 ### Changed
 
-- A project's plan, its phases and its todos are kept in Axiboard's database instead of `plan.md`, `plan-tracker.md` and `todos.md`, so two sessions changing them at the same time no longer lose each other's changes. Sessions change them through new tools of the `axiboard` MCP server (`read_plan`, `edit_plan`, `update_plan`), and the brief tells them so. A tick is credited to the session that made it, no longer to the project's most recent session. On the first start, each project's three files are moved into the database once, after a checked copy in `.axiboard-backup/plan-files-<date>/` in the project folder; nothing is removed if the move fails. Files written afterwards by a session started before the update are imported too. To go back to an earlier version, export the plan as Markdown first (Plan tab) and copy the files into the project folder.
+- A project's plan, its phases and its todos are kept in Axiboard's database instead of `plan.md`, `plan-tracker.md` and `todos.md`, so two sessions changing them at the same time no longer lose each other's changes. Sessions change them through new tools of the `axiboard` MCP server (`read_plan`, `edit_plan`, `update_plan`), and the brief tells them so. A tick is credited to the session that made it, no longer to the project's most recent session.
+- On the first start, each project's three files are moved into the database once, after a checked copy in `.axiboard-backup/plan-files-<date>/` in the project folder (with a README; the folder is left out of the project's code graph). Lines of the tracker or the todos that are not a phase or a checkbox are added to the end of the plan text. If the move fails, nothing is removed: the Plan tab shows the files read only, with the reason and a Retry button. A project whose folder cannot be reached (an unmounted drive) is moved as soon as the folder is back.
+- A plan file written after the move by a session started before the update is imported (new items and ticks, never a removal) and moved to `.axiboard-backup/stragglers/`; a `plan.md` opens a comparison, with Use it and Discard.
+- An installed phone keeps working: `plan.md` opens and saves through the database, and the tracker and the todos read as before.
+- To go back to an earlier version, export the plan as Markdown first (Plan tab) and copy the files into the project folder.
 
 ### Added
 
 - The Plan tab can delete an item, a todo or a phase (with Undo), add and rename phases, move items, edit the plan text in place (a change saved meanwhile by a session opens a comparison) and export the plan as Markdown.
+- The remote API has `get-plan-text`, `save-plan-text`, `apply-plan-ops` and `resolve-plan-straggler`, listed in the `hello` for a phone that knows them.
 
 ## [1.5.0] - 2026-12-13
 

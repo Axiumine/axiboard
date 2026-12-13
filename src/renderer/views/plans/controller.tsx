@@ -295,13 +295,12 @@ function showAdoptMenu(plan: Plan, active: PlanProject[], anchor: HTMLElement): 
   }))] as Parameters<typeof showContextMenu>[0], { anchor });
 }
 
+/** The plan's phases are added at the end of the project's plan (main turns the plan-mode plan into phases). */
 export async function adoptPlanInto(project: PlanProject, plan: Plan): Promise<void> {
-  let result = (await (plan.dir ? window.api.adoptPlan(project.id, plan.filename, { dir: plan.dir }) : window.api.adoptPlan(project.id, plan.filename))) as { exists?: boolean; error?: string } | null | undefined;
-  if (result?.exists && confirmOnTarget(`${project.name} already has a plan with text.\n\nReplace it with "${plan.title}"?`)) {
-    result = (await window.api.adoptPlan(project.id, plan.filename, { replace: true, ...(plan.dir ? { dir: plan.dir } : {}) })) as typeof result;
-  }
-  if (result?.error) { if (!result.exists) alertOnTarget(result.error); return; }
-  if (confirmOnTarget(`Adopted into ${project.name} as its plan.\n\nOpen the project?`)) {
+  const result = (await (plan.dir ? window.api.adoptPlan(project.id, plan.filename, { dir: plan.dir }) : window.api.adoptPlan(project.id, plan.filename))) as { ok?: boolean; phases?: number; error?: string } | null | undefined;
+  if (result?.error) { alertOnTarget(result.error); return; }
+  const phases = result?.phases ?? 0;
+  if (confirmOnTarget(`Adopted into ${project.name}: ${phases} ${phases === 1 ? 'phase' : 'phases'} added to its plan.\n\nOpen the project?`)) {
     const tab = queryInPage<HTMLElement>('.sidebar-tab[data-tab="projects"]');
     if (tab && page.activeTab() !== 'projects') tab.click();
     // By name it was the opener the page publishes (views/sidebar/reveal.ts).

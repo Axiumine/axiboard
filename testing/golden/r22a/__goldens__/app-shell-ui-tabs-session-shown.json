@@ -140,12 +140,6 @@
           ]
         },
         {
-          "method": "getPlanText",
-          "args": [
-            "p1"
-          ]
-        },
-        {
           "method": "getProjectGitStatus",
           "args": [
             "p1",

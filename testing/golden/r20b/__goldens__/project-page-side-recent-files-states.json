@@ -21,12 +21,6 @@
           ]
         },
         {
-          "method": "getPlanText",
-          "args": [
-            "p1"
-          ]
-        },
-        {
           "method": "readMemory",
           "args": [
             "/demo/alpha/CLAUDE.md"
@@ -34,12 +28,6 @@
         },
         {
           "method": "getProjectPlan",
-          "args": [
-            "p1"
-          ]
-        },
-        {
-          "method": "getPlanText",
           "args": [
             "p1"
           ]
@@ -593,7 +581,7 @@
         "              <span class=\"ws-card-title\">Plan</span>",
         "              <span class=\"ws-card-meta\">1 of 3 phases</span>",
         "              <span class=\"ws-flex\"></span>",
-        "              <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases and the plan's text\" type=\"button\">Open</button>",
+        "              <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases of the plan\" type=\"button\">Open</button>",
         "            </div>",
         "            <div class=\"ws-progress\">",
         "              <div class=\"ws-progress-fill\" style=\"width: 33%\"></div>",

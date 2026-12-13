@@ -50,7 +50,6 @@ async function run(golden, opts, body) {
 
 const TRACKER = ['# Plan', '', '## Phase 1: Setup', '- [x] Install the tools', '- [x] Configure the build', '', '## Phase 2: Build', '- [x] The API', '- [ ] The screens', '- [ ] The docs', '', '## Phase 3: Ship', ''].join('\n');
 const TODOS = ['# Todos', '- [ ] Write the changelog', '- [x] Fix the login bug', '- [ ] Update the logo', ''].join('\n');
-const PLAN_MD = '# Plan\n\nBuild it, then ship it.\n';
 
 /**
  * The plan of a tracker and a todo list as the database gives it since 1.5: every phase, item and
@@ -70,11 +69,12 @@ function withIds(tracker, todos) {
 
 /** get-project-plan's answer for a project root. @param {string} root @param {Record<string, any>} [more] */
 function planData(root, more = {}) {
-  const { tracker = TRACKER, todos = TODOS, links = [], hasPlan = true } = more;
-  return planResult(root, { ...withIds(tracker, todos), links, hasPlan, store: 'db', revision: 1, migrationError: null, straggler: null, backupDir: null });
+  const { tracker = TRACKER, todos = TODOS, links = [] } = more;
+  const ids = withIds(tracker, todos);
+  return planResult(root, { ...ids, links, hasPlan: ids.plan.phases.length > 0, store: 'db', migrationError: null, backupDir: null });
 }
 /** The files of a project the page reads (readMemory). @param {Record<string, string>} [more] */
-const filesOf = (more = {}) => ({ 'plan.md': PLAN_MD, 'plan-tracker.md': TRACKER, 'todos.md': TODOS, ...more });
+const filesOf = (more = {}) => ({ 'plan-tracker.md': TRACKER, 'todos.md': TODOS, ...more });
 
 const FOLDERS = [
   { path: '/demo/alpha-app', mode: 'in-place' },
@@ -130,7 +130,7 @@ const GLOBAL_NAMES = [
   'trackGroupIndex', 'fileKey', 'fileContent', 'loadProjectFiles', 'planKindFor', 'editItemInline', 'toggleFileLine', 'appendTodo',
   'openProjectFileInEditor', 'planTabState', 'planState', 'loadProjectPlan', 'linksFor', 'linkedSessions', 'phasePrompt', 'todoPrompt', 'startItemRows',
   'showStartItemMenu', 'linkedBadge', 'planSignature', 'renderPlanTab', 'renderPlanBody', 'renderPhasesBody', 'renderTodosBody', 'buildPhaseRow',
-  'buildTodoRow', 'reloadPlanAndRender', 'hasPlanText', 'bindAddedFilesCard', 'recentFilesByProject', 'loadRecentFiles', 'recentFilesHtml',
+  'buildTodoRow', 'reloadPlanAndRender', 'bindAddedFilesCard', 'recentFilesByProject', 'loadRecentFiles', 'recentFilesHtml',
   'bindRecentFilesCard', 'renderSideCards', 'chooseProjectIcon', 'saveProjectIcon', 'renderSettings', 'flashSaved', 'showSavedFlash', 'shortPathLabel',
   'buildTrackSettingsRow', 'buildCwdField', 'closeProjectPopover', 'dismissProjectPopover', 'showMovePopover', 'PROJECT_WINDOW', 'PROJECT_WINDOW_RUN',
 ];
@@ -890,20 +890,18 @@ SCENARIOS['git-detach-buttons'] = golden => run(golden, many(), async (page, add
 
 /**
  * A plan that main would keep: the tracker and todos as text, answering get-project-plan, the
- * changes by id of apply-plan-ops (an id is t<line> or d<line>, withIds), and the plan's text with
- * its revision (get-plan-text, save-plan-text). `deleted` keeps what a delete took away, for
- * restore.
+ * changes by id of apply-plan-ops (an id is t<line> or d<line>, withIds). `deleted` keeps what a
+ * delete took away, for restore.
  * @param {string} root
  * @param {{ tracker?: string, todos?: string, links?: any[] }} [more]
  */
 function live(root, more = {}) {
   /** @type {Record<string, string>} */
-  const text = { 'plan-tracker.md': more.tracker ?? TRACKER, 'todos.md': more.todos ?? TODOS, 'plan.md': PLAN_MD, 'CLAUDE.md': '' };
+  const text = { 'plan-tracker.md': more.tracker ?? TRACKER, 'todos.md': more.todos ?? TODOS, 'CLAUDE.md': '' };
   const links = more.links || [];
-  const doc = { revision: 1 };
   /** @type {Map<string, { file: string, at: number, lines: string[] }>} */
   const deleted = new Map();
-  const data = () => planResult(root, { ...withIds(text['plan-tracker.md'], text['todos.md']), links, hasPlan: true, store: 'db', revision: doc.revision, migrationError: null, straggler: null, backupDir: null });
+  const data = () => planResult(root, { ...withIds(text['plan-tracker.md'], text['todos.md']), links, hasPlan: true, store: 'db', migrationError: null, backupDir: null });
   const fileOf = (/** @type {string} */ kind) => (kind === 'todos' ? 'todos.md' : 'plan-tracker.md');
   const lines = (/** @type {string} */ file) => text[file].split('\n');
   const isHeading = (/** @type {string} */ line) => /^##\s/.test(line);
@@ -983,7 +981,7 @@ function live(root, more = {}) {
     }
   };
   return {
-    text, links, doc, deleted,
+    text, links, deleted,
     results: {
       getProjectPlan: () => Promise.resolve(data()),
       readMemory: (/** @type {string} */ file) => Promise.resolve(text[file.slice(root.length + 1)] ?? ''),
@@ -993,13 +991,6 @@ function live(root, more = {}) {
           if (error) return Promise.resolve({ error });
         }
         return Promise.resolve({ ok: true, ids: {}, created: [], plan: data() });
-      },
-      getPlanText: () => Promise.resolve({ ok: true, body: text['plan.md'], revision: doc.revision, readOnly: false, straggler: null }),
-      savePlanText: (/** @type {string} */ id, /** @type {string} */ body, /** @type {number} */ base) => {
-        if (base !== doc.revision) return Promise.resolve({ conflict: true, revision: doc.revision, body: text['plan.md'] });
-        text['plan.md'] = body;
-        doc.revision += 1;
-        return Promise.resolve({ ok: true, revision: doc.revision });
       },
       setPlanItem: (/** @type {string} */ id, /** @type {string} */ kind, /** @type {number} */ line, /** @type {boolean} */ done) => {
         const result = planParser.toggleLine(text[fileOf(kind)], line, done);
@@ -1188,7 +1179,6 @@ SCENARIOS['plan-states'] = golden => {
     ['not ok', () => Promise.resolve({ ok: false })],
     ['not ok with a reason', () => Promise.resolve({ ok: false, error: 'plan-tracker.md is unreadable' })],
     ['no plan yet', () => Promise.resolve(planResult('/demo/alpha'))],
-    ['plan.md only', () => Promise.resolve(planResult('/demo/alpha', { hasPlan: true }))],
     ['a tracker with phases but no items', () => Promise.resolve(planData('/demo/alpha', { tracker: '## Phase 1\n\n## Phase 2\n' }))],
     ['everything done', () => Promise.resolve(planData('/demo/alpha', { tracker: '## A\n- [x] one\n## B\n- [x] two\n' }))],
   ]);
@@ -1233,34 +1223,6 @@ SCENARIOS['plan-open-files'] = golden => {
     add('a nested file expands its folders in the tree', { selectors: { html: '#ws-body' } });
     await page.env.run((/** @type {any} */ w) => w.openProjectFileInEditor(page.project('p1'), 'docs\\win\\x.md'));
     add('a path with backslashes expands with them', { selectors: { html: '#ws-body' } });
-  });
-};
-
-SCENARIOS['plan-text'] = golden => {
-  const { store, opts } = withPlan();
-  return run(golden, opts, async (page, add) => {
-    await page.open('p1', 'plan');
-    await page.env.click('#plan-open-plan');
-    add('Plan text: the plan\'s text in the tab, read with get-plan-text', { selectors: { html: '#ws-body' } });
-    await page.env.input('.ws-plan-textarea', '# Plan\n\nBuild it, test it, then ship it.\n');
-    await page.env.click('#plan-text-save');
-    add('Save: save-plan-text from the revision it read, "Saved"', { selectors: { html: '#ws-body' }, extra: { text: store.text['plan.md'], revision: store.doc.revision } });
-    // A session saves the text meanwhile.
-    store.text['plan.md'] = '# Plan\n\nA session rewrote it.\n';
-    store.doc.revision += 1;
-    await page.env.input('.ws-plan-textarea', '# Plan\n\nMine.\n');
-    await page.env.click('#plan-text-save');
-    add('saved by someone else meanwhile: nothing is overwritten, the two texts side by side', { selectors: { html: '#ws-body' }, extra: { text: store.text['plan.md'] } });
-    await page.env.click('#plan-conflict-mine');
-    add('Keep mine: saved again on the new revision', { selectors: { html: '#ws-body' }, extra: { text: store.text['plan.md'], revision: store.doc.revision } });
-    store.text['plan.md'] = '# Plan\n\nTheirs again.\n';
-    store.doc.revision += 1;
-    await page.env.input('.ws-plan-textarea', '# Plan\n\nMine again.\n');
-    await page.env.click('#plan-text-save');
-    await page.env.click('#plan-conflict-theirs');
-    add('Take theirs: the editor starts again from the saved text', { selectors: { html: '#ws-body' }, extra: { text: store.text['plan.md'], field: q(page, '.ws-plan-textarea').value } });
-    await page.env.click('#plan-text-close');
-    add('Phases goes back to the phases', { selectors: { html: '#ws-body' } });
   });
 };
 
@@ -1316,16 +1278,11 @@ SCENARIOS['plan-banners'] = golden => {
     add('a plan not moved yet: the banner with the reason and Retry, read only', { selectors: { html: '#ws-body' } });
     await page.env.click('#plan-migrate-retry');
     add('Retry: retry-plan-migration, its refusal', { selectors: { html: '#plan-migrate-banner' } });
-    page.env.fake.setResult('getProjectPlan', () => Promise.resolve({ ...files, straggler: { file: 'plan.md', at: iso(3) } }));
-    page.env.fake.setResult('resolvePlanStraggler', () => Promise.resolve({ ok: true }));
-    page.env.fake.setResult('getPlanText', () => Promise.resolve({ ok: true, body: '# Plan\n\nThe plan.\n', revision: 4, readOnly: false, straggler: { file: 'plan.md', at: iso(3), body: '# Plan\n\nWhat a session wrote.\n' } }));
+    // The plan moved after all: no banner, the tab is editable.
+    page.env.fake.setResult('getProjectPlan', () => Promise.resolve(files));
     await page.open('p1', 'todos');
     await page.open('p1', 'plan');
-    add('a plan.md a session wrote after the move: Compare, Use it, Discard', { selectors: { html: '#plan-straggler-banner' } });
-    await page.env.click('#plan-straggler-compare');
-    add('Compare: the plan\'s text beside what the session wrote', { selectors: { html: '#ws-body' } });
-    await page.env.click('#plan-straggler-use');
-    add('Use it: resolve-plan-straggler (use), back to the phases');
+    add('a plan that moved: no banner', { selectors: { html: '#ws-body' } });
     await page.env.emit('onProjectPlanStraggler', 'p1', { file: 'plan-tracker.md', sessionId: 's1' });
     add('a session still writes plan-tracker.md: the banner names it', { selectors: { html: '#plan-writers-banner' } });
     await page.env.click('#plan-writers-close');
@@ -1358,14 +1315,12 @@ SCENARIOS['plan-helpers'] = golden => {
         noLinks: w.linksFor(null, 'plan', 'x').length,
         linked: w.linkedSessions(data, 'plan', 'Phase 2: Build').map((/** @type {any} */ l) => [l.session.sessionId, l.link.kind]),
         phasePrompt: w.phasePrompt(data, phase),
-        phasePromptNoPlan: w.phasePrompt({ ...data, hasPlan: false }, data.plan.phases[2]),
         todoPrompt: w.todoPrompt(data, data.todos[0]),
         // A plan that could not be moved into the database yet: the prompts still name its files.
         phasePromptFiles: w.phasePrompt({ ...data, store: 'files' }, phase),
         todoPromptFiles: w.todoPrompt({ ...data, store: 'files' }, data.todos[0]),
-        fileKey: w.fileKey(project, 'plan.md'),
+        fileKey: w.fileKey(project, 'plan-tracker.md'),
         fileContent: [w.fileContent(project, 'plan-tracker.md'), w.fileContent(project, 'nope.md')],
-        hasPlanText: [w.hasPlanText(''), w.hasPlanText(null), w.hasPlanText('# Plan\n<!-- the template -->\n'), w.hasPlanText('# Plan\nreal text'), w.hasPlanText('# A\n\n# B')],
         shortPath: [w.shortPathLabel('/demo/a/b/c'), w.shortPathLabel('')],
         signaturePlan: w.planSignature({ data, error: null }, 'plan'),
         signatureTodos: w.planSignature({ data, error: null }, 'todos'),
@@ -1478,18 +1433,16 @@ SCENARIOS['todos-errors'] = golden => run(golden, many({ results: { getProjectPl
 SCENARIOS['side-plan-card'] = golden => {
   /** @type {Array<[string, Record<string, string>]>} */
   const variants = [
-    ['no plan and no tracker', { 'plan.md': '', 'plan-tracker.md': '' }],
-    ['a plan written and no phases yet', { 'plan.md': PLAN_MD, 'plan-tracker.md': '# Plan\n' }],
-    ['phases with a next one', { 'plan.md': PLAN_MD, 'plan-tracker.md': TRACKER }],
-    ['every phase done', { 'plan.md': PLAN_MD, 'plan-tracker.md': '## A\n- [x] a\n## B\n- [x] b\n' }],
-    ['a plan holding only its heading and a comment', { 'plan.md': '# Plan\n\n<!-- write here -->\n', 'plan-tracker.md': '' }],
+    ['no plan and no tracker', { 'plan-tracker.md': '' }],
+    ['a plan heading and no phases yet', { 'plan-tracker.md': '# Plan\n' }],
+    ['phases with a next one', { 'plan-tracker.md': TRACKER }],
+    ['every phase done', { 'plan-tracker.md': '## A\n- [x] a\n## B\n- [x] b\n' }],
   ];
   return run(golden, many(), async (page, add) => {
     for (const [label, files] of variants) {
       page.w.projectsUi.files.clear();
-      // The plan is in the database: its text through get-plan-text, its phases through get-project-plan.
-      page.env.fake.setResult('getPlanText', () => Promise.resolve({ ok: true, body: files['plan.md'], revision: 1, readOnly: false, straggler: null }));
-      page.env.fake.setResult('getProjectPlan', () => Promise.resolve(planData('/demo/alpha', { tracker: files['plan-tracker.md'], hasPlan: !!files['plan.md'] })));
+      // The plan is in the database: its phases through get-project-plan.
+      page.env.fake.setResult('getProjectPlan', () => Promise.resolve(planData('/demo/alpha', { tracker: files['plan-tracker.md'] })));
       await page.open('p1');
       add(`the Plan card: ${label}`, { selectors: { html: '#ws-side .ws-card:nth-child(1)' } });
     }

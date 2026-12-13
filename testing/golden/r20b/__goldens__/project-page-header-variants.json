@@ -355,9 +355,9 @@
         "              <span class=\"ws-card-title\">Plan</span>",
         "              <span class=\"ws-card-meta\"></span>",
         "              <span class=\"ws-flex\"></span>",
-        "              <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases and the plan's text\" type=\"button\">Open</button>",
+        "              <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases of the plan\" type=\"button\">Open</button>",
         "            </div>",
-        "            <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it writes the plan and its phases into Axiboard.</div>",
+        "            <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it adds the phases and their items into Axiboard.</div>",
         "          </div>",
         "          <div class=\"ws-card\">",
         "            <div class=\"ws-card-h\">",
@@ -463,12 +463,6 @@
           ]
         },
         {
-          "method": "getPlanText",
-          "args": [
-            "p1"
-          ]
-        },
-        {
           "method": "readMemory",
           "args": [
             "/demo/alpha/CLAUDE.md"
@@ -476,12 +470,6 @@
         },
         {
           "method": "getProjectPlan",
-          "args": [
-            "p1"
-          ]
-        },
-        {
-          "method": "getPlanText",
           "args": [
             "p1"
           ]
@@ -679,9 +667,9 @@
         "              <span class=\"ws-card-title\">Plan</span>",
         "              <span class=\"ws-card-meta\"></span>",
         "              <span class=\"ws-flex\"></span>",
-        "              <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases and the plan's text\" type=\"button\">Open</button>",
+        "              <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases of the plan\" type=\"button\">Open</button>",
         "            </div>",
-        "            <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it writes the plan and its phases into Axiboard.</div>",
+        "            <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it adds the phases and their items into Axiboard.</div>",
         "          </div>",
         "          <div class=\"ws-card\">",
         "            <div class=\"ws-card-h\">",
@@ -768,12 +756,6 @@
           ]
         },
         {
-          "method": "getPlanText",
-          "args": [
-            "p2"
-          ]
-        },
-        {
           "method": "readMemory",
           "args": [
             "/demo/beta/CLAUDE.md"
@@ -781,12 +763,6 @@
         },
         {
           "method": "getProjectPlan",
-          "args": [
-            "p2"
-          ]
-        },
-        {
-          "method": "getPlanText",
           "args": [
             "p2"
           ]
@@ -994,9 +970,9 @@
         "              <span class=\"ws-card-title\">Plan</span>",
         "              <span class=\"ws-card-meta\"></span>",
         "              <span class=\"ws-flex\"></span>",
-        "              <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases and the plan's text\" type=\"button\">Open</button>",
+        "              <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases of the plan\" type=\"button\">Open</button>",
         "            </div>",
-        "            <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it writes the plan and its phases into Axiboard.</div>",
+        "            <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it adds the phases and their items into Axiboard.</div>",
         "          </div>",
         "          <div class=\"ws-card\">",
         "            <div class=\"ws-card-h\">",
@@ -1092,12 +1068,6 @@
           ]
         },
         {
-          "method": "getPlanText",
-          "args": [
-            "p3"
-          ]
-        },
-        {
           "method": "readMemory",
           "args": [
             "/demo/gamma/CLAUDE.md"
@@ -1105,12 +1075,6 @@
         },
         {
           "method": "getProjectPlan",
-          "args": [
-            "p3"
-          ]
-        },
-        {
-          "method": "getPlanText",
           "args": [
             "p3"
           ]
@@ -1318,9 +1282,9 @@
         "              <span class=\"ws-card-title\">Plan</span>",
         "              <span class=\"ws-card-meta\"></span>",
         "              <span class=\"ws-flex\"></span>",
-        "              <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases and the plan's text\" type=\"button\">Open</button>",
+        "              <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases of the plan\" type=\"button\">Open</button>",
         "            </div>",
-        "            <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it writes the plan and its phases into Axiboard.</div>",
+        "            <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it adds the phases and their items into Axiboard.</div>",
         "          </div>",
         "          <div class=\"ws-card\">",
         "            <div class=\"ws-card-h\">",

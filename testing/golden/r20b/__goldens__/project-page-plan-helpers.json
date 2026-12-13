@@ -152,7 +152,6 @@
         "            <span class=\"ws-card-title\">Plan</span>",
         "            <span class=\"ws-card-meta\">1 of 3 phases</span>",
         "            <span class=\"ws-flex\"></span>",
-        "            <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-plan\" title=\"The plan as written: its text, in the editor\" type=\"button\">Plan text</button>",
         "            <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-phase-add\" title=\"Add a phase at the end\" type=\"button\">",
         "              <svg data-icon=\"35d6ca7f\"></svg>",
         "              <span>Phase</span>",
@@ -301,12 +300,6 @@
           ]
         },
         {
-          "method": "getPlanText",
-          "args": [
-            "p1"
-          ]
-        },
-        {
           "method": "getProjectGitStatus",
           "args": [
             "p1",
@@ -364,28 +357,20 @@
           ]
         ],
         "phasePrompt": "Work on this phase of the project's plan: \"Phase 2: Build\" (id t6). Axiboard keeps the plan: read it with read_plan.\n\nOpen items:\n- The screens (id t8)\n- The docs (id t9)\n\nWhen an item is finished, tick it with update_plan (set_done). Tick the phase itself once the whole phase is done.",
-        "phasePromptNoPlan": "Work on this phase of the project's plan: \"Phase 3: Ship\" (id t11). Axiboard keeps the plan: read it with read_plan.\n\nWhen an item is finished, tick it with update_plan (set_done). Tick the phase itself once the whole phase is done.",
         "todoPrompt": "Work on this todo of the project (id d1). Axiboard keeps the todos: read them with read_plan.\n\nWrite the changelog\n\nWhen it is done, tick it with update_plan (set_done).",
-        "phasePromptFiles": "Work on this phase of the plan. The tracker is /demo/alpha/plan-tracker.md and the plan itself is /demo/alpha/plan.md.\n\nPhase: Phase 2: Build\n\nOpen items:\n- The screens\n- The docs\n\nWhen an item is finished, tick it in the tracker. Tick the phase heading once the whole phase is done.",
+        "phasePromptFiles": "Work on this phase of the plan. The tracker is /demo/alpha/plan-tracker.md.\n\nPhase: Phase 2: Build\n\nOpen items:\n- The screens\n- The docs\n\nWhen an item is finished, tick it in the tracker. Tick the phase heading once the whole phase is done.",
         "todoPromptFiles": "Work on this todo from /demo/alpha/todos.md:\n\nWrite the changelog\n\nWhen it is done, tick it in todos.md.",
-        "fileKey": "p1:plan.md",
+        "fileKey": "p1:plan-tracker.md",
         "fileContent": [
           "## Phase 1: Setup\n- [x] Install the tools\n- [x] Configure the build\n\n## Phase 2: Build\n- [x] The API\n- [ ] The screens\n- [ ] The docs\n\n## Phase 3: Ship\n",
           null
-        ],
-        "hasPlanText": [
-          false,
-          false,
-          false,
-          true,
-          false
         ],
         "shortPath": [
           "b/c",
           ""
         ],
-        "signaturePlan": "[[[\"t2\",2,\"Phase 1: Setup\",true,[[\"t3\",3,\"Install the tools\",true],[\"t4\",4,\"Configure the build\",true]]],[\"t6\",6,\"Phase 2: Build\",false,[[\"t7\",7,\"The API\",true],[\"t8\",8,\"The screens\",false],[\"t9\",9,\"The docs\",false]]],[\"t11\",11,\"Phase 3: Ship\",false,[]]],[[\"Phase 2: Build\",\"s1\",\"started\"],[\"Phase 2: Build\",\"s3\",\"ticked\"],[\"Phase 2: Build\",\"gone\",\"started\"],[\"The screens\",\"s1\",\"started\"],[\"Phase 1: Setup\",\"s2\",\"ticked\"]],[\"db\",null,null]]",
-        "signatureTodos": "[[[\"d1\",1,\"Write the changelog\",false],[\"d2\",2,\"Fix the login bug\",true],[\"d3\",3,\"Update the logo\",false]],[[\"Write the changelog\",\"s4\",\"started\"],[\"Update the logo\",\"s1\",\"started\"],[\"Update the logo\",\"s2\",\"ticked\"]],[\"db\",null,null]]",
+        "signaturePlan": "[[[\"t2\",2,\"Phase 1: Setup\",true,[[\"t3\",3,\"Install the tools\",true],[\"t4\",4,\"Configure the build\",true]]],[\"t6\",6,\"Phase 2: Build\",false,[[\"t7\",7,\"The API\",true],[\"t8\",8,\"The screens\",false],[\"t9\",9,\"The docs\",false]]],[\"t11\",11,\"Phase 3: Ship\",false,[]]],[[\"Phase 2: Build\",\"s1\",\"started\"],[\"Phase 2: Build\",\"s3\",\"ticked\"],[\"Phase 2: Build\",\"gone\",\"started\"],[\"The screens\",\"s1\",\"started\"],[\"Phase 1: Setup\",\"s2\",\"ticked\"]],[\"db\",null]]",
+        "signatureTodos": "[[[\"d1\",1,\"Write the changelog\",false],[\"d2\",2,\"Fix the login bug\",true],[\"d3\",3,\"Update the logo\",false]],[[\"Write the changelog\",\"s4\",\"started\"],[\"Update the logo\",\"s1\",\"started\"],[\"Update the logo\",\"s2\",\"ticked\"]],[\"db\",null]]",
         "signatureError": "error:x",
         "signatureErrorNone": "error:"
       }

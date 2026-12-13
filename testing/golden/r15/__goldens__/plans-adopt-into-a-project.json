@@ -747,7 +747,7 @@
       "dialogs": [
         {
           "type": "confirm",
-          "message": "Adopted into Blog as its plan.\n\nOpen the project?"
+          "message": "Adopted into Blog: 3 phases added to its plan.\n\nOpen the project?"
         }
       ],
       "console": [],
@@ -986,7 +986,7 @@
       ]
     },
     {
-      "label": "a plan.md already there: replaced",
+      "label": "one phase added: singular, nothing asked about replacing",
       "html": [
         "<div id=\"plans-content\">",
         "  <div class=\"plan-group project-group\">",
@@ -1197,26 +1197,12 @@
             "p1",
             "zeta.md"
           ]
-        },
-        {
-          "method": "adoptPlan",
-          "args": [
-            "p1",
-            "zeta.md",
-            {
-              "replace": true
-            }
-          ]
         }
       ],
       "dialogs": [
         {
           "type": "confirm",
-          "message": "Demo <shop> already has a plan with text.\n\nReplace it with \"zeta notes\"?"
-        },
-        {
-          "type": "confirm",
-          "message": "Adopted into Demo <shop> as its plan.\n\nOpen the project?"
+          "message": "Adopted into Demo <shop>: 1 phase added to its plan.\n\nOpen the project?"
         }
       ],
       "console": [],
@@ -1445,7 +1431,7 @@
       "dialogs": [
         {
           "type": "confirm",
-          "message": "Adopted into Blog as its plan.\n\nOpen the project?"
+          "message": "Adopted into Blog: 3 phases added to its plan.\n\nOpen the project?"
         }
       ],
       "console": [],

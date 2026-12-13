@@ -1,18 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The notes above the Plan and Todos tabs while the plan moves into Axiboard's database: a plan
-// that could not be moved yet (read only, with Retry), a plan.md a session wrote after the move
-// (Compare, Use it, Discard), the sessions that still write the old files and should be
-// restarted, the Undo of the last deletion, and a short notice (an export). Nothing when there is
-// nothing to say, so the tabs look as before.
+// that could not be moved yet (read only, with Retry), the sessions that still write the old files
+// and should be restarted, the Undo of the last deletion, and a short notice (an export). Nothing
+// when there is nothing to say, so the tabs look as before.
 import type { ReactElement } from 'react';
 import { alertOnTarget } from '../../ui/overlay-target';
-import { formatDate } from '../../ui/utils';
 import { call } from './shell-page';
 import { own } from './tabs-calls';
 import { lexical } from './tabs-page';
 import { undoDelete } from './plan-actions';
-import { openPlanText } from './PlanText';
 import type { PlanTabState } from './plan-model';
 import type { ShellProject } from './shell-state';
 
@@ -40,21 +37,12 @@ export function PlanBanners({ project, state, tab, redraw }: BannerProps): React
   const undo = state.undo && state.undo.tab === tab ? state.undo : null;
   const writers = state.writers || [];
   const failed = data?.store === 'files';
-  const straggler = data?.store === 'db' ? data.straggler : null;
-  if (!failed && !straggler && !writers.length && !undo && !state.notice) return null;
+  if (!failed && !writers.length && !undo && !state.notice) return null;
 
   const retry = async (): Promise<void> => {
     let result: { ok?: boolean; error?: string } | null | undefined;
     try { result = await window.api.retryPlanMigration(project.id) as typeof result; } catch (err) { result = { error: (err as Error).message }; }
     if (!result?.ok) alertOnTarget(result?.error || 'The plan could not be moved');
-    await own.reloadPlanAndRender(project, state);
-  };
-  const resolve = async (action: 'use' | 'discard'): Promise<void> => {
-    let result: { ok?: boolean; error?: string } | null | undefined;
-    try { result = await window.api.resolvePlanStraggler(project.id, action) as typeof result; } catch (err) { result = { error: (err as Error).message }; }
-    if (!result?.ok) { alertOnTarget(result?.error || 'Could not change the plan'); return; }
-    if (state.text) state.text = null;
-    if (state.view === 'text') state.view = 'phases';
     await own.reloadPlanAndRender(project, state);
   };
 
@@ -63,18 +51,10 @@ export function PlanBanners({ project, state, tab, redraw }: BannerProps): React
       {failed ? (
         <div className="ws-plan-banner ws-plan-banner--warn" id="plan-migrate-banner">
           <span className="ws-plan-banner-text">
-            {'Axiboard could not move this plan into its database yet, so it shows plan.md, plan-tracker.md and todos.md as they are, read only.'}
+            {'Axiboard could not move this plan into its database yet, so it shows plan-tracker.md and todos.md as they are, read only.'}
             {data?.migrationError ? ` ${data.migrationError}` : ''}
           </span>
           <button type="button" className="ws-ghost ws-ghost--sm" id="plan-migrate-retry" onClick={() => { void retry(); }}>Retry</button>
-        </div>
-      ) : null}
-      {straggler ? (
-        <div className="ws-plan-banner" id="plan-straggler-banner">
-          <span className="ws-plan-banner-text">{`A session wrote ${straggler.file} after the plan moved into Axiboard (${formatDate(new Date(straggler.at))}).`}</span>
-          <button type="button" className="ws-ghost ws-ghost--sm" id="plan-straggler-compare" onClick={() => { void openPlanText(project, state, redraw, { comparing: true }); }}>Compare</button>
-          <button type="button" className="ws-ghost ws-ghost--sm" id="plan-straggler-use" onClick={() => { void resolve('use'); }}>Use it</button>
-          <button type="button" className="ws-ghost ws-ghost--sm ws-ghost--muted" id="plan-straggler-discard" onClick={() => { void resolve('discard'); }}>Discard</button>
         </div>
       ) : null}
       {writers.length ? (

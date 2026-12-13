@@ -32,7 +32,6 @@ export const own = {
   loadProjectFiles: viaGlobal<typeof files.loadProjectFiles>('loadProjectFiles', () => files.loadProjectFiles),
   toggleFileLine: viaGlobal<typeof files.toggleFileLine>('toggleFileLine', () => files.toggleFileLine),
   appendTodo: viaGlobal<typeof files.appendTodo>('appendTodo', () => files.appendTodo),
-  hasPlanText: viaGlobal<typeof files.hasPlanText>('hasPlanText', () => files.hasPlanText),
   planKindFor: viaGlobal<typeof files.planKindFor>('planKindFor', () => files.planKindFor),
   openProjectFileInEditor: viaGlobal<typeof files.openProjectFileInEditor>('openProjectFileInEditor', () => files.openProjectFileInEditor),
   // plan-model.ts

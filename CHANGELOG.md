@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The limits of sessions started by sessions (sessions one session can start, levels, running at once) can be set up to 1000; they were 20, 5 and 50. The defaults are the same.
+- The app runs on Electron 43 (it was 41). The system's file dialogs now open in the Downloads folder when the app names no folder, and on Linux hidden files are shown in them with `Ctrl+H`.
+
+### Security
+
+- Electron 43.9.2, KaTeX 0.18 and newer build tools fix the vulnerabilities reported for the versions before.
 
 ## [1.7.0] - 2026-12-13
 

@@ -108,7 +108,7 @@ const SCENARIOS: readonly Scenario[] = [
   {
     name: 'the sidebar tabs',
     open: async (page) => {
-      for (const [tab, selector] of [['projects', '#projects-content'], ['plans', '#plans-content'], ['memory', '#memory-content']]) {
+      for (const [tab, selector] of Object.entries({ projects: '#projects-content', plans: '#plans-content', memory: '#memory-content' })) {
         await page.locator(`.sidebar-tab[data-tab="${tab}"]`).click();
         await expect(page.locator(selector)).toBeVisible();
       }

@@ -33,7 +33,7 @@ export function onProjectPlanChanged(projectId: unknown): void {
 }
 
 /**
- * A session wrote plan.md, plan-tracker.md or todos.md after the move (main read it into the plan):
+ * A session wrote plan-tracker.md or todos.md after the move (main read it into the plan):
  * the Plan and Todos tabs say which session, so the user can restart it with the new rules.
  */
 export function onProjectPlanStraggler(projectId: unknown, info: unknown): void {

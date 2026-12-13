@@ -37,7 +37,6 @@ interface Todo { id?: string; line: number; text: string; done: boolean }
 
 function PlanCard({ project }: { project: ShellProject }): ReactElement {
   const plan = more.parsePlan(own.fileContent(project, 'plan-tracker.md'));
-  const planWritten = own.hasPlanText(own.fileContent(project, 'plan.md'));
   const pct = plan.phases.length ? Math.round((plan.done / plan.phases.length) * 100) : 0;
   return (
     <div className="ws-card">
@@ -45,7 +44,7 @@ function PlanCard({ project }: { project: ShellProject }): ReactElement {
         <span className="ws-card-title">Plan</span>
         <span className="ws-card-meta">{plan.phases.length ? `${plan.done} of ${plan.phases.length} phases` : ''}</span>
         <span className="ws-flex"></span>
-        <button type="button" className="ws-ghost ws-ghost--sm" id="ws-plan-open" title="The Plan tab: the phases and the plan's text" onClick={() => shell.showProjectTab(project, 'plan')}>Open</button>
+        <button type="button" className="ws-ghost ws-ghost--sm" id="ws-plan-open" title="The Plan tab: the phases of the plan" onClick={() => shell.showProjectTab(project, 'plan')}>Open</button>
       </div>
       {plan.phases.length ? (
         <>
@@ -57,7 +56,7 @@ function PlanCard({ project }: { project: ShellProject }): ReactElement {
           </div>
         </>
       ) : (
-        <div className="ws-card-text muted">{planWritten ? 'A plan is written, but it has no phases yet. Ask a session to add them.' : 'No plan yet. Ask a session for one: it writes the plan and its phases into Axiboard.'}</div>
+        <div className="ws-card-text muted">No plan yet. Ask a session for one: it adds the phases and their items into Axiboard.</div>
       )}
     </div>
   );

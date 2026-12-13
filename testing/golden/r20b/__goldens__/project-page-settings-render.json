@@ -240,12 +240,6 @@
           ]
         },
         {
-          "method": "getPlanText",
-          "args": [
-            "p1"
-          ]
-        },
-        {
           "method": "getProjectGitStatus",
           "args": [
             "p1",
@@ -467,12 +461,6 @@
           ]
         },
         {
-          "method": "getPlanText",
-          "args": [
-            "p2"
-          ]
-        },
-        {
           "method": "getProjectGitStatus",
           "args": [
             "p2",
@@ -642,12 +630,6 @@
         },
         {
           "method": "getProjectPlan",
-          "args": [
-            "p3"
-          ]
-        },
-        {
-          "method": "getPlanText",
           "args": [
             "p3"
           ]

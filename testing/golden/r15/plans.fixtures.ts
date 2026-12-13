@@ -207,7 +207,7 @@ export async function playScenario(env: Env, scenario: Scenario, plain: Plain): 
 const PLAN_API = {
   getPlans: () => Promise.resolve(PLANS.map(p => ({ ...p }))),
   readPlan: (filename: string) => Promise.resolve({ content: `# ${filename}\n\n- [x] done\n- [ ] todo\n`, filePath: `/plans/${filename}` }),
-  adoptPlan: () => Promise.resolve({ ok: true }),
+  adoptPlan: () => Promise.resolve({ ok: true, phases: 3 }),
 };
 
 const SELECT_GROUP = '#plans-group-select';
@@ -388,10 +388,10 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   'adopt-into-a-project': () => ({
     results: {
       ...PLAN_API,
-      adoptPlan: (projectId: string, filename: string, options?: { replace?: boolean }) => Promise.resolve(
+      adoptPlan: (projectId: string, filename: string) => Promise.resolve(
         filename === 'blog.md' ? { error: 'Disk is full' }
-          : filename === 'zeta.md' && !options ? { exists: true, error: 'exists' }
-            : { ok: true },
+          : filename === 'zeta.md' ? { ok: true, phases: 1 }
+            : { ok: true, phases: 3 },
       ),
     },
     run: async d => {
@@ -409,7 +409,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
       d.snap('an error is shown');
       await d.click('.plan-item[data-filename="zeta.md"] .session-move-btn');
       await d.pick('Demo <shop>');
-      d.snap('a plan.md already there: replaced');
+      d.snap('one phase added: singular, nothing asked about replacing');
       d.set('activeTab', 'projects');
       await d.click('.plan-item[data-filename="lost.md"] .session-move-btn');
       await d.pick('Blog');
@@ -419,15 +419,12 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   'adopt-declined': () => ({
     results: {
       ...PLAN_API,
-      adoptPlan: (projectId: string, filename: string, options?: { replace?: boolean }) => Promise.resolve(filename === 'zeta.md' && !options ? { exists: true } : { ok: true }),
+      adoptPlan: () => Promise.resolve({ ok: true, phases: 2 }),
     },
     confirm: false,
     run: async d => {
       d.set('cachedProjectTreeAll', PROJECTS);
       await d.call('loadPlans');
-      await d.click('.plan-item[data-filename="zeta.md"] .session-move-btn');
-      await d.pick('Blog');
-      d.snap('replacing declined');
       await d.click('.plan-item[data-filename="lost.md"] .session-move-btn');
       await d.pick('Blog');
       d.snap('opening the project declined');

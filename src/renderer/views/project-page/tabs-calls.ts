@@ -22,7 +22,6 @@ export const own = {
   loadProjectFiles: lazy<typeof files.loadProjectFiles>(() => files.loadProjectFiles),
   toggleFileLine: lazy<typeof files.toggleFileLine>(() => files.toggleFileLine),
   appendTodo: lazy<typeof files.appendTodo>(() => files.appendTodo),
-  hasPlanText: lazy<typeof files.hasPlanText>(() => files.hasPlanText),
   planKindFor: lazy<typeof files.planKindFor>(() => files.planKindFor),
   openProjectFileInEditor: lazy<typeof files.openProjectFileInEditor>(() => files.openProjectFileInEditor),
   // plan-model.ts

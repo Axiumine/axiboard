@@ -84,13 +84,13 @@ export function showEntryMenu({ project, state, list, index, text, tab, onEdit, 
   call.showContextMenu(items, { anchor });
 }
 
-/** The tab's own menu: the plan as the three Markdown files of 1.4, and the folder with the backups. */
+/** The tab's own menu: the plan as the two Markdown files of 1.4, and the folder with the backups. */
 export function showPlanMenu(project: ShellProject, state: PlanTabState, anchor: Element, redraw: () => void): void {
   const items: MenuItem[] = [
     {
       label: 'Export as Markdown',
       icon: PICONS.file(13),
-      hint: 'plan.md, plan-tracker.md, todos.md',
+      hint: 'plan-tracker.md, todos.md',
       disabled: planReadOnly(state.data),
       onClick: async () => {
         let result: { ok?: boolean; dir?: string; error?: string } | null | undefined;

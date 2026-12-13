@@ -8,9 +8,9 @@
         "    <span class=\"ws-card-title\">Plan</span>",
         "    <span class=\"ws-card-meta\"></span>",
         "    <span class=\"ws-flex\"></span>",
-        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases and the plan's text\" type=\"button\">Open</button>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases of the plan\" type=\"button\">Open</button>",
         "  </div>",
-        "  <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it writes the plan and its phases into Axiboard.</div>",
+        "  <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it adds the phases and their items into Axiboard.</div>",
         "</div>"
       ],
       "calls": [
@@ -27,12 +27,6 @@
           ]
         },
         {
-          "method": "getPlanText",
-          "args": [
-            "p1"
-          ]
-        },
-        {
           "method": "readMemory",
           "args": [
             "/demo/alpha/CLAUDE.md"
@@ -40,12 +34,6 @@
         },
         {
           "method": "getProjectPlan",
-          "args": [
-            "p1"
-          ]
-        },
-        {
-          "method": "getPlanText",
           "args": [
             "p1"
           ]
@@ -94,17 +82,9 @@
       "focus": "body"
     },
     {
-      "step": "the Plan card: a plan written and no phases yet",
+      "step": "the Plan card: a plan heading and no phases yet",
       "html": [
-        "<div class=\"ws-card\">",
-        "  <div class=\"ws-card-h\">",
-        "    <span class=\"ws-card-title\">Plan</span>",
-        "    <span class=\"ws-card-meta\"></span>",
-        "    <span class=\"ws-flex\"></span>",
-        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases and the plan's text\" type=\"button\">Open</button>",
-        "  </div>",
-        "  <div class=\"muted ws-card-text\">A plan is written, but it has no phases yet. Ask a session to add them.</div>",
-        "</div>"
+        "= the html of the step before"
       ],
       "calls": [
         {
@@ -120,12 +100,6 @@
           ]
         },
         {
-          "method": "getPlanText",
-          "args": [
-            "p1"
-          ]
-        },
-        {
           "method": "readMemory",
           "args": [
             "/demo/alpha/CLAUDE.md"
@@ -133,12 +107,6 @@
         },
         {
           "method": "getProjectPlan",
-          "args": [
-            "p1"
-          ]
-        },
-        {
-          "method": "getPlanText",
           "args": [
             "p1"
           ]
@@ -188,7 +156,7 @@
         "    <span class=\"ws-card-title\">Plan</span>",
         "    <span class=\"ws-card-meta\">1 of 3 phases</span>",
         "    <span class=\"ws-flex\"></span>",
-        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases and the plan's text\" type=\"button\">Open</button>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases of the plan\" type=\"button\">Open</button>",
         "  </div>",
         "  <div class=\"ws-progress\">",
         "    <div class=\"ws-progress-fill\" style=\"width: 33%\"></div>",
@@ -213,12 +181,6 @@
           ]
         },
         {
-          "method": "getPlanText",
-          "args": [
-            "p1"
-          ]
-        },
-        {
           "method": "readMemory",
           "args": [
             "/demo/alpha/CLAUDE.md"
@@ -226,12 +188,6 @@
         },
         {
           "method": "getProjectPlan",
-          "args": [
-            "p1"
-          ]
-        },
-        {
-          "method": "getPlanText",
           "args": [
             "p1"
           ]
@@ -281,7 +237,7 @@
         "    <span class=\"ws-card-title\">Plan</span>",
         "    <span class=\"ws-card-meta\">2 of 2 phases</span>",
         "    <span class=\"ws-flex\"></span>",
-        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases and the plan's text\" type=\"button\">Open</button>",
+        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases of the plan\" type=\"button\">Open</button>",
         "  </div>",
         "  <div class=\"ws-progress\">",
         "    <div class=\"ws-progress-fill\" style=\"width: 100%\"></div>",
@@ -306,12 +262,6 @@
           ]
         },
         {
-          "method": "getPlanText",
-          "args": [
-            "p1"
-          ]
-        },
-        {
           "method": "readMemory",
           "args": [
             "/demo/alpha/CLAUDE.md"
@@ -319,99 +269,6 @@
         },
         {
           "method": "getProjectPlan",
-          "args": [
-            "p1"
-          ]
-        },
-        {
-          "method": "getPlanText",
-          "args": [
-            "p1"
-          ]
-        },
-        {
-          "method": "getProjectGitStatus",
-          "args": [
-            "p1",
-            {
-              "force": false
-            }
-          ]
-        }
-      ],
-      "log": [
-        "hideAllViewers()",
-        "bindRepoWebLinks(<div.ws-chips>)",
-        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
-        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)"
-      ],
-      "dialogs": [],
-      "storage": {},
-      "ui": {
-        "selected": "p1",
-        "working": false,
-        "tab": "overview",
-        "tabSession": null,
-        "track": null,
-        "activeTab": "projects",
-        "activeSessionId": null,
-        "doneCardsOpen": [],
-        "archivedOpen": [],
-        "expandedProjects": [],
-        "otherOpen": false,
-        "otherFolders": [],
-        "expandedLists": [],
-        "groupMode": "time",
-        "title": "Axiboard"
-      },
-      "focus": "body"
-    },
-    {
-      "step": "the Plan card: a plan holding only its heading and a comment",
-      "html": [
-        "<div class=\"ws-card\">",
-        "  <div class=\"ws-card-h\">",
-        "    <span class=\"ws-card-title\">Plan</span>",
-        "    <span class=\"ws-card-meta\"></span>",
-        "    <span class=\"ws-flex\"></span>",
-        "    <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases and the plan's text\" type=\"button\">Open</button>",
-        "  </div>",
-        "  <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it writes the plan and its phases into Axiboard.</div>",
-        "</div>"
-      ],
-      "calls": [
-        {
-          "method": "readMemory",
-          "args": [
-            "/demo/alpha/CLAUDE.md"
-          ]
-        },
-        {
-          "method": "getProjectPlan",
-          "args": [
-            "p1"
-          ]
-        },
-        {
-          "method": "getPlanText",
-          "args": [
-            "p1"
-          ]
-        },
-        {
-          "method": "readMemory",
-          "args": [
-            "/demo/alpha/CLAUDE.md"
-          ]
-        },
-        {
-          "method": "getProjectPlan",
-          "args": [
-            "p1"
-          ]
-        },
-        {
-          "method": "getPlanText",
           "args": [
             "p1"
           ]
@@ -461,9 +318,8 @@
         "    <div class=\"ws-card ws-plan-card\">",
         "      <div class=\"ws-card-h\">",
         "        <span class=\"ws-card-title\">Plan</span>",
-        "        <span class=\"ws-card-meta\"></span>",
+        "        <span class=\"ws-card-meta\">2 of 2 phases</span>",
         "        <span class=\"ws-flex\"></span>",
-        "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-plan\" title=\"The plan as written: its text, in the editor\" type=\"button\">Plan text</button>",
         "        <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-phase-add\" title=\"Add a phase at the end\" type=\"button\">",
         "          <svg data-icon=\"35d6ca7f\"></svg>",
         "          <span>Phase</span>",
@@ -472,8 +328,56 @@
         "          <svg data-icon=\"47c359f8\"></svg>",
         "        </button>",
         "      </div>",
+        "      <div class=\"ws-progress\">",
+        "        <div class=\"ws-progress-fill\" style=\"width: 100%\"></div>",
+        "      </div>",
         "      <div class=\"ws-phases\" id=\"ws-phases\">",
-        "        <div class=\"muted ws-card-text\">The plan is written, but it has no phases yet. Ask a session to add them, or add one with + Phase.</div>",
+        "        <div class=\"done ws-phase\">",
+        "          <div class=\"ws-phase-head\">",
+        "            <input class=\"ws-phase-box\" title=\"Mark the phase as not done\" type=\"checkbox\" @checked=\"true\">",
+        "            <span class=\"ws-phase-title\">A</span>",
+        "            <span class=\"ws-phase-meta\">1/1</span>",
+        "            <span class=\"ws-flex\"></span>",
+        "            <button class=\"ws-ghost ws-ghost--sm ws-phase-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "              <svg data-icon=\"47c359f8\"></svg>",
+        "            </button>",
+        "            <span class=\"ws-phase-chevron\">",
+        "              <svg data-icon=\"3205b9bd\"></svg>",
+        "            </span>",
+        "          </div>",
+        "          <div class=\"ws-phase-items\">",
+        "            <div class=\"done ws-phase-item ws-todo\">",
+        "              <input type=\"checkbox\" @checked=\"true\">",
+        "              <span class=\"ws-todo-text\" title=\"Double-click to edit\">a</span>",
+        "              <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "                <svg data-icon=\"47c359f8\"></svg>",
+        "              </button>",
+        "            </div>",
+        "          </div>",
+        "        </div>",
+        "        <div class=\"done ws-phase\">",
+        "          <div class=\"ws-phase-head\">",
+        "            <input class=\"ws-phase-box\" title=\"Mark the phase as not done\" type=\"checkbox\" @checked=\"true\">",
+        "            <span class=\"ws-phase-title\">B</span>",
+        "            <span class=\"ws-phase-meta\">1/1</span>",
+        "            <span class=\"ws-flex\"></span>",
+        "            <button class=\"ws-ghost ws-ghost--sm ws-phase-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "              <svg data-icon=\"47c359f8\"></svg>",
+        "            </button>",
+        "            <span class=\"ws-phase-chevron\">",
+        "              <svg data-icon=\"3205b9bd\"></svg>",
+        "            </span>",
+        "          </div>",
+        "          <div class=\"ws-phase-items\">",
+        "            <div class=\"done ws-phase-item ws-todo\">",
+        "              <input type=\"checkbox\" @checked=\"true\">",
+        "              <span class=\"ws-todo-text\" title=\"Double-click to edit\">b</span>",
+        "              <button class=\"ws-item-more\" title=\"Edit, move or delete\" type=\"button\">",
+        "                <svg data-icon=\"47c359f8\"></svg>",
+        "              </button>",
+        "            </div>",
+        "          </div>",
+        "        </div>",
         "      </div>",
         "    </div>",
         "  </div>",

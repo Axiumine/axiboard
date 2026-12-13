@@ -36,21 +36,9 @@
           ]
         },
         {
-          "method": "getPlanText",
-          "args": [
-            "p1"
-          ]
-        },
-        {
           "method": "readMemory",
           "args": [
             "/work/alpha/CLAUDE.md"
-          ]
-        },
-        {
-          "method": "getPlanText",
-          "args": [
-            "p1"
           ]
         },
         {
@@ -96,12 +84,6 @@
           "method": "readMemory",
           "args": [
             "/work/alpha/CLAUDE.md"
-          ]
-        },
-        {
-          "method": "getPlanText",
-          "args": [
-            "p1"
           ]
         },
         {

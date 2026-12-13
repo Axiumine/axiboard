@@ -63,12 +63,6 @@
           "args": [
             "p2"
           ]
-        },
-        {
-          "method": "getPlanText",
-          "args": [
-            "p2"
-          ]
         }
       ],
       "log": [
@@ -112,12 +106,6 @@
           "args": [
             "p1"
           ]
-        },
-        {
-          "method": "getPlanText",
-          "args": [
-            "p1"
-          ]
         }
       ],
       "log": [
@@ -158,12 +146,6 @@
         },
         {
           "method": "getProjectPlan",
-          "args": [
-            "p1"
-          ]
-        },
-        {
-          "method": "getPlanText",
           "args": [
             "p1"
           ]
@@ -256,12 +238,6 @@
         },
         {
           "method": "getProjectPlan",
-          "args": [
-            "p1"
-          ]
-        },
-        {
-          "method": "getPlanText",
           "args": [
             "p1"
           ]
@@ -402,12 +378,6 @@
           ]
         },
         {
-          "method": "getPlanText",
-          "args": [
-            "p1"
-          ]
-        },
-        {
           "method": "getProjectPlan",
           "args": [
             "p1"
@@ -515,12 +485,6 @@
         },
         {
           "method": "getProjectPlan",
-          "args": [
-            "p1"
-          ]
-        },
-        {
-          "method": "getPlanText",
           "args": [
             "p1"
           ]
@@ -632,12 +596,6 @@
         },
         {
           "method": "getProjectPlan",
-          "args": [
-            "p1"
-          ]
-        },
-        {
-          "method": "getPlanText",
           "args": [
             "p1"
           ]

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The Plan tab (the phases of the plan, with its text a click away) and the Todos tab (the todos,
-// open first, the done ones on request), as the legacy renderPhasesBody and renderTodosBody drew
-// them. Since 1.5 the plan is in Axiboard's database: a phase is added with + Phase, edited, moved
-// and deleted from its "…" menu, the text opens in the tab's own editor (PlanText.tsx), and the
-// banners above the card (PlanBanners.tsx) say what the move left to do. A draw redraws the same
+// The Plan tab (the phases of the plan) and the Todos tab (the todos, open first, the done ones on
+// request), as the legacy renderPhasesBody and renderTodosBody drew them. Since 1.5 the plan is in
+// Axiboard's database, and it is only phases, items and todos: a phase is added with + Phase,
+// edited, moved and deleted from its "…" menu, and the banners above the card (PlanBanners.tsx)
+// say what the move left to do. A draw redraws the same
 // tree (draw.tsx): the elements stay, the Add field and the busy boxes start afresh as in a new
 // tree, an inline edit that is open stays open.
 import { useDrawState } from './draw';
@@ -15,7 +15,6 @@ import { alertOnTarget } from '../../ui/overlay-target';
 import { TodoInput } from './InlineEdit';
 import { PhaseRow, TodoRow } from './PlanRows';
 import { PlanBanners } from './PlanBanners';
-import { PlanTextView, openPlanText } from './PlanText';
 import { showPlanMenu } from './plan-actions';
 import { own } from './tabs-calls';
 import { changePlan, planReadOnly } from './plan-model';
@@ -43,17 +42,9 @@ function PlanMenuButton({ project, state, redraw, id }: TabProps & { id: string 
   );
 }
 
-/** The Plan tab: the phases of the plan, with its text a click away. */
+/** The Plan tab: the phases of the plan. */
 export function PhasesView({ project, state, redraw }: TabProps): ReactElement {
   const data = state.data;
-  if (state.view === 'text' && state.text) {
-    return (
-      <div className="ws-plan">
-        <PlanBanners project={project} state={state} tab="plan" redraw={redraw} />
-        <PlanTextView project={project} state={state} redraw={redraw} />
-      </div>
-    );
-  }
   const readOnly = planReadOnly(data);
   const plan: PlanSummary = data?.plan || { phases: [], done: 0, total: 0, next: null };
   const pct = plan.total ? Math.round((plan.done / plan.total) * 100) : 0;
@@ -66,7 +57,6 @@ export function PhasesView({ project, state, redraw }: TabProps): ReactElement {
           <span className="ws-card-title">Plan</span>
           <span className="ws-card-meta">{plan.total ? `${plan.done} of ${plan.total} phases` : ''}</span>
           <span className="ws-flex"></span>
-          <button type="button" className="ws-ghost ws-ghost--sm" id="plan-open-plan" title="The plan as written: its text, in the editor" onClick={() => { void openPlanText(project, state, redraw); }}>Plan text</button>
           {!readOnly && !state.error ? (
             <button type="button" className="ws-ghost ws-ghost--sm" id="plan-phase-add" title="Add a phase at the end" onClick={() => { state.adding = 'phase'; redraw(); }}>
               <Icon svg={PICONS.plus(11)} />
@@ -83,10 +73,8 @@ export function PhasesView({ project, state, redraw }: TabProps): ReactElement {
             addingPhase ? null : (
               <div className="ws-card-text muted">{readOnly
                 // Still in its files (see the banner): nothing can be added here yet.
-                ? (data?.hasPlan ? 'The plan is written, but it has no phases yet.' : 'No plan yet.')
-                : data?.hasPlan
-                  ? 'The plan is written, but it has no phases yet. Ask a session to add them, or add one with + Phase.'
-                  : 'No plan yet. Ask a session for one: it writes the plan and its phases into Axiboard.'}</div>
+                ? 'No plan yet.'
+                : 'No plan yet. Ask a session for one: it adds the phases and their items into Axiboard, or add a phase with + Phase.'}</div>
             )
           ) : (
             plan.phases.map(phase => <PhaseRow key={phase.id ?? phase.line} project={project} state={state} data={data!} phase={phase} redraw={redraw} />)

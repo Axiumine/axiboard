@@ -152,7 +152,6 @@
         "            <span class=\"ws-card-title\">Plan</span>",
         "            <span class=\"ws-card-meta\">1 of 3 phases</span>",
         "            <span class=\"ws-flex\"></span>",
-        "            <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-plan\" title=\"The plan as written: its text, in the editor\" type=\"button\">Plan text</button>",
         "            <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-phase-add\" title=\"Add a phase at the end\" type=\"button\">",
         "              <svg data-icon=\"35d6ca7f\"></svg>",
         "              <span>Phase</span>",
@@ -297,12 +296,6 @@
           ]
         },
         {
-          "method": "getPlanText",
-          "args": [
-            "p1"
-          ]
-        },
-        {
           "method": "getProjectGitStatus",
           "args": [
             "p1",
@@ -316,7 +309,7 @@
         "noteScreen()",
         "hideAllViewers()",
         "bindRepoWebLinks(<div.ws-chips>)",
-        "menu anchor <button#plan-more.ws-ghost.ws-ghost--sm> [Export as Markdown (plan.md, plan-tracker.md, todos.md) * | Open the backup folder (The old plan files and the exports) *]"
+        "menu anchor <button#plan-more.ws-ghost.ws-ghost--sm> [Export as Markdown (plan-tracker.md, todos.md) * | Open the backup folder (The old plan files and the exports) *]"
       ],
       "dialogs": [],
       "storage": {},
@@ -535,7 +528,6 @@
         "            <span class=\"ws-card-title\">Plan</span>",
         "            <span class=\"ws-card-meta\">1 of 3 phases</span>",
         "            <span class=\"ws-flex\"></span>",
-        "            <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-open-plan\" title=\"The plan as written: its text, in the editor\" type=\"button\">Plan text</button>",
         "            <button class=\"ws-ghost ws-ghost--sm\" id=\"plan-phase-add\" title=\"Add a phase at the end\" type=\"button\">",
         "              <svg data-icon=\"35d6ca7f\"></svg>",
         "              <span>Phase</span>",
@@ -669,7 +661,7 @@
         }
       ],
       "log": [
-        "menu anchor <button#plan-more.ws-ghost.ws-ghost--sm> [Export as Markdown (plan.md, plan-tracker.md, todos.md) * | Open the backup folder (The old plan files and the exports) *]"
+        "menu anchor <button#plan-more.ws-ghost.ws-ghost--sm> [Export as Markdown (plan-tracker.md, todos.md) * | Open the backup folder (The old plan files and the exports) *]"
       ],
       "dialogs": [],
       "storage": {},

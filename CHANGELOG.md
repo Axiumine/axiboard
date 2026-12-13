@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The Markdown preview plays the videos of a README: a GitHub upload's address alone in its paragraph shows a player with its link, and a relative `<video>`, `<source>` or `poster` is read from the file's folder.
+- A Claude Code session written to in the moment its transcript was being read no longer misses those lines in search and in the session list until its next message: the transcript's size is checked as well as its time.
 
 ## [1.7.0] - 2026-12-13
 

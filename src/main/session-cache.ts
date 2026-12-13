@@ -3,7 +3,7 @@
 import path from 'path';
 import fs from 'fs';
 import { Worker } from 'worker_threads';
-import { getFolderIndexMtimeMs } from './folder-index-state';
+import { getFolderIndexMtimeMs, transcriptGrewPast } from './folder-index-state';
 import { encodeProjectPath } from './encode-project-path';
 import { emit } from './broadcast';
 import { claudeFolderPath } from './claude-accounts';
@@ -64,6 +64,7 @@ const { getHarness, DEFAULT_HARNESS, harnessForFolder, availableHarnesses } = re
 interface CachedRow {
   sessionId: string;
   fileMtime?: string;
+  indexedBytes?: number | null;
   runtime?: string | null;
   aiTitle?: string | null;
   summary: string;
@@ -519,10 +520,7 @@ function planFolderRefresh(folder: string, force: boolean = false): FolderPlan |
 
   // Get what's currently cached for this folder
   const cachedSessions = getCachedByFolder(folder);
-  const cachedMap = new Map<string, string | undefined>(); // sessionId → fileMtime ISO string (invalidation key)
-  for (const row of cachedSessions) {
-    cachedMap.set(row.sessionId, row.fileMtime);
-  }
+  const cachedMap = new Map(cachedSessions.map(row => [row.sessionId, row])); // its fileMtime: the invalidation key
 
   const currentIds = new Set<string>();
   const toRead: FolderPlan['toRead'] = [];
@@ -530,7 +528,9 @@ function planFolderRefresh(folder: string, force: boolean = false): FolderPlan |
   for (const { sessionId, locator, stamp, size } of sessionStamps(h, folder, folderPath)) {
     currentIds.add(sessionId);
     if (stamp == null) continue;
-    if (!force && cachedMap.has(sessionId) && cachedMap.get(sessionId) === stamp) {
+    const cached = cachedMap.get(sessionId);
+    // An append in the clock tick of the last read leaves the mtime as it was: the size tells.
+    if (!force && cached && cached.fileMtime === stamp && !transcriptGrewPast(cached.indexedBytes, size || 0)) {
       continue; // unchanged, skip
     }
     // filePath is whatever readSessionFile takes: a path, or the harness's locator.

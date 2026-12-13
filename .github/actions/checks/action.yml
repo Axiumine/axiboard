@@ -63,12 +63,21 @@ runs:
       id: coverage
       shell: bash
       run: npm run coverage:check
-    - name: Keep the coverage summaries
+    # Which lines are uncovered, file by file: c8 writes them from the raw data it kept in coverage/node/tmp,
+    # vitest wrote coverage/vitest/coverage-final.json already.
+    - name: The uncovered lines of the node suite
+      if: failure() && steps.coverage.outcome == 'failure'
+      shell: bash
+      run: npx c8 report --reporter=json
+    - name: Keep the coverage reports
       if: failure() && steps.coverage.outcome == 'failure'
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        name: coverage-summaries
-        path: coverage/*/coverage-summary.json
+        name: coverage-reports
+        retention-days: 7
+        path: |
+          coverage/*/coverage-summary.json
+          coverage/*/coverage-final.json
     - name: Type coverage per tsconfig (.type-coverage-baseline.json)
       shell: bash
       run: npm run type-coverage

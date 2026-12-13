@@ -22,19 +22,20 @@ export type Status = {
   tunnels?: Record<string, Tunnel>;
 };
 type Device = { id: string; name: string; pairedAt: number; lastSeenAt?: number };
-type Pairing = { qrSvg: string; expiresAt: number; addresses: string[]; port: number; routes?: Record<string, string>; knownIds: Set<string> };
+type Pairing = { qrSvg: string; link?: string; linkCopied?: boolean; expiresAt: number; addresses: string[]; port: number; routes?: Record<string, string>; knownIds: Set<string> };
 
 type RemoteApi = {
   setRemoteAccessEnabled(on: boolean): Promise<Status>;
   listRemoteDevices(): Promise<Device[]>;
   onRemoteAccessStatus(cb: (status: Status) => void): unknown;
   remoteAccessStatus(): Promise<Status>;
-  startRemotePairing(): Promise<Omit<Pairing, 'knownIds'> & { error?: string }>;
+  startRemotePairing(asLink?: boolean): Promise<Omit<Pairing, 'knownIds'> & { error?: string }>;
   setRemoteAccessPort(port: number): Promise<Status & { error?: string }>;
   setupRemoteTunnel(provider: string, values: Record<string, string>): Promise<{ error?: string; status?: Record<string, Tunnel> }>;
   removeRemoteTunnel(provider: string, values: Record<string, string>): Promise<{ error?: string; status?: Record<string, Tunnel> }>;
   revokeRemoteDevice(id: string): Promise<Device[]>;
   cancelRemotePairing(): unknown;
+  writeClipboard(text: string): Promise<unknown>;
 };
 const api = (): RemoteApi => (window as unknown as { api: RemoteApi }).api;
 
@@ -214,6 +215,26 @@ export class RemoteAccessController {
     this.paint();
   }
 
+  /**
+   * The pairing code as a link, for a device with no camera on this screen. It
+   * has a way to go, so the first copy is of a new code that lasts longer; the
+   * next ones are of the same, or the one already sent would stop working.
+   */
+  async copyLink(): Promise<void> {
+    const d = this.dialog;
+    const shown = d?.pairing;
+    if (!d || !shown?.link) return;
+    let pairing = shown;
+    if (!shown.linkCopied) {
+      const result = await api().startRemotePairing(true);
+      if (this.dialog !== d || d.pairing !== shown) return;
+      if (result.error || !result.link) { d.pairing = null; d.message = result.error ?? ''; this.paint(); return; }
+      pairing = d.pairing = { ...result, linkCopied: true, knownIds: shown.knownIds };
+    }
+    await api().writeClipboard(pairing.link!);
+    this.paint();
+  }
+
   async refresh(): Promise<void> {
     const d = this.dialog!;
     d.devices = await api().listRemoteDevices();
@@ -320,6 +341,14 @@ function DialogBody({ c, d }: { c: RemoteAccessController; d: DialogSnap }) {
         <>
           <div className="remote-qr" dangerouslySetInnerHTML={{ __html: pairing.qrSvg }}></div>
           <div className="add-project-hint">Scan it with the Axiboard app on your phone or tablet. The code works once and expires in <span className="remote-pair-expiry">{clock(Math.max(0, Math.ceil((pairing.expiresAt - Date.now()) / 1000)))}</span>.</div>
+          {pairing.link ? (
+            <div className="remote-pair-link">
+              <div className="add-project-hint">{pairing.linkCopied
+                ? 'Link copied. Paste it in Axiboard Remote on the other computer, or open it there. Keep this window open until it is paired: closing it cancels the link.'
+                : 'On another computer, pair with a link instead: it lasts ten minutes, and whoever has it can pair until then.'}</div>
+              <button type="button" className="add-project-browse-btn remote-copy-link-btn" onClick={() => { void c.copyLink(); }}>{pairing.linkCopied ? 'Copy again' : 'Copy link'}</button>
+            </div>
+          ) : null}
           <div className="add-project-hint">{`This computer: ${pairing.addresses.join(', ')}, port ${pairing.port}`}</div>
           {Object.keys(pairing.routes || {}).length ? <div className="add-project-hint">{`From the Internet: ${Object.values(pairing.routes!).map(url => url.replace(/^wss:\/\//, '')).join(', ')}`}</div> : null}
         </>

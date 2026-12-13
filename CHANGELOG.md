@@ -7,9 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-13
+
 ### Added
 
+- The pairing code has a **Copy link** button, to pair another computer with Axiboard Remote: paste the link there, or open it. The link works once, within ten minutes, while the window that shows it stays open; the code on screen lasts two.
+- A phone, or Axiboard Remote, can drive an Axiboard that runs on Windows: it takes Windows paths, and its folder browser shows the drives. Network paths (`\\server\share`) are refused.
 - Test packages: a build made to try a change beside the installed Axiboard has the icon on a yellow background (`build/icon-test.png`, `build/icons-test/`, drawn by `npm run generate-icons`). A program whose executable name ends in `-test` (`axiboard-test`) keeps its own data folder, `~/.axiboard-test` (the database, the Electron profile, the phone access on port 47210, the herdr-core session), and its own projects folder, `~/Axiboard-test`, so it never touches the data of the installed app. `AGENTS.md` says how to build one.
+
+### Changed
+
+- The addresses of virtual machines' and containers' network cards (WSL, Hyper-V, VirtualBox, VMware, Docker) are the last a paired device tries, so that it connects sooner.
 
 ### Fixed
 

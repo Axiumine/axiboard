@@ -98,7 +98,7 @@ export const API_TABLE = {
   remoteAccessStatus: { kind: 'invoke', channel: 'remote-access-status', args: [] },
   setRemoteAccessEnabled: { kind: 'invoke', channel: 'remote-access-set-enabled', args: ['enabled'] },
   setRemoteAccessPort: { kind: 'invoke', channel: 'remote-access-set-port', args: ['port'] },
-  startRemotePairing: { kind: 'invoke', channel: 'remote-access-start-pairing', args: [] },
+  startRemotePairing: { kind: 'invoke', channel: 'remote-access-start-pairing', args: ['asLink'] },
   setupRemoteTunnel: { kind: 'invoke', channel: 'remote-tunnel-setup', args: ['provider', 'params'] },
   removeRemoteTunnel: { kind: 'invoke', channel: 'remote-tunnel-remove', args: ['provider', 'params'] },
   cancelRemotePairing: { kind: 'invoke', channel: 'remote-access-cancel-pairing', args: [] },

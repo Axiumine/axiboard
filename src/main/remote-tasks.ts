@@ -8,6 +8,7 @@
 // either. Task output and state changes reach phones as events.
 
 import { allow, allowEvent } from './remote-api';
+import { isPath } from './remote-checks';
 
 /** The task manager's methods a phone reaches (task-manager.js, still JS). */
 interface TaskManager {
@@ -21,7 +22,6 @@ interface TaskManager {
 }
 
 const isString = (max: number) => (v: unknown): boolean => typeof v === 'string' && v.length <= max;
-const isPath = (v: unknown): boolean => typeof v === 'string' && v.length > 0 && v.length <= 4096 && v.startsWith('/');
 const isLabel = isString(200);
 
 allow('list-project-tasks', [isPath], { local: true });

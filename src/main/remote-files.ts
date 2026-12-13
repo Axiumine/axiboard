@@ -148,6 +148,43 @@ export function listFolders(dir: string = os.homedir(), { hidden = false }: { hi
   return { path: resolved, parent: parent === resolved ? null : parent, folders };
 }
 
+/** How long a drive has to answer: one of a server that is gone takes its time. */
+const DRIVE_TIMEOUT_MS = 1500;
+// The drives being asked. One that does not answer holds a thread of Node's few until Windows
+// gives up on it: it is not asked again meanwhile, or browsing would stop every file operation.
+const asked = new Map<string, Promise<boolean>>();
+
+/** The drives of a Windows computer that answer, as folders: "C:\\", "D:\\"… */
+export async function listDrives(access: (dir: string) => Promise<unknown> = (dir) => fs.promises.access(dir)): Promise<FolderEntry[]> {
+  const letters = [...'CDEFGHIJKLMNOPQRSTUVWXYZ'];
+  const there = await Promise.all(letters.map((letter) => new Promise<boolean>((resolve) => {
+    const dir = `${letter}:\\`;
+    let answer = asked.get(dir);
+    if (!answer) {
+      answer = access(dir).then(() => true, () => false).finally(() => asked.delete(dir));
+      asked.set(dir, answer);
+    }
+    const timer = setTimeout(() => resolve(false), DRIVE_TIMEOUT_MS);
+    void answer.then((found) => { clearTimeout(timer); resolve(found); });
+  })));
+  return letters.filter((_, i) => there[i]).map((letter) => ({ name: `${letter}:\\`, path: `${letter}:\\` }));
+}
+
+/**
+ * listFolders for a phone. Windows has no folder above its drives: at the top
+ * of one, the others come before its folders, or a phone could never leave it.
+ */
+export async function listFoldersForPhone(
+  dir?: string, options: { hidden?: boolean } = {},
+  { platform = process.platform, list = listFolders, drives = listDrives }: { platform?: NodeJS.Platform; list?: typeof listFolders; drives?: () => Promise<FolderEntry[]> } = {},
+): Promise<ReturnType<typeof listFolders>> {
+  const listing = list(dir, options);
+  if (platform !== 'win32' || 'error' in listing || listing.parent !== null) return listing;
+  const here = listing.path.toUpperCase();
+  const others = (await drives()).filter((drive) => drive.path.toUpperCase() !== here);
+  return { ...listing, folders: [...others, ...listing.folders] };
+}
+
 /**
  * A new empty folder `name` inside `dir`, the folder the phone's picker shows,
  * as New Folder does in the system's picker: { ok: true, path } or

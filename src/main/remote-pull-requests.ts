@@ -19,13 +19,11 @@
 // phone may send is exactly what the desktop takes.
 
 import { allow } from './remote-api';
+import { isPath, type Check } from './remote-checks';
 import { checkParams } from './pull-request-edits';
-
-type Check = (v: unknown) => boolean;
 
 const isString = (max: number): Check => v => typeof v === 'string' && v.length > 0 && v.length <= max;
 const isId = isString(200);
-const isPath: Check = v => isString(4096)(v) && (v as string).startsWith('/');
 const isBool: Check = v => typeof v === 'boolean';
 const optional = (check: Check): Check => v => v === undefined || v === null || check(v);
 const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);

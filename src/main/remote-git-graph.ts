@@ -32,9 +32,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { allow, allowEvent } from './remote-api';
+import { isPath, isRelative as isInside, type Check } from './remote-checks';
 
 /** A parameter check, as remote-api's allow() takes it. */
-type Check = (v: unknown) => boolean;
 type Params = Record<string, unknown>;
 /** The window's handler of an IPC channel (ipc-registry.js). */
 type Handler = { fn: (...args: unknown[]) => unknown };
@@ -52,8 +52,8 @@ const isString = (max: number) => (v: unknown): v is string => typeof v === 'str
 // Free text a phone may also send empty, which then means "not set".
 const isText = (max: number) => (v: unknown): v is string => typeof v === 'string' && v.length <= max;
 const isId = isString(200);
-const isPath = (v: unknown): v is string => isString(4096)(v) && v.startsWith('/');
-const isRelative = (v: unknown): v is string => isString(4096)(v) && !v.startsWith('/');
+/** A file of the repository: not the repository itself. */
+const isRelative = (v: unknown): v is string => isInside(v) && v.length > 0;
 // A ref or a hash, never something git could read as an option.
 const isRev = (v: unknown): v is string => isString(300)(v) && !v.startsWith('-');
 const isHash = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{4,40}$/.test(v);

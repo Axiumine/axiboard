@@ -246,3 +246,14 @@ test('a local method gets the calling phone, can push to it, and hears when it l
     await server.stop();
   }
 });
+
+test('the cards of virtual machines and containers are tried last', () => {
+  const card = (address) => [{ address, family: 'IPv4', internal: false }];
+  const addresses = reachableAddresses({
+    'vEthernet (WSL (Hyper-V firewall))': card('172.20.0.1'),
+    'VirtualBox Host-Only Network': card('192.168.56.1'),
+    'Wi-Fi': card('192.168.1.30'),
+    Tailscale: card('100.101.102.103'),
+  }, 'DESKTOP');
+  assert.deepEqual(addresses, ['192.168.1.30', 'DESKTOP.local', '100.101.102.103', '172.20.0.1', '192.168.56.1']);
+});

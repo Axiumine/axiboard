@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const nacl = require('tweetnacl');
 
-const { createRemoteAuth, PAIRING_TTL_MS, PAIRING_MAX_FAILURES } = require(srcPaths.file('remote-auth'));
+const { createRemoteAuth, PAIRING_TTL_MS, PAIRING_LINK_TTL_MS, PAIRING_MAX_FAILURES } = require(srcPaths.file('remote-auth'));
 
 /** An auth module on an in-memory settings table, with a clock the test moves. */
 function setup() {
@@ -60,6 +60,18 @@ test('a pairing expires after two minutes', () => {
   clock.now = expiresAt + 1;
   assert.equal(auth.pairingOpen(), false);
   assert.equal(auth.completePairing(code, nacl.box.keyPair().publicKey, 'Late').ok, false);
+});
+
+test('a code copied as a link lasts ten minutes, and takes the place of the one on screen', () => {
+  const { auth, clock } = setup();
+  const onScreen = auth.startPairing();
+  const { code, expiresAt } = auth.startPairing({ asLink: true });
+  assert.equal(expiresAt, clock.now + PAIRING_LINK_TTL_MS);
+  assert.equal(PAIRING_LINK_TTL_MS, 10 * 60 * 1000);
+  assert.equal(auth.completePairing(onScreen.code, nacl.box.keyPair().publicKey, 'Screen').ok, false);
+  clock.now = expiresAt - 1;
+  assert.equal(auth.completePairing(code, nacl.box.keyPair().publicKey, 'Laptop').ok, true);
+  assert.equal(auth.pairingOpen(), false);
 });
 
 test('too many wrong codes close the pairing', () => {

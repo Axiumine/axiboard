@@ -44,7 +44,7 @@ export interface RemoteDeps {
     removeNgrok(): unknown;
   };
   remoteAuth: {
-    startPairing(): { code: string; expiresAt: number };
+    startPairing(options?: { asLink?: boolean }): { code: string; expiresAt: number };
     identity(): { publicKey: string };
     accessKey(): string;
     cancelPairing(): void;
@@ -73,18 +73,19 @@ export function register(ipcMain: IpcMainLike, get: () => RemoteDeps): void {
     }
     return remoteAccessStatus();
   });
-  ipcMain.handle('remote-access-start-pairing', () => {
+  ipcMain.handle('remote-access-start-pairing', (_event: unknown, asLink: unknown) => {
     const { remoteServer, remoteAuth, reachableAddresses, os, remoteTunnels, pairingLink, desktopName, qrcode } = get();
     const status = remoteServer.status();
     if (!status.running) return { error: 'Turn remote access on first' };
-    const { code, expiresAt } = remoteAuth.startPairing();
+    const { code, expiresAt } = remoteAuth.startPairing({ asLink: asLink === true });
     const addresses = reachableAddresses(os.networkInterfaces(), os.hostname());
     const routes = remoteTunnels.routes();
     const link = pairingLink({ name: desktopName, addresses, port: status.port, publicKey: remoteAuth.identity().publicKey, code, expiresAt, accessKey: remoteAuth.accessKey(), routes });
     const qr = qrcode(0, 'M');
     qr.addData(link);
     qr.make();
-    return { qrSvg: qr.createSvgTag({ cellSize: 4, margin: 4 }), expiresAt, addresses, port: status.port, routes };
+    // The link too, as the code carries it: a computer (Axiboard Remote) pairs by pasting it.
+    return { qrSvg: qr.createSvgTag({ cellSize: 4, margin: 4 }), link, expiresAt, addresses, port: status.port, routes };
   });
   // Set up or remove Cloudflare (API token, domain, name) or ngrok (authtoken, optional domain).
   ipcMain.handle('remote-tunnel-setup', async (_event: unknown, provider: unknown, params: TunnelParams = {}) => {

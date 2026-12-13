@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const crypto = require('node:crypto');
-const { listFolders, createFolder, saveProjectFile, readProjectFileForPhone, readProjectFileChunk, createPhoneFiles } = require(srcPaths.file('remote-files'));
+const { listFolders, listFoldersForPhone, listDrives, createFolder, saveProjectFile, readProjectFileForPhone, readProjectFileChunk, createPhoneFiles } = require(srcPaths.file('remote-files'));
 const { createRemoteApi } = require(srcPaths.file('remote-api'));
 
 const sha1 = (data) => crypto.createHash('sha1').update(data).digest('hex');
@@ -445,4 +445,34 @@ test('the remote parameters of an upload are checked', async () => {
     assert.match((await api.call('upload-project-file-chunk', [project, 'docs', 'a.bin', bad])).error, /Wrong parameter 4/, JSON.stringify(bad));
   }
   assert.equal(calls.length, 2);
+});
+
+test('at the top of a Windows drive a phone finds the other drives first', async () => {
+  const list = (dir) => (dir === 'C:\\'
+    ? { path: 'C:\\', parent: null, folders: [{ name: 'Users', path: 'C:\\Users' }] }
+    : { path: dir, parent: 'C:\\', folders: [] });
+  const drives = async () => ['C:\\', 'D:\\'].map((d) => ({ name: d, path: d }));
+  const win = { platform: 'win32', list, drives };
+  assert.deepEqual((await listFoldersForPhone('C:\\', {}, win)).folders.map((f) => f.path), ['D:\\', 'C:\\Users']);
+  assert.deepEqual((await listFoldersForPhone('C:\\Users', {}, win)).folders, []);
+  assert.deepEqual((await listFoldersForPhone('C:\\', {}, { ...win, platform: 'linux' })).folders.map((f) => f.path), ['C:\\Users']);
+  assert.deepEqual(await listFoldersForPhone('/x', {}, { ...win, list: () => ({ error: 'Folder not found' }) }), { error: 'Folder not found' });
+});
+
+test('a drive that does not answer is left out, and does not hold the list up', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const asked = [];
+  const access = (dir) => {
+    asked.push(dir);
+    return dir === 'C:\\' ? Promise.resolve() : dir === 'Z:\\' ? new Promise(() => {}) : Promise.reject(new Error('ENOENT'));
+  };
+  for (let i = 0; i < 2; i++) {
+    const listed = listDrives(access);
+    for (let turn = 0; turn < 5; turn++) await Promise.resolve();
+    t.mock.timers.tick(1500);
+    assert.deepEqual((await listed).map((d) => d.path), ['C:\\']);
+  }
+  // Still held by Windows the second time: not asked again.
+  assert.equal(asked.filter((dir) => dir === 'C:\\').length, 2);
+  assert.equal(asked.filter((dir) => dir === 'Z:\\').length, 1);
 });

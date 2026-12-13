@@ -8,10 +8,11 @@
 // (ipc-registry.js). Channels that act on the desktop itself (native dialogs,
 // Finder, the clipboard, the updater) are deliberately absent.
 
+import { forPhone, isPath, isRelative, type Check } from './remote-checks';
+
 // --- Parameter checks ---
 
-/** One check per parameter: true when the value is acceptable. */
-export type Check = (v: unknown) => boolean;
+export type { Check };
 /** A method a module implements itself: called with the calling phone first. Any typed parameters fit. */
 export type LocalMethod = (...args: never[]) => unknown;
 
@@ -26,7 +27,6 @@ const isString = (max = 4096): Check => v => typeof v === 'string' && v.length <
 const isId = isString(200);
 const isBool: Check = v => typeof v === 'boolean';
 const isInt = (min: number, max: number): Check => v => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
-const isPath: Check = v => typeof v === 'string' && v.length > 0 && v.length <= 4096 && v.startsWith('/');
 const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const optional = (check: Check): Check => v => v === undefined || v === null || check(v);
 const arrayOf = (check: Check, max: number): Check => v => Array.isArray(v) && v.length <= max && v.every(check);
@@ -36,7 +36,6 @@ export const MAX_PHONE_UPLOAD_BYTES = 8 * 1024 * 1024;
 const MAX_BASE64_LENGTH = Math.ceil(MAX_PHONE_UPLOAD_BYTES / 3) * 4;
 const isBase64: Check = v => typeof v === 'string' && v.length <= MAX_BASE64_LENGTH && /^[A-Za-z0-9+/]*={0,2}$/.test(v);
 const isVersion: Check = v => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v);
-const isRelative: Check = v => typeof v === 'string' && v.length <= 4096 && !v.startsWith('/');
 /** An object with only these keys, each passing its check; `required` keys must be there. */
 const fields = (checks: Record<string, Check>, required: string[] = []): Check => v => isPlainObject(v)
   && required.every(key => v[key] !== undefined)
@@ -347,8 +346,7 @@ export function createRemoteApi({ getHandler, localMethods = {} }: {
     }
     try {
       const result = handler.local ? await (handler.local as (...a: unknown[]) => unknown)(client, ...args) : await (handler.fn as (...a: unknown[]) => unknown)(null, ...args);
-      // Through JSON, the same shape the phone will decode.
-      return { result: result === undefined ? null : JSON.parse(JSON.stringify(result)) };
+      return { result: forPhone(method, result) };
     } catch (err) {
       return { error: (err as Error | null | undefined)?.message || String(err) };
     }

@@ -16,6 +16,7 @@ import type { SectionStores } from './sections';
 import type { FieldState } from './field-state';
 import { loadProjects } from '../../app/shell/projects';
 import { buildDonateBox } from '../donate/island';
+import { unmountIsland } from '../../app/mount';
 
 /** The control of each setting the panel draws. */
 export const CONTROL_IDS: Record<string, string> = {
@@ -64,7 +65,7 @@ type W = {
     getTerminalEngine?: () => Promise<{ engine?: string; version?: string; source?: string; path?: string; session?: string; reason?: string } | null>;
     openExternal(url: string): void;
     getAppVersion(): Promise<string>;
-    onUpdaterEvent(cb: (type: string, data: { version?: string; percent?: number }) => void): unknown;
+    onUpdaterEvent(cb: (type: string, data: { version?: string; percent?: number }) => void): (() => void) | undefined;
     updaterCheck(): void;
     removeProject(path: string): Promise<unknown>;
   };
@@ -96,6 +97,32 @@ export const isTyping = (el: { type: string } | null): boolean => !!el && (el as
 type Control = HTMLElement & { type: string; value: string; checked: boolean; disabled: boolean };
 
 /** Gives the drawn page its behaviour; returns what undoes it. */
+/**
+ * The version, the "Check for updates" button and what the updater says. Answers the function that stops listening to
+ * the updater: the listener holds the form, which would stay alive, and with it every form before, if it went on.
+ */
+function bindUpdates(body: HTMLElement): (() => void) | undefined {
+  const checkUpdatesBtn = body.querySelector('#sv-check-updates-btn');
+  if (!checkUpdatesBtn) return undefined;
+  const updateStatusEl = body.querySelector('#sv-update-status');
+  void w().api.getAppVersion().then(v => {
+    const el = body.querySelector('#sv-current-version');
+    if (el) el.textContent = `v${v}`;
+  });
+  checkUpdatesBtn.addEventListener('click', () => { w().api.updaterCheck(); });
+  return w().api.onUpdaterEvent((type, info) => {
+    if (!updateStatusEl) return;
+    switch (type) {
+      case 'checking': updateStatusEl.textContent = '— checking…'; break;
+      case 'update-available': updateStatusEl.textContent = `— v${info.version} available`; break;
+      case 'update-not-available': updateStatusEl.textContent = '— up to date'; break;
+      case 'download-progress': updateStatusEl.textContent = `— downloading ${Math.round(info.percent!)}%`; break;
+      case 'update-downloaded': updateStatusEl.textContent = `— v${info.version} ready, restart to update`; break;
+      case 'error': updateStatusEl.textContent = '— check failed'; break;
+    }
+  });
+}
+
 export function bindPanel(c: Ctx): () => void {
   const { body, data } = c;
   const isProject = data.isProject;
@@ -325,27 +352,8 @@ export function bindPanel(c: Ctx): () => void {
     void c.stores.improver.render().catch(() => {});
   }
   const donateSlot = body.querySelector('#sv-donate');
-  if (donateSlot) donateSlot.appendChild(buildDonateBox());
-  const checkUpdatesBtn = body.querySelector('#sv-check-updates-btn');
-  if (checkUpdatesBtn) {
-    const updateStatusEl = body.querySelector('#sv-update-status');
-    void w().api.getAppVersion().then(v => {
-      const el = body.querySelector('#sv-current-version');
-      if (el) el.textContent = `v${v}`;
-    });
-    w().api.onUpdaterEvent((type, info) => {
-      if (!updateStatusEl) return;
-      switch (type) {
-        case 'checking': updateStatusEl.textContent = '— checking…'; break;
-        case 'update-available': updateStatusEl.textContent = `— v${info.version} available`; break;
-        case 'update-not-available': updateStatusEl.textContent = '— up to date'; break;
-        case 'download-progress': updateStatusEl.textContent = `— downloading ${Math.round(info.percent!)}%`; break;
-        case 'update-downloaded': updateStatusEl.textContent = `— v${info.version} ready, restart to update`; break;
-        case 'error': updateStatusEl.textContent = '— check failed'; break;
-      }
-    });
-    checkUpdatesBtn.addEventListener('click', () => { w().api.updaterCheck(); });
-  }
+  const donateBox = donateSlot ? donateSlot.appendChild(buildDonateBox()) : null;
+  const offUpdater = bindUpdates(body);
   const removeBtn = body.querySelector('#sv-remove-btn');
   if (removeBtn) {
     removeBtn.addEventListener('click', async () => {
@@ -357,5 +365,11 @@ export function bindPanel(c: Ctx): () => void {
       void loadProjects();
     });
   }
-  return unbindSearch;
+  // What outlives the form when it goes: each one would keep it alive, and with it every form before.
+  return () => {
+    unbindSearch();
+    offUpdater?.();
+    c.stores.improver.dispose();
+    if (donateBox) unmountIsland(donateBox);
+  };
 }

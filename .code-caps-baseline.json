@@ -523,7 +523,7 @@
     "src/renderer/views/settings/ClaudeSection.tsx::function::ClaudeSection": 53,
     "src/renderer/views/settings/SettingsForm.tsx::function::AgentsSections": 91,
     "src/renderer/views/settings/SettingsForm.tsx::function::ApplicationSections": 113,
-    "src/renderer/views/settings/behaviour.ts::function::bindPanel": 263,
+    "src/renderer/views/settings/behaviour.ts::function::bindPanel": 250,
     "src/renderer/views/settings/search.ts::function::bindSettingsSearch": 84,
     "src/renderer/views/settings/sections.tsx::function::ImproverContent": 52,
     "src/renderer/views/settings/sections.tsx::function::KnowledgeSection": 55,

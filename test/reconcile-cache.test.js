@@ -10,10 +10,13 @@ const path = require('path');
 const sessionCache = require(srcPaths.file('session-cache'));
 const { getFolderIndexMtimeMs } = require(srcPaths.file('folder-index-state'));
 
-// Keep the machine's real OpenCode database out of these tests: the OpenCode
-// ones below point OPENCODE_DB at a fixture of their own.
-const NO_OPENCODE_DB = path.join(os.tmpdir(), `axiboard-no-opencode-${process.pid}.db`);
+// An empty folder of these tests' own, for a PROJECTS_DIR with nothing in it: never os.tmpdir(), whose folders are
+// other programs'. In it, a database that does not exist keeps the machine's real OpenCode one out of these tests
+// (the OpenCode ones below point OPENCODE_DB at a fixture of their own).
+const EMPTY = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-reconcile-'));
+const NO_OPENCODE_DB = path.join(EMPTY, 'no-opencode.db');
 process.env.OPENCODE_DB = NO_OPENCODE_DB;
+test.after(() => fs.rmSync(EMPTY, { recursive: true, force: true }));
 
 // Minimal valid session transcript: one line carries `cwd` (for deriveProjectPath)
 // and a user message (so readSessionFile yields a non-null session).
@@ -278,7 +281,7 @@ test('hidden projects from older settings receive a baseline timestamp', () => {
   const settings = { hiddenProjects: ['/tmp/legacy-hidden'] };
   const fake = makeFakeDb(new Map(), settings);
   sessionCache.init({
-    PROJECTS_DIR: os.tmpdir(), activeSessions: new Map(),
+    PROJECTS_DIR: EMPTY, activeSessions: new Map(),
     getMainWindow: () => null, log: console, db: fake.db,
   });
 
@@ -290,8 +293,7 @@ test('hidden projects from older settings receive a baseline timestamp', () => {
 test('a live plain terminal keeps its project filing across renderer reloads', () => {
   const fake = makeFakeDb(new Map());
   sessionCache.init({
-    PROJECTS_DIR: os.tmpdir(),
-    activeSessions: new Map([['terminal-1', {
+    PROJECTS_DIR: EMPTY, activeSessions: new Map([['terminal-1', {
       exited: false,
       isPlainTerminal: true,
       projectPath: '/tmp/attached-repo',
@@ -315,8 +317,7 @@ test('a CLI session with no transcript yet is listed once, under its real id', (
   const fake = makeFakeDb(new Map());
   const forked = { exited: false, runtime: 'claude', realSessionId: 'real-fork', projectPath: '/tmp/app', _openedAt: 20 };
   sessionCache.init({
-    PROJECTS_DIR: os.tmpdir(),
-    activeSessions: new Map([
+    PROJECTS_DIR: EMPTY, activeSessions: new Map([
       ['phone-1', { exited: false, runtime: 'codex', projectPath: '/tmp/app', projectId: 'p1', trackId: null, _openedAt: 10 }],
       ['temp-fork', forked],
       ['real-fork', forked],
@@ -342,8 +343,7 @@ test('a CLI session with no transcript yet keeps the name it was given and shows
     ['hidden', { sessionId: 'hidden', name: null, archived: 1 }],
   ]);
   sessionCache.init({
-    PROJECTS_DIR: os.tmpdir(),
-    activeSessions: new Map([
+    PROJECTS_DIR: EMPTY, activeSessions: new Map([
       ['named', { exited: false, runtime: 'claude', projectPath: '/tmp/app', _openedAt: 10, _cliTitle: 'Files tab explorer' }],
       ['titled', { exited: false, runtime: 'claude', projectPath: '/tmp/app', _openedAt: 20, _cliTitle: 'Fix the rename' }],
       ['hidden', { exited: false, runtime: 'claude', projectPath: '/tmp/app', _openedAt: 30 }],
@@ -657,8 +657,7 @@ test('a live plain terminal keeps the name and star it was given', () => {
   const fake = makeFakeDb(new Map());
   fake.db.getAllMeta = () => new Map([['terminal-1', { name: 'dev server', starred: 1 }]]);
   sessionCache.init({
-    PROJECTS_DIR: os.tmpdir(),
-    activeSessions: new Map([['terminal-1', { exited: false, isPlainTerminal: true, projectPath: '/tmp/attached-repo', _openedAt: 12345 }]]),
+    PROJECTS_DIR: EMPTY, activeSessions: new Map([['terminal-1', { exited: false, isPlainTerminal: true, projectPath: '/tmp/attached-repo', _openedAt: 12345 }]]),
     getMainWindow: () => null,
     log: console,
     db: fake.db,

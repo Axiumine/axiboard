@@ -326,10 +326,10 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
     const stamp = now();
     const date = stamp.slice(0, 10);
     const data = Buffer.from(body, 'utf8');
+    const dir = backupRoot(row);
+    let name = `plan-text-${date}.md`;
     try {
-      const dir = backupRoot(row);
       fs.mkdirSync(dir, { recursive: true });
-      let name = `plan-text-${date}.md`;
       for (let n = 2; ; n++) {
         const existing = readFile(path.join(dir, name));
         if (!existing || sha256(existing) === sha256(data)) break;
@@ -349,7 +349,7 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
       log.error?.(`[plans] could not move the plan's text of ${row.name} into its note`, (err as Error)?.message || String(err));
       return false;
     }
-    log.info?.(`[plans] moved the plan's text of ${row.name} into its note; a copy is in ${path.join(backupRoot(row), 'plan-text-*.md')}`);
+    log.info?.(`[plans] moved the plan's text of ${row.name} into its note; a copy is ${path.join(dir, name)}`);
     return true;
   }
 

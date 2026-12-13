@@ -19,14 +19,12 @@
 // repositories.
 
 import { allow } from './remote-api';
-
-type Check = (v: unknown) => boolean;
+import { isPath, type Check } from './remote-checks';
 
 const isString = (max: number): Check => v => typeof v === 'string' && v.length > 0 && v.length <= max;
 // Free text a phone may also clear: a template, a command, a lock reason.
 const isText = (max: number): Check => v => typeof v === 'string' && v.length <= max;
 const isId = isString(200);
-const isPath: Check = v => isString(4096)(v) && (v as string).startsWith('/');
 // The service resolves a relative path or ~ itself (resolveUserPath).
 const isFolder: Check = v => isString(4096)(v) && !(v as string).startsWith('-');
 // A ref or a hash, never something git could read as an option.

@@ -12,6 +12,8 @@ import crypto from 'crypto';
 import { toBase64, fromBase64, equalBytes, KEY_BYTES } from '../../shared/src/remote-protocol';
 
 export const PAIRING_TTL_MS = 2 * 60 * 1000;
+/** A code copied as a link has to reach the other computer first (a message, a shared clipboard). */
+export const PAIRING_LINK_TTL_MS = 10 * 60 * 1000;
 export const PAIRING_MAX_FAILURES = 5;
 const MAX_DEVICE_NAME = 80;
 
@@ -84,9 +86,9 @@ export function createRemoteAuth({ nacl, getSetting, setSetting, now = () => Dat
     return devices().find(d => d.publicKey === key) || null;
   }
 
-  /** Open a pairing: a fresh one-time code, valid for two minutes. Replaces any open one. */
-  function startPairing(): { code: Uint8Array; expiresAt: number } {
-    pairing = { code: nacl.randomBytes(KEY_BYTES), expiresAt: now() + PAIRING_TTL_MS, failures: 0 };
+  /** Open a pairing: a fresh one-time code, valid for two minutes, or ten when it travels as a link. Replaces any open one. */
+  function startPairing({ asLink = false }: { asLink?: boolean } = {}): { code: Uint8Array; expiresAt: number } {
+    pairing = { code: nacl.randomBytes(KEY_BYTES), expiresAt: now() + (asLink ? PAIRING_LINK_TTL_MS : PAIRING_TTL_MS), failures: 0 };
     return { code: pairing.code, expiresAt: pairing.expiresAt };
   }
 

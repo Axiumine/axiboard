@@ -85,7 +85,7 @@ test('the move: backup first, then the database, then the files go', (t) => {
   assert.equal(fs.readFileSync(path.join(backup, 'plan.md'), 'utf8'), plan);
   assert.equal(fs.readFileSync(path.join(backup, 'plan-tracker.md'), 'utf8'), tracker);
   assert.equal(fs.readFileSync(path.join(backup, 'todos.md'), 'utf8'), todos);
-  assert.match(fs.readFileSync(path.join(backup, 'README.md'), 'utf8'), /go back to Axiboard 1\.4/);
+  assert.match(fs.readFileSync(path.join(backup, 'README.md'), 'utf8'), /go back to Axiboard 1\.5 or earlier/);
   for (const name of ['plan.md', 'plan-tracker.md', 'todos.md']) assert.equal(fs.existsSync(path.join(root, name)), false, name);
   assert.equal(projects[0].planStore, 'db');
   const shot = store.snapshot('p');
@@ -187,7 +187,7 @@ test('a straggling plan.md replaces an untouched text, and waits for the user ov
   assert.match(migration.resolveStraggler('p', 'discard').error, /no plan\.md waiting/);
 });
 
-test('exportFiles writes the three files of 1.4 into the backup folder', (t) => {
+test('exportFiles writes the three files of 1.5 and earlier into the backup folder', (t) => {
   const { migration, projects, root, store } = migrationSetup(t);
   migration.migrateProject(projects[0]);
   store.editText('p', { body: '# Plan\n', baseRevision: 0 });

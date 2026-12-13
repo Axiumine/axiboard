@@ -3,7 +3,7 @@
 // The move of a project's plan from its files into the database, once, with a
 // backup; and the files a session still writes after it.
 //
-// Up to 1.4 a project's plan was plan.md (its text), plan-tracker.md (the
+// Up to 1.5 a project's plan was plan.md (its text), plan-tracker.md (the
 // phases and their items) and todos.md, in the project folder. For each
 // project still so (projects.planStore = 'files'), and for each of the three
 // files it has:
@@ -199,7 +199,7 @@ no longer reads or writes plan.md, plan-tracker.md or todos.md in the project
 folder: the Plan tab shows and edits the plan, and sessions change it with
 Axiboard's tools (read_plan, edit_plan, update_plan).
 
-To go back to Axiboard 1.4, copy these files back into the project folder.
+To go back to Axiboard 1.5 or earlier, copy these files back into the project folder.
 "Export as Markdown" in the Plan tab first writes what changed since.
 
 Axiboard never deletes this folder. Delete it yourself when you no longer need it.
@@ -531,8 +531,8 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
   // --- Exports and the backup folder ---
 
   /**
-   * The plan as the three files of 1.4, into .axiboard-backup/<prefix>-<time>/:
-   * for git, for sharing, or to go back to 1.4.
+   * The plan as the three files of 1.5 and earlier, into .axiboard-backup/<prefix>-<time>/:
+   * for git, for sharing, or to go back to 1.5.
    */
   function exportFiles(project: PlanProject, prefix = 'export'): { ok: true; dir: string } | { error: string } {
     if (!isDirectory(project.root)) return { error: `The project folder is not there: ${project.root}` };

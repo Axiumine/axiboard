@@ -7,7 +7,7 @@
 // under itself or under one of its tracks. The folder on disk carries the
 // context: CLAUDE.md / AGENTS.md is the brief every session below it reads.
 // The project's plan (its text, the phases Axiboard shows progress from, and
-// the todos) is in the database (plan-store.ts); up to 1.4 it was plan.md,
+// the todos) is in the database (plan-store.ts); up to 1.5 it was plan.md,
 // plan-tracker.md and todos.md in the folder (plan-migration.ts moves them).
 //
 // Rows live in their own tables (db.js: projects, project_folders, tracks) and
@@ -2747,7 +2747,7 @@ function savePlanText(projectId: string, body: unknown, baseRevision: unknown) {
 
 // --- The plan for a phone ---
 //
-// A phone of 1.4 changes a line of the tracker or the todos by its number,
+// A phone of 1.5 or earlier changes a line of the tracker or the todos by its number,
 // with the text it saw there (main.js remotePlanEdit), and may open the
 // plan's files by their paths. Both keep working with the plan in the
 // database: the line is looked up and checked in one go, so the change lands
@@ -2830,7 +2830,7 @@ function resolvePlanStraggler(projectId: string, action: unknown) {
   return result;
 }
 
-/** The plan as the three files of 1.4, into the project's .axiboard-backup folder. */
+/** The plan as the three files of 1.5 and earlier, into the project's .axiboard-backup folder. */
 function exportPlanFiles(projectId: string) {
   const parts = planInDb(projectId);
   if ('error' in parts) return parts;

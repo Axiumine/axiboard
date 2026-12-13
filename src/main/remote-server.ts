@@ -87,23 +87,30 @@ interface Client {
   handle: ClientHandle;
 }
 
+// Cards that lead only to this computer's own virtual machines and containers:
+// Hyper-V and WSL ("vEthernet (…)"), VirtualBox, VMware, Docker, libvirt, macOS's VMs.
+const VIRTUAL_CARD = /^(vEthernet|VirtualBox|VMware|vmnet|vboxnet|docker|br-|veth|virbr|bridge1\d\d)/i;
+
 /**
  * The addresses a phone can try, best first: LAN addresses, then the
- * machine's .local name, then Tailscale (100.64.0.0/10) addresses.
+ * machine's .local name, then Tailscale (100.64.0.0/10) addresses. Last the
+ * virtual cards': each one tried for nothing costs the phone seconds.
  */
 export function reachableAddresses(interfaces: NodeJS.Dict<NetworkInterfaceInfo[]> | null | undefined, hostName?: string | null): string[] {
   const lan: string[] = [];
   const tailscale: string[] = [];
-  for (const list of Object.values(interfaces || {})) {
+  const virtual: string[] = [];
+  for (const [name, list] of Object.entries(interfaces || {})) {
     for (const info of list || []) {
       if (info.internal || info.family !== 'IPv4') continue;
       const [a, b] = info.address.split('.').map(Number) as [number, number];
       if (a === 100 && b >= 64 && b <= 127) tailscale.push(info.address);
+      else if (VIRTUAL_CARD.test(name)) virtual.push(info.address);
       else if (!(a === 169 && b === 254)) lan.push(info.address);
     }
   }
   const local = hostName ? (hostName.endsWith('.local') ? hostName : `${hostName}.local`) : null;
-  return [...new Set([...lan, ...(local ? [local] : []), ...tailscale])];
+  return [...new Set([...lan, ...(local ? [local] : []), ...tailscale, ...virtual])];
 }
 
 /** The text in the pairing QR code: a link the mobile app opens. */

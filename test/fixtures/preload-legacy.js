@@ -114,7 +114,7 @@ contextBridge.exposeInMainWorld('api', {
   remoteAccessStatus: () => ipcRenderer.invoke('remote-access-status'),
   setRemoteAccessEnabled: (enabled) => ipcRenderer.invoke('remote-access-set-enabled', enabled),
   setRemoteAccessPort: (port) => ipcRenderer.invoke('remote-access-set-port', port),
-  startRemotePairing: () => ipcRenderer.invoke('remote-access-start-pairing'),
+  startRemotePairing: (asLink) => ipcRenderer.invoke('remote-access-start-pairing', asLink),
   setupRemoteTunnel: (provider, params) => ipcRenderer.invoke('remote-tunnel-setup', provider, params),
   removeRemoteTunnel: (provider, params) => ipcRenderer.invoke('remote-tunnel-remove', provider, params),
   cancelRemotePairing: () => ipcRenderer.invoke('remote-access-cancel-pairing'),

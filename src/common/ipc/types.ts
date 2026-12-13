@@ -100,7 +100,7 @@ export interface WindowApi {
   remoteAccessStatus(): Promise<unknown>;
   setRemoteAccessEnabled(enabled?: unknown): Promise<unknown>;
   setRemoteAccessPort(port?: unknown): Promise<unknown>;
-  startRemotePairing(): Promise<unknown>;
+  startRemotePairing(asLink?: unknown): Promise<unknown>;
   setupRemoteTunnel(provider?: unknown, params?: unknown): Promise<unknown>;
   removeRemoteTunnel(provider?: unknown, params?: unknown): Promise<unknown>;
   cancelRemotePairing(): Promise<unknown>;

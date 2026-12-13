@@ -345,7 +345,7 @@ export class ImproverStore extends Store<ImproverSnap> {
         const at = rows.indexOf(active as Element);
         if (at < 0) return;
         this.draw(at);
-      }) ?? (() => undefined);
+      });
     }
   }
 }

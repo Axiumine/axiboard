@@ -200,13 +200,13 @@ function AgentsSections() {
         {d.isProject ? null : (
           <>
             <Field slot="agentSessionsMaxChildren" label="Most sessions one session can start" description="Counts every session it has started, including those that have ended.">
-              <input type="number" className="settings-input settings-input-compact" id="sv-agent-sessions-max-children" min="1" max="20" defaultValue={String(fieldValue('agentSessionsMaxChildren'))} />
+              <input type="number" className="settings-input settings-input-compact" id="sv-agent-sessions-max-children" min="1" max="1000" defaultValue={String(fieldValue('agentSessionsMaxChildren'))} />
             </Field>
             <Field slot="agentSessionsMaxDepth" label="Most levels of sessions started by sessions" description="With 1, a session started by another session cannot start more.">
-              <input type="number" className="settings-input settings-input-compact" id="sv-agent-sessions-max-depth" min="1" max="5" defaultValue={String(fieldValue('agentSessionsMaxDepth'))} />
+              <input type="number" className="settings-input settings-input-compact" id="sv-agent-sessions-max-depth" min="1" max="1000" defaultValue={String(fieldValue('agentSessionsMaxDepth'))} />
             </Field>
             <Field slot="agentSessionsMaxRunning" label="Most sessions started by sessions running at once" description="Across all projects. Sessions you start yourself do not count.">
-              <input type="number" className="settings-input settings-input-compact" id="sv-agent-sessions-max-running" min="1" max="50" defaultValue={String(fieldValue('agentSessionsMaxRunning'))} />
+              <input type="number" className="settings-input settings-input-compact" id="sv-agent-sessions-max-running" min="1" max="1000" defaultValue={String(fieldValue('agentSessionsMaxRunning'))} />
             </Field>
             <Field slot="agentSessionsGuard" label="Hold dangerous commands in Claude sessions started by sessions" description="Checks Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.">
               <Toggle id="sv-agent-sessions-guard" on={!!fieldValue('agentSessionsGuard')} />

@@ -290,9 +290,9 @@ Settings › Agents › **Sessions started by sessions**:
 | Setting | Default | What it does |
 |---|---|---|
 | Let sessions start other sessions | on, per folder | Sessions get Axiboard's tools to start sessions in your projects, read them and message them. |
-| Most sessions one session can start | 6 (1–20) | Counts every session it has started, including those that have ended. |
-| Most levels of sessions started by sessions | 2 (1–5) | With 2, the sessions your session starts can start sessions too, and those cannot. With 1, a session started by another session cannot start more. |
-| Most sessions started by sessions running at once | 10 (1–50) | Across all projects. Sessions you start yourself do not count. |
+| Most sessions one session can start | 6 (1–1000) | Counts every session it has started, including those that have ended. |
+| Most levels of sessions started by sessions | 2 (1–1000) | With 2, the sessions your session starts can start sessions too, and those cannot. With 1, a session started by another session cannot start more. |
+| Most sessions started by sessions running at once | 10 (1–1000) | Across all projects. Sessions you start yourself do not count. |
 | Hold dangerous commands in Claude sessions started by sessions | off | The command guard: see [below](#the-command-guard-claude-only). |
 | Commands to hold (one regular expression per line; empty for the built-in list) | empty | The guard's rules. Start an exception with `!`, a comment with `#`. |
 

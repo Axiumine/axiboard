@@ -17,9 +17,9 @@ const { createSettingsPatcher } = require(srcPaths.file('settings-patch'));
 
 const KEYS = ['agentSessions', 'agentSessionsMaxChildren', 'agentSessionsMaxDepth', 'agentSessionsMaxRunning'];
 const LIMITS = {
-  agentSessionsMaxChildren: { min: 1, max: 20, default: 6, label: 'Most sessions one session can start' },
-  agentSessionsMaxDepth: { min: 1, max: 5, default: 2, label: 'Most levels of sessions started by sessions' },
-  agentSessionsMaxRunning: { min: 1, max: 50, default: 10, label: 'Most sessions started by sessions running at once' },
+  agentSessionsMaxChildren: { min: 1, max: 1000, default: 6, label: 'Most sessions one session can start' },
+  agentSessionsMaxDepth: { min: 1, max: 1000, default: 2, label: 'Most levels of sessions started by sessions' },
+  agentSessionsMaxRunning: { min: 1, max: 1000, default: 10, label: 'Most sessions started by sessions running at once' },
 };
 const SECTION = 'Sessions started by sessions';
 const WORDS = {
@@ -137,7 +137,7 @@ test('each limit takes its minimum and maximum and refuses one step outside', ()
     }
   }
   assert.equal(M.validateGlobalPatch({ agentSessionsMaxChildren: 0 }).ok, false);
-  assert.equal(M.validateGlobalPatch({ agentSessionsMaxChildren: 21 }).ok, false);
+  assert.equal(M.validateGlobalPatch({ agentSessionsMaxChildren: 1001 }).ok, false);
 });
 
 test('the limits are checked like Max Visible Sessions, the catalog\'s other int field', () => {
@@ -248,7 +248,7 @@ test('the global limits save through the real patcher, a refused one writes noth
   const { store, patcher, effective } = app();
   assert.equal((await patcher.patch('global', { agentSessionsMaxChildren: 20 })).ok, true);
   assert.equal(effective().agentSessionsMaxChildren, 20);
-  for (const bad of [0, 21, 2.5, -1, '5', '']) {
+  for (const bad of [0, 1001, 2.5, -1, '5', '']) {
     assert.equal((await patcher.patch('global', { agentSessionsMaxChildren: bad })).ok, false, String(bad));
   }
   assert.equal(store.get('global').agentSessionsMaxChildren, 20);
@@ -297,7 +297,8 @@ test('the global page draws the four controls, the section last, with the catalo
   }
   for (const [key, { min, max }] of Object.entries(LIMITS)) {
     // React writes the attributes in its own order (type last).
-    const input = new RegExp(`<input [^>]*min="${min}" max="${max}"[^>]*>`).exec(html)?.[0] || '';
+    const id = `sv-agent-sessions-max-${key.slice('agentSessionsMax'.length).toLowerCase()}`;
+    const input = new RegExp(`<input [^>]*id="${id}" min="${min}" max="${max}"[^>]*>`).exec(html)?.[0] || '';
     assert.ok(/type="number"/.test(input) && input.includes(`value="${field(key).default}"`), `${key}: number input with its limits`);
   }
 });

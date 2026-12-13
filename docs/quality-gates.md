@@ -100,9 +100,9 @@ Snapshot testing needs no new tool: vitest's `toMatchSnapshot` and `toMatchInlin
 
 `npm run test:mutation` (StrykerJS with its vitest runner) changes the renderer's code one mutant at a time and fails when the vitest suite misses more than `thresholds.break` allows.
 
-- **Scope.** The whole renderer is about 100,000 mutants. `mutate` lists the folders the vitest suite covers best: `ui`, `state`, `theme`, `views/knowledge` and `views/worktrees`, about 11,000 mutants. Widen it one folder at a time and time the run.
-- **Score.** 76.76% when the gate came; `break` is 76. Raise it when the score rises, never lower it.
-- **Time.** A cold run takes about an hour on the self-hosted runner; `reports/stryker-incremental.json` keeps the results, and the release job keeps it in the Actions cache, so a run reruns only the mutants of code that changed (about 2 minutes with nothing changed).
+- **Scope.** The whole renderer is about 100,000 mutants. `mutate` lists the folders the vitest suite covers best: `ui`, `state`, `theme`, `views/knowledge` and `views/worktrees` (about 11,000 mutants), then the views at 95% line coverage or more: `new-project`, `schedules`, `stopped-session`, `stats`, `plans`, `session-config-form`, `donate`, `dialogs` and `transcript` (about 5,000 more). Widen it one folder at a time and time the run.
+- **Score.** 76.76% when the gate came, 81.84% for the views added after; `break` is 76. Raise it when the score of a full run rises, never lower it.
+- **Time.** A cold run takes about an hour and a quarter on the self-hosted runner; `reports/stryker-incremental.json` keeps the results, and the release job keeps it in the Actions cache, so a run reruns only the mutants of code that changed (about 2 minutes with nothing changed).
 - **No TypeScript checker.** Its planning step grows faster than the number of mutants. Mutants that do not compile run like any other.
 - The node:test suite has no Stryker runner: the main process, the workers, the preload, `shared/` and the scripts are not mutation tested.
 

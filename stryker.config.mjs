@@ -9,10 +9,12 @@
 // Scope: the whole renderer is about 100 000 mutants, which no run finishes in a sensible time, and the vitest suite
 // reaches only some of it (the shell, the sidebar and the editor are covered by the node:test suite and the goldens
 // of other folders), so `mutate` lists the folders the vitest suite covers best (90% of the lines or more, measured
-// with @vitest/coverage-v8): the shared UI, the state, the theme, the Node Knowledge tab and the Worktrees tab. That
-// is 11 000 mutants, about 200 a minute with 20 workers: a cold run takes about an hour, a run with nothing changed
-// two minutes (the incremental file keeps the results). Widen it one folder at a time, from the folders with the most
-// coverage, and time the run: the incremental file keeps the results of the others.
+// with @vitest/coverage-v8): the shared UI, the state, the theme, the Node Knowledge tab and the Worktrees tab
+// (11 000 mutants, score 76.8), then the views at 95% or more (new project, schedules, stopped session, stats, plans,
+// session settings, donate, dialogs, transcript: 5 000 mutants, score 81.8, 9 minutes with 16 workers). That is
+// 16 000 mutants: a cold run takes about an hour and a quarter, a run with nothing changed two minutes (the
+// incremental file keeps the results). Widen it one folder at a time, from the folders with the most coverage, and
+// time the run: the incremental file keeps the results of the others.
 //
 // No TypeScript checker: its planning step grows faster than the number of mutants (2 800 mutants: 1 minute; 8 000:
 // more than 20 minutes; the whole renderer: no end after 10), so a mutant that does not compile is run and killed or
@@ -33,6 +35,15 @@ export default {
     'src/renderer/theme/**/*.{ts,tsx}',
     'src/renderer/views/knowledge/**/*.{ts,tsx}',
     'src/renderer/views/worktrees/**/*.{ts,tsx}',
+    'src/renderer/views/new-project/**/*.{ts,tsx}',
+    'src/renderer/views/schedules/**/*.{ts,tsx}',
+    'src/renderer/views/stopped-session/**/*.{ts,tsx}',
+    'src/renderer/views/stats/**/*.{ts,tsx}',
+    'src/renderer/views/plans/**/*.{ts,tsx}',
+    'src/renderer/views/session-config-form/**/*.{ts,tsx}',
+    'src/renderer/views/donate/**/*.{ts,tsx}',
+    'src/renderer/views/dialogs/**/*.{ts,tsx}',
+    'src/renderer/views/transcript/**/*.{ts,tsx}',
     '!src/renderer/**/*.test.{ts,tsx}',
     '!src/renderer/**/*.scenarios.{ts,tsx}',
     '!src/renderer/**/*.generated.*',

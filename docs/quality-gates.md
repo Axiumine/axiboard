@@ -32,7 +32,7 @@ CI never trusts the hooks: a hook can be skipped (`git push --no-verify` exists,
 | release tag | security patterns | Semgrep (`npm run semgrep`, `.semgrepignore`) | no finding new since the previous release tag |
 | release tag | JetBrains inspections | Qodana (`npm run qodana`, `qodana.yaml`) | `failureConditions` of `qodana.yaml`, findings of `.qodana-baseline.sarif.json` tolerated |
 | release tag | mutation score of the renderer | StrykerJS (`npm run test:mutation`, `stryker.config.mjs`) | `thresholds.break` (76) |
-| release tag | the packed Linux app, end to end | Playwright (`npm run test:e2e`, `playwright.config.ts`) | all pass |
+| release tag | the packed Linux app, end to end: smoke, memory leaks, visual snapshots | Playwright (`npm run test:e2e`, `playwright.config.ts`) | all pass |
 
 `npm run check` runs what the pre-push hook runs, without a push.
 
@@ -75,7 +75,7 @@ When `.strict-types-baseline.json` is empty, its two options move into `tsconfig
 | `noPropertyAccessFromIndexSignature` | Style only (`obj['x']` instead of `obj.x`), 5,090 edits, and it finds no bug that `noUncheckedIndexedAccess` does not. |
 | eslint-plugin-security's `detect-object-injection`, `detect-non-literal-fs-filename` | A desktop app reads the paths and keys its user picks: these flag nearly every such line. The rest of the plugin is on. |
 | trivy | Its three scanners repeat what is there: vulnerabilities (Dependabot, dependency review, `npm audit`), secrets (secretlint, GitHub secret scanning), misconfiguration (no Dockerfile or infrastructure code here). |
-| memlab | Needs a leak scenario written for the app, on top of the end-to-end tests; kept as a todo. `vitest --logHeapUsage`, `--heap-prof` and `--cpu-prof` are for investigating, not gates. |
+| memlab as a dependency | Every memlab package pulls the whole of puppeteer, which downloads a Chrome at each `npm ci`. The leak gate counts DOM nodes, listeners and heap through the DevTools protocol instead (`e2e/leaks.spec.ts`), and saves the heap snapshots memlab reads when it fails: `npx memlab find-leaks` runs it when needed. `vitest --logHeapUsage`, `--heap-prof` and `--cpu-prof` are for investigating, not gates. |
 | Vitest `coverage.thresholds: { 100: true }` | It holds every file at 100% today, and the code is at about 65%. `scripts/check-coverage.ts` holds new files at 100% and the rest at their uncovered counts. |
 | A Stryker run of the node:test suite | Stryker has no node:test runner: its command runner would run the whole suite for every mutant. Mutation testing covers the vitest part. |
 
@@ -94,7 +94,10 @@ Snapshot testing needs no new tool: vitest's `toMatchSnapshot` and `toMatchInlin
 - On the built app: `npm run bundle`, then `npm run test:e2e`. A Linux machine without a display: `xvfb-run -a npm run test:e2e`.
 - On a packed app: `AXIBOARD_E2E_EXECUTABLE=dist/linux-unpacked/axiboard npm run test:e2e`. The release workflow runs it on the Linux app it packs.
 - About 5 seconds for the six tests. The Stats tab is left out: it starts `claude`.
-- No screenshot comparison yet: it needs a fixed font set, software rendering and a fixed window size on one machine.
+
+`e2e/leaks.spec.ts` opens and closes the Task Manager, the global settings and the sidebar tabs 12 times after 3 rounds of warm-up. After a forced garbage collection the window may keep at most 150 DOM nodes, 20 event listeners and 3 MB of heap more than before the 12 rounds; a screen that keeps what it drew grows by its whole size each round. When it fails, the test's output folder (`reports/e2e/results`, kept by the release as the `e2e-report` artifact) has three heap snapshots, and `npx memlab find-leaks --baseline baseline.heapsnapshot --target target.heapsnapshot --final final.heapsnapshot` tells what holds the leaked objects. Its first run found the global settings keeping every earlier settings page: the update-status listener, the Prompt Improver listener and the donation box's React root were never let go.
+
+`e2e/visual.spec.ts` compares the sessions screen, the projects tab and two panes of the global settings with their pictures in `e2e/visual.spec.ts-snapshots/` (the status bar masked: its clock moves). Text is drawn with the computer's fonts, so the pictures hold on one machine only: the tests run where `AXIBOARD_VISUAL=1`, which the release sets on its Linux runner (GitHub's `ubuntu-24.04`). The pictures are made on that same runner by the **Visual baselines** workflow (Actions tab, `workflow_dispatch`): put the files of its `visual-baselines` artifact in `e2e/visual.spec.ts-snapshots/` and commit them. Run it again when a screen changes on purpose. A screen with no picture is skipped, with the reason.
 
 ## Mutation testing
 

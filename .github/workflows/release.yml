@@ -360,12 +360,15 @@ jobs:
           done
           exit $status
 
-      # The end-to-end smoke tests (e2e/, playwright.config.ts) on the packed
-      # Linux app: it starts, draws its shell, opens its main screens and quits.
+      # The end-to-end tests (e2e/, playwright.config.ts) on the packed Linux
+      # app: it starts, draws its shell, opens its main screens and quits; its
+      # screens keep no memory when closed; they look as their pictures
+      # (AXIBOARD_VISUAL, made by visual-baselines.yml on this same runner).
       - name: End-to-end tests of the Linux app
         if: runner.os == 'Linux'
         env:
           AXIBOARD_E2E_EXECUTABLE: dist/linux-unpacked/axiboard
+          AXIBOARD_VISUAL: "1"
           CI: "1"
         run: xvfb-run -a npm run test:e2e
 

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-14
+
+The first published version of 1.8: the Linux build of 1.8.0 stopped, so this one brings its changes too.
+
+### Fixed
+
+- The Linux app runs on the distributions it ran on before Electron 43 (Ubuntu 22.04, Debian 12, Fedora 35 and later): its database module is compiled for them, and the release checks the C++ library its modules need, not only the C one.
+
 ## [1.8.0] - 2026-12-14
 
 ### Added

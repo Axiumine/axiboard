@@ -138,7 +138,7 @@ export interface HcConnection {
   kill?: () => unknown;
 }
 
-type ExecFn = (file: string, args: string[], options: { encoding: 'utf8'; timeout: number; stdio: ['ignore', 'pipe', 'ignore'] }) => unknown;
+type ExecFn = (file: string, args: string[], options: { encoding: 'utf8'; timeout: number; stdio: ['ignore', 'pipe', 'ignore']; windowsHide: true }) => unknown;
 
 /** The hc that locateHc found. */
 export interface HcLocation {
@@ -164,34 +164,49 @@ export function versionAtLeast(version: number[] | null | undefined, min: number
 
 function readVersion(bin: string, exec: ExecFn = childProcess.execFileSync): number[] | null {
   try {
-    return parseVersion(exec(bin, ['--version'], { encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] }));
+    // herdr-core is a console program: on Windows, without windowsHide, each run opens a console window.
+    return parseVersion(exec(bin, ['--version'], { encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }));
   } catch {
     return null;
   }
 }
 
 /**
- * The hc to use: one installed on this Mac first (its updates are the user's),
- * else the copy shipped inside the app. The shipped copy runs from a copy in
- * userData, so replacing the app never pulls the binary from under a running
- * core. Null when there is none, or none recent enough.
+ * The hc to use: one installed on this computer first (its updates are the
+ * user's), else the copy shipped inside the app. The shipped copy runs from a
+ * copy in userData, so replacing the app never pulls the binary from under a
+ * running core: on Windows an installer cannot replace a program that runs,
+ * and a core run from the app's folder would hold the update back, or be
+ * ended by it. There the copy takes the ConPTY that herdr-core loads from
+ * beside it (conpty\, scripts/after-pack-herdr.js) too. Null when there is
+ * none, or none recent enough.
  */
-export function locateHc({ home = os.homedir(), resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath, userDataDir, override = process.env.AXIBOARD_HC, exec = childProcess.execFileSync, fsImpl = fs }: {
+export function locateHc({ home = os.homedir(), resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath, userDataDir, override = process.env.AXIBOARD_HC, exec = childProcess.execFileSync, fsImpl = fs, platform = process.platform, localAppData = process.env.LOCALAPPDATA }: {
   home?: string;
   resourcesPath?: string;
   userDataDir?: string;
   override?: string;
   exec?: ExecFn;
-  fsImpl?: Pick<typeof fs, 'existsSync' | 'mkdirSync' | 'copyFileSync' | 'chmodSync' | 'renameSync'>;
+  fsImpl?: Pick<typeof fs, 'existsSync' | 'mkdirSync' | 'copyFileSync' | 'chmodSync' | 'renameSync' | 'cpSync'>;
+  platform?: NodeJS.Platform;
+  /** %LOCALAPPDATA%, where herdr-core's installer for Windows puts it. */
+  localAppData?: string;
 } = {}): HcLocation | null {
+  const windows = platform === 'win32';
+  const program = windows ? 'herdr-core.exe' : 'herdr-core';
   const installed = [
     override,
-    path.join(home, '.local', 'bin', 'herdr-core'),
-    path.join(home, '.local', 'bin', 'hc'),
-    '/opt/homebrew/bin/herdr-core',
-    '/opt/homebrew/bin/hc',
-    '/usr/local/bin/herdr-core',
-    '/usr/local/bin/hc',
+    ...(windows ? (localAppData ? [
+      path.join(localAppData, 'Programs', 'herdr-core', 'herdr-core.exe'),
+      path.join(localAppData, 'Programs', 'herdr-core', 'hc.exe'),
+    ] : []) : [
+      path.join(home, '.local', 'bin', 'herdr-core'),
+      path.join(home, '.local', 'bin', 'hc'),
+      '/opt/homebrew/bin/herdr-core',
+      '/opt/homebrew/bin/hc',
+      '/usr/local/bin/herdr-core',
+      '/usr/local/bin/hc',
+    ]),
   ].filter((candidate): candidate is string => Boolean(candidate));
   for (const candidate of installed) {
     if (!fsImpl.existsSync(candidate)) continue;
@@ -199,14 +214,17 @@ export function locateHc({ home = os.homedir(), resourcesPath = (process as Node
     if (version && versionAtLeast(version)) return { path: candidate, version: version.join('.'), source: candidate === override ? 'override' : 'installed' };
   }
 
-  const bundled = resourcesPath ? path.join(resourcesPath, 'bin', 'herdr-core') : null;
+  const bundled = resourcesPath ? path.join(resourcesPath, 'bin', program) : null;
   if (!bundled || !userDataDir || !fsImpl.existsSync(bundled)) return null;
   const version = readVersion(bundled, exec);
   if (!version || !versionAtLeast(version)) return null;
-  const copy = path.join(userDataDir, 'hc', version.join('.'), 'herdr-core');
+  const copy = path.join(userDataDir, 'hc', version.join('.'), program);
   try {
     if (!fsImpl.existsSync(copy)) {
       fsImpl.mkdirSync(path.dirname(copy), { recursive: true });
+      // What it loads from beside it goes first: a copy that has the program has the rest.
+      const conpty = path.join(path.dirname(bundled), 'conpty');
+      if (windows && fsImpl.existsSync(conpty)) fsImpl.cpSync(conpty, path.join(path.dirname(copy), 'conpty'), { recursive: true, force: true });
       fsImpl.copyFileSync(bundled, copy + '.tmp');
       fsImpl.chmodSync(copy + '.tmp', 0o755);
       fsImpl.renameSync(copy + '.tmp', copy);
@@ -670,7 +688,8 @@ export async function createHcEngine({ binary, env, log = console, connect }: {
     return safe;
   }
   const open: () => HcConnection = connect || (() => {
-    const child = childProcess.spawn(binary as string, ['connect'], { env, stdio: ['pipe', 'pipe', 'pipe'] });
+    // windowsHide: `connect` is a console program, which would open a console window on Windows.
+    const child = childProcess.spawn(binary as string, ['connect'], { env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
     child.on('error', err => log.error?.('[hc] connect failed', err));
     return { input: child.stdin, output: child.stdout, stderr: child.stderr, kill: () => child.kill() };
   });

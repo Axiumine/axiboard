@@ -2403,6 +2403,7 @@ const { stopHarnessWatchers, startHarnessWatchers } = require('./app/harness-wat
 const licenseDocuments = createLicenseDocuments({
   packaged: app.isPackaged,
   platform: process.platform,
+  arch: process.arch,
   resourcesPath: process.resourcesPath,
   execDir: path.dirname(process.execPath),
   appDir: appPaths.appRoot,

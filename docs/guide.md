@@ -38,6 +38,7 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 
 - **Session browser** — Every session from every supported CLI, in the Session Overview (grouped by folder, project, CLI and more) and in each project's sessions drawer, searchable by content.
 - **Fork and resume** — Branch off from any point in a session's history.
+- **Sessions that survive a restart** — Terminals run in [herdr-core](https://github.com/herdrdev/herdr-core), a process of their own: quitting Axiboard, or installing a new version, leaves them running, and the next start picks them up again with their screen and history. **Quit and Stop All Sessions** (or Stop on each) ends them; so does restarting the computer. macOS, Linux and Windows on x64; the app for Windows on Arm, which herdr-core has no build for, runs them inside itself. A herdr-core installed on the computer comes before the one in the app, and Settings › Terminal Engine runs them inside Axiboard instead.
 - **Built-in terminal** — Connect to running sessions or launch new ones without leaving the app. `Ctrl` + mouse wheel (or `Cmd` + wheel on macOS, or a touchpad pinch) makes the terminals' text larger or smaller, apart from the app's own zoom in the View menu.
 - **Status notifications** — A system notification, and marks in the app, when a session is waiting for permission approval or user input, or finishes while you are not looking at it.
 - **Session Overview** — A page of live terminals for all open sessions, with its own filters, sorting, groups, search in messages, and five layouts.

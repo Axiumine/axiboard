@@ -22,6 +22,8 @@ const MISSING = { error: 'This document is not in this copy of the app. Every pa
 interface LicenseDocumentsOptions {
   packaged: boolean;
   platform: string;
+  /** process.arch: the app for Windows on Arm carries no herdr-core. */
+  arch?: string;
   resourcesPath: string;
   execDir: string;
   appDir: string;
@@ -37,7 +39,7 @@ interface LicenseDocument {
 }
 
 /** { list, read, open } over the documents of this app; openPath is Electron's shell.openPath. */
-export function createLicenseDocuments({ packaged, platform, resourcesPath, execDir, appDir, openPath }: LicenseDocumentsOptions) {
+export function createLicenseDocuments({ packaged, platform, arch = 'x64', resourcesPath, execDir, appDir, openPath }: LicenseDocumentsOptions) {
   const licenses = (...parts: string[]) => path.join(resourcesPath, 'licenses', ...parts);
   const source = (...parts: string[]) => path.join(appDir, ...parts);
   // Electron's own: electron-builder leaves them beside the program, but not on a Mac.
@@ -48,8 +50,8 @@ export function createLicenseDocuments({ packaged, platform, resourcesPath, exec
   const documents: LicenseDocument[] = ([
     { id: 'product', title: 'Axiboard', file: packaged ? licenses('LICENSE.txt') : source('LICENSE') },
     { id: 'third-party', title: 'Third-party software', file: packaged ? licenses('THIRD-PARTY-NOTICES.txt') : source('build', 'licenses', 'THIRD-PARTY-NOTICES.txt') },
-    // herdr-core does not run on Windows, so that app does not carry it.
-    ...(platform === 'win32' ? [] : [
+    // herdr-core has no build for Windows on Arm, so that app does not carry it (scripts/after-pack-herdr.js).
+    ...(platform === 'win32' && arch !== 'x64' ? [] : [
       { id: 'herdr-core', title: 'herdr-core', file: licenses('herdr-core', 'LICENSE') },
       { id: 'herdr-core-notices', title: 'Software in herdr-core', file: licenses('herdr-core', 'THIRD-PARTY-NOTICES') },
     ]),

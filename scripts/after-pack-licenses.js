@@ -189,7 +189,7 @@ async function afterPack(context, { appDir = path.join(__dirname, '..'), fetchEl
   }
   const bin = path.join(resources, 'bin');
   if (fs.existsSync(path.join(bin, platform === 'win32' ? 'gh.exe' : 'gh'))) needed.push(path.join(bin, 'gh.LICENSE'));
-  if (fs.existsSync(path.join(bin, 'herdr-core'))) {
+  if (fs.existsSync(path.join(bin, platform === 'win32' ? 'herdr-core.exe' : 'herdr-core'))) {
     needed.push(path.join(licenses, 'herdr-core', 'LICENSE'), path.join(licenses, 'herdr-core', 'THIRD-PARTY-NOTICES'));
   }
   const missing = needed.filter(file => !fs.existsSync(file)).map(file => path.relative(appOutDir, file).split(path.sep).join('/'));

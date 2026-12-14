@@ -29,7 +29,10 @@
         {
           "method": "getProjectPlan",
           "args": [
-            "p1"
+            "p1",
+            {
+              "archive": false
+            }
           ]
         },
         {
@@ -41,7 +44,10 @@
         {
           "method": "getProjectPlan",
           "args": [
-            "p1"
+            "p1",
+            {
+              "archive": false
+            }
           ]
         },
         {

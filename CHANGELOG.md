@@ -7,8 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-14
+
+### Added
+
+- A project's plan has an archive. A phase that is done goes into it with its items, and so does a ticked todo; unticking one, or adding an open item to an archived phase, brings it back. A phase's "…" menu has **Archive**, for one that is dropped unfinished, and **Unarchive**. The Plan tab lists the active phases, then the archived ones while **Show archived** is ticked (it is at first; the choice is kept, for every project). The progress counts both. What was done before the update is archived at the first start.
+
 ### Changed
 
+- The `read_plan` tool gives sessions an index of the plan: the active phases with how many items are open, and how many todos are. The items of a phase (`phases`), the open todos (`todos`) and the archive (`archived`) are read when asked for, so a long plan no longer fills a session. `update_plan` has `archive` and `unarchive`.
+- An item added from a phone goes into the last active phase, not into one that is done.
 - The limits of sessions started by sessions (sessions one session can start, levels, running at once) can be set up to 1000; they were 20, 5 and 50. The defaults are the same.
 - The app runs on Electron 43 (it was 41). The system's file dialogs now open in the Downloads folder when the app names no folder, and on Linux hidden files are shown in them with `Ctrl+H`.
 

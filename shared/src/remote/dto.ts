@@ -77,21 +77,25 @@ export type Project = {
 };
 
 /** `id`: since 1.6, the entry in the database (apply-plan-ops); `line` is its line in the tracker or the todos as Markdown. */
-export type PlanItem = { line: number; text: string; done: boolean; id?: string };
-export type Phase = { title: string; line: number; headingDone: boolean | null; items: PlanItem[]; ticked: number; done: boolean; single?: boolean; id?: string };
+/** `archivedAt`: when a todo, or a phase with its items, went into the archive (since 1.8); null while it is active. */
+export type PlanItem = { line: number; text: string; done: boolean; id?: string; archivedAt?: string | null };
+export type Phase = { title: string; line: number; headingDone: boolean | null; items: PlanItem[]; ticked: number; done: boolean; single?: boolean; id?: string; archivedAt?: string | null };
 
 /**
  * get-project-plan: the phases (plan-tracker.md up to 1.5) and the todos
  * (todos.md). Since 1.6 they are in the database, the paths name the files
  * they were, and `store` says where the plan is ('files' until it is moved),
  * with why a move failed and the backup folder. Since 1.7 the plan has no
- * text: `hasPlan` says it has phases.
+ * text: `hasPlan` says it has phases. Since 1.8 what is done is in the
+ * archive: the phases and todos here are all of them, the archived ones with
+ * their `archivedAt`, and `archive` counts those.
  */
 export type ProjectPlan = {
   plan: { phases: Phase[]; done: number; total: number; next: Phase | null };
   todos: PlanItem[];
   planPath: string; trackerPath: string; todosPath: string;
   hasPlan: boolean; hasTracker: boolean; hasTodos: boolean;
+  archive?: { phases: number; phasesDone: number; todos: number; todosDone: number };
   store?: 'files' | 'db'; migrationError?: string | null; backupDir?: string | null;
 };
 
@@ -101,7 +105,7 @@ export type ProjectPlan = {
  * first place, left out the last.
  */
 export type PlanChange = {
-  op: 'add_phase' | 'add_item' | 'add_todo' | 'set_done' | 'set_text' | 'delete' | 'restore' | 'move';
+  op: 'add_phase' | 'add_item' | 'add_todo' | 'set_done' | 'set_text' | 'delete' | 'restore' | 'archive' | 'unarchive' | 'move';
   id?: string; phase?: string; text?: string; done?: boolean | null; after?: string | null; ref?: string;
 };
 

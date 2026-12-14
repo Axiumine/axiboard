@@ -15,11 +15,11 @@ import { ui } from './shell-state';
 import type { ShellProject } from './shell-state';
 import { own as shell } from './shell-calls';
 import { alertOnTarget } from '../../ui/overlay-target';
-import { changePlan } from './plan-model';
-import type { PlanData } from './plan-model';
+import { active, changePlan } from './plan-model';
+import type { PlanArchive, PlanData } from './plan-model';
 
-/** A file as the page last read it; `ids[line]` is the plan entry on that line of a plan file. */
-interface FileEntry { content: string; at: number; ids?: (string | null)[] }
+/** A file as the page last read it; `ids[line]` is the plan entry on that line of a plan file, `archive` what it leaves out. */
+interface FileEntry { content: string; at: number; ids?: (string | null)[]; archive?: PlanArchive }
 
 /** The files that hold the plan in a 1.4 project folder, drawn from the database now. */
 const PLAN_FILES = ['plan-tracker.md', 'todos.md'];
@@ -49,8 +49,8 @@ export async function loadProjectFiles(project: ShellProject, { force = false, n
 }
 
 /**
- * The phases and the todos of get-project-plan's answer as plan-tracker.md and todos.md held them,
- * with the entry each line holds. Without an answer, a file never read becomes an empty one, so
+ * The active phases and todos of get-project-plan's answer as plan-tracker.md and todos.md held
+ * them, with the entry each line holds (archivedCounts has what the archive holds). Without an answer, a file never read becomes an empty one, so
  * the project rows stop waiting for it; one already read stays as it is.
  */
 export function rememberPlanFiles(project: ShellProject, data: PlanData | null | undefined): void {
@@ -62,15 +62,21 @@ export function rememberPlanFiles(project: ShellProject, data: PlanData | null |
     }
     return;
   }
-  const tracker = renderTracker((data.plan?.phases || []).map(phase => ({
+  const tracker = renderTracker(active(data.plan?.phases).map(phase => ({
     id: phase.id ?? null,
     text: phase.title,
     done: phase.headingDone ?? null,
     items: (phase.items || []).map(item => ({ id: item.id ?? null, text: item.text, done: item.done })),
   })));
-  const todos = renderTodos((data.todos || []).map(todo => ({ id: todo.id ?? null, text: todo.text, done: todo.done })));
-  ui().files.set(own.fileKey(project, 'plan-tracker.md'), { content: tracker.text, at, ids: tracker.ids });
+  const todos = renderTodos(active(data.todos).map(todo => ({ id: todo.id ?? null, text: todo.text, done: todo.done })));
+  ui().files.set(own.fileKey(project, 'plan-tracker.md'), { content: tracker.text, at, ids: tracker.ids, archive: data.archive });
   ui().files.set(own.fileKey(project, 'todos.md'), { content: todos.text, at, ids: todos.ids });
+}
+
+/** What the archive of the project's plan holds, to add to what is counted from the two files. */
+export function archivedCounts(project: { id: string }): PlanArchive {
+  const entry = ui().files.get(own.fileKey(project as ShellProject, 'plan-tracker.md')) as FileEntry | undefined;
+  return entry?.archive ?? { phases: 0, phasesDone: 0, todos: 0, todosDone: 0 };
 }
 
 /** The plan entry on a line of plan-tracker.md or todos.md as the page drew them, or null. */

@@ -84,10 +84,13 @@ test("the Session tab only shows the project's own session", () => {
 
 // --- The project row's second line: numbers only, the word on hover ---
 
-function subline({ files = {}, tracks = 0, sessions = 0, tail = '7m ago' } = {}) {
+const NOTHING_ARCHIVED = { phases: 0, phasesDone: 0, todos: 0, todosDone: 0 };
+
+function subline({ files = {}, archive = NOTHING_ARCHIVED, tracks = 0, sessions = 0, tail = '7m ago' } = {}) {
   const context = vm.createContext({
     parsePlan, parseTodos,
     fileContent: (_project, name) => files[name] ?? null,
+    archivedCounts: () => archive,
     projectSessionsAll: p => p.sessions,
     escapeHtml: text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
   });
@@ -108,6 +111,14 @@ test('the second line lists plan, todos, tracks and sessions as numbers, then th
   assert.equal(shown, '1/2 · 2/3 · 3 · 36 · 7m ago', 'without the pointer only the numbers show');
   assert.match(html, /data-stat="plan"><span class="proj-stat-label">Plan&nbsp;<\/span>1\/2/);
   assert.match(html, /data-stat="sessions"><span class="proj-stat-label">Sessions&nbsp;<\/span>36/);
+});
+
+test('the second line counts the archive with what is active', () => {
+  const files = { 'plan-tracker.md': '## Phase 9: Nine\n- [ ] b\n', 'todos.md': '- [ ] a\n' };
+  // One of the archived phases was dropped unfinished.
+  assert.equal(subline({ files, archive: { phases: 8, phasesDone: 7, todos: 5, todosDone: 5 }, tail: '' }).text, 'Plan 7/9 · Todos 1/6 · Tracks — · Sessions —');
+  // Everything is in the archive: there is a plan all the same.
+  assert.equal(subline({ files: { 'plan-tracker.md': '', 'todos.md': '' }, archive: { phases: 8, phasesDone: 8, todos: 5, todosDone: 5 }, tail: '' }).text, 'Plan 8/8 · Todos 0/5 · Tracks — · Sessions —');
 });
 
 test('none is a long dash, and unread plan files show as still loading', () => {

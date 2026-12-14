@@ -121,6 +121,8 @@ export interface ListEnv {
   sessionEventTime(session: PSession): number;
   sessionState(session: PSession): string;
   fileContent(project: PProject, name: string): string | null;
+  /** What the archive of its plan holds, which the two files leave out. */
+  archivedCounts(project: PProject): { phases: number; phasesDone: number; todos: number; todosDone: number };
   groupState(sessions: PSession[]): string;
   runningTasksFor(project: PProject): number;
   findTreeProject(id: string): PProject | null | undefined;

@@ -42,12 +42,12 @@ function makeMemoryPlanDb(shared = {}) {
       .map(e => ({ ...e })),
     insertPlanEntry: (row) => {
       if (rows.entries.some(e => e.id === row.id)) throw new Error(`UNIQUE constraint failed: plan_entries.id (${row.id})`);
-      rows.entries.push({ ...row });
+      rows.entries.push({ ...row, archivedAt: row.archivedAt ?? null });
     },
     updatePlanEntry: (id, patch) => {
       const row = rows.entries.find(e => e.id === id);
       if (!row) return 0;
-      for (const key of ['text', 'done', 'position', 'phaseId', 'deletedAt', 'updatedAt', 'updatedBy']) if (key in patch) row[key] = patch[key] === undefined ? null : patch[key];
+      for (const key of ['text', 'done', 'position', 'phaseId', 'deletedAt', 'archivedAt', 'updatedAt', 'updatedBy']) if (key in patch) row[key] = patch[key] === undefined ? null : patch[key];
       return 1;
     },
     insertPlanImport: (row) => {

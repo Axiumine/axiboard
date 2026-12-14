@@ -46,7 +46,7 @@ export function register(ipcMain: IpcMainLike, { guarded }: Pick<Wrappers, 'guar
   ipcMain.handle('exclude-project-env-file', guarded((id: unknown, folderPath: unknown) => get().projects.excludeEnvFile(id, folderPath)));
   ipcMain.handle('add-project-files', guarded((id: unknown, sourcePaths: unknown) => get().projects.addProjectFiles(id, sourcePaths)));
   ipcMain.handle('list-recent-project-files', guarded((id: unknown) => get().projects.listRecentProjectFiles(id)));
-  ipcMain.handle('get-project-plan', guarded((id: unknown) => get().projects.readProjectPlan(id)));
+  ipcMain.handle('get-project-plan', guarded((id: unknown, opts?: unknown) => get().projects.readProjectPlan(id, opts || {})));
   // Every client hears of an edit, wherever it was made (the plan's store sends
   // project-plan-changed after each change); the window redraws only what moved.
   // `expected`, when given: the text the window saw on that line; a line that holds another one is not changed.

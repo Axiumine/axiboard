@@ -25,7 +25,7 @@ const ENV_NAMES = [
   'projectsContent', 'projectViewer', 'terminalHeader', 'searchInput', 'searchMatchIds', 'searchExcluded', 'cachedProjectTree',
   'cachedProjectTreeAll', 'cachedProjects', 'cachedAllProjects', 'showArchived', 'visibleSessionCount', 'sessionMaxAgeDays',
   'activeSessionId', 'sessionMap', 'responseReadySessions', 'projectsUi', 'PROJECT_WINDOW_TAB_LABELS', 'AppTheme',
-  'projectSessionsAll', 'sessionEventTime', 'sessionState', 'fileContent', 'groupState', 'runningTasksFor', 'findTreeProject',
+  'projectSessionsAll', 'sessionEventTime', 'sessionState', 'fileContent', 'archivedCounts', 'groupState', 'runningTasksFor', 'findTreeProject',
   'starIconSvg', 'markButtonHtml', 'stateDot', 'projectDotState', 'isSessionRunning', 'buildSessionRow', 'buildArchivedSection',
   'archivedSessionsOf', 'currentProjectTree', 'projectSearchResults', 'loadProjects', 'loadProjectFiles', 'projectSnoozedKey',
   'armProjectWakeTimer', 'isProjectSnoozed', 'showNewProjectDialog', 'leaveOutOfSearch', 'chooseProjectIcon', 'showNewSessionPopover',

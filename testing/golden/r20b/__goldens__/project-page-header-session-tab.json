@@ -231,7 +231,10 @@
         {
           "method": "getProjectPlan",
           "args": [
-            "p3"
+            "p3",
+            {
+              "archive": false
+            }
           ]
         },
         {
@@ -243,7 +246,10 @@
         {
           "method": "getProjectPlan",
           "args": [
-            "p3"
+            "p3",
+            {
+              "archive": false
+            }
           ]
         },
         {
@@ -546,7 +552,10 @@
         {
           "method": "getProjectPlan",
           "args": [
-            "p2"
+            "p2",
+            {
+              "archive": false
+            }
           ]
         },
         {
@@ -558,7 +567,10 @@
         {
           "method": "getProjectPlan",
           "args": [
-            "p2"
+            "p2",
+            {
+              "archive": false
+            }
           ]
         },
         {

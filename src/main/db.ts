@@ -686,10 +686,32 @@ db.exec(`
     createdBy TEXT,
     updatedAt TEXT NOT NULL,
     updatedBy TEXT,
-    deletedAt TEXT
+    deletedAt TEXT,
+    archivedAt TEXT
   )
 `);
 db.exec('CREATE INDEX IF NOT EXISTS idx_plan_entries_project ON plan_entries(projectId)');
+{
+  const cols = new Set(db.prepare<[], { name: string }>('PRAGMA table_info(plan_entries)').all().map(c => c.name));
+  // 1.6 and 1.7 had no archive: what was done there goes into it, once, with the
+  // column (one transaction, or a crash in between would leave it all active).
+  // Done is plan-store.ts phaseDone: ticked, or no tick of its own and every item ticked.
+  if (!cols.has('archivedAt')) {
+    db.transaction(() => {
+      db.exec('ALTER TABLE plan_entries ADD COLUMN archivedAt TEXT');
+      db.exec(`
+        UPDATE plan_entries SET archivedAt = updatedAt
+        WHERE deletedAt IS NULL AND (
+          (kind IN ('todo', 'phase') AND done = 1)
+          OR (kind = 'phase' AND done IS NULL AND id IN (
+            SELECT phaseId FROM plan_entries WHERE kind = 'item' AND deletedAt IS NULL
+            GROUP BY phaseId HAVING MIN(COALESCE(done, 0)) = 1
+          ))
+        )
+      `);
+    })();
+  }
+}
 // Every plan file read into the database, with its whole text: a second
 // backup besides the copy in the project folder.
 db.exec(`
@@ -953,8 +975,8 @@ const stmts = {
   planRevisionsList: db.prepare<[string, number], PlanDocRevisionRow>('SELECT revision, body, at, by FROM plan_doc_revisions WHERE projectId = ? ORDER BY revision DESC LIMIT ?'),
   planEntriesList: db.prepare<[string], PlanEntryRow>("SELECT * FROM plan_entries WHERE projectId = ? ORDER BY CASE kind WHEN 'phase' THEN 0 WHEN 'item' THEN 1 ELSE 2 END, phaseId, position, createdAt"),
   planEntryInsert: db.prepare<PlanEntryRow>(`
-    INSERT INTO plan_entries (id, projectId, kind, phaseId, position, text, done, createdAt, createdBy, updatedAt, updatedBy, deletedAt)
-    VALUES (@id, @projectId, @kind, @phaseId, @position, @text, @done, @createdAt, @createdBy, @updatedAt, @updatedBy, @deletedAt)
+    INSERT INTO plan_entries (id, projectId, kind, phaseId, position, text, done, createdAt, createdBy, updatedAt, updatedBy, deletedAt, archivedAt)
+    VALUES (@id, @projectId, @kind, @phaseId, @position, @text, @done, @createdAt, @createdBy, @updatedAt, @updatedBy, @deletedAt, @archivedAt)
   `),
   planImportInsert: db.prepare<PlanImportInput>(`
     INSERT INTO plan_imports (projectId, file, kind, importedAt, sha256, content, backupPath, revision)
@@ -1314,7 +1336,7 @@ function insertPlanEntry(row: PlanEntryRow): void {
   stmts.planEntryInsert.run(row);
 }
 
-const PLAN_ENTRY_PATCH_KEYS = ['text', 'done', 'position', 'phaseId', 'deletedAt', 'updatedAt', 'updatedBy'];
+const PLAN_ENTRY_PATCH_KEYS = ['text', 'done', 'position', 'phaseId', 'deletedAt', 'archivedAt', 'updatedAt', 'updatedBy'];
 
 function updatePlanEntry(id: string, patch: PlanEntryPatch): number {
   const keys = PLAN_ENTRY_PATCH_KEYS.filter(key => key in patch);

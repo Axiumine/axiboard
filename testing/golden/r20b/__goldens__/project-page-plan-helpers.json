@@ -284,7 +284,10 @@
         {
           "method": "getProjectPlan",
           "args": [
-            "p1"
+            "p1",
+            {
+              "archive": true
+            }
           ]
         },
         {
@@ -296,7 +299,10 @@
         {
           "method": "getProjectPlan",
           "args": [
-            "p1"
+            "p1",
+            {
+              "archive": true
+            }
           ]
         },
         {
@@ -369,8 +375,8 @@
           "b/c",
           ""
         ],
-        "signaturePlan": "[[[\"t2\",2,\"Phase 1: Setup\",true,[[\"t3\",3,\"Install the tools\",true],[\"t4\",4,\"Configure the build\",true]]],[\"t6\",6,\"Phase 2: Build\",false,[[\"t7\",7,\"The API\",true],[\"t8\",8,\"The screens\",false],[\"t9\",9,\"The docs\",false]]],[\"t11\",11,\"Phase 3: Ship\",false,[]]],[[\"Phase 2: Build\",\"s1\",\"started\"],[\"Phase 2: Build\",\"s3\",\"ticked\"],[\"Phase 2: Build\",\"gone\",\"started\"],[\"The screens\",\"s1\",\"started\"],[\"Phase 1: Setup\",\"s2\",\"ticked\"]],[\"db\",null]]",
-        "signatureTodos": "[[[\"d1\",1,\"Write the changelog\",false],[\"d2\",2,\"Fix the login bug\",true],[\"d3\",3,\"Update the logo\",false]],[[\"Write the changelog\",\"s4\",\"started\"],[\"Update the logo\",\"s1\",\"started\"],[\"Update the logo\",\"s2\",\"ticked\"]],[\"db\",null]]",
+        "signaturePlan": "[[[\"t2\",2,\"Phase 1: Setup\",true,[[\"t3\",3,\"Install the tools\",true],[\"t4\",4,\"Configure the build\",true]]],[\"t6\",6,\"Phase 2: Build\",false,[[\"t7\",7,\"The API\",true],[\"t8\",8,\"The screens\",false],[\"t9\",9,\"The docs\",false]]],[\"t11\",11,\"Phase 3: Ship\",false,[]]],[[\"Phase 2: Build\",\"s1\",\"started\"],[\"Phase 2: Build\",\"s3\",\"ticked\"],[\"Phase 2: Build\",\"gone\",\"started\"],[\"The screens\",\"s1\",\"started\"],[\"Phase 1: Setup\",\"s2\",\"ticked\"]],[\"db\",null,null]]",
+        "signatureTodos": "[[[\"d1\",1,\"Write the changelog\",false],[\"d2\",2,\"Fix the login bug\",true],[\"d3\",3,\"Update the logo\",false]],[[\"Write the changelog\",\"s4\",\"started\"],[\"Update the logo\",\"s1\",\"started\"],[\"Update the logo\",\"s2\",\"ticked\"]],[\"db\",null,null]]",
         "signatureError": "error:x",
         "signatureErrorNone": "error:"
       }

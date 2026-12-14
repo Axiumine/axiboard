@@ -1194,7 +1194,8 @@ test('readProjectPlan, setPlanItem, appendPlanItem, editPlanItem and links work 
     assert.equal(read.hasTodos, true);
     assert.deepEqual(read.todos.map(x => [x.text, x.done, x.line]), [['Call back', false, 0]]);
     assert.equal(projects.appendPlanItem(project.id, 'plan', 'four').ok, true);
-    assert.deepEqual(projects.readProjectPlan(project.id).plan.phases[1].items.map(i => i.text), ['three', 'four'], 'into the last phase');
+    // Phase 2 is done, so in the archive: the item goes into the last phase that is active.
+    assert.deepEqual(projects.readProjectPlan(project.id).plan.phases.map(p => p.items.map(i => i.text)), [['one', 'two', 'four'], ['three']], 'into the last active phase');
     for (const name of ['plan.md', 'plan-tracker.md', 'todos.md']) assert.equal(fs.existsSync(path.join(project.root, name)), false, `no ${name}`);
 
     const edited = projects.editPlanItem(project.id, 'todos', 0, '  Call the client back ');
@@ -1208,6 +1209,29 @@ test('readProjectPlan, setPlanItem, appendPlanItem, editPlanItem and links work 
     read = projects.readProjectPlan(project.id);
     assert.deepEqual(read.links.map(l => [l.file, l.itemText, l.sessionId, l.kind]), [['plan', 'Phase 1: Start', 'sess-1', 'started']]);
     assert.equal(projects.readProjectPlan('nope').error, 'Project not found');
+  } finally { t.cleanup(); }
+});
+
+test('readProjectPlan without the archive has the active phases and todos, with the counts and the lines of the whole plan', async () => {
+  const t = setup();
+  try {
+    const { project } = await projects.createProject({ name: 'Archive' });
+    const { ids } = projects.applyPlanOps(project.id, [
+      { op: 'add_phase', text: 'Old', done: true, ref: 'old' }, { op: 'add_phase', text: 'Now', ref: 'now' }, { op: 'add_item', phase: 'now', text: 'go' },
+      { op: 'add_todo', text: 'made', done: true }, { op: 'add_todo', text: 'to make' },
+    ]);
+    const all = projects.readProjectPlan(project.id);
+    assert.deepEqual(all.plan.phases.map(p => [p.title, !!p.archivedAt]), [['Old', true], ['Now', false]], 'a phone gets all of it');
+    assert.deepEqual(all.todos.map(x => [x.text, !!x.archivedAt]), [['made', true], ['to make', false]]);
+    const active = projects.readProjectPlan(project.id, { archive: false });
+    assert.deepEqual(active.plan.phases, [all.plan.phases[1]], 'the same line as in the whole tracker');
+    assert.deepEqual(active.todos, [all.todos[1]]);
+    assert.deepEqual(active.archive, { phases: 1, phasesDone: 1, todos: 1, todosDone: 1 });
+    assert.deepEqual([active.plan.done, active.plan.total, active.hasPlan], [1, 2, true]);
+    // With everything archived there is still a plan.
+    projects.applyPlanOps(project.id, [{ op: 'archive', id: ids.now }]);
+    const none = projects.readProjectPlan(project.id, { archive: false });
+    assert.deepEqual([none.plan.phases, none.plan.next, none.hasPlan, none.plan.total], [[], null, true, 2]);
   } finally { t.cleanup(); }
 });
 

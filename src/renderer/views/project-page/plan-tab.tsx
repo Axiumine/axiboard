@@ -19,6 +19,7 @@ let draws = 0;
 /** The Plan tab ('plan', the phases) or the Todos tab ('todos'). */
 export function renderPlanTab(project: ShellProject, body: HTMLElement, tab: string): void {
   const state = own.planState(project);
+  state.onPlanTab = tab === 'plan';
   // Only the first look at a project has nothing to show. A refresh keeps what
   // is on screen — a running session writes constantly, and blanking the tab
   // each time made the todos flicker away and took any open field with them.

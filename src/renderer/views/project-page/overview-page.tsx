@@ -20,7 +20,6 @@ import type { WindowHeaderModel } from './ProjectWindowHeader';
 import { OverviewBody } from './OverviewBody';
 import { TrackCards } from './TrackCard';
 import { paintFolderChipLabels, loadProjectGit } from './folder-git';
-import { archivedCounts } from './project-files';
 import { projectWindow } from './project-window';
 import { call, maybe, state as pageState } from './shell-page';
 import { own } from './shell-calls';
@@ -110,7 +109,7 @@ export function renderPlanMeta(project: ShellProject): void {
   const viewer = projectViewerEl();
   const planMeta = viewer?.querySelector('#ws-tab-plan-meta');
   const plan = call.parsePlan(call.fileContent(project, 'plan-tracker.md'));
-  const archive = archivedCounts(project);
+  const archive = call.archivedCounts(project);
   const total = plan.phases.length + archive.phases;
   if (planMeta) planMeta.textContent = total ? `${plan.done + archive.phasesDone}/${total}` : '';
   const todosMeta = viewer?.querySelector('#ws-tab-todos-meta');

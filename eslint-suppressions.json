@@ -32,9 +32,6 @@
     }
   },
   "scripts/after-pack-herdr.js": {
-    "complexity": {
-      "count": 2
-    },
     "preserve-caught-error": {
       "count": 1
     },
@@ -2509,7 +2506,7 @@
       "count": 1
     },
     "@typescript-eslint/no-base-to-string": {
-      "count": 3
+      "count": 2
     },
     "@typescript-eslint/no-dynamic-delete": {
       "count": 1
@@ -2551,25 +2548,19 @@
       "count": 2
     },
     "complexity": {
-      "count": 9
+      "count": 8
     },
     "max-lines": {
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 3
+      "count": 2
     },
     "no-empty": {
       "count": 7
     },
     "sonarjs/cognitive-complexity": {
       "count": 2
-    },
-    "sonarjs/file-permissions": {
-      "count": 1
-    },
-    "sonarjs/super-linear-regex": {
-      "count": 1
     },
     "sonarjs/updated-loop-counter": {
       "count": 2
@@ -3509,29 +3500,8 @@
     }
   },
   "src/main/plan-store.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 18
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 2
-    },
-    "complexity": {
-      "count": 1
-    },
     "max-lines-per-function": {
-      "count": 3
-    },
-    "max-params": {
       "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 2
     }
   },
   "src/main/plans-source.ts": {
@@ -10589,9 +10559,6 @@
     "@typescript-eslint/no-misused-promises": {
       "count": 3
     },
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 3
-    },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
     },
@@ -10610,25 +10577,13 @@
     "max-params": {
       "count": 2
     },
-    "sonarjs/no-nested-conditional": {
-      "count": 1
-    },
     "sonarjs/prefer-read-only-props": {
       "count": 5
     }
   },
   "src/renderer/views/project-page/PlanTab.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/unbound-method": {
-      "count": 3
-    },
     "complexity": {
-      "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/cognitive-complexity": {
       "count": 1
@@ -10638,9 +10593,6 @@
     },
     "sonarjs/no-nested-template-literals": {
       "count": 2
-    },
-    "sonarjs/prefer-read-only-props": {
-      "count": 3
     }
   },
   "src/renderer/views/project-page/ProjectHeader.tsx": {
@@ -14352,9 +14304,6 @@
     }
   },
   "test/after-pack-licenses.test.js": {
-    "security/detect-non-literal-regexp": {
-      "count": 2
-    },
     "sonarjs/no-os-command-from-path": {
       "count": 1
     }
@@ -14862,7 +14811,7 @@
       "count": 1
     },
     "sonarjs/no-unenclosed-multiline-block": {
-      "count": 8
+      "count": 7
     }
   },
   "test/ipc-contract.test.js": {
@@ -15254,9 +15203,6 @@
     },
     "sonarjs/hashing": {
       "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 2
     },
     "sonarjs/no-os-command-from-path": {
       "count": 2

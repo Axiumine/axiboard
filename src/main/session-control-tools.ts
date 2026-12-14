@@ -3,7 +3,8 @@
 // Axiboard's tools as a session's CLI sees them: what each one is for, the
 // arguments it takes with their limits, and whether it only reads.
 // session-control.js does the work. A client may not check the schemas, so
-// readArguments checks every argument against them.
+// readArguments checks every argument against them. planView shapes what
+// read_plan answers.
 
 export const INSTRUCTIONS = `Axiboard runs this session. Its tools start other coding-agent sessions in the user's projects, read them, wait for them and stop them. Sessions you start appear in Axiboard under the session that started them.
 - Start a session only for work that can run on its own, with a self-contained prompt: the goal, the files, how to check the result, and whom to report to.
@@ -310,4 +311,52 @@ export function readArguments(tool: Tool, args: unknown): { values: Record<strin
     values[key] = value;
   }
   return { values };
+}
+
+/** A phase (with its title and items), an item or a todo of a project's plan; `archivedAt` when it is in the archive. */
+export interface PlanEntryView { id: string; title?: string; text?: string; done: boolean; archivedAt?: string | null; items?: PlanEntryView[] }
+
+/** What read_plan takes (session-control-tools.ts): the project, then what to read. */
+export interface PlanReadOptions { project?: string; phases?: string[]; todos?: boolean; archived?: boolean }
+
+/**
+ * What is active as an index, or only what the options ask for: a plan of
+ * hundreds of phases must not fill the session that wants one of them.
+ * `refuse` ends the call with a sentence for the agent.
+ */
+export function planView(
+  project: { id: string; name: string },
+  { phases, todos }: { phases: PlanEntryView[]; todos: PlanEntryView[] },
+  { phases: wanted, todos: wantsTodos, archived: wantsArchive }: PlanReadOptions,
+  refuse: (message: string) => never,
+) {
+  const head = { project: { id: project.id, name: project.name } };
+  const archivedPhases = phases.filter(phase => phase.archivedAt);
+  const archivedTodos = todos.filter(todo => todo.archivedAt);
+  const openTodos = todos.filter(todo => !todo.archivedAt && !todo.done);
+  const textOf = ({ id, text }: PlanEntryView) => ({ id, text });
+  if (!wanted && !wantsTodos && !wantsArchive) {
+    return {
+      ...head,
+      phases: phases.filter(phase => !phase.archivedAt).map(({ id, title, done, items = [] }) => ({
+        id, title, openItems: items.filter(item => !item.done).length, totalItems: items.length, ...(done ? { done } : {}),
+      })),
+      openTodos: openTodos.length,
+      archived: { phases: archivedPhases.length, todos: archivedTodos.length },
+    };
+  }
+  return {
+    ...head,
+    ...(wanted ? {
+      phases: wanted.map(id => {
+        const phase = phases.find(entry => entry.id === id) || refuse(`There is no phase ${id} in this plan. read_plan without options gives the ids of the active ones.`);
+        return {
+          id, title: phase.title, done: phase.done, ...(phase.archivedAt ? { archived: true } : {}),
+          items: (phase.items || []).map(({ id: itemId, text, done }) => ({ id: itemId, text, done })),
+        };
+      }),
+    } : {}),
+    ...(wantsTodos ? { todos: openTodos.map(textOf) } : {}),
+    ...(wantsArchive ? { archived: { phases: archivedPhases.map(({ id, title, done }) => ({ id, title, done })), todos: archivedTodos.map(textOf) } } : {}),
+  };
 }

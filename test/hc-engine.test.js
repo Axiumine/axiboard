@@ -10,7 +10,7 @@ const { PassThrough } = require('node:stream');
 const { inspect } = require('node:util');
 const { waitUntil } = require('../testing/wait-until');
 
-const { createHcEngine, locateHc, hcSessionName, versionAtLeast, parseVersion, frameBytes, KIND } = require(srcPaths.file('hc-engine'));
+const { createHcEngine, hcSessionName, frameBytes, KIND } = require(srcPaths.file('hc-engine'));
 
 // --- A fake core: answers the engine's calls and streams frames back ---
 
@@ -116,82 +116,12 @@ const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
 // Waits with a deadline, not a count of short sleeps: a loaded machine stretches each one.
 const until = async (fn) => { await waitUntil(fn, { interval: 10 }); assert.ok(fn(), 'condition never held'); };
 
-test('versions: at least 0.1.20', () => {
-  assert.deepEqual(parseVersion('hc 0.1.21\n'), [0, 1, 21]);
-  assert.equal(versionAtLeast([0, 1, 20]), true);
-  assert.equal(versionAtLeast([0, 2, 0]), true);
-  assert.equal(versionAtLeast([0, 1, 19]), false);
-  assert.equal(versionAtLeast(null), false);
-});
-
 test('each data dir gets its own hc session name', () => {
   assert.equal(hcSessionName(null), 'axiboard');
   const a = hcSessionName('/tmp/a');
   assert.match(a, /^axiboard-[0-9a-f]{8}$/);
   assert.notEqual(a, hcSessionName('/tmp/b'));
   assert.equal(a, hcSessionName('/tmp/a'));
-});
-
-test('an installed hc wins over the bundled one; an old one does not count', () => {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'hc-home-'));
-  const res = fs.mkdtempSync(path.join(os.tmpdir(), 'hc-res-'));
-  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'hc-ud-'));
-  const local = path.join(home, '.local', 'bin', 'herdr-core');
-  const bundled = path.join(res, 'bin', 'herdr-core');
-  fs.mkdirSync(path.dirname(local), { recursive: true });
-  fs.mkdirSync(path.dirname(bundled), { recursive: true });
-  fs.writeFileSync(local, 'local');
-  fs.writeFileSync(bundled, 'bundled');
-  const versions = new Map([[local, 'hc 0.1.21'], [bundled, 'hc 0.1.20']]);
-  const exec = (bin) => { if (!versions.has(bin)) throw new Error('missing'); return versions.get(bin); };
-  const base = { home, resourcesPath: res, userDataDir: userData, override: null, exec, platform: 'linux' };
-
-  assert.deepEqual(locateHc(base), { path: local, version: '0.1.21', source: 'installed' });
-
-  versions.set(local, 'hc 0.1.5');
-  const fallback = locateHc(base);
-  assert.equal(fallback.source, 'bundled');
-  assert.equal(fallback.path, path.join(userData, 'hc', '0.1.20', 'herdr-core'));
-  assert.equal(fs.readFileSync(fallback.path, 'utf8'), 'bundled', 'runs from a copy, so replacing the app leaves it in place');
-
-  fs.rmSync(bundled);
-  versions.delete(bundled);
-  assert.equal(locateHc({ ...base, userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'hc-ud2-')) }), null);
-});
-
-test('on Windows hc is herdr-core.exe: the one its installer put in %LOCALAPPDATA%, else a copy of the bundled one with its ConPTY', (t) => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hc-win-'));
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const write = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); };
-  const localAppData = path.join(root, 'AppData', 'Local');
-  const res = path.join(root, 'resources');
-  const userData = path.join(root, 'userData');
-  const bundled = path.join(res, 'bin', 'herdr-core.exe');
-  write(bundled, 'bundled');
-  write(path.join(res, 'bin', 'conpty', 'conpty.dll'), 'dll');
-  write(path.join(res, 'bin', 'conpty', 'x64', 'OpenConsole.exe'), 'console');
-  // A Unix program of that name is not the one for Windows.
-  write(path.join(res, 'bin', 'herdr-core'), 'unix');
-  const versions = new Map([[bundled, 'herdr-core 0.1.23'], [path.join(res, 'bin', 'herdr-core'), 'herdr-core 0.1.99']]);
-  const hidden = [];
-  const exec = (bin, args, options) => {
-    hidden.push(options.windowsHide);
-    if (!versions.has(bin)) throw new Error('missing');
-    return versions.get(bin);
-  };
-  const base = { home: path.join(root, 'home'), resourcesPath: res, userDataDir: userData, override: null, exec, platform: 'win32', localAppData };
-
-  const copy = path.join(userData, 'hc', '0.1.23', 'herdr-core.exe');
-  assert.deepEqual(locateHc(base), { path: copy, version: '0.1.23', source: 'bundled' });
-  assert.equal(fs.readFileSync(copy, 'utf8'), 'bundled');
-  assert.equal(fs.readFileSync(path.join(userData, 'hc', '0.1.23', 'conpty', 'conpty.dll'), 'utf8'), 'dll', 'herdr-core loads its ConPTY from beside it');
-  assert.equal(fs.readFileSync(path.join(userData, 'hc', '0.1.23', 'conpty', 'x64', 'OpenConsole.exe'), 'utf8'), 'console');
-
-  const installed = path.join(localAppData, 'Programs', 'herdr-core', 'herdr-core.exe');
-  write(installed, 'installed');
-  versions.set(installed, 'herdr-core 0.1.24');
-  assert.deepEqual(locateHc(base), { path: installed, version: '0.1.24', source: 'installed' });
-  assert.ok(hidden.length > 0 && hidden.every(Boolean), 'no console window opens to read a version');
 });
 
 /**

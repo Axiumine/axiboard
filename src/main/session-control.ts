@@ -22,7 +22,8 @@ import path from 'path';
 import { turnOf, COMMAND_TEXT } from './prompt-improver';
 import type { FollowedSession, LiveSessionState } from './session-control-live';
 import { createLiveSessions } from './session-control-live';
-import { TOOLS, readArguments } from './session-control-tools';
+import type { PlanEntryView, PlanReadOptions } from './session-control-tools';
+import { TOOLS, planView, readArguments } from './session-control-tools';
 import { checkUiSource, uiGuide } from './genui-source';
 import * as genUiStore from './genui-store';
 import type { GenUiRecord } from '../common/genui-types';
@@ -203,9 +204,6 @@ interface SessionControlDeps {
   /** The projects' plans (projects.js planTools), for read_plan and update_plan. */
   plans?: PlanTools;
 }
-
-/** A phase (with its title and items), an item or a todo of a project's plan; `archivedAt` when it is in the archive. */
-interface PlanEntryView { id: string; title?: string; text?: string; done: boolean; archivedAt?: string | null; items?: PlanEntryView[] }
 
 /** What the plan's tools use of the projects' plans (projects.js planTools). */
 export interface PlanTools {
@@ -888,45 +886,13 @@ export function createSessionControl({
       || refuse(`No project named "${given}".`);
   }
 
-  /**
-   * What is active as an index, or only what the options ask for: a plan of
-   * hundreds of phases must not fill the session that wants one of them.
-   */
-  function readPlan(caller: FollowedSession, { project: given, phases: wanted, todos: wantsTodos, archived: wantsArchive }: { project?: string; phases?: string[]; todos?: boolean; archived?: boolean }) {
+  /** What is active as an index, or only what the options ask for (planView). */
+  function readPlan(caller: FollowedSession, options: PlanReadOptions) {
     if (!plans) refuse(NO_PLANS);
-    const project = planProject(caller, given);
+    const project = planProject(caller, options.project);
     const plan = plans!.read(project.id);
     if ('error' in plan) refuse(plan.error);
-    const { phases, todos } = plan as Exclude<typeof plan, { error: string }>;
-    const head = { project: { id: project.id, name: project.name } };
-    const archivedPhases = phases.filter(phase => phase.archivedAt);
-    const archivedTodos = todos.filter(todo => todo.archivedAt);
-    const openTodos = todos.filter(todo => !todo.archivedAt && !todo.done);
-    const textOf = ({ id, text: todoText }: PlanEntryView) => ({ id, text: todoText });
-    if (!wanted && !wantsTodos && !wantsArchive) {
-      return {
-        ...head,
-        phases: phases.filter(phase => !phase.archivedAt).map(({ id, title, done, items = [] }) => ({
-          id, title, openItems: items.filter(item => !item.done).length, totalItems: items.length, ...(done ? { done } : {}),
-        })),
-        openTodos: openTodos.length,
-        archived: { phases: archivedPhases.length, todos: archivedTodos.length },
-      };
-    }
-    return {
-      ...head,
-      ...(wanted ? {
-        phases: wanted.map(id => {
-          const phase = phases.find(entry => entry.id === id) || refuse(`There is no phase ${id} in this plan. read_plan without options gives the ids of the active ones.`);
-          return {
-            id, title: phase.title, done: phase.done, ...(phase.archivedAt ? { archived: true } : {}),
-            items: (phase.items || []).map(({ id: itemId, text: itemText, done }) => ({ id: itemId, text: itemText, done })),
-          };
-        }),
-      } : {}),
-      ...(wantsTodos ? { todos: openTodos.map(textOf) } : {}),
-      ...(wantsArchive ? { archived: { phases: archivedPhases.map(({ id, title, done }) => ({ id, title, done })), todos: archivedTodos.map(textOf) } } : {}),
-    };
+    return planView(project, plan as Exclude<typeof plan, { error: string }>, options, refuse);
   }
 
   function updatePlan(caller: FollowedSession, { project: given, changes }: { project?: string; changes: Record<string, unknown>[] }) {

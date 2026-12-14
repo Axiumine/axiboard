@@ -24,6 +24,7 @@ const legacy = {
   activeTab: (): string | undefined => (window as unknown as { activeTab?: string }).activeTab,
   sessionMap: (): Map<string, unknown> | undefined => (window as unknown as { sessionMap?: Map<string, unknown> }).sessionMap,
 };
+import { archivedCounts } from '../../src/renderer/views/project-page/project-files';
 import type { PFolder, PProject, PSession, PTrack, ProjectNavigation } from '../../src/renderer/views/projects/types';
 
 type AnyFn = (...args: never[]) => unknown;
@@ -125,6 +126,8 @@ export const call = {
   renderSideCards: page<(project: PProject, side: HTMLElement) => void>('renderSideCards'),
   loadProjectFiles: page<(project: PProject) => Promise<unknown>>('loadProjectFiles'),
   fileContent: page<(project: PProject, name: string) => string | null>('fileContent'),
+  // Never a page global (it came with the plan archive, after the classic scripts): the module's own function.
+  archivedCounts,
   parsePlan: page<(text: string | null) => { phases: unknown[]; done: number }>('parsePlan'),
   parseTodos: page<(text: string | null) => Array<{ done: boolean }>>('parseTodos'),
   gitGraphRenderCompareView: page<(body: HTMLElement, options: { projectId: string; repoPath: string; hashes: unknown[]; labels: unknown[]; subjects: unknown[] }) => void>('gitGraphRenderCompareView'),

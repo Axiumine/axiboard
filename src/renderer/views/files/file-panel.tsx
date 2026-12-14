@@ -551,7 +551,7 @@ function fileEditors(sessionId: string, state: SessionState): EditorTabs {
       language: 'auto',
       storageKey: 'markdownPreviewMode', previewByDefault: true,
       onSave: (filePath, content, options) => api().saveFileForPanel(filePath, content, options),
-      onClose: () => { void state.editors?.close(tab); },
+      onPopOut: () => { void state.editors?.openInWindow(tab); }, onClose: () => { void state.editors?.close(tab); },
       // Go to Definition into another file: in a tab of its own.
       openFile: (filePath, at) => openFileInPanel(idNow() as string, filePath, at) as Promise<void | false | InstanceType<typeof Viewer>>,
     }) as unknown as EditorTabPanel,

@@ -7,13 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-15
+
 ### Added
 
+- The panel that opens a file beside a terminal has **Open in a window of its own**: the file alone in a window, with what is typed and not saved. Its tab stays in the panel.
 - On Windows, sessions keep running when Axiboard quits, and the next start picks them up again, as on macOS and Linux: the Windows app (x64) now carries herdr-core, with the ConPTY it ships. It runs from a copy in the app's data folder, so installing a new version does not end them. **Quit and Stop All Sessions** still ends them, and so does restarting Windows. The app for Windows on Arm runs its sessions inside itself, as before: herdr-core has no build for it.
 
 ### Changed
 
 - A new install starts Claude sessions in Bypass permission mode. An existing install keeps the mode it had; change it in Settings › Agents.
+
+### Fixed
+
+- In a narrow panel the buttons over a file take a second row; the last ones were cut off.
 
 ## [1.9.0] - 2026-12-14
 

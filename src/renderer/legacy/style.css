@@ -2259,11 +2259,15 @@ button.cm-status-item:disabled { cursor: default; }
   text-overflow: ellipsis;
 }
 
+/* In a narrow panel the name and the path go first; when the bar itself is too narrow, the buttons take a second row: none is cut off. */
 .viewer-toolbar-controls {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
 }
 
 .viewer-toolbar-copy-path {

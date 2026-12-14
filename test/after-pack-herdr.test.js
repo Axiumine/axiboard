@@ -179,7 +179,7 @@ test('fetchHerdrCore unpacks the Windows build: the program, its ConPTY beside i
 });
 
 test('fetchHerdrCore refuses a Windows build without its ConPTY', async (t) => {
-  const { ['conpty/x64/OpenConsole.exe']: _left, ...files } = WINDOWS_RELEASE;
+  const files = Object.fromEntries(Object.entries(WINDOWS_RELEASE).filter(([name]) => name !== 'conpty/x64/OpenConsole.exe'));
   const served = serveRelease(t, files, { target: 'windows-x86_64' });
   await assert.rejects(fetchHerdrCore('windows-x86_64', { version: '1.0.0', cache: served.cache }), /the archive has no conpty\/x64\/OpenConsole\.exe/);
 });

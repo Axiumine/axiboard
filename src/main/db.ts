@@ -171,29 +171,10 @@ interface PlanLinkRow {
   entryId: string | null;
 }
 
-interface CachedSessionInput {
-  sessionId: string;
-  folder: string;
-  projectPath?: string | null;
-  summary?: string | null;
-  firstPrompt?: string | null;
-  created?: string | null;
-  modified?: string | null;
-  messageCount?: number | null;
-  slug?: string | null;
-  aiTitle?: string | null;
-  fileMtime?: string | null;
-  runtime?: string | null;
-  sessionFile?: string | null;
-  customTitle?: string | null;
-  textContent?: string | null;
-  headHash?: string | null;
-  indexedBytes?: number | null;
-  firstTimestamp?: string | null;
-  lastTimestamp?: string | null;
-  headTexts?: string | null;
-  tailTexts?: string | null;
-}
+/** What a caller may leave out of a row, or pass as null: every column but the key. */
+type Loose<T> = { [K in keyof T]?: T[K] | null };
+
+type CachedSessionInput = Pick<SessionCacheRow, 'sessionId' | 'folder'> & Loose<Omit<SessionCacheRow, 'sessionId' | 'folder'>>;
 
 interface SearchEntryInput {
   id: string;
@@ -235,27 +216,9 @@ interface TrackInput {
   created: string;
 }
 
-interface ScheduleInput {
-  id: string;
-  name: string;
-  projectId?: string | null;
-  trackId?: string | null;
-  cwd?: string | null;
-  prompt: string;
-  every: string;
-  atHour?: number | null;
-  atMinute?: number | null;
-  weekday?: number | null;
-  cron?: string | null;
-  cli?: string | null;
-  enabled?: boolean | null;
-  catchUp?: boolean | null;
-  sourceFile?: string | null;
-  lastRunAt?: string | null;
-  lastSessionId?: string | null;
-  created: string;
-  sessionConfig?: unknown;
-}
+type ScheduleKey = 'id' | 'name' | 'prompt' | 'every' | 'created';
+type ScheduleInput = Pick<ScheduleRow, ScheduleKey> & Loose<Omit<ScheduleRow, ScheduleKey | 'enabled' | 'catchUp' | 'sessionConfig'>>
+  & { enabled?: boolean | null; catchUp?: boolean | null; sessionConfig?: unknown };
 
 interface PlanLinkInput {
   projectId: string;

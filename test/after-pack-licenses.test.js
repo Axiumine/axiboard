@@ -20,6 +20,14 @@ function write(file, text) {
   fs.writeFileSync(file, text);
 }
 
+/** An error check for assert.rejects: the error names `file` (the name as text, so its dots are not a pattern). */
+function namesFile(file) {
+  return (error) => {
+    assert.ok(String(error).includes(file), `the error names ${file}: ${String(error)}`);
+    return true;
+  };
+}
+
 /**
  * A repository as the build leaves it (its licences, the generated notices) and
  * an app packed from it, with ws@1.0.0 and, inside it, @s/moved@2.0.0, and
@@ -130,7 +138,7 @@ test('a Linux or Windows app keeps the ones electron-builder leaves beside it, o
       await afterPack(context, options);
       assert.deepEqual(asked, []);
       fs.rmSync(path.join(appOutDir, file));
-      await assert.rejects(afterPack(context, options), new RegExp(file.replace(/\./g, '\\.')));
+      await assert.rejects(afterPack(context, options), namesFile(file));
     }
   }
 });
@@ -352,7 +360,7 @@ test('a program in the app needs its licence, and one left out on purpose does n
   for (const file of ['bin/gh.LICENSE', 'licenses/herdr-core/LICENSE', 'licenses/herdr-core/THIRD-PARTY-NOTICES']) {
     const { context, options, resources } = await packed(t, 'linux');
     fs.rmSync(path.join(resources, file));
-    await assert.rejects(afterPack(context, options), new RegExp(file.replace(/\./g, '\\.')));
+    await assert.rejects(afterPack(context, options), namesFile(file));
   }
   const { context, options, resources } = await packed(t, 'linux');
   for (const file of ['bin/gh', 'bin/gh.LICENSE', 'bin/herdr-core', 'licenses/herdr-core']) fs.rmSync(path.join(resources, file), { recursive: true });
@@ -363,7 +371,7 @@ test('the app for Windows needs herdr-core\'s licences, and the one for Windows 
   for (const file of ['licenses/herdr-core/LICENSE', 'licenses/herdr-core/THIRD-PARTY-NOTICES']) {
     const { context, options, resources } = await packed(t, 'win32');
     fs.rmSync(path.join(resources, file));
-    await assert.rejects(afterPack(context, options), new RegExp(file));
+    await assert.rejects(afterPack(context, options), namesFile(file));
   }
   const { context, options } = await packed(t, 'win32', { arch: 3, herdr: false });
   await afterPack(context, options);

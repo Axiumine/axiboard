@@ -161,7 +161,6 @@
     "src/main/hc-engine.ts::TS2322": 1,
     "src/main/hc-engine.ts::TS2345": 1,
     "src/main/hc-engine.ts::TS2375": 3,
-    "src/main/hc-engine.ts::TS2532": 2,
     "src/main/ide-bridge-protocol.ts::TS2322": 1,
     "src/main/ide-bridge-server.ts::TS2379": 1,
     "src/main/ipc/commands.ts::TS2379": 1,

@@ -35,7 +35,7 @@ import { hideAllViewers } from '../plans/controller';
 import { applyWorktreeSessionCounts } from '../worktrees/worktrees-tab';
 import { projectHasOpenSessions, setSessionsTabMode, sessionsTabMode, showProjectCards, showProjectChat, showProjectTerminal, syncSessionsBar } from '../sessions-tab/sessions-tab';
 import { closeSessionOverview, isSessionOverviewOpen, overviewProjectScope } from '../overview/overview';
-import { loadProjectFiles, fileContent } from './project-files';
+import { archivedCounts, loadProjectFiles, fileContent } from './project-files';
 import { renderPlanTab } from './plan-tab';
 import { renderSettings } from './settings';
 import { renderSideCards } from './side-cards';
@@ -121,6 +121,7 @@ export const call = {
   renderSideCards: lazy<(project: PProject, side: HTMLElement) => void>(() => renderSideCards),
   loadProjectFiles: lazy<(project: PProject) => Promise<unknown>>(() => loadProjectFiles),
   fileContent: lazy<(project: PProject, name: string) => string | null>(() => fileContent),
+  archivedCounts: lazy<typeof archivedCounts>(() => archivedCounts),
   parsePlan: lazy<(text: string | null) => { phases: unknown[]; done: number }>(() => parsePlan),
   parseTodos: lazy<(text: string | null) => Array<{ done: boolean }>>(() => parseTodos),
   gitGraphRenderCompareView: lazy<(body: HTMLElement, options: { projectId: string; repoPath: string; hashes: unknown[]; labels: unknown[]; subjects: unknown[] }) => void>(() => gitGraphRenderCompareView as unknown as (body: HTMLElement, options: { projectId: string; repoPath: string; hashes: unknown[]; labels: unknown[]; subjects: unknown[] }) => void),

@@ -22,6 +22,12 @@ import { applyAndReload, showEntryMenu } from './plan-actions';
 import type { ShellProject } from './shell-state';
 import { alertOnTarget } from '../../ui/overlay-target';
 
+/** The answer the rows are drawn from: a row is built only once main has answered. */
+function planOf(state: PlanTabState): PlanData {
+  if (!state.data) throw new Error('The plan rows are drawn before the answer of main');
+  return state.data;
+}
+
 /** Tick an entry through main; on an error the box goes back and the field is usable again. Resolves true when it was saved. */
 async function tick(project: ShellProject, kind: string, entry: { id?: string; line: number }, box: HTMLInputElement, setBusy: (busy: boolean) => void): Promise<boolean> {
   setBusy(true);
@@ -86,10 +92,83 @@ interface PhaseBodyProps extends PhaseModel {
   onToggle(open: boolean): void;
 }
 
+/** The phase as the entry its title edits. */
+const titleItemOf = (phase: PlanPhase): PlanItem => ({ id: phase.id, line: phase.line, text: phase.title, done: phase.done });
+
+interface PhaseMenu {
+  project: ShellProject;
+  state: PlanTabState;
+  data: PlanData;
+  phase: PlanPhase;
+  /** The id of the phase: only a phase with one has a menu. */
+  id: string;
+  anchor: Element;
+  /** Draw the tab again without reading the plan. */
+  again: () => void;
+}
+
+/** Open the "…" menu of a phase: rename, move, add an item, archive or unarchive, delete. */
+function showPhaseMenu({ project, state, data, phase, id, anchor, again }: Readonly<PhaseMenu>): void {
+  const isArchived = !!phase.archivedAt;
+  const key = phaseKey(phase);
+  // Its place is among the active ones; an archived phase has none.
+  const phases = isArchived ? [phase] : active(data.plan?.phases);
+  const archiveRow = {
+    label: isArchived ? 'Unarchive' : 'Archive',
+    icon: PICONS.archive(13),
+    onClick: () => { void applyAndReload(project, state, [{ op: isArchived ? 'unarchive' : 'archive', id }]); },
+  };
+  showEntryMenu({
+    project, state, anchor, list: phases, index: phases.indexOf(phase), text: phase.title, tab: 'plan', moves: !isArchived,
+    editLabel: 'Rename', deleteLabel: 'Delete the phase',
+    first: isArchived ? [archiveRow] : [{
+      label: 'Add an item',
+      icon: PICONS.plus(13),
+      onClick: () => { state.adding = phase.id; state.expanded.add(key); state.collapsed?.delete(key); again(); },
+    }, archiveRow],
+    onEdit: () => editInRow(project, 'plan', titleItemOf(phase), anchor, '.ws-phase-head', '.ws-phase-title', () => own.reloadPlanAndRender(project, state)),
+  });
+}
+
+/** The Start button of a phase: a menu of CLIs with the phase as the session's first prompt. */
+function PhaseStartButton({ project, data, phase }: Readonly<{ project: ShellProject; data: PlanData; phase: PlanPhase }>): ReactElement {
+  return (
+    <button
+      type="button"
+      className="ws-ghost ws-ghost--sm ws-phase-start"
+      title={`Start a session on "${phase.title}"`}
+      onClick={e => { e.stopPropagation(); own.showStartItemMenu(project, 'plan', phase.title, own.phasePrompt(data, phase), e.currentTarget); }}
+    >
+      <Icon svg={PICONS.play(11)} />
+      <span>Start</span>
+    </button>
+  );
+}
+
+/** Add an item to a phase from its Add field; on an error the field is usable again. */
+async function addPhaseItem({ project, state, phaseId }: Readonly<{ project: ShellProject; state: PlanTabState; phaseId: string }>, text: string, release: () => void): Promise<void> {
+  const error = await changePlan(project, [{ op: 'add_item', phase: phaseId, text }]);
+  if (error) { alertOnTarget(error); release(); return; }
+  state.adding = null;
+  await own.reloadPlanAndRender(project, state);
+}
+
+/** What a phase row says on the right of its title: the items ticked, or 'next' for the next phase. */
+const phaseMetaText = (phase: PlanPhase, isNext: boolean): string => {
+  if (phase.items.length > 0) return `${phase.ticked}/${phase.items.length}`;
+  return isNext ? 'next' : '';
+};
+
+/** The chevron of a phase that has items. */
+const PhaseChevron = ({ expanded }: Readonly<{ expanded: boolean }>): ReactElement => (
+  <span className="ws-phase-chevron"><Icon svg={expanded ? PICONS.chevronDown(11) : PICONS.chevronRight(11)} /></span>
+);
+
 /** What a phase row holds: its head and, when it has items, their list. */
 export function PhaseRowBody({ project, state, data, phase, expanded, onToggle, redraw }: PhaseBodyProps): ReactElement {
   const readOnly = planReadOnly(data);
-  const adding = !readOnly && phase.id !== undefined && state.adding === phase.id;
+  const phaseId = phase.id;
+  const adding = !readOnly && phaseId !== undefined && state.adding === phaseId;
   const hasItems = phase.items.length > 0;
   const isNext = isNextPhase(data, phase);
   const [busy, setBusy] = useDrawState(false);
@@ -101,25 +180,8 @@ export function PhaseRowBody({ project, state, data, phase, expanded, onToggle, 
     else { state.expanded.delete(key); state.collapsed?.add(key); }
     onToggle(open);
   };
-  const titleItem: PlanItem = { id: phase.id, line: phase.line, text: phase.title, done: phase.done };
+  const titleItem = titleItemOf(phase);
   const isArchived = !!phase.archivedAt;
-  // Its place is among the active ones; an archived phase has none.
-  const phases = isArchived ? [phase] : active(data.plan?.phases);
-  const archiveRow = {
-    label: isArchived ? 'Unarchive' : 'Archive',
-    icon: PICONS.archive(13),
-    onClick: () => { void applyAndReload(project, state, [{ op: isArchived ? 'unarchive' : 'archive', id: phase.id! }]); },
-  };
-  const openMenu = (anchor: Element): void => showEntryMenu({
-    project, state, anchor, list: phases, index: phases.indexOf(phase), text: phase.title, tab: 'plan', moves: !isArchived,
-    editLabel: 'Rename', deleteLabel: 'Delete the phase',
-    first: isArchived ? [archiveRow] : [{
-      label: 'Add an item',
-      icon: PICONS.plus(13),
-      onClick: () => { state.adding = phase.id; state.expanded.add(key); state.collapsed?.delete(key); again(); },
-    }, archiveRow],
-    onEdit: () => editInRow(project, 'plan', titleItem, anchor, '.ws-phase-head', '.ws-phase-title', () => own.reloadPlanAndRender(project, state)),
-  });
   return (
     <>
       <div className="ws-phase-head" onClick={hasItems ? toggle : undefined}>
@@ -134,22 +196,12 @@ export function PhaseRowBody({ project, state, data, phase, expanded, onToggle, 
           }}
         />
         <EditableText project={project} kind="plan" item={titleItem} className="ws-phase-title" noDoubleClick afterSave={() => own.reloadPlanAndRender(project, state)} />
-        <span className="ws-phase-meta">{hasItems ? `${phase.ticked}/${phase.items.length}` : (isNext ? 'next' : '')}</span>
+        <span className="ws-phase-meta">{phaseMetaText(phase, isNext)}</span>
         <LinkedBadge data={data} kind="plan" text={phase.title} />
         <span className="ws-flex"></span>
-        {!phase.done && !isArchived ? (
-          <button
-            type="button"
-            className="ws-ghost ws-ghost--sm ws-phase-start"
-            title={`Start a session on "${phase.title}"`}
-            onClick={e => { e.stopPropagation(); own.showStartItemMenu(project, 'plan', phase.title, own.phasePrompt(data, phase), e.currentTarget); }}
-          >
-            <Icon svg={PICONS.play(11)} />
-            <span>Start</span>
-          </button>
-        ) : null}
-        {!readOnly && phase.id !== undefined ? <MoreButton className="ws-ghost ws-ghost--sm ws-phase-more" onOpen={openMenu} /> : null}
-        {hasItems ? <span className="ws-phase-chevron"><Icon svg={expanded ? PICONS.chevronDown(11) : PICONS.chevronRight(11)} /></span> : null}
+        {!phase.done && !isArchived ? <PhaseStartButton project={project} data={data} phase={phase} /> : null}
+        {!readOnly && phaseId !== undefined ? <MoreButton className="ws-ghost ws-ghost--sm ws-phase-more" onOpen={anchor => showPhaseMenu({ project, state, data, phase, id: phaseId, anchor, again })} /> : null}
+        {hasItems ? <PhaseChevron expanded={expanded} /> : null}
       </div>
       {hasItems || adding ? (
         <div className="ws-phase-items">
@@ -158,12 +210,7 @@ export function PhaseRowBody({ project, state, data, phase, expanded, onToggle, 
             <TodoInput
               placeholder="A new item"
               onCancel={() => { state.adding = null; again(); }}
-              onSubmit={async (text, release) => {
-                const error = await changePlan(project, [{ op: 'add_item', phase: phase.id!, text }]);
-                if (error) { alertOnTarget(error); release(); return; }
-                state.adding = null;
-                await own.reloadPlanAndRender(project, state);
-              }}
+              onSubmit={(text, release) => addPhaseItem({ project, state, phaseId }, text, release)}
             />
           ) : null}
         </div>
@@ -224,7 +271,7 @@ export function PhaseRow(props: PhaseModel): ReactElement {
 
 /** A phase row as an element of its own (legacy buildPhaseRow): the row is the root's container, so its class follows the fold. */
 export function buildPhaseRow(project: ShellProject, state: PlanTabState, phase: PlanPhase, _index?: number): HTMLElement {
-  const data = state.data!;
+  const data = planOf(state);
   const row = document.createElement('div');
   const draw = (expanded: boolean): void => {
     row.className = phaseClass(data, phase, expanded);
@@ -246,7 +293,7 @@ const todoClass = (item: PlanItem): string => 'ws-todo' + (item.done ? ' done' :
 
 /** What a todo row of the Todos tab holds. */
 export function TodoRowBody({ project, state, item }: TodoModel): ReactElement {
-  const data = state.data!;
+  const data = planOf(state);
   const readOnly = planReadOnly(data);
   const [busy, setBusy] = useDrawState(false);
   const todos = data.todos || [];

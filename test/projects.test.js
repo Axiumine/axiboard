@@ -9,112 +9,14 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { isDeepStrictEqual } = require('util');
 const { waitUntil } = require('../testing/wait-until');
-const { makeMemoryPlanDb } = require('../testing/memory-plan-db');
+const { makeFakeDb, setup } = require('../testing/projects-fixture');
 
 const projects = require(srcPaths.file('projects'));
 
 const haveGit = spawnSync('git', ['--version'], { encoding: 'utf8' }).status === 0;
 
-// An in-memory stand-in for the project tables in db.js. Same function names,
-// same return shapes, no SQLite (db.js needs Electron's ABI to load).
-function makeFakeDb({ global = {} } = {}) {
-  const rows = { projects: [], folders: [], tracks: [], schedules: [], scheduleImports: new Set(), settings: new Map(), meta: new Map() };
-  const db = {
-    rows,
-    getSetting: (key) => (key === 'global' ? global : (rows.settings.get(key) ?? null)),
-    setSetting: (key, value) => { rows.settings.set(key, value); },
-    listSchedules: () => rows.schedules.map(r => ({ ...r })),
-    listSchedulesByProject: (projectId) => rows.schedules.filter(r => r.projectId === projectId).map(r => ({ ...r })),
-    getSchedule: (id) => { const r = rows.schedules.find(x => x.id === id); return r ? { ...r } : null; },
-    insertSchedule: (row) => { rows.schedules.push({ ...row, enabled: row.enabled === false ? 0 : 1, catchUp: row.catchUp ? 1 : 0 }); },
-    getImportedScheduleFiles: () => [...rows.scheduleImports],
-    importLegacySchedule: (row) => {
-      if (rows.scheduleImports.has(row.sourceFile)) return false;
-      db.insertSchedule(row);
-      rows.scheduleImports.add(row.sourceFile);
-      return true;
-    },
-    updateSchedule: (id, patch) => {
-      const r = rows.schedules.find(x => x.id === id);
-      if (!r) return 0;
-      for (const key of ['name', 'trackId', 'cwd', 'prompt', 'every', 'atHour', 'atMinute', 'weekday', 'cron', 'cli', 'enabled', 'catchUp', 'lastRunAt', 'lastSessionId', 'sessionConfig']) {
-        if (key in patch) r[key] = (key === 'enabled' || key === 'catchUp') ? (patch[key] ? 1 : 0) : patch[key];
-      }
-      return 1;
-    },
-    deleteSchedule: (id) => { rows.schedules = rows.schedules.filter(x => x.id !== id); },
-    recordScheduleRun: (scheduleId, sessionId, at) => {
-      const r = rows.schedules.find(x => x.id === scheduleId);
-      if (r) { r.lastRunAt = at; r.lastSessionId = sessionId; }
-      rows.meta.set(sessionId, { ...(rows.meta.get(sessionId) || {}), scheduleId, scheduledAt: at });
-    },
-    listProjects: () => rows.projects.map(r => ({ ...r })),
-    getProject: (id) => rows.projects.find(r => r.id === id) || null,
-    getProjectBySlug: (slug) => rows.projects.find(r => r.slug === slug) || null,
-    insertProject: (row) => { rows.projects.push({ ...row, sharedBranch: row.sharedBranch ? 1 : 0 }); },
-    updateProject: (id, patch) => {
-      const row = rows.projects.find(r => r.id === id);
-      if (!row) return 0;
-      for (const key of ['name', 'status', 'sharedBranch', 'branchName', 'defaultCwd', 'snoozedUntil', 'snoozedAt', 'starred', 'starRank', 'icon', 'modified']) {
-        if (key in patch) row[key] = key === 'sharedBranch' || key === 'starred' ? (patch[key] ? 1 : 0) : patch[key];
-      }
-      return 1;
-    },
-    deleteProject: (id) => {
-      rows.projects = rows.projects.filter(r => r.id !== id);
-      rows.folders = rows.folders.filter(f => f.projectId !== id);
-      rows.tracks = rows.tracks.filter(t => t.projectId !== id);
-      for (const [sid, m] of rows.meta) if (m.projectId === id) rows.meta.set(sid, { projectId: null, trackId: null });
-    },
-    listProjectFolders: (projectId) => rows.folders.filter(f => f.projectId === projectId).sort((a, b) => a.sortOrder - b.sortOrder),
-    listAllProjectFolders: () => rows.folders.slice(),
-    upsertProjectFolder: (row) => {
-      const i = rows.folders.findIndex(f => f.projectId === row.projectId && f.path === row.path);
-      const clean = { mode: 'in-place', sourcePath: null, branch: null, sortOrder: 0, ...row };
-      if (i === -1) rows.folders.push(clean); else rows.folders[i] = clean;
-    },
-    deleteProjectFolder: (projectId, p) => { rows.folders = rows.folders.filter(f => !(f.projectId === projectId && f.path === p)); },
-    listTracks: (projectId) => rows.tracks.filter(t => t.projectId === projectId),
-    listAllTracks: () => rows.tracks.slice(),
-    getTrack: (id) => rows.tracks.find(t => t.id === id) || null,
-    insertTrack: (row) => { rows.tracks.push({ ...row }); },
-    updateTrack: (id, patch) => {
-      const t = rows.tracks.find(r => r.id === id);
-      if (!t) return 0;
-      for (const key of ['name', 'cwd', 'cli', 'status', 'sortOrder']) if (key in patch) t[key] = patch[key];
-      return 1;
-    },
-    deleteTrack: (id) => {
-      rows.tracks = rows.tracks.filter(t => t.id !== id);
-      for (const [sid, m] of rows.meta) if (m.trackId === id) rows.meta.set(sid, { ...m, trackId: null });
-      for (const r of rows.schedules) if (r.trackId === id) r.trackId = null;
-    },
-    setSessionAssignment: (sessionId, projectId, trackId) => { rows.meta.set(sessionId, { projectId, trackId }); },
-    setSessionLaunch: (sessionId, launch) => { rows.launches = rows.launches || []; rows.launches.push([sessionId, { ...launch }]); },
-    insertPlanLink: (row) => { rows.links = rows.links || []; rows.links.push({ ...row }); },
-    listPlanLinks: (projectId) => (rows.links || []).filter(l => l.projectId === projectId),
-  };
-  // The plan's tables (plan-store.ts), sharing the projects and the links above.
-  Object.assign(db, makeMemoryPlanDb({ projects: () => rows.projects, links: () => (rows.links = rows.links || []) }));
-  return db;
-}
-
 function session(id, projectPath, extra = {}) {
   return { sessionId: id, projectPath, modified: '2026-09-01T00:00:00.000Z', summary: id, ...extra };
-}
-
-function setup({ folders = [], global = {} } = {}) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-projects-'));
-  const db = makeFakeDb({ global: { projectsRoot: root, ...global } });
-  let notified = 0;
-  projects.init({
-    db,
-    log: { info() {}, error() {} },
-    buildProjectsFromCache: () => folders,
-    notifyRendererProjectsChanged: () => { notified++; },
-    iconsDir: path.join(root, '.project-icons'),
-  });
-  return { root, db, notifications: () => notified, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };
 }
 
 function tmpDir(prefix) {
@@ -1209,29 +1111,6 @@ test('readProjectPlan, setPlanItem, appendPlanItem, editPlanItem and links work 
     read = projects.readProjectPlan(project.id);
     assert.deepEqual(read.links.map(l => [l.file, l.itemText, l.sessionId, l.kind]), [['plan', 'Phase 1: Start', 'sess-1', 'started']]);
     assert.equal(projects.readProjectPlan('nope').error, 'Project not found');
-  } finally { t.cleanup(); }
-});
-
-test('readProjectPlan without the archive has the active phases and todos, with the counts and the lines of the whole plan', async () => {
-  const t = setup();
-  try {
-    const { project } = await projects.createProject({ name: 'Archive' });
-    const { ids } = projects.applyPlanOps(project.id, [
-      { op: 'add_phase', text: 'Old', done: true, ref: 'old' }, { op: 'add_phase', text: 'Now', ref: 'now' }, { op: 'add_item', phase: 'now', text: 'go' },
-      { op: 'add_todo', text: 'made', done: true }, { op: 'add_todo', text: 'to make' },
-    ]);
-    const all = projects.readProjectPlan(project.id);
-    assert.deepEqual(all.plan.phases.map(p => [p.title, !!p.archivedAt]), [['Old', true], ['Now', false]], 'a phone gets all of it');
-    assert.deepEqual(all.todos.map(x => [x.text, !!x.archivedAt]), [['made', true], ['to make', false]]);
-    const active = projects.readProjectPlan(project.id, { archive: false });
-    assert.deepEqual(active.plan.phases, [all.plan.phases[1]], 'the same line as in the whole tracker');
-    assert.deepEqual(active.todos, [all.todos[1]]);
-    assert.deepEqual(active.archive, { phases: 1, phasesDone: 1, todos: 1, todosDone: 1 });
-    assert.deepEqual([active.plan.done, active.plan.total, active.hasPlan], [1, 2, true]);
-    // With everything archived there is still a plan.
-    projects.applyPlanOps(project.id, [{ op: 'archive', id: ids.now }]);
-    const none = projects.readProjectPlan(project.id, { archive: false });
-    assert.deepEqual([none.plan.phases, none.plan.next, none.hasPlan, none.plan.total], [[], null, true, 2]);
   } finally { t.cleanup(); }
 });
 

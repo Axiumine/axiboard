@@ -248,27 +248,12 @@ interface TrackInput {
   created: string;
 }
 
-interface ScheduleInput {
-  id: string;
-  name: string;
-  projectId?: string | null;
-  trackId?: string | null;
-  cwd?: string | null;
-  prompt: string;
-  every: string;
-  atHour?: number | null;
-  atMinute?: number | null;
-  weekday?: number | null;
-  cron?: string | null;
-  cli?: string | null;
-  enabled?: boolean | null;
-  catchUp?: boolean | null;
-  sourceFile?: string | null;
-  lastRunAt?: string | null;
-  lastSessionId?: string | null;
-  created: string;
-  sessionConfig?: unknown;
-}
+/** What a caller may leave out of a row, or pass as null: every column but the key. */
+type Loose<T> = { [K in keyof T]?: T[K] | null };
+
+type ScheduleKey = 'id' | 'name' | 'prompt' | 'every' | 'created';
+type ScheduleInput = Pick<ScheduleRow, ScheduleKey> & Loose<Omit<ScheduleRow, ScheduleKey | 'enabled' | 'catchUp' | 'sessionConfig'>>
+  & { enabled?: boolean | null; catchUp?: boolean | null; sessionConfig?: unknown };
 
 interface PlanLinkInput {
   projectId: string;

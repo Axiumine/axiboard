@@ -144,6 +144,67 @@ async function download(url) {
   return Buffer.from(await res.arrayBuffer());
 }
 
+const damagedZip = () => new Error('the zip archive is damaged');
+
+/**
+ * Where the end-of-central-directory record of a zip archive starts.
+ * @param {Buffer} archive
+ * @returns {number}
+ */
+function findZipEnd(archive) {
+  let end = archive.length - 22;
+  while (end >= 0 && archive.readUInt32LE(end) !== 0x06054b50) end -= 1;
+  if (end < 0) throw new Error('not a zip archive');
+  return end;
+}
+
+/**
+ * The central-directory entry at `at`, and where the next one starts.
+ * @param {Buffer} archive
+ * @param {number} at
+ */
+function readZipEntry(archive, at) {
+  if (at + 46 > archive.length || archive.readUInt32LE(at) !== 0x02014b50) throw damagedZip();
+  const nameLength = archive.readUInt16LE(at + 28);
+  return {
+    method: archive.readUInt16LE(at + 10),
+    packedSize: archive.readUInt32LE(at + 20),
+    size: archive.readUInt32LE(at + 24),
+    local: archive.readUInt32LE(at + 42),
+    name: archive.toString('utf8', at + 46, at + 46 + nameLength),
+    next: at + 46 + nameLength + archive.readUInt16LE(at + 30) + archive.readUInt16LE(at + 32),
+  };
+}
+
+/**
+ * The bytes of a stored or deflated entry; any other method stops it.
+ * @param {Buffer} packed
+ * @param {number} method
+ * @param {string} name
+ * @returns {Buffer}
+ */
+function unpackZipEntry(packed, method, name) {
+  if (method === 0) return packed;
+  if (method === 8) return zlib.inflateRawSync(packed);
+  throw new Error(`the zip archive packs ${name} in a way this script does not read (method ${method})`);
+}
+
+/**
+ * The file an entry holds, checked against its local header and its size.
+ * @param {Buffer} archive
+ * @param {{ method: number, packedSize: number, size: number, local: number, name: string }} entry
+ * @returns {Buffer}
+ */
+function zipEntryBytes(archive, { method, packedSize, size, local, name }) {
+  if (local + 30 > archive.length || archive.readUInt32LE(local) !== 0x04034b50) throw damagedZip();
+  const start = local + 30 + archive.readUInt16LE(local + 26) + archive.readUInt16LE(local + 28);
+  const packed = archive.subarray(start, start + packedSize);
+  if (packed.length !== packedSize) throw damagedZip();
+  const bytes = unpackZipEntry(packed, method, name);
+  if (bytes.length !== size) throw damagedZip();
+  return bytes;
+}
+
 /**
  * Write the files of a zip archive into `dest`: stored or deflated entries,
  * as herdr-core's Windows build is packed. Node reads it, so any computer can
@@ -152,31 +213,16 @@ async function download(url) {
  * @param {string} dest
  */
 function unzipInto(archive, dest) {
-  const damaged = () => new Error('the zip archive is damaged');
-  let end = archive.length - 22;
-  while (end >= 0 && archive.readUInt32LE(end) !== 0x06054b50) end -= 1;
-  if (end < 0) throw new Error('not a zip archive');
+  const end = findZipEnd(archive);
   const root = path.resolve(dest);
   let at = archive.readUInt32LE(end + 16);
   for (let left = archive.readUInt16LE(end + 10); left > 0; left -= 1) {
-    if (at + 46 > archive.length || archive.readUInt32LE(at) !== 0x02014b50) throw damaged();
-    const method = archive.readUInt16LE(at + 10);
-    const packedSize = archive.readUInt32LE(at + 20);
-    const size = archive.readUInt32LE(at + 24);
-    const nameLength = archive.readUInt16LE(at + 28);
-    const local = archive.readUInt32LE(at + 42);
-    const name = archive.toString('utf8', at + 46, at + 46 + nameLength);
-    at += 46 + nameLength + archive.readUInt16LE(at + 30) + archive.readUInt16LE(at + 32);
-    if (name.endsWith('/')) continue;
-    const file = path.resolve(root, ...name.split('/'));
-    if (!file.startsWith(root + path.sep)) throw new Error(`the zip archive names a file outside it: ${name}`);
-    if (local + 30 > archive.length || archive.readUInt32LE(local) !== 0x04034b50) throw damaged();
-    const start = local + 30 + archive.readUInt16LE(local + 26) + archive.readUInt16LE(local + 28);
-    const packed = archive.subarray(start, start + packedSize);
-    if (packed.length !== packedSize) throw damaged();
-    const bytes = method === 0 ? packed : method === 8 ? zlib.inflateRawSync(packed) : null;
-    if (!bytes) throw new Error(`the zip archive packs ${name} in a way this script does not read (method ${method})`);
-    if (bytes.length !== size) throw damaged();
+    const entry = readZipEntry(archive, at);
+    at = entry.next;
+    if (entry.name.endsWith('/')) continue;
+    const file = path.resolve(root, ...entry.name.split('/'));
+    if (!file.startsWith(root + path.sep)) throw new Error(`the zip archive names a file outside it: ${entry.name}`);
+    const bytes = zipEntryBytes(archive, entry);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, bytes);
   }
@@ -198,6 +244,60 @@ function joinedNotices(folder) {
 }
 
 /**
+ * The herdr-core archive of `target`, downloaded and checked against the manifest's checksum.
+ * @param {string} version
+ * @param {string} target
+ * @returns {Promise<Buffer>}
+ */
+async function downloadHerdrArchive(version, target) {
+  const manifest = JSON.parse((await download(`${RELEASES}/core/${version}/manifest.json`)).toString('utf8'));
+  const entry = manifest.targets && manifest.targets[target];
+  if (!entry || !entry.url || !entry.sha256) throw new Error(`herdr-core ${version} has no ${target} build`);
+  const archive = await download(entry.url);
+  const sha = crypto.createHash('sha256').update(archive).digest('hex');
+  if (sha !== entry.sha256) throw new Error(`herdr-core ${version} ${target}: checksum mismatch`);
+  return archive;
+}
+
+/**
+ * Unpack the archive into `tmp`. The Windows build's notices are a folder: the app shows one text.
+ * @param {Buffer} archive
+ * @param {string} kind the layout's archive kind ('zip' or a tarball)
+ * @param {string} tmp
+ */
+function unpackHerdrArchive(archive, kind, tmp) {
+  if (kind === 'zip') {
+    unzipInto(archive, tmp);
+  } else {
+    fs.writeFileSync(path.join(tmp, 'hc.tar.gz'), archive);
+    execFileSync('tar', ['-xzf', 'hc.tar.gz'], { cwd: tmp });
+  }
+  const notices = path.join(tmp, 'THIRD-PARTY-NOTICES');
+  if (fs.existsSync(notices) && fs.statSync(notices).isDirectory()) {
+    const text = joinedNotices(notices);
+    fs.rmSync(notices, { recursive: true, force: true });
+    fs.writeFileSync(notices, text);
+  }
+}
+
+/**
+ * Move every file the cache `dir` should hold from the unpacked `tmp` into it.
+ * @param {{ files: string[], bin: string, tmp: string, dir: string, version: string, target: string }} where
+ */
+function installHerdrFiles({ files, bin, tmp, dir, version, target }) {
+  const inArchive = (/** @type {string} */ file) => path.join(tmp, path.relative(dir, file));
+  for (const file of files) {
+    if (!fs.existsSync(inArchive(file))) throw new Error(`herdr-core ${version} ${target}: the archive has no ${path.relative(dir, file).split(path.sep).join('/')}`);
+  }
+  for (const file of files) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.copyFileSync(inArchive(file), `${file}.tmp`);
+    fs.chmodSync(`${file}.tmp`, file === bin ? 0o755 : 0o644);
+    fs.renameSync(`${file}.tmp`, file);
+  }
+}
+
+/**
  * herdr-core for `target` from the cache, or downloaded and checked:
  * { bin, license, notices, support }. A cache with the program alone (older
  * builds and axiboard's fetch-hc.sh left it so) is downloaded again.
@@ -213,41 +313,54 @@ async function fetchHerdrCore(target, { version = HC_VERSION, cache = cacheRoot(
   // The program goes in last: a cache that has it has the rest.
   const files = [fetched.license, fetched.notices, ...support, fetched.bin];
   if (files.every(file => fs.existsSync(file))) return fetched;
-  const manifest = JSON.parse((await download(`${RELEASES}/core/${version}/manifest.json`)).toString('utf8'));
-  const entry = manifest.targets && manifest.targets[target];
-  if (!entry || !entry.url || !entry.sha256) throw new Error(`herdr-core ${version} has no ${target} build`);
-  const archive = await download(entry.url);
-  const sha = crypto.createHash('sha256').update(archive).digest('hex');
-  if (sha !== entry.sha256) throw new Error(`herdr-core ${version} ${target}: checksum mismatch`);
+  const archive = await downloadHerdrArchive(version, target);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'herdr-core-'));
   try {
-    if (layout.archive === 'zip') {
-      unzipInto(archive, tmp);
-    } else {
-      fs.writeFileSync(path.join(tmp, 'hc.tar.gz'), archive);
-      execFileSync('tar', ['-xzf', 'hc.tar.gz'], { cwd: tmp });
-    }
-    // The Windows build's notices are a folder: the app shows one text.
-    const notices = path.join(tmp, 'THIRD-PARTY-NOTICES');
-    if (fs.existsSync(notices) && fs.statSync(notices).isDirectory()) {
-      const text = joinedNotices(notices);
-      fs.rmSync(notices, { recursive: true, force: true });
-      fs.writeFileSync(notices, text);
-    }
-    const inArchive = (/** @type {string} */ file) => path.join(tmp, path.relative(dir, file));
-    for (const file of files) {
-      if (!fs.existsSync(inArchive(file))) throw new Error(`herdr-core ${version} ${target}: the archive has no ${path.relative(dir, file).split(path.sep).join('/')}`);
-    }
-    for (const file of files) {
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.copyFileSync(inArchive(file), `${file}.tmp`);
-      fs.chmodSync(`${file}.tmp`, file === fetched.bin ? 0o755 : 0o644);
-      fs.renameSync(`${file}.tmp`, file);
-    }
+    unpackHerdrArchive(archive, layout.archive, tmp);
+    installHerdrFiles({ files, bin: fetched.bin, tmp, dir, version, target });
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
   return fetched;
+}
+
+/**
+ * Copy the program, what it loads from beside it (Windows' ConPTY, in the same folders) and the licences into the app's resources.
+ * @param {PackContext} context
+ * @param {string} platform
+ * @param {string} target
+ * @param {HerdrFiles} fetched
+ * @returns {string} the path of the program copied into the app
+ */
+function copyHerdrCoreInto(context, platform, target, fetched) {
+  const resources = resourcesDir({ platform, appOutDir: context.appOutDir, productFilename: context.packager.appInfo.productFilename });
+  const dest = path.join(resources, 'bin', releaseLayout(target).program);
+  const licenses = path.join(resources, 'licenses', 'herdr-core');
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.mkdirSync(licenses, { recursive: true });
+  fs.copyFileSync(fetched.bin, dest);
+  fs.chmodSync(dest, 0o755);
+  for (const file of fetched.support || []) {
+    const to = path.join(path.dirname(dest), path.relative(path.dirname(fetched.bin), file));
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.copyFileSync(file, to);
+  }
+  fs.copyFileSync(fetched.license, path.join(licenses, 'LICENSE'));
+  fs.copyFileSync(fetched.notices, path.join(licenses, 'THIRD-PARTY-NOTICES'));
+  return dest;
+}
+
+/**
+ * Say, as a warning in GitHub Actions, that a newer herdr-core is out.
+ * @param {(() => Promise<string | null | undefined>) | undefined} latest
+ * @param {NodeJS.ProcessEnv} env
+ * @param {(line: string) => void} log
+ */
+async function warnWhenHerdrCoreIsOlder(latest, env, log) {
+  const newest = await (latest ? latest() : (latestAsked ||= latestHerdrCore()));
+  if (!newest || !isNewerVersion(newest, HC_VERSION)) return;
+  const message = `herdr-core ${newest} is out, the app carries ${HC_VERSION}: update HC_VERSION in scripts/after-pack-herdr.js`;
+  log(env.GITHUB_ACTIONS === 'true' ? `::warning::${message}` : `  • ${message}`);
 }
 
 /**
@@ -274,27 +387,9 @@ async function afterPack(context, { fetchBinary = fetchHerdrCore, latest, env = 
   } catch (err) {
     throw new Error(`herdr-core ${HC_VERSION} for ${target} could not be fetched (${/** @type {Error} */ (err).message}). Without it the app loses its sessions on quit; set AXIBOARD_SKIP_HC=1 to build without it on purpose.`);
   }
-  const resources = resourcesDir({ platform, appOutDir: context.appOutDir, productFilename: context.packager.appInfo.productFilename });
-  const dest = path.join(resources, 'bin', releaseLayout(target).program);
-  const licenses = path.join(resources, 'licenses', 'herdr-core');
-  fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.mkdirSync(licenses, { recursive: true });
-  fs.copyFileSync(fetched.bin, dest);
-  fs.chmodSync(dest, 0o755);
-  // What the program loads from beside it (Windows' ConPTY), in the same folders.
-  for (const file of fetched.support || []) {
-    const to = path.join(path.dirname(dest), path.relative(path.dirname(fetched.bin), file));
-    fs.mkdirSync(path.dirname(to), { recursive: true });
-    fs.copyFileSync(file, to);
-  }
-  fs.copyFileSync(fetched.license, path.join(licenses, 'LICENSE'));
-  fs.copyFileSync(fetched.notices, path.join(licenses, 'THIRD-PARTY-NOTICES'));
+  const dest = copyHerdrCoreInto(context, platform, target, fetched);
   log(`  • herdr-core ${HC_VERSION} (${target}) in ${path.relative(context.appOutDir, dest)}`);
-  const newest = await (latest ? latest() : (latestAsked ||= latestHerdrCore()));
-  if (newest && isNewerVersion(newest, HC_VERSION)) {
-    const message = `herdr-core ${newest} is out, the app carries ${HC_VERSION}: update HC_VERSION in scripts/after-pack-herdr.js`;
-    log(env.GITHUB_ACTIONS === 'true' ? `::warning::${message}` : `  • ${message}`);
-  }
+  await warnWhenHerdrCoreIsOlder(latest, env, log);
   return dest;
 }
 

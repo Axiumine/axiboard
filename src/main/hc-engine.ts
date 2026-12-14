@@ -12,8 +12,6 @@
 
 import childProcess from 'child_process';
 import crypto from 'crypto';
-import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import { EventEmitter } from 'events';
 import { StringDecoder } from 'string_decoder';
@@ -26,8 +24,8 @@ const { tokensIn, withoutSecrets } = require('./session-mcp-config') as {
 
 export const KIND = { DATA: 0, CREDIT: 1, CLOSE: 2, RESIZE: 3, FOCUS: 4, FACTS: 5, AUTOMATIC_INPUT: 6 };
 const GENERATION = 1;
-// The API this code was written against (terminal.run env/size/labels, attach history).
-export const MIN_VERSION: number[] = [0, 1, 20];
+// Finding hc is in app/hc-adopt; main.js reaches it through here.
+export { locateHc } from './app/hc-adopt';
 export const APP_LABEL = 'axiboard';
 
 /** An error of hc, or of the connection to it. */
@@ -136,103 +134,6 @@ export interface HcConnection {
   output: WireOutput;
   stderr?: { setEncoding(encoding: 'utf8'): unknown; on(event: 'data', listener: (chunk: string) => void): unknown; on(event: 'end', listener: () => void): unknown };
   kill?: () => unknown;
-}
-
-type ExecFn = (file: string, args: string[], options: { encoding: 'utf8'; timeout: number; stdio: ['ignore', 'pipe', 'ignore']; windowsHide: true }) => unknown;
-
-/** The hc that locateHc found. */
-export interface HcLocation {
-  path: string;
-  version: string;
-  source: 'override' | 'installed' | 'bundled';
-}
-
-// --- Finding hc ---
-
-export function parseVersion(text: unknown): number[] | null {
-  const m = /(\d+)\.(\d+)\.(\d+)/.exec(String(text || ''));
-  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
-}
-
-export function versionAtLeast(version: number[] | null | undefined, min: number[] = MIN_VERSION): boolean {
-  if (!version) return false;
-  for (let i = 0; i < 3; i++) {
-    if (version[i] !== min[i]) return version[i] > min[i];
-  }
-  return true;
-}
-
-function readVersion(bin: string, exec: ExecFn = childProcess.execFileSync): number[] | null {
-  try {
-    // herdr-core is a console program: on Windows, without windowsHide, each run opens a console window.
-    return parseVersion(exec(bin, ['--version'], { encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }));
-  } catch {
-    return null;
-  }
-}
-
-/**
- * The hc to use: one installed on this computer first (its updates are the
- * user's), else the copy shipped inside the app. The shipped copy runs from a
- * copy in userData, so replacing the app never pulls the binary from under a
- * running core: on Windows an installer cannot replace a program that runs,
- * and a core run from the app's folder would hold the update back, or be
- * ended by it. There the copy takes the ConPTY that herdr-core loads from
- * beside it (conpty\, scripts/after-pack-herdr.js) too. Null when there is
- * none, or none recent enough.
- */
-export function locateHc({ home = os.homedir(), resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath, userDataDir, override = process.env.AXIBOARD_HC, exec = childProcess.execFileSync, fsImpl = fs, platform = process.platform, localAppData = process.env.LOCALAPPDATA }: {
-  home?: string;
-  resourcesPath?: string;
-  userDataDir?: string;
-  override?: string;
-  exec?: ExecFn;
-  fsImpl?: Pick<typeof fs, 'existsSync' | 'mkdirSync' | 'copyFileSync' | 'chmodSync' | 'renameSync' | 'cpSync'>;
-  platform?: NodeJS.Platform;
-  /** %LOCALAPPDATA%, where herdr-core's installer for Windows puts it. */
-  localAppData?: string;
-} = {}): HcLocation | null {
-  const windows = platform === 'win32';
-  const program = windows ? 'herdr-core.exe' : 'herdr-core';
-  const installed = [
-    override,
-    ...(windows ? (localAppData ? [
-      path.join(localAppData, 'Programs', 'herdr-core', 'herdr-core.exe'),
-      path.join(localAppData, 'Programs', 'herdr-core', 'hc.exe'),
-    ] : []) : [
-      path.join(home, '.local', 'bin', 'herdr-core'),
-      path.join(home, '.local', 'bin', 'hc'),
-      '/opt/homebrew/bin/herdr-core',
-      '/opt/homebrew/bin/hc',
-      '/usr/local/bin/herdr-core',
-      '/usr/local/bin/hc',
-    ]),
-  ].filter((candidate): candidate is string => Boolean(candidate));
-  for (const candidate of installed) {
-    if (!fsImpl.existsSync(candidate)) continue;
-    const version = readVersion(candidate, exec);
-    if (version && versionAtLeast(version)) return { path: candidate, version: version.join('.'), source: candidate === override ? 'override' : 'installed' };
-  }
-
-  const bundled = resourcesPath ? path.join(resourcesPath, 'bin', program) : null;
-  if (!bundled || !userDataDir || !fsImpl.existsSync(bundled)) return null;
-  const version = readVersion(bundled, exec);
-  if (!version || !versionAtLeast(version)) return null;
-  const copy = path.join(userDataDir, 'hc', version.join('.'), program);
-  try {
-    if (!fsImpl.existsSync(copy)) {
-      fsImpl.mkdirSync(path.dirname(copy), { recursive: true });
-      // What it loads from beside it goes first: a copy that has the program has the rest.
-      const conpty = path.join(path.dirname(bundled), 'conpty');
-      if (windows && fsImpl.existsSync(conpty)) fsImpl.cpSync(conpty, path.join(path.dirname(copy), 'conpty'), { recursive: true, force: true });
-      fsImpl.copyFileSync(bundled, copy + '.tmp');
-      fsImpl.chmodSync(copy + '.tmp', 0o755);
-      fsImpl.renameSync(copy + '.tmp', copy);
-    }
-    return { path: copy, version: version.join('.'), source: 'bundled' };
-  } catch {
-    return { path: bundled, version: version.join('.'), source: 'bundled' };
-  }
 }
 
 /**
@@ -640,6 +541,56 @@ function hasEnded(record?: TerminalRecord | null): boolean {
   return record?.state === 'finished' && (!record.reason || record.reason === 'killed');
 }
 
+/** What a diagnostic of the core shows when it may quote a credential. */
+const WITHHELD = 'herdr-core diagnostic withheld';
+
+/**
+ * Log what the core says on stderr. A diagnostic can arrive in several writes:
+ * clean whole lines and discard oversized ones rather than log an incomplete credential.
+ */
+function readDiagnostics(stderr: NonNullable<HcConnection['stderr']>, trust: { known: boolean }, log: HcLog, clean: (text: unknown) => string): void {
+  let pending = '';
+  let oversized = false;
+  let privateLine = false;
+  function finishLine() {
+    if (oversized) log.warn?.('[hc] oversized diagnostic omitted');
+    else if (pending.trim()) log.warn?.(`[hc] ${privateLine || !trust.known ? WITHHELD : clean(pending).trim()}`);
+    pending = '';
+    oversized = false;
+    privateLine = false;
+  }
+  stderr.setEncoding('utf8');
+  stderr.on('data', (chunk: string) => {
+    const lines = chunk.split('\n');
+    for (const [i, part] of lines.entries()) {
+      if (i) finishLine();
+      if (part && !trust.known) privateLine = true;
+      if (pending.length + part.length > 65536) oversized = true;
+      if (!oversized) pending += part;
+    }
+  });
+  stderr.on('end', finishLine);
+}
+
+/** Pass each JSON line the core sends on the event channel to `onEvent`. */
+function listenEvents(wire: Wire, channel: number, onEvent: (msg: HcMessage) => void): void {
+  const decoder = new StringDecoder('utf8');
+  let pendingText = '';
+  wire.listen(channel, ({ kind, payload }) => {
+    if (kind !== KIND.DATA) return;
+    wire.credit(channel, payload.length);
+    pendingText += decoder.write(payload);
+    let nl: number;
+    while ((nl = pendingText.indexOf('\n')) >= 0) {
+      const line = pendingText.slice(0, nl).trim();
+      pendingText = pendingText.slice(nl + 1);
+      if (line) { try { onEvent(JSON.parse(line)); } catch {} }
+    }
+    const rest = pendingText.trim();
+    if (rest.startsWith('{') && rest.endsWith('}')) { try { onEvent(JSON.parse(rest)); pendingText = ''; } catch {} }
+  });
+}
+
 /** Axiboard's connection to its hc session, as createHcEngine returns it. */
 export interface HcEngine {
   readonly version: string | null | undefined;
@@ -679,10 +630,9 @@ export async function createHcEngine({ binary, env, log = console, connect }: {
   // The first inventory determines whether this core kept terminals from an
   // earlier app process. Their credentials cannot be recovered for redaction.
   const launched = new Map<string, string | null>(); // address -> credential hash of a launch by this engine
-  const withheld = 'herdr-core diagnostic withheld';
   function readError(error: unknown, trust: { known: boolean }): HcError {
     if (trust.known) return answerError(error, clean);
-    const safe: HcError = new Error(withheld);
+    const safe: HcError = new Error(WITHHELD);
     // The engine uses this protocol value to distinguish ended terminals.
     if ((error as { data?: { kind?: string } } | null | undefined)?.data?.kind === 'not_found') safe.kind = 'not_found';
     return safe;
@@ -693,32 +643,6 @@ export async function createHcEngine({ binary, env, log = console, connect }: {
     child.on('error', err => log.error?.('[hc] connect failed', err));
     return { input: child.stdin, output: child.stdout, stderr: child.stderr, kill: () => child.kill() };
   });
-  function readDiagnostics(stderr: NonNullable<HcConnection['stderr']>, trust: { known: boolean }): void {
-    // A diagnostic can arrive in several writes. Clean whole lines and discard
-    // oversized ones rather than logging an incomplete credential.
-    let pending = '';
-    let oversized = false;
-    let privateLine = false;
-    function finishLine() {
-      if (oversized) log.warn?.('[hc] oversized diagnostic omitted');
-      else if (pending.trim()) log.warn?.(`[hc] ${privateLine || !trust.known ? withheld : clean(pending).trim()}`);
-      pending = '';
-      oversized = false;
-      privateLine = false;
-    }
-    stderr.setEncoding('utf8');
-    stderr.on('data', (chunk: string) => {
-      const lines = chunk.split('\n');
-      for (const [i, part] of lines.entries()) {
-        if (i) finishLine();
-        if (part && !trust.known) privateLine = true;
-        if (pending.length + part.length > 65536) oversized = true;
-        if (!oversized) pending += part;
-      }
-    });
-    stderr.on('end', finishLine);
-  }
-
   const live = new Map<string, HcPty>(); // address -> HcPty
   let wire: Wire | null = null;
   let conn: HcConnection | null = null;
@@ -732,7 +656,7 @@ export async function createHcEngine({ binary, env, log = console, connect }: {
     const replacing = !!wire;
     const trust = { known: false };
     conn = open();
-    if (conn.stderr) readDiagnostics(conn.stderr, trust);
+    if (conn.stderr) readDiagnostics(conn.stderr, trust, log, clean);
     const next = createWire({ input: conn.input, output: conn.output, readError: error => readError(error, trust), onClose: () => onDrop(next) });
     let first = true;
     let sawUnknown = false;
@@ -765,23 +689,7 @@ export async function createHcEngine({ binary, env, log = console, connect }: {
     if (replacing) {
       try { await inventory(); } catch { /* Continue reattaching with private diagnostics. */ }
     }
-    if (sub.channel !== null && sub.channel !== undefined) {
-      const decoder = new StringDecoder('utf8');
-      let pendingText = '';
-      next.listen(sub.channel, ({ kind, payload }) => {
-        if (kind !== KIND.DATA) return;
-        next.credit(sub.channel as number, payload.length);
-        pendingText += decoder.write(payload);
-        let nl: number;
-        while ((nl = pendingText.indexOf('\n')) >= 0) {
-          const line = pendingText.slice(0, nl).trim();
-          pendingText = pendingText.slice(nl + 1);
-          if (line) { try { onEvent(JSON.parse(line)); } catch {} }
-        }
-        const rest = pendingText.trim();
-        if (rest.startsWith('{') && rest.endsWith('}')) { try { onEvent(JSON.parse(rest)); pendingText = ''; } catch {} }
-      });
-    }
+    if (sub.channel !== null && sub.channel !== undefined) listenEvents(next, sub.channel, onEvent);
   }
 
   function applyRecord(record: TerminalRecord): void {

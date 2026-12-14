@@ -2402,8 +2402,7 @@ const { stopHarnessWatchers, startHarnessWatchers } = require('./app/harness-wat
 // --- IPC: the licences of the app and of what it ships, by the id of a document ---
 const licenseDocuments = createLicenseDocuments({
   packaged: app.isPackaged,
-  platform: process.platform,
-  arch: process.arch,
+  platform: process.platform, arch: process.arch,
   resourcesPath: process.resourcesPath,
   execDir: path.dirname(process.execPath),
   appDir: appPaths.appRoot,

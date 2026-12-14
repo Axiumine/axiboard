@@ -90,7 +90,9 @@ export interface PlanStoreDeps {
 /** A refusal: the message is for the person or the agent who asked. */
 export class PlanError extends Error {}
 
-const fail = (message: string): never => { throw new PlanError(message); };
+function fail(message: string): never {
+  throw new PlanError(message);
+}
 
 const byPlace = (a: PlanEntryRow, b: PlanEntryRow) => a.position - b.position || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
 
@@ -106,10 +108,9 @@ function treeOf(rows: PlanEntryRow[]): Tree {
   const all = new Map(rows.map(row => [row.id, row]));
   const live = rows.filter(row => !row.deletedAt);
   const phases = live.filter(row => row.kind === 'phase').sort(byPlace);
-  const phaseIds = new Set(phases.map(row => row.id));
   const items = new Map<string, PlanEntryRow[]>(phases.map(row => [row.id, []]));
   for (const row of live) {
-    if (row.kind === 'item' && row.phaseId && phaseIds.has(row.phaseId)) items.get(row.phaseId)!.push(row);
+    if (row.kind === 'item' && row.phaseId) items.get(row.phaseId)?.push(row);
   }
   for (const list of items.values()) list.sort(byPlace);
   const todos = live.filter(row => row.kind === 'todo').sort(byPlace);
@@ -143,6 +144,233 @@ const linesOf = (ids: (string | null)[]) => new Map(ids.flatMap((id, line): [str
 
 /** The ordered list a live entry is in: the phases, the todos, or the items of one phase. */
 const listKey = (row: Pick<PlanEntryRow, 'kind' | 'phaseId'>) => (row.kind === 'item' ? `item:${row.phaseId}` : row.kind);
+
+// --- Applying the changes ---
+
+/** What the changes of one transaction share. The entries are read once: each change keeps this copy and the database in step. */
+interface Run {
+  db: PlanDb; projectId: string; by: string | null; stamp: string; newId: () => string;
+  /** Whether the text is limited: what a person, an agent or a phone sends, not what is read from the old files. */
+  limits: boolean;
+  all: Map<string, PlanEntryRow>; lists: Map<string, PlanEntryRow[]>;
+  refs: Record<string, string>; created: string[]; previous: Record<string, string>; changed: boolean;
+  /** The archive is settled once, at the end, from what the changes left: the phases the changes reach, each with whether it was done before them. */
+  wasDone: Map<string, boolean>;
+  /** The phases an open item came into, and the ones archived or taken back by hand. */
+  opened: Set<string>; byHand: Set<string>; made: Set<string>;
+}
+interface NewEntry { text: unknown; done?: boolean | null; after?: string | null; ref?: unknown }
+type OpOf<K extends PlanOp['op']> = Extract<PlanOp, { op: K }>;
+
+function startRun(start: Pick<Run, 'db' | 'projectId' | 'by' | 'stamp' | 'newId' | 'limits'>): Run {
+  const tree = treeOf(start.db.listPlanEntries(start.projectId).map(row => ({ ...row })));
+  const lists = new Map<string, PlanEntryRow[]>([['phase', tree.phases], ['todo', tree.todos]]);
+  for (const [phaseId, items] of tree.items) lists.set(`item:${phaseId}`, items);
+  return { ...start, all: tree.all, lists, refs: {}, created: [], previous: {}, changed: false, wasDone: new Map(), opened: new Set(), byHand: new Set(), made: new Set() };
+}
+
+function listOf(run: Run, row: Pick<PlanEntryRow, 'kind' | 'phaseId'>): PlanEntryRow[] {
+  const list = run.lists.get(listKey(row)) ?? [];
+  run.lists.set(listKey(row), list);
+  return list;
+}
+
+function update(run: Run, row: PlanEntryRow, patch: PlanEntryPatch) {
+  run.db.updatePlanEntry(row.id, { ...patch, updatedAt: run.stamp, updatedBy: run.by });
+  Object.assign(row, patch, { updatedAt: run.stamp, updatedBy: run.by });
+}
+
+/** The list in this order, each entry whose place moved written. */
+function renumber(run: Run, key: string, list: PlanEntryRow[]) {
+  run.lists.set(key, list);
+  list.forEach((row, position) => { if (row.position !== position) update(run, row, { position }); });
+}
+
+const refId = (run: Run, given: string) => run.refs[given] || given;
+const isDone = (run: Run, phase: PlanEntryRow) => phaseDone(phase, run.lists.get(`item:${phase.id}`) || []);
+
+/** The list with `row` after `after` (null or "": first; left out: last). */
+function placed(run: Run, list: PlanEntryRow[], row: PlanEntryRow, after: string | null | undefined): PlanEntryRow[] {
+  const rest = list.filter(other => other.id !== row.id);
+  if (after === undefined) return [...rest, row];
+  if (after === null || after === '') return [row, ...rest];
+  const at = rest.findIndex(other => other.id === refId(run, after));
+  if (at < 0) fail(`"after": ${after} is not in the same list.`);
+  return [...rest.slice(0, at + 1), row, ...rest.slice(at + 1)];
+}
+
+function live(run: Run, given: unknown, label = '"id"'): PlanEntryRow {
+  if (typeof given !== 'string' || !given) fail(`${label} must be the id of a phase, an item or a todo.`);
+  const row = run.all.get(refId(run, given)) ?? fail(`${label}: there is no ${given} in this plan. read_plan gives the ids.`);
+  if (row.deletedAt) fail(`${label}: ${given} is deleted.`);
+  return row;
+}
+
+function livePhase(run: Run, given: string): PlanEntryRow {
+  const phase = live(run, given, '"phase"');
+  if (phase.kind !== 'phase') fail(`"phase": ${given} is not a phase.`);
+  return phase;
+}
+
+/** Called before a phase, or an item of it, changes. */
+function reach(run: Run, phaseId: string | null) {
+  const phase = phaseId ? run.all.get(phaseId) : undefined;
+  if (phase && !run.wasDone.has(phase.id)) run.wasDone.set(phase.id, !run.made.has(phase.id) && isDone(run, phase));
+}
+
+/**
+ * An open item is in the phase now: there is work in it again, so its
+ * own tick goes. Not in a phase made by the same changes: what is read
+ * from the old files stays as it was there.
+ */
+function openItemIn(run: Run, phaseId: string | null) {
+  const phase = phaseId ? run.all.get(phaseId) : undefined;
+  if (!phase || phase.deletedAt) return;
+  run.opened.add(phase.id);
+  if (phase.done === 1 && !run.made.has(phase.id)) update(run, phase, { done: 0 });
+}
+
+function settlePhase(run: Run, phase: PlanEntryRow, was: boolean) {
+  const is = isDone(run, phase);
+  if (is && !was && !phase.archivedAt) update(run, phase, { archivedAt: run.stamp });
+  else if (!is && phase.archivedAt && (was || run.opened.has(phase.id))) update(run, phase, { archivedAt: null });
+}
+function settleArchive(run: Run) {
+  for (const [phaseId, was] of run.wasDone) {
+    const phase = run.all.get(phaseId);
+    if (phase && !phase.deletedAt && !run.byHand.has(phaseId)) settlePhase(run, phase, was);
+  }
+}
+
+function link(run: Run, row: PlanEntryRow) {
+  if (run.by) run.db.insertPlanLink({ projectId: run.projectId, file: row.kind === 'todo' ? 'todos' : 'plan', itemText: row.text, sessionId: run.by, kind: 'ticked', at: run.stamp, entryId: row.id });
+}
+
+function newRow(run: Run, kind: PlanEntryKind, phaseId: string | null, fields: NewEntry): PlanEntryRow {
+  return {
+    id: run.newId(), projectId: run.projectId, kind, phaseId, position: 0, text: entryText(fields.text, run.limits),
+    done: kind === 'phase' && (fields.done ?? null) === null ? null : Number(!!fields.done),
+    createdAt: run.stamp, createdBy: run.by, updatedAt: run.stamp, updatedBy: run.by, deletedAt: null,
+    archivedAt: kind === 'todo' && fields.done ? run.stamp : null,
+  };
+}
+
+function add(run: Run, kind: PlanEntryKind, phaseId: string | null, fields: NewEntry) {
+  const row = newRow(run, kind, phaseId, fields);
+  if (kind === 'phase') run.made.add(row.id);
+  if (kind === 'item') reach(run, phaseId);
+  const list = placed(run, listOf(run, row), row, fields.after);
+  row.position = list.indexOf(row);
+  run.db.insertPlanEntry(row);
+  run.all.set(row.id, row);
+  renumber(run, listKey(row), list);
+  if (typeof fields.ref === 'string' && fields.ref) run.refs[fields.ref] = row.id;
+  run.created.push(row.id);
+  if (kind === 'phase') reach(run, row.id);
+  if (kind === 'item' && !row.done) openItemIn(run, phaseId);
+  if (row.done) link(run, row);
+  run.changed = true;
+}
+
+/** The entry a restore names: deleted or not, found by id or ref. */
+function entryOf(run: Run, given: unknown): PlanEntryRow {
+  if (typeof given !== 'string' || !given) fail('"id" must be the id of a deleted phase, item or todo.');
+  return run.all.get(refId(run, given)) ?? fail(`"id": there is no ${given} in this plan.`);
+}
+/** The items that went with a phase come back with it, in their places. */
+function restoreItems(run: Run, phase: PlanEntryRow, goneAt: string) {
+  const own = [...run.all.values()].filter(item => item.kind === 'item' && item.phaseId === phase.id);
+  for (const item of own.filter(other => other.deletedAt === goneAt)) update(run, item, { deletedAt: null });
+  renumber(run, `item:${phase.id}`, own.filter(item => !item.deletedAt).sort(byPlace));
+}
+function archiveEntry(run: Run, op: OpOf<'archive' | 'unarchive'>) {
+  const row = live(run, op.id);
+  if (row.kind !== 'phase') fail('Only a phase is archived by hand: an item goes with its phase, and a todo goes into the archive when it is ticked.');
+  run.byHand.add(row.id);
+  const archive = op.op === 'archive';
+  if (!!row.archivedAt === archive) return;
+  update(run, row, { archivedAt: archive ? run.stamp : null });
+  run.changed = true;
+}
+
+/** What each kind of change does, found by the `op` it names. */
+const HANDLERS = new Map<unknown, (run: Run, op: PlanOp) => void>(Object.entries({
+  add_phase: (run, op) => add(run, 'phase', null, op),
+  add_item: (run, op) => add(run, 'item', livePhase(run, op.phase).id, op),
+  add_todo: (run, op) => add(run, 'todo', null, op),
+  set_done: (run, op) => {
+    const row = live(run, op.id);
+    const done: unknown = op.done;
+    if (typeof done !== 'boolean') fail('"done" must be true or false.');
+    const tick = Number(done);
+    if (row.done === tick) return;
+    if (row.kind !== 'todo') reach(run, row.kind === 'item' ? row.phaseId : row.id);
+    update(run, row, row.kind === 'todo' ? { done: tick, archivedAt: done ? run.stamp : null } : { done: tick });
+    if (row.kind === 'item' && !done) openItemIn(run, row.phaseId);
+    if (done) link(run, row);
+    run.changed = true;
+  },
+  set_text: (run, op) => {
+    const row = live(run, op.id);
+    const text = entryText(op.text, run.limits);
+    if (row.text === text) return;
+    if (!(row.id in run.previous)) run.previous[row.id] = row.text;
+    update(run, row, { text });
+    run.changed = true;
+  },
+  delete: (run, op) => {
+    const row = live(run, op.id);
+    if (row.kind === 'item') reach(run, row.phaseId);
+    update(run, row, { deletedAt: run.stamp });
+    // A phase goes with its items; restoring it brings back the ones that went with it.
+    if (row.kind === 'phase') {
+      for (const item of run.lists.get(`item:${row.id}`) || []) update(run, item, { deletedAt: run.stamp });
+      run.lists.delete(`item:${row.id}`);
+    }
+    renumber(run, listKey(row), listOf(run, row).filter(other => other.id !== row.id));
+    run.changed = true;
+  },
+  restore: (run, op) => {
+    const row = entryOf(run, op.id);
+    if (!row.deletedAt) return;
+    if (row.kind === 'item' && !(run.lists.get('phase') || []).some(phase => phase.id === row.phaseId)) fail('Its phase is deleted: restore the phase first.');
+    const goneAt = row.deletedAt;
+    if (row.kind === 'item') reach(run, row.phaseId);
+    update(run, row, { deletedAt: null });
+    if (row.kind === 'phase') restoreItems(run, row, goneAt);
+    // Back where it was, as far as the list still goes.
+    const list = listOf(run, row).filter(other => other.id !== row.id);
+    list.splice(Math.min(row.position, list.length), 0, row);
+    renumber(run, listKey(row), list);
+    if (row.kind === 'item' && !row.done) openItemIn(run, row.phaseId);
+    run.changed = true;
+  },
+  archive: archiveEntry, unarchive: archiveEntry,
+  move: (run, op) => {
+    const row = live(run, op.id);
+    if (op.phase !== undefined) {
+      if (row.kind !== 'item') fail('Only an item moves to another phase.');
+      const phase = livePhase(run, op.phase);
+      if (phase.id !== row.phaseId) {
+        reach(run, row.phaseId);
+        reach(run, phase.id);
+        renumber(run, listKey(row), listOf(run, row).filter(other => other.id !== row.id));
+        update(run, row, { phaseId: phase.id });
+        if (!row.done) openItemIn(run, phase.id);
+      }
+    }
+    renumber(run, listKey(row), placed(run, listOf(run, row), row, op.after));
+    run.changed = true;
+  },
+} satisfies { [K in PlanOp['op']]: (run: Run, op: OpOf<K>) => void }) as [string, (run: Run, op: PlanOp) => void][]);
+
+function applyOp(run: Run, op: PlanOp) {
+  const given: unknown = op;
+  if (typeof given !== 'object' || given === null) fail('Each change must be an object.');
+  const handler = HANDLERS.get(op.op);
+  if (!handler) fail(`Unknown change: ${op.op}. One of add_phase, add_item, add_todo, set_done, set_text, delete, restore, archive, unarchive, move.`);
+  handler(run, op);
+}
 
 export function createPlanStore({ db, now = () => new Date().toISOString(), newId = () => crypto.randomUUID(), onChange = () => {} }: PlanStoreDeps) {
   /** The text 1.6 kept and its revision; an empty text at revision 0 when none was written. */
@@ -195,7 +423,7 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
   /** The id of the entry on a line of the tracker ('plan') or the todos ('todos'), as snapshot numbers them. */
   function entryAtLine(projectId: string, kind: string, line: number): string | null {
     const shot = snapshot(projectId);
-    const ids = kind === 'todos' ? shot.todoIds : kind === 'plan' ? shot.trackerIds : [];
+    const ids = kind === 'todos' ? shot.todoIds : (kind === 'plan' && shot.trackerIds) || [];
     return Number.isInteger(line) ? ids[line] ?? null : null;
   }
 
@@ -247,212 +475,10 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
     let result: OpsResult;
     try {
       result = db.planTransaction((): OpsResult => {
-        const stamp = now();
-        const refs: Record<string, string> = {};
-        const created: string[] = [];
-        const previous: Record<string, string> = {};
-        let changed = false;
-        // The entries, read once: each change keeps this copy and the database in step.
-        const rows = db.listPlanEntries(projectId).map(row => ({ ...row }));
-        const all = new Map(rows.map(row => [row.id, row]));
-        const tree = treeOf(rows);
-        const lists = new Map<string, PlanEntryRow[]>([['phase', tree.phases], ['todo', tree.todos]]);
-        for (const [phaseId, items] of tree.items) lists.set(`item:${phaseId}`, items);
-        const listOf = (row: Pick<PlanEntryRow, 'kind' | 'phaseId'>) => {
-          const key = listKey(row);
-          if (!lists.has(key)) lists.set(key, []);
-          return lists.get(key)!;
-        };
-        const update = (row: PlanEntryRow, patch: PlanEntryPatch) => {
-          db.updatePlanEntry(row.id, { ...patch, updatedAt: stamp, updatedBy: by });
-          Object.assign(row, patch, { updatedAt: stamp, updatedBy: by });
-        };
-        /** The list in this order, each entry whose place moved written. */
-        const renumber = (key: string, list: PlanEntryRow[]) => {
-          lists.set(key, list);
-          list.forEach((row, position) => { if (row.position !== position) update(row, { position }); });
-        };
-        const ids = (given: string) => refs[given] || given;
-        // --- The archive: settled once, at the end, from what the changes left ---
-        /** The phases the changes reach, each with whether it was done before them. */
-        const wasDone = new Map<string, boolean>();
-        /** The phases an open item came into, and the ones archived or taken back by hand. */
-        const opened = new Set<string>();
-        const byHand = new Set<string>();
-        const made = new Set<string>();
-        const isDone = (phase: PlanEntryRow) => phaseDone(phase, lists.get(`item:${phase.id}`) || []);
-        /** Called before a phase, or an item of it, changes. */
-        const reach = (phaseId: string | null) => {
-          const phase = phaseId ? all.get(phaseId) : undefined;
-          if (phase && !wasDone.has(phase.id)) wasDone.set(phase.id, !made.has(phase.id) && isDone(phase));
-        };
-        /**
-         * An open item is in the phase now: there is work in it again, so its
-         * own tick goes. Not in a phase made by the same changes: what is read
-         * from the old files stays as it was there.
-         */
-        const openItemIn = (phaseId: string | null) => {
-          const phase = phaseId ? all.get(phaseId) : undefined;
-          if (!phase || phase.deletedAt) return;
-          opened.add(phase.id);
-          if (phase.done === 1 && !made.has(phase.id)) update(phase, { done: 0 });
-        };
-        const settleArchive = () => {
-          for (const [phaseId, was] of wasDone) {
-            const phase = all.get(phaseId)!;
-            if (phase.deletedAt || byHand.has(phaseId)) continue;
-            const is = isDone(phase);
-            if (is && !was && !phase.archivedAt) update(phase, { archivedAt: stamp });
-            else if (!is && phase.archivedAt && (was || opened.has(phaseId))) update(phase, { archivedAt: null });
-          }
-        };
-        /** The list with `row` after `after` (null or "": first; left out: last). */
-        const placed = (list: PlanEntryRow[], row: PlanEntryRow, after: string | null | undefined): PlanEntryRow[] => {
-          const rest = list.filter(other => other.id !== row.id);
-          if (after === undefined) return [...rest, row];
-          if (after === null || after === '') return [row, ...rest];
-          const at = rest.findIndex(other => other.id === ids(after));
-          if (at < 0) fail(`"after": ${after} is not in the same list.`);
-          return [...rest.slice(0, at + 1), row, ...rest.slice(at + 1)];
-        };
-        const live = (given: unknown, label = '"id"'): PlanEntryRow => {
-          if (typeof given !== 'string' || !given) fail(`${label} must be the id of a phase, an item or a todo.`);
-          const row = all.get(ids(given as string));
-          if (!row) fail(`${label}: there is no ${given} in this plan. read_plan gives the ids.`);
-          if (row!.deletedAt) fail(`${label}: ${given} is deleted.`);
-          return row!;
-        };
-        const link = (row: PlanEntryRow) => {
-          if (!by) return;
-          db.insertPlanLink({ projectId, file: row.kind === 'todo' ? 'todos' : 'plan', itemText: row.text, sessionId: by, kind: 'ticked', at: stamp, entryId: row.id });
-        };
-        const add = (kind: PlanEntryKind, phaseId: string | null, text: unknown, done: boolean | null | undefined, after: string | null | undefined, ref: unknown) => {
-          const row: PlanEntryRow = {
-            id: newId(), projectId, kind, phaseId, position: 0, text: entryText(text, limits),
-            done: kind === 'phase' && (done === null || done === undefined) ? null : done ? 1 : 0,
-            createdAt: stamp, createdBy: by, updatedAt: stamp, updatedBy: by, deletedAt: null,
-            archivedAt: kind === 'todo' && done ? stamp : null,
-          };
-          if (kind === 'phase') made.add(row.id);
-          if (kind === 'item') reach(phaseId);
-          const list = placed(listOf(row), row, after);
-          row.position = list.indexOf(row);
-          db.insertPlanEntry(row);
-          all.set(row.id, row);
-          renumber(listKey(row), list);
-          if (typeof ref === 'string' && ref) refs[ref] = row.id;
-          created.push(row.id);
-          if (kind === 'phase') reach(row.id);
-          if (kind === 'item' && !row.done) openItemIn(phaseId);
-          if (row.done) link(row);
-          changed = true;
-        };
-        for (const op of ops) {
-          if (!op || typeof op !== 'object') fail('Each change must be an object.');
-          switch (op.op) {
-            case 'add_phase':
-              add('phase', null, op.text, op.done, op.after, op.ref);
-              break;
-            case 'add_item': {
-              const phase = live(op.phase, '"phase"');
-              if (phase.kind !== 'phase') fail(`"phase": ${op.phase} is not a phase.`);
-              add('item', phase.id, op.text, !!op.done, op.after, op.ref);
-              break;
-            }
-            case 'add_todo':
-              add('todo', null, op.text, !!op.done, op.after, op.ref);
-              break;
-            case 'set_done': {
-              const row = live(op.id);
-              if (typeof op.done !== 'boolean') fail('"done" must be true or false.');
-              const done = op.done ? 1 : 0;
-              if (row.done === done) break;
-              reach(row.kind === 'item' ? row.phaseId : row.kind === 'phase' ? row.id : null);
-              update(row, row.kind === 'todo' ? { done, archivedAt: done ? stamp : null } : { done });
-              if (row.kind === 'item' && !done) openItemIn(row.phaseId);
-              if (done) link(row);
-              changed = true;
-              break;
-            }
-            case 'set_text': {
-              const row = live(op.id);
-              const text = entryText(op.text, limits);
-              if (row.text === text) break;
-              if (!(row.id in previous)) previous[row.id] = row.text;
-              update(row, { text });
-              changed = true;
-              break;
-            }
-            case 'delete': {
-              const row = live(op.id);
-              if (row.kind === 'item') reach(row.phaseId);
-              update(row, { deletedAt: stamp });
-              // A phase goes with its items; restoring it brings back the ones that went with it.
-              if (row.kind === 'phase') {
-                for (const item of lists.get(`item:${row.id}`) || []) update(item, { deletedAt: stamp });
-                lists.delete(`item:${row.id}`);
-              }
-              renumber(listKey(row), listOf(row).filter(other => other.id !== row.id));
-              changed = true;
-              break;
-            }
-            case 'restore': {
-              if (typeof op.id !== 'string' || !op.id) fail('"id" must be the id of a deleted phase, item or todo.');
-              const row = all.get(ids(op.id));
-              if (!row) fail(`"id": there is no ${op.id} in this plan.`);
-              if (!row!.deletedAt) break;
-              if (row!.kind === 'item' && !(lists.get('phase') || []).some(phase => phase.id === row!.phaseId)) fail('Its phase is deleted: restore the phase first.');
-              const goneAt = row!.deletedAt;
-              if (row!.kind === 'item') reach(row!.phaseId);
-              update(row!, { deletedAt: null });
-              if (row!.kind === 'phase') {
-                const items = [...all.values()].filter(item => item.kind === 'item' && item.phaseId === row!.id && item.deletedAt === goneAt);
-                for (const item of items) update(item, { deletedAt: null });
-                const kept = [...all.values()].filter(item => item.kind === 'item' && item.phaseId === row!.id && !item.deletedAt).sort(byPlace);
-                renumber(`item:${row!.id}`, kept);
-              }
-              // Back where it was, as far as the list still goes.
-              const list = listOf(row!).filter(other => other.id !== row!.id);
-              list.splice(Math.min(row!.position, list.length), 0, row!);
-              renumber(listKey(row!), list);
-              if (row!.kind === 'item' && !row!.done) openItemIn(row!.phaseId);
-              changed = true;
-              break;
-            }
-            case 'archive':
-            case 'unarchive': {
-              const row = live(op.id);
-              if (row.kind !== 'phase') fail('Only a phase is archived by hand: an item goes with its phase, and a todo goes into the archive when it is ticked.');
-              byHand.add(row.id);
-              if (!!row.archivedAt === (op.op === 'archive')) break;
-              update(row, { archivedAt: op.op === 'archive' ? stamp : null });
-              changed = true;
-              break;
-            }
-            case 'move': {
-              const row = live(op.id);
-              if (op.phase !== undefined) {
-                if (row.kind !== 'item') fail('Only an item moves to another phase.');
-                const phase = live(op.phase, '"phase"');
-                if (phase.kind !== 'phase') fail(`"phase": ${op.phase} is not a phase.`);
-                if (phase.id !== row.phaseId) {
-                  reach(row.phaseId);
-                  reach(phase.id);
-                  renumber(listKey(row), listOf(row).filter(other => other.id !== row.id));
-                  update(row, { phaseId: phase.id });
-                  if (!row.done) openItemIn(phase.id);
-                }
-              }
-              renumber(listKey(row), placed(listOf(row), row, op.after));
-              changed = true;
-              break;
-            }
-            default:
-              fail(`Unknown change: ${String((op as { op?: unknown }).op)}. One of add_phase, add_item, add_todo, set_done, set_text, delete, restore, archive, unarchive, move.`);
-          }
-        }
-        settleArchive();
-        return { ok: true, changed, ids: refs, created, previous };
+        const run = startRun({ db, projectId, by, limits, stamp: now(), newId });
+        for (const op of ops) applyOp(run, op);
+        settleArchive(run);
+        return { ok: true, changed: run.changed, ids: run.refs, created: run.created, previous: run.previous };
       });
     } catch (err) {
       if (err instanceof PlanError) return { ok: false, error: err.message };

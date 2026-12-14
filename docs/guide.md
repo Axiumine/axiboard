@@ -128,7 +128,7 @@ A session's page can hold other sessions beside it, in panes, as in tmux. **Spli
 
 - **Like this session**: the same CLI and the launch options it was started with, without its worktree, fork or resume (a plain terminal: another terminal);
 - **Claude Code**, **Codex**, **OpenCode**: that CLI with the folder's defaults;
-- **Terminal**: a plain terminal;
+- **Terminal**: a plain terminal, in the session's folder, or, in a project with more folders, in the project folder or an attached one, each on a row of its own, as in **New session**;
 - **Claude Code, configure…** (and the others): the New session form for that CLI, filled in like this session when it is the same CLI, and what it starts goes into the split.
 
 ![Split panes](build/screenshot-split.png)

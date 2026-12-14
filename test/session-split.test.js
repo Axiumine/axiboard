@@ -214,6 +214,30 @@ test('each kind in a split\'s submenu starts that kind, in the direction of its 
   assert.equal(calls.launched.length, 0);
 });
 
+test('a split offers a terminal in each folder of the project, as the New session menu does', async () => {
+  const project = { id: 'p', root: '/Users/demo/Axiboard/shop', folders: [{ path: APP }, { path: '/work/api' }] };
+  const session = { sessionId: 'S1', projectPath: APP, projectId: 'p', trackId: 't', runtime: 'claude' };
+  const { context, calls, place } = load({ sessions: [session] });
+  context.projectForSession = s => (s.projectId === 'p' ? { project, byCwd: false } : null);
+  const started = [];
+  const terminals = from => plain(context.splitKindItems(from, kind => { started.push(plain(kind)); })).filter(item => item.label === 'Terminal');
+  // The session's folder first, then the project folder (no folder beside it) and the others, each once.
+  assert.deepEqual(terminals(session).map(item => item.hint), ['in demo/app', '', 'in work/api']);
+  for (const item of context.splitKindItems(session, kind => { started.push(plain(kind)); }).filter(i => i.label === 'Terminal')) item.onClick();
+  assert.deepEqual(started, [{ terminal: true }, { terminal: true, path: project.root }, { terminal: true, path: '/work/api' }]);
+  // It opens there, filed where the session is.
+  assert.equal(await context.splitSession('S1', { place, kind: started[2] }), 'T2');
+  assert.deepEqual(calls.terminals.at(-1), { project: { projectPath: '/work/api', projectId: 'p', trackId: 't' }, opts: { show: false } });
+  await context.splitSession('S1', { place, kind: started[0] });
+  assert.equal(calls.terminals.at(-1).project.projectPath, APP);
+  // A terminal's split has them too.
+  assert.equal(terminals({ ...session, type: 'terminal' }).length, 3);
+  // One row, as before, with no project, or with a project that is the session's folder only.
+  assert.deepEqual(terminals({ ...session, projectId: null }).map(item => item.hint), [undefined]);
+  project.folders = [];
+  assert.deepEqual(terminals({ ...session, projectPath: project.root }).map(item => item.hint), [undefined]);
+});
+
 test('a split of another kind runs in the same folder, project and track', async () => {
   const session = { sessionId: 'S1', projectPath: APP, projectId: 'p', trackId: 't', runtime: 'claude' };
   const { context, calls, place } = load({ sessions: [session] });

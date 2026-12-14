@@ -6,7 +6,7 @@
 // showContextMenu (src/renderer/ui/context-menu.ts); each click does what the legacy row did.
 import { ICONS, PICONS } from '../../ui/icons';
 import type { MenuEntry, MenuItem } from '../../ui/menu-model';
-import { LAUNCH_CLIS, cliCanFork, cliIconClass, harnessIcon, harnessLabel, shortProjectPath } from '../../ui/utils';
+import { LAUNCH_CLIS, cliCanFork, cliIconClass, harnessIcon, harnessLabel } from '../../ui/utils';
 import { askRepoMode } from './menus-ask';
 import { E, standIn } from './list-env';
 import { withReveal } from '../sidebar/reveal';
@@ -15,6 +15,7 @@ import { accountLabel, claudeAccounts, severalAccounts } from '../../state/claud
 import { openNewAccountDialog, openProjectAccountPicker } from '../claude-account/ClaudeDirPicker';
 import { toggleProjectStar } from './list-rows';
 import { selectProject } from './drawers-render';
+import { terminalFolders } from './terminal-folders';
 import type { LaunchTarget, PProject, PSession, PTrack } from './types';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 
@@ -29,13 +30,10 @@ const STOP_ICON = '<svg width="12" height="12" viewBox="0 0 12 12" fill="current
  * when it is not itself an attached-folder row.
  */
 export function terminalLaunchItems(project: PProject, target: LaunchTarget): MenuItem[] {
-  const paths = [target.projectPath, project.root, ...(project.folders || []).map(f => f.path)]
-    .filter((path, index, all) => path && all.indexOf(path) === index);
-
-  return paths.map(projectPath => ({
+  return terminalFolders(project, target.projectPath).map(({ path: projectPath, hint }) => ({
     label: 'Terminal',
     icon: ICONS.terminal(14),
-    hint: projectPath === project.root ? '' : `in ${shortProjectPath(projectPath)}`,
+    hint,
     onClick: () => E.launchTerminalSession({ ...target, projectPath }),
   }));
 }

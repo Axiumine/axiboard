@@ -6,8 +6,8 @@
 // starts is the split's `kind` (splitKindItems lists them in the menus):
 // like this session (the default: what it was launched with, its CLI, model,
 // permissions…; a plain terminal splits into a new terminal), another CLI with
-// the folder's defaults, a plain terminal, or a CLI set up in the New session
-// form ("configure…").
+// the folder's defaults, a plain terminal (in the session's folder, or in another
+// one of its project), or a CLI set up in the New session form ("configure…").
 //
 // What each session was launched with is remembered here, through a one-line
 // hook in launchNewSession (app/shell/open-session.ts): sessionLaunchSpecs.v1, at most 200, the
@@ -35,6 +35,8 @@ import { ICONS } from '../../ui/icons';
 import { LAUNCH_CLIS, cliIconClass, harnessIcon, harnessLabel } from '../../ui/utils';
 import { showNewSessionDialog } from '../dialogs/dialogs';
 import { launchTerminalSession, resolveDefaultSessionOptions } from '../dialogs/session-launch';
+import { projectHelpers } from '../projects/helpers-island';
+import { terminalFolders } from '../projects/terminal-folders';
 import { sessionWindowMenuItems } from '../session-window/host';
 import { withReveal } from '../sidebar/reveal';
 import { TILE_ICONS, placeTileSplit, tileState } from '../tiles/tile-view';
@@ -45,8 +47,8 @@ export interface LaunchTarget { projectPath: string; projectId: string | null; t
 export type LaunchOptions = Record<string, unknown>;
 /** What a session was launched with, and where. */
 export interface LaunchSpec { project: LaunchTarget; options: LaunchOptions; savedAt: number }
-/** What a split starts: null (like the session), a CLI with the folder's defaults, a terminal, or a CLI's form. */
-export type SplitKind = null | { runtime: string } | { terminal: true } | { runtime: string; configure: true };
+/** What a split starts: null (like the session), a CLI with the folder's defaults, a terminal (`path`: in that folder, not the session's), or a CLI's form. */
+export type SplitKind = null | { runtime: string } | { terminal: true; path?: string } | { runtime: string; configure: true };
 /** The session a split starts from (a row of sessionMap, or an open terminal's). */
 export interface SplitSourceSession {
   sessionId: string;
@@ -197,12 +199,13 @@ const launchClis = (): readonly string[] => LAUNCH_CLIS;
 
 /**
  * A split's kind as it can be used: null (like the session split), { runtime }
- * (that CLI with the folder's defaults), { terminal: true }, or { runtime,
- * configure: true } (the New session form). Anything else is null.
+ * (that CLI with the folder's defaults), { terminal: true } (with the `path` of
+ * another folder), or { runtime, configure: true } (the New session form).
+ * Anything else is null.
  */
 export function normalizeSplitKind(kind: unknown): SplitKind {
   if (!isLaunchSpecObject(kind)) return null;
-  if (kind.terminal === true) return { terminal: true };
+  if (kind.terminal === true) return typeof kind.path === 'string' && kind.path ? { terminal: true, path: kind.path } : { terminal: true };
   const clis = launchClis();
   if (typeof kind.runtime !== 'string' || !clis.includes(kind.runtime)) return null;
   return kind.configure === true ? { runtime: kind.runtime, configure: true } : { runtime: kind.runtime };
@@ -225,7 +228,9 @@ export async function splitSession(id: string, { direction = 'auto', scope = 'ma
   let newId: unknown;
   if ((chosen && 'terminal' in chosen) || (!chosen && session.type === 'terminal')) {
     // By name it was the opener the page publishes (views/sidebar/reveal.ts): from the detached sidebar it brings the main window forward.
-    newId = await withReveal('launchTerminalSession', launchTerminalSession)(splitTargetFor(session), { show: false });
+    const target = splitTargetFor(session);
+    if (chosen && 'terminal' in chosen && chosen.path) target.projectPath = chosen.path;
+    newId = await withReveal('launchTerminalSession', launchTerminalSession)(target, { show: false });
   } else if (chosen) {
     const project = splitTargetFor(session);
     const options: LaunchOptions = { ...(await resolveDefaultSessionOptions(project)) };
@@ -289,10 +294,27 @@ export async function splitSessionWithConfiguration(
 }
 
 /**
+ * The terminals a split can start: in the session's folder, then in the other
+ * folders of its project, as in the project's New session menu. One row, without
+ * a folder, for a session of no project or of a project with one folder.
+ */
+function splitTerminalItems(session: SplitSourceSession | null | undefined, start: (kind: SplitKind) => unknown): SplitMenuItem[] {
+  const icon = ICONS.terminal(14);
+  const here: SplitMenuItem = { label: 'Terminal', icon, onClick: () => start({ terminal: true }) };
+  if (!session) return [here];
+  let project: { root: string; folders?: { path: string }[] } | undefined;
+  // The projects may not be there yet (a window that just opened): the session's own folder is.
+  try { project = projectHelpers().projectForSession(session as never)?.project; } catch { project = undefined; }
+  const folders = project ? terminalFolders(project, splitTargetFor(session).projectPath) : [];
+  if (folders.length < 2) return [here];
+  return folders.map(({ path, hint }, index) => (index === 0 ? { ...here, hint } : { label: 'Terminal', icon, hint, onClick: () => start({ terminal: true, path }) }));
+}
+
+/**
  * What a split can start, as menu items that call start(kind): "Like this
- * session", each CLI with the folder's defaults and Terminal, then each CLI's
- * "configure…" (the New session form). The same in every split menu and
- * behind every Split button.
+ * session", each CLI with the folder's defaults and Terminal in each folder of
+ * the project, then each CLI's "configure…" (the New session form). The same in
+ * every split menu and behind every Split button.
  */
 export function splitKindItems(session: SplitSourceSession | null | undefined, start: (kind: SplitKind) => unknown): SplitMenuItem[] {
   const clis = launchClis();
@@ -305,7 +327,7 @@ export function splitKindItems(session: SplitSourceSession | null | undefined, s
     { label: 'Like this session', hint: own, icon: isTerminal ? terminalIcon : cliIcon(session?.runtime || 'claude'), onClick: () => start(null) },
     { sep: true },
     ...clis.map(cli => ({ label: label(cli), icon: cliIcon(cli), onClick: () => start({ runtime: cli }) })),
-    { label: 'Terminal', icon: terminalIcon, onClick: () => start({ terminal: true }) },
+    ...splitTerminalItems(session, start),
     { sep: true },
     ...clis.map(cli => ({ label: `${label(cli)}, configure…`, muted: true, onClick: () => start({ runtime: cli, configure: true }) })),
   ];

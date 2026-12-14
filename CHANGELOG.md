@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A new install starts Claude sessions in Bypass permission mode. An existing install keeps the mode it had; change it in Settings › Agents.
+
 ## [1.9.0] - 2026-12-14
 
 ### Added

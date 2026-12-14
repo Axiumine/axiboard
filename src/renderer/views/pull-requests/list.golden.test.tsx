@@ -47,7 +47,6 @@ interface Golden {
   expectGolden(name: string, value: unknown, opts: { dir: string }): void;
   matchGolden(name: string, value: unknown, opts: { dir: string }): void;
 }
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const golden = require('../../../../testing/golden/index.js') as Golden;
 const { installRepoTabs } = require('../../../../testing/repo-tabs-vm.js') as { installRepoTabs(context: unknown, tabs: unknown): unknown };
 

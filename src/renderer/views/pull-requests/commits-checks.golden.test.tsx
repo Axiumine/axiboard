@@ -35,7 +35,6 @@ interface Golden {
   expectGolden(name: string, value: unknown, opts: { dir: string }): void;
   matchGolden(name: string, value: unknown, opts: { dir: string }): void;
 }
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const golden = require('../../../../testing/golden/index.js') as Golden;
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r10/__goldens__');
@@ -49,7 +48,6 @@ type Legacy = Record<string, Fn>;
 interface DomLike { createElement(tag: string): { textContent: string; innerHTML: string } }
 
 function jsdomWindow(): { document: DomLike } {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { JSDOM } = require('jsdom') as { JSDOM: new (html: string) => { window: { document: DomLike } } };
   return new JSDOM('<!doctype html><body></body>').window;
 }
@@ -67,7 +65,6 @@ function loadLegacy(_extra: Record<string, unknown> = {}): Legacy {
 
 /** A DOMPurify on its own jsdom window, as the page has it. */
 function realPurify(): PurifyLike {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const factory = require('dompurify') as (window: unknown) => PurifyLike;
   return factory(jsdomWindow());
 }

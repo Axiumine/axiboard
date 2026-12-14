@@ -11,7 +11,6 @@ import { vi } from 'vitest';
 import type { MenuEntry, MenuPosition } from './menu-model';
 
 const require = createRequire(import.meta.url);
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 export const golden = require('../../../testing/golden/index.js');
 
 export const GOLDENS = path.join(import.meta.dirname, '../../../testing/golden/rf2/__goldens__');

@@ -28,4 +28,13 @@ function getFolderIndexMtimeMs(folderPath: string): number {
   return indexMtimeMs;
 }
 
-export { getFolderIndexMtimeMs };
+/**
+ * Did a transcript grow past the bytes its cached row covers? Its mtime alone misses an append that lands in the clock
+ * tick of the last read, and a Claude read stops at the size it found first. A row without a byte offset (0, or
+ * another CLI's) cannot tell, and is left to its mtime.
+ */
+function transcriptGrewPast(indexedBytes: number | null | undefined, size: number): boolean {
+  return typeof indexedBytes === 'number' && indexedBytes > 0 && size > indexedBytes;
+}
+
+export { getFolderIndexMtimeMs, transcriptGrewPast };

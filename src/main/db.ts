@@ -58,7 +58,7 @@ type SessionCacheListRow = Pick<SessionCacheRow,
   'sessionId' | 'folder' | 'projectPath' | 'summary' | 'firstPrompt' | 'created' | 'modified' |
   'messageCount' | 'slug' | 'aiTitle' | 'fileMtime' | 'runtime' | 'sessionFile'>;
 
-type SessionCacheFolderRow = Pick<SessionCacheRow, 'sessionId' | 'fileMtime'>;
+type SessionCacheFolderRow = Pick<SessionCacheRow, 'sessionId' | 'fileMtime' | 'indexedBytes'>;
 
 interface SlugSessionRow {
   slug: string;
@@ -811,7 +811,7 @@ const stmts = {
     FROM session_cache c LEFT JOIN session_meta m ON m.sessionId = c.sessionId
     WHERE c.slug IS NOT NULL AND c.slug != ''
   `),
-  cacheGetByFolder: db.prepare<[string], SessionCacheFolderRow>('SELECT sessionId, fileMtime FROM session_cache WHERE folder = ?'),
+  cacheGetByFolder: db.prepare<[string], SessionCacheFolderRow>('SELECT sessionId, fileMtime, indexedBytes FROM session_cache WHERE folder = ?'),
   cacheGetSession: db.prepare<[string], SessionCacheRow>('SELECT * FROM session_cache WHERE sessionId = ?'),
   // What search in messages reads (message-windows.js): every row, or the rows asked for.
   cacheGetMessageWindows: db.prepare<[], MessageWindowRow>('SELECT sessionId, headTexts, tailTexts FROM session_cache'),

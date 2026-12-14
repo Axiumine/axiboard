@@ -229,11 +229,11 @@ function RerunButtonBody({ act, data, params, live, children }: { act: string; d
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
-  const run = live ? async (): Promise<void> => {
+  const run = live ? (async (): Promise<void> => {
     setBusy(true);
     const ok = await live.rerun(params);
     if (!ok && mounted.current) setBusy(false);
-  } : undefined;
+  }) : undefined;
   const attrs: Record<string, Id> = {};
   for (const [key, value] of Object.entries(data)) attrs[`data-${key}`] = value;
   return <button type="button" className="ws-ghost ws-ghost--sm" data-act={act} {...attrs} disabled={busy ? true : undefined} onClick={run}>{children}</button>;

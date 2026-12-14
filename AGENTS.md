@@ -21,7 +21,7 @@ The phone app, Axiboard Mobile, is a separate project that uses `shared/`.
 `main` is the only long-lived branch.
 
 - All work lands on `main`. A feature branch starts from `main`, and every pull request goes into `main`, merged with "Squash and merge". There is no `dev`, no `staging` and no promotion.
-- Checks: `fast` and `dependency-review` on every pull request into `main`; `integration` (the checks, the audit of what ships and the build a release packs) on every push to `main`; CodeQL on every pull request and every push to `main`.
+- Checks: `fast` and `dependency-review` on every pull request into `main`; `integration` (the checks, the audit of what ships and the build a release packs) on every push to `main`; CodeQL on every pull request and every push to `main`. The checks (`.github/actions/checks`) are what the pre-push hook runs plus coverage and type coverage; the heaviest gates (Semgrep, Qodana, mutation testing, the end-to-end tests of the packed app) run only in `release.yml`, on a `vX.Y.Z` tag. `docs/quality-gates.md` has the whole pipeline.
 - A change that touches only Markdown files in the root and in `docs/` skips the steps of `fast`, `integration` and CodeQL (`.github/actions/docs-only`): the jobs still run and pass, so the required checks are reported. Never use `paths-ignore` for this: a skipped workflow leaves a required check pending and blocks the merge. A `.md` file anywhere else (`templates/`, `shared/`...) is read by the app or its tests and runs everything.
 - CI runs on the organisation's private runners (`runs-on: [self-hosted, Linux, X64]`), on a GitHub-hosted runner only where that is strictly required, and the `runs-on` says why in a comment: a pull request from a fork (code from outside never runs on our machines), the macOS and Windows release builds, the Linux one (it needs the glibc 2.34 of Ubuntu 24.04), the last job of the release (it cannot be tried without a tag) and Scorecard. The runners carry no Node: `actions/setup-node` installs Node 24 into their tool cache.
 - Tests run with `TZ=UTC` and an English locale, whatever the computer is set to (`testing/test-locale.mjs`, used by `testing/run-node-tests.mjs` and `vitest.config.mts`).
@@ -106,6 +106,9 @@ Tests: `node:test` with tsx for `test/**/*.test.js` (`testing/run-node-tests.mjs
 npm ci               # the packages (Node 24, 24.23.0 or newer: scripts/check-node.mjs stops any other), and the hooks (core.hooksPath = .githooks)
 npm test             # the node:test suite (with tsx), then vitest
 npm run typecheck    # tsc over each tsconfig, shared/ included
+npm run check        # what the pre-push hook runs: the static checks of the whole tree, then the tests
+npm run lint         # ESLint, zero findings outside eslint-suppressions.json
+npm run test:coverage && npm run coverage:check  # coverage per file (Linux): new files at 100%
 npm run bundle       # builds out/
 npm run electron-dev # builds, then runs the app with ~/.axiboard-dev
 ```
@@ -116,4 +119,11 @@ The app runs from `out/`. `agent-guard.js` stays at the root of the app forever:
 
 Releases: a `vX.Y.Z` tag that matches `package.json` builds macOS, Windows and Linux on GitHub Actions into a draft release (`.github/workflows/release.yml`).
 
-Run the tests and the typecheck before declaring a task done.
+Run `npm run check` (the typecheck, the gates and the tests) before declaring a task done.
+
+## Quality gates
+
+The hooks (`.githooks/pre-commit`, `.githooks/pre-push`, through `scripts/hooks.ts`) and CI run the gates of `docs/quality-gates.md`. Each hook stays under 5 minutes on a 10-core laptop: a check that would not goes to CI or to the release.
+
+- New code meets the target: a new file at 100% lines, branches and functions, no ESLint finding, no code-cap violation (file 500 lines, function 50, class 300, 4 params, 4 levels of nesting), no error under `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`, no Knip finding, no new import cycle.
+- Code that was there before the gates is held by a baseline (`.code-caps-baseline.json`, `.strict-types-baseline.json`, `.knip-baseline.json`, `eslint-suppressions.json`, `.dependency-cruiser-known-violations.json`, `.coverage-baseline.json`, `.type-coverage-baseline.json`): it may not get worse, and an improvement is locked in with the update command `docs/quality-gates.md` lists, in the same pull request. Never add an entry to a baseline, raise a count or lower a floor to make a change pass; never add an `eslint-disable` without the reason in the same comment.

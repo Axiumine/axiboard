@@ -1,0 +1,3675 @@
+{
+  "version": 2,
+  "files": {
+    "scripts/after-pack-gh.js": {
+      "lines": 90,
+      "branches": 4,
+      "functions": 7
+    },
+    "scripts/after-pack-herdr.js": {
+      "lines": 15,
+      "branches": 6,
+      "functions": 2
+    },
+    "scripts/after-pack-licenses.js": {
+      "lines": 15,
+      "branches": 2,
+      "functions": 1
+    },
+    "scripts/after-pack.js": {
+      "lines": 5,
+      "branches": 0,
+      "functions": 1
+    },
+    "scripts/build-command-catalog.mjs": {
+      "lines": 144,
+      "branches": 1,
+      "functions": 1
+    },
+    "scripts/build-file-icons.mjs": {
+      "lines": 118,
+      "branches": 1,
+      "functions": 1
+    },
+    "scripts/build-genui-guide.mjs": {
+      "lines": 9,
+      "branches": 6,
+      "functions": 0
+    },
+    "scripts/build-main.mjs": {
+      "lines": 90,
+      "branches": 1,
+      "functions": 1
+    },
+    "scripts/build-renderer.mjs": {
+      "lines": 115,
+      "branches": 1,
+      "functions": 1
+    },
+    "scripts/check-node.mjs": {
+      "lines": 8,
+      "branches": 1,
+      "functions": 0
+    },
+    "scripts/css-vars/convert.mjs": {
+      "lines": 11,
+      "branches": 4,
+      "functions": 0
+    },
+    "scripts/css-vars/lib.mjs": {
+      "lines": 0,
+      "branches": 3,
+      "functions": 0
+    },
+    "scripts/css-vars/verify.mjs": {
+      "lines": 13,
+      "branches": 4,
+      "functions": 0
+    },
+    "scripts/gen-parser-hash.mjs": {
+      "lines": 12,
+      "branches": 1,
+      "functions": 0
+    },
+    "scripts/generate-dmg-background.js": {
+      "lines": 103,
+      "branches": 1,
+      "functions": 1
+    },
+    "scripts/generate-icons.js": {
+      "lines": 142,
+      "branches": 1,
+      "functions": 1
+    },
+    "scripts/install-hooks.mjs": {
+      "lines": 13,
+      "branches": 1,
+      "functions": 1
+    },
+    "scripts/knowledge-routing-check.js": {
+      "lines": 93,
+      "branches": 6,
+      "functions": 4
+    },
+    "scripts/postinstall.js": {
+      "lines": 41,
+      "branches": 4,
+      "functions": 0
+    },
+    "scripts/pre-push-shared.mjs": {
+      "lines": 56,
+      "branches": 1,
+      "functions": 1
+    },
+    "scripts/profile-indexing.js": {
+      "lines": 144,
+      "branches": 1,
+      "functions": 1
+    },
+    "scripts/third-party-notices.js": {
+      "lines": 18,
+      "branches": 7,
+      "functions": 1
+    },
+    "scripts/vite-license-meta.mjs": {
+      "lines": 0,
+      "branches": 6,
+      "functions": 0
+    },
+    "shared/src/action-icons.ts": {
+      "lines": 1,
+      "branches": 4,
+      "functions": 1
+    },
+    "shared/src/actions-model.ts": {
+      "lines": 213,
+      "branches": 155,
+      "functions": 15
+    },
+    "shared/src/app-theme-data.ts": {
+      "lines": 0,
+      "branches": 3,
+      "functions": 0
+    },
+    "shared/src/app-themes.ts": {
+      "lines": 482,
+      "branches": 123,
+      "functions": 76
+    },
+    "shared/src/chat/chat-groups.ts": {
+      "lines": 0,
+      "branches": 3,
+      "functions": 0
+    },
+    "shared/src/chat/file-refs.ts": {
+      "lines": 0,
+      "branches": 6,
+      "functions": 0
+    },
+    "shared/src/chat/genui.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "shared/src/chat/tool-details.ts": {
+      "lines": 1,
+      "branches": 9,
+      "functions": 0
+    },
+    "shared/src/chat/transcript.ts": {
+      "lines": 1,
+      "branches": 18,
+      "functions": 2
+    },
+    "shared/src/command-catalog-model.ts": {
+      "lines": 97,
+      "branches": 58,
+      "functions": 13
+    },
+    "shared/src/donate.ts": {
+      "lines": 20,
+      "branches": 5,
+      "functions": 7
+    },
+    "shared/src/earlier-messages.ts": {
+      "lines": 7,
+      "branches": 4,
+      "functions": 3
+    },
+    "shared/src/env-files-model.ts": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "shared/src/file-icons.ts": {
+      "lines": 14,
+      "branches": 13,
+      "functions": 0
+    },
+    "shared/src/file-selection.ts": {
+      "lines": 43,
+      "branches": 13,
+      "functions": 10
+    },
+    "shared/src/files-sections.ts": {
+      "lines": 0,
+      "branches": 7,
+      "functions": 1
+    },
+    "shared/src/git-change-actions.ts": {
+      "lines": 27,
+      "branches": 35,
+      "functions": 1
+    },
+    "shared/src/git-diff-model.ts": {
+      "lines": 58,
+      "branches": 36,
+      "functions": 0
+    },
+    "shared/src/git-graph-layout.ts": {
+      "lines": 173,
+      "branches": 12,
+      "functions": 12
+    },
+    "shared/src/knowledge-model.ts": {
+      "lines": 266,
+      "branches": 156,
+      "functions": 22
+    },
+    "shared/src/markdown-links.ts": {
+      "lines": 32,
+      "branches": 17,
+      "functions": 2
+    },
+    "shared/src/pinned-order.ts": {
+      "lines": 42,
+      "branches": 8,
+      "functions": 3
+    },
+    "shared/src/plan-parser.ts": {
+      "lines": 30,
+      "branches": 15,
+      "functions": 4
+    },
+    "shared/src/plan-serializer.ts": {
+      "lines": 0,
+      "branches": 8,
+      "functions": 0
+    },
+    "shared/src/plans-list-model.ts": {
+      "lines": 1,
+      "branches": 19,
+      "functions": 5
+    },
+    "shared/src/prompt-improver-model.ts": {
+      "lines": 96,
+      "branches": 90,
+      "functions": 4
+    },
+    "shared/src/remote-protocol.ts": {
+      "lines": 95,
+      "branches": 26,
+      "functions": 8
+    },
+    "shared/src/remote/contract.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "shared/src/remote/dto-actions.ts": {
+      "lines": 248,
+      "branches": 1,
+      "functions": 1
+    },
+    "shared/src/remote/dto-files.ts": {
+      "lines": 111,
+      "branches": 1,
+      "functions": 1
+    },
+    "shared/src/remote/dto-git.ts": {
+      "lines": 305,
+      "branches": 1,
+      "functions": 1
+    },
+    "shared/src/remote/dto-review.ts": {
+      "lines": 431,
+      "branches": 1,
+      "functions": 1
+    },
+    "shared/src/remote/dto.ts": {
+      "lines": 115,
+      "branches": 1,
+      "functions": 1
+    },
+    "shared/src/remote/events.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "shared/src/remote/hello.ts": {
+      "lines": 35,
+      "branches": 1,
+      "functions": 1
+    },
+    "shared/src/repo-colors.ts": {
+      "lines": 4,
+      "branches": 7,
+      "functions": 1
+    },
+    "shared/src/repo-selection.ts": {
+      "lines": 34,
+      "branches": 26,
+      "functions": 2
+    },
+    "shared/src/session-config.ts": {
+      "lines": 0,
+      "branches": 19,
+      "functions": 0
+    },
+    "shared/src/session-view-model.ts": {
+      "lines": 182,
+      "branches": 69,
+      "functions": 37
+    },
+    "shared/src/settings-model.ts": {
+      "lines": 94,
+      "branches": 48,
+      "functions": 10
+    },
+    "shared/src/snooze.ts": {
+      "lines": 42,
+      "branches": 16,
+      "functions": 12
+    },
+    "shared/src/star-tints.ts": {
+      "lines": 10,
+      "branches": 7,
+      "functions": 2
+    },
+    "shared/src/terminal-links.ts": {
+      "lines": 142,
+      "branches": 15,
+      "functions": 25
+    },
+    "shared/src/text-search.ts": {
+      "lines": 197,
+      "branches": 76,
+      "functions": 17
+    },
+    "shared/src/usage-chart.ts": {
+      "lines": 265,
+      "branches": 43,
+      "functions": 24
+    },
+    "src/common/genui-types.ts": {
+      "lines": 17,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/common/ipc/api-table.ts": {
+      "lines": 3,
+      "branches": 2,
+      "functions": 2
+    },
+    "src/common/ipc/handle.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/common/ipc/types.ts": {
+      "lines": 393,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/common/new-project-model.ts": {
+      "lines": 1,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/common/project-icon.ts": {
+      "lines": 67,
+      "branches": 1,
+      "functions": 5
+    },
+    "src/common/schedule-time.ts": {
+      "lines": 4,
+      "branches": 15,
+      "functions": 0
+    },
+    "src/common/squad-presets.ts": {
+      "lines": 1,
+      "branches": 3,
+      "functions": 0
+    },
+    "src/main/actions-edits.ts": {
+      "lines": 10,
+      "branches": 31,
+      "functions": 2
+    },
+    "src/main/actions.ts": {
+      "lines": 9,
+      "branches": 197,
+      "functions": 23
+    },
+    "src/main/agent-forbid.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/agent-guard.ts": {
+      "lines": 0,
+      "branches": 3,
+      "functions": 1
+    },
+    "src/main/app-paths.ts": {
+      "lines": 10,
+      "branches": 8,
+      "functions": 10
+    },
+    "src/main/app/claude-account-watch.ts": {
+      "lines": 2,
+      "branches": 10,
+      "functions": 0
+    },
+    "src/main/app/commands-window.ts": {
+      "lines": 69,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/app/file-watch.ts": {
+      "lines": 0,
+      "branches": 3,
+      "functions": 0
+    },
+    "src/main/app/file-window.ts": {
+      "lines": 2,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/main/app/git-windows.ts": {
+      "lines": 44,
+      "branches": 4,
+      "functions": 3
+    },
+    "src/main/app/harness-watchers.ts": {
+      "lines": 2,
+      "branches": 7,
+      "functions": 0
+    },
+    "src/main/app/hc-adopt.ts": {
+      "lines": 3,
+      "branches": 7,
+      "functions": 0
+    },
+    "src/main/app/open-terminal-launch.ts": {
+      "lines": 5,
+      "branches": 5,
+      "functions": 0
+    },
+    "src/main/app/open-terminal.ts": {
+      "lines": 17,
+      "branches": 22,
+      "functions": 0
+    },
+    "src/main/app/open-windows.ts": {
+      "lines": 92,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/app/open-with.ts": {
+      "lines": 0,
+      "branches": 5,
+      "functions": 0
+    },
+    "src/main/app/page-windows.ts": {
+      "lines": 180,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/app/pending-launch.ts": {
+      "lines": 27,
+      "branches": 6,
+      "functions": 1
+    },
+    "src/main/app/project-windows.ts": {
+      "lines": 34,
+      "branches": 2,
+      "functions": 6
+    },
+    "src/main/app/projects-watcher.ts": {
+      "lines": 6,
+      "branches": 16,
+      "functions": 0
+    },
+    "src/main/app/prompt-improver-window.ts": {
+      "lines": 73,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/app/setting-defaults.ts": {
+      "lines": 1,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/app/squad-start.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/app/start-theme.ts": {
+      "lines": 0,
+      "branches": 3,
+      "functions": 0
+    },
+    "src/main/app/terminal-io.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/app/terminal-size.ts": {
+      "lines": 12,
+      "branches": 5,
+      "functions": 0
+    },
+    "src/main/app/web-window.ts": {
+      "lines": 49,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/app/window-pin.ts": {
+      "lines": 0,
+      "branches": 3,
+      "functions": 0
+    },
+    "src/main/app/wire-session-pty.ts": {
+      "lines": 23,
+      "branches": 9,
+      "functions": 0
+    },
+    "src/main/broadcast.ts": {
+      "lines": 0,
+      "branches": 3,
+      "functions": 0
+    },
+    "src/main/btw-hook.ts": {
+      "lines": 0,
+      "branches": 5,
+      "functions": 1
+    },
+    "src/main/cbm-client.ts": {
+      "lines": 4,
+      "branches": 22,
+      "functions": 1
+    },
+    "src/main/cbm-locator.ts": {
+      "lines": 5,
+      "branches": 24,
+      "functions": 0
+    },
+    "src/main/claude-accounts.ts": {
+      "lines": 8,
+      "branches": 15,
+      "functions": 1
+    },
+    "src/main/claude-auth.ts": {
+      "lines": 16,
+      "branches": 15,
+      "functions": 1
+    },
+    "src/main/claude-hook-settings.ts": {
+      "lines": 4,
+      "branches": 10,
+      "functions": 0
+    },
+    "src/main/claude-local-commands.ts": {
+      "lines": 5,
+      "branches": 45,
+      "functions": 1
+    },
+    "src/main/claude-trust.ts": {
+      "lines": 0,
+      "branches": 19,
+      "functions": 0
+    },
+    "src/main/cli-flags.ts": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 1
+    },
+    "src/main/cli-state.ts": {
+      "lines": 0,
+      "branches": 5,
+      "functions": 0
+    },
+    "src/main/codex-auth.ts": {
+      "lines": 0,
+      "branches": 16,
+      "functions": 0
+    },
+    "src/main/codex-local-commands.ts": {
+      "lines": 1,
+      "branches": 21,
+      "functions": 2
+    },
+    "src/main/command-catalog.ts": {
+      "lines": 0,
+      "branches": 10,
+      "functions": 0
+    },
+    "src/main/command-docs-refresh.ts": {
+      "lines": 0,
+      "branches": 8,
+      "functions": 0
+    },
+    "src/main/commit-message.ts": {
+      "lines": 1,
+      "branches": 8,
+      "functions": 0
+    },
+    "src/main/db.ts": {
+      "lines": 46,
+      "branches": 40,
+      "functions": 11
+    },
+    "src/main/desktop-notifications.ts": {
+      "lines": 2,
+      "branches": 4,
+      "functions": 1
+    },
+    "src/main/disk-usage.ts": {
+      "lines": 0,
+      "branches": 18,
+      "functions": 2
+    },
+    "src/main/encode-project-path.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/file-drafts.ts": {
+      "lines": 0,
+      "branches": 12,
+      "functions": 0
+    },
+    "src/main/file-management.ts": {
+      "lines": 5,
+      "branches": 13,
+      "functions": 1
+    },
+    "src/main/file-name-search.ts": {
+      "lines": 1,
+      "branches": 15,
+      "functions": 2
+    },
+    "src/main/file-timeline.ts": {
+      "lines": 4,
+      "branches": 16,
+      "functions": 1
+    },
+    "src/main/find-binary.ts": {
+      "lines": 0,
+      "branches": 6,
+      "functions": 0
+    },
+    "src/main/folder-index-state.ts": {
+      "lines": 2,
+      "branches": 7,
+      "functions": 0
+    },
+    "src/main/folder-picker.ts": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 1
+    },
+    "src/main/formatter.ts": {
+      "lines": 6,
+      "branches": 32,
+      "functions": 2
+    },
+    "src/main/genui-source.ts": {
+      "lines": 2,
+      "branches": 6,
+      "functions": 0
+    },
+    "src/main/genui-store.ts": {
+      "lines": 2,
+      "branches": 7,
+      "functions": 2
+    },
+    "src/main/git-actions.ts": {
+      "lines": 11,
+      "branches": 53,
+      "functions": 0
+    },
+    "src/main/git-graph-avatars.ts": {
+      "lines": 32,
+      "branches": 38,
+      "functions": 0
+    },
+    "src/main/git-graph-service.ts": {
+      "lines": 69,
+      "branches": 103,
+      "functions": 9
+    },
+    "src/main/git.ts": {
+      "lines": 32,
+      "branches": 90,
+      "functions": 3
+    },
+    "src/main/harnesses/claude.ts": {
+      "lines": 14,
+      "branches": 20,
+      "functions": 3
+    },
+    "src/main/harnesses/codex.ts": {
+      "lines": 10,
+      "branches": 31,
+      "functions": 2
+    },
+    "src/main/harnesses/commands/claude.ts": {
+      "lines": 1,
+      "branches": 16,
+      "functions": 5
+    },
+    "src/main/harnesses/commands/codex.ts": {
+      "lines": 2,
+      "branches": 28,
+      "functions": 2
+    },
+    "src/main/harnesses/commands/index.ts": {
+      "lines": 2,
+      "branches": 14,
+      "functions": 1
+    },
+    "src/main/harnesses/commands/markdown.ts": {
+      "lines": 0,
+      "branches": 8,
+      "functions": 0
+    },
+    "src/main/harnesses/commands/opencode.ts": {
+      "lines": 4,
+      "branches": 24,
+      "functions": 3
+    },
+    "src/main/harnesses/commands/types.ts": {
+      "lines": 72,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/harnesses/opencode.ts": {
+      "lines": 6,
+      "branches": 36,
+      "functions": 1
+    },
+    "src/main/harnesses/types.ts": {
+      "lines": 155,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/hc-engine.ts": {
+      "lines": 20,
+      "branches": 45,
+      "functions": 6
+    },
+    "src/main/ide-bridge-client.ts": {
+      "lines": 29,
+      "branches": 26,
+      "functions": 1
+    },
+    "src/main/ide-bridge-protocol.ts": {
+      "lines": 6,
+      "branches": 10,
+      "functions": 1
+    },
+    "src/main/ide-bridge-server.ts": {
+      "lines": 16,
+      "branches": 36,
+      "functions": 1
+    },
+    "src/main/ide-bridge.ts": {
+      "lines": 72,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/index.ts": {
+      "lines": 12,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/ipc-registry.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/ipc/app.ts": {
+      "lines": 141,
+      "branches": 33,
+      "functions": 0
+    },
+    "src/main/ipc/claude-accounts.ts": {
+      "lines": 32,
+      "branches": 7,
+      "functions": 2
+    },
+    "src/main/ipc/claude-hooks.ts": {
+      "lines": 0,
+      "branches": 8,
+      "functions": 0
+    },
+    "src/main/ipc/commands.ts": {
+      "lines": 38,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/ipc/drafts.ts": {
+      "lines": 61,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/ipc/files.ts": {
+      "lines": 250,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/ipc/genui.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/ipc/git.ts": {
+      "lines": 134,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/ipc/github.ts": {
+      "lines": 128,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/ipc/handler-types.ts": {
+      "lines": 27,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/ipc/knowledge.ts": {
+      "lines": 84,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/ipc/lsp.ts": {
+      "lines": 100,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/ipc/process-usage.ts": {
+      "lines": 39,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/ipc/project-files.ts": {
+      "lines": 70,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/ipc/projects.ts": {
+      "lines": 147,
+      "branches": 3,
+      "functions": 0
+    },
+    "src/main/ipc/prompt-improver.ts": {
+      "lines": 73,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/ipc/remote.ts": {
+      "lines": 121,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/ipc/schedules.ts": {
+      "lines": 29,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/ipc/sessions.ts": {
+      "lines": 83,
+      "branches": 8,
+      "functions": 0
+    },
+    "src/main/ipc/settings.ts": {
+      "lines": 136,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/ipc/shell.ts": {
+      "lines": 51,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/ipc/squads.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/ipc/task-manager.ts": {
+      "lines": 83,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/ipc/tasks.ts": {
+      "lines": 30,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/ipc/terminals.ts": {
+      "lines": 14,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/ipc/windows.ts": {
+      "lines": 98,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/ipc/worktrees.ts": {
+      "lines": 55,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/jsonl-scan.ts": {
+      "lines": 0,
+      "branches": 5,
+      "functions": 0
+    },
+    "src/main/knowledge.ts": {
+      "lines": 76,
+      "branches": 128,
+      "functions": 7
+    },
+    "src/main/launched-settings.ts": {
+      "lines": 3,
+      "branches": 5,
+      "functions": 0
+    },
+    "src/main/license-documents.ts": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/main/lsp/apply-edits.ts": {
+      "lines": 0,
+      "branches": 12,
+      "functions": 0
+    },
+    "src/main/lsp/detect.ts": {
+      "lines": 2,
+      "branches": 8,
+      "functions": 0
+    },
+    "src/main/lsp/framing.ts": {
+      "lines": 1,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/lsp/graph-definition.ts": {
+      "lines": 5,
+      "branches": 11,
+      "functions": 0
+    },
+    "src/main/lsp/locate.ts": {
+      "lines": 14,
+      "branches": 10,
+      "functions": 3
+    },
+    "src/main/lsp/manager.ts": {
+      "lines": 33,
+      "branches": 39,
+      "functions": 5
+    },
+    "src/main/lsp/project-servers.ts": {
+      "lines": 0,
+      "branches": 11,
+      "functions": 0
+    },
+    "src/main/lsp/servers.ts": {
+      "lines": 0,
+      "branches": 6,
+      "functions": 2
+    },
+    "src/main/main-types.ts": {
+      "lines": 291,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/main.ts": {
+      "lines": 2594,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/mcp-bridge.ts": {
+      "lines": 36,
+      "branches": 13,
+      "functions": 7
+    },
+    "src/main/message-windows.ts": {
+      "lines": 0,
+      "branches": 8,
+      "functions": 1
+    },
+    "src/main/opencode-caller.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 2
+    },
+    "src/main/opencode-graph.ts": {
+      "lines": 0,
+      "branches": 10,
+      "functions": 0
+    },
+    "src/main/opencode-launch.ts": {
+      "lines": 6,
+      "branches": 16,
+      "functions": 2
+    },
+    "src/main/opencode-local-commands.ts": {
+      "lines": 1,
+      "branches": 23,
+      "functions": 0
+    },
+    "src/main/opencode-mcp-host.ts": {
+      "lines": 2,
+      "branches": 19,
+      "functions": 0
+    },
+    "src/main/opencode-service.ts": {
+      "lines": 1,
+      "branches": 12,
+      "functions": 0
+    },
+    "src/main/opencode-sessions.ts": {
+      "lines": 5,
+      "branches": 18,
+      "functions": 0
+    },
+    "src/main/opencode-tools.ts": {
+      "lines": 9,
+      "branches": 31,
+      "functions": 0
+    },
+    "src/main/opened-files.ts": {
+      "lines": 0,
+      "branches": 11,
+      "functions": 5
+    },
+    "src/main/plan-migration.ts": {
+      "lines": 19,
+      "branches": 40,
+      "functions": 2
+    },
+    "src/main/plan-store.ts": {
+      "lines": 5,
+      "branches": 27,
+      "functions": 4
+    },
+    "src/main/plan-types.ts": {
+      "lines": 107,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/main/plans-source.ts": {
+      "lines": 0,
+      "branches": 12,
+      "functions": 0
+    },
+    "src/main/preview-assets.ts": {
+      "lines": 2,
+      "branches": 7,
+      "functions": 2
+    },
+    "src/main/process-monitor.ts": {
+      "lines": 29,
+      "branches": 44,
+      "functions": 2
+    },
+    "src/main/project-files.ts": {
+      "lines": 2,
+      "branches": 10,
+      "functions": 1
+    },
+    "src/main/project-icon-render.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/project-icons.ts": {
+      "lines": 0,
+      "branches": 5,
+      "functions": 0
+    },
+    "src/main/project-search.ts": {
+      "lines": 6,
+      "branches": 28,
+      "functions": 2
+    },
+    "src/main/projects.ts": {
+      "lines": 243,
+      "branches": 218,
+      "functions": 44
+    },
+    "src/main/prompt-improver-runners.ts": {
+      "lines": 1,
+      "branches": 16,
+      "functions": 2
+    },
+    "src/main/prompt-improver-windows.ts": {
+      "lines": 0,
+      "branches": 7,
+      "functions": 0
+    },
+    "src/main/prompt-improver.ts": {
+      "lines": 9,
+      "branches": 27,
+      "functions": 0
+    },
+    "src/main/pty-env.ts": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/main/pull-request-detail.ts": {
+      "lines": 14,
+      "branches": 144,
+      "functions": 10
+    },
+    "src/main/pull-request-edits.ts": {
+      "lines": 2,
+      "branches": 10,
+      "functions": 5
+    },
+    "src/main/pull-request-file-diff.ts": {
+      "lines": 7,
+      "branches": 14,
+      "functions": 3
+    },
+    "src/main/pull-request-search.ts": {
+      "lines": 1,
+      "branches": 20,
+      "functions": 5
+    },
+    "src/main/pull-requests.ts": {
+      "lines": 37,
+      "branches": 62,
+      "functions": 4
+    },
+    "src/main/remote-api.ts": {
+      "lines": 0,
+      "branches": 3,
+      "functions": 0
+    },
+    "src/main/remote-attachments.ts": {
+      "lines": 5,
+      "branches": 11,
+      "functions": 0
+    },
+    "src/main/remote-auth.ts": {
+      "lines": 2,
+      "branches": 6,
+      "functions": 1
+    },
+    "src/main/remote-checks.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/remote-files.ts": {
+      "lines": 20,
+      "branches": 32,
+      "functions": 2
+    },
+    "src/main/remote-git-graph.ts": {
+      "lines": 5,
+      "branches": 6,
+      "functions": 1
+    },
+    "src/main/remote-knowledge.ts": {
+      "lines": 0,
+      "branches": 3,
+      "functions": 0
+    },
+    "src/main/remote-launch.ts": {
+      "lines": 0,
+      "branches": 9,
+      "functions": 0
+    },
+    "src/main/remote-listed-files.ts": {
+      "lines": 0,
+      "branches": 6,
+      "functions": 1
+    },
+    "src/main/remote-plan.ts": {
+      "lines": 0,
+      "branches": 11,
+      "functions": 0
+    },
+    "src/main/remote-process-usage.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/remote-server.ts": {
+      "lines": 14,
+      "branches": 23,
+      "functions": 0
+    },
+    "src/main/remote-settings.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/main/remote-tasks.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/remote-tunnels.ts": {
+      "lines": 15,
+      "branches": 25,
+      "functions": 2
+    },
+    "src/main/remote-worktrees.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/repo-scan.ts": {
+      "lines": 3,
+      "branches": 9,
+      "functions": 1
+    },
+    "src/main/repo-web-url.ts": {
+      "lines": 0,
+      "branches": 7,
+      "functions": 0
+    },
+    "src/main/resolve-effective-settings.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/schedule-runner.ts": {
+      "lines": 7,
+      "branches": 9,
+      "functions": 1
+    },
+    "src/main/session-alerts.ts": {
+      "lines": 0,
+      "branches": 15,
+      "functions": 0
+    },
+    "src/main/session-cache.ts": {
+      "lines": 111,
+      "branches": 68,
+      "functions": 5
+    },
+    "src/main/session-control-live.ts": {
+      "lines": 0,
+      "branches": 5,
+      "functions": 0
+    },
+    "src/main/session-control-mcp.ts": {
+      "lines": 0,
+      "branches": 5,
+      "functions": 0
+    },
+    "src/main/session-control-tokens.ts": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/main/session-control-tools.ts": {
+      "lines": 0,
+      "branches": 3,
+      "functions": 0
+    },
+    "src/main/session-control.ts": {
+      "lines": 5,
+      "branches": 19,
+      "functions": 0
+    },
+    "src/main/session-indexer.ts": {
+      "lines": 0,
+      "branches": 8,
+      "functions": 1
+    },
+    "src/main/session-launch.ts": {
+      "lines": 0,
+      "branches": 3,
+      "functions": 0
+    },
+    "src/main/session-mcp-config.ts": {
+      "lines": 0,
+      "branches": 5,
+      "functions": 0
+    },
+    "src/main/session-notices.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/session-preview.ts": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 1
+    },
+    "src/main/session-states.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/session-transitions.ts": {
+      "lines": 5,
+      "branches": 15,
+      "functions": 0
+    },
+    "src/main/session-version.ts": {
+      "lines": 14,
+      "branches": 10,
+      "functions": 3
+    },
+    "src/main/session-windows.ts": {
+      "lines": 0,
+      "branches": 12,
+      "functions": 1
+    },
+    "src/main/settings-patch.ts": {
+      "lines": 0,
+      "branches": 5,
+      "functions": 0
+    },
+    "src/main/shell-env.ts": {
+      "lines": 0,
+      "branches": 5,
+      "functions": 0
+    },
+    "src/main/shell-profiles.ts": {
+      "lines": 153,
+      "branches": 16,
+      "functions": 4
+    },
+    "src/main/side-answers.ts": {
+      "lines": 0,
+      "branches": 5,
+      "functions": 1
+    },
+    "src/main/side-questions.ts": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/main/sidebar-window.ts": {
+      "lines": 5,
+      "branches": 9,
+      "functions": 2
+    },
+    "src/main/squad-delivery.ts": {
+      "lines": 5,
+      "branches": 9,
+      "functions": 0
+    },
+    "src/main/squad-launch.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/squad-store.ts": {
+      "lines": 2,
+      "branches": 15,
+      "functions": 0
+    },
+    "src/main/stats-refresh.ts": {
+      "lines": 1,
+      "branches": 11,
+      "functions": 1
+    },
+    "src/main/subagent-activity.ts": {
+      "lines": 0,
+      "branches": 5,
+      "functions": 0
+    },
+    "src/main/task-config.ts": {
+      "lines": 36,
+      "branches": 40,
+      "functions": 6
+    },
+    "src/main/task-manager.ts": {
+      "lines": 44,
+      "branches": 44,
+      "functions": 3
+    },
+    "src/main/terminal-activity.ts": {
+      "lines": 0,
+      "branches": 7,
+      "functions": 1
+    },
+    "src/main/terminal-fanout.ts": {
+      "lines": 0,
+      "branches": 7,
+      "functions": 1
+    },
+    "src/main/terminal-file-links.ts": {
+      "lines": 1,
+      "branches": 13,
+      "functions": 1
+    },
+    "src/main/test-package.ts": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/main/transcript-reader.ts": {
+      "lines": 0,
+      "branches": 5,
+      "functions": 0
+    },
+    "src/main/web-page.ts": {
+      "lines": 4,
+      "branches": 6,
+      "functions": 0
+    },
+    "src/main/window-lifecycle.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/window-restore.ts": {
+      "lines": 2,
+      "branches": 6,
+      "functions": 0
+    },
+    "src/main/window-theme.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/main/worktrees.ts": {
+      "lines": 40,
+      "branches": 104,
+      "functions": 5
+    },
+    "src/preload/index.ts": {
+      "lines": 79,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/app/dev-bridge.ts": {
+      "lines": 5,
+      "branches": 0,
+      "functions": 1
+    },
+    "src/renderer/app/install-page-vendors.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/app/keymap/keymap.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/app/nav/nav-back.ts": {
+      "lines": 82,
+      "branches": 2,
+      "functions": 9
+    },
+    "src/renderer/app/nav/nav-history.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 1
+    },
+    "src/renderer/app/page-vendors.ts": {
+      "lines": 1,
+      "branches": 4,
+      "functions": 1
+    },
+    "src/renderer/app/shell/SearchActions.tsx": {
+      "lines": 0,
+      "branches": 9,
+      "functions": 0
+    },
+    "src/renderer/app/shell/StatusBar.tsx": {
+      "lines": 15,
+      "branches": 2,
+      "functions": 5
+    },
+    "src/renderer/app/shell/activity.ts": {
+      "lines": 65,
+      "branches": 2,
+      "functions": 19
+    },
+    "src/renderer/app/shell/core.ts": {
+      "lines": 32,
+      "branches": 2,
+      "functions": 10
+    },
+    "src/renderer/app/shell/init.ts": {
+      "lines": 73,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/app/shell/install.ts": {
+      "lines": 14,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/app/shell/ipc.ts": {
+      "lines": 143,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/app/shell/open-session.ts": {
+      "lines": 107,
+      "branches": 2,
+      "functions": 17
+    },
+    "src/renderer/app/shell/projects.ts": {
+      "lines": 81,
+      "branches": 2,
+      "functions": 12
+    },
+    "src/renderer/app/shell/running.ts": {
+      "lines": 94,
+      "branches": 2,
+      "functions": 14
+    },
+    "src/renderer/app/shell/sidebar-controls.ts": {
+      "lines": 146,
+      "branches": 2,
+      "functions": 25
+    },
+    "src/renderer/app/shell/state.ts": {
+      "lines": 8,
+      "branches": 1,
+      "functions": 18
+    },
+    "src/renderer/app/shell/status-bar.ts": {
+      "lines": 104,
+      "branches": 4,
+      "functions": 20
+    },
+    "src/renderer/app/shell/tabs.ts": {
+      "lines": 142,
+      "branches": 2,
+      "functions": 9
+    },
+    "src/renderer/editor/CodeEditor.tsx": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/editor/MergeView.tsx": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/editor/addons.ts": {
+      "lines": 30,
+      "branches": 3,
+      "functions": 3
+    },
+    "src/renderer/editor/addons/lang-csharp.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/editor/addons/lang-elixir.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/editor/addons/lang-hcl.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/editor/addons/lang-jinja.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/editor/addons/lang-less.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/editor/addons/lang-liquid.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/editor/addons/lang-php.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/editor/addons/lang-ruby.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/editor/addons/lang-sass.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/editor/addons/lang-svelte.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/editor/addons/lang-vue.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/editor/addons/lang-zig.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/editor/addons/languages.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/editor/addons/lsp.ts": {
+      "lines": 153,
+      "branches": 3,
+      "functions": 14
+    },
+    "src/renderer/editor/addons/vim.ts": {
+      "lines": 2,
+      "branches": 0,
+      "functions": 0
+    },
+    "src/renderer/editor/change-marks.ts": {
+      "lines": 27,
+      "branches": 7,
+      "functions": 4
+    },
+    "src/renderer/editor/codemirror-setup.ts": {
+      "lines": 11,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/editor/context-menu.ts": {
+      "lines": 31,
+      "branches": 4,
+      "functions": 5
+    },
+    "src/renderer/editor/core.ts": {
+      "lines": 25,
+      "branches": 4,
+      "functions": 9
+    },
+    "src/renderer/editor/cursors.ts": {
+      "lines": 8,
+      "branches": 5,
+      "functions": 2
+    },
+    "src/renderer/editor/env.ts": {
+      "lines": 4,
+      "branches": 14,
+      "functions": 0
+    },
+    "src/renderer/editor/factories.ts": {
+      "lines": 1,
+      "branches": 0,
+      "functions": 1
+    },
+    "src/renderer/editor/find.ts": {
+      "lines": 370,
+      "branches": 1,
+      "functions": 23
+    },
+    "src/renderer/editor/format.ts": {
+      "lines": 50,
+      "branches": 0,
+      "functions": 5
+    },
+    "src/renderer/editor/indentation.ts": {
+      "lines": 20,
+      "branches": 3,
+      "functions": 4
+    },
+    "src/renderer/editor/languages.ts": {
+      "lines": 3,
+      "branches": 7,
+      "functions": 1
+    },
+    "src/renderer/editor/lsp-hook.ts": {
+      "lines": 105,
+      "branches": 2,
+      "functions": 18
+    },
+    "src/renderer/editor/menu.ts": {
+      "lines": 21,
+      "branches": 0,
+      "functions": 3
+    },
+    "src/renderer/editor/minimap.ts": {
+      "lines": 151,
+      "branches": 4,
+      "functions": 10
+    },
+    "src/renderer/editor/prefs.ts": {
+      "lines": 17,
+      "branches": 7,
+      "functions": 3
+    },
+    "src/renderer/editor/status-bar.ts": {
+      "lines": 37,
+      "branches": 3,
+      "functions": 7
+    },
+    "src/renderer/editor/sticky-scroll.ts": {
+      "lines": 131,
+      "branches": 3,
+      "functions": 10
+    },
+    "src/renderer/editor/symbols.ts": {
+      "lines": 120,
+      "branches": 9,
+      "functions": 2
+    },
+    "src/renderer/editor/syntax-lint.ts": {
+      "lines": 9,
+      "branches": 4,
+      "functions": 1
+    },
+    "src/renderer/editor/text-commands.ts": {
+      "lines": 0,
+      "branches": 8,
+      "functions": 0
+    },
+    "src/renderer/editor/theme.ts": {
+      "lines": 11,
+      "branches": 0,
+      "functions": 1
+    },
+    "src/renderer/editor/vim-hook.ts": {
+      "lines": 21,
+      "branches": 4,
+      "functions": 3
+    },
+    "src/renderer/genui/GenUiRenderer.tsx": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/genui/GenUiView.tsx": {
+      "lines": 5,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/genui/actions.ts": {
+      "lines": 1,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/genui/styles.ts": {
+      "lines": 2,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/islands/commands.tsx": {
+      "lines": 3,
+      "branches": 0,
+      "functions": 0
+    },
+    "src/renderer/islands/file-window.tsx": {
+      "lines": 7,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/islands/index.tsx": {
+      "lines": 0,
+      "branches": 0,
+      "functions": 1
+    },
+    "src/renderer/islands/prompt-improver.tsx": {
+      "lines": 2,
+      "branches": 0,
+      "functions": 0
+    },
+    "src/renderer/islands/stats.tsx": {
+      "lines": 3,
+      "branches": 0,
+      "functions": 0
+    },
+    "src/renderer/islands/task-manager.tsx": {
+      "lines": 3,
+      "branches": 0,
+      "functions": 0
+    },
+    "src/renderer/islands/web-window.tsx": {
+      "lines": 3,
+      "branches": 0,
+      "functions": 0
+    },
+    "src/renderer/pptx-preview/pptx-preview.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/state/claude-accounts.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 2
+    },
+    "src/renderer/state/useStore.ts": {
+      "lines": 2,
+      "branches": 0,
+      "functions": 2
+    },
+    "src/renderer/terminal/TerminalSlot.tsx": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/terminal/genui-links.ts": {
+      "lines": 1,
+      "branches": 2,
+      "functions": 2
+    },
+    "src/renderer/terminal/platform.ts": {
+      "lines": 2,
+      "branches": 2,
+      "functions": 1
+    },
+    "src/renderer/terminal/registry.ts": {
+      "lines": 1,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/terminal/terminal-find.tsx": {
+      "lines": 37,
+      "branches": 2,
+      "functions": 5
+    },
+    "src/renderer/terminal/terminal-gpu.ts": {
+      "lines": 84,
+      "branches": 8,
+      "functions": 17
+    },
+    "src/renderer/terminal/terminal-manager.ts": {
+      "lines": 334,
+      "branches": 15,
+      "functions": 47
+    },
+    "src/renderer/terminal/terminal-themes.ts": {
+      "lines": 9,
+      "branches": 2,
+      "functions": 6
+    },
+    "src/renderer/terminal/terminal-zoom.ts": {
+      "lines": 0,
+      "branches": 5,
+      "functions": 1
+    },
+    "src/renderer/theme/accent.ts": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/renderer/theme/app-theme.ts": {
+      "lines": 11,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/theme/boot.ts": {
+      "lines": 6,
+      "branches": 0,
+      "functions": 0
+    },
+    "src/renderer/theme/font.ts": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/renderer/theme/inline-paint.harness.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/theme/paint.ts": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 1
+    },
+    "src/renderer/theme/react.tsx": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/renderer/ui/ContextMenu.tsx": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/ui/FormDialog.tsx": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/ui/Icon.tsx": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/renderer/ui/Popover.tsx": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/ui/PromptDialog.tsx": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/ui/ScrollingTabs.tsx": {
+      "lines": 1,
+      "branches": 2,
+      "functions": 3
+    },
+    "src/renderer/ui/Splitter.tsx": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/ui/Tooltip.tsx": {
+      "lines": 3,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/ui/WindowPin.tsx": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/ui/context-menu.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 1
+    },
+    "src/renderer/ui/find/FindWidget.tsx": {
+      "lines": 2,
+      "branches": 2,
+      "functions": 3
+    },
+    "src/renderer/ui/find/find-controller.ts": {
+      "lines": 5,
+      "branches": 2,
+      "functions": 3
+    },
+    "src/renderer/ui/find/find-history.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/ui/form-dialog.ts": {
+      "lines": 0,
+      "branches": 8,
+      "functions": 0
+    },
+    "src/renderer/ui/menu-model.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/ui/overlay-target.ts": {
+      "lines": 2,
+      "branches": 7,
+      "functions": 1
+    },
+    "src/renderer/ui/prompt-dialog.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/ui/scrolling-tabs.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/actions/manage/ManageView.tsx": {
+      "lines": 9,
+      "branches": 33,
+      "functions": 15
+    },
+    "src/renderer/views/actions/manage/confirm.tsx": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/actions/manage/controller.ts": {
+      "lines": 1,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/actions/manage/icons.tsx": {
+      "lines": 2,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/actions/page-deps.ts": {
+      "lines": 1,
+      "branches": 0,
+      "functions": 0
+    },
+    "src/renderer/views/actions/run/ConfirmDialog.tsx": {
+      "lines": 5,
+      "branches": 4,
+      "functions": 1
+    },
+    "src/renderer/views/actions/run/JobPage.tsx": {
+      "lines": 0,
+      "branches": 18,
+      "functions": 0
+    },
+    "src/renderer/views/actions/run/RunPage.tsx": {
+      "lines": 9,
+      "branches": 40,
+      "functions": 1
+    },
+    "src/renderer/views/actions/run/RunView.tsx": {
+      "lines": 47,
+      "branches": 4,
+      "functions": 7
+    },
+    "src/renderer/views/actions/run/format.ts": {
+      "lines": 0,
+      "branches": 12,
+      "functions": 0
+    },
+    "src/renderer/views/actions/run/icons.tsx": {
+      "lines": 0,
+      "branches": 3,
+      "functions": 0
+    },
+    "src/renderer/views/actions/run/run-driver.ts": {
+      "lines": 1,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/actions/tab/ActionsTab.tsx": {
+      "lines": 21,
+      "branches": 31,
+      "functions": 6
+    },
+    "src/renderer/views/actions/tab/controller.ts": {
+      "lines": 11,
+      "branches": 8,
+      "functions": 2
+    },
+    "src/renderer/views/actions/tab/dialogs.tsx": {
+      "lines": 17,
+      "branches": 11,
+      "functions": 21
+    },
+    "src/renderer/views/actions/tab/icons.tsx": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/actions/tab/mount.tsx": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/renderer/views/actions/tab/scenarios.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/actions/wired.tsx": {
+      "lines": 23,
+      "branches": 3,
+      "functions": 15
+    },
+    "src/renderer/views/chat/ChatComposer.tsx": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/chat/ChatMarkdown.tsx": {
+      "lines": 3,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/chat/ChatPanel.tsx": {
+      "lines": 0,
+      "branches": 0,
+      "functions": 1
+    },
+    "src/renderer/views/chat/ChatView.tsx": {
+      "lines": 14,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/chat/GenUiCard.tsx": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/chat/ImageTiles.tsx": {
+      "lines": 21,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/chat/LoadEarlier.tsx": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/chat/MessageRows.tsx": {
+      "lines": 3,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/chat/PlanCard.tsx": {
+      "lines": 1,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/chat/StateStrip.tsx": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/chat/ToolRows.tsx": {
+      "lines": 2,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/chat/chat-find.ts": {
+      "lines": 17,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/chat/chat-host.tsx": {
+      "lines": 15,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/chat/fold.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/chat/open-file.ts": {
+      "lines": 8,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/chat/session-source.ts": {
+      "lines": 4,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/chat/useChatTranscript.ts": {
+      "lines": 6,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/claude-account/ClaudeDirPicker.tsx": {
+      "lines": 21,
+      "branches": 2,
+      "functions": 12
+    },
+    "src/renderer/views/commands/CommandPalette.tsx": {
+      "lines": 11,
+      "branches": 16,
+      "functions": 10
+    },
+    "src/renderer/views/commands/controller.ts": {
+      "lines": 3,
+      "branches": 38,
+      "functions": 2
+    },
+    "src/renderer/views/commands/island.tsx": {
+      "lines": 1,
+      "branches": 0,
+      "functions": 1
+    },
+    "src/renderer/views/commands/page-calls.ts": {
+      "lines": 10,
+      "branches": 2,
+      "functions": 7
+    },
+    "src/renderer/views/dialogs/new-session-popover.tsx": {
+      "lines": 5,
+      "branches": 2,
+      "functions": 3
+    },
+    "src/renderer/views/dialogs/session-launch.ts": {
+      "lines": 1,
+      "branches": 0,
+      "functions": 1
+    },
+    "src/renderer/views/donate/DonateBox.tsx": {
+      "lines": 1,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/donate/island.tsx": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/files-common/chat.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/files-common/format.ts": {
+      "lines": 1,
+      "branches": 0,
+      "functions": 0
+    },
+    "src/renderer/views/files-common/paths.ts": {
+      "lines": 3,
+      "branches": 2,
+      "functions": 3
+    },
+    "src/renderer/views/files/FilePanelShell.tsx": {
+      "lines": 1,
+      "branches": 0,
+      "functions": 1
+    },
+    "src/renderer/views/files/FilesList.tsx": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/files/file-panel-page.ts": {
+      "lines": 16,
+      "branches": 2,
+      "functions": 4
+    },
+    "src/renderer/views/files/file-panel.tsx": {
+      "lines": 65,
+      "branches": 2,
+      "functions": 17
+    },
+    "src/renderer/views/files/files-list.ts": {
+      "lines": 0,
+      "branches": 5,
+      "functions": 0
+    },
+    "src/renderer/views/files/files-view.tsx": {
+      "lines": 12,
+      "branches": 2,
+      "functions": 14
+    },
+    "src/renderer/views/files/install.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/files/note-panel.tsx": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/files/page.ts": {
+      "lines": 2,
+      "branches": 2,
+      "functions": 2
+    },
+    "src/renderer/views/genui/genui-dialog.tsx": {
+      "lines": 6,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/git-changes/GitChangesView.tsx": {
+      "lines": 82,
+      "branches": 43,
+      "functions": 23
+    },
+    "src/renderer/views/git-changes/changes-html.tsx": {
+      "lines": 1,
+      "branches": 6,
+      "functions": 0
+    },
+    "src/renderer/views/git-changes/changes-model.ts": {
+      "lines": 9,
+      "branches": 26,
+      "functions": 3
+    },
+    "src/renderer/views/git-changes/changes-store.ts": {
+      "lines": 26,
+      "branches": 41,
+      "functions": 10
+    },
+    "src/renderer/views/git-changes/commit-dialog.tsx": {
+      "lines": 18,
+      "branches": 27,
+      "functions": 6
+    },
+    "src/renderer/views/git-changes/commit-message-button.tsx": {
+      "lines": 1,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/git-changes/edit-mode.ts": {
+      "lines": 17,
+      "branches": 20,
+      "functions": 9
+    },
+    "src/renderer/views/git-changes/page-deps.ts": {
+      "lines": 1,
+      "branches": 0,
+      "functions": 0
+    },
+    "src/renderer/views/git-changes/render.tsx": {
+      "lines": 3,
+      "branches": 0,
+      "functions": 1
+    },
+    "src/renderer/views/git-graph/avatar.tsx": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/git-graph/compare/CompareTable.tsx": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/git-graph/compare/CompareView.tsx": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/git-graph/compare/compare.ts": {
+      "lines": 2,
+      "branches": 19,
+      "functions": 0
+    },
+    "src/renderer/views/git-graph/control-bar.tsx": {
+      "lines": 6,
+      "branches": 62,
+      "functions": 4
+    },
+    "src/renderer/views/git-graph/data.ts": {
+      "lines": 21,
+      "branches": 67,
+      "functions": 2
+    },
+    "src/renderer/views/git-graph/details.tsx": {
+      "lines": 51,
+      "branches": 54,
+      "functions": 12
+    },
+    "src/renderer/views/git-graph/dialogs/dialogs.ts": {
+      "lines": 0,
+      "branches": 61,
+      "functions": 26
+    },
+    "src/renderer/views/git-graph/equiv-golden.ts": {
+      "lines": 12,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/git-graph/file-view.ts": {
+      "lines": 4,
+      "branches": 37,
+      "functions": 0
+    },
+    "src/renderer/views/git-graph/find.tsx": {
+      "lines": 1,
+      "branches": 11,
+      "functions": 2
+    },
+    "src/renderer/views/git-graph/golden-drive.ts": {
+      "lines": 4,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/git-graph/golden-scenarios.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/git-graph/helpers.ts": {
+      "lines": 0,
+      "branches": 3,
+      "functions": 0
+    },
+    "src/renderer/views/git-graph/keyboard.ts": {
+      "lines": 1,
+      "branches": 24,
+      "functions": 0
+    },
+    "src/renderer/views/git-graph/menu-ctx.ts": {
+      "lines": 1,
+      "branches": 14,
+      "functions": 1
+    },
+    "src/renderer/views/git-graph/menus/menus.ts": {
+      "lines": 0,
+      "branches": 5,
+      "functions": 0
+    },
+    "src/renderer/views/git-graph/page-deps.ts": {
+      "lines": 2,
+      "branches": 0,
+      "functions": 0
+    },
+    "src/renderer/views/git-graph/paint.tsx": {
+      "lines": 11,
+      "branches": 39,
+      "functions": 4
+    },
+    "src/renderer/views/git-graph/render.ts": {
+      "lines": 0,
+      "branches": 17,
+      "functions": 0
+    },
+    "src/renderer/views/git-graph/root.tsx": {
+      "lines": 8,
+      "branches": 17,
+      "functions": 1
+    },
+    "src/renderer/views/git-graph/settings/CodeReviewControls.tsx": {
+      "lines": 4,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/git-graph/settings/DrawerNotes.tsx": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 2
+    },
+    "src/renderer/views/git-graph/settings/SettingsPanels.tsx": {
+      "lines": 0,
+      "branches": 5,
+      "functions": 0
+    },
+    "src/renderer/views/git-graph/settings/settings.ts": {
+      "lines": 82,
+      "branches": 17,
+      "functions": 13
+    },
+    "src/renderer/views/git-graph/shared/page-api.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/git-graph/state.ts": {
+      "lines": 0,
+      "branches": 7,
+      "functions": 0
+    },
+    "src/renderer/views/git-graph/table.tsx": {
+      "lines": 36,
+      "branches": 63,
+      "functions": 18
+    },
+    "src/renderer/views/git-graph/watcher.ts": {
+      "lines": 0,
+      "branches": 8,
+      "functions": 0
+    },
+    "src/renderer/views/git-workspace/legacy-page.ts": {
+      "lines": 1,
+      "branches": 0,
+      "functions": 1
+    },
+    "src/renderer/views/git-workspace/workspace.ts": {
+      "lines": 14,
+      "branches": 12,
+      "functions": 4
+    },
+    "src/renderer/views/grid/GridCard.tsx": {
+      "lines": 8,
+      "branches": 2,
+      "functions": 6
+    },
+    "src/renderer/views/grid/grid-view.ts": {
+      "lines": 254,
+      "branches": 2,
+      "functions": 41
+    },
+    "src/renderer/views/knowledge/KnowledgeTab.tsx": {
+      "lines": 0,
+      "branches": 3,
+      "functions": 2
+    },
+    "src/renderer/views/knowledge/adr.tsx": {
+      "lines": 0,
+      "branches": 7,
+      "functions": 0
+    },
+    "src/renderer/views/knowledge/agents.tsx": {
+      "lines": 2,
+      "branches": 2,
+      "functions": 3
+    },
+    "src/renderer/views/knowledge/compare.tsx": {
+      "lines": 0,
+      "branches": 8,
+      "functions": 0
+    },
+    "src/renderer/views/knowledge/components.tsx": {
+      "lines": 1,
+      "branches": 10,
+      "functions": 1
+    },
+    "src/renderer/views/knowledge/coverage.tsx": {
+      "lines": 1,
+      "branches": 35,
+      "functions": 1
+    },
+    "src/renderer/views/knowledge/explore-common.tsx": {
+      "lines": 2,
+      "branches": 7,
+      "functions": 3
+    },
+    "src/renderer/views/knowledge/explore-state.ts": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/renderer/views/knowledge/gate.tsx": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/renderer/views/knowledge/impact.tsx": {
+      "lines": 0,
+      "branches": 16,
+      "functions": 0
+    },
+    "src/renderer/views/knowledge/lens.tsx": {
+      "lines": 8,
+      "branches": 4,
+      "functions": 4
+    },
+    "src/renderer/views/knowledge/links.tsx": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/renderer/views/knowledge/overview.tsx": {
+      "lines": 1,
+      "branches": 19,
+      "functions": 0
+    },
+    "src/renderer/views/knowledge/page-deps.ts": {
+      "lines": 1,
+      "branches": 0,
+      "functions": 0
+    },
+    "src/renderer/views/knowledge/query.tsx": {
+      "lines": 4,
+      "branches": 12,
+      "functions": 1
+    },
+    "src/renderer/views/knowledge/search.tsx": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 1
+    },
+    "src/renderer/views/knowledge/settings.tsx": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/renderer/views/knowledge/state.ts": {
+      "lines": 8,
+      "branches": 19,
+      "functions": 4
+    },
+    "src/renderer/views/knowledge/symbol.tsx": {
+      "lines": 0,
+      "branches": 8,
+      "functions": 0
+    },
+    "src/renderer/views/knowledge/trace.tsx": {
+      "lines": 0,
+      "branches": 9,
+      "functions": 1
+    },
+    "src/renderer/views/new-project/NewProjectDialog.tsx": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/new-project/new-project-controller.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/overview/ClosedParts.tsx": {
+      "lines": 5,
+      "branches": 0,
+      "functions": 5
+    },
+    "src/renderer/views/overview/GroupParts.tsx": {
+      "lines": 3,
+      "branches": 0,
+      "functions": 3
+    },
+    "src/renderer/views/overview/OverviewPanel.tsx": {
+      "lines": 5,
+      "branches": 2,
+      "functions": 5
+    },
+    "src/renderer/views/overview/OverviewParts.tsx": {
+      "lines": 12,
+      "branches": 2,
+      "functions": 9
+    },
+    "src/renderer/views/overview/PanParts.tsx": {
+      "lines": 1,
+      "branches": 0,
+      "functions": 1
+    },
+    "src/renderer/views/overview/closed.ts": {
+      "lines": 159,
+      "branches": 4,
+      "functions": 45
+    },
+    "src/renderer/views/overview/dock.ts": {
+      "lines": 160,
+      "branches": 2,
+      "functions": 54
+    },
+    "src/renderer/views/overview/groups.ts": {
+      "lines": 46,
+      "branches": 2,
+      "functions": 13
+    },
+    "src/renderer/views/overview/overview.ts": {
+      "lines": 665,
+      "branches": 4,
+      "functions": 125
+    },
+    "src/renderer/views/overview/pan.ts": {
+      "lines": 92,
+      "branches": 2,
+      "functions": 19
+    },
+    "src/renderer/views/overview/panel.ts": {
+      "lines": 326,
+      "branches": 4,
+      "functions": 63
+    },
+    "src/renderer/views/overview/session-overview-model.ts": {
+      "lines": 121,
+      "branches": 4,
+      "functions": 42
+    },
+    "src/renderer/views/plans/controller.tsx": {
+      "lines": 4,
+      "branches": 2,
+      "functions": 5
+    },
+    "src/renderer/views/plans/page.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/plans/plan-key.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/project-env/EnvTab.tsx": {
+      "lines": 7,
+      "branches": 6,
+      "functions": 2
+    },
+    "src/renderer/views/project-env/LspServers.tsx": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 1
+    },
+    "src/renderer/views/project-env/env-island.tsx": {
+      "lines": 4,
+      "branches": 2,
+      "functions": 1
+    },
+    "src/renderer/views/project-env/island.ts": {
+      "lines": 2,
+      "branches": 2,
+      "functions": 1
+    },
+    "src/renderer/views/project-env/project-lsp-settings.ts": {
+      "lines": 14,
+      "branches": 5,
+      "functions": 2
+    },
+    "src/renderer/views/project-env/repo-web-link.ts": {
+      "lines": 21,
+      "branches": 6,
+      "functions": 3
+    },
+    "src/renderer/views/project-files/FilesParts.tsx": {
+      "lines": 1,
+      "branches": 2,
+      "functions": 3
+    },
+    "src/renderer/views/project-files/HtmlNodes.tsx": {
+      "lines": 19,
+      "branches": 29,
+      "functions": 1
+    },
+    "src/renderer/views/project-files/files-tab-world.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/project-files/files-tab.drive.ts": {
+      "lines": 7,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/project-files/files-tab.tsx": {
+      "lines": 110,
+      "branches": 4,
+      "functions": 69
+    },
+    "src/renderer/views/project-files/search.tsx": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/renderer/views/project-flows/flows-dialogs.tsx": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/project-flows/flows-env.ts": {
+      "lines": 23,
+      "branches": 0,
+      "functions": 1
+    },
+    "src/renderer/views/project-flows/flows.ts": {
+      "lines": 0,
+      "branches": 10,
+      "functions": 1
+    },
+    "src/renderer/views/project-flows/island.ts": {
+      "lines": 4,
+      "branches": 2,
+      "functions": 2
+    },
+    "src/renderer/views/project-page/CwdField.tsx": {
+      "lines": 5,
+      "branches": 2,
+      "functions": 2
+    },
+    "src/renderer/views/project-page/InlineEdit.tsx": {
+      "lines": 46,
+      "branches": 2,
+      "functions": 8
+    },
+    "src/renderer/views/project-page/LinkedBadge.tsx": {
+      "lines": 17,
+      "branches": 2,
+      "functions": 6
+    },
+    "src/renderer/views/project-page/OverviewBody.tsx": {
+      "lines": 1,
+      "branches": 2,
+      "functions": 1
+    },
+    "src/renderer/views/project-page/PlanBanners.tsx": {
+      "lines": 2,
+      "branches": 2,
+      "functions": 2
+    },
+    "src/renderer/views/project-page/PlanRows.tsx": {
+      "lines": 82,
+      "branches": 2,
+      "functions": 20
+    },
+    "src/renderer/views/project-page/PlanTab.tsx": {
+      "lines": 23,
+      "branches": 2,
+      "functions": 8
+    },
+    "src/renderer/views/project-page/ProjectHeader.tsx": {
+      "lines": 13,
+      "branches": 2,
+      "functions": 5
+    },
+    "src/renderer/views/project-page/ProjectSettings.tsx": {
+      "lines": 64,
+      "branches": 2,
+      "functions": 8
+    },
+    "src/renderer/views/project-page/ProjectWindowHeader.tsx": {
+      "lines": 11,
+      "branches": 2,
+      "functions": 4
+    },
+    "src/renderer/views/project-page/SideCards.tsx": {
+      "lines": 86,
+      "branches": 2,
+      "functions": 11
+    },
+    "src/renderer/views/project-page/TrackCard.tsx": {
+      "lines": 36,
+      "branches": 2,
+      "functions": 22
+    },
+    "src/renderer/views/project-page/TrackSettingsRow.tsx": {
+      "lines": 21,
+      "branches": 2,
+      "functions": 9
+    },
+    "src/renderer/views/project-page/draw.tsx": {
+      "lines": 5,
+      "branches": 2,
+      "functions": 2
+    },
+    "src/renderer/views/project-page/folder-git.tsx": {
+      "lines": 44,
+      "branches": 2,
+      "functions": 20
+    },
+    "src/renderer/views/project-page/form-bits.tsx": {
+      "lines": 26,
+      "branches": 2,
+      "functions": 5
+    },
+    "src/renderer/views/project-page/html-elements.tsx": {
+      "lines": 11,
+      "branches": 2,
+      "functions": 3
+    },
+    "src/renderer/views/project-page/markup-strings.ts": {
+      "lines": 11,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/project-page/move-popover.ts": {
+      "lines": 15,
+      "branches": 2,
+      "functions": 6
+    },
+    "src/renderer/views/project-page/overview-page.tsx": {
+      "lines": 53,
+      "branches": 2,
+      "functions": 8
+    },
+    "src/renderer/views/project-page/plan-actions.ts": {
+      "lines": 21,
+      "branches": 2,
+      "functions": 8
+    },
+    "src/renderer/views/project-page/plan-events.ts": {
+      "lines": 30,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/project-page/plan-model.ts": {
+      "lines": 42,
+      "branches": 2,
+      "functions": 18
+    },
+    "src/renderer/views/project-page/plan-tab.tsx": {
+      "lines": 22,
+      "branches": 2,
+      "functions": 8
+    },
+    "src/renderer/views/project-page/project-files.ts": {
+      "lines": 41,
+      "branches": 2,
+      "functions": 17
+    },
+    "src/renderer/views/project-page/project-window.ts": {
+      "lines": 53,
+      "branches": 2,
+      "functions": 17
+    },
+    "src/renderer/views/project-page/recent-files.ts": {
+      "lines": 18,
+      "branches": 2,
+      "functions": 7
+    },
+    "src/renderer/views/project-page/reveal.ts": {
+      "lines": 35,
+      "branches": 2,
+      "functions": 7
+    },
+    "src/renderer/views/project-page/routing.ts": {
+      "lines": 168,
+      "branches": 2,
+      "functions": 24
+    },
+    "src/renderer/views/project-page/settings.tsx": {
+      "lines": 25,
+      "branches": 2,
+      "functions": 7
+    },
+    "src/renderer/views/project-page/shell-calls.ts": {
+      "lines": 2,
+      "branches": 0,
+      "functions": 2
+    },
+    "src/renderer/views/project-page/shell-page.ts": {
+      "lines": 2,
+      "branches": 0,
+      "functions": 4
+    },
+    "src/renderer/views/project-page/shell-state.ts": {
+      "lines": 0,
+      "branches": 0,
+      "functions": 2
+    },
+    "src/renderer/views/project-page/side-cards.tsx": {
+      "lines": 7,
+      "branches": 2,
+      "functions": 4
+    },
+    "src/renderer/views/project-page/start-menu.ts": {
+      "lines": 15,
+      "branches": 2,
+      "functions": 5
+    },
+    "src/renderer/views/project-page/tabs-calls.ts": {
+      "lines": 2,
+      "branches": 0,
+      "functions": 2
+    },
+    "src/renderer/views/project-page/tabs-install.ts": {
+      "lines": 0,
+      "branches": 0,
+      "functions": 1
+    },
+    "src/renderer/views/project-page/tabs-page.ts": {
+      "lines": 6,
+      "branches": 2,
+      "functions": 5
+    },
+    "src/renderer/views/projects/ProjectList.tsx": {
+      "lines": 2,
+      "branches": 2,
+      "functions": 1
+    },
+    "src/renderer/views/projects/drawers-model.ts": {
+      "lines": 1,
+      "branches": 8,
+      "functions": 1
+    },
+    "src/renderer/views/projects/drawers-render.ts": {
+      "lines": 6,
+      "branches": 7,
+      "functions": 4
+    },
+    "src/renderer/views/projects/env.ts": {
+      "lines": 53,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/projects/helpers-island.ts": {
+      "lines": 6,
+      "branches": 2,
+      "functions": 3
+    },
+    "src/renderer/views/projects/helpers.ts": {
+      "lines": 0,
+      "branches": 19,
+      "functions": 0
+    },
+    "src/renderer/views/projects/hover-preview.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/projects/html-nodes.tsx": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/projects/list-env.ts": {
+      "lines": 5,
+      "branches": 3,
+      "functions": 2
+    },
+    "src/renderer/views/projects/list-golden-driver.ts": {
+      "lines": 1,
+      "branches": 0,
+      "functions": 1
+    },
+    "src/renderer/views/projects/list-island.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/projects/list-page-env.ts": {
+      "lines": 65,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/projects/list-render.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 1
+    },
+    "src/renderer/views/projects/list-rows.ts": {
+      "lines": 9,
+      "branches": 7,
+      "functions": 3
+    },
+    "src/renderer/views/projects/menus-ask.tsx": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/projects/menus-items.ts": {
+      "lines": 9,
+      "branches": 21,
+      "functions": 9
+    },
+    "src/renderer/views/projects/order-drag.ts": {
+      "lines": 38,
+      "branches": 2,
+      "functions": 10
+    },
+    "src/renderer/views/projects/order-row.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/projects/session-launches.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/projects/session-row.tsx": {
+      "lines": 20,
+      "branches": 2,
+      "functions": 8
+    },
+    "src/renderer/views/prompt-improver/PromptImprover.tsx": {
+      "lines": 3,
+      "branches": 5,
+      "functions": 4
+    },
+    "src/renderer/views/prompt-improver/PromptImproverMain.tsx": {
+      "lines": 5,
+      "branches": 13,
+      "functions": 3
+    },
+    "src/renderer/views/prompt-improver/controller.ts": {
+      "lines": 4,
+      "branches": 4,
+      "functions": 2
+    },
+    "src/renderer/views/prompt-improver/island.tsx": {
+      "lines": 2,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/prompt-improver/tui-prompt-reader.ts": {
+      "lines": 0,
+      "branches": 21,
+      "functions": 2
+    },
+    "src/renderer/views/pull-requests/check-menu.tsx": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 1
+    },
+    "src/renderer/views/pull-requests/commits-checks-helpers.ts": {
+      "lines": 1,
+      "branches": 4,
+      "functions": 1
+    },
+    "src/renderer/views/pull-requests/commits-checks.tsx": {
+      "lines": 13,
+      "branches": 31,
+      "functions": 9
+    },
+    "src/renderer/views/pull-requests/conversation.tsx": {
+      "lines": 11,
+      "branches": 30,
+      "functions": 8
+    },
+    "src/renderer/views/pull-requests/detail-dialogs.tsx": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/renderer/views/pull-requests/detail.tsx": {
+      "lines": 209,
+      "branches": 15,
+      "functions": 40
+    },
+    "src/renderer/views/pull-requests/files.tsx": {
+      "lines": 14,
+      "branches": 22,
+      "functions": 7
+    },
+    "src/renderer/views/pull-requests/list-helpers.ts": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/renderer/views/pull-requests/list.tsx": {
+      "lines": 14,
+      "branches": 32,
+      "functions": 10
+    },
+    "src/renderer/views/pull-requests/markdown.ts": {
+      "lines": 8,
+      "branches": 4,
+      "functions": 2
+    },
+    "src/renderer/views/pull-requests/page-deps.ts": {
+      "lines": 4,
+      "branches": 0,
+      "functions": 0
+    },
+    "src/renderer/views/pull-requests/pr-editor.tsx": {
+      "lines": 0,
+      "branches": 9,
+      "functions": 0
+    },
+    "src/renderer/views/pull-requests/pr-markdown.tsx": {
+      "lines": 1,
+      "branches": 0,
+      "functions": 1
+    },
+    "src/renderer/views/pull-requests/search.ts": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/renderer/views/pull-requests/side-picker.tsx": {
+      "lines": 1,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/pull-requests/tab-ctl.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/pull-requests/tab-parts.tsx": {
+      "lines": 5,
+      "branches": 18,
+      "functions": 3
+    },
+    "src/renderer/views/pull-requests/tab-view.tsx": {
+      "lines": 3,
+      "branches": 2,
+      "functions": 3
+    },
+    "src/renderer/views/pull-requests/tab.tsx": {
+      "lines": 108,
+      "branches": 69,
+      "functions": 39
+    },
+    "src/renderer/views/remote-access/RemoteAccess.tsx": {
+      "lines": 13,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/remote-access/island.tsx": {
+      "lines": 6,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/schedules/ScheduleDialog.tsx": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/renderer/views/schedules/schedule-time-globals.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/schedules/schedules-model.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/schedules/squad-dialog.tsx": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/session-config-form/SessionConfigForm.tsx": {
+      "lines": 3,
+      "branches": 14,
+      "functions": 2
+    },
+    "src/renderer/views/session-window/PopOutPlaceholder.tsx": {
+      "lines": 5,
+      "branches": 0,
+      "functions": 3
+    },
+    "src/renderer/views/session-window/host.ts": {
+      "lines": 161,
+      "branches": 2,
+      "functions": 40
+    },
+    "src/renderer/views/session-window/session-window.ts": {
+      "lines": 150,
+      "branches": 3,
+      "functions": 51
+    },
+    "src/renderer/views/sessions-tab/SessionsBar.tsx": {
+      "lines": 8,
+      "branches": 2,
+      "functions": 5
+    },
+    "src/renderer/views/sessions-tab/sessions-tab.ts": {
+      "lines": 301,
+      "branches": 4,
+      "functions": 81
+    },
+    "src/renderer/views/settings/ClaudeSection.tsx": {
+      "lines": 8,
+      "branches": 11,
+      "functions": 2
+    },
+    "src/renderer/views/settings/LicensesDialog.tsx": {
+      "lines": 2,
+      "branches": 8,
+      "functions": 0
+    },
+    "src/renderer/views/settings/SearchResults.tsx": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/settings/SettingsForm.tsx": {
+      "lines": 0,
+      "branches": 10,
+      "functions": 0
+    },
+    "src/renderer/views/settings/SettingsPanel.tsx": {
+      "lines": 3,
+      "branches": 6,
+      "functions": 1
+    },
+    "src/renderer/views/settings/behaviour.ts": {
+      "lines": 13,
+      "branches": 4,
+      "functions": 2
+    },
+    "src/renderer/views/settings/field-state.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 1
+    },
+    "src/renderer/views/settings/island.tsx": {
+      "lines": 5,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/settings/search.ts": {
+      "lines": 9,
+      "branches": 5,
+      "functions": 4
+    },
+    "src/renderer/views/settings/sections.tsx": {
+      "lines": 31,
+      "branches": 23,
+      "functions": 12
+    },
+    "src/renderer/views/sidebar/files-drop.tsx": {
+      "lines": 61,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/sidebar/install.ts": {
+      "lines": 3,
+      "branches": 0,
+      "functions": 1
+    },
+    "src/renderer/views/sidebar/overlays-detached-a.scenarios.tsx": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/sidebar/overlays-detached-b.scenarios.tsx": {
+      "lines": 0,
+      "branches": 0,
+      "functions": 2
+    },
+    "src/renderer/views/sidebar/overlays-detached-ui.scenarios.tsx": {
+      "lines": 2,
+      "branches": 0,
+      "functions": 4
+    },
+    "src/renderer/views/sidebar/owner-document.tsx": {
+      "lines": 6,
+      "branches": 2,
+      "functions": 4
+    },
+    "src/renderer/views/sidebar/page-lookups.ts": {
+      "lines": 0,
+      "branches": 7,
+      "functions": 0
+    },
+    "src/renderer/views/sidebar/reveal.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/sidebar/search-results.ts": {
+      "lines": 33,
+      "branches": 2,
+      "functions": 12
+    },
+    "src/renderer/views/sidebar/session-list.ts": {
+      "lines": 59,
+      "branches": 4,
+      "functions": 25
+    },
+    "src/renderer/views/sidebar/sessions/SessionRow.tsx": {
+      "lines": 42,
+      "branches": 2,
+      "functions": 4
+    },
+    "src/renderer/views/sidebar/sessions/SessionsTree.tsx": {
+      "lines": 57,
+      "branches": 2,
+      "functions": 8
+    },
+    "src/renderer/views/sidebar/sessions/actions.ts": {
+      "lines": 58,
+      "branches": 2,
+      "functions": 14
+    },
+    "src/renderer/views/sidebar/sessions/enforce.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/sidebar/sessions/env.ts": {
+      "lines": 6,
+      "branches": 2,
+      "functions": 27
+    },
+    "src/renderer/views/sidebar/sessions/menu.ts": {
+      "lines": 13,
+      "branches": 2,
+      "functions": 3
+    },
+    "src/renderer/views/sidebar/sessions/model.ts": {
+      "lines": 166,
+      "branches": 4,
+      "functions": 31
+    },
+    "src/renderer/views/sidebar/sessions/render.ts": {
+      "lines": 31,
+      "branches": 2,
+      "functions": 11
+    },
+    "src/renderer/views/sidebar/sessions/ui-state.ts": {
+      "lines": 39,
+      "branches": 2,
+      "functions": 10
+    },
+    "src/renderer/views/sidebar/sidebar-page.ts": {
+      "lines": 49,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/sidebar/tips.tsx": {
+      "lines": 16,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/sidebar/two-windows.ts": {
+      "lines": 4,
+      "branches": 5,
+      "functions": 2
+    },
+    "src/renderer/views/sidebar/undock.tsx": {
+      "lines": 88,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/split/session-split.ts": {
+      "lines": 110,
+      "branches": 4,
+      "functions": 38
+    },
+    "src/renderer/views/stats/StatsCharts.tsx": {
+      "lines": 0,
+      "branches": 14,
+      "functions": 0
+    },
+    "src/renderer/views/stats/StatsView.tsx": {
+      "lines": 0,
+      "branches": 9,
+      "functions": 3
+    },
+    "src/renderer/views/stats/UsageSection.tsx": {
+      "lines": 0,
+      "branches": 3,
+      "functions": 0
+    },
+    "src/renderer/views/stats/island.tsx": {
+      "lines": 4,
+      "branches": 4,
+      "functions": 3
+    },
+    "src/renderer/views/stopped-session/stopped-session.ts": {
+      "lines": 1,
+      "branches": 2,
+      "functions": 1
+    },
+    "src/renderer/views/task-manager/OwnerRow.tsx": {
+      "lines": 1,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/renderer/views/task-manager/ProcessViewer.tsx": {
+      "lines": 1,
+      "branches": 4,
+      "functions": 1
+    },
+    "src/renderer/views/task-manager/Summary.tsx": {
+      "lines": 1,
+      "branches": 4,
+      "functions": 1
+    },
+    "src/renderer/views/task-manager/TaskManager.tsx": {
+      "lines": 3,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/renderer/views/task-manager/controller.ts": {
+      "lines": 4,
+      "branches": 2,
+      "functions": 2
+    },
+    "src/renderer/views/task-manager/island.tsx": {
+      "lines": 6,
+      "branches": 3,
+      "functions": 4
+    },
+    "src/renderer/views/task-manager/legacy.ts": {
+      "lines": 8,
+      "branches": 1,
+      "functions": 4
+    },
+    "src/renderer/views/task-runner/TaskPopover.tsx": {
+      "lines": 39,
+      "branches": 2,
+      "functions": 5
+    },
+    "src/renderer/views/task-runner/model.ts": {
+      "lines": 6,
+      "branches": 2,
+      "functions": 2
+    },
+    "src/renderer/views/task-runner/task-runner.ts": {
+      "lines": 202,
+      "branches": 2,
+      "functions": 49
+    },
+    "src/renderer/views/tiles/TilePane.tsx": {
+      "lines": 28,
+      "branches": 2,
+      "functions": 11
+    },
+    "src/renderer/views/tiles/tile-layout-model.ts": {
+      "lines": 192,
+      "branches": 2,
+      "functions": 57
+    },
+    "src/renderer/views/tiles/tile-tree.ts": {
+      "lines": 111,
+      "branches": 2,
+      "functions": 4
+    },
+    "src/renderer/views/tiles/tile-view.ts": {
+      "lines": 428,
+      "branches": 2,
+      "functions": 121
+    },
+    "src/renderer/views/transcript/Transcript.tsx": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/transcript/entries.ts": {
+      "lines": 17,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/transcript/install.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/transcript/message-search.tsx": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/renderer/views/transcript/viewer.tsx": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/viewer/EditorTabsView.tsx": {
+      "lines": 24,
+      "branches": 2,
+      "functions": 7
+    },
+    "src/renderer/views/viewer/JsonReaderTree.tsx": {
+      "lines": 44,
+      "branches": 2,
+      "functions": 8
+    },
+    "src/renderer/views/viewer/ViewerPanelView.tsx": {
+      "lines": 34,
+      "branches": 2,
+      "functions": 10
+    },
+    "src/renderer/views/viewer/ViewerToolbar.tsx": {
+      "lines": 0,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/renderer/views/viewer/editor-tabs.tsx": {
+      "lines": 146,
+      "branches": 2,
+      "functions": 57
+    },
+    "src/renderer/views/viewer/file-actions.ts": {
+      "lines": 21,
+      "branches": 2,
+      "functions": 4
+    },
+    "src/renderer/views/viewer/file-window.tsx": {
+      "lines": 31,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/viewer/json-reader.ts": {
+      "lines": 6,
+      "branches": 9,
+      "functions": 4
+    },
+    "src/renderer/views/viewer/markdown-images.ts": {
+      "lines": 2,
+      "branches": 8,
+      "functions": 0
+    },
+    "src/renderer/views/viewer/viewer-panel.ts": {
+      "lines": 749,
+      "branches": 2,
+      "functions": 109
+    },
+    "src/renderer/views/viewer/viewer-toolbar.tsx": {
+      "lines": 60,
+      "branches": 2,
+      "functions": 13
+    },
+    "src/renderer/views/web/WebPage.tsx": {
+      "lines": 3,
+      "branches": 10,
+      "functions": 4
+    },
+    "src/renderer/views/web/island.tsx": {
+      "lines": 5,
+      "branches": 1,
+      "functions": 1
+    },
+    "src/renderer/views/worktrees/SvgIcon.tsx": {
+      "lines": 0,
+      "branches": 5,
+      "functions": 1
+    },
+    "src/renderer/views/worktrees/WorktreesList.tsx": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/worktrees/WtDialogParts.tsx": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/worktrees/WtFormDialog.tsx": {
+      "lines": 2,
+      "branches": 2,
+      "functions": 1
+    },
+    "src/renderer/views/worktrees/page-deps.ts": {
+      "lines": 1,
+      "branches": 0,
+      "functions": 0
+    },
+    "src/renderer/views/worktrees/repo-tabs.ts": {
+      "lines": 0,
+      "branches": 9,
+      "functions": 0
+    },
+    "src/renderer/views/worktrees/worktrees-action-dialogs.tsx": {
+      "lines": 4,
+      "branches": 2,
+      "functions": 4
+    },
+    "src/renderer/views/worktrees/worktrees-actions.tsx": {
+      "lines": 2,
+      "branches": 4,
+      "functions": 4
+    },
+    "src/renderer/views/worktrees/worktrees-changes-dialog.tsx": {
+      "lines": 5,
+      "branches": 2,
+      "functions": 4
+    },
+    "src/renderer/views/worktrees/worktrees-changes.ts": {
+      "lines": 0,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/renderer/views/worktrees/worktrees-create-dialog.tsx": {
+      "lines": 6,
+      "branches": 2,
+      "functions": 4
+    },
+    "src/renderer/views/worktrees/worktrees-create.tsx": {
+      "lines": 12,
+      "branches": 13,
+      "functions": 6
+    },
+    "src/renderer/views/worktrees/worktrees-dialogs.tsx": {
+      "lines": 7,
+      "branches": 2,
+      "functions": 6
+    },
+    "src/renderer/views/worktrees/worktrees-list.ts": {
+      "lines": 2,
+      "branches": 10,
+      "functions": 1
+    },
+    "src/renderer/views/worktrees/worktrees-menus.ts": {
+      "lines": 0,
+      "branches": 1,
+      "functions": 0
+    },
+    "src/renderer/views/worktrees/worktrees-tab.tsx": {
+      "lines": 5,
+      "branches": 4,
+      "functions": 2
+    },
+    "src/workers/index-sessions.ts": {
+      "lines": 3,
+      "branches": 4,
+      "functions": 0
+    },
+    "src/workers/read-transcripts.ts": {
+      "lines": 2,
+      "branches": 2,
+      "functions": 0
+    },
+    "src/workers/scan-projects.ts": {
+      "lines": 0,
+      "branches": 5,
+      "functions": 1
+    },
+    "src/workers/search-files.ts": {
+      "lines": 3,
+      "branches": 6,
+      "functions": 0
+    }
+  }
+}

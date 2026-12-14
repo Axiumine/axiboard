@@ -35,7 +35,6 @@ vi.mock('../project-page/shell-state', async (a) => ({ ...(await a()) as object,
 vi.mock('../projects/helpers-island', async (a) => (await import('../../../../testing/window-forward')).projectHelpersFromWindow(await a() as Record<string, unknown>));
 
 const require = createRequire(import.meta.url);
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const golden = require('../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r13a/__goldens__');

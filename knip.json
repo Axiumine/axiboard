@@ -1,0 +1,52 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignore": [
+    "testing/classic/**",
+    "test/fixtures/**",
+    "templates/**",
+    "src/renderer/legacy/**"
+  ],
+  "ignoreBinaries": ["qodana"],
+  "ignoreExportsUsedInFile": true,
+  "workspaces": {
+    ".": {
+      "entry": [
+        "src/main/{index,agent-guard,btw-hook,ide-bridge}.ts",
+        "src/workers/*.ts",
+        "src/preload/index.ts",
+        "src/renderer/*.html",
+        "src/renderer/theme/boot.ts",
+        "src/renderer/pptx-preview/pptx-preview.ts",
+        "src/common/project-icon.ts",
+        "agent-guard.js",
+        "btw-hook.js",
+        "scripts/*.{js,mjs,ts}",
+        "scripts/css-vars/*.{js,mjs}",
+        "scripts/licenses/*.{js,mjs}",
+        "testing/**/*.{js,mjs,ts,tsx}",
+        "test/**/*.test.js",
+        "e2e/**/*.ts",
+        "src/renderer/**/*.test.tsx",
+        "src/renderer/test-setup.ts",
+        ".claude/skills/run-desktop/driver.mjs"
+      ],
+      "project": [
+        "src/**/*.{ts,tsx}",
+        "shared/src/**/*.ts",
+        "scripts/**/*.{js,mjs,ts}",
+        "testing/**/*.{js,mjs,ts,tsx}",
+        "test/**/*.js",
+        "e2e/**/*.ts",
+        "*.{js,mjs,mts}"
+      ]
+    },
+    "shared": {
+      "entry": [
+        "src/**/*.ts"
+      ],
+      "project": [
+        "src/**/*.ts"
+      ]
+    }
+  }
+}

@@ -283,7 +283,7 @@ type PiInfo = { settings: PiSettings; defaultTemplate?: string; clis?: string[];
 type PiApi = {
   getPromptImproverSettings?: () => Promise<PiInfo>;
   setPromptImproverSettings(changes: object): Promise<{ ok?: boolean; error?: string; settings?: PiSettings } | null>;
-  onPromptImproverSettingsChanged?: (listener: (settings: PiSettings) => void) => unknown;
+  onPromptImproverSettingsChanged?: (listener: (settings: PiSettings) => void) => (() => void) | undefined;
 };
 const papi = (): PiApi => (window as unknown as { api: PiApi }).api;
 
@@ -299,7 +299,7 @@ type ImproverSnap = { kind: 'none' } | { kind: 'hidden' } | { kind: 'drawn'; inf
 export class ImproverStore extends Store<ImproverSnap> {
   el: HTMLElement | null = null;
   info: PiInfo | null = null;
-  private listening = false;
+  private unfollow: (() => void) | undefined;
   editor: { info: PiInfo } | null = null;
   /** Called after each draw is on the page (the panel hides the tab of an empty section). */
   afterDraw: (() => void) | null = null;
@@ -322,6 +322,9 @@ export class ImproverStore extends Store<ImproverSnap> {
     return true;
   }
 
+  /** Stops following changes made elsewhere: the listener holds the section, which the next page replaces. */
+  dispose(): void { this.unfollow?.(); this.unfollow = undefined; }
+
   /** renderPromptImproverSettings: read, draw, and follow changes made elsewhere. */
   async render(): Promise<void> {
     if (!papi().getPromptImproverSettings) return;
@@ -332,9 +335,8 @@ export class ImproverStore extends Store<ImproverSnap> {
       return;
     }
     this.draw();
-    if (papi().onPromptImproverSettingsChanged && !this.listening) {
-      this.listening = true;
-      papi().onPromptImproverSettingsChanged!((settings) => {
+    if (papi().onPromptImproverSettingsChanged && !this.unfollow) {
+      this.unfollow = papi().onPromptImproverSettingsChanged!((settings) => {
         if (!this.el || !this.el.isConnected) return;
         this.info = { ...this.info!, settings };
         const active = activeElementInPage();

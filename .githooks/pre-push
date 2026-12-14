@@ -1,7 +1,6 @@
 #!/bin/sh
-# Before a push that changes shared/: the phone app's typecheck and tests,
-# when its repository is beside this one (scripts/pre-push-shared.mjs).
+# Before a push: the static checks of the whole tree, then the tests, and the phone app's typecheck and tests
+# when the pushed commits change shared/ (scripts/hooks.ts, scripts/pre-push-shared.mjs, docs/quality-gates.md).
 # npm install sets core.hooksPath to .githooks (scripts/install-hooks.mjs).
-# git push --no-verify skips it.
 cd "$(git rev-parse --show-toplevel)" || exit 1
-exec node scripts/pre-push-shared.mjs
+exec node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/hooks.ts pre-push

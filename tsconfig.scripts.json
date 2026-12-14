@@ -6,7 +6,10 @@
     "lib": ["ES2023"],
     "types": ["node"],
     "allowJs": true,
-    "checkJs": false
+    "checkJs": false,
+    // The gate scripts (scripts/check-*.ts, scripts/gates/) run as TypeScript under Node's type stripping,
+    // which needs the .ts extension in their relative imports.
+    "allowImportingTsExtensions": true
   },
   "include": ["scripts/**/*", "testing/**/*", "vitest.config.mts", "vite.config.mts"],
   // React test helpers (testing/**/*.tsx) need the DOM and JSX: tsconfig.renderer.json checks them.

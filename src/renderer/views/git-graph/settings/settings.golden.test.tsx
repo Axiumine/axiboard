@@ -22,7 +22,6 @@ import { pageDeps } from '../page-deps';
 import { GIT_GRAPH_SETTINGS_GLOBALS, GIT_GRAPH_SETTINGS_VALUES, installGitGraphSettings } from './island';
 
 const require = createRequire(import.meta.url);
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const golden = require('../../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../../testing/golden/r12b/__goldens__');

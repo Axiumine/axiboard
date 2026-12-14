@@ -1,5 +1,5 @@
 name: Checks
-description: One version in package.json and package-lock.json, the typecheck and the tests, on the runner's own Node.
+description: One version in package.json and package-lock.json, the static checks of the pre-push hook, the tests with the coverage gate and type coverage (docs/quality-gates.md).
 runs:
   using: composite
   steps:
@@ -32,5 +32,52 @@ runs:
       run: npm ci
     - shell: bash
       run: npm run typecheck
+    # The checks the pre-push hook runs (scripts/hooks.ts). A hook can be skipped; these cannot.
+    - name: Stricter compiler options, ratcheted (.strict-types-baseline.json)
+      shell: bash
+      run: npm run typecheck:strict
+    - name: ESLint, zero findings outside eslint-suppressions.json
+      shell: bash
+      run: npx eslint . --max-warnings 0 --concurrency auto
+    - name: Knip, ratcheted (.knip-baseline.json)
+      shell: bash
+      run: npm run knip
+    - name: Import rules (dependency-cruiser)
+      shell: bash
+      run: npm run deps
+    - name: Code caps, ratcheted (.code-caps-baseline.json)
+      shell: bash
+      run: npm run code-caps
+    - name: No secrets in the tree (secretlint)
+      shell: bash
+      run: npm run secrets
+    # The workflows themselves, with shellcheck on their scripts (the image carries it).
+    - name: actionlint
+      shell: bash
+      run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+    # The tests, measured: a new file at 100% lines, branches and functions, no file with more uncovered
+    # than in its baseline (scripts/check-coverage.ts). Linux only, where coverage is the same on every run.
     - shell: bash
-      run: npm test
+      run: npm run test:coverage
+    - name: Coverage per file (.coverage-baseline.json)
+      id: coverage
+      shell: bash
+      run: npm run coverage:check
+    # Which lines are uncovered, file by file: c8 writes them from the raw data it kept in coverage/node/tmp,
+    # vitest wrote coverage/vitest/coverage-final.json already.
+    - name: The uncovered lines of the node suite
+      if: failure() && steps.coverage.outcome == 'failure'
+      shell: bash
+      run: npx c8 report --reporter=json
+    - name: Keep the coverage reports
+      if: failure() && steps.coverage.outcome == 'failure'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: coverage-reports
+        retention-days: 7
+        path: |
+          coverage/*/coverage-summary.json
+          coverage/*/coverage-final.json
+    - name: Type coverage per tsconfig (.type-coverage-baseline.json)
+      shell: bash
+      run: npm run type-coverage

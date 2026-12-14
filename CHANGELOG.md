@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-14
+
+### Added
+
+- A session's **Split** offers a terminal in each folder of its project, as **New session** does: the session's own folder first, then the project folder and each attached one. It is the same in every split menu (the Split button, Split right and Split down, the Session Overview).
+
 ## [1.8.1] - 2026-12-14
 
 The first published version of 1.8: the Linux build of 1.8.0 stopped, so this one brings its changes too.

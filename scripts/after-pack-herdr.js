@@ -1,37 +1,57 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // @ts-check
-// after-pack-herdr.js — puts herdr-core in the app, as resources/bin/herdr-core,
-// where hc-engine.js finds it, and its licence and the notices of what it
-// includes in resources/licenses/herdr-core (run by scripts/after-pack.js,
-// electron-builder's afterPack hook). Sessions run in herdr-core so they keep running when the
-// app quits; an app without it runs them inside itself, and a new version
-// installed over one with it does not find the sessions it left running. So
-// every build carries it: npm run build:*, the Release workflow and
-// axiboard alike.
+// after-pack-herdr.js — puts herdr-core in the app, as resources/bin/herdr-core
+// (herdr-core.exe on Windows, with the ConPTY it ships beside it in
+// resources/bin/conpty), where hc-engine.js finds it, and its licence and the
+// notices of what it includes in resources/licenses/herdr-core (run by
+// scripts/after-pack.js, electron-builder's afterPack hook). Sessions run in
+// herdr-core so they keep running when the app quits; an app without it runs
+// them inside itself, and a new version installed over one with it does not
+// find the sessions it left running. So every build carries it: npm run
+// build:*, the Release workflow and axiboard alike.
 //
 // The pinned version comes from releases.herdr.dev, checked against the
 // SHA-256 in its manifest, and is kept in a cache so builds do not download it
-// again. macOS and Linux only: hc-engine.js does not run herdr-core on Windows.
+// again. macOS, Linux and Windows on x64: herdr-core has no build for Windows
+// on Arm, whose app runs its sessions inside itself.
 //
 // A build that cannot get it stops, rather than ship an app that loses its
 // sessions. AXIBOARD_SKIP_HC=1 builds without it, on purpose.
 //
 // Each build also asks releases.herdr.dev for its latest herdr-core and says
 // so when it is newer than HC_VERSION (a warning in GitHub Actions): then
-// update HC_VERSION (AGENTS.md, "Rules"). A herdr-core installed on the Mac
-// still comes before the one in the app (hc-engine.js locateHc).
+// update HC_VERSION (AGENTS.md, "Rules"). A herdr-core installed on the
+// computer still comes before the one in the app (hc-engine.js locateHc).
 
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const zlib = require('zlib');
 const { execFileSync } = require('child_process');
 
 /**
- * The files of one herdr-core build, as paths: the program, its licence and the notices of what it includes.
- * @typedef {{ bin: string, license: string, notices: string }} HerdrFiles
+ * The files of one herdr-core build, as paths: the program, its licence, the
+ * notices of what it includes, and what goes beside the program (`support`,
+ * in the same folders relative to it: Windows' ConPTY).
+ * @typedef {{ bin: string, license: string, notices: string, support?: string[] }} HerdrFiles
  */
+
+/**
+ * How a build of herdr-core is packed: the archive, the program's name, and
+ * the files it needs beside it, relative to it. The Windows build carries its
+ * own ConPTY (conpty\conpty.dll, conpty\x64\OpenConsole.exe), which herdr-core
+ * loads from beside its program: Windows' own drops input that agents answer
+ * with. Its notices are a folder of files.
+ * @param {string} target
+ * @returns {{ archive: 'zip' | 'tar.gz', program: string, support: string[] }}
+ */
+function releaseLayout(target) {
+  return target.startsWith('windows-')
+    ? { archive: 'zip', program: 'herdr-core.exe', support: ['conpty/conpty.dll', 'conpty/x64/OpenConsole.exe'] }
+    : { archive: 'tar.gz', program: 'herdr-core', support: [] };
+}
 
 /**
  * What electron-builder passes to an afterPack hook (only what this file reads).
@@ -51,8 +71,10 @@ const ARCH_NAMES = { 0: 'ia32', 1: 'x64', 2: 'armv7l', 3: 'arm64', 4: 'universal
  * @returns {string | null}
  */
 function herdrTarget(platform, arch) {
-  const system = /** @type {Record<string, string>} */ ({ darwin: 'macos', linux: 'linux' })[platform];
+  const system = /** @type {Record<string, string>} */ ({ darwin: 'macos', linux: 'linux', win32: 'windows' })[platform];
   const cpu = /** @type {Record<string, string>} */ ({ arm64: 'aarch64', x64: 'x86_64' })[arch];
+  // herdr-core is built for Windows on x64 only.
+  if (system === 'windows' && cpu !== 'x86_64') return null;
   return system && cpu ? `${system}-${cpu}` : null;
 }
 
@@ -74,6 +96,7 @@ function resourcesDir({ platform, appOutDir, productFilename }) {
 function cacheRoot() {
   if (process.env.HC_CACHE) return process.env.HC_CACHE;
   if (process.platform === 'darwin') return path.join(os.homedir(), 'Library', 'Caches', 'axiboard', 'hc');
+  if (process.platform === 'win32' && process.env.LOCALAPPDATA) return path.join(process.env.LOCALAPPDATA, 'axiboard', 'Cache', 'hc');
   return path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'), 'axiboard', 'hc');
 }
 
@@ -122,17 +145,73 @@ async function download(url) {
 }
 
 /**
+ * Write the files of a zip archive into `dest`: stored or deflated entries,
+ * as herdr-core's Windows build is packed. Node reads it, so any computer can
+ * pack the Windows app. A name that would land outside `dest` stops it.
+ * @param {Buffer} archive
+ * @param {string} dest
+ */
+function unzipInto(archive, dest) {
+  const damaged = () => new Error('the zip archive is damaged');
+  let end = archive.length - 22;
+  while (end >= 0 && archive.readUInt32LE(end) !== 0x06054b50) end -= 1;
+  if (end < 0) throw new Error('not a zip archive');
+  const root = path.resolve(dest);
+  let at = archive.readUInt32LE(end + 16);
+  for (let left = archive.readUInt16LE(end + 10); left > 0; left -= 1) {
+    if (at + 46 > archive.length || archive.readUInt32LE(at) !== 0x02014b50) throw damaged();
+    const method = archive.readUInt16LE(at + 10);
+    const packedSize = archive.readUInt32LE(at + 20);
+    const size = archive.readUInt32LE(at + 24);
+    const nameLength = archive.readUInt16LE(at + 28);
+    const local = archive.readUInt32LE(at + 42);
+    const name = archive.toString('utf8', at + 46, at + 46 + nameLength);
+    at += 46 + nameLength + archive.readUInt16LE(at + 30) + archive.readUInt16LE(at + 32);
+    if (name.endsWith('/')) continue;
+    const file = path.resolve(root, ...name.split('/'));
+    if (!file.startsWith(root + path.sep)) throw new Error(`the zip archive names a file outside it: ${name}`);
+    if (local + 30 > archive.length || archive.readUInt32LE(local) !== 0x04034b50) throw damaged();
+    const start = local + 30 + archive.readUInt16LE(local + 26) + archive.readUInt16LE(local + 28);
+    const packed = archive.subarray(start, start + packedSize);
+    if (packed.length !== packedSize) throw damaged();
+    const bytes = method === 0 ? packed : method === 8 ? zlib.inflateRawSync(packed) : null;
+    if (!bytes) throw new Error(`the zip archive packs ${name} in a way this script does not read (method ${method})`);
+    if (bytes.length !== size) throw damaged();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, bytes);
+  }
+}
+
+/**
+ * A folder of notices as one text, as the app shows them: each file under its
+ * name, herdr-core's own first.
+ * @param {string} folder
+ * @returns {string}
+ */
+function joinedNotices(folder) {
+  const own = (/** @type {string} */ name) => Number(name.startsWith('herdr-core'));
+  return fs.readdirSync(folder)
+    .filter(name => fs.statSync(path.join(folder, name)).isFile())
+    .sort((a, b) => own(b) - own(a) || a.localeCompare(b, 'en'))
+    .map(name => `==> ${name} <==\n\n${fs.readFileSync(path.join(folder, name), 'utf8').trimEnd()}\n`)
+    .join('\n');
+}
+
+/**
  * herdr-core for `target` from the cache, or downloaded and checked:
- * { bin, license, notices }. A cache with the program alone (older builds and
- * axiboard's fetch-hc.sh left it so) is downloaded again.
+ * { bin, license, notices, support }. A cache with the program alone (older
+ * builds and axiboard's fetch-hc.sh left it so) is downloaded again.
  * @param {string} target
  * @param {{ version?: string, cache?: string }} [options]
  * @returns {Promise<HerdrFiles>}
  */
 async function fetchHerdrCore(target, { version = HC_VERSION, cache = cacheRoot() } = {}) {
+  const layout = releaseLayout(target);
   const dir = path.join(cache, version, target);
-  const fetched = { bin: path.join(dir, 'herdr-core'), license: path.join(dir, 'LICENSE'), notices: path.join(dir, 'THIRD-PARTY-NOTICES') };
-  const files = Object.values(fetched);
+  const support = layout.support.map(rel => path.join(dir, ...rel.split('/')));
+  const fetched = { bin: path.join(dir, layout.program), license: path.join(dir, 'LICENSE'), notices: path.join(dir, 'THIRD-PARTY-NOTICES'), support };
+  // The program goes in last: a cache that has it has the rest.
+  const files = [fetched.license, fetched.notices, ...support, fetched.bin];
   if (files.every(file => fs.existsSync(file))) return fetched;
   const manifest = JSON.parse((await download(`${RELEASES}/core/${version}/manifest.json`)).toString('utf8'));
   const entry = manifest.targets && manifest.targets[target];
@@ -142,14 +221,26 @@ async function fetchHerdrCore(target, { version = HC_VERSION, cache = cacheRoot(
   if (sha !== entry.sha256) throw new Error(`herdr-core ${version} ${target}: checksum mismatch`);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'herdr-core-'));
   try {
-    fs.writeFileSync(path.join(tmp, 'hc.tar.gz'), archive);
-    execFileSync('tar', ['-xzf', 'hc.tar.gz'], { cwd: tmp });
-    for (const name of files.map(file => path.basename(file))) {
-      if (!fs.existsSync(path.join(tmp, name))) throw new Error(`herdr-core ${version} ${target}: the archive has no ${name}`);
+    if (layout.archive === 'zip') {
+      unzipInto(archive, tmp);
+    } else {
+      fs.writeFileSync(path.join(tmp, 'hc.tar.gz'), archive);
+      execFileSync('tar', ['-xzf', 'hc.tar.gz'], { cwd: tmp });
     }
-    fs.mkdirSync(dir, { recursive: true });
+    // The Windows build's notices are a folder: the app shows one text.
+    const notices = path.join(tmp, 'THIRD-PARTY-NOTICES');
+    if (fs.existsSync(notices) && fs.statSync(notices).isDirectory()) {
+      const text = joinedNotices(notices);
+      fs.rmSync(notices, { recursive: true, force: true });
+      fs.writeFileSync(notices, text);
+    }
+    const inArchive = (/** @type {string} */ file) => path.join(tmp, path.relative(dir, file));
     for (const file of files) {
-      fs.copyFileSync(path.join(tmp, path.basename(file)), `${file}.tmp`);
+      if (!fs.existsSync(inArchive(file))) throw new Error(`herdr-core ${version} ${target}: the archive has no ${path.relative(dir, file).split(path.sep).join('/')}`);
+    }
+    for (const file of files) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.copyFileSync(inArchive(file), `${file}.tmp`);
       fs.chmodSync(`${file}.tmp`, file === fetched.bin ? 0o755 : 0o644);
       fs.renameSync(`${file}.tmp`, file);
     }
@@ -184,12 +275,18 @@ async function afterPack(context, { fetchBinary = fetchHerdrCore, latest, env = 
     throw new Error(`herdr-core ${HC_VERSION} for ${target} could not be fetched (${/** @type {Error} */ (err).message}). Without it the app loses its sessions on quit; set AXIBOARD_SKIP_HC=1 to build without it on purpose.`);
   }
   const resources = resourcesDir({ platform, appOutDir: context.appOutDir, productFilename: context.packager.appInfo.productFilename });
-  const dest = path.join(resources, 'bin', 'herdr-core');
+  const dest = path.join(resources, 'bin', releaseLayout(target).program);
   const licenses = path.join(resources, 'licenses', 'herdr-core');
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.mkdirSync(licenses, { recursive: true });
   fs.copyFileSync(fetched.bin, dest);
   fs.chmodSync(dest, 0o755);
+  // What the program loads from beside it (Windows' ConPTY), in the same folders.
+  for (const file of fetched.support || []) {
+    const to = path.join(path.dirname(dest), path.relative(path.dirname(fetched.bin), file));
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.copyFileSync(file, to);
+  }
   fs.copyFileSync(fetched.license, path.join(licenses, 'LICENSE'));
   fs.copyFileSync(fetched.notices, path.join(licenses, 'THIRD-PARTY-NOTICES'));
   log(`  • herdr-core ${HC_VERSION} (${target}) in ${path.relative(context.appOutDir, dest)}`);
@@ -203,4 +300,4 @@ async function afterPack(context, { fetchBinary = fetchHerdrCore, latest, env = 
 
 module.exports = afterPack;
 module.exports.default = afterPack;
-Object.assign(module.exports, { ARCH_NAMES, afterPack, herdrTarget, resourcesDir, fetchHerdrCore, isNewerVersion, latestHerdrCore, HC_VERSION });
+Object.assign(module.exports, { ARCH_NAMES, afterPack, herdrTarget, releaseLayout, resourcesDir, fetchHerdrCore, unzipInto, isNewerVersion, latestHerdrCore, HC_VERSION });

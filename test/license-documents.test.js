@@ -21,12 +21,12 @@ function write(file, text) {
 }
 
 /** The documents of an app in a folder of its own: `files` are written under it. */
-function documents(t, { platform = 'darwin', packaged = true, files = [], openPath = async () => '' } = {}) {
+function documents(t, { platform = 'darwin', arch = 'x64', packaged = true, files = [], openPath = async () => '' } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'license-documents-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   for (const file of files) write(path.join(root, file), `text of ${file}`);
   const docs = createLicenseDocuments({
-    packaged, platform, openPath,
+    packaged, platform, arch, openPath,
     resourcesPath: path.join(root, 'resources'),
     execDir: path.join(root, 'exec'),
     appDir: path.join(root, 'repo'),
@@ -40,7 +40,7 @@ const BESIDE = ['exec/LICENSE.electron.txt', 'exec/LICENSES.chromium.html'];
 const PACKED = {
   darwin: [...LICENSES, ...HERDR, 'resources/bin/gh.LICENSE', 'resources/licenses/electron/LICENSE', 'resources/licenses/electron/LICENSES.chromium.html'],
   linux: [...LICENSES, ...HERDR, 'resources/bin/gh.LICENSE', ...BESIDE],
-  win32: [...LICENSES, 'resources/bin/gh.LICENSE', ...BESIDE],
+  win32: [...LICENSES, ...HERDR, 'resources/bin/gh.LICENSE', ...BESIDE],
 };
 
 test('every document is found where the packed app of each system has it', (t) => {
@@ -61,10 +61,11 @@ test('the list starts with the app\'s own licence, and tells the window no path'
   assert.ok(!JSON.stringify(docs.list()).includes(root));
 });
 
-test('there is no herdr-core on Windows, so none of its documents', (t) => {
-  const { docs } = documents(t, { platform: 'win32', files: PACKED.win32 });
+test('there is no herdr-core in the app for Windows on Arm, so none of its documents', (t) => {
+  const { docs } = documents(t, { platform: 'win32', arch: 'arm64', files: PACKED.win32.filter(f => !HERDR.includes(f)) });
   assert.ok(docs.list().every(d => !d.id.startsWith('herdr-core')));
   assert.ok(docs.read('herdr-core').error);
+  assert.ok(docs.list().every(d => d.available));
 });
 
 test('from the source, the documents come from the repository, and one it does not have says so', (t) => {

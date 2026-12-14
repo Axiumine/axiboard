@@ -25,7 +25,7 @@ function write(file, text) {
  * an app packed from it, with ws@1.0.0 and, inside it, @s/moved@2.0.0, and
  * both programs in bin.
  */
-async function packed(t, platform, { arch = 1, covered = ['@s/moved@2.0.0', 'ws@1.0.0'] } = {}) {
+async function packed(t, platform, { arch = 1, covered = ['@s/moved@2.0.0', 'ws@1.0.0'], herdr = true } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'after-pack-licenses-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const appDir = path.join(root, 'app');
@@ -44,8 +44,8 @@ async function packed(t, platform, { arch = 1, covered = ['@s/moved@2.0.0', 'ws@
   await asar.createPackage(source, path.join(resources, 'app.asar'));
   write(path.join(resources, 'bin', platform === 'win32' ? 'gh.exe' : 'gh'), '');
   write(path.join(resources, 'bin', 'gh.LICENSE'), 'MIT');
-  if (platform !== 'win32') {
-    write(path.join(resources, 'bin', 'herdr-core'), '');
+  if (herdr) {
+    write(path.join(resources, 'bin', platform === 'win32' ? 'herdr-core.exe' : 'herdr-core'), '');
     write(path.join(resources, 'licenses/herdr-core/LICENSE'), 'Apache');
     write(path.join(resources, 'licenses/herdr-core/THIRD-PARTY-NOTICES'), 'Ghostty');
   }
@@ -271,8 +271,8 @@ test('an archive that is never complete stops the build after 30 seconds, and it
   fs.writeFileSync(name, bytes.subarray(0, -1));
   await assert.rejects(packedPackages(name, { ...waitsOf(...Array(100).fill(() => {})), limit: 2000 }), /app\.asar is still not complete after 2 seconds/);
 
-  // The build stops too, and gets no licences.
-  const { context, options, resources, licenses } = await packed(t, 'win32');
+  // The build stops too, and gets no licences (the app for Windows on Arm: herdr-core, which it lacks, puts its own there first).
+  const { context, options, resources, licenses } = await packed(t, 'win32', { arch: 3, herdr: false });
   const file = path.join(resources, 'app.asar');
   fs.writeFileSync(file, bytes.subarray(0, -1));
   const wait = waitsOf(...Array(10_000).fill(() => {}));
@@ -356,6 +356,16 @@ test('a program in the app needs its licence, and one left out on purpose does n
   }
   const { context, options, resources } = await packed(t, 'linux');
   for (const file of ['bin/gh', 'bin/gh.LICENSE', 'bin/herdr-core', 'licenses/herdr-core']) fs.rmSync(path.join(resources, file), { recursive: true });
+  await afterPack(context, options);
+});
+
+test('the app for Windows needs herdr-core\'s licences, and the one for Windows on Arm, which has no herdr-core, does not', async (t) => {
+  for (const file of ['licenses/herdr-core/LICENSE', 'licenses/herdr-core/THIRD-PARTY-NOTICES']) {
+    const { context, options, resources } = await packed(t, 'win32');
+    fs.rmSync(path.join(resources, file));
+    await assert.rejects(afterPack(context, options), new RegExp(file));
+  }
+  const { context, options } = await packed(t, 'win32', { arch: 3, herdr: false });
   await afterPack(context, options);
 });
 

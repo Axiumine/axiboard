@@ -6,9 +6,10 @@ const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const zlib = require('zlib');
 const { execFileSync } = require('child_process');
 
-const { afterPack, fetchHerdrCore, herdrTarget, resourcesDir, isNewerVersion, HC_VERSION } = require('../scripts/after-pack-herdr');
+const { afterPack, fetchHerdrCore, herdrTarget, resourcesDir, unzipInto, isNewerVersion, HC_VERSION } = require('../scripts/after-pack-herdr');
 
 function packed(platform, arch) {
   const appOutDir = fs.mkdtempSync(path.join(os.tmpdir(), 'after-pack-'));
@@ -22,12 +23,13 @@ function packed(platform, arch) {
   return { context, appOutDir, fetched: { bin, license, notices } };
 }
 
-test('herdrTarget names the herdr-core build of each Mac and Linux, and none for Windows', () => {
+test('herdrTarget names the herdr-core build of each Mac, Linux and Windows on x64, and none for Windows on Arm', () => {
   assert.equal(herdrTarget('darwin', 'arm64'), 'macos-aarch64');
   assert.equal(herdrTarget('darwin', 'x64'), 'macos-x86_64');
   assert.equal(herdrTarget('linux', 'x64'), 'linux-x86_64');
   assert.equal(herdrTarget('linux', 'arm64'), 'linux-aarch64');
-  assert.equal(herdrTarget('win32', 'x64'), null);
+  assert.equal(herdrTarget('win32', 'x64'), 'windows-x86_64');
+  assert.equal(herdrTarget('win32', 'arm64'), null);
   assert.equal(herdrTarget('darwin', 'universal'), null);
 });
 
@@ -55,16 +57,63 @@ test('afterPack puts herdr-core\'s licence and the notices of what it includes i
   assert.equal(fs.readFileSync(path.join(dir, 'THIRD-PARTY-NOTICES'), 'utf8'), 'Ghostty (MIT)\n');
 });
 
+/**
+ * A zip archive of `files` (name: text), deflated, as herdr-core's Windows
+ * build is packed. The CRCs are left at 0: the archive's SHA-256 is what is checked.
+ */
+function zipOf(files) {
+  const parts = [];
+  const central = [];
+  let offset = 0;
+  for (const [name, text] of Object.entries(files)) {
+    const data = Buffer.from(text);
+    const packedData = zlib.deflateRawSync(data);
+    const nameBytes = Buffer.from(name);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(8, 8);
+    local.writeUInt32LE(packedData.length, 18);
+    local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(nameBytes.length, 26);
+    const entry = Buffer.alloc(46);
+    entry.writeUInt32LE(0x02014b50, 0);
+    entry.writeUInt16LE(20, 4);
+    entry.writeUInt16LE(20, 6);
+    entry.writeUInt16LE(8, 10);
+    entry.writeUInt32LE(packedData.length, 20);
+    entry.writeUInt32LE(data.length, 24);
+    entry.writeUInt16LE(nameBytes.length, 28);
+    entry.writeUInt32LE(offset, 42);
+    parts.push(local, nameBytes, packedData);
+    central.push(entry, nameBytes);
+    offset += 30 + nameBytes.length + packedData.length;
+  }
+  const directory = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(central.length / 2, 8);
+  end.writeUInt16LE(central.length / 2, 10);
+  end.writeUInt32LE(directory.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...parts, directory, end]);
+}
+
 /** Serve a herdr-core release whose archive has `files`, and count the archives downloaded. */
-function serveRelease(t, files) {
+function serveRelease(t, files, { target = 'linux-x86_64' } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'herdr-release-'));
-  for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), text);
-  execFileSync('tar', ['-czf', 'hc.tar.gz', ...Object.keys(files)], { cwd: dir });
-  const archive = fs.readFileSync(path.join(dir, 'hc.tar.gz'));
+  let archive;
+  if (target.startsWith('windows-')) {
+    archive = zipOf(files);
+  } else {
+    for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), text);
+    execFileSync('tar', ['-czf', 'hc.tar.gz', ...Object.keys(files)], { cwd: dir });
+    archive = fs.readFileSync(path.join(dir, 'hc.tar.gz'));
+  }
   const sha256 = crypto.createHash('sha256').update(archive).digest('hex');
   const served = { archives: 0, cache: path.join(dir, 'cache') };
   t.mock.method(globalThis, 'fetch', async (url) => {
-    if (String(url).endsWith('manifest.json')) return new Response(JSON.stringify({ targets: { 'linux-x86_64': { url: 'https://example.com/hc.tar.gz', sha256 } } }));
+    if (String(url).endsWith('manifest.json')) return new Response(JSON.stringify({ targets: { [target]: { url: 'https://example.com/hc.archive', sha256 } } }));
     served.archives += 1;
     return new Response(archive);
   });
@@ -97,11 +146,70 @@ test('afterPack stops the build when herdr-core cannot be fetched, unless it is 
   assert.equal(await afterPack(context, { fetchBinary: failing, env: { AXIBOARD_SKIP_HC: '1' }, log: () => {} }), null);
 });
 
-test('afterPack leaves Windows without herdr-core', async () => {
-  const { context } = packed('win32', 1);
+test('afterPack leaves Windows on Arm without herdr-core, which has no build for it', async () => {
+  const { context } = packed('win32', 3);
   let fetched = false;
   assert.equal(await afterPack(context, { fetchBinary: async () => { fetched = true; }, env: {}, log: () => {} }), null);
   assert.equal(fetched, false);
+});
+
+/** The files of herdr-core's Windows build, as its zip archive has them. */
+const WINDOWS_RELEASE = {
+  'herdr-core.exe': 'program',
+  'conpty/conpty.dll': 'dll',
+  'conpty/x64/OpenConsole.exe': 'console',
+  LICENSE: 'Apache License',
+  'THIRD-PARTY-NOTICES/Microsoft.Windows.Console.ConPTY-LICENSE.txt': 'MIT\n',
+  'THIRD-PARTY-NOTICES/herdr-core.txt': 'Ghostty (MIT)\n',
+};
+
+test('fetchHerdrCore unpacks the Windows build: the program, its ConPTY beside it, and its notices as one text', async (t) => {
+  const served = serveRelease(t, WINDOWS_RELEASE, { target: 'windows-x86_64' });
+  const fetched = await fetchHerdrCore('windows-x86_64', { version: '1.0.0', cache: served.cache });
+  const dir = path.join(served.cache, '1.0.0', 'windows-x86_64');
+  assert.equal(fetched.bin, path.join(dir, 'herdr-core.exe'));
+  assert.equal(fs.readFileSync(fetched.bin, 'utf8'), 'program');
+  assert.deepEqual(fetched.support, [path.join(dir, 'conpty', 'conpty.dll'), path.join(dir, 'conpty', 'x64', 'OpenConsole.exe')]);
+  assert.deepEqual(fetched.support.map(file => fs.readFileSync(file, 'utf8')), ['dll', 'console']);
+  assert.equal(fs.readFileSync(fetched.license, 'utf8'), 'Apache License');
+  assert.equal(fs.readFileSync(fetched.notices, 'utf8'),
+    '==> herdr-core.txt <==\n\nGhostty (MIT)\n\n==> Microsoft.Windows.Console.ConPTY-LICENSE.txt <==\n\nMIT\n');
+  assert.deepEqual(await fetchHerdrCore('windows-x86_64', { version: '1.0.0', cache: served.cache }), fetched);
+  assert.equal(served.archives, 1, 'a whole cache is used as it is');
+});
+
+test('fetchHerdrCore refuses a Windows build without its ConPTY', async (t) => {
+  const { ['conpty/x64/OpenConsole.exe']: _left, ...files } = WINDOWS_RELEASE;
+  const served = serveRelease(t, files, { target: 'windows-x86_64' });
+  await assert.rejects(fetchHerdrCore('windows-x86_64', { version: '1.0.0', cache: served.cache }), /the archive has no conpty\/x64\/OpenConsole\.exe/);
+});
+
+test('unzipInto writes nothing outside its folder', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'herdr-unzip-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  assert.throws(() => unzipInto(zipOf({ '../escaped': 'x' }), path.join(dir, 'into')), /outside/);
+  assert.equal(fs.existsSync(path.join(dir, 'escaped')), false);
+  assert.throws(() => unzipInto(Buffer.from('not a zip at all, but long enough to be read'), dir), /not a zip archive/);
+});
+
+test('afterPack puts the Windows herdr-core in the app as bin/herdr-core.exe, with its ConPTY in bin/conpty', async () => {
+  const { context, appOutDir } = packed('win32', 1);
+  const cache = path.join(appOutDir, 'cache');
+  const write = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); return file; };
+  const fetched = {
+    bin: write(path.join(cache, 'herdr-core.exe'), 'program'),
+    license: write(path.join(cache, 'LICENSE'), 'Apache License'),
+    notices: write(path.join(cache, 'THIRD-PARTY-NOTICES'), 'Ghostty'),
+    support: [write(path.join(cache, 'conpty', 'conpty.dll'), 'dll'), write(path.join(cache, 'conpty', 'x64', 'OpenConsole.exe'), 'console')],
+  };
+  const asked = [];
+  const dest = await afterPack(context, { fetchBinary: async (target) => { asked.push(target); return fetched; }, latest: async () => null, env: {}, log: () => {} });
+  assert.deepEqual(asked, ['windows-x86_64']);
+  const bin = path.join(appOutDir, 'resources', 'bin');
+  assert.equal(dest, path.join(bin, 'herdr-core.exe'));
+  assert.equal(fs.readFileSync(path.join(bin, 'conpty', 'conpty.dll'), 'utf8'), 'dll');
+  assert.equal(fs.readFileSync(path.join(bin, 'conpty', 'x64', 'OpenConsole.exe'), 'utf8'), 'console');
+  assert.equal(fs.readFileSync(path.join(appOutDir, 'resources', 'licenses', 'herdr-core', 'THIRD-PARTY-NOTICES'), 'utf8'), 'Ghostty');
 });
 
 test('isNewerVersion compares herdr-core versions number by number', () => {

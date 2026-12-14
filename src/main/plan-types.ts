@@ -46,9 +46,11 @@ export interface PlanEntryRow {
   updatedAt: string;
   updatedBy: string | null;
   deletedAt: string | null;
+  /** When a phase or a todo went into the archive, null while it is active. An item has none: it goes with its phase. */
+  archivedAt: string | null;
 }
 
-export type PlanEntryPatch = Partial<Pick<PlanEntryRow, 'text' | 'done' | 'position' | 'phaseId' | 'deletedAt' | 'updatedAt' | 'updatedBy'>>;
+export type PlanEntryPatch = Partial<Pick<PlanEntryRow, 'text' | 'done' | 'position' | 'phaseId' | 'deletedAt' | 'archivedAt' | 'updatedAt' | 'updatedBy'>>;
 
 /**
  * A file read into the database: at the move ('migration'), or written by a

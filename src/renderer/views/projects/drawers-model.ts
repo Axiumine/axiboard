@@ -54,11 +54,13 @@ export function projectDrawerOpen(project: PProject): boolean {
 export function projectDrawerStats(project: PProject): { planDone: number; planTotal: number; todosOpen: number; todosTotal: number } {
   const plan = parsePlan(E.fileContent(project, 'plan-tracker.md'));
   const todos = parseTodos(E.fileContent(project, 'todos.md'));
+  // The two files have what is active; the archive is counted with it.
+  const archive = E.archivedCounts(project);
   return {
-    planDone: plan.done,
-    planTotal: plan.phases.length,
+    planDone: plan.done + archive.phasesDone,
+    planTotal: plan.phases.length + archive.phases,
     todosOpen: todos.filter(t => !t.done).length,
-    todosTotal: todos.length,
+    todosTotal: todos.length + archive.todos,
   };
 }
 

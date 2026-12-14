@@ -92,12 +92,13 @@ const CHANGES_PLAN: ToolAnnotations = { readOnlyHint: false, destructiveHint: fa
 // The plan's tools (plan-store.ts): which project, and the shape of one change of update_plan.
 const planProject = () => text('The project, by its name or its id (list_projects). If left out, your own.');
 const PLAN_ENTRY_MAX = 2000;
+const PLAN_PHASES_MAX = 20;
 const planChange: ToolProperty = {
   type: 'object',
   description: 'One change.',
   properties: {
-    op: choice('What to do.', ['add_phase', 'add_item', 'add_todo', 'set_done', 'set_text', 'delete', 'restore', 'move']),
-    id: text('The phase, item or todo to change (set_done, set_text, delete, restore, move): its id from read_plan, or the "ref" of an add earlier in this call.', { minLength: 1, maxLength: 200 }),
+    op: choice('What to do.', ['add_phase', 'add_item', 'add_todo', 'set_done', 'set_text', 'delete', 'restore', 'archive', 'unarchive', 'move']),
+    id: text('The phase, item or todo to change (set_done, set_text, delete, restore, move; a phase for archive and unarchive): its id from read_plan, or the "ref" of an add earlier in this call.', { minLength: 1, maxLength: 200 }),
     phase: text('add_item: the phase it goes into; move: the phase an item moves to. Its id, or the "ref" of an add_phase earlier in this call.', { minLength: 1, maxLength: 200 }),
     text: text('add_*: the text of the new phase, item or todo; set_text: its new text. One line.', { minLength: 1, maxLength: PLAN_ENTRY_MAX }),
     done: { type: 'boolean', description: 'set_done: ticked or not. add_*: whether it starts ticked (a new phase without it has no tick of its own: it is done when all its items are).' },
@@ -231,13 +232,18 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'read_plan',
-    description: "Read your project's plan in Axiboard: its phases with their items, and its todos, each with its id and whether it is ticked. The plan is kept in Axiboard, as phases, items and todos only (it has no free text): plan.md, plan-tracker.md and todos.md are not used.",
-    inputSchema: schema({ project: planProject() }),
+    description: "Read your project's plan in Axiboard: phases with their items, and todos. Without options it gives an index: the active phases, each with its id and how many of its items are open, and how many todos are open. Then ask only for what you need: \"phases\" for the items of some phases, \"todos\" for the open todos, \"archived\" for what is in the archive. With an option, the answer has only what it asks for. What is done is in the archive, not in the index. The plan is kept in Axiboard only (it has no free text): plan.md, plan-tracker.md and todos.md are not used.",
+    inputSchema: schema({
+      project: planProject(),
+      phases: { type: 'array', description: 'The ids of the phases to read whole, with each item, its id and whether it is ticked. An archived phase can be read too.', items: { type: 'string', minLength: 1, maxLength: 200 }, minItems: 1, maxItems: PLAN_PHASES_MAX },
+      todos: yesOrNo('The open todos, each with its id.', false),
+      archived: yesOrNo('The titles of the archived phases and the archived todos, with their ids.', false),
+    }),
     annotations: READS,
   },
   {
     name: 'update_plan',
-    description: "Change the phases, items and todos of your project's plan: several changes in one call, all made or none. Each change has \"op\" and what that op takes: add_phase (text, done, after), add_item (phase, text, done, after), add_todo (text, done, after), set_done (id, done), set_text (id, text), delete (id: a phase goes with its items), restore (id), move (id, after; an item also phase). An add may set \"ref\", which later changes of the same call use as the id. The answer has the ids of what was added.",
+    description: "Change the phases, items and todos of your project's plan: several changes in one call, all made or none. Each change has \"op\" and what that op takes: add_phase (text, done, after), add_item (phase, text, done, after), add_todo (text, done, after), set_done (id, done), set_text (id, text), delete (id: a phase goes with its items), restore (id), archive and unarchive (id of a phase), move (id, after; an item also phase). An add may set \"ref\", which later changes of the same call use as the id. The answer has the ids of what was added. A phase that is done, and a ticked todo, go into the archive by themselves, and come back when they are open again: archive by hand only a phase that is dropped unfinished.",
     inputSchema: schema({
       project: planProject(),
       changes: { type: 'array', description: 'The changes, made in this order.', items: planChange, minItems: 1, maxItems: 200 },
@@ -252,6 +258,7 @@ const OWN_ERRORS: Record<string, string> = {
   worktree: '"worktree" must be a branch name of 1 to 100 characters: letters, digits and . _ / -.',
   subject: '"subject" must be one line of 1 to 200 characters.',
   paths: '"paths" must be a list of 1 to 100 paths, each of 1 to 4096 characters.',
+  phases: `"phases" must be a list of 1 to ${PLAN_PHASES_MAX} ids of phases.`,
   changes: '"changes" must be a list of 1 to 200 changes, each an object with "op" and only the fields of update_plan\'s description: id, phase, text (one line of 1 to 2000 characters), done, after, ref.',
 };
 

@@ -16,7 +16,7 @@ import { htmlElements } from './html-elements';
 import { Checkbox } from './form-bits';
 import { EditableText, TodoInput } from './InlineEdit';
 import { recentFileDir, recentFilesByProject } from './recent-files';
-import { planEntryId } from './project-files';
+import { archivedCounts, planEntryId } from './project-files';
 import { planReadOnly } from './plan-model';
 import { own as shell } from './shell-calls';
 import { call } from './shell-page';
@@ -37,22 +37,25 @@ interface Todo { id?: string; line: number; text: string; done: boolean }
 
 function PlanCard({ project }: { project: ShellProject }): ReactElement {
   const plan = more.parsePlan(own.fileContent(project, 'plan-tracker.md'));
-  const pct = plan.phases.length ? Math.round((plan.done / plan.phases.length) * 100) : 0;
+  const archive = archivedCounts(project);
+  const done = plan.done + archive.phasesDone;
+  const total = plan.phases.length + archive.phases;
+  const pct = total ? Math.round((done / total) * 100) : 0;
   return (
     <div className="ws-card">
       <div className="ws-card-h">
         <span className="ws-card-title">Plan</span>
-        <span className="ws-card-meta">{plan.phases.length ? `${plan.done} of ${plan.phases.length} phases` : ''}</span>
+        <span className="ws-card-meta">{total ? `${done} of ${total} phases` : ''}</span>
         <span className="ws-flex"></span>
         <button type="button" className="ws-ghost ws-ghost--sm" id="ws-plan-open" title="The Plan tab: the phases of the plan" onClick={() => shell.showProjectTab(project, 'plan')}>Open</button>
       </div>
-      {plan.phases.length ? (
+      {total ? (
         <>
           <div className="ws-progress"><div className="ws-progress-fill" style={{ width: `${pct}%` }}></div></div>
           <div className="ws-card-row">
             {plan.next
               ? <>{htmlElements(call.stateDot('', 'proj-dot--next'))}<span className="ws-card-strong">{`Next: ${plan.next.title}`}</span></>
-              : <>{htmlElements(call.stateDot('', 'proj-dot--done'))}<span className="ws-card-strong">Every phase is done</span></>}
+              : <>{htmlElements(call.stateDot('', 'proj-dot--done'))}<span className="ws-card-strong">{done === total ? 'Every phase is done' : 'No active phase'}</span></>}
           </div>
         </>
       ) : (
@@ -102,7 +105,7 @@ function TodosCard({ project, side }: CardProps): ReactElement {
   const todos: Todo[] = more.parseTodos(own.fileContent(project, 'todos.md'))
     .map(todo => ({ ...todo, id: planEntryId(project, 'todos.md', todo.line) ?? undefined }));
   const open = todos.filter(t => !t.done);
-  const doneTodos = todos.length - open.length;
+  const doneTodos = todos.length - open.length + archivedCounts(project).todos;
   const [adding, setAdding] = useDrawState(false);
   return (
     <div className="ws-card">

@@ -16,9 +16,9 @@ import { Checkbox } from './form-bits';
 import { EditableText, TodoInput } from './InlineEdit';
 import { LinkedBadge } from './LinkedBadge';
 import { own } from './tabs-calls';
-import { changePlan, itemPrompt, phaseKey, planReadOnly } from './plan-model';
+import { active, changePlan, itemPrompt, phaseKey, planReadOnly } from './plan-model';
 import type { PlanData, PlanItem, PlanPhase, PlanTabState } from './plan-model';
-import { showEntryMenu } from './plan-actions';
+import { applyAndReload, showEntryMenu } from './plan-actions';
 import type { ShellProject } from './shell-state';
 import { alertOnTarget } from '../../ui/overlay-target';
 
@@ -102,15 +102,22 @@ export function PhaseRowBody({ project, state, data, phase, expanded, onToggle, 
     onToggle(open);
   };
   const titleItem: PlanItem = { id: phase.id, line: phase.line, text: phase.title, done: phase.done };
-  const phases = data.plan?.phases || [];
+  const isArchived = !!phase.archivedAt;
+  // Its place is among the active ones; an archived phase has none.
+  const phases = isArchived ? [phase] : active(data.plan?.phases);
+  const archiveRow = {
+    label: isArchived ? 'Unarchive' : 'Archive',
+    icon: PICONS.archive(13),
+    onClick: () => { void applyAndReload(project, state, [{ op: isArchived ? 'unarchive' : 'archive', id: phase.id! }]); },
+  };
   const openMenu = (anchor: Element): void => showEntryMenu({
-    project, state, anchor, list: phases, index: phases.indexOf(phase), text: phase.title, tab: 'plan',
+    project, state, anchor, list: phases, index: phases.indexOf(phase), text: phase.title, tab: 'plan', moves: !isArchived,
     editLabel: 'Rename', deleteLabel: 'Delete the phase',
-    first: [{
+    first: isArchived ? [archiveRow] : [{
       label: 'Add an item',
       icon: PICONS.plus(13),
       onClick: () => { state.adding = phase.id; state.expanded.add(key); state.collapsed?.delete(key); again(); },
-    }],
+    }, archiveRow],
     onEdit: () => editInRow(project, 'plan', titleItem, anchor, '.ws-phase-head', '.ws-phase-title', () => own.reloadPlanAndRender(project, state)),
   });
   return (
@@ -130,7 +137,7 @@ export function PhaseRowBody({ project, state, data, phase, expanded, onToggle, 
         <span className="ws-phase-meta">{hasItems ? `${phase.ticked}/${phase.items.length}` : (isNext ? 'next' : '')}</span>
         <LinkedBadge data={data} kind="plan" text={phase.title} />
         <span className="ws-flex"></span>
-        {!phase.done ? (
+        {!phase.done && !isArchived ? (
           <button
             type="button"
             className="ws-ghost ws-ghost--sm ws-phase-start"

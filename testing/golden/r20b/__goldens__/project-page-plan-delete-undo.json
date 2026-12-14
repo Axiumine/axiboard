@@ -280,7 +280,10 @@
         {
           "method": "getProjectPlan",
           "args": [
-            "p1"
+            "p1",
+            {
+              "archive": true
+            }
           ]
         },
         {
@@ -292,7 +295,10 @@
         {
           "method": "getProjectPlan",
           "args": [
-            "p1"
+            "p1",
+            {
+              "archive": true
+            }
           ]
         },
         {
@@ -464,7 +470,10 @@
         {
           "method": "getProjectPlan",
           "args": [
-            "p1"
+            "p1",
+            {
+              "archive": true
+            }
           ]
         }
       ],
@@ -626,7 +635,10 @@
         {
           "method": "getProjectPlan",
           "args": [
-            "p1"
+            "p1",
+            {
+              "archive": true
+            }
           ]
         }
       ],
@@ -765,12 +777,15 @@
         {
           "method": "getProjectPlan",
           "args": [
-            "p1"
+            "p1",
+            {
+              "archive": true
+            }
           ]
         }
       ],
       "log": [
-        "menu anchor <button.ws-ghost.ws-ghost--sm.ws-phase-more> [Add an item * | Rename * | Move up [disabled] | Move down | - | Delete the phase *]"
+        "menu anchor <button.ws-ghost.ws-ghost--sm.ws-phase-more> [Add an item * | Archive * | Rename * | Move up [disabled] | Move down | - | Delete the phase *]"
       ],
       "dialogs": [],
       "storage": {},

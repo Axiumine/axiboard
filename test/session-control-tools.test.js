@@ -109,13 +109,17 @@ test('the schemas have the arguments and the limits of the design', () => {
   assert.deepEqual(shape('release_files'), { paths });
   assert.deepEqual(shape('ui_reference'), {});
   assert.deepEqual(shape('show_ui'), { title: { type: 'string', minLength: 1, maxLength: 120 }, ui: { type: 'string', minLength: 1, maxLength: 100000 } });
-  assert.deepEqual(shape('read_plan'), { project: text });
+  assert.deepEqual(shape('read_plan'), {
+    project: text,
+    phases: { type: 'array', items: { type: 'string', minLength: 1, maxLength: 200 }, minItems: 1, maxItems: 20 },
+    todos: { type: 'boolean', default: false }, archived: { type: 'boolean', default: false },
+  });
   const changes = shape('update_plan').changes;
   assert.deepEqual({ ...changes, items: undefined }, { type: 'array', items: undefined, minItems: 1, maxItems: 200 });
   assert.deepEqual(changes.items.required, ['op']);
   assert.equal(changes.items.additionalProperties, false);
   assert.deepEqual(Object.keys(changes.items.properties), ['op', 'id', 'phase', 'text', 'done', 'after', 'ref']);
-  assert.deepEqual(changes.items.properties.op.enum, ['add_phase', 'add_item', 'add_todo', 'set_done', 'set_text', 'delete', 'restore', 'move']);
+  assert.deepEqual(changes.items.properties.op.enum, ['add_phase', 'add_item', 'add_todo', 'set_done', 'set_text', 'delete', 'restore', 'archive', 'unarchive', 'move']);
 
   assert.deepEqual(TOOLS.map(t => [t.name, required(t.name)]), [
     ['list_projects', []], ['list_sessions', []], ['start_session', ['prompt']],

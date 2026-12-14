@@ -2433,7 +2433,7 @@ test("read_plan and update_plan work on the caller's project, or the one it name
     assert.equal(result.ok, true, result.error);
     return result.value;
   };
-  assert.deepEqual(await value('read_plan'), { project: { id: 'p1', name: 'App' }, phases: [], todos: [] });
+  assert.deepEqual(await value('read_plan'), { project: { id: 'p1', name: 'App' }, phases: [], openTodos: 0, archived: { phases: 0, todos: 0 } });
 
   const update = await value('update_plan', { changes: [
     { op: 'add_phase', text: 'Phase 1: Build', ref: 'a' },
@@ -2442,19 +2442,52 @@ test("read_plan and update_plan work on the caller's project, or the one it name
     { op: 'add_todo', text: 'Ask about the icon' },
   ] });
   assert.deepEqual(update, { changed: true, added: ['entry-1', 'entry-2', 'entry-3', 'entry-4'], refs: { a: 'entry-1' } });
-  let plan = await value('read_plan');
+  let plan = await value('read_plan', { phases: ['entry-1'], todos: true });
   assert.deepEqual(plan.phases, [{ id: 'entry-1', title: 'Phase 1: Build', done: false, items: [
     { id: 'entry-3', text: 'Store', done: false }, { id: 'entry-2', text: 'Tables', done: true },
   ] }], '"after": "" is the first place');
-  assert.deepEqual(plan.todos, [{ id: 'entry-4', text: 'Ask about the icon', done: false }]);
+  assert.deepEqual(plan.todos, [{ id: 'entry-4', text: 'Ask about the icon' }]);
   // The tick is the caller's.
   await value('update_plan', { changes: [{ op: 'set_done', id: 'entry-3', done: true }] });
   assert.deepEqual(app.planDb.planRows.links.map(link => [link.itemText, link.sessionId, link.entryId]), [['Tables', 'lead', 'entry-2'], ['Store', 'lead', 'entry-3']]);
 
   // Another project, by name or id.
   await value('update_plan', { project: 'other', changes: [{ op: 'add_todo', text: 'Elsewhere' }] });
-  assert.deepEqual((await value('read_plan', { project: 'p2' })).todos.map(todo => todo.text), ['Elsewhere']);
-  assert.deepEqual((await value('read_plan')).todos.map(todo => todo.text), ['Ask about the icon']);
+  assert.deepEqual((await value('read_plan', { project: 'p2', todos: true })).todos.map(todo => todo.text), ['Elsewhere']);
+  assert.deepEqual((await value('read_plan', { todos: true })).todos.map(todo => todo.text), ['Ask about the icon']);
+});
+
+test('read_plan gives an index of what is active, and the rest only when asked', async () => {
+  const app = createApp();
+  const value = async (tool, args = {}) => {
+    const result = await app.call('lead', tool, args);
+    assert.equal(result.ok, true, result.error);
+    return result.value;
+  };
+  const { refs } = await value('update_plan', { changes: [
+    { op: 'add_phase', text: 'Old', ref: 'old' }, { op: 'add_item', phase: 'old', text: 'made', done: true },
+    { op: 'add_phase', text: 'Now', ref: 'now' }, { op: 'add_item', phase: 'now', text: 'one', done: true }, { op: 'add_item', phase: 'now', text: 'two' },
+    { op: 'add_phase', text: 'Dropped', ref: 'dropped' }, { op: 'archive', id: 'dropped' },
+    { op: 'add_todo', text: 'called', done: true }, { op: 'add_todo', text: 'call', ref: 'call' },
+  ] });
+  const project = { id: 'p1', name: 'App' };
+  assert.deepEqual(await value('read_plan'), {
+    project, phases: [{ id: refs.now, title: 'Now', openItems: 1, totalItems: 2 }], openTodos: 1, archived: { phases: 2, todos: 1 },
+  });
+  // With an option, only what it asks for.
+  assert.deepEqual(await value('read_plan', { todos: true }), { project, todos: [{ id: refs.call, text: 'call' }] });
+  const archive = await value('read_plan', { archived: true });
+  assert.deepEqual(Object.keys(archive), ['project', 'archived']);
+  assert.deepEqual(archive.archived.phases, [{ id: refs.old, title: 'Old', done: true }, { id: refs.dropped, title: 'Dropped', done: false }]);
+  assert.deepEqual(archive.archived.todos.map(todo => todo.text), ['called']);
+  // A phase whole, in the order asked, an archived one too.
+  const { phases } = await value('read_plan', { phases: [refs.now, refs.old] });
+  assert.deepEqual(phases.map(phase => [phase.title, phase.done, phase.archived, phase.items.map(item => [item.text, item.done])]), [
+    ['Now', false, undefined, [['one', true], ['two', false]]], ['Old', true, true, [['made', true]]],
+  ]);
+  // A done phase taken out of the archive says so in the index.
+  await value('update_plan', { changes: [{ op: 'unarchive', id: refs.old }] });
+  assert.deepEqual((await value('read_plan')).phases[0], { id: refs.old, title: 'Old', openItems: 0, totalItems: 1, done: true });
 });
 
 test('the plan tools refuse what they cannot do, in a sentence', async () => {
@@ -2468,6 +2501,8 @@ test('the plan tools refuse what they cannot do, in a sentence', async () => {
   assert.match(await refused('edit_plan', { append: 'x' }), /./);
   assert.match(await refused('update_plan', { changes: [{ op: 'set_done', id: 'nope', done: true }] }), /no nope in this plan/);
   assert.match(await refused('read_plan', { project: 'Nowhere' }), /No project named "Nowhere"/);
+  assert.match(await refused('read_plan', { phases: ['nope'] }), /no phase nope in this plan/);
+  assert.match(await refused('read_plan', { phases: [] }), /"phases" must be a list of 1 to 20/);
   app.open('loose', { projectPath: '/Users/demo/elsewhere' });
   assert.match(await refused('read_plan', {}, 'loose'), /not in a project/);
   assert.deepEqual(app.errors, []);

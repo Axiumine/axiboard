@@ -12,9 +12,11 @@ import type { PSession } from './tabs-page';
 import type { ShellProject } from './shell-state';
 import { rememberPlanFiles } from './project-files';
 
-export interface PlanItem { id?: string; line: number; text: string; done: boolean }
-export interface PlanPhase { id?: string; line: number; title: string; headingDone?: boolean | null; done: boolean; ticked: number; items: PlanItem[] }
+export interface PlanItem { id?: string; line: number; text: string; done: boolean; archivedAt?: string | null }
+export interface PlanPhase { id?: string; line: number; title: string; headingDone?: boolean | null; done: boolean; ticked: number; items: PlanItem[]; archivedAt?: string | null }
 export interface PlanSummary { phases: PlanPhase[]; done: number; total: number; next: { id?: string; line: number; title?: string } | null }
+/** What the archive holds: counted apart, as the window has its phases and todos only while it shows them. */
+export interface PlanArchive { phases: number; phasesDone: number; todos: number; todosDone: number }
 export interface PlanLink { file: string; itemText: string; sessionId: string; kind: string; at: number | string }
 
 /** A change to the phases, items and todos (plan-store.ts PlanOp): `after` is a sibling's id, null for the first place. */
@@ -26,6 +28,8 @@ export type PlanOp =
   | { op: 'set_text'; id: string; text: string }
   | { op: 'delete'; id: string }
   | { op: 'restore'; id: string }
+  | { op: 'archive'; id: string }
+  | { op: 'unarchive'; id: string }
   | { op: 'move'; id: string; after?: string | null };
 
 /** get-project-plan's answer when it worked. */
@@ -34,6 +38,8 @@ export interface PlanData {
   plan?: PlanSummary;
   todos?: PlanItem[];
   links?: PlanLink[];
+  /** Left out by a plan still in its files. `plan.done` and `plan.total` count the archive too. */
+  archive?: PlanArchive;
   trackerPath: string;
   planPath: string;
   todosPath: string;
@@ -56,6 +62,8 @@ export interface PlanTabState {
   /** The phases the user unfolded, by id (by line for a plan without ids). */
   expanded: Set<number | string>;
   showDone: boolean;
+  /** The Plan tab is the one drawn last: with the archived phases shown, its reads ask for them. */
+  onPlanTab?: boolean;
   /** The phases the user folded (the next phase opens by default); made when the first phase row is drawn. */
   collapsed?: Set<number | string>;
   /** The last deletion, which Undo brings back, and the tab it was made on. */
@@ -65,6 +73,20 @@ export interface PlanTabState {
   /** A short note for the user (an export), shown until dismissed. */
   notice?: string | null;
   writers?: PlanWriter[];
+}
+
+/** The phases and todos that are not in the archive. */
+export const active = <T extends { archivedAt?: string | null }>(entries: T[] | undefined): T[] => (entries || []).filter(entry => !entry.archivedAt);
+
+const SHOW_ARCHIVED_KEY = 'projects.showArchivedPhases';
+
+/** Whether the Plan tab lists the archived phases: one choice for every project, kept across restarts. Yes until it is unticked. */
+export function showsArchived(): boolean {
+  try { return localStorage.getItem(SHOW_ARCHIVED_KEY) !== '0'; } catch { return true; }
+}
+
+export function keepShowsArchived(show: boolean): void {
+  try { localStorage.setItem(SHOW_ARCHIVED_KEY, show ? '1' : '0'); } catch { /* storage may be unavailable */ }
 }
 
 /** The key a phase is folded and unfolded by. */
@@ -86,8 +108,10 @@ export function planState(project: ShellProject): PlanTabState {
 
 export async function loadProjectPlan(project: ShellProject): Promise<PlanTabState> {
   const state = own.planState(project);
+  // The rows and the cards only count the archive: it is read for the tab that lists it.
+  const archive = state.showDone || (!!state.onPlanTab && showsArchived());
   let result: (PlanData & { error?: string }) | null | undefined;
-  try { result = await window.api.getProjectPlan(project.id) as typeof result; } catch (err) { result = { error: (err as Error).message } as PlanData & { error?: string }; }
+  try { result = await window.api.getProjectPlan(project.id, { archive }) as typeof result; } catch (err) { result = { error: (err as Error).message } as PlanData & { error?: string }; }
   state.data = result?.ok ? result : null;
   state.error = result?.ok ? null : (result?.error || 'Could not read the plan');
   // The side cards, the tab metas and the project rows count from the same answer.
@@ -163,6 +187,6 @@ export function planSignature(state: { data: PlanData | null; error: string | nu
       ? (data.plan?.phases || []).map(p => [p.id, p.line, p.title, p.done, (p.items || []).map(i => [i.id, i.line, i.text, i.done])])
       : (data.todos || []).map(t => [t.id, t.line, t.text, t.done]),
     (data.links || []).filter(l => l.file === file).map(l => [l.itemText, l.sessionId, l.kind]),
-    [data.store, data.migrationError],
+    [data.store, data.migrationError, data.archive],
   ]);
 }

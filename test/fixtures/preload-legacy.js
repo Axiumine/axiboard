@@ -245,7 +245,7 @@ contextBridge.exposeInMainWorld('api', {
   excludeProjectEnvFile: (id, folderPath) => ipcRenderer.invoke('exclude-project-env-file', id, folderPath),
   addProjectFiles: (id, sourcePaths) => ipcRenderer.invoke('add-project-files', id, sourcePaths),
   listRecentProjectFiles: (id) => ipcRenderer.invoke('list-recent-project-files', id),
-  getProjectPlan: (id) => ipcRenderer.invoke('get-project-plan', id),
+  getProjectPlan: (id, opts) => ipcRenderer.invoke('get-project-plan', id, opts),
   setPlanItem: (id, kind, line, done, expected) => ipcRenderer.invoke('set-plan-item', id, kind, line, done, expected),
   appendPlanItem: (id, kind, text) => ipcRenderer.invoke('append-plan-item', id, kind, text),
   editPlanItem: (id, kind, line, text, expected) => ipcRenderer.invoke('edit-plan-item', id, kind, line, text, expected),

@@ -3,7 +3,8 @@
 // The Plan tab (the phases of the plan) and the Todos tab (the todos, open first, the done ones on
 // request), as the legacy renderPhasesBody and renderTodosBody drew them. Since 1.5 the plan is in
 // Axiboard's database, and it is only phases, items and todos: a phase is added with + Phase,
-// edited, moved and deleted from its "…" menu, and the banners above the card (PlanBanners.tsx)
+// edited, moved, archived and deleted from its "…" menu, what is done is in the archive at the foot,
+// listed while Show archived is ticked, and the banners above the card (PlanBanners.tsx)
 // say what the move left to do. A draw redraws the same
 // tree (draw.tsx): the elements stay, the Add field and the busy boxes start afresh as in a new
 // tree, an inline edit that is open stays open.
@@ -12,13 +13,14 @@ import type { ReactElement } from 'react';
 import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
 import { alertOnTarget } from '../../ui/overlay-target';
+import { Checkbox } from './form-bits';
 import { TodoInput } from './InlineEdit';
 import { PhaseRow, TodoRow } from './PlanRows';
 import { PlanBanners } from './PlanBanners';
 import { showPlanMenu } from './plan-actions';
 import { own } from './tabs-calls';
-import { changePlan, planReadOnly } from './plan-model';
-import type { PlanSummary, PlanTabState } from './plan-model';
+import { active, changePlan, keepShowsArchived, planReadOnly, showsArchived } from './plan-model';
+import type { PlanPhase, PlanSummary, PlanTabState } from './plan-model';
 import type { ShellProject } from './shell-state';
 
 /** What the tab shows before the first answer from main. */
@@ -42,6 +44,45 @@ function PlanMenuButton({ project, state, redraw, id }: TabProps & { id: string 
   );
 }
 
+/** The archived phases, the last one first. */
+const lastArchivedFirst = (phases: PlanPhase[]): PlanPhase[] =>
+  phases.filter(phase => phase.archivedAt).reverse().sort((a, b) => b.archivedAt!.localeCompare(a.archivedAt!));
+
+/** The tick that lists the archived phases at the foot of the Plan tab: one choice for every project, kept. */
+function ShowArchived({ project, state, redraw }: TabProps): ReactElement {
+  return (
+    <label className="ws-plan-show" title="List the phases that are done, or that were archived by hand, under the active ones">
+      <Checkbox
+        id="plan-show-archived"
+        ticked={showsArchived()}
+        onChange={e => {
+          const show = e.currentTarget.checked;
+          keepShowsArchived(show);
+          redraw();
+          if (show && !hasArchive(state)) void own.reloadPlanAndRender(project, state);
+        }}
+      />
+      <span>Show archived</span>
+    </label>
+  );
+}
+
+/** Whether the last answer has the archived phases, not only their count. */
+const hasArchive = (state: PlanTabState): boolean => !!state.data?.plan?.phases.some(phase => phase.archivedAt);
+
+/** The foot of the Plan tab: the archived phases. */
+function ArchivedPhases({ project, state, redraw }: TabProps): ReactElement {
+  const data = state.data!;
+  const phases = lastArchivedFirst(data.plan?.phases || []);
+  return (
+    <div className="ws-archive" id="plan-archive">
+      <div className="ws-archive-head"><span>Archived</span><span className="ws-phase-meta">{data.archive!.phases}</span></div>
+      {!phases.length ? <div className="ws-card-text muted">Loading the archive…</div> : null}
+      {phases.map(phase => <PhaseRow key={phase.id} project={project} state={state} data={data} phase={phase} redraw={redraw} />)}
+    </div>
+  );
+}
+
 /** The Plan tab: the phases of the plan. */
 export function PhasesView({ project, state, redraw }: TabProps): ReactElement {
   const data = state.data;
@@ -49,6 +90,8 @@ export function PhasesView({ project, state, redraw }: TabProps): ReactElement {
   const plan: PlanSummary = data?.plan || { phases: [], done: 0, total: 0, next: null };
   const pct = plan.total ? Math.round((plan.done / plan.total) * 100) : 0;
   const addingPhase = !readOnly && state.adding === 'phase';
+  const phases = active(plan.phases);
+  const archived = !state.error && !!data?.archive?.phases;
   return (
     <div className="ws-plan">
       <PlanBanners project={project} state={state} tab="plan" redraw={redraw} />
@@ -57,6 +100,7 @@ export function PhasesView({ project, state, redraw }: TabProps): ReactElement {
           <span className="ws-card-title">Plan</span>
           <span className="ws-card-meta">{plan.total ? `${plan.done} of ${plan.total} phases` : ''}</span>
           <span className="ws-flex"></span>
+          {archived ? <ShowArchived project={project} state={state} redraw={redraw} /> : null}
           {!readOnly && !state.error ? (
             <button type="button" className="ws-ghost ws-ghost--sm" id="plan-phase-add" title="Add a phase at the end" onClick={() => { state.adding = 'phase'; redraw(); }}>
               <Icon svg={PICONS.plus(11)} />
@@ -77,7 +121,10 @@ export function PhasesView({ project, state, redraw }: TabProps): ReactElement {
                 : 'No plan yet. Ask a session for one: it adds the phases and their items into Axiboard, or add a phase with + Phase.'}</div>
             )
           ) : (
-            plan.phases.map(phase => <PhaseRow key={phase.id ?? phase.line} project={project} state={state} data={data!} phase={phase} redraw={redraw} />)
+            <>
+              {!phases.length && !addingPhase ? <div className="ws-card-text muted">No active phase: what is done is in the archive.</div> : null}
+              {phases.map(phase => <PhaseRow key={phase.id ?? phase.line} project={project} state={state} data={data!} phase={phase} redraw={redraw} />)}
+            </>
           )}
           {addingPhase ? (
             <TodoInput
@@ -92,6 +139,7 @@ export function PhasesView({ project, state, redraw }: TabProps): ReactElement {
             />
           ) : null}
         </div>
+        {archived && showsArchived() ? <ArchivedPhases project={project} state={state} redraw={redraw} /> : null}
       </div>
     </div>
   );
@@ -103,20 +151,27 @@ export function TodosView({ project, state, redraw }: TabProps): ReactElement {
   const readOnly = planReadOnly(data);
   const todos = data?.todos || [];
   const open = todos.filter(t => !t.done);
-  const doneTodos = todos.filter(t => t.done);
+  // The archived ones are counted apart: they are in `todos` only once Show done asked for them.
+  const archived = data?.archive?.todos ?? 0;
+  const doneCount = active(todos).filter(t => t.done).length + archived;
   const [adding, setAdding] = useDrawState(false);
   const shown = state.showDone ? todos : open;
+  const showDone = (): void => {
+    state.showDone = !state.showDone;
+    redraw();
+    if (state.showDone && archived && !todos.some(t => t.archivedAt)) void own.reloadPlanAndRender(project, state);
+  };
   return (
     <div className="ws-plan">
       <PlanBanners project={project} state={state} tab="todos" redraw={redraw} />
       <div className="ws-card ws-plan-card">
         <div className="ws-card-h">
           <span className="ws-card-title">Todos</span>
-          <span className="ws-card-meta">{`${open.length ? `${open.length} open` : ''}${doneTodos.length ? ` · ${doneTodos.length} done` : ''}`}</span>
+          <span className="ws-card-meta">{`${open.length ? `${open.length} open` : ''}${doneCount ? ` · ${doneCount} done` : ''}`}</span>
           <span className="ws-flex"></span>
-          {doneTodos.length ? (
-            <button type="button" className="ws-ghost ws-ghost--sm ws-ghost--muted" id="plan-todo-done" onClick={() => { state.showDone = !state.showDone; redraw(); }}>
-              {state.showDone ? 'Hide done' : `Show ${doneTodos.length} done`}
+          {doneCount ? (
+            <button type="button" className="ws-ghost ws-ghost--sm ws-ghost--muted" id="plan-todo-done" onClick={showDone}>
+              {state.showDone ? 'Hide done' : `Show ${doneCount} done`}
             </button>
           ) : null}
           {!readOnly ? (
@@ -141,7 +196,7 @@ export function TodosView({ project, state, redraw }: TabProps): ReactElement {
             <div className="ws-card-text muted">{state.error}</div>
           ) : (
             <>
-              {!shown.length ? <div className="ws-card-text muted">{todos.length ? 'Everything is done.' : 'Nothing open. Any session can add a todo, or add one here.'}</div> : null}
+              {!shown.length ? <div className="ws-card-text muted">{todos.length || archived ? 'Everything is done.' : 'Nothing open. Any session can add a todo, or add one here.'}</div> : null}
               {shown.map(item => <TodoRow key={item.id ?? item.line} project={project} state={state} item={item} />)}
             </>
           )}

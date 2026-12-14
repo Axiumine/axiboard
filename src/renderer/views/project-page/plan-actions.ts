@@ -64,11 +64,13 @@ interface EntryMenu {
   first?: MenuItem[];
   editLabel?: string;
   deleteLabel?: string;
+  /** Whether it has a place to move from (an archived phase has none). */
+  moves?: boolean;
   anchor: Element;
 }
 
 /** The "…" menu of a phase, an item or a todo: edit, move up, move down, delete. */
-export function showEntryMenu({ project, state, list, index, text, tab, onEdit, first = [], editLabel = 'Edit', deleteLabel = 'Delete', anchor }: EntryMenu): void {
+export function showEntryMenu({ project, state, list, index, text, tab, onEdit, first = [], editLabel = 'Edit', deleteLabel = 'Delete', moves = true, anchor }: EntryMenu): void {
   const id = list[index]?.id;
   if (!id) return;
   const up = moveOp(list, index, -1);
@@ -76,8 +78,10 @@ export function showEntryMenu({ project, state, list, index, text, tab, onEdit, 
   const items: MenuItem[] = [
     ...first,
     { label: editLabel, icon: PICONS.pencil(13), onClick: onEdit },
-    { label: 'Move up', disabled: !up, onClick: () => { if (up) void applyAndReload(project, state, [up]); } },
-    { label: 'Move down', disabled: !down, onClick: () => { if (down) void applyAndReload(project, state, [down]); } },
+    ...(moves ? [
+      { label: 'Move up', disabled: !up, onClick: () => { if (up) void applyAndReload(project, state, [up]); } },
+      { label: 'Move down', disabled: !down, onClick: () => { if (down) void applyAndReload(project, state, [down]); } },
+    ] : []),
     { sep: true },
     { label: deleteLabel, icon: PICONS.trash(13), danger: true, onClick: () => { void deleteEntry(project, state, id, text, tab); } },
   ];

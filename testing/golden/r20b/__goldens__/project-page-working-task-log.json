@@ -222,7 +222,10 @@
         {
           "method": "getProjectPlan",
           "args": [
-            "p2"
+            "p2",
+            {
+              "archive": false
+            }
           ]
         },
         {

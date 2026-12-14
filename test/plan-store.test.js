@@ -143,3 +143,118 @@ test('the text 1.6 kept is only read, and emptied as a new version: the old one 
   for (const name of ['editText', 'importText']) assert.equal(store[name], undefined, name);
   assert.deepEqual(Object.keys(store.markdown('p', 'P')), ['plan-tracker.md', 'todos.md']);
 });
+
+// --- The archive ---
+
+/** The titles of the active phases, and of the archived ones. */
+function shelves(store) {
+  const { plan } = store.snapshot('p');
+  return {
+    active: plan.phases.filter(p => !p.archivedAt).map(p => p.title),
+    archived: plan.phases.filter(p => p.archivedAt).map(p => p.title),
+  };
+}
+
+test('a phase that becomes done goes into the archive, and comes back when it is open again', () => {
+  const { store } = setup();
+  const { ids } = store.applyOps('p', [
+    { op: 'add_phase', text: 'One', ref: 'one' },
+    { op: 'add_item', phase: 'one', text: 'a', ref: 'a' },
+    { op: 'add_item', phase: 'one', text: 'b', ref: 'b', done: true },
+    { op: 'add_phase', text: 'Two', ref: 'two' },
+  ]);
+  assert.deepEqual(shelves(store), { active: ['One', 'Two'], archived: [] });
+  // Its last open item is ticked.
+  store.applyOps('p', [{ op: 'set_done', id: ids.a, done: true }]);
+  assert.deepEqual(shelves(store), { active: ['Two'], archived: ['One'] });
+  const shot = store.snapshot('p');
+  assert.deepEqual([shot.plan.done, shot.plan.total, shot.plan.next.title], [1, 2, 'Two'], 'the progress counts the archive');
+  assert.deepEqual(shot.archive, { phases: 1, phasesDone: 1, todos: 0, todosDone: 0 });
+  // An item is unticked.
+  store.applyOps('p', [{ op: 'set_done', id: ids.b, done: false }]);
+  assert.deepEqual(shelves(store), { active: ['One', 'Two'], archived: [] });
+  // The phase itself is ticked, then unticked.
+  store.applyOps('p', [{ op: 'set_done', id: ids.two, done: true }]);
+  assert.deepEqual(shelves(store), { active: ['One'], archived: ['Two'] });
+  store.applyOps('p', [{ op: 'set_done', id: ids.two, done: false }]);
+  assert.deepEqual(shelves(store), { active: ['One', 'Two'], archived: [] });
+});
+
+test('an open item that goes into an archived phase brings it back, and takes its tick off', () => {
+  const { store } = setup();
+  const { ids } = store.applyOps('p', [
+    { op: 'add_phase', text: 'One', ref: 'one' }, { op: 'add_item', phase: 'one', text: 'a', done: true, ref: 'a' },
+    { op: 'add_phase', text: 'Two', ref: 'two' }, { op: 'add_item', phase: 'two', text: 'open', ref: 'open' }, { op: 'add_item', phase: 'two', text: 'also open' },
+  ]);
+  store.applyOps('p', [{ op: 'set_done', id: ids.one, done: true }]);
+  assert.deepEqual(shelves(store), { active: ['Two'], archived: ['One'] });
+  // A ticked item changes nothing; an open one does.
+  store.applyOps('p', [{ op: 'add_item', phase: ids.one, text: 'done too', done: true }]);
+  assert.deepEqual(shelves(store).archived, ['One']);
+  store.applyOps('p', [{ op: 'add_item', phase: ids.one, text: 'one more' }]);
+  assert.deepEqual(shelves(store), { active: ['One', 'Two'], archived: [] });
+  const one = () => store.snapshot('p').plan.phases.find(p => p.id === ids.one);
+  assert.deepEqual([one().done, one().headingDone], [false, false]);
+  // The same for an item moved there, and for one restored there.
+  store.applyOps('p', [{ op: 'set_done', id: ids.one, done: true }]);
+  store.applyOps('p', [{ op: 'move', id: ids.open, phase: ids.one }]);
+  assert.deepEqual(shelves(store).archived, []);
+  store.applyOps('p', [{ op: 'delete', id: ids.open }, { op: 'set_done', id: ids.one, done: true }]);
+  assert.deepEqual(shelves(store).archived, ['One']);
+  store.applyOps('p', [{ op: 'restore', id: ids.open }]);
+  assert.deepEqual(shelves(store).archived, []);
+});
+
+test('a phase is archived by hand, done or not, and taken back; an item and a todo are not', () => {
+  const { store } = setup();
+  const { ids } = store.applyOps('p', [
+    { op: 'add_phase', text: 'Dropped', ref: 'dropped' }, { op: 'add_item', phase: 'dropped', text: 'a', ref: 'a' }, { op: 'add_item', phase: 'dropped', text: 'b', ref: 'b' },
+    { op: 'add_phase', text: 'Next', ref: 'next' }, { op: 'add_todo', text: 't', ref: 't' },
+  ]);
+  assert.equal(store.applyOps('p', [{ op: 'archive', id: ids.dropped }]).changed, true);
+  assert.equal(store.applyOps('p', [{ op: 'archive', id: ids.dropped }]).changed, false, 'already there');
+  assert.deepEqual(shelves(store), { active: ['Next'], archived: ['Dropped'] });
+  const shot = store.snapshot('p');
+  assert.equal(shot.plan.next.title, 'Next', 'an archived phase is never the next one');
+  assert.deepEqual(shot.archive, { phases: 1, phasesDone: 0, todos: 0, todosDone: 0 });
+  // A tick that leaves it unfinished leaves it there.
+  store.applyOps('p', [{ op: 'set_done', id: ids.a, done: true }]);
+  assert.deepEqual(shelves(store).archived, ['Dropped']);
+  store.applyOps('p', [{ op: 'unarchive', id: ids.dropped }]);
+  assert.deepEqual(shelves(store), { active: ['Dropped', 'Next'], archived: [] });
+  // A done phase taken back by hand stays, also when it is renamed.
+  store.applyOps('p', [{ op: 'set_done', id: ids.b, done: true }]);
+  store.applyOps('p', [{ op: 'unarchive', id: ids.dropped }, { op: 'set_text', id: ids.dropped, text: 'Kept' }]);
+  assert.deepEqual(shelves(store).active, ['Kept', 'Next']);
+  // In one call the hand wins over the rule.
+  store.applyOps('p', [{ op: 'set_done', id: ids.next, done: true }, { op: 'unarchive', id: ids.next }]);
+  assert.deepEqual(shelves(store).active, ['Kept', 'Next']);
+  for (const id of [ids.a, ids.t]) assert.match(store.applyOps('p', [{ op: 'archive', id }]).error, /Only a phase/);
+});
+
+test('a ticked todo goes into the archive and an unticked one comes back', () => {
+  const { store } = setup();
+  const { ids } = store.applyOps('p', [{ op: 'add_todo', text: 'open', ref: 'a' }, { op: 'add_todo', text: 'made done', done: true }]);
+  const archived = () => store.snapshot('p').todos.filter(t => t.archivedAt).map(t => t.text);
+  assert.deepEqual(archived(), ['made done']);
+  store.applyOps('p', [{ op: 'set_done', id: ids.a, done: true }]);
+  assert.deepEqual(archived(), ['open', 'made done']);
+  assert.deepEqual(store.snapshot('p').archive, { phases: 0, phasesDone: 0, todos: 2, todosDone: 2 });
+  store.applyOps('p', [{ op: 'set_done', id: ids.a, done: false }]);
+  assert.deepEqual(archived(), ['made done']);
+});
+
+test('an import keeps the tick of a phase that has open items, and the lines count the archive', () => {
+  const { store } = setup();
+  store.importOps('p', [
+    { op: 'add_phase', text: 'Closed by hand', done: true, ref: 'x' }, { op: 'add_item', phase: 'x', text: 'never made' },
+    { op: 'add_phase', text: 'Open', ref: 'y' }, { op: 'add_item', phase: 'y', text: 'to do', ref: 'i' },
+  ]);
+  const shot = store.snapshot('p');
+  assert.deepEqual(shelves(store), { active: ['Open'], archived: ['Closed by hand'] });
+  assert.equal(shot.plan.phases[0].headingDone, true);
+  // A phone names an item by its line in the whole tracker: the archive does not move it.
+  const item = shot.plan.phases[1].items[0];
+  assert.equal(parsePlan(store.markdown('p', 'P')['plan-tracker.md']).phases.length, 2, 'the export has the archive too');
+  assert.equal(store.entryAtLine('p', 'plan', item.line), item.id);
+});

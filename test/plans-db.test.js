@@ -93,3 +93,26 @@ test('the plan tables: plan-store keeps its entries, imports, links and the text
     gone: [null, 0, 0, 0],
   });
 });
+
+test('a database of 1.6 or 1.7 gets the archive once: what is done goes into it', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ax-plans-db-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const old = `
+    const Database = require('better-sqlite3');
+    const raw = new Database(require('path').join(process.env.AXIBOARD_DATA_DIR, 'axiboard.db'));
+    raw.exec(\`CREATE TABLE plan_entries (id TEXT PRIMARY KEY, projectId TEXT NOT NULL, kind TEXT NOT NULL, phaseId TEXT, position INTEGER NOT NULL DEFAULT 0,
+      text TEXT NOT NULL, done INTEGER, createdAt TEXT NOT NULL, createdBy TEXT, updatedAt TEXT NOT NULL, updatedBy TEXT, deletedAt TEXT)\`);
+    const add = raw.prepare("INSERT INTO plan_entries (id, projectId, kind, phaseId, position, text, done, createdAt, updatedAt, deletedAt) VALUES (?, 'p', ?, ?, 0, ?, ?, 't0', ?, ?)");
+    for (const row of [
+      ['ticked', 'phase', null, 'x', 1, 't1', null], ['open', 'phase', null, 'x', 0, 't1', null], ['empty', 'phase', null, 'x', null, 't1', null],
+      ['all', 'phase', null, 'x', null, 't2', null], ['all-1', 'item', 'all', 'x', 1, 't1', null], ['all-2', 'item', 'all', 'x', 0, 't1', 'gone'],
+      ['some', 'phase', null, 'x', null, 't1', null], ['some-1', 'item', 'some', 'x', 1, 't1', null], ['some-2', 'item', 'some', 'x', 0, 't1', null],
+      ['todo-done', 'todo', null, 'x', 1, 't3', null], ['todo-open', 'todo', null, 'x', 0, 't1', null],
+    ]) add.run(...row);
+    raw.close();`;
+  const archived = `const db = require(${dbPath}); const read = () => Object.fromEntries(db.listPlanEntries('p').filter(e => e.archivedAt).map(e => [e.id, e.archivedAt]));`;
+  assert.deepEqual(run(`${old} ${archived} console.log(JSON.stringify(read()));`, dir), { all: 't2', ticked: 't1', 'todo-done': 't3' });
+  // The next start changes nothing: a phase taken out of the archive by hand stays out.
+  run(`${archived} db.updatePlanEntry('all', { archivedAt: null }); console.log('{}');`, dir);
+  assert.deepEqual(run(`${archived} console.log(JSON.stringify(read()));`, dir), { ticked: 't1', 'todo-done': 't3' });
+});

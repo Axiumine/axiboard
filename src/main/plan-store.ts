@@ -13,6 +13,12 @@
 // files (ProjectPlan of shared/src/remote/dto.ts): the line of an entry is its
 // line in the Markdown plan-serializer writes for the plan, so a phone that
 // names an item by its line still finds it, with the text it saw there.
+//
+// What is done goes into the archive: a phase that becomes done (with its
+// items) and a ticked todo get an `archivedAt`, and lose it when they are open
+// again. The archive is the same rows, so ids, links and the lines above hold;
+// the snapshot has it all, and who reads the plan (the window, read_plan)
+// leaves the archive out unless it was asked for.
 
 import crypto from 'crypto';
 import * as serializer from '../../shared/src/plan-serializer';
@@ -23,7 +29,14 @@ export const MAX_ENTRY_TEXT = 2000;
 /** The most changes in one update_plan call or apply-plan-ops. */
 export const MAX_OPS = 200;
 
-export interface PlanItemView { id: string; line: number; text: string; done: boolean }
+export interface PlanItemView {
+  id: string;
+  line: number;
+  text: string;
+  done: boolean;
+  /** A todo's: when it went into the archive. An item has none, it goes with its phase. */
+  archivedAt?: string | null;
+}
 export interface PhaseView {
   id: string;
   title: string;
@@ -32,13 +45,18 @@ export interface PhaseView {
   items: PlanItemView[];
   ticked: number;
   done: boolean;
+  /** When it went into the archive, null while it is active. */
+  archivedAt: string | null;
 }
+/** How much is in the archive: what a reader that leaves it out still counts. */
+export interface PlanArchiveCounts { phases: number; phasesDone: number; todos: number; todosDone: number }
 export interface PlanView { phases: PhaseView[]; done: number; total: number; next: PhaseView | null }
 
 /** The plan as the page and a phone read it, besides the paths and the flags projects.ts adds. */
 export interface PlanSnapshot {
   plan: PlanView;
   todos: PlanItemView[];
+  archive: PlanArchiveCounts;
   /** ids[line] of the tracker's and the todos' Markdown: the entry on that line. */
   trackerIds: (string | null)[];
   todoIds: (string | null)[];
@@ -53,6 +71,8 @@ export type PlanOp =
   | { op: 'set_text'; id: string; text: string }
   | { op: 'delete'; id: string }
   | { op: 'restore'; id: string }
+  | { op: 'archive'; id: string }
+  | { op: 'unarchive'; id: string }
   | { op: 'move'; id: string; after?: string | null; phase?: string };
 
 export type OpsResult =
@@ -114,6 +134,13 @@ export function toLf(text: string): string {
   return text.replace(/\r\n?/g, '\n');
 }
 
+/** A phase is done when it is ticked, or, without a tick of its own, when it has items and all are ticked. */
+const phaseDone = (phase: Pick<PlanEntryRow, 'done'>, items: Pick<PlanEntryRow, 'done'>[]) =>
+  phase.done === 1 || (phase.done === null && items.length > 0 && items.every(item => !!item.done));
+
+/** Where each entry is in the Markdown: the line of its id. */
+const linesOf = (ids: (string | null)[]) => new Map(ids.flatMap((id, line): [string, number][] => (id ? [[id, line]] : [])));
+
 /** The ordered list a live entry is in: the phases, the todos, or the items of one phase. */
 const listKey = (row: Pick<PlanEntryRow, 'kind' | 'phaseId'>) => (row.kind === 'item' ? `item:${row.phaseId}` : row.kind);
 
@@ -130,26 +157,36 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
       id: phase.id,
       text: phase.text,
       done: phase.done === null ? null : !!phase.done,
+      isDone: phaseDone(phase, tree.items.get(phase.id) || []),
+      archivedAt: phase.archivedAt,
       items: (tree.items.get(phase.id) || []).map(item => ({ id: item.id, text: item.text, done: !!item.done })),
     }));
-    const todos = tree.todos.map(todo => ({ id: todo.id, text: todo.text, done: !!todo.done }));
+    const todos = tree.todos.map(todo => ({ id: todo.id, text: todo.text, done: !!todo.done, archivedAt: todo.archivedAt }));
     const tracker = serializer.renderTracker(phases);
     const todoText = serializer.renderTodos(todos);
-    const lineOf = (ids: (string | null)[], id: string) => ids.indexOf(id);
+    const trackerLines = linesOf(tracker.ids);
+    const todoLines = linesOf(todoText.ids);
     const phaseViews: PhaseView[] = phases.map(phase => {
-      const items = phase.items.map(item => ({ id: item.id, line: lineOf(tracker.ids, item.id), text: item.text, done: item.done }));
+      const items = phase.items.map(item => ({ id: item.id, line: trackerLines.get(item.id) ?? -1, text: item.text, done: item.done }));
       const ticked = items.filter(item => item.done).length;
-      const done = phase.done === true || (phase.done === null && items.length > 0 && ticked === items.length);
-      return { id: phase.id, title: phase.text, line: lineOf(tracker.ids, phase.id), headingDone: phase.done, items, ticked, done };
+      return { id: phase.id, title: phase.text, line: trackerLines.get(phase.id) ?? -1, headingDone: phase.done, items, ticked, done: phase.isDone, archivedAt: phase.archivedAt };
     });
+    const archivedPhases = phaseViews.filter(phase => phase.archivedAt);
+    const archivedTodos = todos.filter(todo => todo.archivedAt);
     return {
       plan: {
         phases: phaseViews,
         done: phaseViews.filter(phase => phase.done).length,
         total: phaseViews.length,
-        next: phaseViews.find(phase => !phase.done) || null,
+        next: phaseViews.find(phase => !phase.done && !phase.archivedAt) || null,
       },
-      todos: todos.map(todo => ({ id: todo.id, line: lineOf(todoText.ids, todo.id), text: todo.text, done: todo.done })),
+      todos: todos.map(todo => ({ id: todo.id, line: todoLines.get(todo.id) ?? -1, text: todo.text, done: todo.done, archivedAt: todo.archivedAt })),
+      archive: {
+        phases: archivedPhases.length,
+        phasesDone: archivedPhases.filter(phase => phase.done).length,
+        todos: archivedTodos.length,
+        todosDone: archivedTodos.filter(todo => todo.done).length,
+      },
       trackerIds: tracker.ids,
       todoIds: todoText.ids,
     };
@@ -236,6 +273,39 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
           list.forEach((row, position) => { if (row.position !== position) update(row, { position }); });
         };
         const ids = (given: string) => refs[given] || given;
+        // --- The archive: settled once, at the end, from what the changes left ---
+        /** The phases the changes reach, each with whether it was done before them. */
+        const wasDone = new Map<string, boolean>();
+        /** The phases an open item came into, and the ones archived or taken back by hand. */
+        const opened = new Set<string>();
+        const byHand = new Set<string>();
+        const made = new Set<string>();
+        const isDone = (phase: PlanEntryRow) => phaseDone(phase, lists.get(`item:${phase.id}`) || []);
+        /** Called before a phase, or an item of it, changes. */
+        const reach = (phaseId: string | null) => {
+          const phase = phaseId ? all.get(phaseId) : undefined;
+          if (phase && !wasDone.has(phase.id)) wasDone.set(phase.id, !made.has(phase.id) && isDone(phase));
+        };
+        /**
+         * An open item is in the phase now: there is work in it again, so its
+         * own tick goes. Not in a phase made by the same changes: what is read
+         * from the old files stays as it was there.
+         */
+        const openItemIn = (phaseId: string | null) => {
+          const phase = phaseId ? all.get(phaseId) : undefined;
+          if (!phase || phase.deletedAt) return;
+          opened.add(phase.id);
+          if (phase.done === 1 && !made.has(phase.id)) update(phase, { done: 0 });
+        };
+        const settleArchive = () => {
+          for (const [phaseId, was] of wasDone) {
+            const phase = all.get(phaseId)!;
+            if (phase.deletedAt || byHand.has(phaseId)) continue;
+            const is = isDone(phase);
+            if (is && !was && !phase.archivedAt) update(phase, { archivedAt: stamp });
+            else if (!is && phase.archivedAt && (was || opened.has(phaseId))) update(phase, { archivedAt: null });
+          }
+        };
         /** The list with `row` after `after` (null or "": first; left out: last). */
         const placed = (list: PlanEntryRow[], row: PlanEntryRow, after: string | null | undefined): PlanEntryRow[] => {
           const rest = list.filter(other => other.id !== row.id);
@@ -261,7 +331,10 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
             id: newId(), projectId, kind, phaseId, position: 0, text: entryText(text, limits),
             done: kind === 'phase' && (done === null || done === undefined) ? null : done ? 1 : 0,
             createdAt: stamp, createdBy: by, updatedAt: stamp, updatedBy: by, deletedAt: null,
+            archivedAt: kind === 'todo' && done ? stamp : null,
           };
+          if (kind === 'phase') made.add(row.id);
+          if (kind === 'item') reach(phaseId);
           const list = placed(listOf(row), row, after);
           row.position = list.indexOf(row);
           db.insertPlanEntry(row);
@@ -269,6 +342,8 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
           renumber(listKey(row), list);
           if (typeof ref === 'string' && ref) refs[ref] = row.id;
           created.push(row.id);
+          if (kind === 'phase') reach(row.id);
+          if (kind === 'item' && !row.done) openItemIn(phaseId);
           if (row.done) link(row);
           changed = true;
         };
@@ -292,7 +367,9 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
               if (typeof op.done !== 'boolean') fail('"done" must be true or false.');
               const done = op.done ? 1 : 0;
               if (row.done === done) break;
-              update(row, { done });
+              reach(row.kind === 'item' ? row.phaseId : row.kind === 'phase' ? row.id : null);
+              update(row, row.kind === 'todo' ? { done, archivedAt: done ? stamp : null } : { done });
+              if (row.kind === 'item' && !done) openItemIn(row.phaseId);
               if (done) link(row);
               changed = true;
               break;
@@ -308,6 +385,7 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
             }
             case 'delete': {
               const row = live(op.id);
+              if (row.kind === 'item') reach(row.phaseId);
               update(row, { deletedAt: stamp });
               // A phase goes with its items; restoring it brings back the ones that went with it.
               if (row.kind === 'phase') {
@@ -325,6 +403,7 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
               if (!row!.deletedAt) break;
               if (row!.kind === 'item' && !(lists.get('phase') || []).some(phase => phase.id === row!.phaseId)) fail('Its phase is deleted: restore the phase first.');
               const goneAt = row!.deletedAt;
+              if (row!.kind === 'item') reach(row!.phaseId);
               update(row!, { deletedAt: null });
               if (row!.kind === 'phase') {
                 const items = [...all.values()].filter(item => item.kind === 'item' && item.phaseId === row!.id && item.deletedAt === goneAt);
@@ -336,6 +415,17 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
               const list = listOf(row!).filter(other => other.id !== row!.id);
               list.splice(Math.min(row!.position, list.length), 0, row!);
               renumber(listKey(row!), list);
+              if (row!.kind === 'item' && !row!.done) openItemIn(row!.phaseId);
+              changed = true;
+              break;
+            }
+            case 'archive':
+            case 'unarchive': {
+              const row = live(op.id);
+              if (row.kind !== 'phase') fail('Only a phase is archived by hand: an item goes with its phase, and a todo goes into the archive when it is ticked.');
+              byHand.add(row.id);
+              if (!!row.archivedAt === (op.op === 'archive')) break;
+              update(row, { archivedAt: op.op === 'archive' ? stamp : null });
               changed = true;
               break;
             }
@@ -346,8 +436,11 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
                 const phase = live(op.phase, '"phase"');
                 if (phase.kind !== 'phase') fail(`"phase": ${op.phase} is not a phase.`);
                 if (phase.id !== row.phaseId) {
+                  reach(row.phaseId);
+                  reach(phase.id);
                   renumber(listKey(row), listOf(row).filter(other => other.id !== row.id));
                   update(row, { phaseId: phase.id });
+                  if (!row.done) openItemIn(phase.id);
                 }
               }
               renumber(listKey(row), placed(listOf(row), row, op.after));
@@ -355,9 +448,10 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
               break;
             }
             default:
-              fail(`Unknown change: ${String((op as { op?: unknown }).op)}. One of add_phase, add_item, add_todo, set_done, set_text, delete, restore, move.`);
+              fail(`Unknown change: ${String((op as { op?: unknown }).op)}. One of add_phase, add_item, add_todo, set_done, set_text, delete, restore, archive, unarchive, move.`);
           }
         }
+        settleArchive();
         return { ok: true, changed, ids: refs, created, previous };
       });
     } catch (err) {

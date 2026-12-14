@@ -209,7 +209,7 @@ export const API_TABLE = {
   excludeProjectEnvFile: { kind: 'invoke', channel: 'exclude-project-env-file', args: ['id', 'folderPath'] },
   addProjectFiles: { kind: 'invoke', channel: 'add-project-files', args: ['id', 'sourcePaths'] },
   listRecentProjectFiles: { kind: 'invoke', channel: 'list-recent-project-files', args: ['id'] },
-  getProjectPlan: { kind: 'invoke', channel: 'get-project-plan', args: ['id'] },
+  getProjectPlan: { kind: 'invoke', channel: 'get-project-plan', args: ['id', 'opts'] },
   setPlanItem: { kind: 'invoke', channel: 'set-plan-item', args: ['id', 'kind', 'line', 'done', 'expected'] },
   appendPlanItem: { kind: 'invoke', channel: 'append-plan-item', args: ['id', 'kind', 'text'] },
   editPlanItem: { kind: 'invoke', channel: 'edit-plan-item', args: ['id', 'kind', 'line', 'text', 'expected'] },

@@ -184,7 +184,7 @@ allow('create-project-file', [isId, oneOf('plan.md', 'plan-tracker.md', 'todos.m
 // are an entry's id, or the `ref` of one added earlier in the same list;
 // `after` null is the first place, left out the last.
 const isPlanOp = fields({
-  op: oneOf('add_phase', 'add_item', 'add_todo', 'set_done', 'set_text', 'delete', 'restore', 'move'),
+  op: oneOf('add_phase', 'add_item', 'add_todo', 'set_done', 'set_text', 'delete', 'restore', 'archive', 'unarchive', 'move'),
   id: isId,
   phase: isId,
   text: isItemText,

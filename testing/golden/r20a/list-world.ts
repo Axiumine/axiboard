@@ -230,7 +230,7 @@ export const GLOBAL_NAMES = [
   'projectsContent', 'projectViewer', 'terminalHeader', 'searchInput', 'searchMatchIds', 'searchExcluded', 'cachedProjectTree',
   'cachedProjectTreeAll', 'cachedProjects', 'cachedAllProjects', 'showArchived', 'visibleSessionCount', 'sessionMaxAgeDays',
   'activeSessionId', 'sessionMap', 'responseReadySessions', 'projectsUi', 'PROJECT_WINDOW_TAB_LABELS', 'PICONS',
-  'projectSessionsAll', 'sessionEventTime', 'sessionState', 'fileContent', 'groupState', 'runningTasksFor', 'findTreeProject',
+  'projectSessionsAll', 'sessionEventTime', 'sessionState', 'fileContent', 'archivedCounts', 'groupState', 'runningTasksFor', 'findTreeProject',
   'starIconSvg', 'markButtonHtml', 'stateDot', 'projectDotState', 'isSessionRunning', 'buildSessionRow', 'buildArchivedSection',
   'archivedSessionsOf', 'currentProjectTree', 'projectSearchResults', 'loadProjects', 'loadProjectFiles', 'projectSnoozedKey',
   'armProjectWakeTimer', 'isProjectSnoozed', 'showNewProjectDialog', 'leaveOutOfSearch', 'chooseProjectIcon', 'showNewSessionPopover',
@@ -301,6 +301,7 @@ export function createWorld(document: Document): World {
     sessionEventTime: (s: Json) => Number(s.event || 0),
     sessionState: (s: Json) => (s.state as string) || '',
     fileContent: (project: Json, name: string) => world.files[`${project.id}/${name}`] ?? null,
+    archivedCounts: () => ({ phases: 0, phasesDone: 0, todos: 0, todosDone: 0 }),
     groupState: (sessions: Json[]) => {
       let best = '';
       for (const s of sessions) {

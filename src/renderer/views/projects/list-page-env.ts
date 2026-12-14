@@ -20,7 +20,7 @@ import { forkSession, launchTerminalSession, resolveDefaultSessionOptions } from
 import { openProjectNote } from '../files/note-panel';
 import { showNewProjectDialog } from '../new-project/NewProjectDialog';
 import { projectFlows } from '../project-flows/island';
-import { fileContent, loadProjectFiles } from '../project-page/project-files';
+import { archivedCounts, fileContent, loadProjectFiles } from '../project-page/project-files';
 import { PROJECT_WINDOW_TAB_LABELS, openProjectTabWindow } from '../project-page/project-window';
 import { showTrackInDrawer } from '../project-page/reveal';
 import { showRememberedProjectView } from '../project-page/routing';
@@ -131,6 +131,7 @@ export const pageListEnv: ListEnv = {
   // The rest of the page, from the modules that define them.
   sessionEventTime: call(() => sessionEventTime),
   fileContent: call(() => fileContent),
+  archivedCounts: call(() => archivedCounts),
   starIconSvg: call(() => starIconSvg),
   isSessionRunning: call(() => isSessionRunning),
   projectSearchResults: call(() => projectSearchResults),

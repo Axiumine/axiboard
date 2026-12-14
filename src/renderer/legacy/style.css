@@ -8604,6 +8604,34 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
   background: var(--axc-plain-3ecf5a1a);
 }
 
+/* The archive at the foot of the Plan tab, and the tick in the card's head that lists it. */
+.ws-archive {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 8px 8px;
+  gap: 2px;
+  border-top: 1px solid var(--axc-border-ffffff0f);
+}
+.ws-archive-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  color: var(--axc-plain-7a7a90);
+  font-size: 12px;
+}
+.ws-plan-show {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  color: var(--axc-plain-7a7a90);
+  font-size: 12px;
+  cursor: pointer;
+}
+.ws-plan-show:hover { color: var(--axc-plain-d0d0e0); }
+.ws-plan-show input { margin: 0; }
+
 /* The "…" of a phase, an item or a todo: edit, move, delete. Shown on hover, like Start. */
 .ws-item-more {
   background: transparent;

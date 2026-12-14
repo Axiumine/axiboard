@@ -558,12 +558,15 @@ function briefRules(root: string) {
   return `## Working rules
 - This folder is the project. Keep notes and drafts here, not in the attached folders.
 - The project's plan (its phases with their items) and its todos are kept in Axiboard,
-  not in files. Use Axiboard's tools: read_plan reads them, with the id of each phase,
-  item and todo; update_plan adds, ticks, edits, moves and deletes them, several at once.
+  not in files. Use Axiboard's tools: read_plan reads them, first as an index of the
+  active phases with their ids, then, when you ask for them, the items of a phase, the
+  open todos or the archive; update_plan adds, ticks, edits, moves and deletes them,
+  several at once.
 - When the user asks for a plan, write it with update_plan as phases: one phase per step
   of the work, each with its items. The plan has no free text: say what each step does
   in its items. Tick an item when it is finished, and a phase when the whole phase is
-  done. Axiboard shows this progress.
+  done. Axiboard shows this progress, and puts a finished phase and a ticked todo in the
+  archive: do not delete them.
 - Keep follow-ups and ideas as todos (update_plan, add_todo). When asked to add a todo,
   add it there. Tick a todo when it is done. Work that is already a phase or an item of
   the plan does not belong in the todos as well.
@@ -2606,8 +2609,14 @@ function retryPlanMigration(projectId: unknown) {
   return { ok: true, backupDir: result.backupDir };
 }
 
-/** Everything the Plan tab shows: the phases and todos, the session links, and the move's state. `hasPlan`: it has phases. */
-function readProjectPlan(projectId: string) {
+/**
+ * Everything the Plan tab shows: the phases and todos, the session links, and
+ * the move's state. `hasPlan`: it has phases. With `archive` false, only the
+ * active phases and todos (what the window asks for until the archive is
+ * opened); the counts (`plan.done`, `plan.total`, `archive`) and the lines are
+ * the same either way. Without it, all of them: a phone counts them itself.
+ */
+function readProjectPlan(projectId: string, { archive = true }: { archive?: boolean } = {}) {
   const parts = planParts(projectId);
   if ('error' in parts) return parts;
   const { project, store, migration } = parts;
@@ -2633,10 +2642,12 @@ function readProjectPlan(projectId: string) {
     };
   }
   const shot = store.snapshot(project.id);
+  const shown = <T extends { archivedAt?: string | null }>(entries: T[]) => (archive ? entries : entries.filter(entry => !entry.archivedAt));
   return {
     ok: true,
-    plan: shot.plan,
-    todos: shot.todos,
+    plan: { ...shot.plan, phases: shown(shot.plan.phases) },
+    todos: shown(shot.todos),
+    archive: shot.archive,
     links: db.listPlanLinks(projectId),
     ...paths,
     hasPlan: shot.plan.phases.length > 0,
@@ -2700,7 +2711,7 @@ function entryText(parts: PlanParts, id: string): string | null {
 
 /**
  * Add an unticked todo ('todos'), or an item at the end of the tracker
- * ('plan'): into its last phase, or as a phase of its own when it has none,
+ * ('plan'): into its last active phase, or as a phase of its own when it has none,
  * as "- [ ] text" appended to the file used to.
  */
 function appendPlanItem(projectId: string, kind: string, text: unknown) {
@@ -2709,7 +2720,7 @@ function appendPlanItem(projectId: string, kind: string, text: unknown) {
   if (!PLAN_FILE_BY_KIND[kind]) return { error: `Unknown file: ${kind}` };
   const clean = String(text || '').trim();
   if (!clean) return { error: 'Nothing to add' };
-  const phases = parts.store.snapshot(parts.project.id).plan.phases;
+  const phases = parts.store.snapshot(parts.project.id).plan.phases.filter(phase => !phase.archivedAt);
   const last = phases[phases.length - 1];
   const op: PlanOp = kind === 'todos' ? { op: 'add_todo', text: clean }
     : last ? { op: 'add_item', phase: last.id, text: clean } : { op: 'add_phase', text: clean, done: false };

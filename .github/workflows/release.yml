@@ -115,6 +115,8 @@ jobs:
           # Ubuntu 26.04, whose glibc 2.42 makes a pty.node that fails to load
           # on any older distribution; on 24.04 it needs glibc 2.34 (the
           # "native modules" step below holds the Linux app to that).
+          # better-sqlite3 has no prebuild for Electron 43 either: see the
+          # "older distributions" step.
           - name: Linux
             os: ubuntu-24.04
             args: --linux --x64
@@ -137,6 +139,22 @@ jobs:
       - name: Linux packaging tools
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libarchive-tools
+
+      # What is compiled here must load on the oldest distribution the app
+      # runs on (Fedora 35: glibc 2.34, the libstdc++ of GCC 11). GCC 13, the
+      # runner's, makes modules that need a newer libstdc++, and GCC 12 does
+      # not compile Electron 43's headers: so clang, on GCC 11's libstdc++.
+      # scripts/linux-glibc.h names the one function newer in this glibc.
+      - name: Compile the native modules for older distributions
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y clang-18 g++-11
+          gcc=/usr/lib/gcc/x86_64-linux-gnu/11
+          {
+            echo "CC=clang-18 --gcc-install-dir=$gcc"
+            echo "CXX=clang++-18 --gcc-install-dir=$gcc"
+            echo "CFLAGS=-include $GITHUB_WORKSPACE/scripts/linux-glibc.h"
+          } >> "$GITHUB_ENV"
 
       # postinstall rebuilds the native modules (better-sqlite3, node-pty)
       # for Electron; electron-builder rebuilds them again for each arch.
@@ -174,25 +192,29 @@ jobs:
       # A native module that needs a newer glibc than the distribution has
       # does not load, and the app stops at launch (node-pty only reports
       # that its prebuild is missing). The Linux app runs on glibc 2.34 and
-      # later (Ubuntu 22.04, Debian 12, Fedora 35); a module that needs more
-      # stops the build here instead.
-      - name: Linux native modules run on glibc 2.34
+      # later (Ubuntu 22.04, Debian 12, Fedora 35), with the libstdc++ those
+      # came with; a module that needs more stops the build here instead.
+      - name: Linux native modules run on glibc 2.34 and GCC 11's libstdc++
         if: runner.os == 'Linux'
         run: |
-          max=2.34
           shopt -s globstar nullglob
           mods=(dist/linux*-unpacked/resources/app.asar.unpacked/**/*.node)
           [ ${#mods[@]} -gt 0 ] || { echo "::error::No native module found in the Linux app."; exit 1; }
           status=0
+          # hold <module> <library> <prefix of its versions> <the newest one allowed>
+          hold() {
+            need=$(objdump -T "$1" | grep -o "$3_[0-9][0-9.]*" | sed "s/^$3_//" | sort -uV | tail -n 1 || true)
+            echo "$1: $2 ${need:-any}"
+            if [ -n "$need" ] && [ "$(printf '%s\n%s\n' "$need" "$4" | sort -V | tail -n 1)" != "$4" ]; then
+              echo "::error::$1 needs $2 $need, newer than $4: it would not load on older distributions."
+              status=1
+            fi
+          }
           for mod in "${mods[@]}"; do
             # node-pty also carries its Mac and Windows prebuilds.
             case "$(file -b "$mod")" in ELF*) ;; *) continue ;; esac
-            need=$(objdump -T "$mod" | grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/^GLIBC_//' | sort -uV | tail -n 1 || true)
-            echo "$mod: glibc ${need:-any}"
-            if [ -n "$need" ] && [ "$(printf '%s\n%s\n' "$need" "$max" | sort -V | tail -n 1)" != "$max" ]; then
-              echo "::error::$mod needs glibc $need, newer than $max: it would not load on older distributions."
-              status=1
-            fi
+            hold "$mod" glibc GLIBC 2.34
+            hold "$mod" libstdc++ GLIBCXX 3.4.29
           done
           exit $status
 

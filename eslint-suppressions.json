@@ -15224,11 +15224,6 @@
       "count": 1
     }
   },
-  "test/remote-api.test.js": {
-    "no-unused-vars": {
-      "count": 3
-    }
-  },
   "test/remote-contract.test.js": {
     "no-useless-assignment": {
       "count": 1
@@ -15279,11 +15274,6 @@
       "count": 2
     }
   },
-  "test/repo-web-link.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "test/repo-web-url.test.js": {
     "sonarjs/no-os-command-from-path": {
       "count": 1
@@ -15295,21 +15285,6 @@
     },
     "sonarjs/no-extra-arguments": {
       "count": 1
-    }
-  },
-  "test/search-results.test.js": {
-    "no-unused-vars": {
-      "count": 3
-    }
-  },
-  "test/search-stop.test.js": {
-    "no-unused-vars": {
-      "count": 2
-    }
-  },
-  "test/session-config.test.js": {
-    "no-unused-vars": {
-      "count": 4
     }
   },
   "test/session-control-live.test.js": {
@@ -15344,11 +15319,6 @@
   },
   "test/session-control-project-list.test.js": {
     "sonarjs/no-nested-assignment": {
-      "count": 1
-    }
-  },
-  "test/session-control-tokens.test.js": {
-    "sonarjs/no-primitive-wrappers": {
       "count": 1
     }
   },
@@ -15390,16 +15360,6 @@
       "count": 2
     }
   },
-  "test/session-launches.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "test/session-list.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "test/session-mcp-config.test.js": {
     "security/detect-unsafe-regex": {
       "count": 1
@@ -15411,36 +15371,7 @@
       "count": 1
     }
   },
-  "test/session-nav-keys.test.js": {
-    "no-unused-vars": {
-      "count": 3
-    }
-  },
-  "test/session-overview-closed.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "test/session-overview-exit.test.js": {
-    "no-unused-vars": {
-      "count": 3
-    }
-  },
-  "test/session-overview-groups.test.js": {
-    "no-unused-vars": {
-      "count": 2
-    }
-  },
   "test/session-overview-hooks.test.js": {
-    "no-regex-spaces": {
-      "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
-    },
-    "sonarjs/no-regex-spaces": {
-      "count": 1
-    },
     "sonarjs/void-use": {
       "count": 1
     }
@@ -15448,15 +15379,9 @@
   "test/session-overview-model.test.js": {
     "max-lines": {
       "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
     }
   },
   "test/session-overview-pan.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    },
     "sonarjs/no-nested-assignment": {
       "count": 1
     }
@@ -15464,15 +15389,9 @@
   "test/session-overview-panel.test.js": {
     "max-lines": {
       "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
     }
   },
   "test/session-overview-render.test.js": {
-    "no-unused-vars": {
-      "count": 2
-    },
     "sonarjs/no-nested-assignment": {
       "count": 1
     },
@@ -15480,15 +15399,7 @@
       "count": 1
     }
   },
-  "test/session-split.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "test/session-status.test.js": {
-    "no-unused-vars": {
-      "count": 2
-    },
     "sonarjs/no-unenclosed-multiline-block": {
       "count": 1
     }
@@ -15498,16 +15409,13 @@
       "count": 1
     },
     "no-unused-vars": {
-      "count": 4
+      "count": 3
     },
     "sonarjs/assertions-in-test-cases": {
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
       "count": 10
-    },
-    "sonarjs/no-dead-store": {
-      "count": 1
     },
     "sonarjs/no-nested-assignment": {
       "count": 1
@@ -15519,39 +15427,20 @@
       "count": 4
     },
     "sonarjs/no-unused-vars": {
-      "count": 4
+      "count": 3
     }
   },
   "test/session-transitions.test.js": {
     "max-lines": {
       "count": 1
     },
-    "no-regex-spaces": {
-      "count": 2
-    },
-    "sonarjs/no-regex-spaces": {
-      "count": 4
-    },
     "sonarjs/no-unenclosed-multiline-block": {
-      "count": 1
-    }
-  },
-  "test/session-view-pages.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "test/session-window-gates.test.js": {
-    "no-unused-vars": {
       "count": 1
     }
   },
   "test/session-window.test.js": {
     "max-lines": {
       "count": 1
-    },
-    "no-unused-vars": {
-      "count": 2
     },
     "sonarjs/no-identical-functions": {
       "count": 1
@@ -15568,26 +15457,6 @@
       "count": 1
     },
     "sonarjs/no-nested-assignment": {
-      "count": 2
-    }
-  },
-  "test/sessions-tab-project-page.test.js": {
-    "no-unused-vars": {
-      "count": 3
-    }
-  },
-  "test/sessions-tab.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "test/settings-model.test.js": {
-    "no-unused-vars": {
-      "count": 3
-    }
-  },
-  "test/settings-panel-follow.test.js": {
-    "no-unused-vars": {
       "count": 2
     }
   },
@@ -15609,29 +15478,13 @@
       "count": 5
     }
   },
-  "test/squad-launch.test.js": {
-    "no-unused-vars": {
-      "count": 2
-    }
-  },
   "test/squad-presets.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    },
     "security/detect-non-literal-regexp": {
-      "count": 2
-    }
-  },
-  "test/stop-button.test.js": {
-    "no-unused-vars": {
       "count": 2
     }
   },
   "test/stopped-session.test.js": {
     "no-unsanitized/property": {
-      "count": 1
-    },
-    "no-unused-vars": {
       "count": 1
     },
     "security/detect-unsafe-regex": {
@@ -15649,20 +15502,12 @@
       "count": 1
     }
   },
-  "test/terminal-gpu.test.js": {
-    "no-unused-vars": {
-      "count": 3
-    }
-  },
   "test/terminal-history.test.js": {
     "no-control-regex": {
       "count": 2
     }
   },
   "test/terminal-page.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    },
     "sonarjs/assertions-in-tests": {
       "count": 18
     },
@@ -15675,11 +15520,6 @@
       "count": 1
     }
   },
-  "test/terminal-zoom.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "test/theme-scripts-characterization.test.js": {
     "sonarjs/cognitive-complexity": {
       "count": 1
@@ -15688,34 +15528,13 @@
       "count": 1
     }
   },
-  "test/tile-exit-focus.test.js": {
-    "no-unused-vars": {
-      "count": 2
-    }
-  },
   "test/tile-layout-model.test.js": {
-    "no-unused-vars": {
-      "count": 2
-    },
     "sonarjs/no-unenclosed-multiline-block": {
-      "count": 3
-    }
-  },
-  "test/tile-pane-header.test.js": {
-    "no-unused-vars": {
-      "count": 2
-    }
-  },
-  "test/tool-window-pin.test.js": {
-    "no-unused-vars": {
       "count": 3
     }
   },
   "test/tui-prompt-reader.test.js": {
     "no-irregular-whitespace": {
-      "count": 1
-    },
-    "no-unused-vars": {
       "count": 1
     },
     "sonarjs/no-nested-conditional": {
@@ -15743,25 +15562,12 @@
     "max-lines": {
       "count": 1
     },
-    "no-unused-vars": {
-      "count": 1
-    },
     "sonarjs/no-nested-assignment": {
       "count": 1
     }
   },
   "test/vite-license-meta.test.js": {
     "no-unsanitized/method": {
-      "count": 1
-    }
-  },
-  "test/web-page-view.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "test/wire-session-pty.test.js": {
-    "no-unused-vars": {
       "count": 1
     }
   },

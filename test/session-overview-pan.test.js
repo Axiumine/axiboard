@@ -5,7 +5,6 @@ const { legacyScript } = require('../testing/renderer-classic');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 // The Session Overview's hand tool (views/overview/pan.ts since R18b; session-overview-pan.js was its classic script): a shield

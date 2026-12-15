@@ -3,13 +3,9 @@
 const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
 const SessionConfig = require(srcPaths.file('public/session-config'));
 
 // The renderer's table of CLIs (ui/utils.ts, built as a classic script: testing/page-helpers.js), which the views read labels and abilities from.
-const cliTable = require('../testing/page-helpers').cliTableScript();
 
 test('quick-launch defaults pick up newly defined settings without another option-copying list', async () => {
   // The launch helpers are TypeScript now (views/dialogs/session-launch.ts) and read the shared registry module itself.

@@ -225,7 +225,7 @@ test('links: web, file, a choice of files, hover', async () => {
         ? { choices: [{ label: 'app', filePath: '/work/app/a.js', line: 3 }, { label: 'lib', filePath: '/work/lib/a.js' }] }
         : ref === 'b.js' ? { filePath: '/work/app/b.js', line: 2, column: 4 } : null)),
     },
-    stubs: { projectForSession: session => ({ project: { root: '/work', folders: [{ path: '/work/lib' }] } }) },
+    stubs: { projectForSession: () => ({ project: { root: '/work', folders: [{ path: '/work/lib' }] } }) },
   });
   const entry = create(p, S1);
   entry.cwd = '/work/app/sub';
@@ -233,22 +233,22 @@ test('links: web, file, a choice of files, hover', async () => {
   const handler = entry.terminal.options.linkHandler;
   const steps = [];
   const step = async name => { await p.settle(); steps.push([name, p.take(), p.document.querySelector('.terminal-link-tooltip')?.textContent ?? null]); };
-  await handler.activate({ clientX: 5, clientY: 6 }, 'https://example.com/x');
+  handler.activate({ clientX: 5, clientY: 6 }, 'https://example.com/x');
   await step('web');
-  await handler.activate({ clientX: 5, clientY: 6 }, 'b.js');
+  handler.activate({ clientX: 5, clientY: 6 }, 'b.js');
   await step('file');
-  await handler.activate({ clientX: 7, clientY: 8 }, 'a.js');
+  handler.activate({ clientX: 7, clientY: 8 }, 'a.js');
   await step('choice');
   const menu = p.document.querySelector('.ctx-menu');
   steps.push(['menu', menu.outerHTML, menu.className, p.document.activeElement === menu.querySelector('.ctx-item')]);
   const row = menu.querySelectorAll('.ctx-item')[1];
   row.dispatchEvent(new p.window.KeyboardEvent('keydown', { key: 'Enter', cancelable: true, bubbles: true }));
   await step('chosen by key');
-  await handler.hover({ clientX: 1, clientY: 2 }, 'b.js');
+  handler.hover({ clientX: 1, clientY: 2 }, 'b.js');
   await step('hover');
   handler.leave();
   await step('leave');
-  await handler.hover({ clientX: 1, clientY: 2 }, 'missing.txt');
+  handler.hover({ clientX: 1, clientY: 2 }, 'missing.txt');
   await step('hover unavailable');
   entry.element.dispatchEvent(new p.window.Event('mouseleave'));
   await step('mouseleave');

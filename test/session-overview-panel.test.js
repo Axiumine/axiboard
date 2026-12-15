@@ -6,7 +6,6 @@ const { legacyScript, rendererScript } = require('../testing/renderer-classic');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 // The Sessions tab as the Session Overview's control panel
@@ -542,7 +541,7 @@ test('Choose folder… adds a folder and goes on to start a session in it', () =
   assert.ok(!panelText.includes('ovp-add'));
   assert.ok(!read('index.html').includes('add-project-btn'));
   // (the module calls its own functions through its `own` seam: own.name)
-  assert.match(body(panelText, 'function showOverviewNewSession('), /label: 'Choose folder…',[\s\S]*showAddProjectDialog\(\{ onAdded: \(projectPath: string\) => own\.showOverviewNewSessionPopover\(own\.overviewFolderFor\(projectPath\), anchor\) \}\)/);
+  assert.match(body(panelText, 'function showOverviewNewSession('), /label: 'Choose folder…',[\s\S]*showAddProjectDialog\(\{ onAdded: \(projectPath: string\) => own\.showOverviewNewSessionPopover\(own\.overviewFolderFor\(projectPath\), anchor\) }\)/);
   // The dialog is React now (views/dialogs/dialogs.tsx): the same entry point and the same flow.
   const dialogs = fs.readFileSync(srcPaths.file('src/renderer/views/dialogs/dialogs.tsx'), 'utf8');
   const dialog = body(dialogs, 'export function showAddProjectDialog(');

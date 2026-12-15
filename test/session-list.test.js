@@ -9,7 +9,6 @@ const { legacyScript } = require('../testing/renderer-classic');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
@@ -106,7 +105,7 @@ const itemIds = list => Array.from(list, i => i.element.id);
 test('render items follow the order combo, or the earlier order until a resort', () => {
   const items = [
     item('si-a', { sortTime: NOW - 5 * day, running: true }),
-    item('si-b', { sortTime: NOW - 1 * day }),
+    item('si-b', { sortTime: NOW - day }),
     item('si-c', { sortTime: NOW - 3 * day, pinned: true }),
   ];
   assert.deepEqual(itemIds(lib.orderRenderItems(items, { order: 'recent', resort: true, previousIds: null })), ['si-b', 'si-c', 'si-a']);
@@ -121,7 +120,7 @@ test('render items follow the order combo, or the earlier order until a resort',
 test('truncation keeps running and pinned rows and counts the rest against the limit and the age', () => {
   const items = [
     item('si-1', { sortTime: NOW - 0.5 * day }),
-    item('si-2', { sortTime: NOW - 1 * day }),
+    item('si-2', { sortTime: NOW - day }),
     item('si-3', { sortTime: NOW - 2 * day }),
     item('si-stale-running', { sortTime: NOW - 30 * day, running: true }),
     item('si-stale-pinned', { sortTime: NOW - 30 * day, pinned: true }),

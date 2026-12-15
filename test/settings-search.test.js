@@ -87,5 +87,5 @@ test('the page draws the search box, wires it, and loads the search before the p
   assert.match(panel, /className="settings-input settings-search-input"/);
   assert.match(panel, /className="settings-search-results" hidden/);
   assert.match(panel, /bindSettingsSearch\(form\);/);
-  assert.match(read('behaviour.ts'), /import \{ bindSettingsSearch \} from '\.\/search';/);
+  assert.match(read('behaviour.ts'), /import \{ bindSettingsSearch } from '\.\/search';/);
 });

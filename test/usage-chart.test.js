@@ -20,7 +20,7 @@ function usage(extra = {}) {
     platform: 'darwin',
     totalMemBytes: 36 * GB,
     usedMemBytes: 27.4 * GB,
-    app: { rssBytes: 1 * GB, processCount: 5 },
+    app: { rssBytes: GB, processCount: 5 },
     axiboard: { rssBytes: 4 * GB, processCount: 11 },
     owners: [owner('a', 2), owner('b', 1, { kind: 'task' })],
     disks: [{ name: 'Macintosh HD', mount: '/', totalBytes: 994e9, freeBytes: 582e9, primary: true }],
@@ -54,7 +54,7 @@ test('memoryTotals clamps what is in use between Axiboard and the installed memo
   assert.equal(totals.used, 27.4 * GB);
   assert.equal(totals.free, 36 * GB - 27.4 * GB);
   assert.deepEqual([totals.sessions, totals.tasks, totals.processes], [1, 1, 11]);
-  assert.equal(memoryTotals(usage({ usedMemBytes: 1 * GB })).used, 4 * GB, 'never below Axiboard');
+  assert.equal(memoryTotals(usage({ usedMemBytes: GB })).used, 4 * GB, 'never below Axiboard');
   assert.equal(memoryTotals(usage({ usedMemBytes: 99 * GB })).used, 36 * GB, 'never past installed');
 });
 
@@ -62,7 +62,7 @@ test('memoryTotals works with a desktop too old to send used memory or its own t
   const totals = memoryTotals(usage({ usedMemBytes: undefined, axiboard: undefined }));
   assert.equal(totals.used, null);
   assert.equal(totals.free, null);
-  assert.equal(totals.ours, 1 * GB + 3 * GB, 'app plus every owner');
+  assert.equal(totals.ours, GB + 3 * GB, 'app plus every owner');
   assert.equal(totals.processes, 5 + 4);
 });
 
@@ -70,7 +70,7 @@ test('memorySlices draws the app, each owner, other apps and free, adding up to 
   const { slices, total } = memorySlices(usage(), { labelFor: (o) => `S ${o.id}` });
   assert.deepEqual(slices.map(s => s.key), ['app', 'session:a', 'task:b', 'other-apps', 'free']);
   assert.deepEqual(slices.map(s => s.label), ['Axiboard', 'S a', 'S b', 'Other apps', 'Free']);
-  assert.equal(slices[0].bytes, 1 * GB, 'the app is Axiboard minus its sessions');
+  assert.equal(slices[0].bytes, GB, 'the app is Axiboard minus its sessions');
   assert.equal(slices[3].bytes, 27.4 * GB - 4 * GB);
   assert.equal(sum(slices), 36 * GB);
   assert.equal(total, 36 * GB);

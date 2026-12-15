@@ -3,7 +3,6 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
 
 // wireSessionPty from main.js (app/wire-session-pty.ts), run against a fake PTY:
 // what each CLI's output makes Axiboard announce. It reads its state from

@@ -538,7 +538,7 @@ printf '%s\\0' "$@"
 
 /** Run `scenario(world)` under Electron, in temporary home and data folders. It can use only `world`, `assert` and Node. */
 function inApp(name, scenario, { limit = 45_000 } = {}) {
-  plainTest(name, { ...onPosix, timeout: limit + 10_000 }, () => {
+  void plainTest(name, { ...onPosix, timeout: limit + 10_000 }, () => {
     // Its real path, as the CLIs see their folders.
     const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'session-tools-')));
     const home = path.join(base, 'home');
@@ -896,7 +896,7 @@ inApp('the last wait is over before anything is made, and a launch waits for the
 // --- When something fails ---
 
 inApp('a launch that does not start leaves nothing, also one that had a token', async (world) => {
-  const { db, folders, fs, path, bridge } = world;
+  const { db, folders, path, bridge } = world;
   const app = await world.start();
   const lead = await app.cli('lead', { mcpEmulation: false });
   const fail = () => { throw new Error('it broke'); };
@@ -2136,7 +2136,7 @@ inApp('each Codex launch has its token in a variable with a new name, which is k
     app.hooks = { spawn(_file, args, options) { throw new Error(JSON.stringify([args, options])); } };
     const failed = await app.open(`${engine}-failed`, { runtime: 'codex' });
     app.hooks = {};
-    assert.match(failed.error, /AXIBOARD_MCP_TOKEN_\[name\]/);
+    assert.match(failed.error, /AXIBOARD_MCP_TOKEN_\[name]/);
     assert.doesNotMatch(failed.error, /AXIBOARD_MCP_TOKEN_[0-9a-f]{32}/i);
 
     const kept = JSON.stringify([app.events, app.logged, app.results, app.sent, world.terminals, [...db.getAllMeta()], db.getAllCached?.()]);
@@ -2200,7 +2200,7 @@ inApp('whatever herdr-core says, at the start or later, no token or its variable
     const error = await world.within(app.engine._call(method, { terminal: 't1', labels: {} }), method).then(() => null, err => err);
     const text = inspect(error, { depth: null, showHidden: true });
     for (const secret of secrets) assert.equal(text.includes(secret), false, method);
-    assert.match(text, /\[token\]/);
+    assert.match(text, /\[token]/);
   }
   fails = null;
   await app.crash();
@@ -2615,7 +2615,7 @@ inApp('an OpenCode session that herdr-core kept is tracked again at the next sta
   assert.deepEqual(again.errors, []);
 });
 
-plainTest('a change of the rules saved by the panel or a phone reaches the sessions the guard already checks', (t) => {
+void plainTest('a change of the rules saved by the panel or a phone reaches the sessions the guard already checks', (t) => {
   const main = srcPaths.code('main.ts');
   const between = (from, to) => main.slice(main.indexOf(from), main.indexOf(to, main.indexOf(from)));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'guard-follow-'));
@@ -2652,7 +2652,7 @@ plainTest('a change of the rules saved by the panel or a phone reaches the sessi
   })();
 });
 
-plainTest('every way a setting is saved, and every change OpenCode records, reaches the OpenCode sessions', () => {
+void plainTest('every way a setting is saved, and every change OpenCode records, reaches the OpenCode sessions', () => {
   const main = srcPaths.code('main.ts');
   const between = (from, to) => main.slice(main.indexOf(from), main.indexOf(to, main.indexOf(from)));
   const inModule = (file, from, to) => { const text = srcPaths.read(file); return text.slice(text.indexOf(from), text.indexOf(to, text.indexOf(from))); };

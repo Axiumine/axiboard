@@ -51,7 +51,7 @@ function themeStyle(document) {
   const vars = {};
   const rules = [];
   for (const style of styles) {
-    for (const m of style.textContent.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    for (const m of style.textContent.matchAll(/([^{}]+)\{([^{}]*)}/g)) {
       const selector = m[1].trim();
       if (selector === ':root[data-app-theme]') {
         for (const d of m[2].split(';')) {

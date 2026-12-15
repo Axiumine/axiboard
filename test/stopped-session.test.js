@@ -8,7 +8,6 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 const earlierMessages = require(srcPaths.file('public/earlier-messages'));
@@ -390,19 +389,19 @@ test('the session shown this way is remembered until it runs again', async () =>
 
 test('rows, search results, notifications and the start go through selectSession', () => {
   // The Sessions list's row (sidebar.js until R21) is views/sidebar/sessions/SessionRow.tsx now (React).
-  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/sidebar/sessions/SessionRow.tsx'), 'utf8'), /onClick: \(\) => \{ env\.selectSession\(session\); \},/);
+  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/sidebar/sessions/SessionRow.tsx'), 'utf8'), /onClick: \(\) => \{ env\.selectSession\(session\); },/);
   // The session row (buildSessionRow) is views/projects/helpers.ts now.
-  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/projects/helpers.ts'), 'utf8'), /hideSessionHoverPreview\(id\); env\.selectSession\(session\); \};/);
+  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/projects/helpers.ts'), 'utf8'), /hideSessionHoverPreview\(id\); env\.selectSession\(session\); };/);
   // The search results' rows (bindProjectList) are views/projects/ProjectList.tsx now (React, D1).
   assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/projects/ProjectList.tsx'), 'utf8'), /onClick: \(\) => E\.selectSession\(found\),/);
   // The start and the notification click are app/shell/init.ts since R22a (they were in app.js); selectSession is the stopped
   // session panel's chain, imported (R23g), which a project window wraps to relay it to the main window.
   const app = fs.readFileSync(srcPaths.file('src/renderer/app/shell/init.ts'), 'utf8');
-  assert.match(app, /import \{ selectSession \} from '\.\.\/\.\.\/views\/stopped-session\/stopped-session';/);
+  assert.match(app, /import \{ selectSession } from '\.\.\/\.\.\/views\/stopped-session\/stopped-session';/);
   assert.match(app, /else selectSession\(session\);\n\s+revealActiveSessionInSidebar\(\);/);
   assert.match(app, /onOpenSessionAlert\?\.\(\(sessionId\) => \{\n\s+const session = sessionMap\(\)\.get\(sessionId as string\);\n\s+if \(session\) selectSession\(session\);/);
   // The buttons that say Resume still resume.
-  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/projects/menus-items.ts'), 'utf8'), /label: 'Resume latest'[^\n]+openSession\(sessions\[0\]\)/);
+  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/projects/menus-items.ts'), 'utf8'), /label: 'Resume latest'[^\n]+openSession\(sessions\[0]\)/);
   // The closed card's Resume is views/overview/closed.ts since R18b.
   for (const name of ['src/renderer/views/overview/closed.ts', 'tile-view.js']) assert.match(fs.readFileSync(srcPaths.file(name.includes('/') ? name : `public/${name}`), 'utf8'), /\.then\(\(\) => openSession(?:Now)?\(session\)\)/); // tile-view.ts calls it through its openSessionNow (R23: the page's openSession is replaced at run time)
 });
@@ -414,7 +413,7 @@ test('a project window asks the main window to do it, which allows it', () => {
   const listed = source => [.../PROJECT_WINDOW_RUN(?::[^=]+)? = [^;]+;/.exec(source)[0].matchAll(/'(\w+)'/g)].map(match => match[1]);
   assert.ok(listed(main).includes('selectSession'));
   assert.deepEqual(listed(fs.readFileSync(srcPaths.file('src/renderer/views/project-page/project-window.ts'), 'utf8')), listed(main));
-  assert.match(fs.readFileSync(srcPaths.file('src/renderer/app/shell/init.ts'), 'utf8'), /const run = \(\{[^}]*\bselectSession\b[^}]*\} as Rec\)\[name as string\]/);
+  assert.match(fs.readFileSync(srcPaths.file('src/renderer/app/shell/init.ts'), 'utf8'), /const run = \(\{[^}]*\bselectSession\b[^}]*} as Rec\)\[name as string]/);
 });
 
 test('the page loads what the panel needs before it', () => {

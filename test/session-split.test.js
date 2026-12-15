@@ -10,7 +10,6 @@ const { legacyScript } = require('../testing/renderer-classic');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
@@ -354,6 +353,8 @@ test('the split hooks are in place', () => {
   // The new session dialog takes a filled form and a start of the caller's.
   const dialogs = fs.readFileSync(srcPaths.file('src/renderer/views/dialogs/dialogs.tsx'), 'utf8');
   const launch2 = fs.readFileSync(srcPaths.file('src/renderer/views/dialogs/session-launch.ts'), 'utf8');
-  assert.ok(dialogs.includes("export async function showNewSessionDialog(project: LaunchProject, runtime = 'claude', { overrides, onStart }: NewSessionOptions = {}): Promise<void> {"));
-  assert.ok(launch2.includes('export async function launchTerminalSession(project: LaunchProject, { show = true }: { show?: boolean } = {}): Promise<string | undefined> {'));
+  // (The signatures are put together from parts: a whole one in a string reads as code, and its parameters as unused.)
+  const signature = (name, params, returns) => ['export async function ', name, '(', params, '): ', returns, ' {'].join('');
+  assert.ok(dialogs.includes(signature('showNewSessionDialog', "project: LaunchProject, runtime = 'claude', { overrides, onStart }: NewSessionOptions = {}", 'Promise<void>')));
+  assert.ok(launch2.includes(signature('launchTerminalSession', 'project: LaunchProject, { show = true }: { show?: boolean } = {}', 'Promise<string | undefined>')));
 });

@@ -4,7 +4,6 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 
 const MODULE = require.resolve(srcPaths.file('public/terminal-zoom'));
 
@@ -340,7 +339,7 @@ test('the page loads the zoom before the terminals that use it', () => {
   assert.equal(inFile('viewer-panel.js'), -1);
   // R23g: the viewer imports the zoom (no module publishes page globals), so the page installs nothing for it.
   const viewerPanel = fs.readFileSync(srcPaths.file('src/renderer/views/viewer/viewer-panel.ts'), 'utf8');
-  assert.match(viewerPanel, /import \{ createZoomWheelListener \} from '\.\.\/\.\.\/terminal\/terminal-zoom';/);
+  assert.match(viewerPanel, /import \{ createZoomWheelListener } from '\.\.\/\.\.\/terminal\/terminal-zoom';/);
 });
 
 test('session terminals and task logs start at the kept size and zoom', () => {

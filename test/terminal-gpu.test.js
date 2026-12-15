@@ -4,11 +4,8 @@
 // terminals on screen, at most `max` of them. Loaded in a vm context without
 // IntersectionObserver or WebglAddon, as the page's other plain scripts are,
 // then driven with fake addons, a fake observe and a fake timer.
-const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 // The TypeScript module (src/renderer/terminal/terminal-gpu.ts) as the classic

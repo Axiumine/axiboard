@@ -67,7 +67,7 @@ test('starts a shell task, retains output, accepts input, and stops it', async (
 
   assert.deepEqual(manager.stopTask('/project', 'dev'), { ok: true });
   assert.equal(manager.getRun('/project', 'dev').state, 'stopped');
-  assert.match(manager.getRun('/project', 'dev').output, /\[Task stopped\]/);
+  assert.match(manager.getRun('/project', 'dev').output, /\[Task stopped]/);
 });
 
 test('starts a process task through the login shell with quoted argv', async () => {
@@ -108,7 +108,7 @@ test('runs compound dependencies in parallel and combines their logs', async () 
   assert.equal(manager.getRun('/project', 'all').state, 'running');
   spawns[1].process.exit(0);
   assert.equal(manager.getRun('/project', 'all').state, 'exited');
-  assert.match(manager.getRun('/project', 'all').output, /\[Task exited with code 0\]/);
+  assert.match(manager.getRun('/project', 'all').output, /\[Task exited with code 0]/);
 });
 
 test('reports unsupported and missing tasks without spawning', () => {

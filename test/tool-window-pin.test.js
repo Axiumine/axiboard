@@ -6,16 +6,6 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
-const path = require('path');
-const vm = require('vm');
-
-const mainSource = srcPaths.code('main.ts');
-const between = (from, to) => {
-  const start = mainSource.indexOf(from);
-  const end = mainSource.indexOf(to, start);
-  assert.ok(start >= 0 && end > start, `markers ${from} … ${to}`);
-  return mainSource.slice(start, end + to.length);
-};
 
 function fakeWindow() {
   const win = {

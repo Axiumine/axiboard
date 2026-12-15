@@ -4,11 +4,8 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
 
 const M = require(srcPaths.file('public/settings-model'));
-const PUBLIC = srcPaths.file('public');
 
 test('tabs: desktop order, the phone starts with Computer', () => {
   assert.deepEqual(M.DESKTOP_TABS.map(t => t.key), ['application', 'agents', 'editor', 'knowledge', 'improver']);
@@ -159,7 +156,7 @@ test('the catalog matches the accent (src/renderer/theme/accent.ts) and prefs.mj
   // prefs.mjs imports CodeMirror, so it is read as text: each definePref has a label and maybe a fallback.
   const prefs = fs.readFileSync(srcPaths.file('public/editor/prefs.mjs'), 'utf8');
   const defined = {};
-  for (const m of prefs.matchAll(/^definePref\('(\w+)', \{([\s\S]*?)^\}\);/gm)) {
+  for (const m of prefs.matchAll(/^definePref\('(\w+)', \{([\s\S]*?)^}\);/gm)) {
     defined[m[1]] = { label: /label: '([^']+)'/.exec(m[2])[1], fallback: /fallback: (true|false)/.exec(m[2])?.[1] === 'true' };
   }
   assert.deepEqual(Object.keys(defined).sort(), M.EDITOR_PREFS.map(p => p.name).sort());

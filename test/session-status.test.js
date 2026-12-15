@@ -3,8 +3,6 @@
 const { legacyScript, rendererScript } = require('../testing/renderer-classic');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 // R22a: app.js's activity functions and its IPC listeners are now app/shell/activity.ts and ipc.ts, run here as one

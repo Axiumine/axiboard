@@ -4,7 +4,6 @@ const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 const { JSDOM } = require('jsdom');
 
@@ -535,7 +534,7 @@ test('the editor\'s keys work from the toolbar: F3, Ctrl+G, Cmd+Shift+O go to th
   const ran = [];
   context.window.cmRunEditorKeys = (view, event) => { ran.push(event.key); return true; };
   panel.open('Code', '/app.js', 'a');
-  panel.editorView.dom = { contains: () => false };
+  Object.defineProperty(panel.editorView, 'dom', { value: { contains: () => false }, configurable: true, writable: true });
   for (const props of [{ key: 'F3', code: 'F3' }, { key: 'g', code: 'KeyG', ctrlKey: true }, { key: 'O', code: 'KeyO', metaKey: true, shiftKey: true }, { key: 'x', code: 'KeyX' }]) {
     const event = { metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, target: { tagName: 'BUTTON', closest: () => null }, defaultPrevented: false, ...props };
     event.preventDefault = () => { event.defaultPrevented = true; };
@@ -832,7 +831,7 @@ test('a save takes the change marks away: they are measured from the saved text'
   await panel._save();
   await settle();
   assert.equal(bases.at(-1), panel.getContent(), 'the saved text is the base, not git\'s copy');
-  panel._refreshChangeBase();
+  await panel._refreshChangeBase();
   await settle();
   assert.equal(bases.at(-1), panel.getContent(), 'a later refresh keeps it');
   panel.open('Other', '/other.js', 'other');

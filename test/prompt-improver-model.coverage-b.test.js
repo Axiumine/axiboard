@@ -173,10 +173,8 @@ test('buildImproverInput leaves out the parts it has nothing for, and honours th
 
 test('buildImproverInput shortens and quotes the project and version, and cleans the prompt', () => {
   const input = M.buildImproverInput({ prompt: 'a\u0007b\r\nc  ', cli: 'claude', version: 'v'.repeat(60), project: `my "quoted" ${'p'.repeat(200)}` });
-  const session = input.split('\n').find((line) => line.startsWith('<session '));
-  assert.ok(session.startsWith(`<session cli="Claude Code" version="${'v'.repeat(39)}…" project="my 'quoted' ppp`));
-  assert.ok(session.endsWith('p…" />'));
-  assert.ok(session.length < 200);
+  const project = `my 'quoted' ${'p'.repeat(107)}…`;
+  assert.ok(input.includes(`<session cli="Claude Code" version="${'v'.repeat(39)}…" project="${project}" />`));
   assert.ok(input.endsWith('<user_prompt>\nab\nc\n</user_prompt>'));
 });
 

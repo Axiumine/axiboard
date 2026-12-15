@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// src/main/app/project-windows.ts: a project's tab in a window of its own, over a fake page window.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { EventEmitter } = require('node:events');
+const W = require('../src/main/app/project-windows.ts');
+
+function setup() {
+  const sinks = [];
+  const created = [];
+  const calls = { forward: [], remembered: 0 };
+  const createPageWindow = (kind, spec, options) => {
+    const win = new EventEmitter();
+    Object.assign(win, {
+      kind, spec, options, sent: [], destroyed: false, loaded: null,
+      isDestroyed() { return win.destroyed; },
+      loadFile(file, opts) { win.loaded = [file, opts.query]; },
+      webContents: { send: (...args) => win.sent.push(args) },
+    });
+    created.push(win);
+    return win;
+  };
+  const { projectWindows, openProjectWindow } = W.createProjectWindows((sink) => sinks.push(sink), () => ({
+    bringForward: (win) => calls.forward.push(win), createPageWindow, appPaths: { page: (name) => `/out/${name}` },
+    rememberOpenWindows: () => { calls.remembered += 1; },
+  }));
+  return { projectWindows, openProjectWindow, sink: sinks[0], created, calls };
+}
+
+test('the tabs, specs and events a project window lives on', () => {
+  assert.equal(W.PROJECT_WINDOW_TABS.has('plan'), true);
+  assert.equal(W.PROJECT_WINDOW_TABS.has('terminals'), false);
+  assert.equal(W.PROJECT_WINDOW_SPEC.webview, true);
+  assert.equal(W.NOTE_WINDOW_SPEC.width, 560);
+  assert.equal(W.PROJECT_WINDOW_RUN.has('openSession'), true);
+  assert.equal(W.PROJECT_WINDOW_EVENTS.has('projects-changed'), true);
+});
+
+test('a window opens for a project and a tab, a little lower for each of the same tab, and the note is a smaller one', () => {
+  const s = setup();
+  assert.equal(s.openProjectWindow('p1', 'plan'), true);
+  assert.equal(s.openProjectWindow('p2', 'plan', { bounds: { x: 1 }, inactive: true }), true);
+  assert.equal(s.openProjectWindow('p1', 'note'), true);
+  assert.deepEqual(s.created.map((w) => [w.kind, w.options.offset, w.spec === W.NOTE_WINDOW_SPEC]), [['project-plan', 0, false], ['project-plan', 24, false], ['project-note', 0, true]]);
+  assert.deepEqual(s.created[1].options, { offset: 24, bounds: { x: 1 }, inactive: true });
+  assert.deepEqual(s.created[0].loaded, ['/out/index.html', { projectWindow: 'p1', tab: 'plan' }]);
+  assert.equal(s.calls.remembered, 3);
+});
+
+test('a project and tab that already have a window bring it forward; a destroyed one is replaced', () => {
+  const s = setup();
+  s.openProjectWindow('p1', 'plan');
+  assert.equal(s.openProjectWindow('p1', 'plan'), true);
+  assert.deepEqual(s.calls.forward, [s.created[0]]);
+  assert.equal(s.created.length, 1);
+  s.created[0].destroyed = true;
+  assert.equal(s.openProjectWindow('p1', 'plan'), true);
+  assert.equal(s.created.length, 2);
+});
+
+test('a project id or tab that is not valid opens nothing', () => {
+  const s = setup();
+  for (const [id, tab] of [[null, 'plan'], ['', 'plan'], [7, 'plan'], ['x'.repeat(201), 'plan'], ['p1', 'nope']]) {
+    assert.equal(s.openProjectWindow(id, tab), false, String(id));
+  }
+  assert.equal(s.created.length, 0);
+});
+
+test('closing a window forgets it under the tab it shows now, and the open windows are remembered', () => {
+  const s = setup();
+  s.openProjectWindow('p1', 'plan');
+  s.openProjectWindow('p2', 'plan');
+  s.projectWindows.set('p1\ntodos', s.created[0]);
+  s.projectWindows.delete('p1\nplan');
+  s.created[0].emit('closed');
+  assert.deepEqual([...s.projectWindows.keys()], ['p2\nplan']);
+  assert.equal(s.calls.remembered, 3);
+});
+
+test('the events of a project page reach the project windows that are still there', () => {
+  const s = setup();
+  s.openProjectWindow('p1', 'plan');
+  s.openProjectWindow('p1', 'git');
+  s.created[1].destroyed = true;
+  s.sink('projects-changed', ['all']);
+  s.sink('terminal-data', ['x']);
+  assert.deepEqual(s.created[0].sent, [['projects-changed', 'all']]);
+  assert.deepEqual(s.created[1].sent, []);
+});

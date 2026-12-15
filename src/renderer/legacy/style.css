@@ -9417,7 +9417,7 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .pm-full .pm-ring-center { inset: 17%; }
 .pm-full .pm-ring-big { font-size: 24px; }
 .pm-full .pm-ring-small { font-size: 12px; max-width: 130px; }
-.pm-full .pm-legend { overflow-y: auto; }
+.pm-full .pm-legend { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--axc-plain-ffffff29) transparent; }
 .pm-full .pm-legend-row { font-size: 13px; padding: 5px 6px; flex-shrink: 0; }
 .pm-full .pm-legend-sub { font-size: 12px; padding-top: 3px; padding-bottom: 3px; flex-shrink: 0; }
 

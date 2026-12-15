@@ -71,7 +71,8 @@ export function gitGraphDraw(container: Element | null | undefined, node: ReactN
   if (!container || (container as Node).nodeType !== 1) return;
   releaseRoots(container, !!opts.keep);
   if (isMounted(container) && !stillDrawn(container)) {
-    const last = drawn.get(container) || [];
+    // Not drawn as the root left it, so the root did draw it.
+    const last = drawn.get(container) as ChildNode[];
     if (last.every(node => node.parentNode === container)) {
       // Only additions (an element put in after the draw): they go, as with an innerHTML.
       const kept = new Set<ChildNode>(last);
@@ -121,7 +122,7 @@ function releaseRoots(container: Element, keep: boolean): void {
 /** Lets the root of `container` go (its content goes with it). */
 export function gitGraphUndraw(container: Element | null | undefined): void {
   if (!container || (container as Node).nodeType !== 1) return;
-  if (isMounted(container) && !stillDrawn(container)) container.replaceChildren(...(drawn.get(container) || []));
+  if (isMounted(container) && !stillDrawn(container)) container.replaceChildren(...(drawn.get(container) as ChildNode[]));
   unmountIsland(container, { sync: true });
   drawn.delete(container);
   live.delete(container);

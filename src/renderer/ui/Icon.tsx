@@ -24,7 +24,10 @@ function toReact(node: ChildNode, key: number): ReactNode {
   if (node.nodeType !== 1) return null;
   const el = node as Element;
   const props: Record<string, string> = { key: String(key) };
-  for (const name of el.getAttributeNames()) props[propName(name)] = el.getAttribute(name) ?? '';
+  for (const name of el.getAttributeNames()) {
+    /* v8 ignore next -- an attribute listed by getAttributeNames always has a value, so `?? ''` is never taken */
+    props[propName(name)] = el.getAttribute(name) ?? '';
+  }
   return createElement(el.localName, props, ...Array.from(el.childNodes).map(toReact));
 }
 

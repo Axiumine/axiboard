@@ -8,7 +8,7 @@ import type { Slot } from '../../../shared/src/app-themes';
 import { need } from '../../../testing/need-value';
 import palette from './palette.generated.json';
 import { installAppTheme } from './app-theme';
-import type { AppThemeApi, AppThemesApi, ThemeWindow } from './types';
+import type { AccentColorApi, AppThemeApi, AppThemesApi, ThemeWindow } from './types';
 
 const win = window as ThemeWindow;
 const manifest = palette.variables as Record<string, Slot>;
@@ -274,7 +274,7 @@ describe('the variables of a theme', () => {
 
   test('the accent is refreshed when there is one, once at install and at each change', () => {
     const refresh = vi.fn(() => '#000000');
-    win.AccentColor = { refresh } as unknown as ThemeWindow['AccentColor'];
+    win.AccentColor = { refresh } as unknown as AccentColorApi;
     const api = install();
     expect(refresh).toHaveBeenCalledTimes(1);
     api.apply(THEME);

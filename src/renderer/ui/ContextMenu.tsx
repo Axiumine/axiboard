@@ -89,7 +89,7 @@ function SubMenu({ items, depth, row }: { items: readonly MenuEntry[]; depth: nu
   useLayoutEffect(() => {
     const el = ref.current;
     const anchor = row;
-    if (!el || !scope) return undefined;
+    /* v8 ignore if -- the ref is set before this effect and a SubMenu is only drawn inside the provider */ if (!el || !scope) return undefined;
     scope.subs.add(el);
     const view = el.ownerDocument?.defaultView || window;
     const { left, top } = submenuPlacement({ w: el.offsetWidth, h: el.offsetHeight }, anchor.getBoundingClientRect(), view);
@@ -97,7 +97,7 @@ function SubMenu({ items, depth, row }: { items: readonly MenuEntry[]; depth: nu
     el.style.top = `${top}px`;
     return () => { scope.subs.delete(el); };
   }, [row, scope]);
-  if (!scope) return null;
+  /* v8 ignore if -- a SubMenu is only drawn by a MenuList inside the provider */ if (!scope) return null;
   return createPortal(<MenuList items={items} depth={depth} scope={scope} menuRef={(el) => { ref.current = el; }} />, scope.body);
 }
 
@@ -110,7 +110,7 @@ export function ContextMenu({ items, position, onClose }: ContextMenuProps): Rea
 
   useLayoutEffect(() => {
     const el = menu.current;
-    if (!el) return;
+    /* v8 ignore if -- the ref of the menu is set before this effect */ if (!el) return;
     const at = position || { x: 20, y: 20 };
     const view = el.ownerDocument?.defaultView || window;
     const anchorRect = at.anchor ? at.anchor.getBoundingClientRect() : null;

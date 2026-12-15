@@ -43,7 +43,7 @@ export function Popover({ anchor, className, children, onClose, closeOnEscape = 
 
   useLayoutEffect(() => {
     const node = el.current;
-    if (!node) return;
+    /* v8 ignore if -- the ref is set before the layout effect runs */ if (!node) return;
     const view = node.ownerDocument?.defaultView || window;
     const { left, top } = popoverPlacement(anchor.getBoundingClientRect(), { w: node.offsetWidth, h: node.offsetHeight }, view);
     node.style.top = `${top}px`;

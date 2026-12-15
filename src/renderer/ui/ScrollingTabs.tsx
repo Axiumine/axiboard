@@ -29,18 +29,18 @@ export function ScrollingTabs({ className, role, activeSelector, scrollLeft = 0,
 
   useLayoutEffect(() => {
     const tabs = bar.current;
-    if (!tabs) return;
+    /* v8 ignore if -- the ref of the bar is set before the layout effect runs */ if (!tabs) return;
     tabs.scrollLeft = scrollLeft;
     revealActiveTab(tabs, activeSelector);
     syncScrollFades(tabs);
   }, [activeSelector, revealKey]); // scrollLeft is where the bar starts, not a value it follows
 
   // A render gives the bar its className again: the fades follow what it has now.
-  useLayoutEffect(() => { if (bar.current) syncScrollFades(bar.current); });
+  useLayoutEffect(() => { /* v8 ignore else -- the ref of the bar is set before the layout effect runs */ if (bar.current) syncScrollFades(bar.current); });
 
   useEffect(() => {
     const tabs = bar.current;
-    if (!tabs) return undefined;
+    /* v8 ignore if -- the ref of the bar is set before the effect runs */ if (!tabs) return undefined;
     const onWheel = (e: WheelEvent) => wheelSideways(tabs, e);
     tabs.addEventListener('wheel', onWheel, { passive: false });
     let observer: ResizeObserver | null = null;

@@ -181,6 +181,7 @@ async function bootMain(options = {}) {
     if (!timer.repeat) timer.cleared = true;
     return timer.fn();
   };
+  await ctx.flush();
   return ctx;
 }
 

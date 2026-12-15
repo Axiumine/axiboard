@@ -32,14 +32,14 @@ function fakeCbm() {
 }
 
 function fakeHc() {
-  const hc = { found: null, created: [], error: null, located: [], closed: 0, records: [], mayBe: [] };
+  const hc = { found: null, created: [], error: null, located: [], closed: 0, records: [], mayBe: [], spawned: [], connected: true, listError: null };
   hc.engine = {
     mayBeRunning: () => hc.mayBe,
     close: () => { hc.closed += 1; },
-    list: async () => hc.records,
+    list: async () => (hc.listError ? Promise.reject(hc.listError) : hc.records),
     adopt: async (record) => ({ record, detach: true, kill() {} }),
-    isConnected: () => true,
-    spawn: async () => ({}),
+    isConnected: () => hc.connected,
+    spawn: (...args) => { hc.spawned.push(args); return { hc: true }; },
   };
   return hc;
 }
@@ -117,17 +117,13 @@ function createFakes(ctx) {
   fakes.updater = Object.assign(new EventEmitter(), { checks: 0, checkError: null, checkForUpdates() { fakes.updater.checks += 1; return fakes.updater.checkError ? Promise.reject(fakes.updater.checkError) : Promise.resolve(); } });
   fakes.pty = { spawned: [], spawn: (...args) => { fakes.pty.spawned.push(args); return {}; } };
   const realChildProcess = require('child_process');
-  const childProcess = new Proxy(realChildProcess, {
-    get(target, name) {
-      if (name !== 'spawn') return Reflect.get(target, name);
-      return (command, args, options) => {
-        const child = Object.assign(new EventEmitter(), { unref() { child.unrefd = true; } });
-        if (fakes.spawnError) throw fakes.spawnError;
-        ctx.spawned.push({ command, args, options, child });
-        return child;
-      };
-    },
-  });
+  const spawn = (command, args, options) => {
+    const child = Object.assign(new EventEmitter(), { unref() { child.unrefd = true; } });
+    if (fakes.spawnError) throw fakes.spawnError;
+    ctx.spawned.push({ command, args, options, child });
+    return child;
+  };
+  const childProcess = new Proxy(realChildProcess, { get: (target, name) => (name === 'spawn' ? spawn : Reflect.get(target, name)) });
   const leaf = {
     electron: ctx.electron,
     'electron-log': fakeLog(ctx),

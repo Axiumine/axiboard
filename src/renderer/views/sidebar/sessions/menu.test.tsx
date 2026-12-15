@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The ⋯ menu of a session row: its own items, then the launches of the session.
+import { beforeEach, expect, test, vi } from 'vitest';
+import type { SidebarSession } from '../types';
+
+const env = vi.hoisted(() => ({
+  showJsonlViewer: vi.fn(),
+  showMovePopover: vi.fn(),
+  showResumeSessionDialog: vi.fn(),
+  dismissSession: vi.fn(),
+  currentLaunchIndex: vi.fn(() => 'index'),
+  selectSession: vi.fn(),
+  launchMenuItems: vi.fn((): { label: string }[] => [{ label: 'Launched by x' }]),
+  isDismissibleSession: undefined as undefined | ((id: string) => boolean),
+}));
+const running = vi.hoisted(() => ({ ids: new Set<string>() }));
+
+vi.mock('./env', () => ({ env }));
+vi.mock('./model', () => ({ isSessionRunning: (id: string) => running.ids.has(id) }));
+
+import { sessionMoreMenuItems } from './menu';
+
+const session = (extra: Partial<SidebarSession> = {}): SidebarSession => ({ sessionId: 's1', ...extra });
+const labels = (items: { label?: string }[]) => items.map(item => item.label);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  running.ids.clear();
+  env.isDismissibleSession = undefined;
+  env.launchMenuItems.mockReturnValue([{ label: 'Launched by x' }]);
+  window.api = { writeClipboard: vi.fn() } as unknown as typeof window.api;
+});
+
+test('a stopped session menu: resume first, then rename, copy, messages, move, and the launches', () => {
+  const anchor = document.createElement('button');
+  const rename = vi.fn();
+  const s = session();
+  const items = sessionMoreMenuItems(s, { anchor, rename });
+  expect(labels(items)).toEqual(['Resume with config…', 'Rename session', 'Copy session ID', 'View messages', 'Move to project…', 'Launched by x']);
+  expect(env.launchMenuItems).toHaveBeenCalledWith(s, 'index', env.selectSession);
+  items[0]?.onClick?.();
+  items[1]?.onClick?.();
+  items[2]?.onClick?.();
+  items[3]?.onClick?.();
+  items[4]?.onClick?.();
+  expect(env.showResumeSessionDialog).toHaveBeenCalledWith(s);
+  expect(rename).toHaveBeenCalledOnce();
+  expect(window.api.writeClipboard).toHaveBeenCalledWith('s1');
+  expect(env.showJsonlViewer).toHaveBeenCalledWith(s);
+  expect(env.showMovePopover).toHaveBeenCalledWith(s, anchor);
+});
+
+test('a running session has no resume item', () => {
+  running.ids.add('s1');
+  const items = sessionMoreMenuItems(session(), { anchor: document.body, rename: vi.fn() });
+  expect(labels(items)).toEqual(['Rename session', 'Copy session ID', 'View messages', 'Move to project…', 'Launched by x']);
+});
+
+test('a terminal session has no messages, move or resume', () => {
+  const items = sessionMoreMenuItems(session({ type: 'terminal' }), { anchor: document.body, rename: vi.fn() });
+  expect(labels(items)).toEqual(['Rename session', 'Copy session ID', 'Launched by x']);
+});
+
+test('a session that never started can be dismissed', () => {
+  env.isDismissibleSession = (id) => id === 's1';
+  env.launchMenuItems.mockReturnValue([]);
+  const items = sessionMoreMenuItems(session({ type: 'terminal' }), { anchor: document.body, rename: vi.fn() });
+  expect(labels(items)).toEqual(['Rename session', 'Copy session ID', 'Dismiss session']);
+  items[2]?.onClick?.();
+  expect(env.dismissSession).toHaveBeenCalledWith('s1');
+});
+
+test('a session that is not dismissible has no dismiss item', () => {
+  env.isDismissibleSession = () => false;
+  env.launchMenuItems.mockReturnValue([]);
+  const items = sessionMoreMenuItems(session({ type: 'terminal' }), { anchor: document.body, rename: vi.fn() });
+  expect(labels(items)).toEqual(['Rename session', 'Copy session ID']);
+});

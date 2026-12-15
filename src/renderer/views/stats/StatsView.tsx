@@ -53,7 +53,7 @@ type View =
 /** What a tab shows: one Claude account's, kept while the page lives so that going back to it asks nothing. */
 type Drawn = { view: View; panels: Panel[] };
 
-const keys = (value: unknown) => Object.keys((value as object) || {});
+const keys = (value: object) => Object.keys(value);
 
 /** One tab for each Claude account (its folder), when the computer has more than one. */
 function AccountTabs({ accounts, shown, onShow }: { accounts: ClaudeAccount[]; shown: string | null; onShow: (id: string) => void }): React.ReactElement {

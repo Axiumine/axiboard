@@ -172,7 +172,7 @@ export function calculateStreak(counts: Record<string, number>): { current: numb
       if (!current) current = streak;
       if (streak > longest) longest = streak;
       streak = 0;
-      if (current) started = false;
+      started = false;
     }
     d.setDate(d.getDate() - 1);
   }

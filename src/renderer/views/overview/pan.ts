@@ -131,10 +131,9 @@ export function unmountOverviewPan(): void {
 export function paintOverviewPanButton(): void {
   const button = ovPan.button as HTMLButtonElement;
   const on = own.isOverviewPanOn();
-  const title = on
+  button.title = on
     ? 'Hand tool on: drag to move the sessions, double click to put them back. Click to turn it off'
     : 'Move the sessions with the mouse (hand tool)';
-  button.title = title;
   button.setAttribute('aria-label', 'Hand tool');
   button.setAttribute('aria-pressed', String(on));
   button.classList.toggle('active', on);

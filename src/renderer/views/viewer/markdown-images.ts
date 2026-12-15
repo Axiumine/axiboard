@@ -32,7 +32,8 @@ const SRC_ATTR = /(\s)(src|poster)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
 
 function resolveSrcOfTag(tag: string, filePath: string): string {
   return tag.replace(SRC_ATTR, (whole, space: string, name: string, double?: string, single?: string, bare?: string) => {
-    const written = (double ?? single ?? bare ?? '').replace(/&amp;/g, '&');
+    // One of the three alternatives of SRC_ATTR matched, so one of them is a string.
+    const written = String(double ?? single ?? bare).replace(/&amp;/g, '&');
     const resolved = resolveImageHref(written, filePath);
     if (resolved === written) return whole;
     return `${space}${name.toLowerCase()}="${resolved.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`;

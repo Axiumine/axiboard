@@ -172,7 +172,7 @@ function suggestionsFor(catalog: Pick<CommandCatalog, 'entries' | 'target'> | nu
   const { limit = 6 } = options || {};
   const typed = typedCommand(text, catalog);
   if (!typed || !catalog) return [];
-  const list = (catalog.entries || []).filter((e) => PROMPT_KINDS.has(e.kind) && e.command && e.command[0] === typed.sigil);
+  const list = catalog.entries.filter((e) => PROMPT_KINDS.has(e.kind) && e.command && e.command[0] === typed.sigil);
   const q = bare(typed.query);
   if (!q) return list.slice(0, limit);
   return list

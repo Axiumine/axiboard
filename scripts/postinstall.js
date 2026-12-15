@@ -6,7 +6,8 @@ const { execSync, execFileSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
-if (require.main === module) {
+/** Fetches Electron's binary, then installs the native dependencies for it. */
+function installNativeDependencies() {
   // Electron 42 and later no longer download themselves at install: fetch the
   // binary now, for the tests and the licences that read it.
   execFileSync(process.execPath, [require.resolve('electron/install.js')], { stdio: 'inherit' });
@@ -27,11 +28,14 @@ if (require.main === module) {
   }
 }
 
-// macOS/Linux: ad-hoc codesign native modules & fix node-pty permissions
-if (require.main === module && process.platform !== 'win32') {
+/**
+ * macOS/Linux: ad-hoc codesign native modules & fix node-pty permissions.
+ * @param {string} [root] the folder whose node_modules to go through
+ */
+function prepareNativeModules(root = path.join(__dirname, '..')) {
   // Ad-hoc codesign all .node files so macOS doesn't block them
   try {
-    const nodeModules = path.join(__dirname, '..', 'node_modules');
+    const nodeModules = path.join(root, 'node_modules');
     findFiles(nodeModules, '.node').forEach(file => {
       try {
         codesignFile(file);
@@ -41,7 +45,7 @@ if (require.main === module && process.platform !== 'win32') {
 
   // Ensure node-pty spawn-helper is executable
   const spawnHelperGlob = path.join(
-    __dirname, '..', 'node_modules', 'node-pty', 'prebuilds'
+    root, 'node_modules', 'node-pty', 'prebuilds'
   );
   if (fs.existsSync(spawnHelperGlob)) {
     try {
@@ -50,6 +54,11 @@ if (require.main === module && process.platform !== 'win32') {
       });
     } catch {}
   }
+}
+
+if (require.main === module) {
+  installNativeDependencies();
+  if (process.platform !== 'win32') prepareNativeModules();
 }
 
 /**
@@ -83,4 +92,4 @@ function codesignFile(file, sign = execFileSync) {
   sign('codesign', ['--sign', '-', '--force', file], { stdio: 'ignore' });
 }
 
-module.exports = { findFiles, codesignFile };
+module.exports = { findFiles, codesignFile, installNativeDependencies, prepareNativeModules };

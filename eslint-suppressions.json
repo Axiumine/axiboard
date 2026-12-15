@@ -415,7 +415,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 9
+      "count": 8
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 5

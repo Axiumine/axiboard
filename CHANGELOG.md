@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - In the Task Manager's disk ring, every folder of a project, and **Other files**, opens to its ten largest entries (folders and files, with what the rest adds up to); every folder in them opens in turn. A folder that holds a project says so.
+- A terminal that runs has a **Stop** button on its row in a project's list, where a session has Archive. It asks first, as the Stop of the right-click menu does.
 
 ### Changed
 

@@ -18,7 +18,7 @@ import type { NewProjectOptions, NpFolder } from './new-project-controller';
 /** A checkbox the page sets by property, as legacy does (no checked attribute), and reports its changes. */
 function PropCheckbox({ checked, onToggle }: { checked: boolean; onToggle(on: boolean): void }): ReactElement {
   const ref = useRef<HTMLInputElement>(null);
-  useLayoutEffect(() => { if (ref.current) ref.current.checked = checked; });
+  useLayoutEffect(() => { (ref.current as HTMLInputElement).checked = checked; });
   return <input ref={ref} type="checkbox" onChange={e => onToggle(e.currentTarget.checked)} />;
 }
 
@@ -26,9 +26,9 @@ function PropCheckbox({ checked, onToggle }: { checked: boolean; onToggle(on: bo
 function PropTextInput({ value, placeholder, onInput }: { value: string; placeholder: string; onInput(value: string): void }): ReactElement {
   const ref = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
-    if (!ref.current) return;
-    ref.current.spellcheck = false;
-    ref.current.value = value;
+    const input = ref.current as HTMLInputElement;
+    input.spellcheck = false;
+    input.value = value;
   }, []);
   return <input ref={ref} type="text" className="np-input mono" placeholder={placeholder} onChange={e => onInput(e.currentTarget.value)} />;
 }
@@ -81,7 +81,7 @@ function FolderRow({ c, folder }: { c: NewProjectController; folder: NpFolder })
     <div className={`np-folder${asking ? ' np-folder--ask' : ''}`} data-path={folder.path}>
       <span className={`np-folder-icon${worktree ? ' is-worktree' : ''}`}><SvgIcon html={worktree ? PICONS.branch(13) : PICONS.folder(13)} /></span>
       <span className="np-folder-name">{name}</span>
-      <span className="np-folder-path mono" title={folder.path}>{c.details.get(folder) ?? ''}</span>
+      <span className="np-folder-path mono" title={folder.path}>{c.details.get(folder)}</span>
       <button type="button" className="np-x" title="Remove" onClick={() => c.removeFolder(folder)}>&times;</button>
       {asking ? (
         // The one decision a repository needs, asked once, where it matters.

@@ -5,7 +5,6 @@ const { legacyScript } = require('../testing/renderer-classic');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 // How the Session Overview and a project's Cards use the shared filters, sorts

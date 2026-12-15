@@ -10,7 +10,6 @@ const { legacyScript } = require('../testing/renderer-classic');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
@@ -30,13 +29,6 @@ function body(source, header) {
   const start = source.indexOf(header);
   assert.ok(start !== -1, `${header} not found`);
   return source.slice(start, source.indexOf('\n}\n', start) + 2);
-}
-
-/** A line of a source, from its start to its end. */
-function line(source, start) {
-  const at = source.indexOf(start);
-  assert.ok(at !== -1, `${start} not found`);
-  return source.slice(at, source.indexOf('\n', at) + 1);
 }
 
 // Icons are their names: the menus are compared by label.

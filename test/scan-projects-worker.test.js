@@ -19,7 +19,7 @@ function runWorker(projectsDir) {
     const worker = new Worker(appPaths.worker('scan-projects'), { workerData: { projectsDir } });
     worker.on('message', (msg) => {
       messages.push(msg);
-      if (msg.type !== 'progress') { worker.terminate(); resolve(messages); }
+      if (msg.type !== 'progress') { void worker.terminate(); resolve(messages); }
     });
     worker.on('error', reject);
   });

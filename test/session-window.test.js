@@ -11,15 +11,11 @@
 // The replay's chunks can come after open-terminal's answer (in the app, a
 // session window got 1 of 229 before it): the end of the replay is main's own
 // event, terminal-replayed, sent after the chunks on the same path.
-const srcPaths = require('../testing/paths');
 const { legacyScript } = require('../testing/renderer-classic');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
-const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
 // Objects made inside the vm have its prototypes; compare plain copies.
 const plain = value => JSON.parse(JSON.stringify(value));
 const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -48,7 +44,10 @@ function classes() {
   return {
     add: (...names) => names.forEach(n => set.add(n)),
     remove: (...names) => names.forEach(n => set.delete(n)),
-    toggle: (name, on = !set.has(name)) => (on ? set.add(name) : set.delete(name), on),
+    toggle: (name, on = !set.has(name)) => {
+      if (on) set.add(name); else set.delete(name);
+      return on;
+    },
     contains: name => set.has(name),
   };
 }
@@ -102,11 +101,12 @@ const hostDom = new JSDOM('<!doctype html><html><body></body></html>').window;
 function hostElement(tag) {
   const el = hostDom.document.createElement(tag);
   // The fake container it is appended to (element().appendChild sets parentNode, and remove() takes it off).
-  Object.defineProperty(el, 'parentNode', { value: null, writable: true });
+  const setParent = value => Object.defineProperty(el, 'parentNode', { value, configurable: true, writable: true });
+  setParent(null);
   el.remove = () => {
     if (!el.parentNode) return;
     el.parentNode.children = el.parentNode.children.filter(child => child !== el);
-    el.parentNode = null;
+    setParent(null);
   };
   el.find = className => el.querySelector(`.${className}`);
   el.dispatch = type => {

@@ -59,7 +59,7 @@ const withoutComments = text => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(
 test('no production module reads or writes the vendors and helpers on window (R23g)', () => {
   const found = [];
   for (const file of sources()) {
-    if (/\.test\.tsx?$|scenarios\.tsx?$|golden|drive(?:r)?\.ts$/.test(file)) continue;
+    if (/\.test\.tsx?$|scenarios\.tsx?$|golden|driver?\.ts$/.test(file)) continue;
     const match = withoutComments(fs.readFileSync(file, 'utf8')).match(VENDOR_GLOBALS);
     if (match) found.push(`${path.relative(RENDERER, file)}: ${match[0]}`);
   }
@@ -91,7 +91,7 @@ const WINDOW_NATIVE = new Set([
 const OWN_WINDOW_FILES = new Set(['theme/paint.ts', 'views/knowledge/lens.tsx', 'views/knowledge/lens-recolor.ts', 'views/sidebar/two-windows.ts']);
 
 /** The production sources of the renderer (not the tests, the scenarios, the goldens and the drivers). */
-const productionSources = () => sources().filter(file => !/\.test\.tsx?$|scenarios\.tsx?$|golden|drive(?:r)?\.ts$/.test(file));
+const productionSources = () => sources().filter(file => !/\.test\.tsx?$|scenarios\.tsx?$|golden|driver?\.ts$/.test(file));
 
 test('no production module reads a page global off window by name (R23g)', () => {
   const found = [];
@@ -123,10 +123,10 @@ test('no production module reads a page global off window by name (R23g)', () =>
 
 test('the viewer, the icons and the settings model are imported, not read off window (R23g)', () => {
   const read = (file) => withoutComments(fs.readFileSync(path.join(RENDERER, file), 'utf8'));
-  assert.match(read('views/viewer/viewer-panel.ts'), /import \{[^}]*\bcreateViewerToolbar\b[^}]*\} from '\.\/viewer-toolbar'/);
+  assert.match(read('views/viewer/viewer-panel.ts'), /import \{[^}]*\bcreateViewerToolbar\b[^}]*} from '\.\/viewer-toolbar'/);
   assert.match(read('views/viewer/viewer-panel.ts'), /shared\/src\/markdown-links'/);
-  assert.match(read('views/project-env/repo-web-link.ts'), /import \{ ICONS \} from '\.\.\/\.\.\/ui\/icons'/);
-  assert.match(read('views/dialogs/new-session-popover.tsx'), /import \{ ICONS \} from '\.\.\/\.\.\/ui\/icons'/);
+  assert.match(read('views/project-env/repo-web-link.ts'), /import \{ ICONS } from '\.\.\/\.\.\/ui\/icons'/);
+  assert.match(read('views/dialogs/new-session-popover.tsx'), /import \{ ICONS } from '\.\.\/\.\.\/ui\/icons'/);
   assert.match(read('editor/codemirror-setup.ts'), /shared\/src\/settings-model'/);
   for (const file of ['views/viewer/viewer-panel.ts', 'views/project-env/repo-web-link.ts', 'views/dialogs/new-session-popover.tsx', 'editor/codemirror-setup.ts']) {
     assert.doesNotMatch(read(file), /\b(?:ICONS|MarkdownLinks|createViewerToolbar|SettingsModel)\b[^;\n]*(?:as unknown as|window\.)|window\.(?:ICONS|MarkdownLinks|createViewerToolbar|SettingsModel)\b/, `${file} reads no page global`);

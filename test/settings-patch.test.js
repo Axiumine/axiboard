@@ -108,7 +108,7 @@ test('a side effect that rejects does not stop the next one', async () => {
 test('the settings announced and returned are the ones stored after the side effects', async () => {
   // Another patch saved while the language servers were stopping.
   const ctx = setup(undefined, {
-    onLanguageServers: async () => { await null; ctx.store.global.visibleSessionCount = 7; },
+    onLanguageServers: async () => { await Promise.resolve(); ctx.store.global.visibleSessionCount = 7; },
   });
   const result = await ctx.patcher.patch('global', { languageServers: false });
   const expected = { sidebarWidth: 340, languageServers: false, visibleSessionCount: 7 };

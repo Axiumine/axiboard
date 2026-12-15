@@ -5,12 +5,10 @@
 // listener of the one before, and a listener whose page is gone removes only
 // itself, never the listener of the page that replaced it. The page is React
 // now: the helper is behaviour.ts's, the page's open and close SettingsPanel.tsx's.
-const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
 
 const read = f => fs.readFileSync(path.join(__dirname, '../src/renderer/views/settings', f), 'utf8');
 const panel = read('SettingsPanel.tsx');
@@ -86,13 +84,13 @@ test('a page whose open was overtaken stops before it draws', () => {
 
 test('Node Knowledge follows knowledge-changed only while its page is on screen', () => {
   // A follower of its own, on the preload's onKnowledgeChanged.
-  assert.match(panel, /readonly knowledgeChanges = createChangeFollower<[^>]*>\(cb => \(api\(\)\?\.onKnowledgeChanged \? api\(\)!\.onKnowledgeChanged!\(cb\) : \(\) => \{\}\)\);/);
+  assert.match(panel, /readonly knowledgeChanges = createChangeFollower<[^>]*>\(cb => \(api\(\)\?\.onKnowledgeChanged \? api\(\)!\.onKnowledgeChanged!\(cb\) : \(\) => \{}\)\);/);
   // Close and every new open drop the listener of the page before.
   const close = panel.slice(panel.indexOf('closeSettingsViewer = (): void => {'), panel.indexOf('openSettingsViewer = async ('));
   assert.match(close, /this\.knowledgeChanges\.stop\(\);/);
   const open = panel.slice(panel.indexOf('openSettingsViewer = async ('));
   assert.ok(open.indexOf('this.knowledgeChanges.stop();') > -1 && open.indexOf('this.knowledgeChanges.stop();') < open.indexOf('await '), 'stopped before the first wait');
   // The section is handed a follow that does nothing once a later page (or Close) took over.
-  assert.match(behaviour, /c\.stores\.knowledge\.render\(\{ follow: onChange => \{ if \(live\(\)\) c\.knowledgeChanges\.follow\(onChange, live\); \} \}\);/);
+  assert.match(behaviour, /c\.stores\.knowledge\.render\(\{ follow: onChange => \{ if \(live\(\)\) c\.knowledgeChanges\.follow\(onChange, live\); } }\);/);
   assert.match(behaviour, /const live = \(\) => !c\.superseded\(\) && knowledgeSection\.isConnected;/);
 });

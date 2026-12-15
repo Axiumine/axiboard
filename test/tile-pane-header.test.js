@@ -4,15 +4,11 @@
 // says of the session (tilePaneStatus) and which buttons it has
 // (tilePaneButtons), as #terminal-header says and shows them for a session
 // shown alone.
-const srcPaths = require('../testing/paths');
 const { legacyScript } = require('../testing/renderer-classic');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
-const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
 const plain = value => JSON.parse(JSON.stringify(value));
 
 function page(globals = {}) {

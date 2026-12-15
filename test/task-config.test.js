@@ -184,7 +184,7 @@ test('an unresolvable variable disables only its own task', () => {
 
   const disabled = tasks[1];
   assert.equal(disabled.supported, false);
-  assert.match(disabled.error, /Unsupported task variable \$\{relativeFile\}/);
+  assert.match(disabled.error, /Unsupported task variable \$\{relativeFile}/);
   assert.equal(disabled.detail, 'run the focused test');
   assert.equal(disabled.cwd, workspaceFolder);
   assert.throws(() => resolveTaskGraph(tasks, 'current file'), /Unsupported task variable/);

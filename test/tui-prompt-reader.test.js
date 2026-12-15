@@ -3,7 +3,6 @@
 // Reading the prompt typed in a CLI's TUI from its terminal screen
 // (public/tui-prompt-reader.js). The screens copy what Claude Code 2.1.332,
 // Codex 0.172.0 and OpenCode 2.4.2 draw, 100 columns wide (seen in tmux).
-const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const T = require('../src/renderer/views/prompt-improver/tui-prompt-reader.ts');

@@ -57,7 +57,7 @@ async function currentCapabilities() {
 /** The events phones hear: the built-in ones of remote-api.js and those allowEvent() adds. */
 function currentEvents() {
   const names = new Set();
-  const builtIn = /const EVENTS = new Set\(\[([\s\S]*?)\]\)/.exec(fs.readFileSync(paths.file('remote-api.js'), 'utf8'));
+  const builtIn = /const EVENTS = new Set\(\[([\s\S]*?)]\)/.exec(fs.readFileSync(paths.file('remote-api.js'), 'utf8'));
   for (const m of builtIn[1].matchAll(/'([a-z0-9-]+)'/g)) names.add(m[1]);
   for (const name of REMOTE_MODULES) {
     const source = fs.readFileSync(paths.file(`${name}.js`), 'utf8');
@@ -130,7 +130,7 @@ if (process.env.REMOTE_CONTRACT_UPDATE) {
   test('the remote contract gives each method the parameters the desktop checks', () => {
     const source = fs.readFileSync(path.join(CONTRACT, 'contract.ts'), 'utf8');
     for (const [method, { params }] of Object.entries(read(CAPABILITIES))) {
-      const line = new RegExp(`^  '${method}': \\{ params: \\[(.*)\\]; result: `, 'm').exec(source);
+      const line = new RegExp(`^ {2}'${method}': \\{ params: \\[(.*)]; result: `, 'm').exec(source);
       assert.ok(line, method);
       assert.equal((line[1].match(/\bp\d+\??: /g) || []).length, params, method);
     }

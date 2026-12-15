@@ -422,16 +422,16 @@ test('first and last find through the index what a scan of every row finds', () 
     console.log(JSON.stringify(out));
   `);
   assert.equal(result.cached, Object.keys(sessions).length);
-  const expected = {
-    'alpha first 1': ['long'], 'omega first 1': [], 'omega last 1': ['long'], 'alpha last 3': [],
-    'middle 2 first 3': ['long'], '100% first 1': ['percent'], 'a_b last 1': ['underscore'],
-    '"quoted" first 1': ['quoted'], 'ALPHA first 1': ['long'], 'perché tutti first 1': ['accents'],
-    'così last 1': ['accents'], 'tutti first 1': ['accents'], 'al first 1': [],
-  };
+  const expected = new Map([
+    ['alpha first 1', ['long']], ['omega first 1', []], ['omega last 1', ['long']], ['alpha last 3', []],
+    ['middle 2 first 3', ['long']], ['100% first 1', ['percent']], ['a_b last 1', ['underscore']],
+    ['"quoted" first 1', ['quoted']], ['ALPHA first 1', ['long']], ['perché tutti first 1', ['accents']],
+    ['così last 1', ['accents']], ['tutti first 1', ['accents']], ['al first 1', []],
+  ]);
   for (const c of result.cases) {
     const key = `${c.q} ${c.which} ${c.n}`;
     assert.deepEqual(c.after, c.before, `${key}: the same sessions as a scan of every row`);
-    assert.deepEqual(c.after, expected[key], key);
+    assert.deepEqual(c.after, expected.get(key), key);
     assert.ok(c.rowsRead <= Math.max(c.candidates, 1) && c.rowsRead < result.cached, `${key}: read ${c.rowsRead} rows`);
   }
 });

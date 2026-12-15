@@ -799,8 +799,8 @@ test('editor tabs: labels, helpers and the tabs a close action takes', { skip },
       const unpinned = win.editorTabsAfterPin(bar.slice(), bar[0], false).map(t => [t.id, !!t.pinned]);
       return { pinned, unpinned };
     })(),
-    stored: [win.storedEditorTabs('nothing'), (win.localStorage.setItem('k', 'not json'), win.storedEditorTabs('k')),
-      (win.localStorage.setItem('k', JSON.stringify({ files: [{ path: '/a' }, { path: 5 }, {}] })), win.storedEditorTabs('k'))],
+    stored: [win.storedEditorTabs('nothing'), ...['not json', JSON.stringify({ files: [{ path: '/a' }, { path: 5 }, {}] })]
+      .map(raw => { win.localStorage.setItem('k', raw); return win.storedEditorTabs('k'); })],
   }));
   check('viewer-editor-tabs-helpers', JSON.parse(JSON.stringify(out)));
   done(w);

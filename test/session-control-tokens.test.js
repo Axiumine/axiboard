@@ -65,7 +65,7 @@ test('what does not look like a token is refused before the database is asked', 
   const tokens = createControlTokens({ db });
   const token = tokens.issue('s1');
   const wrong = [
-    undefined, null, true, 0, 1n, Symbol('token'), () => token, {}, [], [token], Buffer.from(token), new String(token),
+    undefined, null, true, 0, 1n, Symbol('token'), () => token, {}, [], [token], Buffer.from(token), Object(token),
     { toString: () => token, length: 43 }, '', ' ', token.slice(1), `${token}A`, `${token}\n`, ` ${token}`, `Bearer ${token}`,
     `${token.slice(1)}=`, `${token.slice(1)}+`, `${token.slice(1)}/`, `${token.slice(1)}é`, `${token.slice(1)}\0`,
     db.hashes.get('s1'), `${token},${token}`, 's1',

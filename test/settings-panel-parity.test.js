@@ -63,11 +63,11 @@ test('every setting of the catalog has its control in the panel, with its label'
 });
 
 test('the accent color is hidden with a theme that has its own, as it is drawn and as the theme changes', () => {
-  assert.match(panel, /id="sv-accent-field" hidden=\{!accentShown\(appThemeValue\)\}/);
+  assert.match(panel, /id="sv-accent-field" hidden=\{!accentShown\(appThemeValue\)}/);
   assert.match(panel, /if \(key === 'appTheme'\) \{[^}]*showAccentField\(value( as string)?\);/);
   assert.match(panel, /themeSelect\?\.addEventListener\('change', \(\) => \{[^}]*showAccentField\(themeSelect\.value\);/);
   const css = fs.readFileSync(srcPaths.file('public/style.css'), 'utf8');
-  assert.match(css, /\.settings-field\[hidden\] \{\s*display: none;/);
+  assert.match(css, /\.settings-field\[hidden] \{\s*display: none;/);
 });
 
 test('the panel has a pane for each tab of the desktop', () => {

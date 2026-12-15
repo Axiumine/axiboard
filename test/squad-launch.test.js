@@ -7,7 +7,6 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
 
 const { squadLaunchPlan } = require(srcPaths.file('public/squad-presets'));
 const { launchSquad, startSquad } = require(srcPaths.file('squad-launch'));
@@ -46,7 +45,7 @@ function createApp() {
     },
     /** A session gets its real id, as resolvePendingLaunches does for Codex and OpenCode. */
     detected: (fromId, toId) => app.db.rekeySessionLaunch(fromId, toId),
-    launchedBy: () => Object.fromEntries([...rows].map(([id, row]) => [row.squadName, row.launchedBy ?? null])),
+    launchedBy: () => Object.fromEntries([...rows].map(([, row]) => [row.squadName, row.launchedBy ?? null])),
   };
   return app;
 }

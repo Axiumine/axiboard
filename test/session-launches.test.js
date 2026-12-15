@@ -14,12 +14,6 @@ const vm = require('node:vm');
 const { installSessionLaunches } = require('../testing/project-helpers-vm');
 
 const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
-const between = (source, from, to) => {
-  const start = source.indexOf(from);
-  const end = source.indexOf(to, start);
-  assert.ok(start >= 0 && end > start, `markers ${from} … ${to}`);
-  return source.slice(start, end);
-};
 // Arrays built inside a vm context have that context's prototypes.
 const plain = value => JSON.parse(JSON.stringify(value));
 
@@ -154,7 +148,7 @@ test('one index for everything drawn at once, made again for the next drawing', 
   assert.equal(context.currentLaunchIndex(), first, 'the same while drawing');
   assert.equal(first.parentOf('c1').sessionId, 'p');
   context.sessionMap.set('n', { sessionId: 'n', launchedBy: 'alone' });
-  await null;
+  await Promise.resolve();
   const next = context.currentLaunchIndex();
   assert.notEqual(next, first);
   assert.equal(next.parentOf('n').sessionId, 'alone', 'a session listed since');

@@ -10,7 +10,6 @@ const { legacyScript } = require('../testing/renderer-classic');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
@@ -211,8 +210,8 @@ test('closed or archived sessions switched on take their places by the sort', ()
 test('a preview call that fails is logged, and asked again only after the retry time', async () => {
   const warns = [];
   let calls = 0;
-  let clock = 1000;
-  class FakeDate extends Date { static now() { return clock; } }
+  const clock = { now: 1000 };
+  class FakeDate extends Date { static now() { return clock.now; } }
   const api = { getSessionPreviews: () => { calls++; return Promise.reject(new Error('no handler')); } };
   const { context, run } = closedModule({ api, Date: FakeDate, console: { warn: (...args) => warns.push(args.map(String).join(' ')) } });
   const session = { sessionId: 'f', modified: 'm' };
@@ -220,14 +219,14 @@ test('a preview call that fails is logged, and asked again only after the retry 
   await context.flushClosedPreviews();
   assert.equal(calls, 1);
   assert.equal(warns.length, 1);
-  assert.match(warns[0], /^\[overview\] Could not read session previews: Error: no handler/);
+  assert.match(warns[0], /^\[overview] Could not read session previews: Error: no handler/);
   assert.equal(context.closedPreviewText(run('ovClosed.previews'), session), null);
   // A render or the card coming back into view does not ask again at once...
-  clock += run('OVC_EMPTY_RETRY_MS') - 1;
+  clock.now += run('OVC_EMPTY_RETRY_MS') - 1;
   context.wantClosedPreview(session);
   assert.equal(run('ovClosed.queue.size'), 0);
   // ...only once the retry time has passed.
-  clock += 1;
+  clock.now += 1;
   context.wantClosedPreview(session);
   await context.flushClosedPreviews();
   assert.equal(calls, 2);
@@ -251,7 +250,7 @@ test('a Resume that fails is logged, and the card can be resumed again', async (
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(opened, ['r']);
   assert.equal(warns.length, 1);
-  assert.match(warns[0], /^\[overview\] Could not resume the session r: Error: spawn failed/);
+  assert.match(warns[0], /^\[overview] Could not resume the session r: Error: spawn failed/);
   assert.equal(adopted.has('r'), false);
   assert.equal(run('ovClosed.resuming.has("r")'), false);
   context.resumeOverviewSession('r');

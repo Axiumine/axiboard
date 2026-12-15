@@ -37,13 +37,11 @@ describe('StateIcon', () => {
     expect(state).toHaveAttribute('title', 'Success');
   });
 
-  test('a state that is missing is a queued one, a bucket with no icon takes the queued icon, a label stands for no words', () => {
+  test('a state that is missing is a queued one, and a label stands for no words', () => {
     const { container, rerender } = render(<StateIcon state={null} size={20} />);
     expect(container.querySelector('.act-state--queued')).not.toBeNull();
     expect(container.querySelector('svg')?.getAttribute('width')).toBe('20');
-    const queuedIcon = container.querySelector('svg')?.innerHTML;
-    rerender(<StateIcon state={{ key: 'x', bucket: 'bogus' as never, label: 'Strange', a11y: '', verb: '' }} />);
-    expect(container.querySelector('svg')?.innerHTML).toBe(queuedIcon);
+    rerender(<StateIcon state={{ key: 'x', bucket: 'queued', label: 'Strange', a11y: '', verb: '' }} />);
     expect(screen.getByRole('img')).toHaveAttribute('aria-label', 'Strange');
   });
 });
@@ -253,9 +251,6 @@ describe('RunsList', () => {
     expect(list(answer(many, 999_999)).textContent).toContain('Page 1 of 1000+');
     cleanup();
     expect(list(answer(many), 'beta').querySelectorAll('.act-run')).toHaveLength(1);
-    cleanup();
-    const bare = list(entry({ data: { total: 0, runs: undefined as unknown as Run[] } }));
-    expect(bare.textContent).toContain('There are no workflow runs yet.');
   });
 });
 

@@ -6,7 +6,7 @@
 // Run: npx vitest run src/renderer/views/actions/run/RunView.coverage-d.test.tsx
 import { act, cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { installApi, jobAnswer, jobInfo, lastMenu, menuItem, mountRunView, runAnswer, settle, stepInfo } from '../../../../../testing/run-view-harness';
+import { installApi, jobAnswer, jobInfo, menuItem, mountRunView, runAnswer, settle, stepInfo } from '../../../../../testing/run-view-harness';
 import type { Api } from '../../../../../testing/run-view-harness';
 import type { RunPageRef } from './types';
 
@@ -50,15 +50,6 @@ describe('a job page whose run is not read yet', () => {
 });
 
 describe('a run page whose answer lost a part', () => {
-  test('a run whose jobs are gone has only the first re-run item', async () => {
-    const { m, keep } = await open();
-    (runEntry(keep).data as { jobs?: unknown }).jobs = undefined;
-    await m.press('rerun-menu');
-    expect(lastMenu(m.host).map((i) => i.label)).toEqual(['Re-run all jobs']);
-    await m.press('rerun-job', { id: '404' });
-    expect(m.host.rerunDialog).not.toHaveBeenCalled();
-  });
-
   test('a run with no list of deployments waiting has nothing to review', async () => {
     const { m, keep } = await open();
     (runEntry(keep).data as { pendingDeployments?: unknown }).pendingDeployments = undefined;
@@ -116,8 +107,8 @@ describe('a job drawn from what the tab kept', () => {
     expect(store.openSteps.get('7')?.has(1)).toBe(true);
   });
 
-  test('a job read without annotations or steps is drawn, and its steps can still be toggled', async () => {
-    const answer = { ok: true, job: jobInfo(7, { steps: undefined as never }) };
+  test('a job read without annotations and with no steps is drawn, and its steps can still be toggled', async () => {
+    const answer = { ok: true, job: jobInfo(7, { steps: [] }) };
     const { m } = await open({ getActionsJob: answer }, { page: JOB_PAGE });
     await m.press('step-toggle', { step: '1' });
     await m.press('job-more');
@@ -125,8 +116,8 @@ describe('a job drawn from what the tab kept', () => {
     expect(document.body.textContent).toContain('This job has no steps.');
   });
 
-  test('a job read twice, the first time without steps, opens its failed steps the second time', async () => {
-    const first = jobAnswer(jobInfo(7, { steps: undefined as never }));
+  test('a job read first without steps and later with them opens the step that is running', async () => {
+    const first = jobAnswer(jobInfo(7, { steps: [] }));
     delete first.annotations;
     const { m } = await open({ getActionsJob: first }, { page: JOB_PAGE });
     api.getActionsJob.mockResolvedValue(jobAnswer(jobInfo(7, { steps: [stepInfo(1, { conclusion: 'failure' })] })));

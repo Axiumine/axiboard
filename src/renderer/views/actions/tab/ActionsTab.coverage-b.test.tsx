@@ -364,7 +364,7 @@ describe('handleClick', () => {
     here().data.extra.set('run:78@', { data: null });
     here().data.extra.set('run:79@', { data: { run: { ...RUN, id: 79 } } });
     here().data.extra.set('manage', {});
-    here().data.runs.set('nodata', { data: { total: 0 } as never, error: null, errorCode: null, loading: false, loadedAt: 0, request: 0 });
+    here().data.runs.set('nodata', { data: null, error: null, errorCode: null, loading: false, loadedAt: 0, request: 0 });
     handleClick(controller, event(button('run-menu', { id: '77' })));
     expect(kit.menus).toHaveLength(2);
     handleClick(controller, event(button('run-menu', { id: '79' })));

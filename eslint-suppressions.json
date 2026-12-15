@@ -6668,7 +6668,7 @@
   },
   "src/renderer/views/actions/run/RunView.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 14
+      "count": 9
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 4
@@ -6744,7 +6744,7 @@
   },
   "src/renderer/views/actions/tab/ActionsTab.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
+      "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
@@ -6776,13 +6776,13 @@
   },
   "src/renderer/views/actions/tab/controller.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
+      "count": 2
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
     },
     "complexity": {
-      "count": 6
+      "count": 5
     },
     "sonarjs/cognitive-complexity": {
       "count": 1

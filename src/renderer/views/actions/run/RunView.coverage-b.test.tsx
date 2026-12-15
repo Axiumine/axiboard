@@ -125,7 +125,7 @@ describe('reading the job', () => {
     await open({ getActionsJob: jobAnswer(jobInfo(7, { steps: [], status: 'queued', conclusion: null })) }, { keep });
     expect(q('.act-step-live').textContent).toBe('This job has not started its steps yet.');
     cleanup();
-    const m = await open({ getActionsJob: (_p: string, _r: string, o: { jobId: number }) => Promise.resolve(jobAnswer(jobInfo(o.jobId, { steps: undefined as unknown as StepInfo[], status: 'completed', conclusion: 'success' }))) }, { keep });
+    const m = await open({ getActionsJob: (_p: string, _r: string, o: { jobId: number }) => Promise.resolve(jobAnswer(jobInfo(o.jobId, { steps: [], status: 'completed', conclusion: 'success' }))) }, { keep });
     expect(q('.act-step-live').textContent).toBe('This job has no steps.');
     for (let id = 8; id < 52; id++) {
       m.rerender({ page: { kind: 'job', runId: 900, jobId: id, attempt: null } });

@@ -32,7 +32,6 @@ afterEach(() => {
   for (const el of bodies.splice(0)) { unmountIsland(el); el.remove(); }
   resetActionsTabState();
   kit.restore();
-  vi.unstubAllGlobals();
 });
 
 describe('renderProjectActionsTab', () => {
@@ -95,13 +94,6 @@ describe('openActionsRun', () => {
   test('with no repository at all it only shows the Actions view', () => {
     openActionsRun(project('p-none'), { runId: 5 });
     expect(actTabState('p-none').repos.size).toBe(0);
-    expect(setView).toHaveBeenCalledTimes(1);
-  });
-
-  test('without a document there is no workspace to draw', () => {
-    vi.stubGlobal('document', undefined);
-    openActionsRun(project('p-nodoc'), { runId: 5 });
-    expect(render).not.toHaveBeenCalled();
     expect(setView).toHaveBeenCalledTimes(1);
   });
 

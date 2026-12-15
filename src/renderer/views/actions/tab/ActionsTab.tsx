@@ -20,8 +20,6 @@ import type { PageHooks } from './controller';
 import { actOpenFilterMenu, actRunMenu, actWorkflowMenu, actDispatchDialog, actEditNow, actOpenWeb, actOpenGitHubPage } from './dialogs';
 import type { DispatchForm, Entry, Page, Project, RepoData, Repository, Run, RunsAnswer, Workflow, WorkflowFile } from './types';
 
-type Icon = (size?: number) => React.ReactElement;
-
 const plural = (n: number, word: string): string => `${n} ${n === 1 ? word : `${word}s`}`;
 
 function relative(iso: string | null | undefined, now: Date): string {
@@ -33,8 +31,7 @@ function relative(iso: string | null | undefined, now: Date): string {
 /** A state's icon, coloured by its bucket, with its words for a screen reader. */
 export function StateIcon({ state, size = 14 }: { state: AM.RunStateInfo | null; size?: number }): React.ReactElement {
   const s = state || { bucket: 'queued' as const, label: '', a11y: '' };
-  const icons = ACT_ICONS as Record<string, Icon>;
-  const icon = icons[s.bucket] || icons.queued;
+  const icon = ACT_ICONS[s.bucket];
   return <span className={`act-state act-state--${s.bucket}`} title={s.label} role="img" aria-label={s.a11y || s.label}>{icon(size)}</span>;
 }
 
@@ -218,7 +215,7 @@ export function RunsList({ data, entry }: { data: RepoData; entry: Entry<RunsAns
   const now = new Date();
   const answer = entry.data || { runs: [], total: 0 };
   const parsed = AM.parseQuery(data.query);
-  const runs = (answer.runs || []).filter(run => AM.matchesText(run, parsed.text));
+  const runs = answer.runs.filter(run => AM.matchesText(run, parsed.text));
   const pages = Math.max(1, Math.ceil(Math.min(answer.total || 0, 1000 * 25) / 25));
   const filtered = data.query.trim();
   const head = (

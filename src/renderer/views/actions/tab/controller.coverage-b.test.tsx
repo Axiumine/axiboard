@@ -6,7 +6,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import { pageDeps } from '../page-deps';
 import { ActionsTabController } from './controller';
-import type { Repository } from './types';
 import { REPO, controllerHarness, flush, project, repoInfo, started, workflow } from '../../../../../testing/actions-controller-harness';
 
 const h = controllerHarness();
@@ -68,26 +67,6 @@ describe('the controller: start and stop', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(stale.ready).toBe(true);
     stale.stop();
-  });
-
-  test('a list of repositories that goes away while the start looks at it is read again', async () => {
-    vi.useFakeTimers();
-    const ctl = new ActionsTabController(project());
-    let value: Repository[] | null = [{ path: REPO }];
-    let reads = 0;
-    let assigned = false;
-    // The first look finds the list, the next ones find it gone, until something is put there.
-    Object.defineProperty(ctl.state, 'repositories', {
-      configurable: true,
-      get: () => (assigned || ++reads === 1 ? value : null),
-      set: (next: Repository[] | null) => { value = next; assigned = true; },
-    });
-    ctl.start();
-    expect(ctl.ready).toBe(false);
-    expect(h.loadRepositories).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(ctl.ready).toBe(true);
-    ctl.stop();
   });
 
   test('a tab that went away before the repositories came back stays unready', async () => {
@@ -171,20 +150,6 @@ describe('the controller: painting', () => {
     (document.getElementById('act-query') as HTMLInputElement).focus();
     ctl.paintMain();
     expect(ctl.epoch).toBe(epoch + 4);
-  });
-
-  test('paintMain and schedule cope with a window that has no document', () => {
-    const ctl = started();
-    vi.stubGlobal('document', undefined);
-    const epoch = ctl.epoch;
-    ctl.paintMain();
-    expect(ctl.epoch).toBe(epoch + 1);
-    vi.unstubAllGlobals();
-    vi.useFakeTimers();
-    vi.stubGlobal('document', {});
-    ctl.schedule();
-    expect(ctl.state.timer).not.toBeNull();
-    vi.unstubAllGlobals();
   });
 
   test('the summary names one workflow in the singular and the rest in the plural', () => {

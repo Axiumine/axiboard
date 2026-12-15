@@ -436,7 +436,7 @@ export function projectsModel(projectsIn: SidebarFolder[], resort: boolean | und
   // projects are now in the correct order (data order for resort, preserved order otherwise)
 
   // Detect worktree projects and group them under their parent
-  const worktreeMap = new Map<string, SidebarFolder[]>(); // parentPath → [worktreeProject, ...]
+  const worktreeMap = new Map<string, { project: SidebarFolder; name: string }[]>(); // parentPath → [worktree, ...]
   const worktreeSet = new Set<string>();
   for (const project of projects) {
     const match = project.projectPath.match(WORKTREE_PATTERN);
@@ -444,7 +444,7 @@ export function projectsModel(projectsIn: SidebarFolder[], resort: boolean | und
       const parentPath = match[1];
       let list = worktreeMap.get(parentPath);
       if (!list) { list = []; worktreeMap.set(parentPath, list); }
-      list.push(project);
+      list.push({ project, name: match[2] });
       worktreeSet.add(project.projectPath);
     }
   }
@@ -476,7 +476,7 @@ export function projectsModel(projectsIn: SidebarFolder[], resort: boolean | und
     else if (staleList(filtered)) collapsed = true;
 
     const worktrees: WorktreeData[] = [];
-    for (const wt of worktreeMap.get(project.projectPath) || []) {
+    for (const { project: wt, name } of worktreeMap.get(project.projectPath) || []) {
       const wtResult = processProjectSessions(wt, resort);
       if (!wtResult) continue;
       sortedOrder.push(wtResult.sortOrderEntry);
@@ -485,7 +485,7 @@ export function projectsModel(projectsIn: SidebarFolder[], resort: boolean | und
       worktrees.push({
         project: wt,
         id: wtFId,
-        name: wt.projectPath.match(WORKTREE_PATTERN)?.[2] || wt.projectPath.split('/').pop() || '',
+        name,
         taskButtonHtml: buttonHtml(env.createProjectTaskButton(wt, true)),
         collapsed: staleList(wtResult.filtered),
         list: sessionsList(wtFId, 'worktree', wtResult.visible, wtResult.older),

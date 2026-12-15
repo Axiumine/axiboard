@@ -12076,7 +12076,7 @@
       "count": 1
     },
     "sonarjs/prefer-regexp-exec": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/reduce-initial-value": {
       "count": 1
@@ -12185,13 +12185,13 @@
       "count": 5
     },
     "complexity": {
-      "count": 4
+      "count": 3
     },
     "max-lines-per-function": {
       "count": 2
     },
     "sonarjs/cognitive-complexity": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/prefer-read-only-props": {
       "count": 4
@@ -12205,7 +12205,7 @@
       "count": 2
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
+      "count": 2
     },
     "complexity": {
       "count": 2

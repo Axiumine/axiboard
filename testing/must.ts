@@ -20,3 +20,13 @@ export function reactHandler(el: Element, name: string): (...args: unknown[]) =>
 export function callArg(fn: { mock: { calls: unknown[][] } }, call: number, arg: number): unknown {
   return must(fn.mock.calls[call], `call ${call} of the mock`)[arg];
 }
+
+/** The element of the page with this id. */
+export function byId(id: string): HTMLElement {
+  return must(document.getElementById(id), `#${id}`);
+}
+
+/** The first element under `root` that matches the selector. */
+export function first(root: ParentNode, selector: string): HTMLElement {
+  return must(root.querySelector<HTMLElement>(selector), selector);
+}

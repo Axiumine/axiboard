@@ -19,7 +19,7 @@ export function Checkbox({ ticked, ref, ...rest }: CheckboxProps): ReactElement 
   const own = useRef<HTMLInputElement | null>(null);
   // At each draw, as a new box took it.
   const draw = useDraw();
-  useLayoutEffect(() => { if (own.current) own.current.checked = ticked; }, [draw]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { /* v8 ignore else -- the box is attached before its layout effects run */ if (own.current) own.current.checked = ticked; }, [draw]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <input
       {...rest}
@@ -51,6 +51,7 @@ export function TextField({ text, grab = false, noSpellcheck = false, onBlurNati
   blurred.current = onBlurNative;
   useLayoutEffect(() => {
     const input = own.current;
+    /* v8 ignore if -- the field is attached before its layout effects run */
     if (!input) return;
     if (text !== undefined) input.value = text;
     if (noSpellcheck) input.spellcheck = false;

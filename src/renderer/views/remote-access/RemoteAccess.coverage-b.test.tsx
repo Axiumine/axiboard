@@ -209,6 +209,27 @@ describe('setting up and removing a way in', () => {
   });
 });
 
+describe('drawing the dialog again', () => {
+  test('with no dialog open there is nothing to draw', async () => {
+    await openDialog(ON);
+    act(() => { live().close(); });
+    act(() => { live().paint(); });
+    expect(live().dialog).toBeNull();
+  });
+
+  test('a focused button of the open form is not a field to keep the focus on', async () => {
+    await openDialog(ON);
+    await click(row('cloudflare').querySelector('[data-action="setup"]'));
+    const cancel = document.querySelector<HTMLElement>('.remote-tunnel-cancel');
+    cancel?.focus();
+    act(() => { live().paint(); });
+    expect(live().dialog?.focusKey).toBeNull();
+    document.querySelector<HTMLInputElement>('.remote-tunnel-form input[data-key="domain"]')?.focus();
+    act(() => { live().paint(); });
+    expect(live().dialog?.focusKey).toBe('domain');
+  });
+});
+
 describe('the port', () => {
   test('a port main refuses shows why; a port it takes is the new one and ends the pairing', async () => {
     await openDialog(ON);

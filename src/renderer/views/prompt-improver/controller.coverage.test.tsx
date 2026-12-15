@@ -3,6 +3,7 @@
 // The Improve prompt window's state and actions (controller.ts), over a stand-in for the page it is in and for
 // window.api: the dialog it builds, its keys, a run with each kind of answer, the window of its own, and the ways to use the result.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import * as ImproverModel from '../../../../shared/src/prompt-improver-model';
 import { PromptImproverController, improverExpanded } from './controller';
 import type { Dialog, ImproverHost, ImproverState } from './controller';
 
@@ -235,6 +236,14 @@ describe('improving', () => {
     controller.show(d);
     return d;
   };
+
+  test('a check that fails without saying why leaves no error text', async () => {
+    const d = open();
+    vi.spyOn(ImproverModel, 'checkPrompt').mockReturnValueOnce({ ok: false });
+    await controller.run(d);
+    expect(d.error).toBeNull();
+    expect(api.improvePrompt).not.toHaveBeenCalled();
+  });
 
   test('a prompt that cannot be improved says why, without asking main', async () => {
     const d = open({ original: '   ' });

@@ -16,7 +16,23 @@ beforeEach(() => {
 
 afterEach(() => { setListEnv(restore); });
 
+/** The click handler React holds for an element: callable once the dialog is gone, as a late event would. */
+function handlerOf(el: Element): () => void {
+  const entry = Object.entries(el as unknown as Record<string, unknown>).find(([name]) => name.startsWith('__reactProps$'));
+  if (!entry) throw new Error('no props');
+  return (entry[1] as { onClick: () => void }).onClick;
+}
+
 describe('the repository question', () => {
+  test('an answer that comes after the question was answered is ignored', async () => {
+    const answer = askRepoMode('/demo/repo', null);
+    const worktree = handlerOf(document.querySelector('[data-mode="worktree"]') as Element);
+    const cancel = handlerOf(document.querySelector('.add-project-cancel-btn') as Element);
+    act(() => { worktree(); });
+    act(() => { cancel(); });
+    await expect(answer).resolves.toBe('worktree');
+  });
+
   test('a second press after the answer changes nothing', async () => {
     const answer = askRepoMode('/demo/repo', { branch: 'main' });
     const worktree = document.querySelector('[data-mode="worktree"]') as HTMLElement;

@@ -107,6 +107,8 @@ describe('what a row shows', () => {
 
   test('the track of the session: its tag, or Formerly after a deleted track, or nothing without showTrack', () => {
     const s = setup();
+    render(<s.views.SessionRow project={project({ tracks: undefined })} session={session({ trackId: 't1' })} />);
+    expect(s.helpers.trackTagHtml).toHaveBeenLastCalledWith(expect.anything(), undefined);
     const withTrack = project({ tracks: [{ id: 't1', name: 'T' }] });
     render(<s.views.SessionRow project={withTrack} session={session({ trackId: 't1' })} />);
     expect(s.helpers.trackTagHtml).toHaveBeenLastCalledWith(withTrack, { id: 't1', name: 'T' });

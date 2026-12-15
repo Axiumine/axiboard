@@ -93,6 +93,10 @@ describe('how a session is named', () => {
     expect(sessionLabel(null)).toEqual({ title: 'New session', folder: '' });
   });
 
+  test('a name that is nothing once cleaned is shown as it is', () => {
+    expect(sessionLabel({ name: ' ' }).title).toBe(' ');
+  });
+
   test('the folder is the last two parts of the project path, with either slash', () => {
     expect(sessionLabel({ projectPath: '/home/user/demo-shop' }).folder).toBe('user/demo-shop');
     expect(sessionLabel({ projectPath: 'C:\\work\\shop' }).folder).toBe('work/shop');
@@ -118,6 +122,7 @@ describe('typing the prompt into a session', () => {
   test('an empty prompt is nothing to put in', () => {
     open();
     expect(applyToSession(request({ text: '  ' })).error).toBe('There is nothing to put in the session.');
+    expect(applyToSession(request({ text: undefined })).error).toBe('There is nothing to put in the session.');
     expect(sendInput).not.toHaveBeenCalled();
   });
 

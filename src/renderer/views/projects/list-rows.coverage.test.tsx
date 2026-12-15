@@ -107,6 +107,10 @@ describe('the numbers of the second line', () => {
     expect(projectRowStats(project()).map(stat => stat.value)).toEqual(['—', '—', '—', '—']);
   });
 
+  test('a project with no tracks list has none', () => {
+    expect(projectRowStats(project({ tracks: undefined })).map(stat => stat.value).at(2)).toBe('—');
+  });
+
   test('read, with phases and todos, they are done of all and open of all', () => {
     m('fileContent').mockImplementation((_p: PProject, name: string) => (name === 'plan-tracker.md'
       ? '## One\n- [x] a\n## Two\n- [ ] b\n'

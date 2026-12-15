@@ -431,9 +431,9 @@ function createFindBar(parent: HTMLElement, target: FindTarget, { onReplaceInSou
     countEl.textContent = countText();
   }
 
+  /** Go to match `idx` of a list that has matches (step and goToFrom check). */
   function goTo(idx: number) {
     const list = matches();
-    if (!list.length) { countEl.textContent = countText(list); return; }
     const i = ((idx % list.length) + list.length) % list.length;
     target.reveal(list[i]);
     countEl.textContent = countText();
@@ -831,5 +831,5 @@ export {
   MATCH_LIMIT, KEY_SCOPE, editorRegExp, findMatches, nextMatchIndex, firstMatchAfter, parseLineTarget,
   searchState, setSearchQuery, findSupport, frameKeys, findKeymap, runEditorKeys,
   openSearch, closeSearch, openGotoLine, findNext, findPrevious, useSelectionForFind, saveCommand,
-  createFindBar, editorTarget, createPreviewFind, pushHistory, readHistory,
+  createFindBar, editorTarget, domTarget, createPreviewFind, pushHistory, readHistory,
 };

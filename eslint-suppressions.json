@@ -5452,7 +5452,7 @@
   },
   "src/renderer/editor/indentation.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 4
+      "count": 3
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 3

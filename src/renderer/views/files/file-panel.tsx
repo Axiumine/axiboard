@@ -11,7 +11,6 @@
 // What it reaches outside itself (EditorTabs, ViewerPanel, the file entry helpers, the
 // diff views, the session maps) goes through file-panel-page.ts, imported, used when called.
 // Nothing is looked up at load: initFilePanel() finds the page's elements.
-import type { MouseEvent as ReactMouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { mountIsland } from '../../app/mount';
 import { dragSize } from '../../ui/Splitter';
@@ -237,10 +236,9 @@ function paintShell(): void {
 /** Draw the header's two controls (nothing without the header). */
 function paintHeader(): void {
   if (!headerControlsEl || !headerStageEl) return;
-  const controls = headerControlsEl;
   mountIsland(headerStageEl, (
     <HeaderControls
-      controls={controls}
+      controls={headerControlsEl}
       model={header}
       // A folder opened in the app (action-icons.js: folderSearch).
       icon={ICONS.folderSearch(16)}

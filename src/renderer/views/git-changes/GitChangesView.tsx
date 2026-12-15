@@ -15,8 +15,8 @@ import * as ChangeActions from '../../../../shared/src/git-change-actions';
 import type { ChangeTarget } from '../../../../shared/src/git-change-actions';
 import { GICONS, PICONS, htmlNodes } from './changes-html';
 import {
-  GIT_SIDES, buildGitChangeTree, gitChangeMeta, gitCodeClass, gitDiffKey, gitDiffNote, gitDiffSide, gitDiffSideLabel, gitEditKey,
-  gitRepoName, gitSelectedItem, gitSelectionKey, gitSideCode, gitSideItems, gitSideLists, gitSyncText, gitTreeRows, gitWarnings, pathBasename, gitChangeCode,
+  GIT_SIDES, buildGitChangeTree, gitCodeClass, gitDiffKey, gitDiffNote, gitDiffSideLabel, gitEditKey,
+  gitRepoName, gitSelectedItem, gitSelectionKey, gitSideCode, gitSideItems, gitSideLists, gitSyncText, gitTreeRows, gitWarnings, pathBasename,
 } from './changes-model';
 import type { DiffEntry, EditSession, GitChange, GitRepo, GitTabState, Item, Side } from './changes-model';
 import {
@@ -247,7 +247,6 @@ function SaveEditButton({ store, repo, item, session }: { store: GitTabStore; re
 function DiffHead({ store, repo, item, cached, pickable, picked, edit }: {
   store: GitTabStore; repo: GitRepo; item: Item; cached: DiffEntry | null; pickable: boolean; picked: Set<number>; edit: EditSession | null;
 }): React.ReactElement {
-  const state = tabState(store.project.id);
   const { side, change } = item;
   const renamed = change.oldPath ? `${change.oldPath} → ${change.path}` : change.path;
   const verb = side === 'staged' ? 'Unstage' : 'Stage';

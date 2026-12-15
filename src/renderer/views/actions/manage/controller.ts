@@ -52,7 +52,8 @@ export class ManageController {
   getSnapshot = (): ManageSnapshot => this.snap;
 
   showDialog(node: ReactNode): void {
-    this.set({ dialog: { key: ++this.dialogSeq, node } });
+    this.dialogSeq += 1;
+    this.set({ dialog: { key: this.dialogSeq, node } });
   }
 
   closeDialog(): void {

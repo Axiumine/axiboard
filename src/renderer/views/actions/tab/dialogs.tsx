@@ -224,8 +224,8 @@ class DispatchSession {
   }
 }
 
-function DispatchDialog({ controller, workflow, session, submit, onCancel, readForm, fillRefs }: {
-  controller: ActionsTabController; workflow: Workflow; session: DispatchSession;
+function DispatchDialog({ workflow, session, submit, onCancel, readForm, fillRefs }: {
+  workflow: Workflow; session: DispatchSession;
   submit: (values: Record<string, string>) => Promise<void>; onCancel: () => void; readForm: (value: string) => void; fillRefs: (query: string) => void;
 }): React.ReactElement {
   React.useSyncExternalStore(session.subscribe, session.getVersion);
@@ -302,7 +302,7 @@ export function actDispatchDialog(controller: ActionsTabController, workflow: Wo
   };
   state.dialogOpen = true;
   controller.showDialog(
-    <DispatchDialog controller={controller} workflow={workflow} session={session} submit={submit} onCancel={close} readForm={(v) => { void readForm(v); }} fillRefs={(q) => { void fillRefs(q); }} />,
+    <DispatchDialog workflow={workflow} session={session} submit={submit} onCancel={close} readForm={(v) => { void readForm(v); }} fillRefs={(q) => { void fillRefs(q); }} />,
   );
   void fillRefs('');
   if (!session.form) void readForm(session.ref);

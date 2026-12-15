@@ -5,7 +5,7 @@
 // tree that opens one node at a time, since CBM gives the hops of a trace but not the links
 // between them, or as two lists.
 import { memo, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, FormEvent, MouseEvent } from 'react';
+import type { CSSProperties, SubmitEvent, MouseEvent } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import { KnIcon } from './components';
 import { KnOpt, KnSymbolRow, knErrorText, knField, useFullRedraw, useOnceAfterDraw, useRepaint, viewConnected } from './explore-common';
@@ -144,7 +144,7 @@ const TracePageView = memo(function TracePageView({ project, folder, state: s, h
     await pending;
     if (viewConnected(hostRef)) full();
   };
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); void run(); };
+  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => { e.preventDefault(); void run(); };
   const onImport = async () => {
     const r = await knCall<{ canceled?: boolean; error?: unknown; sent: number; skipped: number; label: string }>('knowledgeImportTracesFile', project.id, folder, null);
     if (r?.canceled) return;

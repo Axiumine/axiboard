@@ -29,6 +29,7 @@ import { app, el, openSessions, sessionMap } from '../../app/shell/state';
 import { replaceable } from '../../app/shell/replaceable';
 import { fitAndScroll, platformIsMac, showSession } from '../../terminal/terminal-manager';
 import { ICONS } from '../../ui/icons';
+import { placeOrder } from '../../ui/place-order';
 import { cleanDisplayName, formatDate, shortProjectPath } from '../../ui/utils';
 import {
   commandPaletteOpenAt, closeCommandPalette, openCommandPalette, openPromptImprover, promptImproverMade, sessionCanImprove,
@@ -59,8 +60,6 @@ interface GridEntry {
   session?: GridSession;
   closed?: boolean;
 }
-
-interface ProjectOrder { projectPath: string }
 
 // The app's open terminals and sessions (app/shell/state.ts), with the fields the grid reads.
 const gridOpen = (): Map<string, GridEntry> => openSessions as unknown as Map<string, GridEntry>;
@@ -274,14 +273,7 @@ export function showGridView(): void {
   const projects = [...app.cachedProjects];
   if (app.sortedOrder.length > 0) {
     const orderIndex = new Map(app.sortedOrder.map((e, i) => [e.projectPath, i]));
-    projects.sort((a, b) => {
-      const aPos = orderIndex.get(a.projectPath);
-      const bPos = orderIndex.get(b.projectPath);
-      if (aPos !== undefined && bPos !== undefined) return aPos - bPos;
-      if (aPos === undefined && bPos !== undefined) return -1;
-      if (aPos !== undefined && bPos === undefined) return 1;
-      return 0;
-    });
+    projects.sort((a, b) => placeOrder(orderIndex.get(a.projectPath), orderIndex.get(b.projectPath)) ?? 0);
   }
 
   // Hide all terminals first, then wrap cards in sidebar order (grouped by project)
@@ -498,8 +490,7 @@ export function isSessionNavKey(e: KeyboardEvent): boolean {
   const mod = platformIsMac() ? e.metaKey : e.ctrlKey;
   if (!mod || e.altKey) return false;
   if (e.shiftKey && (e.code === 'BracketLeft' || e.code === 'BracketRight')) return true;
-  if (!e.shiftKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return true;
-  return false;
+  return !e.shiftKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key);
 }
 
 export function handleSessionNavKey(e: KeyboardEvent): boolean {

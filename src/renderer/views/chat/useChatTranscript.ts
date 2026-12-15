@@ -127,7 +127,7 @@ export function useChatTranscript(sessionId: string | null): ChatTranscript {
       // Left the session, or its transcript was read again from the start meanwhile: what came is dropped.
       if (epoch.current !== mine || transcript.current !== into) return;
       if (!result) return;
-      if (result.error) throw new Error(result.error);
+      if (result.error) { setError(result.error); return; }
       setItems(into.prepend(result.entries || []));
       setLeft({ earlier: result.earlier ?? 0, before: result.before });
       setError('');

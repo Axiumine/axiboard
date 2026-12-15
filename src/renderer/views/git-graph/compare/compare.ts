@@ -405,7 +405,7 @@ export function gitGraphShowComparePopup(spec: CompareSpec): void {
     fresh: true,
     onClose: gitGraphCloseComparePopup,
     onOpenWindow: () => {
-      gitGraphCompareCall('openGitCompareWindow', spec.projectId, spec.repoPath, spec.hashes, spec.labels, spec.subjects);
+      void gitGraphCompareCall('openGitCompareWindow', spec.projectId, spec.repoPath, spec.hashes, spec.labels, spec.subjects);
       gitGraphCloseComparePopup();
     },
   });

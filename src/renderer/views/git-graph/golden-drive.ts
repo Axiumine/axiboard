@@ -77,8 +77,6 @@ const OWN = /Git|git|FileExternally|writeClipboard|openExternal|openPath/;
 /** What can sit on top of the tab. */
 const OVERLAYS = ['.ctx-menu', '.gg-dialog-overlay', '.gg-confirm-overlay', '#gg-cmp-overlay', '#gg-diff-host', '.project-popover'];
 
-let instance = 0;
-
 /** The stand-ins of page functions the tab calls and this golden does not run for real. */
 function installStandIns(win: Window & Record<string, unknown>, project: GgProject): void {
   const calls: unknown[] = [];

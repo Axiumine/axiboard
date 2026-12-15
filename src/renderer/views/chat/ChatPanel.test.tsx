@@ -30,17 +30,13 @@ const openFileInPanel = vi.fn();
 vi.mock('../files/file-panel', () => ({ openFileInPanel: (...args: unknown[]) => openFileInPanel(...args) }));
 
 import { ChatPanel } from './ChatPanel';
+import { chatEventHub } from './chat-test-events';
 
-type Listener = (...args: unknown[]) => void;
 type Api = Record<string, ReturnType<typeof vi.fn>>;
 let api: Api;
-let listeners: Record<string, Listener[]>;
 
-const on = (name: string) => vi.fn((callback: Listener) => {
-  (listeners[name] ||= []).push(callback);
-  return () => { listeners[name] = (listeners[name] || []).filter((l) => l !== callback); };
-});
-const emit = (name: string, ...args: unknown[]) => act(() => { for (const l of listeners[name] || []) l(...args); });
+const hub = chatEventHub();
+const { on, emit } = hub;
 
 let n = 0;
 const message = (type: 'user' | 'assistant', content: unknown[], time = '2026-12-07T10:00:00Z') => (
@@ -72,7 +68,7 @@ const flush = () => act(async () => { await Promise.resolve(); await Promise.res
 
 beforeEach(() => {
   n = 0;
-  listeners = {};
+  hub.reset();
   session = { cli: 'Claude', isShell: false, running: true, cwd: '/work', activity: 'idle' };
   api = {
     readSessionTail: vi.fn(() => Promise.resolve({ entries: TRANSCRIPT, cursor: 100 })),

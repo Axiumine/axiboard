@@ -13,7 +13,7 @@ import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { QueryTable } from '../../../../shared/src/knowledge-model';
 import { editorGlobal } from '../../editor/factories';
 import { KnIcon } from './components';
-import { KnOpt, knErrorText, useFullRedraw, useOnceAfterDraw, useRepaint, viewConnected } from './explore-common';
+import { knErrorText, useFullRedraw, useOnceAfterDraw, useRepaint, viewConnected } from './explore-common';
 import { knLoadOverview } from './overview';
 import type { KnOverviewData } from './overview';
 import type { KnowledgeViewProps } from './registry';

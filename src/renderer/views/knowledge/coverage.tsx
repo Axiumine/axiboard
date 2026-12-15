@@ -5,7 +5,7 @@
 // holds in part, could not read, or leaves out on purpose; the repositories inside the folder;
 // and the other graphs of folders inside it.
 import { memo, useState } from 'react';
-import type { FormEvent, MouseEvent, ReactNode } from 'react';
+import type { SubmitEvent, MouseEvent, ReactNode } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { Coverage, DirGroup, IndexGaps, Modules } from '../../../../shared/src/knowledge-model';
 import { KnIcon } from './components';
@@ -197,7 +197,7 @@ const CoveragePageView = memo(function CoveragePageView({ project, folder, state
     const first = item?.ranges ? Number(String(item.ranges).split(/[-,]/)[0]) : null;
     if (item) void knOpenInFiles(project, folder, item.path, first);
   };
-  const onCheck = async (e: FormEvent<HTMLFormElement>) => {
+  const onCheck = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const field = hostRef.current?.querySelector<HTMLInputElement>('[data-kn-field="paths"]');
     d.paths = field?.value ?? '';

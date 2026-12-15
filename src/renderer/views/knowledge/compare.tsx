@@ -4,7 +4,7 @@
 // project-knowledge-analysis.js): compare_graphs between two folders of the project, such as a
 // worktree and its main checkout.
 import { memo } from 'react';
-import type { FormEvent } from 'react';
+import type { SubmitEvent } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { Comparison } from '../../../../shared/src/knowledge-model';
 import { pathBasename } from '../worktrees/worktrees-list';
@@ -72,7 +72,7 @@ const ComparePageView = memo(function ComparePageView({ project, state: s, hostR
       </>
     );
   }
-  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     d.base = hostRef.current?.querySelector<HTMLSelectElement>('[data-kn-field="base"]')?.value ?? d.base;
     d.target = hostRef.current?.querySelector<HTMLSelectElement>('[data-kn-field="target"]')?.value ?? d.target;

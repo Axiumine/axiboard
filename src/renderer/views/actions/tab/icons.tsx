@@ -25,7 +25,7 @@ export type IconFn = (size?: number) => React.ReactElement;
 
 interface IconOpts { fill?: string; spin?: boolean; stroke?: string; strokeWidth?: string; linecap?: boolean; linejoin?: boolean; ariaHidden?: boolean }
 
-function icon(markup: string, defaultSize: number, opts: IconOpts = {}): IconFn {
+export function icon(markup: string, defaultSize: number, opts: IconOpts = {}): IconFn {
   const list = shapes(markup);
   const { fill = 'none', spin = false, strokeWidth = '2', linecap = true, linejoin = true, ariaHidden = true } = opts;
   return (size = defaultSize) => {

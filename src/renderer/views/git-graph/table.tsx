@@ -14,7 +14,7 @@
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactElement } from 'react';
-import type { GgLayoutEntry, GgProject, GgRepo, GgRow, GgState } from './types';
+import type { GgLayoutEntry, GgProject, GgRow, GgState } from './types';
 import {
   gitGraphApi, gitGraphIsMulti, gitGraphMixedRepos, gitGraphRowRepo, gitGraphRowView,
   gitGraphSaveUiPrefs,
@@ -107,7 +107,7 @@ export function gitGraphStartColumnResize(project: GgProject, state: GgState, e:
     stopMove();
     stopUp();
     gitGraphSaveUiPrefs(project.id, state);
-    pageDeps.gitGraphPatchRepoConfig(project, state, { columnWidths: { ...state.columnWidths } });
+    void pageDeps.gitGraphPatchRepoConfig(project, state, { columnWidths: { ...state.columnWidths } });
   };
   stopMove = listenOnBothWindows('document', 'pointermove', (event) => onMove(event as PointerEvent));
   stopUp = listenOnBothWindows('document', 'pointerup', () => onUp());
@@ -593,7 +593,7 @@ export const gitGraphWireRows = gitGraphRowsDrawn;
 export function gitGraphScrollAutoLoad(project: GgProject, state: GgState, body: GgBody, wrap: HTMLElement): void {
   if (state.loadingMore || !state.hasMore) return;
   if (wrap.scrollTop + wrap.clientHeight >= wrap.scrollHeight - 80) {
-    gitGraphLoadGraph(project, state, body, { reset: false });
+    void gitGraphLoadGraph(project, state, body, { reset: false });
   }
 }
 
@@ -835,7 +835,7 @@ export function gitGraphCompareSpec(project: GgProject, state: GgState): GgCompa
 export function gitGraphOpenCompare(project: GgProject, state: GgState, { inWindow }: { inWindow: boolean }): GgCompareSpec | null {
   const spec = gitGraphCompareSpec(project, state);
   if (!spec) return null;
-  if (inWindow) gitGraphApi('openGitCompareWindow', spec.projectId, spec.repoPath, spec.hashes, spec.labels, spec.subjects);
+  if (inWindow) void gitGraphApi('openGitCompareWindow', spec.projectId, spec.repoPath, spec.hashes, spec.labels, spec.subjects);
   else pageDeps.gitGraphShowComparePopup(spec);
   return spec;
 }

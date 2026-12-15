@@ -5,7 +5,7 @@
 // file from the Files tab, and the impact of uncommitted work or of the commits since
 // one from the Git tab (Changes, History) and the Worktrees view. Each entry is
 // offered only for an attached folder, the unit of the tab.
-import type { FormEvent } from 'react';
+import type { SubmitEvent } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import { isMounted, mountIsland, unmountIsland } from '../../app/mount';
 import { pathBasename } from '../worktrees/worktrees-list';
@@ -98,7 +98,7 @@ export const KN_SIDE_TTL_MS = 30_000;
 
 function SideCard({ project, status }: { project: KnProject; status: KnStatus | null }) {
   const rows = status?.folders || [];
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const folder = knFolder(project, knState(project));
     if (folder) knOpenSearch(project, folder, e.currentTarget.querySelector('input')?.value ?? '');

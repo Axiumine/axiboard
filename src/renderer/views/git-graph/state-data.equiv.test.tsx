@@ -815,7 +815,7 @@ describe('data.ts', () => {
 
   test('the tab entry point: first load, cached paint, stale list, other selection', { skip }, async () => {
     const responders = { ...infoOk, getProjectGitGraph: API_GRAPH, getGitGraphRemotes: () => ({ ok: true, remotes: [] }), getGitGraphRepoConfig: () => ({ ok: false }), getGitGraphGlobalPreferences: () => ({ ok: false }) };
-    await same({ responders }, async ({ m, state }) => {
+    await same({ responders }, async ({ m }) => {
       const body = document.createElement('div');
       document.body.appendChild(body);
       const out: unknown[] = [];

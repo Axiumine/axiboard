@@ -13,7 +13,7 @@
 // listener (gitGraphPaint).
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import type { GgProject, GgRepo, GgSlice, GgState } from './types';
+import type { GgProject, GgSlice, GgState } from './types';
 import {
   gitGraphAdoptPrimary, gitGraphCopySettings, gitGraphIsMulti, gitGraphRepoName, gitGraphSaveUiPrefs, gitGraphSelection,
   gitGraphShownRepos,
@@ -398,7 +398,7 @@ export function gitGraphChangeSelection(project: GgProject, state: GgState, body
     gitGraphAdoptPrimary(state);
   }
   gitGraphSaveUiPrefs(project.id, state);
-  gitGraphLoadGraph(project, state, body, { reset: true });
+  void gitGraphLoadGraph(project, state, body, { reset: true });
   return true;
 }
 

@@ -11,7 +11,7 @@
 // icons come from the render module as SVG strings: as elements (<Icon svg>)
 // beside text, or through dangerouslySetInnerHTML on a button that holds only one.
 import { Fragment, useLayoutEffect, useRef } from 'react';
-import type { CSSProperties, FormEvent, MouseEvent as ReactMouseEvent } from 'react';
+import type { CSSProperties, ChangeEvent, InputEvent, MouseEvent as ReactMouseEvent } from 'react';
 import { Icon } from '../../ui/Icon';
 import { gitGraphDraw, gitGraphDrawCount, gitGraphNotify, useGgDraw, useGitGraphTopic } from './root';
 import type { GgProject, GgRefs, GgRepo, GgRow, GgState } from './types';
@@ -352,7 +352,7 @@ export function GitGraphBranchesSection({ section, tab, multi, actions = null, d
     ? section.names.map(name => (
       <label key={name} className="gg-branches-row" data-name={name} style={filter && !name.toLowerCase().includes(filter) ? { display: 'none' } : undefined}>
         <input key={draw} type="checkbox" data-name={name} data-repo={multi ? section.path : undefined} defaultChecked={section.selected.has(name)}
-          onChange={actions ? (e: FormEvent<HTMLInputElement>) => actions.onTick(section, name, e.currentTarget.checked) : undefined} />{` ${name}`}
+          onChange={actions ? (e: ChangeEvent<HTMLInputElement>) => actions.onTick(section, name, e.currentTarget.checked) : undefined} />{` ${name}`}
       </label>
     ))
     : <div className="gg-empty-row">{`No ${tab}.`}</div>;
@@ -399,13 +399,13 @@ export function GitGraphBranchesMenu({ state, tab, sortDir, sections, multi, anc
         <button type="button" className={`gg-branches-tab ${tab === 'tags' ? 'active' : ''}`.trim()} data-tab="tags" onClick={actions ? () => actions.onTab('tags') : undefined}>Tags</button>
         <label className="gg-checkbox gg-branches-remote" title={multi ? 'Show remote branches in every repository shown' : 'Show remote branches'}>
           <input key={draw} type="checkbox" id="gg-show-remote" defaultChecked={!!state.showRemoteBranches}
-            onChange={actions ? (e: FormEvent<HTMLInputElement>) => actions.onShowRemote(e.currentTarget.checked) : undefined} />{' Show Remote'}
+            onChange={actions ? (e: ChangeEvent<HTMLInputElement>) => actions.onShowRemote(e.currentTarget.checked) : undefined} />{' Show Remote'}
         </label>
         <button type="button" className="gg-branches-sort" id="gg-branches-sort" title={sortDir === 1 ? 'Sorted A to Z — click for Z to A' : 'Sorted Z to A — click for A to Z'}
           onClick={actions ? actions.onSort : undefined}>{sortDir === 1 ? 'A→Z' : 'Z→A'}</button>
       </div>
       <div className="gg-branches-search"><input ref={filterRef} type="text" id="gg-branches-filter" placeholder={`Filter ${tab}…`}
-        onInput={ctx ? (e: FormEvent<HTMLInputElement>) => { host.branchesFilter = e.currentTarget.value; gitGraphNotify(state, 'branches-filter'); } : undefined} /></div>
+        onInput={ctx ? (e: InputEvent<HTMLInputElement>) => { host.branchesFilter = e.currentTarget.value; gitGraphNotify(state, 'branches-filter'); } : undefined} /></div>
       <div className="gg-branches-actions">
         <button type="button" data-act="all" onClick={actions ? () => actions.onBulk('all') : undefined}>Select All</button>
         <button type="button" data-act="none" onClick={actions ? () => actions.onBulk('none') : undefined}>Deselect All</button>
@@ -429,12 +429,12 @@ function gitGraphBranchesMenuActions(project: GgProject, state: GgState, body: G
   };
   // One repository: as it always was. Several: each section's own selection.
   const commit = (changes: { section: GgBranchesSection; next: 'all' | string[] }[]) => {
-    if (multi) { gitGraphCommitSelections(project, state, body, tab as 'tags' | 'branches', changes.map(({ section, next }) => ({ path: section.path, next }))); return; }
+    if (multi) { void gitGraphCommitSelections(project, state, body, tab as 'tags' | 'branches', changes.map(({ section, next }) => ({ path: section.path, next }))); return; }
     const { next } = changes[0];
     state[selKey] = next;
     gitGraphSaveUiPrefs(project.id, state);
-    if (selKey === 'branchSelection') pageDeps.gitGraphPatchRepoConfig(project, state, { branchDropdownSelection: next });
-    gitGraphLoadGraph(project, state, body, { reset: true });
+    if (selKey === 'branchSelection') void pageDeps.gitGraphPatchRepoConfig(project, state, { branchDropdownSelection: next });
+    void gitGraphLoadGraph(project, state, body, { reset: true });
   };
   return {
     onTab: (next: string) => { host.branchesMenuTab = next; host.branchesFilter = ''; gitGraphOpenBranchesMenu(project, state, body, anchor); },
@@ -443,11 +443,11 @@ function gitGraphBranchesMenuActions(project: GgProject, state: GgState, body: G
     onShowRemote: (checked: boolean) => {
       state.showRemoteBranches = checked;
       gitGraphSaveUiPrefs(project.id, state);
-      pageDeps.gitGraphPatchRepoConfig(project, state, { showRemoteBranches: checked });
+      void pageDeps.gitGraphPatchRepoConfig(project, state, { showRemoteBranches: checked });
       for (const section of sections) {
-        if (section.path !== state.selectedRepo) pageDeps.gitGraphPatchRepoConfigFor(project, state, section.path, { showRemoteBranches: checked });
+        if (section.path !== state.selectedRepo) void pageDeps.gitGraphPatchRepoConfigFor(project, state, section.path, { showRemoteBranches: checked });
       }
-      gitGraphLoadGraph(project, state, body, { reset: true });
+      void gitGraphLoadGraph(project, state, body, { reset: true });
     },
     onSort: () => {
       state.refSort = sortDir === 1 ? 'desc' : 'asc';
@@ -527,8 +527,8 @@ export function gitGraphRunNetworkAction(project: GgProject, state: GgState, bod
       return;
     }
     // Only that repository changed (a fetch, a pull): the others are left as they are.
-    if (gitGraphIsMulti(state)) gitGraphReloadSlice(project, state, body, repo.path, { keepScroll: true });
-    else gitGraphLoadGraph(project, state, body, { reset: true });
+    if (gitGraphIsMulti(state)) void gitGraphReloadSlice(project, state, body, repo.path, { keepScroll: true });
+    else void gitGraphLoadGraph(project, state, body, { reset: true });
   });
 }
 
@@ -557,7 +557,7 @@ export function gitGraphCancelProgress(project: GgProject, state: GgState): void
   const current = state.progress as GgProgress;
   const path = current.folderPath || state.selectedRepo;
   const repo = (state.repositories || []).find(r => r.path === path);
-  if (repo) gitGraphApi('cancelGitGraphAction', project.id, repo.path, current.actionId);
+  if (repo) void gitGraphApi('cancelGitGraphAction', project.id, repo.path, current.actionId);
 }
 
 /** The progress bar's Cancel is its component's own (GitGraphProgressBar): nothing to wire after a draw. */

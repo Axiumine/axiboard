@@ -286,7 +286,7 @@ function ensureNotePanel(): FloatingNote {
     if (!panelEl.hidden) placeNotePanel(note, fitNoteBounds(readNoteBounds() || currentNoteBounds(note)));
   });
   // Typing in the last second before the window goes: write it out.
-  window.addEventListener('beforeunload', () => { if (note.projectId) note.panel.flush(); });
+  window.addEventListener('beforeunload', () => { if (note.projectId) void note.panel.flush(); });
   return note;
 }
 

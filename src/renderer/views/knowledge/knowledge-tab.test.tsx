@@ -6,7 +6,6 @@
 /// <reference types="node" />
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { act } from 'react';
-import { flushSync } from 'react-dom';
 import { unmountIsland } from '../../app/mount';
 import { knAskAgentButtonHtml } from './agents';
 import { KN_LENS_CSS, KN_LENS_PARTITION, knLens, knLensCode, knLensHost, knLensPlace, knLensShow } from './lens';

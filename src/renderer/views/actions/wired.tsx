@@ -218,8 +218,7 @@ export function activeBody(project: Project, body: Element | null): boolean {
   if (body && !body.isConnected) return false;
   if (pageDeps.selectedProject()?.id !== project.id) return false;
   if (pageDeps.projectTab(project) !== 'git') return false;
-  if (pageDeps.projectGitView(project) !== 'actions') return false;
-  return true;
+  return pageDeps.projectGitView(project) === 'actions';
 }
 
 /** The whole Actions tab of a project, in `body` (the Git workspace's view). */

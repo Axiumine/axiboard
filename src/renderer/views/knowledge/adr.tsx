@@ -149,7 +149,8 @@ const AdrPageView = memo(function AdrPageView({ project, folder, state: s, hostR
   });
   if (loadsNow || d.loading) return <div className="kn-page"><div className="kn-loading">Reading the decision record…</div></div>;
 
-  const edit = () => { d.editing = true; d.draft = d.content || ''; full(); };
+  // The Edit button is drawn for a record that has text only.
+  const edit = () => { d.editing = true; d.draft = d.content as string; full(); };
   let content;
   if (d.editing) content = <AdrEdit project={project} folder={folder} d={d} hostRef={hostRef} full={full} />;
   else if (d.error) content = <div className="kn-notice-error">{knErrorText(d.error)}</div>;

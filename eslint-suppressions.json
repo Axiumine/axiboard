@@ -101,9 +101,6 @@
   "scripts/generate-dmg-background.js": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "no-unused-vars": {
-      "count": 3
     }
   },
   "scripts/generate-icons.js": {
@@ -432,9 +429,6 @@
     "sonarjs/no-nested-conditional": {
       "count": 1
     },
-    "sonarjs/single-char-in-character-classes": {
-      "count": 1
-    },
     "sonarjs/super-linear-regex": {
       "count": 1
     }
@@ -499,7 +493,7 @@
   },
   "shared/src/git-change-actions.ts": {
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 2
+      "count": 1
     },
     "complexity": {
       "count": 1
@@ -666,9 +660,6 @@
     "sonarjs/prefer-regexp-exec": {
       "count": 5
     },
-    "sonarjs/single-character-alternation": {
-      "count": 2
-    },
     "sonarjs/super-linear-regex": {
       "count": 2
     }
@@ -821,9 +812,6 @@
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 4
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 1

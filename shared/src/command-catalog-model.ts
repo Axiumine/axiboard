@@ -191,7 +191,7 @@ function cleanText(text: string): string {
 
 /** A name read from the user's files, when it is a plain one (letters, digits, `:._/-`). */
 function safeName(name: unknown): string | null {
-  return typeof name === 'string' && /^[\w][\w:./-]*$/.test(name) ? name : null;
+  return typeof name === 'string' && /^\w[\w:./-]*$/.test(name) ? name : null;
 }
 
 /**
@@ -263,7 +263,7 @@ function stateNotice(entry: CommandDoc, state: CatalogSessionState): string | nu
  */
 function applyToDraft(draft: string, text: string): string {
   const pick = cleanText(text);
-  const rest = String(draft || '').replace(/^\s*[/$][^\s]*\s*/, '');
+  const rest = String(draft || '').replace(/^\s*[/$]\S*\s*/, '');
   return rest ? `${pick.trimEnd()} ${rest}` : pick;
 }
 

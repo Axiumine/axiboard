@@ -294,7 +294,7 @@ function triggerText(run: RunLike | null | undefined): string {
 // --- The run search ---
 
 const QUALIFIERS: readonly string[] = Object.freeze(['workflow', 'event', 'is', 'branch', 'actor', 'created']);
-const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:\[bot\])?$/;
+const LOGIN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}(?:\[bot])?$/;
 const DAY = '\\d{4}-\\d{2}-\\d{2}(?:T\\d{2}:\\d{2}(?::\\d{2})?(?:Z|[+-]\\d{2}:\\d{2})?)?';
 const CREATED = new RegExp(`^(?:(?:[<>]=?)?${DAY}|${DAY}\\.\\.(?:${DAY}|\\*)|\\*\\.\\.${DAY})$`);
 
@@ -510,7 +510,7 @@ function escapeRegExp(text: unknown): string {
 
 /** A job's `name:` with `${{ … }}` in it as a pattern for the names GitHub gives it once evaluated. */
 function namePattern(name: string): RegExp | null {
-  const parts = String(name).split(/\$\{\{[\s\S]*?\}\}/);
+  const parts = String(name).split(/\$\{\{[\s\S]*?}}/);
   if (parts.length < 2) return null;
   return new RegExp(`^${parts.map(escapeRegExp).join('.+?')}$`);
 }
@@ -660,7 +660,7 @@ function usageRows(jobs: JobLike[], now?: number): { rows: { id: number; name: s
 // --- Logs ---
 
 // GitHub's marks: `##[group]` in a job's log, `[group]` too in a step's.
-const LOG_MARK = /^(?:##)?\[(group|endgroup|error|warning|notice|command|debug|section)\]/;
+const LOG_MARK = /^(?:##)?\[(group|endgroup|error|warning|notice|command|debug|section)]/;
 
 /** group, endgroup, error, warning, notice, command, debug, section or plain. */
 function logLineKind(line: string): string {

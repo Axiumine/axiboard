@@ -79,8 +79,9 @@ const REMOTE_EVENTS = [
 
 // Every event is listed, and only events.
 type Listed = (typeof REMOTE_EVENTS)[number];
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const everyEventListed: [RemoteEvent] extends [Listed] ? true : false = true;
+// A type check only, nothing reads it: it fails to compile while an event is missing from the list.
+// noinspection JSUnusedLocalSymbols
+const everyEventListed: [RemoteEvent] extends [Listed] ? true : false = true; // eslint-disable-line @typescript-eslint/no-unused-vars
 
 export { REMOTE_EVENTS };
 export type { RemoteEvents, RemoteEvent, TerminalEvents, DesktopEvent };

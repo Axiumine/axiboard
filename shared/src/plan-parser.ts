@@ -32,8 +32,8 @@ type LineEdit = { ok: boolean; content: string; text: string | null; previous?: 
 // A phase before its ticks are counted.
 type DraftPhase = Omit<PlanPhase, 'ticked' | 'done'> & Partial<Pick<PlanPhase, 'ticked' | 'done'>>;
 
-const CHECKBOX_RE = /^(\s*[-*]\s+\[)( |x|X)(\]\s*)(.*)$/;
-const HEADING_RE = /^(#{1,6})(\s+)(?:\[( |x|X)\]\s+)?(.*)$/;
+const CHECKBOX_RE = /^(\s*[-*]\s+\[)([ xX])(]\s*)(.*)$/;
+const HEADING_RE = /^(#{1,6})(\s+)(?:\[([ xX])]\s+)?(.*)$/;
 
 function splitLines(text: string | null | undefined): string[] {
   return String(text || '').split(/\r?\n/);

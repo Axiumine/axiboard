@@ -34,7 +34,7 @@ const { monitorEventLoopDelay, performance } = require('perf_hooks');
 // The main-process modules and the indexing worker are TypeScript. Without a
 // loader, run again with tsx in NODE_OPTIONS, which the worker threads inherit
 // too (as testing/run-node-tests.mjs does); ELECTRON_RUN_AS_NODE carries over.
-if (!require.extensions['.ts'] && !process.env.AXIBOARD_PROFILE_TSX) {
+if (!/(^|[\s=/\\])tsx([\s/\\]|$)/.test([...process.execArgv, process.env.NODE_OPTIONS].join(' ')) && !process.env.AXIBOARD_PROFILE_TSX) {
   const { spawnSync } = require('child_process');
   const { pathToFileURL } = require('url');
   const importFlag = `--import=${pathToFileURL(require.resolve('tsx')).href}`;

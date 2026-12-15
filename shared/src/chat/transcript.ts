@@ -39,7 +39,7 @@ const MAX_RESULT = 2000;
 
 /** Terminal colour and cursor codes, which a CLI leaves in command output. */
 function stripAnsi(text: string): string {
-  return text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '');
+  return text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/\x1b][^\x07\x1b]*(?:\x07|\x1b\\)/g, '');
 }
 
 /** Text without the wrappers Claude Code adds for itself. */
@@ -152,7 +152,7 @@ class Transcript {
   private updated = false;
 
   /** `thinking`: keep Claude's thinking as items of their own (the chat shows them folded). */
-  private options: { thinking?: boolean };
+  private readonly options: { thinking?: boolean };
   constructor(options: { thinking?: boolean } = {}) {
     this.options = options;
   }

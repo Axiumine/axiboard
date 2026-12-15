@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The small pieces the Node Knowledge tab's pages share (legacy project-knowledge-view.js
-// helpers: knNoticeHtml, the worktree and project tags, the busy dot, the tables and
-// bars), as React components, and the same pieces as HTML strings for the views that
-// still draw by string (knNoticeHtml).
+// helpers: the notice, the worktree and project tags, the busy dot, the tables and
+// bars), as React components.
 import type { ReactNode } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
-import { escapeHtml } from '../../ui/utils';
 import { SvgIcon } from '../worktrees/SvgIcon';
 import { KN_ICONS } from './icons';
 import { knNumber, knProjectTitle, knWorktreeTitle } from './state';
@@ -45,11 +43,6 @@ export function KnNotice({ title, text, actions }: { title: string; text?: strin
       {actions ? <div className="kn-notice-actions">{actions}</div> : null}
     </div>
   );
-}
-
-/** The same notice as markup, for the views that draw by string. */
-export function knNoticeHtml(title: string, text: string, actions = ''): string {
-  return `<div class="kn-notice"><div class="kn-notice-title">${escapeHtml(title)}</div>${text ? `<div class="kn-notice-text">${escapeHtml(text)}</div>` : ''}${actions ? `<div class="kn-notice-actions">${actions}</div>` : ''}</div>`;
 }
 
 const KN_COLUMN_LABELS: Record<string, string> = { qn: 'symbol', fan_in: 'called by', fan_out: 'calls out', top_nodes: 'main symbols' };

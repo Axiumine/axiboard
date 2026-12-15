@@ -53,7 +53,7 @@ function KnGapList({ title, items, total = items.length, hint = '', groups = [],
   total?: number;
   hint?: string;
   groups?: { folder: string; count: number }[];
-  onItem: (title: string, i: number) => void;
+  onItem: (item: GapItem) => void;
 }) {
   if (!total) return null;
   return (
@@ -64,7 +64,7 @@ function KnGapList({ title, items, total = items.length, hint = '', groups = [],
         : null}
       <div className="kn-results kn-gap-list">
         {items.map((g, i) => (
-          <button type="button" className="kn-result" data-kn-gap={title} data-kn-i={i} key={i} onClick={() => onItem(title, i)}>
+          <button type="button" className="kn-result" data-kn-gap={title} data-kn-i={i} key={i} onClick={() => onItem(g)}>
             <span className="kn-result-name mono">{g.path}</span>
             {g.ranges ? <span className="kn-result-meta">{`lines ${g.ranges}`}</span> : null}
             {g.reason ? <span className="kn-label kn-label--muted">{g.reason}</span> : null}</button>
@@ -99,12 +99,12 @@ function KnModules({ d, onAttach }: { d: CoverageView; onAttach: (e: MouseEvent<
       <div className="ws-card-text muted">Submodules and repositories cloned inside this folder. Their code is in this graph, in a graph of their own (a folder of the project), or in none when this folder's rules leave them out: attach one of those to read it.</div>
       <div className="kn-results kn-gap-list">
         {modules.map((m, i) => {
-          const state = KnowledgeModel.MODULE_STATE_TEXT[m.state] || m.state;
+          const state = KnowledgeModel.MODULE_STATE_TEXT[m.state];
           const extra = m.state === 'in' && m.gaps ? ` · ${knNumber(m.gaps)} gap${m.gaps === 1 ? '' : 's'} flagged` : m.state === 'own' && m.graph ? ` · ${m.graph}` : '';
           return (
             <div className={`kn-result kn-result--static kn-module kn-module--${m.state}`} key={i}>
               <span className="kn-result-name mono" title={m.path}>{m.rel}</span>
-              <span className="kn-label kn-label--muted">{KnowledgeModel.MODULE_KIND_TEXT[m.kind] || m.kind}</span>
+              <span className="kn-label kn-label--muted">{KnowledgeModel.MODULE_KIND_TEXT[m.kind]}</span>
               <span className={`kn-result-meta${m.state === 'out' ? ' kn-error-text' : ''}`}>{state + extra}</span>
               {m.state === 'out' && !m.attached
                 ? <button type="button" className="ws-ghost ws-ghost--sm" data-kn-module-attach={i} title="Attach it to the project: it gets a graph of its own" onClick={(e) => onAttach(e, i)}><KnIcon name="plus" size={11} /><span>Attach</span></button>
@@ -124,7 +124,7 @@ interface InnerGraph {
 }
 
 /** Other CBM graphs of folders inside this one (made by a session that started in a subfolder): its files are here already. */
-function KnInnerGraphs({ inner, onDelete }: { inner: InnerGraph[]; onDelete: (e: MouseEvent<HTMLButtonElement>, i: number) => void }) {
+function KnInnerGraphs({ inner, onDelete }: { inner: InnerGraph[]; onDelete: (e: MouseEvent<HTMLButtonElement>, graph: InnerGraph) => void }) {
   if (!inner.length) return null;
   return (
     <div className="ws-card" data-kn-inner=""><div className="ws-card-h"><span className="ws-card-title">Other graphs inside this folder</span><span className="ws-card-meta">{knNumber(inner.length)}</span></div>
@@ -132,7 +132,7 @@ function KnInnerGraphs({ inner, onDelete }: { inner: InnerGraph[]; onDelete: (e:
       <div className="kn-results kn-gap-list">
         {inner.map((g, i) => (
           <div className="kn-result kn-result--static" key={i}><span className="kn-result-name mono">{g.rel}</span><span className="kn-result-meta mono">{g.name}</span>
-            <button type="button" className="ws-link-danger" data-kn-inner-delete={i} onClick={(e) => onDelete(e, i)}>Delete</button></div>
+            <button type="button" className="ws-link-danger" data-kn-inner-delete={i} onClick={(e) => onDelete(e, g)}>Delete</button></div>
         ))}
       </div>
     </div>
@@ -143,7 +143,7 @@ function KnInnerGraphs({ inner, onDelete }: { inner: InnerGraph[]; onDelete: (e:
 function KnCheck({ c }: { c: NonNullable<CoverageView['check']> }) {
   if (c.error) return <div className="kn-notice-error">{knErrorText(c.error)}</div>;
   const model = c.model as Coverage;
-  const scopes = (model.scopes || []) as Record<string, unknown>[];
+  const scopes = model.scopes as Record<string, unknown>[];
   return (
     <div className="kn-table-wrap"><table className="kn-table"><thead><tr><th>file or folder</th><th>status</th><th>freshness</th><th>what to do</th></tr></thead>
       <tbody>
@@ -191,11 +191,9 @@ const CoveragePageView = memo(function CoveragePageView({ project, folder, state
   const [init] = useState(() => ({ paths: d.paths }));
 
   const g = d.gaps;
-  const listed = (title: string): GapItem[] => (g ? ({ 'Read in part': g.partial, 'Could not read': g.unusable, Skipped: g.skipped } as Record<string, GapItem[]>)[title] || [] : []);
-  const onGap = (title: string, i: number) => {
-    const item = listed(title)[i];
-    const first = item?.ranges ? Number(String(item.ranges).split(/[-,]/)[0]) : null;
-    if (item) void knOpenInFiles(project, folder, item.path, first);
+  const onGap = (item: GapItem) => {
+    const first = item.ranges ? Number(String(item.ranges).split(/[-,]/)[0]) : null;
+    void knOpenInFiles(project, folder, item.path, first);
   };
   const onCheck = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -225,10 +223,8 @@ const CoveragePageView = memo(function CoveragePageView({ project, folder, state
     if (viewConnected(hostRef)) full();
   };
   const innerGraphs = ((fstatus?.inner || []) as InnerGraph[]);
-  const onInnerDelete = async (e: MouseEvent<HTMLButtonElement>, i: number) => {
+  const onInnerDelete = async (e: MouseEvent<HTMLButtonElement>, inner: InnerGraph) => {
     const btn = e.currentTarget;
-    const inner = innerGraphs[i];
-    if (!inner) return;
     btn.disabled = true;
     const r = await knCall<KnResult>('knowledgeDeleteInnerGraph', project.id, folder, inner.name);
     if (knToastError(r)) { btn.disabled = false; return; }
@@ -272,7 +268,7 @@ const CoveragePageView = memo(function CoveragePageView({ project, folder, state
       </form>
       {d.check ? <KnCheck c={d.check} /> : null}
       <div className="kn-section-title">What the graph is missing</div>
-      <KnInnerGraphs inner={innerGraphs} onDelete={(e, i) => { void onInnerDelete(e, i); }} />
+      <KnInnerGraphs inner={innerGraphs} onDelete={(e, graph) => { void onInnerDelete(e, graph); }} />
       <KnModules d={d} onAttach={(e, i) => { void onAttach(e, i); }} />
       {gapsNode}
     </div>

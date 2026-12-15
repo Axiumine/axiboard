@@ -26,7 +26,7 @@ function SearchResults({ project, folder, d, api, run }: { project: KnProject; f
   const repaint = useRepaint();
   useLayoutEffect(() => {
     api.paint = repaint;
-    return () => { if (api.paint === repaint) api.paint = null; };
+    return () => { api.paint = null; };
   }, [api, repaint]);
   const open = (qn: string) => knOpenSymbolPanel(project, folder, qn);
   if (d.error) return <div className="kn-notice-error">{knErrorText(d.error)}</div>;

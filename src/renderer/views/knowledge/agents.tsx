@@ -7,7 +7,7 @@
 //
 // The dialogs are the legacy pages' (gitGraphOpenDialog), their body markup a string, as
 // before. The button is a component (AskAgentButton) and, for the views that still
-// draw by string, knAskAgentButtonHtml + knWireAskAgent.
+// draw by string, knAskAgentButtonHtml.
 import { LAUNCH_CLIS, escapeAttr, escapeHtml, harnessLabel } from '../../ui/utils';
 import { pathBasename } from '../worktrees/worktrees-list';
 import { KN_ICONS } from './icons';
@@ -42,13 +42,6 @@ export function AskAgentButton({ kind, onClick }: { kind: KnAskKind; onClick: ()
       <KnIcon name="messages" size={11} /><span>Ask an agent…</span>
     </button>
   );
-}
-
-/** Wire the buttons of a view drawn by string. */
-export function knWireAskAgent(project: KnProject, view: HTMLElement, folder: string, defaults: KnAskDefaults | (() => KnAskDefaults) = {}): void {
-  view.querySelectorAll<HTMLElement>('[data-kn-act="ask-agent"]').forEach(btn => {
-    btn.onclick = () => knAskAgent(project, folder, btn.dataset.knAsk as string, typeof defaults === 'function' ? defaults() : defaults || {});
-  });
 }
 
 /** A dialog: the question (or the change), the CLI; then the session starts with CBM's prompt. */

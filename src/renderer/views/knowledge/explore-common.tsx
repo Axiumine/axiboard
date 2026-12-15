@@ -45,17 +45,6 @@ export function KnSymbolRow({ item, id, extra, onClick }: { item: KnowledgeSymbo
   );
 }
 
-/** A list of symbols, or a notice when there are none (legacy knPlainResults). */
-export function KnPlainResults({ items, emptyText = 'None', extra, onItem }: {
-  items: KnowledgeSymbol[];
-  emptyText?: string;
-  extra?: (item: KnowledgeSymbol) => ReactNode;
-  onItem?: (item: KnowledgeSymbol) => void;
-}) {
-  if (!items.length) return <div className="kn-empty">{emptyText}</div>;
-  return <>{items.map((item, i) => <KnSymbolRow item={item} id={i} key={i} extra={extra ? extra(item) : undefined} onClick={onItem ? () => onItem(item) : undefined} />)}</>;
-}
-
 /**
  * The count a page is keyed by, and what draws it again (legacy: calling renderKnowledgeX
  * once more). `sync` draws before returning, for a caller that reads the new page next

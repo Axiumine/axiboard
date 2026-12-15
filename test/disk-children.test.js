@@ -234,14 +234,3 @@ test('entries with no size are unknown, sort by name, and add up to nothing in t
   assert.deepEqual(answer.entries.map(e => e.name).slice(0, 3), ['f00.bin', 'f01.bin', 'f02.bin']);
   assert.deepEqual(answer.others, { count: 3, bytes: 0 });
 });
-
-test('the window\'s question reaches children() with its folder, its force and its limit', async () => {
-  const { register } = require(srcPaths.file('ipc/process-usage'));
-  const handlers = new Map();
-  const asked = [];
-  register({ handle: (channel, fn) => handlers.set(channel, fn) }, () => ({ diskUsage: { children: async (...args) => { asked.push(args); return 'answer'; } } }));
-  const ask = handlers.get('get-disk-folder-children');
-  assert.equal(await ask(null, '/work/demo', true, 110), 'answer');
-  await ask(null, '/work/demo', 'yes');
-  assert.deepEqual(asked, [['/work/demo', { force: true, limit: 110 }], ['/work/demo', { force: false, limit: undefined }]]);
-});

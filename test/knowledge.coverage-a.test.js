@@ -14,9 +14,11 @@ const { knowledge, setup, graphOn, listed } = require('../testing/knowledge-rig'
 // --- start and settings ---
 
 test('the module starts with its own log, locator and timers when it is given none', () => {
-  const { db } = setup({ over: { log: undefined, locator: undefined, timers: undefined, now: undefined, runConfig: undefined, fetchImpl: undefined } });
+  const { db } = setup({ over: { log: undefined, locator: undefined, emit: undefined, timers: undefined, now: undefined, runConfig: undefined, fetchImpl: undefined } });
   assert.deepEqual(knowledge.settingsFor('p1'), knowledge.normalizeSettings(null));
-  assert.equal(db.rows.settings.size, 0);
+  // Nothing listens: a change is still made, and nobody is told.
+  assert.equal(knowledge.setSettings('p1', { mode: 'fast' }).settings.mode, 'fast');
+  assert.equal(db.rows.settings.size, 1);
 });
 
 test('saved queries are named after their text when they have no name, and at most a hundred are kept', () => {

@@ -329,15 +329,23 @@ function buildNotices({ appDir = APP_DIR, outDir = OUT_DIR, extra = require('./t
   return components;
 }
 
-if (require.main === module) {
+/**
+ * The command: writes the notices and says how many components they cover.
+ * @param {{ build?: () => Component[], log?: (line: string) => void, error?: (line: string) => void }} [io]
+ * @returns {number} the exit code
+ */
+function main({ build = buildNotices, log = console.log, error = console.error } = {}) {
   try {
-    console.log(`third-party notices: ${buildNotices().length} components`);
+    log(`third-party notices: ${build().length} components`);
+    return 0;
   } catch (err) {
-    console.error(/** @type {Error} */ (err).message);
-    process.exit(1);
+    error(/** @type {Error} */ (err).message);
+    return 1;
   }
 }
 
+if (require.main === module) process.exitCode = main();
+
 module.exports = {
-  OUT_DIR, OUTPUTS, decideLicense, licenseTexts, bundledPackages, collectComponents, describePackages, renderNotices, renderSbom, shippedPrograms, buildNotices,
+  OUT_DIR, OUTPUTS, decideLicense, licenseTexts, bundledPackages, collectComponents, describePackages, renderNotices, renderSbom, shippedPrograms, buildNotices, main,
 };

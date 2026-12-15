@@ -21,8 +21,12 @@ export interface DialogProps {
 
 export interface DialogHandle { submit(): void }
 
+/** A key that an input method owns: composing, or keyCode 229, which is the signal of a keydown whose isComposing is not set. */
+// noinspection JSDeprecatedSymbols
+const imeOwnsKey = (e: KeyboardEvent): boolean => e.isComposing || e.keyCode === 229;
+
 export const ConfirmDialog = React.forwardRef<DialogHandle, DialogProps>(function ConfirmDialog(props, ref) {
-  const { title, children, primaryLabel, cancelLabel = 'Cancel', danger = false, focusSelector = '.gg-dialog-cancel', onSubmit, onCancel } = props;
+  const { title, children, primaryLabel, cancelLabel = 'Cancel', danger = false, focusSelector = '.gg-dialog-cancel', onCancel } = props;
   const dialogRef = React.useRef<HTMLDivElement>(null);
   const [busy, setBusy] = React.useState(false);
   const [used, setUsed] = React.useState(false); // legacy sets aria-busy only once an action has run
@@ -54,7 +58,7 @@ export const ConfirmDialog = React.forwardRef<DialogHandle, DialogProps>(functio
       if (busyRef.current) return;
       if (e.key === 'Escape') { e.stopPropagation(); latest.current.onCancel(); return; }
       if (e.key === 'Enter') {
-        if (e.isComposing || e.keyCode === 229) return;
+        if (imeOwnsKey(e)) return;
         if ((e.target as HTMLElement | null)?.tagName === 'TEXTAREA' && !(e.metaKey || e.ctrlKey)) return;
         e.preventDefault();
         void submit();

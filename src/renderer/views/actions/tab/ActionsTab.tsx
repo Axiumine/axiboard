@@ -379,7 +379,7 @@ export interface ActionsTabProps {
   /** Draws the run, job and Management pages into the page area. */
   renderPage?: (controller: ActionsTabController, data: RepoData) => React.ReactNode;
   /** Gives the controller to the caller (the island, tests). */
-  controllerRef?: React.MutableRefObject<ActionsTabController | null>;
+  controllerRef?: React.RefObject<ActionsTabController | null>;
   /** Whether the tab is the one on screen (actActiveBody): the polling reads only then. */
   isActive?: () => boolean;
 }

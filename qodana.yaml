@@ -39,16 +39,51 @@ exclude:
   - name: TypeScriptUMDGlobal
   - name: ES6PreferShortImport
   # Duplicated code in the tests, the golden harness and the end-to-end tests: a test spells out its setup, and a shared
-  # helper would hide what each one arranges. The code of the app (src, shared, scripts) is still checked.
+  # helper would hide what each one arranges. The code of the app (src, shared, scripts) is still checked. The folders
+  # of tests are listed whole; a test that sits next to its source in src/ is listed by its file, because the paths of
+  # an exclusion are literal (a pattern such as **/*.test.* is not read): a new one that Qodana reports goes here.
   - name: DuplicatedCode
     paths:
+      - e2e
       - test
       - testing
-      - e2e
+      - src/renderer/app/shell/sidebar-controls.start.test.tsx
+      - src/renderer/app/shell/status-bar.start.test.tsx
+      - src/renderer/editor/prefs.test.tsx
+      - src/renderer/terminal/terminal-manager.entry.coverage.test.tsx
+      - src/renderer/terminal/terminal-manager.keys.coverage.test.tsx
+      - src/renderer/views/actions/run/RunView.coverage-a.test.tsx
+      - src/renderer/views/chat/chat-find.coverage-a.test.tsx
+      - src/renderer/views/files/file-panel.coverage-c.test.tsx
+      - src/renderer/views/git-graph/data-b.coverage.test.tsx
+      - src/renderer/views/grid/grid-view.coverage-a.test.tsx
+      - src/renderer/views/grid/grid-view.coverage-b.test.tsx
+      - src/renderer/views/overview/panel.coverage-a.test.tsx
+      - src/renderer/views/overview/panel.coverage-c.test.tsx
+      - src/renderer/views/project-files/files-tab.page.test.tsx
+      - src/renderer/views/project-page/routing-session.test.tsx
+      - src/renderer/views/project-page/shell-calls.test.tsx
+      - src/renderer/views/projects/menus-items.coverage-a.test.tsx
+      - src/renderer/views/prompt-improver/PromptImproverMain.coverage-a.test.tsx
+      - src/renderer/views/pull-requests/tab.coverage-c.test.tsx
+      - src/renderer/views/remote-access/RemoteAccess.coverage-a.test.tsx
+      - src/renderer/views/schedules/ScheduleDialog.coverage.test.tsx
+      - src/renderer/views/session-window/host.coverage.test.tsx
+      - src/renderer/views/session-window/session-window.coverage.test.tsx
+      - src/renderer/views/sessions-tab/sessions-tab.bar.coverage.test.tsx
+      - src/renderer/views/settings/behaviour.coverage.test.tsx
       - src/renderer/views/sidebar/overlays-detached-a.scenarios.tsx
       - src/renderer/views/sidebar/overlays-detached-b.scenarios.tsx
+      - src/renderer/views/stopped-session/stopped-session-earlier.test.tsx
+      - src/renderer/views/task-manager/TaskManager-interactions.test.tsx
+      - src/renderer/views/task-manager/controller-actions.test.tsx
+      - src/renderer/views/task-runner/task-runner.log.test.tsx
+      - src/renderer/views/tiles/tile-view.events.test.tsx
+      - src/renderer/views/tiles/tile-view.focus.test.tsx
+      - src/renderer/views/viewer/viewer-panel.drafts.test.tsx
       - src/renderer/views/worktrees/worktrees-action-dialogs.golden.test.tsx
       - src/renderer/views/worktrees/worktrees-actions.golden.test.tsx
+      - src/renderer/views/worktrees/worktrees-create-dialog.coverage.test.tsx
       - src/renderer/views/worktrees/worktrees-create.golden.test.tsx
       - src/renderer/views/worktrees/worktrees-list.golden.test.tsx
   # Two reasons, one entry (Qodana reads the first entry of a name):

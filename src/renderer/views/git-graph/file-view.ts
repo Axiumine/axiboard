@@ -152,7 +152,7 @@ export function gitGraphMountFileView(host: HTMLElement, file: GgOpenFile): void
   if (file.error) { gitGraphDraw(slot, createElement(GgDetailsDiffNone, { message: file.error }), { keep: true }); return; }
   // The viewer fills an empty slot (CodeMirror hosts stay imperative).
   gitGraphUndraw(slot);
-  if (typeof slot.replaceChildren === 'function') slot.replaceChildren();
+  slot.replaceChildren();
   gitGraphCreateFileViewer(slot, file);
   slot.ggMounted = true;
 }

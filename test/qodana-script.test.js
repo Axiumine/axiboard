@@ -132,6 +132,17 @@ test('the scan gets the token in its environment, without the Infisical settings
   assert.ok(!args.includes('new'));
 });
 
+test('the scan tolerates the findings of the baseline when there is one, unless it is given another', async (t) => {
+  const { withBaseline, BASELINE } = await load('qodana.mjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-qodana-baseline-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  assert.deepEqual(withBaseline(root, ['--x']), ['--x'], 'no baseline file: nothing added');
+  fs.writeFileSync(path.join(root, BASELINE), '{}');
+  assert.deepEqual(withBaseline(root, ['--x']), ['--baseline', BASELINE, '--x']);
+  assert.deepEqual(withBaseline(root, ['--baseline', 'other.sarif.json']), ['--baseline', 'other.sarif.json']);
+});
+
 // main reads the process environment for the token: no Infisical setting of the machine may reach these tests.
 function cleanEnvironment(t, set = {}) {
   const saved = { ...process.env };

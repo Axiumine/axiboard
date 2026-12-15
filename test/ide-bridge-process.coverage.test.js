@@ -57,7 +57,7 @@ test('it starts, writes its log and its info file, and a SIGTERM ends it as a ha
   fs.mkdirSync(where.dataDir, { recursive: true });
   const { child, ended } = run(argsOf(where));
   assert.equal(await started(where), true);
-  assert.match(logOf(where), /\[info\] started \(pid \d+, 0 server\(s\) kept\)/);
+  assert.match(logOf(where), /\[info] started \(pid \d+, 0 server\(s\) kept\)/);
   assert.equal(JSON.parse(fs.readFileSync(bridgeFiles(where.dataDir).info, 'utf8')).version, '9.9.9');
   child.kill('SIGTERM');
   const end = await ended;
@@ -100,7 +100,7 @@ test('a bridge that cannot start says why and ends with 1', async () => {
   fs.writeFileSync(path.join(bridgeFiles(where.dataDir).info, 'inside'), 'x');
   const { ended } = run(argsOf(where));
   assert.equal((await ended).code, 1);
-  assert.match(logOf(where), /\[error\] could not start: /);
+  assert.match(logOf(where), /\[error] could not start: /);
 });
 
 test('an uncaught error and an unhandled rejection are logged and do not end the bridge', async () => {
@@ -117,10 +117,10 @@ test('an uncaught error and an unhandled rejection are logged and do not end the
     }, 5);
   `);
   const { child, ended } = run(argsOf(where), { env: { NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --require=${preload}` } });
-  assert.equal(await waitUntil(() => /\[error\] unhandled\n/.test(logOf(where)), { timeout: 20000, interval: 25 }), true);
-  assert.match(logOf(where), /\[error\] unhandled: plain text/);
-  assert.match(logOf(where), /\[error\] uncaught: boom/);
-  assert.match(logOf(where), /\[error\] unhandled: refused/);
+  assert.equal(await waitUntil(() => /\[error] unhandled\n/.test(logOf(where)), { timeout: 20000, interval: 25 }), true);
+  assert.match(logOf(where), /\[error] unhandled: plain text/);
+  assert.match(logOf(where), /\[error] uncaught: boom/);
+  assert.match(logOf(where), /\[error] unhandled: refused/);
   assert.equal(child.exitCode, null);
   child.kill('SIGINT');
   assert.equal((await ended).code, 0);

@@ -38,7 +38,7 @@ test('a context with no folders, or no worktree to drop, leaves the options as t
 test('a launch context that fails is logged and the session starts without it', async () => {
   const f = fixture({ projects: { launchContext: () => { throw new Error('no db'); } } });
   assert.equal((await f.launch('s1', true, { projectId: 'p' })).ok, true);
-  assert.match(f.calls.logs.error[0], /\[projects\] launch context failed/);
+  assert.match(f.calls.logs.error[0], /\[projects] launch context failed/);
 });
 
 test('an account of the project that no longer exists stops a new session, unless it is a fork', async () => {

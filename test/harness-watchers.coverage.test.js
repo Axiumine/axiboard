@@ -144,7 +144,7 @@ test('the title index is watched in its folder, and only its own file counts', (
   s.watchers.startHarnessWatchers();
   const title = s.watched[1];
   assert.equal(title.target, '/codex');
-  assert.match(s.log.info[1], /\[harness-title-watch\] watching codex at \/codex\/titles\.jsonl/);
+  assert.match(s.log.info[1], /\[harness-title-watch] watching codex at \/codex\/titles\.jsonl/);
   title.listener('change', 'other.json');
   assert.deepEqual(s.timers, []);
   title.listener('change', 'titles.jsonl');

@@ -194,7 +194,7 @@ test('the badge is the workflow\'s own address, with a branch and an event when 
   assert.equal(AM.badgeUrl(base), 'https://github.com/o/r/actions/workflows/ci%20one.yml/badge.svg');
   assert.equal(AM.badgeUrl({ ...base, host: 'ghe.test', branch: 'a/b', event: 'push' }), 'https://ghe.test/o/r/actions/workflows/ci%20one.yml/badge.svg?branch=a%2Fb&event=push');
   assert.equal(AM.badgeMarkdown({ ...base, name: 'My [CI]' }), '[![My CI](https://github.com/o/r/actions/workflows/ci%20one.yml/badge.svg)](https://github.com/o/r/actions/workflows/ci%20one.yml)');
-  assert.match(AM.badgeMarkdown({ ...base, host: 'ghe.test' }), /^\[!\[ci one\.yml\]\(https:\/\/ghe\.test\//);
+  assert.match(AM.badgeMarkdown({ ...base, host: 'ghe.test' }), /^\[!\[ci one\.yml]\(https:\/\/ghe\.test\//);
 });
 
 test('the run form has a field per input of the file, with defaults made sensible', () => {

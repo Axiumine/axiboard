@@ -17,7 +17,7 @@ test('a terminal sources the environment files of its project, and the project\'
   assert.match(seen[0][2], /CLAUDE_CONFIG_DIR/);
   assert.deepEqual(seen[1], ['launch', ['/p/local.sh', '/wrap/account.sh']]);
   assert.equal(f.calls.spawn.args.includes('--rcfile'), true);
-  assert.match(f.calls.logs.info.join('\n'), /\[env\] t1 sources \/p\/local\.sh, \/wrap\/account\.sh/);
+  assert.match(f.calls.logs.info.join('\n'), /\[env] t1 sources \/p\/local\.sh, \/wrap\/account\.sh/);
   assert.deepEqual([f.calls.spawn.labels.kind, f.calls.spawn.labels.projectId], ['terminal', 'p']);
 });
 
@@ -27,7 +27,7 @@ test('a terminal with only environment files, or whose startup files cannot be m
   assert.deepEqual(onlyEnv.calls.logs.info.filter((line) => line.includes('[env]')), [], 'no file was sourced: nothing to say');
   const broken = fixture({ projects: { envFilesFor: async () => ['/p/local.sh'] }, deps: { shellEnv: { terminalEnvLaunch: () => { throw new Error('read only'); } } } });
   assert.equal((await broken.launch('t1', true, { type: 'terminal', projectId: 'p' })).ok, true);
-  assert.match(broken.calls.logs.error[0], /\[env\] terminal startup files failed/);
+  assert.match(broken.calls.logs.error[0], /\[env] terminal startup files failed/);
   const failing = fixture({ projects: { envFilesFor: async () => { throw new Error('db'); } } });
   assert.equal((await failing.launch('t1', true, { type: 'terminal', projectId: 'p' })).ok, true);
   assert.match(failing.calls.logs.error[0], /environment files failed/);
@@ -50,7 +50,7 @@ test('the code graph of a project adds its servers to the options, and a failure
   assert.equal('mcpConfig' in quiet.calls.launchInput.options, false);
   const failing = fixture({ deps: { knowledge: { sessionLaunch: () => { throw new Error('no graph'); } } } });
   assert.equal((await failing.launch('s1', true, {})).ok, true);
-  assert.match(failing.calls.logs.warn[0], /\[knowledge\] session launch no graph/);
+  assert.match(failing.calls.logs.warn[0], /\[knowledge] session launch no graph/);
 });
 
 test('a shell that takes no prefix gets the account of the session in its environment', async () => {
@@ -131,7 +131,7 @@ test('a schedule\'s run is remembered, a failure is logged, and a resumed projec
   assert.deepEqual(f.calls.schedule, [['sch1', 's1']]);
   const failing = fixture({ projects: { recordScheduleRun: () => { throw new Error('no table'); } } });
   await failing.launch('s1', true, { scheduleId: 'sch1' });
-  assert.match(failing.calls.logs.error[0], /\[schedule\] could not record the run/);
+  assert.match(failing.calls.logs.error[0], /\[schedule] could not record the run/);
   const resumed = fixture({ deps: { getCachedSession: () => ({ runtime: 'claude' }), getMeta: () => ({ projectId: 'known', trackId: 'tk' }) } });
   await resumed.launch('s1', false, {});
   assert.deepEqual([resumed.sessions.get('s1').projectId, resumed.sessions.get('s1').trackId], ['known', 'tk']);

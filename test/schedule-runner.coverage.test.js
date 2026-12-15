@@ -45,7 +45,7 @@ test('the database says where a project is, so its transcripts are not read; a s
   const found = runner.scanSchedules({ warn: (...args) => warnings.push(args.map(String).join(' ')), error() {} });
   assert.deepEqual(found.map((schedule) => [schedule.file, schedule.projectPath, schedule.folder]), [['schedule-daily.md', projectPath, '-work-demo']]);
   assert.equal(warnings.length, 1);
-  assert.match(warnings[0], /\[schedule\] Failed to parse schedule-folder\.md:.*EISDIR/);
+  assert.match(warnings[0], /\[schedule] Failed to parse schedule-folder\.md:.*EISDIR/);
   // Without a log the same scan says nothing and gives the same schedules.
   assert.equal(runner.scanSchedules().length, 1);
   assert.equal(runner.scanSchedules(null).length, 1);
@@ -56,6 +56,6 @@ test('a projects folder that cannot be read is said in the log, and no schedule 
   fs.writeFileSync(projects, 'a file where the folder should be');
   const errors = [];
   assert.deepEqual(runner.scanSchedules({ warn() {}, error: (...args) => errors.push(args.map(String).join(' ')) }), []);
-  assert.match(errors[0], /\[schedule\] Error scanning schedules:.*ENOTDIR/);
+  assert.match(errors[0], /\[schedule] Error scanning schedules:.*ENOTDIR/);
   assert.deepEqual(runner.scanSchedules(), []);
 });

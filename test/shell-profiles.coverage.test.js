@@ -173,7 +173,7 @@ test('the prefixes of a POSIX shell: environment files, the Claude account, the 
   assert.equal(shells.claudeAccountPrefix('/bin/bash', null), 'unset CLAUDE_CONFIG_DIR; ');
   assert.equal(shells.claudeAccountPrefix('/bin/bash', '/cfg'), "export CLAUDE_CONFIG_DIR='/cfg'; ");
   assert.equal(shells.claudeAccountPrefix('/bin/fish', '/cfg'), '');
-  assert.match(shells.claudeConversationPrefix('/bin/bash', '/cfg', 'projects/x.jsonl'), /^\[ -e "\$\{CLAUDE_CONFIG_DIR:-\$HOME\/\.claude\}\/"'projects\/x\.jsonl' \] \|\| export CLAUDE_CONFIG_DIR='\/cfg'; $/);
+  assert.match(shells.claudeConversationPrefix('/bin/bash', '/cfg', 'projects/x.jsonl'), /^\[ -e "\$\{CLAUDE_CONFIG_DIR:-\$HOME\/\.claude}\/"'projects\/x\.jsonl' ] \|\| export CLAUDE_CONFIG_DIR='\/cfg'; $/);
   assert.equal(shells.claudeConversationPrefix('/bin/fish', '/cfg', 'x'), '');
   assert.equal(shells.loopbackProxyPrefix('/bin/fish', '127.0.0.1'), '');
   assert.match(shells.loopbackProxyPrefix('/bin/bash', '127.0.0.1'), /^_ax_proxy_upper=.*'127\.0\.0\.1';;.*unset _ax_proxy_upper _ax_proxy_lower && $/);

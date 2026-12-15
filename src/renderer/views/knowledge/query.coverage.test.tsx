@@ -126,7 +126,7 @@ describe('the view with a textarea', () => {
     fireEvent.click(view.container.querySelector('[data-kn-insert=":Function"]') as HTMLElement);
     expect(box().value).toMatch(/:Function$/);
     fireEvent.click(view.container.querySelector('[data-kn-insert="[:CALLS]"]') as HTMLElement);
-    expect(box().value).toMatch(/:Function\[:CALLS\]$/);
+    expect(box().value).toMatch(/:Function\[:CALLS]$/);
     fireEvent.click(view.container.querySelector('[data-kn-graph="missed"]') as HTMLElement);
     expect(view.container.querySelector('[data-kn-graph="missed"]')?.className).toContain('active');
     fireEvent.click(view.container.querySelector('[data-kn-graph="code"]') as HTMLElement);

@@ -55,7 +55,7 @@ test('the preload may load electron only: a Node built-in is an error, anything 
   const run = runScript({ script: SCRIPT, stubs: { esbuild: ESBUILD } });
   const resolves = run.stdout.split('\n').filter((line) => line.startsWith('RESOLVE '));
   assert.equal(resolves.length, 4);
-  assert.match(resolves[0], /^RESOLVE no-node-builtins node:fs true \{"errors":\[\{"text":"the preload runs sandboxed: it cannot load 'node:fs' \(only 'electron'\)"\}\]\}$/);
+  assert.match(resolves[0], /^RESOLVE no-node-builtins node:fs true \{"errors":\[\{"text":"the preload runs sandboxed: it cannot load 'node:fs' \(only 'electron'\)"}]}$/);
   assert.match(resolves[1], /^RESOLVE no-node-builtins path true \{"errors":/);
   assert.equal(resolves[2], 'RESOLVE no-node-builtins electron true null');
   assert.equal(resolves[3], 'RESOLVE no-node-builtins ./local true null');

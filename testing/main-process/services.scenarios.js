@@ -30,7 +30,7 @@ test('a folder the user attaches is trusted in Claude Code, once, and never thro
   projects.trustFolders([folder, folder, '']);
   await ctx.until(() => readTrust()[fs.realpathSync(folder)], 'the trust record');
   assert.equal(readTrust()[fs.realpathSync(folder)].hasTrustDialogAccepted, true);
-  assert.ok(ctx.logCalls.some(([level, text]) => level === 'info' && /\[trust\] Claude Code now trusts/.test(text)));
+  assert.ok(ctx.logCalls.some(([level, text]) => level === 'info' && /\[trust] Claude Code now trusts/.test(text)));
   ctx.logCalls.length = 0;
   ctx.stubs['claude-trust.recordTrust'] = async () => ({ ok: true, keys: [] });
   projects.trustFolders([folder]);

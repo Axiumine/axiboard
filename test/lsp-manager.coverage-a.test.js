@@ -152,7 +152,7 @@ test('output a server should not have sent is logged and the process is killed, 
   children[0].stdout.write(Buffer.alloc(9000, 65));
   await tick();
   assert.deepEqual(children[0].killed, ['SIGTERM']);
-  assert.match(logs[0], /^\[lsp go\] Language server output without a message header/);
+  assert.match(logs[0], /^\[lsp go] Language server output without a message header/);
   await tick();
   // A process the manager let go (restart) does not get killed for what it prints on its way out.
   const second = makeManager();

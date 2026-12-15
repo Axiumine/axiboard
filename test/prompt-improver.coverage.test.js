@@ -83,7 +83,7 @@ test('a session that fails while its prompt is improved is an answer with the re
     log: { error: (...args) => errors.push(args.map(String).join(' ')), warn() {} },
   });
   assert.deepEqual(await improver.improve('s1', 'make it better'), { ok: false, error: 'the session went away' });
-  assert.match(errors[0], /\[prompt-improver\]/);
+  assert.match(errors[0], /\[prompt-improver]/);
   const withoutMessage = createPromptImprover({
     getSettings: () => ({ engine: 'session', context: 'none' }),
     getContext: async () => { throw Object.assign(Object.create(null), { toString: () => 'plain failure' }); },

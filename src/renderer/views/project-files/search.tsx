@@ -352,10 +352,9 @@ const actOf = (e: { target: EventTarget }): string | undefined => (e.target as E
 interface ResultsPaint extends SearchResultsView { selectedKey: string | null }
 const results = new WeakMap<Element, ResultsPaint>();
 
-/** The rows of a results element, in a React root of its own (the match picked is marked). */
-function drawResults(list: HTMLElement): void {
-  const paint = results.get(list);
-  if (!paint) return;
+/** The paint of a results element, kept for the picks that follow, and its rows in a React root of its own (the match picked is marked). */
+function drawResults(list: HTMLElement, paint: ResultsPaint): void {
+  results.set(list, paint);
   const rows = paint.rows.map(row => (row.kind === 'match' ? { ...row, selected: row.dataKey === paint.selectedKey } : row));
   mountIsland(list, <SearchResults rows={rows} more={paint.more} />, { sync: true });
 }
@@ -436,8 +435,7 @@ export function paintSearchResults(project: FilesProject, root: string, containe
     };
   }
   // Each paint of the results starts without a match picked, as the rows were made anew.
-  results.set(list, { rows, more, selectedKey: null });
-  drawResults(list);
+  drawResults(list, { rows, more, selectedKey: null });
   if (focusedKey) list.querySelector<HTMLElement>(`[data-key="${CSS.escape(focusedKey)}"]`)?.focus();
 }
 
@@ -462,7 +460,7 @@ export async function openSearchMatch(project: FilesProject, root: string, file:
   const paint = list ? results.get(list) : undefined;
   if (list && paint && row) {
     paint.selectedKey = row.dataset.key ?? null;
-    drawResults(list);
+    drawResults(list, paint);
   } else {
     // A row the view did not draw is only marked.
     row?.classList.add('selected');

@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// A world for the coverage tests of the project Files tab (src/renderer/views/project-files/files-tab.tsx): a fresh copy of the
+// module for each test, its calls into the page (filesEnv) pointed at plain stand-ins that record, and a window.api made of
+// whatever methods the test gives. The goldens' own world (files-tab.drive.ts) is the base; a test replaces what it needs.
+import { vi } from 'vitest';
+import type { Mock } from 'vitest';
+import { fakeClasses, makeProject, pageGlobals } from '../src/renderer/views/project-files/files-tab.drive';
+import type { Project } from '../src/renderer/views/project-files/files-tab.drive';
+
+export { APP, FEATURE, ROOT, makeProject } from '../src/renderer/views/project-files/files-tab.drive';
+
+/** What a viewer panel of the tab is made with (the callbacks it has are the ones the tab gave it). */
+export interface PanelOptions {
+  onSave?(filePath: string, content: string, options?: unknown): Promise<{ ok: boolean }>;
+  onClose?(): void;
+  openFile?(filePath: string, at?: { line?: number; column?: number }): Promise<unknown>;
+  openLinked?(filePath: string, at?: { line?: number; column?: number }): Promise<unknown>;
+  [name: string]: unknown;
+}
+
+/** The viewers made so far, in order. */
+export const madePanels: RecPanel[] = [];
+
+/** A viewer panel that keeps what it was made with and what was asked of it. */
+export class RecPanel {
+  filePath: string | null = null;
+  host: HTMLElement;
+  options: PanelOptions;
+  calls: unknown[][] = [];
+  leave = true;
+  constructor(host: HTMLElement, options: PanelOptions) {
+    this.host = host;
+    this.options = options;
+    madePanels.push(this);
+  }
+  open(title: string, filePath: string, content: unknown, options?: unknown): void { this.filePath = filePath; this.calls.push(['open', title, filePath, content, options]); }
+  confirmLeave(): Promise<boolean> { return Promise.resolve(this.leave); }
+  destroy(options?: unknown): void { this.filePath = null; this.calls.push(['destroy', options]); }
+  goToLocation(line: number, column?: number): void { this.calls.push(['goTo', line, column]); }
+}
+
+export interface TabWorld {
+  /** The freshly loaded module. */
+  tab: typeof import('../src/renderer/views/project-files/files-tab');
+  project: Project;
+  /** What the page stand-ins recorded, in order. */
+  log: unknown[];
+  /** The names filesEnv reads: change one and the tab sees it at its next call. */
+  globals: Record<string, unknown>;
+  /** The page's #project-viewer, in the document. */
+  viewer: HTMLElement;
+}
+
+/** window.api with these methods (the rest are missing, as in a page that has not got them). */
+/** A window.api method, as a spy. */
+export type ApiSpy = Mock<(...args: unknown[]) => unknown>;
+
+export function installApi<K extends string>(methods: Record<K, unknown>, platform = 'linux'): Record<K, ApiSpy> {
+  const api: Record<string, unknown> = { platform };
+  const spies = {} as Record<K, ApiSpy>;
+  for (const [name, value] of Object.entries<unknown>(methods)) {
+    const spy = vi.fn(typeof value === 'function' ? (value as (...args: unknown[]) => unknown) : () => value);
+    spies[name as K] = spy;
+    api[name] = spy;
+  }
+  (window as unknown as { api: unknown }).api = api;
+  if (!(globalThis as { CSS?: { escape?: unknown } }).CSS?.escape) {
+    Reflect.set(globalThis, 'CSS', { escape: (value: string) => value.replace(/["\\]/g, '\\$&') });
+  }
+  return spies;
+}
+
+/** A fresh module, the world around it and the page's viewer (`<div id="project-viewer"><div id="ws-body"></div></div>`). */
+export async function loadTab(over: Record<string, unknown> = {}, project: Project = makeProject(true)): Promise<TabWorld> {
+  vi.resetModules();
+  madePanels.length = 0;
+  const log: unknown[] = [];
+  const { FakeEditorTabs } = fakeClasses(log);
+  const globals: Record<string, unknown> = { ...pageGlobals({ project }, log), EditorTabs: FakeEditorTabs, ViewerPanel: RecPanel, ...over };
+  const viewer = document.createElement('div');
+  viewer.id = 'project-viewer';
+  viewer.innerHTML = '<div id="ws-body"></div>';
+  document.body.replaceChildren(viewer);
+  globals.projectViewer = viewer;
+  localStorage.clear();
+  const tab = await import('../src/renderer/views/project-files/files-tab');
+  const { pointFilesEnvAt } = await import('../src/renderer/views/project-files/files-tab-world');
+  pointFilesEnvAt(name => globals[name]);
+  return { tab, project, log, globals, viewer };
+}

@@ -82,27 +82,24 @@ export function checksEntry(buckets: string[] = ['pass', 'fail']): Record<string
   };
 }
 
-export function fileEntry(paths: string[] = ['src/a.js', 'src/b.js']): Record<string, unknown> {
-  return { files: paths.map((path, i) => ({ path, status: 'MODIFIED', insertions: 1, deletions: 0, patch: '@@ -1 +1,2 @@\n a\n+b', index: i })), truncated: false };
-}
+const API_NAMES = [
+  'getPullRequests', 'getPullRequestConversation', 'getPullRequestCommits', 'getPullRequestChecks', 'getPullRequestViewed',
+  'getPullRequestCommitFiles', 'getPullRequestFiles', 'getPullRequestFileDiff', 'getPullRequestJobLog', 'getPullRequestBranches',
+  'getPullRequestCandidates', 'editPullRequest', 'runPullRequestAction', 'renderPullRequestMarkdown', 'writeClipboard', 'openExternal',
+] as const;
 
-type Api = Record<string, ReturnType<typeof vi.fn>>;
+type Api = Record<(typeof API_NAMES)[number], ReturnType<typeof vi.fn>>;
 
 /** What a call answers when a test gives it nothing: the list is never read for real here. */
 const DEFAULT_ANSWERS: Record<string, unknown> = { getPullRequests: { ok: false, error: 'The list is not read in this test.' } };
 
-/** The calls window.api answers, each a spy; `answers` replace the default `{ ok: true }`. */
+/** The calls window.api answers, each a spy; `answers` replace the default `{ ok: true }` (a function answers each call). */
 export function installApi(answers: Record<string, unknown> = {}): Api {
-  const names = [
-    'getPullRequests', 'getPullRequestConversation', 'getPullRequestCommits', 'getPullRequestChecks', 'getPullRequestViewed',
-    'getPullRequestCommitFiles', 'getPullRequestFiles', 'getPullRequestFileDiff', 'getPullRequestJobLog', 'getPullRequestBranches',
-    'getPullRequestCandidates', 'editPullRequest', 'runPullRequestAction', 'renderPullRequestMarkdown', 'writeClipboard', 'openExternal',
-  ];
-  const api: Api = {};
-  for (const name of names) {
+  const spy = (name: string): ReturnType<typeof vi.fn> => {
     const given = name in answers ? answers[name] : DEFAULT_ANSWERS[name];
-    api[name] = typeof given === 'function' ? vi.fn(given as (...a: unknown[]) => unknown) : vi.fn(() => Promise.resolve(given ?? { ok: true }));
-  }
+    return typeof given === 'function' ? vi.fn(given as (...a: unknown[]) => unknown) : vi.fn(() => Promise.resolve(given ?? { ok: true }));
+  };
+  const api = Object.fromEntries(API_NAMES.map(name => [name, spy(name)])) as Api;
   (window as unknown as { api: Api }).api = api;
   return api;
 }

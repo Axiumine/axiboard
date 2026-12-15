@@ -42,7 +42,7 @@ h.app.activePtyIds = h.pty;
 
 vi.mock('../../app/shell/projects', () => ({ loadProjects: h.loadProjects }));
 vi.mock('../../app/shell/running', () => ({ pollActiveSessions: h.pollActiveSessions }));
-vi.mock('../../app/shell/state', () => ({ app: h.app, el: (name: string) => ({ id: name, ...h.placeholder }), sessionBusyState: h.busy, sessionMap: () => h.sessions }));
+vi.mock('../../app/shell/state', () => ({ app: h.app, el: (name: string) => (name === 'placeholder' ? h.placeholder : null), sessionBusyState: h.busy, sessionMap: () => h.sessions }));
 vi.mock('../../terminal/terminal-manager', () => ({
   forgetPersistedTerminalSession: h.forgetPersistedTerminalSession,
   forgetTerminalHistory: h.forgetTerminalHistory,

@@ -10,6 +10,7 @@ import { planPanel } from '../../app/shell/core';
 import { app } from '../../app/shell/state';
 import { PICONS } from '../../ui/icons';
 import { byIdInPage } from '../sidebar/owner-document';
+import { setTabFigure } from '../sidebar/tab-figures';
 import { getJsonlSearch } from '../transcript/viewer';
 
 /** A project of the project tree as the Plans tab needs it. */
@@ -39,4 +40,5 @@ export const page = {
 export function replaceCachedPlans(plans: Plan[]): void {
   const list = page.cachedPlans();
   if (Array.isArray(list)) list.splice(0, list.length, ...plans);
+  setTabFigure('plans', plans.length);
 }

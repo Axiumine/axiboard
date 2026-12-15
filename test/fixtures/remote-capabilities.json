@@ -427,6 +427,10 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-sidebar-counts": {
+  "params": 0,
+  "kind": "channel"
+ },
  "get-stats": {
   "params": 1,
   "kind": "channel"

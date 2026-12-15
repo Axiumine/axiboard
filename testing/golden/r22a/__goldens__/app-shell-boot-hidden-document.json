@@ -435,6 +435,16 @@
           "args": []
         },
         {
+          "method": "onOpenedFilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAppVersion",
+          "args": []
+        },
+        {
           "method": "onSidebarWindowCloseRequested",
           "args": [
             "[fn]"

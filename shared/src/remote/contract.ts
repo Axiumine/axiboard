@@ -12,7 +12,7 @@
 
 import type { ClaudeAccountsAnswer, Folder, PlanChange, PlanChangesAnswer, Project, ProjectPlan } from './dto';
 import type { CachesAnswer, DeploymentsAnswer, DispatchAnswer, EditAnswer as ActionsEditAnswer, FileAnswer, JobAnswer, LogAnswer as ActionsLogAnswer, OwnerActionResult, ProcessUsage, ProjectDiskUsage, ProjectTasksAnswer, RefsAnswer, RunAnswer, RunnersAnswer, RunsAnswer, TaskRunAnswer, WorkflowsAnswer } from './dto-actions';
-import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, LocatedFile, MemoriesAnswer, OkAnswer, OpenedFilesAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SessionAlert, SessionRead, UploadAnswer } from './dto-files';
+import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, LocatedFile, MemoriesAnswer, OkAnswer, OpenedFilesAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SessionAlert, SessionRead, SidebarCounts, UploadAnswer } from './dto-files';
 import type { Branches, CommitDetail, CommitStagedResult, DiscardResult, EnvFilesState, FileDiff, FileDiffBetween, FileTimelineDiff, GitGraphActionResult, GitInfo, GitRemotes, GraphData, IgnoreResult, MergedList, ProjectGitStatus, PrunePreview, PruneResult, PullBranchResult, ReadEditFileResult, RemoveResult, SaveEditFileResult, SideDiff, SuggestedWorktreePath, Timeline, WorktreeChanges, WorktreeEnvFiles, WorktreeListing, WorktreeMoveResult, WorktreeSettingsResult } from './dto-git';
 import type { ActionAnswer, BranchesAnswer, CandidatesAnswer, ChecksAnswer, CommitFilesAnswer, CommitsAnswer, ConversationAnswer, EditAnswer as ReviewEditAnswer, FilesAnswer, GlobalSettingsInfo, ImproveResult, KnowledgeBinary, KnowledgeConfig, KnowledgeStatus, LogAnswer as ReviewLogAnswer, MarkdownAnswer, OpenListing, PageListing, PromptImproverInfo, SavedGlobalSettings, ViewedAnswer } from './dto-review';
 import type { CommandCatalog } from '../command-catalog-model';
@@ -76,6 +76,7 @@ type RemoteMethods = {
   'get-session-notices': { params: []; result: unknown };
   'get-session-previews': { params: [p1: string[]]; result: unknown };
   'get-session-states': { params: []; result: unknown };
+  'get-sidebar-counts': { params: []; result: SidebarCounts };
   'get-stats': { params: [p1?: string | null | undefined]; result: unknown };
   'get-usage': { params: [p1?: string | null | undefined]; result: unknown };
   'ignore-project-git-paths': { params: [p1: string, p2: string, p3: string[], p4: boolean]; result: IgnoreResult | null };
@@ -365,6 +366,7 @@ const REMOTE_METHODS = [
   'get-session-notices',
   'get-session-previews',
   'get-session-states',
+  'get-sidebar-counts',
   'get-stats',
   'get-task-run',
   'get-usage',

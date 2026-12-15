@@ -132,8 +132,7 @@ function makeResults(/** @type {any} */ cfg, /** @type {() => any} */ winOf) {
       tracks: (p.tracks || []).map((/** @type {any} */ t) => ({ ...t, sessions: (t.sessions || []).filter((/** @type {any} */ s) => !s.archived) })),
     })),
   });
-  /** @type {Record<string, any>} */
-  const results = {
+  return /** @type {Record<string, any>} */ ({
     getProjects: (/** @type {boolean} */ withArchived) => Promise.resolve(copy(withArchived ? cfg.folders : withoutArchived(cfg.folders))),
     getProjectTree: (/** @type {boolean} */ withArchived) => Promise.resolve(copy(withArchived ? cfg.tree : treeWithoutArchived(cfg.tree))),
     getActiveSessions: () => Promise.resolve([...cfg.active]),
@@ -141,6 +140,7 @@ function makeResults(/** @type {any} */ cfg, /** @type {() => any} */ winOf) {
     getSetting: (/** @type {string} */ key) => Promise.resolve(copy(key in cfg.settings ? cfg.settings[key] : null)),
     setSetting: () => Promise.resolve(true),
     getEffectiveSettings: () => Promise.resolve(copy(cfg.effective)),
+    getAppVersion: () => Promise.resolve('1.11.0'),
     getShellProfiles: () => Promise.resolve([]),
     getSessionStates: () => Promise.resolve(copy(cfg.states)),
     getProcessUsage: () => (cfg.processUsage instanceof Error ? Promise.reject(cfg.processUsage) : Promise.resolve(copy(cfg.processUsage))),
@@ -163,8 +163,7 @@ function makeResults(/** @type {any} */ cfg, /** @type {() => any} */ winOf) {
     getGitGraphCompareDetail: () => Promise.resolve({ ok: true, files: [] }),
     getSessionMessages: () => Promise.resolve([]),
     getPathForFile: (/** @type {{ name: string }} */ file) => `/drop/${file.name}`,
-  };
-  return results;
+  });
 }
 
 /** What a scenario changes between steps (the fixture the fake api answers from). */

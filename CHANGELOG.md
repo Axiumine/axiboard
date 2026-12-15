@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-16
+
+### Added
+
+- The icons on top of the sidebar have a number in their lower part: the active projects, the running sessions, the plans, the open files, the Claude accounts, the share of the computer's memory Axiboard and its sessions use, and the app's version on the gear.
+- A paired phone can ask how many plans and opened files there are, for the same numbers on its tabs (Axiboard Mobile of the same version).
+
 ## [1.11.0] - 2026-12-15
 
 ### Added

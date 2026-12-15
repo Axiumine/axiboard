@@ -26,6 +26,7 @@
 :root[data-app-theme] #sidebar-tabs button:hover,
 :root[data-app-theme] #sidebar-tabs button.sidebar-tab.active,
 :root[data-app-theme] #sidebar-tabs button.sidebar-tab.open { color: var(--vs-activity-bar-foreground); }
+:root[data-app-theme] .tab-figure { fill: var(--vs-activity-bar-foreground); }
 :root[data-app-theme] #sidebar-tabs:has(.sidebar-tab.open.selected) button.sidebar-tab.active:not(.open) {
   color: var(--vs-activity-bar-inactive-foreground);
 }

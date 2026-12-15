@@ -140,6 +140,7 @@
   "getSetting": "function",
   "getShellProfiles": "function",
   "getSideAnswers": "function",
+  "getSidebarCounts": "function",
   "getSidebarWindowOnTop": "function",
   "getSquadStory": "function",
   "getStats": "function",

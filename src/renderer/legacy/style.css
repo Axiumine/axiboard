@@ -263,6 +263,31 @@ body { display: flex; flex-direction: column; }
   height: 18px;
 }
 
+/* The number in the lower part of an icon of the strip (views/sidebar/TabFigures.tsx),
+   in the icon's own box: the icon opens behind the digits, as wide as they are.
+   The digits have the colour of a lit icon, a little fainter until theirs is lit. */
+.tab-figure {
+  position: absolute;
+  inset: 0;
+  width: 18px;
+  height: 18px;
+  margin: auto;
+  fill: var(--axc-plain-b0b0c4);
+  opacity: 0.8;
+  pointer-events: none;
+}
+#sidebar-tabs:not(:has(.sidebar-tab.open.selected)) .sidebar-tab.active .tab-figure { opacity: 1; }
+.sidebar-tab.open .tab-figure { fill: currentColor; opacity: 1; }
+.tab-figure text {
+  font-weight: 700;
+  letter-spacing: 0;
+  text-anchor: middle;
+}
+.sidebar-tab:has(> .tab-figure) > svg:not(.tab-figure) {
+  mask-image: linear-gradient(#000 62.5%, transparent 62.5%),
+    linear-gradient(to right, #000 var(--figure-side), transparent var(--figure-side) calc(100% - var(--figure-side)), #000 calc(100% - var(--figure-side)));
+}
+
 .sidebar-tab:hover {
   color: var(--axc-plain-8888a0);
 }

@@ -56,6 +56,7 @@ import { chatHostSource, installSessionsTab } from '../views/sessions-tab/sessio
 import { installSessionWindow } from '../views/session-window/session-window';
 import { installSessionWindowHost } from '../views/session-window/host';
 import { installSidebarSessions } from '../views/sidebar/sessions-install';
+import { installTabFigures } from '../views/sidebar/TabFigures';
 import { installSidebarWindow } from '../views/sidebar/install';
 import { installProjectPage } from '../views/project-page/install';
 import { installNav } from '../app/nav/install';
@@ -203,6 +204,8 @@ installSidebarSessions();
 // R22a: the mouse's back button (noteScreen, the NavBack history; legacy nav-history.js and nav-back.js). It reads
 // the window's mode (app/shell/window-mode.ts, the old PROJECT_WINDOW and SESSION_WINDOW) when it installs, as the script did when it loaded; before installSidebarWindow, which stays last.
 installNav();
+// The numbers on the icons of the sidebar's strip, once the shell has drawn the icons.
+installTabFigures();
 // R21: the sidebar in two windows (sidebar-bridge.js, files-drop.js, sidebar-tips.js, sidebar-undock.js): the page's
 // sidebarBridge, made here, after every other install, where sidebar-bridge.js's tag was (the same listeners mirrored);
 // at DOMContentLoaded, before its other listeners (where the three scripts ran last): the drop zone, the tab tooltips,

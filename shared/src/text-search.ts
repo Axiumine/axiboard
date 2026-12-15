@@ -97,7 +97,7 @@ const MATCH_LIMIT = 20000;
 /** The query as a regular expression for a whole document: ^ and $ at every line, as VS Code. */
 function documentRegExp(options: SearchOptions): RegExp {
   const regex = buildSearchRegExp(options);
-  return regex.flags.includes('m') ? regex : new RegExp(regex.source, `${regex.flags}m`);
+  return new RegExp(regex.source, `${regex.flags}m`);
 }
 
 /**

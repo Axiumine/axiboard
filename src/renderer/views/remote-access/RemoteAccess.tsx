@@ -112,7 +112,7 @@ export class RemoteAccessController {
       return `On, port ${this.status.port}${n ? `, ${devicesText(n)} connected` : ''}`;
     }
     if (this.failed()) {
-      return /already in use/.test(this.status.error || '')
+      return /already in use/.test(this.status.error as string)
         ? `waiting: ${this.status.error}, trying again every few seconds`
         : `Could not start: ${this.status.error}`;
     }

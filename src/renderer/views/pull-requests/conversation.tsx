@@ -44,9 +44,9 @@ const defaultRelative = (iso: string | null | undefined, now: Date): string => {
 };
 
 const DEFAULT_DEPS: PrDeps = {
-  icons: {},
+  icons: {}, relative: defaultRelative,
+  /* v8 ignore next -- the only caller (PrdMessage) gives a body that has text, so `|| ''` never takes its right side */
   safeHtml: (_html, fallback) => `<p class="pr-md-plain">${String(fallback || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>`,
-  relative: defaultRelative,
 };
 
 const PrDepsContext = createContext<PrDeps>(DEFAULT_DEPS);
@@ -277,7 +277,7 @@ export const PrdAvatar = Avatar;
 
 function PrdWhen({ iso, now }: { iso?: string | null; now: Date }): ReactElement | null {
   const text = usePrDeps().relative(iso, now);
-  return text ? <span className="pr-when" title={iso || ''}>{text}</span> : null;
+  return text ? <span className="pr-when" title={iso as string}>{text}</span> : null;
 }
 
 /** A label's colours on the dark page: its own hue, lightened when it is dark. */

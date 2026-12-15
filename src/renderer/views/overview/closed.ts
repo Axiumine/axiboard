@@ -257,7 +257,7 @@ export function fillClosedPreview(el: HTMLElement, session: ClosedSession): void
   const view = ovClosedViews.get(el);
   if (!view) return;
   view.preview = own.closedPreviewText(ovClosed.previews, session) || '';
-  paintClosedCard(el);
+  paintClosedCard(el, view);
 }
 
 export function onClosedCardsSeen(entries: IntersectionObserverEntry[]): void {
@@ -273,9 +273,8 @@ export function onClosedCardsSeen(entries: IntersectionObserverEntry[]): void {
 // ---- Drawing ----
 
 /** Render the card's view into its element. */
-function paintClosedCard(el: HTMLElement): void {
-  const view = ovClosedViews.get(el);
-  if (view) mountIsland(el, createElement(ClosedCard, view), { sync: true });
+function paintClosedCard(el: HTMLElement, view: ClosedCardProps): void {
+  mountIsland(el, createElement(ClosedCard, view), { sync: true });
 }
 
 /** The element of a closed card, or of a group's "+ N older" card (`kind: 'older'`), up to date. */
@@ -295,7 +294,7 @@ export function drawOverviewClosedCard(card: DrawnModelCard, prefs: ClosedPrefs)
   const session = card.session;
   el.classList.toggle('archived', !!session.archived);
   const view = ovClosedViews.get(el) as ClosedCardProps;
-  view.cli = (SessionViewModel.CLI_LABELS as Record<string, string | undefined>)[overviewCliOf(session)] || '';
+  view.cli = SessionViewModel.CLI_LABELS[overviewCliOf(session)];
   view.cliHidden = prefs.group.by === 'cli';
   view.preview = own.closedPreviewText(ovClosed.previews, session) || '';
   view.count = (session.messageCount as number) > 0 ? own.overviewMessagesLabel(session.messageCount as number) : '';
@@ -303,7 +302,7 @@ export function drawOverviewClosedCard(card: DrawnModelCard, prefs: ClosedPrefs)
   view.earlierHidden = !((card.earlier as number) > 0);
   view.earlier = own.overviewEarlierLabel(card.earlier);
   view.resumeDisabled = ovClosed.resuming.has(card.id);
-  paintClosedCard(el);
+  paintClosedCard(el, view);
   // The page writes the card's name and chips into the header React drew.
   fillOverviewCardHeader(el, session as never, prefs as never);
   // In view already (a render after its `modified` changed): ask again.
@@ -321,7 +320,7 @@ export function buildOverviewClosedCard(id: string): HTMLElement {
   el.tabIndex = -1;
 
   // The buttons are JSX (ClosedParts.tsx); a menu hangs from the button that opened it.
-  ovClosedViews.set(el, {
+  const view: ClosedCardProps = {
     cli: '',
     cliHidden: false,
     preview: '',
@@ -335,8 +334,9 @@ export function buildOverviewClosedCard(id: string): HTMLElement {
     onResume: () => own.resumeOverviewSession(id),
     onMore: anchor => showContextMenu(own.overviewClosedMenuItems(sessionOf()), { anchor }),
     onEarlier: anchor => showContextMenu(own.overviewEarlierMenuItems(latest()), { anchor }),
-  });
-  paintClosedCard(el);
+  };
+  ovClosedViews.set(el, view);
+  paintClosedCard(el, view);
 
   // The card takes the keys when clicked; a live card's stops looking focused.
   el.addEventListener('focusin', () => {
@@ -432,7 +432,7 @@ function paintResume(id: string): void {
   const view = el && ovClosedViews.get(el);
   if (!el || !view) return;
   view.resumeDisabled = ovClosed.resuming.has(id);
-  paintClosedCard(el);
+  paintClosedCard(el, view);
 }
 
 /**

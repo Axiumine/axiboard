@@ -36,8 +36,10 @@ const path = require('path');
 /** @typedef {Record<string | number, unknown>} EdgeType */
 
 // The main-process modules are TypeScript: run on its own (`node scripts/...`),
-// the script registers tsx for require(); under the tsx test runner it is there.
-if (!require.extensions['.ts']) require('tsx/cjs/api').register();
+// the script registers tsx for require(); under the tsx test runner it is there
+// already (the run was started with it: --import, in NODE_OPTIONS or the arguments).
+const tsxLoaded = /(^|[\s=/\\])tsx([\s/\\]|$)/.test([...process.execArgv, process.env.NODE_OPTIONS].join(' '));
+if (!tsxLoaded) require('tsx/cjs/api').register();
 
 // The two modules are TypeScript ending in `module.exports = api`, which a
 // checked script cannot see through: they are typed here by what it uses.

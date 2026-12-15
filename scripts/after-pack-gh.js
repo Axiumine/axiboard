@@ -26,6 +26,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { ARCH_NAMES, resourcesDir, isNewerVersion, download } = require('./after-pack-common');
 
 /**
  * A gh build for an Electron platform and arch.
@@ -37,17 +38,11 @@ const { execFileSync } = require('child_process');
  * @typedef {{ bin: string, license: string }} GhFiles
  */
 
-/**
- * What electron-builder passes to an afterPack hook (only what this file reads).
- * @typedef {{ electronPlatformName: string, arch: number | string, appOutDir: string, packager: { appInfo: { productFilename: string } } }} PackContext
- */
+/** @typedef {import('./after-pack-common').PackContext} PackContext */
 
 const GH_VERSION = '2.107.0';
 const RELEASES = 'https://github.com/cli/cli/releases/download';
 const LATEST_API = 'https://api.github.com/repos/cli/cli/releases/latest';
-// electron-builder's Arch enum (builder-util), by number.
-/** @type {Record<string, string>} */
-const ARCH_NAMES = { 0: 'ia32', 1: 'x64', 2: 'armv7l', 3: 'arm64', 4: 'universal' };
 
 /**
  * The gh build for an Electron platform and arch, or null when there is none
@@ -78,17 +73,6 @@ function assetName(target, version = GH_VERSION) {
 }
 
 /**
- * Where the packed app keeps its resources (process.resourcesPath once it runs).
- * @param {{ platform: string, appOutDir: string, productFilename: string }} where
- * @returns {string}
- */
-function resourcesDir({ platform, appOutDir, productFilename }) {
-  return platform === 'darwin'
-    ? path.join(appOutDir, `${productFilename}.app`, 'Contents', 'Resources')
-    : path.join(appOutDir, 'resources');
-}
-
-/**
  * The cache of downloaded builds.
  * @returns {string}
  */
@@ -97,21 +81,6 @@ function cacheRoot() {
   if (process.platform === 'darwin') return path.join(os.homedir(), 'Library', 'Caches', 'axiboard', 'gh');
   if (process.platform === 'win32') return path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'axiboard', 'gh');
   return path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'), 'axiboard', 'gh');
-}
-
-/**
- * True when version `a` ('2.106.0') is newer than `b`.
- * @param {string} a
- * @param {string} b
- * @returns {boolean}
- */
-function isNewerVersion(a, b) {
-  const pa = String(a).split('.').map(Number);
-  const pb = String(b).split('.').map(Number);
-  for (let i = 0; i < 3; i++) {
-    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
-  }
-  return false;
 }
 
 /**
@@ -152,16 +121,6 @@ async function latestGh({ env = process.env } = {}) {
 // Asked once per build, not once per packed arch.
 /** @type {Promise<string | null> | null} */
 let latestAsked = null;
-
-/**
- * @param {string} url
- * @returns {Promise<Buffer>}
- */
-async function download(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  return Buffer.from(await res.arrayBuffer());
-}
 
 /**
  * The tar that opens the archive: bsdtar on a Mac and on Windows (zip too), GNU tar on Linux (tar.gz).

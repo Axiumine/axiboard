@@ -30,6 +30,7 @@ const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
 const { execFileSync } = require('child_process');
+const { ARCH_NAMES, resourcesDir, isNewerVersion, download } = require('./after-pack-common');
 
 /**
  * The files of one herdr-core build, as paths: the program, its licence, the
@@ -53,16 +54,14 @@ function releaseLayout(target) {
     : { archive: 'tar.gz', program: 'herdr-core', support: [] };
 }
 
-/**
- * What electron-builder passes to an afterPack hook (only what this file reads).
- * @typedef {{ electronPlatformName: string, arch: number | string, appOutDir: string, packager: { appInfo: { productFilename: string } } }} PackContext
- */
+/** @typedef {import('./after-pack-common').PackContext} PackContext */
 
 const HC_VERSION = '0.1.23';
 const RELEASES = 'https://releases.herdr.dev';
-// electron-builder's Arch enum (builder-util), by number.
 /** @type {Record<string, string>} */
-const ARCH_NAMES = { 0: 'ia32', 1: 'x64', 2: 'armv7l', 3: 'arm64', 4: 'universal' };
+const SYSTEMS = { darwin: 'macos', linux: 'linux', win32: 'windows' };
+/** @type {Record<string, string>} */
+const CPUS = { arm64: 'aarch64', x64: 'x86_64' };
 
 /**
  * The herdr-core build for an Electron platform and arch ('macos-aarch64'), or null when there is none to ship.
@@ -71,22 +70,11 @@ const ARCH_NAMES = { 0: 'ia32', 1: 'x64', 2: 'armv7l', 3: 'arm64', 4: 'universal
  * @returns {string | null}
  */
 function herdrTarget(platform, arch) {
-  const system = /** @type {Record<string, string>} */ ({ darwin: 'macos', linux: 'linux', win32: 'windows' })[platform];
-  const cpu = /** @type {Record<string, string>} */ ({ arm64: 'aarch64', x64: 'x86_64' })[arch];
+  const system = SYSTEMS[platform];
+  const cpu = CPUS[arch];
   // herdr-core is built for Windows on x64 only.
   if (system === 'windows' && cpu !== 'x86_64') return null;
   return system && cpu ? `${system}-${cpu}` : null;
-}
-
-/**
- * Where the packed app keeps its resources (process.resourcesPath once it runs).
- * @param {{ platform: string, appOutDir: string, productFilename: string }} where
- * @returns {string}
- */
-function resourcesDir({ platform, appOutDir, productFilename }) {
-  return platform === 'darwin'
-    ? path.join(appOutDir, `${productFilename}.app`, 'Contents', 'Resources')
-    : path.join(appOutDir, 'resources');
 }
 
 /**
@@ -98,21 +86,6 @@ function cacheRoot() {
   if (process.platform === 'darwin') return path.join(os.homedir(), 'Library', 'Caches', 'axiboard', 'hc');
   if (process.platform === 'win32' && process.env.LOCALAPPDATA) return path.join(process.env.LOCALAPPDATA, 'axiboard', 'Cache', 'hc');
   return path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'), 'axiboard', 'hc');
-}
-
-/**
- * True when version `a` ('0.1.22') is newer than `b`.
- * @param {string} a
- * @param {string} b
- * @returns {boolean}
- */
-function isNewerVersion(a, b) {
-  const pa = String(a).split('.').map(Number);
-  const pb = String(b).split('.').map(Number);
-  for (let i = 0; i < 3; i++) {
-    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
-  }
-  return false;
 }
 
 /**
@@ -133,16 +106,6 @@ async function latestHerdrCore() {
 // Asked once per build, not once per packed arch.
 /** @type {Promise<string | null> | null} */
 let latestAsked = null;
-
-/**
- * @param {string} url
- * @returns {Promise<Buffer>}
- */
-async function download(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  return Buffer.from(await res.arrayBuffer());
-}
 
 const damagedZip = () => new Error('the zip archive is damaged');
 

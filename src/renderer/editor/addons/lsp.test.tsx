@@ -5,8 +5,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { EditorView } from '@codemirror/view';
 import { LSPPlugin } from '@codemirror/lsp-client';
-import { installFakeServer } from './lsp-fake.scenarios';
-import type { FakeServer } from './lsp-fake.scenarios';
+import { installFakeServer } from '../lsp-fake.scenarios';
+import type { FakeServer } from '../lsp-fake.scenarios';
 
 type Lsp = typeof import('./lsp');
 

@@ -2633,7 +2633,7 @@ void plainTest('a change of the rules saved by the panel or a phone reaches the 
   require('node:vm').runInContext([
     between("const { SETTING_DEFAULTS } = require(", '// --- Harness enablement ---'),
     between('function effectiveSettings(', '// Task processes deliberately live outside activeSessions.'),
-    between('const settingsPatcher = createSettingsPatcher({', '// --- Scheduled tasks ---'),
+    between('const settingsPatcher = createSettingsPatcher({', '// The values a setting has until it is saved'),
     between("// The command guard's rules, for the Claude sessions", "// A session's launch, from a window"),
   ].join('\n'), context);
   const patch = value => require('node:vm').runInContext(`settingsPatcher.patch('global', ${JSON.stringify(value)})`, context);
@@ -2662,7 +2662,7 @@ void plainTest('every way a setting is saved, and every change OpenCode records,
     ['delete-setting', inModule('src/main/ipc/settings.ts', "ipcMain.handle('delete-setting'", '// --- IPC: harnesses ---')],
     // remove-project is in ipc/projects.ts, which main.js requires.
     ['remove-project, which deletes its settings', inModule('src/main/ipc/projects.ts', "ipcMain.handle('remove-project'", 'notifyRendererProjectsChanged();')],
-    ['the patcher, for the panel and a phone', between('const settingsPatcher = createSettingsPatcher({', '// --- Scheduled tasks ---')],
+    ['the patcher, for the panel and a phone', between('const settingsPatcher = createSettingsPatcher({', '// The values a setting has until it is saved')],
   ]) assert.match(body, /(setSetting\(key, value\)|deleteSetting\(key\)|deleteSetting\('project:' \+ projectPath\));\n\s+opencodeTools\.settingsChanged\(\);/, where);
   // The watchers are in app/harness-watchers.ts, which main.js requires.
   const watchers = srcPaths.read('src/main/app/harness-watchers.ts');

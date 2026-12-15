@@ -130,7 +130,9 @@ describe('what a row shows', () => {
 
   test('another CLI, a terminal, the message count and the time of its first event', () => {
     const s = setup();
-    const codex = render(<s.views.SessionRow project={project()} session={session({ runtime: 'codex', messageCount: 7, modified: undefined })} />).container;
+    const unstarted = session({ runtime: 'codex', messageCount: 7 });
+    delete unstarted.modified;
+    const codex = render(<s.views.SessionRow project={project()} session={unstarted} />).container;
     expect(codex.querySelector('.pane-cli-icon')?.className).toBe('pane-cli-icon is-codex');
     expect(codex.querySelector('.pane-sep')).not.toBeNull();
     expect(codex.textContent).toContain('7 msgs');

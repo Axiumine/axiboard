@@ -20,7 +20,7 @@ const project = (extra: Record<string, unknown> = {}): PProject => ({ id: 'p1', 
 const session = (id: string): PSession => ({ sessionId: id });
 const HOUR = 3_600_000;
 
-type Mocks = Record<string, Mock>;
+type Mocks = (name: string) => Mock;
 
 /** A stand-in environment: every name answers with a mock (`m`); `values` give the ones a test needs to answer. */
 function makeEnv(values: Record<string, unknown>, live: Record<string, () => unknown>): { env: ListEnv; m: Mocks } {
@@ -33,7 +33,7 @@ function makeEnv(values: Record<string, unknown>, live: Record<string, () => unk
     if (!made.has(name)) made.set(name, vi.fn());
     return made.get(name);
   };
-  return { env: new Proxy<ListEnv>({} as ListEnv, { get: (_t, name) => get(name) }), m: new Proxy<Mocks>({}, { get: (_t, name) => get(name) as Mock }) };
+  return { env: new Proxy<ListEnv>({} as ListEnv, { get: (_t, name) => get(name) }), m: (name) => get(name) as Mock };
 }
 
 let m: Mocks;
@@ -98,7 +98,7 @@ describe('the sort time', () => {
 
 describe('the numbers of the second line', () => {
   test('while the plan files are being read, the plan and the todos are an ellipsis', () => {
-    m.fileContent.mockReturnValue(null);
+    m('fileContent').mockReturnValue(null);
     sessions = [session('a')];
     expect(projectRowStats(project({ tracks: [{ id: 't' }] })).map(stat => stat.value)).toEqual(['…', '…', '1', '1']);
   });
@@ -108,7 +108,7 @@ describe('the numbers of the second line', () => {
   });
 
   test('read, with phases and todos, they are done of all and open of all', () => {
-    m.fileContent.mockImplementation((_p: PProject, name: string) => (name === 'plan-tracker.md'
+    m('fileContent').mockImplementation((_p: PProject, name: string) => (name === 'plan-tracker.md'
       ? '## One\n- [x] a\n## Two\n- [ ] b\n'
       : '- [ ] one\n- [x] two\n'));
     const values = projectRowStats(project()).map(stat => stat.value);
@@ -123,7 +123,7 @@ describe('what follows the numbers', () => {
   });
 
   test('needs input comes first', () => {
-    m.groupState.mockReturnValue('attention');
+    m('groupState').mockReturnValue('attention');
     expect(projectSublineTail(project())).toBe('needs input');
   });
 
@@ -187,16 +187,16 @@ describe('a row built on its own', () => {
     const row = rowOf('<span class="proj-task-indicator"><b class="proj-task-running-count"></b></span>');
     const badge = row.querySelector('.proj-task-indicator') as HTMLElement;
     const count = row.querySelector('.proj-task-running-count') as HTMLElement;
-    m.runningTasksFor.mockReturnValue(2);
+    m('runningTasksFor').mockReturnValue(2);
     updateProjectTaskIndicator(row, p);
     expect(badge.style.display).toBe('');
     expect(badge.title).toBe('2 tasks running');
     expect(badge.getAttribute('aria-label')).toBe('2 tasks running');
     expect(count.textContent).toBe('2');
-    m.runningTasksFor.mockReturnValue(1);
+    m('runningTasksFor').mockReturnValue(1);
     updateProjectTaskIndicator(row, p);
     expect(badge.title).toBe('1 task running');
-    m.runningTasksFor.mockReturnValue(0);
+    m('runningTasksFor').mockReturnValue(0);
     updateProjectTaskIndicator(row, p);
     expect(badge.style.display).toBe('none');
     expect(count.textContent).toBe('');
@@ -218,14 +218,14 @@ describe('a row built on its own', () => {
     const byFolder = project({ id: 'b', root: '/demo/other', folders: [{ path: '/demo/shared' }] });
     const elsewhere = project({ id: 'c', root: '/demo/else', folders: undefined });
     const trees: Record<string, PProject> = { a: byRoot, b: byFolder, c: elsewhere };
-    m.findTreeProject.mockImplementation((id: string) => trees[id] ?? null);
+    m('findTreeProject').mockImplementation((id: string) => trees[id] ?? null);
     const badge = '<span class="proj-task-indicator"><b class="proj-task-running-count"></b></span>';
     for (const id of ['a', 'b', 'c', 'gone']) {
       const row = rowOf(badge);
       row.className = 'proj-row';
       row.dataset.projectId = id;
     }
-    m.runningTasksFor.mockReturnValue(1);
+    m('runningTasksFor').mockReturnValue(1);
     updateProjectTaskIndicators('/demo/shared');
     expect(sync).toHaveBeenCalledTimes(2);
     expect(sync.mock.calls.map(call => (call[1] as PProject).id)).toEqual(['a', 'b']);
@@ -240,10 +240,10 @@ describe('a row built on its own', () => {
     syncProjectSide(row, p, 'attention');
     expect(side.classList.contains('has-status')).toBe(true);
     syncProjectSide(row, p, 'done');
-    m.runningTasksFor.mockReturnValue(1);
+    m('runningTasksFor').mockReturnValue(1);
     syncProjectSide(row, p, 'done');
     expect(side.classList.contains('has-status')).toBe(true);
-    m.runningTasksFor.mockReturnValue(0);
+    m('runningTasksFor').mockReturnValue(0);
     side.insertAdjacentHTML('afterend', '<i class="proj-count"></i>');
     row.insertAdjacentHTML('beforeend', '<i class="proj-count"></i>');
     syncProjectSide(row, p, 'done');
@@ -253,7 +253,7 @@ describe('a row built on its own', () => {
 
   test('its status side takes the project\'s own state when none is given', () => {
     const row = rowOf('<div class="proj-side"></div>');
-    m.projectDotState.mockReturnValue('running');
+    m('projectDotState').mockReturnValue('running');
     syncProjectSide(row, project());
     expect((row.querySelector('.proj-side') as HTMLElement).classList.contains('has-status')).toBe(true);
   });
@@ -291,7 +291,7 @@ describe('the star, the sections, the data of a row', () => {
     expect(p.starred).toBe(true);
     expect(render).toHaveBeenCalledTimes(1);
     expect(api.updateProject).toHaveBeenCalledWith('p1', { starred: true });
-    expect(m.loadProjects).toHaveBeenCalledTimes(1);
+    expect(m('loadProjects')).toHaveBeenCalledTimes(1);
   });
 
   test('a refusal puts the star back and says why', async () => {
@@ -303,20 +303,20 @@ describe('the star, the sections, the data of a row', () => {
     expect(p.starred).toBe(true);
     expect(render).toHaveBeenCalledTimes(2);
     expect(alertOnTarget).toHaveBeenCalledWith('locked');
-    expect(m.loadProjects).not.toHaveBeenCalled();
+    expect(m('loadProjects')).not.toHaveBeenCalled();
   });
 
   test('the data of a row: its marks, its state, whether it is under search', () => {
     sessions = [session('a'), session('b')];
-    m.isSessionRunning.mockImplementation((id: string) => id === 'a');
-    m.runningTasksFor.mockReturnValue(3);
+    m('isSessionRunning').mockImplementation((id: string) => id === 'a');
+    m('runningTasksFor').mockReturnValue(3);
     searchIds = new Set(['p1']);
     const data = projectRowData(project({ starred: true, status: 'done' }), { ordered: true });
     expect(data).toMatchObject({ id: 'p1', title: '/demo/shop', name: 'Shop', done: true, starred: true, runningCount: 1, taskCount: 3, hasStatus: true, ordered: true, searching: true, dotHtml: '<i>dot</i>' });
   });
 
   test('a quiet row has no status', () => {
-    m.projectDotState.mockReturnValue('none');
+    m('projectDotState').mockReturnValue('none');
     const data = projectRowData(project());
     expect(data).toMatchObject({ done: false, starred: false, runningCount: 0, hasStatus: false, ordered: false, searching: false, bound: null });
   });

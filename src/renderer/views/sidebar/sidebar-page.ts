@@ -41,9 +41,9 @@ export interface SidebarPage {
 
 /** An empty page that looks like this one, kept like it until stop(). */
 export function buildSidebarPage(target: Document, source: Document = document, win: Window = window): SidebarPage {
-  // With a doctype, as index.html: about:blank alone renders in quirks mode.
+  // With a doctype, as index.html: about:blank alone renders in quirks mode, and only document.write sets one.
   target.open();
-  // noinspection JSDeprecatedSymbols: document.write is the only way to give an about:blank document a doctype (a DOM insert leaves quirks mode on).
+  // noinspection JSDeprecatedSymbols
   target.write('<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"></head><body></body></html>');
   target.close();
   const base = target.createElement('base');
@@ -55,7 +55,6 @@ export function buildSidebarPage(target: Document, source: Document = document, 
   container.id = 'app-container';
   target.body.appendChild(container);
   copyLook(target, source);
-
   const MutationObserverOf = (win as unknown as { MutationObserver: typeof MutationObserver }).MutationObserver;
   const look = new MutationObserverOf(() => copyLook(target, source));
   look.observe(source.documentElement, { attributes: true });

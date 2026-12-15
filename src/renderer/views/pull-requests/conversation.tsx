@@ -14,6 +14,8 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, ReactElement, ReactNode } from 'react';
 import { Icon as SvgIcon } from '../../ui/Icon';
+import { Avatar } from './commits-checks';
+import { labelStyleVars } from './commits-checks-helpers';
 import { Fresh } from './paint-stamp';
 import { PrEditor } from './pr-editor';
 import type { EditorButton, PrEditorProps } from './pr-editor';
@@ -271,14 +273,7 @@ function Icon({ name, size }: { name: string; size: number }): ReactElement | nu
 
 // --- Small pieces ---
 
-export function PrdAvatar({ login, url, size = 20 }: { login?: string | null; url?: string | null; size?: number }): ReactElement {
-  const safe = typeof url === 'string' && /^https:\/\//i.test(url) ? url : null;
-  if (safe) {
-    const sized = `${safe}${safe.includes('?') ? '&' : '?'}s=${size * 2}`;
-    return <img className="pr-avatar" src={sized} width={size} height={size} alt="" loading="lazy" referrerPolicy="no-referrer" />;
-  }
-  return <span className="pr-avatar pr-avatar--none" style={{ width: `${size}px`, height: `${size}px` }} aria-hidden="true">{String(login || '?').slice(0, 1).toUpperCase()}</span>;
-}
+export const PrdAvatar = Avatar;
 
 function PrdWhen({ iso, now }: { iso?: string | null; now: Date }): ReactElement | null {
   const text = usePrDeps().relative(iso, now);
@@ -287,16 +282,7 @@ function PrdWhen({ iso, now }: { iso?: string | null; now: Date }): ReactElement
 
 /** A label's colours on the dark page: its own hue, lightened when it is dark. */
 function labelStyle(color: string | null | undefined): CSSProperties {
-  const hex = /^[0-9a-f]{6}$/i.test(color || '') ? (color as string) : '8a8aa0';
-  const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
-  const light = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  const mix = light < 0.55 ? 0.5 : 0.1;
-  const text = [r, g, b].map(v => Math.round(v + (255 - v) * mix));
-  return {
-    '--label-bg': `rgba(${r},${g},${b},0.18)`,
-    '--label-border': `rgba(${r},${g},${b},0.45)`,
-    '--label-text': `rgb(${text.join(',')})`,
-  } as CSSProperties;
+  return Object.fromEntries(labelStyleVars(color));
 }
 
 export function PrdLabel({ label }: { label: PrLabel }): ReactElement {

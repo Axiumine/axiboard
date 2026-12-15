@@ -15,6 +15,7 @@ import { createHoverPreview } from './hover-preview';
 import type { HoverPreview } from './hover-preview';
 import { createElement } from 'react';
 import { mountIsland } from '../../app/mount';
+import { toggleSessionArchive } from './archive-session';
 import { createSessionLaunches } from './session-launches';
 import { batchListUpdates } from './list-render';
 import { bumpSessionRowStatus, createSessionRowViews, isReactOwned, paneStarColors } from './session-row';
@@ -426,13 +427,8 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
     },
 
     /** Archive or unarchive a session. Archiving a live session stops it first. */
-    async toggleArchiveSession(session: PSession): Promise<void> {
-      const newVal = session.archived ? 0 : 1;
-      if (newVal && env.activePtyIds.has(session.sessionId)) { await window.api.stopSession(session.sessionId); env.pollActiveSessions(); }
-      await window.api.archiveSession(session.sessionId, newVal);
-      if (newVal) env.forgetTerminalHistory(session.sessionId);
-      session.archived = newVal;
-      env.loadProjects();
+    toggleArchiveSession(session: PSession): Promise<void> {
+      return toggleSessionArchive(session, env);
     },
 
     /**

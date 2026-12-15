@@ -104,7 +104,7 @@ export function StatsBody({ onReady }: { onReady?: (load: LoadStats) => void }):
     let stats: Stats | null | undefined;
     let usage: Usage;
     let statsError: string | undefined;
-    const codexPromise = (api().getCodexUsage?.() ?? Promise.resolve({} as Usage)).catch(() => ({} as Usage));
+    const codexPromise: Promise<Usage> = Promise.resolve(api().getCodexUsage?.()).then(codex => codex ?? {}, () => ({}));
 
     try {
       const result = await api().refreshStats(...args);

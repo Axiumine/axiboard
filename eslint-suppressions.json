@@ -11439,7 +11439,7 @@
       "count": 3
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 3
+      "count": 2
     },
     "complexity": {
       "count": 8
@@ -11457,7 +11457,7 @@
       "count": 6
     },
     "sonarjs/prefer-read-only-props": {
-      "count": 21
+      "count": 20
     },
     "sonarjs/void-use": {
       "count": 1
@@ -12718,9 +12718,6 @@
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 3
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
     },
     "complexity": {
       "count": 2

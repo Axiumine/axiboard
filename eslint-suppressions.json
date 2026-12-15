@@ -7551,7 +7551,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 10
+      "count": 8
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
@@ -7563,7 +7563,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 9
+      "count": 8
     },
     "max-lines": {
       "count": 1

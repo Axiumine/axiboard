@@ -4,6 +4,7 @@
 // drives by hand: every member is a vi.fn with a plain default, the editor of the main area is a list of tabs
 // kept in memory, and the elements the tab shows and hides are made when asked for.
 import { vi } from 'vitest';
+import type { Mock } from 'vitest';
 import type { EditorTab, EditorTabsHandle, EditorTabsOptions, FilePanel, MenuItem, PanelOptions, StoredTab } from '../../src/renderer/views/files/page';
 import type { FilesProject } from '../../src/renderer/views/files/files-list';
 
@@ -100,3 +101,8 @@ export function makePage() {
 }
 
 export type MockFilesPage = ReturnType<typeof makePage>;
+
+/** The first argument of each call a mock got. */
+export function firstArgs(mock: Mock): unknown[] {
+  return mock.mock.calls.map((call: unknown[]) => call[0]);
+}

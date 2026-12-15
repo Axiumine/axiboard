@@ -9,11 +9,22 @@ const path = require('path');
 
 const electronBin = require('electron');
 
+/**
+ * The environment of the child: the one of the test run, without what makes it a
+ * test runner's own child (its results would go to the parent's channel, not to
+ * this run) and without the TypeScript loader (boot.js compiles the sources itself).
+ */
+function childEnv() {
+  const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
+  for (const name of ['NODE_TEST_CONTEXT', 'NODE_OPTIONS', 'TSX_TSCONFIG_PATH']) delete env[name];
+  return env;
+}
+
 /** @param {string} file the scenarios file's name in testing/main-process */
 function runScenarios(file) {
   const result = spawnSync(electronBin, ['--test', '--test-force-exit', path.join(__dirname, file)], {
     cwd: path.join(__dirname, '..', '..'),
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+    env: childEnv(),
     encoding: 'utf8',
     timeout: 240000,
   });

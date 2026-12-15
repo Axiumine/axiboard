@@ -30,6 +30,21 @@ exclude:
   # Qodana's ESLint inspection runs eslint.config.mjs without eslint-suppressions.json, so it reports every finding
   # the ESLint gate tolerates (12,806 on the first scan). ESLint is a gate of its own, in pre-push and CI.
   - name: Eslint
+  # Three inspections whose findings are not defects of this code, each left out for its own reason:
+  # - TypeScriptUMDGlobal: in the JavaScript files of scripts/ and test/ (219 of 222 findings) Qodana resolves `Promise` to
+  #   the UMD declaration `export as namespace Promise` of the `lie` package (a dependency of jszip) instead of the
+  #   language's own. `tsc` (npm run typecheck) resolves it correctly and rejects a real UMD global access.
+  # - ES6PreferShortImport: suggests an alias or a base path for a deep relative import. AGENTS.md: relative imports only,
+  #   no path aliases.
+  - name: TypeScriptUMDGlobal
+  - name: ES6PreferShortImport
+  # Duplicated code in the tests, the golden harness and the end-to-end tests: a test spells out its setup, and a shared
+  # helper would hide what each one arranges. The code of the app (src, shared, scripts) is still checked.
+  - name: DuplicatedCode
+    paths:
+      - test
+      - testing
+      - e2e
   - name: All
     paths:
       - node_modules

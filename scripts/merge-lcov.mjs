@@ -19,7 +19,7 @@ import { pathToFileURL } from 'node:url';
 export const OUTPUT = join('coverage', 'lcov.info');
 export const REPORTS = [join('coverage', 'node', 'lcov.info'), join('coverage', 'vitest', 'lcov.info')];
 
-const emptyRecord = () => ({ da: new Map(), fn: new Map(), fnda: new Map(), brda: new Map() });
+const emptyRecord = () => ({ da: new Map(), fn: new Map(), fnda: new Map(), brda: new Map(), unloaded: false });
 
 /** `count` of an lcov field: a number, or null for the branch that was never reached ("-"). */
 const hits = (text) => (text === '-' ? null : Number(text));
@@ -31,13 +31,26 @@ function add(a, b) {
   return a === null ? b : a + b;
 }
 
+// Line 1 of a first-party file is its licence header (test/license-headers.test.js), or the `#!` line before it: never code.
+// What a report lists there is what esbuild puts ahead of a compiled file (the `__copyProps` and `get` helpers, a branch).
+const NOT_CODE = '1';
+/** c8 (`all: true`) writes a file no test loaded as one function with this name, and EVERY line of the file as unhit. */
+const UNLOADED = '(empty-report)';
+
 const FIELDS = {
-  DA: (record, [line, count]) => record.da.set(line, add(record.da.get(line), hits(count))),
-  FN: (record, [line, name]) => record.fn.set(name, line),
-  FNDA: (record, [count, name]) => record.fnda.set(name, add(record.fnda.get(name), hits(count))),
+  DA: (record, [line, count]) => {
+    if (line !== NOT_CODE) record.da.set(line, add(record.da.get(line), hits(count)));
+  },
+  FN: (record, [line, name]) => {
+    if (name === UNLOADED) record.unloaded = true;
+    else if (line !== NOT_CODE) record.fn.set(name, line);
+  },
+  FNDA: (record, [count, name]) => {
+    if (record.fn.has(name)) record.fnda.set(name, add(record.fnda.get(name), hits(count)));
+  },
   BRDA: (record, [line, block, branch, taken]) => {
     const key = `${line},${block},${branch}`;
-    record.brda.set(key, add(record.brda.get(key), hits(taken)));
+    if (line !== NOT_CODE) record.brda.set(key, add(record.brda.get(key), hits(taken)));
   },
 };
 
@@ -47,9 +60,7 @@ export function normalize(file, root) {
   return inside.split(sep).join('/');
 }
 
-/** c8 (`all: true`) writes a file no test loaded as one function with this name, and EVERY line of the file as unhit. */
-const EMPTY_REPORT = '(empty-report)';
-const isEmptyReport = (record) => record.fn.size === 1 && record.fn.has(EMPTY_REPORT);
+const isEmptyReport = (record) => record.unloaded;
 
 /**
  * Two records of one file: the later one decides which lines, functions and branches exist, the earlier one only adds its

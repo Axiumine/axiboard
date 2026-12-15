@@ -70,7 +70,9 @@ function cjsLoader(context, resolveFile) {
     const module = { exports: {} };
     cache.set(file, module);
     const code = typeof resolveFile.code === 'function' ? resolveFile.code(file) : fs.readFileSync(file, 'utf8');
-    const fn = vm.runInContext(`(function (exports, require, module, __filename, __dirname) {${code}\n})`, context, { filename: file });
+    // A TypeScript source is run as esbuild compiled it, not as the coverage run's loader does: under its own name, so that
+    // the run does not merge two different codes as the coverage of one file.
+    const fn = vm.runInContext(`(function (exports, require, module, __filename, __dirname) {${code}\n})`, context, { filename: file.endsWith('.ts') ? `golden:${file}` : file });
     const req = (spec) => {
       if (!spec.startsWith('./')) throw new Error(`unexpected require ${spec}`);
       return load(resolveFile(path.dirname(file), spec.slice(2)));

@@ -28,7 +28,7 @@
     "deps": "depcruise src shared/src --config .dependency-cruiser.cjs --ignore-known --output-type err",
     "deps:baseline": "depcruise src shared/src --config .dependency-cruiser.cjs --output-type baseline --output-to .dependency-cruiser-known-violations.json",
     "secrets": "git ls-files -z | xargs -0 secretlint --maskSecrets",
-    "test:coverage": "c8 node testing/run-node-tests.mjs && vitest run --coverage",
+    "test:coverage": "c8 --reporter=json-summary node testing/run-node-tests.mjs && node scripts/dedupe-v8-coverage.mjs && c8 report && vitest run --coverage",
     "coverage:lcov": "node scripts/merge-lcov.mjs",
     "coverage:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-coverage.ts",
     "test:e2e": "playwright test",

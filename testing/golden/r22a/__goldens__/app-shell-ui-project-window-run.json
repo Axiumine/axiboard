@@ -187,6 +187,7 @@
         "local": {
           "activeSessionId": "a1",
           "lastTab": "projects",
+          "projects.expanded": {},
           "projects.groupMode": "time",
           "sessionNotices": {
             "ready": [],
@@ -196,7 +197,6 @@
         "session": {
           "activeSessionId": "a1",
           "projects.archivedOpen": {},
-          "projects.expanded": {},
           "projects.selected": "p1",
           "projects.track": {
             "p1": "general"
@@ -809,6 +809,7 @@
         "local": {
           "activeSessionId": "a1",
           "lastTab": "projects",
+          "projects.expanded": {},
           "projects.groupMode": "time",
           "sessionLaunchSpecs.v1": {
             "v": 1,
@@ -832,7 +833,6 @@
         "session": {
           "activeSessionId": "a1",
           "projects.archivedOpen": {},
-          "projects.expanded": {},
           "projects.selected": "p1",
           "projects.track": {
             "p1": "general"
@@ -1343,6 +1343,7 @@
         "local": {
           "activeSessionId": "a2",
           "lastTab": "projects",
+          "projects.expanded": {},
           "projects.groupMode": "time",
           "sessionLaunchSpecs.v1": {
             "v": 1,
@@ -1366,7 +1367,6 @@
         "session": {
           "activeSessionId": "a2",
           "projects.archivedOpen": {},
-          "projects.expanded": {},
           "projects.selected": "p1",
           "projects.track": {
             "p1": "general"

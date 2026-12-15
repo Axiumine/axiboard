@@ -63,6 +63,7 @@ The first published version of 1.8: the Linux build of 1.8.0 stopped, so this on
 
 ### Fixed
 
+- The projects open in the sidebar (their sessions drawers, and the "No project" row) stay open after the app is closed and started again.
 - The Markdown preview plays the videos of a README: a GitHub upload's address alone in its paragraph shows a player with its link, and a relative `<video>`, `<source>` or `poster` is read from the file's folder.
 - A Claude Code session written to in the moment its transcript was being read no longer misses those lines in search and in the session list until its next message: the transcript's size is checked as well as its time.
 - Opening the Settings again and again no longer keeps every earlier Settings page in memory (about 1,300 elements each): the update status, the Prompt Improver section and the donation box let go of the page they drew.

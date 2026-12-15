@@ -521,7 +521,9 @@
               "type": "terminal"
             }
           ],
+          "projects.expanded": {},
           "projects.groupMode": "time",
+          "projects.otherOpen": "1",
           "sessionNotices": {
             "ready": [],
             "attention": []
@@ -530,8 +532,6 @@
         "session": {
           "activeSessionId": "T1",
           "projects.archivedOpen": {},
-          "projects.expanded": {},
-          "projects.otherOpen": "1",
           "projects.track": {},
           "sessionWindowLayouts.checked": "1"
         }

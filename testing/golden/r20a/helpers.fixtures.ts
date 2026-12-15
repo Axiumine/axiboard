@@ -278,19 +278,18 @@ export const SCENARIOS: Record<string, Scenario> = {
     },
   },
   'state-from-storage': {
-    sessionStorage: {
-      'projects.selected': 'p1', 'projects.track': '{"p1":"t1"}', 'projects.expanded': '{"p1":true,"p2":false}',
-      'projects.otherOpen': '1', 'projects.archivedOpen': '{"pane:p1":true}',
-    },
-    localStorage: { 'projects.groupMode': 'state' },
+    sessionStorage: { 'projects.selected': 'p1', 'projects.track': '{"p1":"t1"}', 'projects.archivedOpen': '{"pane:p1":true}' },
+    localStorage: { 'projects.groupMode': 'state', 'projects.expanded': '{"p1":true,"p2":false}', 'projects.otherOpen': '1' },
     async run(d) { d.snap('seeded', { ui: plainValue(d.consts.projectsUi) }); },
   },
   'state-bad-storage': {
-    sessionStorage: { 'projects.track': '{broken', 'projects.expanded': 'null-ish', 'projects.archivedOpen': '[', 'projects.otherOpen': '0' },
+    sessionStorage: { 'projects.track': '{broken', 'projects.archivedOpen': '[' },
+    localStorage: { 'projects.expanded': 'null-ish', 'projects.otherOpen': '0' },
     async run(d) { d.snap('fallbacks', { ui: plainValue(d.consts.projectsUi) }); },
   },
   'state-save': {
-    sessionStorage: { 'projects.tab': 'plan', 'projects.otherOpen': '1' },
+    sessionStorage: { 'projects.tab': 'plan' },
+    localStorage: { 'projects.otherOpen': '1' },
     async run(d) {
       const ui = d.consts.projectsUi as Json;
       ui.selectedProjectId = 'p1';

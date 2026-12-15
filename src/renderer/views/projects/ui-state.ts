@@ -7,6 +7,13 @@ const parse = <T>(storage: () => string | null, fallback: T): T => {
   try { return JSON.parse(storage() || '{}') as T; } catch { return fallback; }
 };
 
+// The sidebar's open drawers outlive a restart, so they live in localStorage; the
+// rest of the state stays in sessionStorage. Storage may be unavailable.
+const readKept = (key: string): string | null => { try { return localStorage.getItem(key); } catch { return null; } };
+const writeKept = (key: string, value: string | null): void => {
+  try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* storage may be unavailable */ }
+};
+
 /** A fresh state, read from the window's storage as the page starts. */
 export function createProjectsUi(): ProjectsUi {
   return {
@@ -21,13 +28,13 @@ export function createProjectsUi(): ProjectsUi {
     // choice for all projects, set from the combo beside the search field.
     groupMode: (() => { try { return localStorage.getItem('projects.groupMode') || 'time'; } catch { return 'time'; } })(),
     // projectId -> true while its sessions drawer is open in the sidebar. Kept
-    // across a reload of the window, not across a restart: drawers start closed.
-    expandedProjects: parse(() => sessionStorage.getItem('projects.expanded'), {}),
+    // across a reload of the window and across a restart.
+    expandedProjects: parse(() => readKept('projects.expanded'), {}),
     // While a search runs, drawers with matching sessions open by themselves.
     // A chevron click during the search wins over that: projectId -> open.
     searchDrawerOverride: new Map(),
     // The "No project" row: open, and which of its folders the user folded or unfolded.
-    otherOpen: sessionStorage.getItem('projects.otherOpen') === '1',
+    otherOpen: readKept('projects.otherOpen') === '1',
     otherFolders: {}, // projectPath -> true (open) / false (closed)
     expandedLists: {},
     // True while the Session tab is on screen: the terminal sits under the page header.
@@ -56,8 +63,8 @@ export function saveProjectsUi(ui: ProjectsUi): void {
   sessionStorage.setItem('projects.track', JSON.stringify(ui.trackByProject));
   try { localStorage.setItem('projects.groupMode', ui.groupMode); } catch { /* storage may be unavailable */ }
   sessionStorage.setItem('projects.archivedOpen', JSON.stringify(ui.archivedOpen));
-  sessionStorage.setItem('projects.expanded', JSON.stringify(ui.expandedProjects));
-  if (ui.otherOpen) sessionStorage.setItem('projects.otherOpen', '1'); else sessionStorage.removeItem('projects.otherOpen');
+  writeKept('projects.expanded', JSON.stringify(ui.expandedProjects));
+  writeKept('projects.otherOpen', ui.otherOpen ? '1' : null);
 }
 
 export const PROJECT_WORKSPACE_TABS: ReadonlySet<string> = new Set(['overview', 'session', 'plan', 'todos', 'files', 'git', 'knowledge', 'env', 'settings']);

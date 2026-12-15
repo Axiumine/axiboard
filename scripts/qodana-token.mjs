@@ -4,8 +4,8 @@
 //
 //   1. Infisical, when it is configured: the settings are in the environment or in the repository's .env
 //      (INFISICAL_URL, INFISICAL_CLIENT_ID, INFISICAL_CLIENT_SECRET, INFISICAL_PROJECT_ID, INFISICAL_ENVIRONMENT):
-//      a machine identity logs in with Universal Auth and reads the secret from the folder /axiboard
-//      (INFISICAL_SECRET_PATH names another). With only INFISICAL_PROJECT_ID and INFISICAL_ENVIRONMENT set, the
+//      a machine identity logs in with Universal Auth and reads the secret from the folder /main of the Axiboard
+//      project (INFISICAL_SECRET_PATH names another). With only INFISICAL_PROJECT_ID and INFISICAL_ENVIRONMENT set, the
 //      `infisical` CLI is the route: it must be installed and logged in (or hold INFISICAL_TOKEN).
 //   2. the repository's .env file (a linked worktree reads the main working tree's, which is where the file lives);
 //   3. the process environment: what GitHub passes to CI from a repository secret.
@@ -26,7 +26,7 @@ import { parseEnv } from 'node:util';
 import { run } from './run-program.mjs';
 
 export const TOKEN_NAME = 'QODANA_TOKEN';
-export const DEFAULT_FOLDER = '/axiboard';
+export const DEFAULT_FOLDER = '/main';
 export const REQUEST_TIMEOUT_MS = 10_000;
 
 const SETTINGS = [

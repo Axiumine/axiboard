@@ -73,12 +73,12 @@ export function bridgeFiles(dataDir: string) {
 export function controlAddress(dataDir: string, platform: string = process.platform, tmpdir: string = os.tmpdir()): string {
   const id = crypto.createHash('sha1').update(path.resolve(dataDir)).digest('hex').slice(0, 12);
   if (platform === 'win32') return `\\\\.\\pipe\\axiboard-ide-bridge-${id}`;
-  const candidates = [path.join(dataDir, 'ide-bridge.sock'), path.join(tmpdir, `axiboard-ide-${id}.sock`), `/tmp/axiboard-ide-${id}.sock`];
-  return candidates.find(file => Buffer.byteLength(file) < 100) ?? candidates[candidates.length - 1];
+  const candidates = [path.join(dataDir, 'ide-bridge.sock'), path.join(tmpdir, `axiboard-ide-${id}.sock`)];
+  return candidates.find(file => Buffer.byteLength(file) < 100) ?? `/tmp/axiboard-ide-${id}.sock`;
 }
 
-/** Calls `onMessage` with each JSON line that arrives; `onError` when a line is too long or not JSON. */
-export function lineReader(onMessage: (message: unknown) => void, onError: (reason: string) => void) {
+/** Calls `onMessage` with each JSON line that arrives; `onError` when a line is too long (over `maxLine`) or not JSON. */
+export function lineReader(onMessage: (message: unknown) => void, onError: (reason: string) => void, maxLine: number = MAX_LINE) {
   let buffered = '';
   return (chunk: Buffer | string) => {
     buffered += typeof chunk === 'string' ? chunk : chunk.toString('utf8');
@@ -96,7 +96,7 @@ export function lineReader(onMessage: (message: unknown) => void, onError: (reas
       }
       onMessage(message);
     }
-    if (buffered.length > MAX_LINE) {
+    if (buffered.length > maxLine) {
       buffered = '';
       onError('line too long');
     }

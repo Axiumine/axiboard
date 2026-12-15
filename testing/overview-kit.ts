@@ -9,7 +9,18 @@ import { overviewPage, ovScopes, ovState } from '../src/renderer/views/overview/
 import { overviewLeftOut, overviewSearchKept, setOverviewSearch } from '../src/renderer/views/overview/panel';
 
 const hoisted = vi.hoisted(() => ({
-  over: async (load: () => Promise<Record<string, unknown>>, extra: Record<string, unknown>): Promise<Record<string, unknown>> => ({ ...(await load()), ...extra }),
+  // A stand-in module: the names given, and a no-op function for any other name a neighbour imports (the real module is
+  // never loaded: its imports lead back to the overview, and they would bind to the real one).
+  over: (extra: Record<string, unknown>): Record<string, unknown> => new Proxy(extra, {
+    get(target, key: string | symbol) {
+      if (key in target) return target[key as string];
+      if (typeof key === 'symbol' || key === 'then' || key === '__esModule') return undefined;
+      const stub = vi.fn();
+      target[key] = stub;
+      return stub;
+    },
+    has: () => true,
+  }),
   showContextMenu: vi.fn(),
   openContextMenu: vi.fn((): unknown => null),
   fitAndScroll: vi.fn(),
@@ -53,8 +64,8 @@ const hoisted = vi.hoisted(() => ({
   hideWorktree: vi.fn(),
   repoWebLinks: vi.fn((): Record<string, unknown> => ({})),
   showNewSessionPopover: vi.fn(),
-  splitKindItems: vi.fn((): unknown[] => []),
-  splitSession: vi.fn(() => Promise.resolve(null)),
+  splitKindItems: vi.fn<(session: unknown, start: (kind: string) => unknown) => unknown[]>(() => []),
+  splitSession: vi.fn<(id: string, options: Record<string, unknown>) => Promise<null>>(() => Promise.resolve(null)),
   helpers: {
     projectForSession: vi.fn<(session: unknown) => unknown>(() => null),
     projectRootLabel: vi.fn((): unknown => null),
@@ -68,40 +79,40 @@ const hoisted = vi.hoisted(() => ({
 }));
 
 
-vi.mock('../src/renderer/ui/context-menu', async load => hoisted.over(load, { showContextMenu: hoisted.showContextMenu, openContextMenu: hoisted.openContextMenu }));
-vi.mock('../src/renderer/terminal/terminal-manager', async load => hoisted.over(load, {
+vi.mock('../src/renderer/ui/context-menu', () => hoisted.over({ showContextMenu: hoisted.showContextMenu, openContextMenu: hoisted.openContextMenu }));
+vi.mock('../src/renderer/terminal/terminal-manager', () => hoisted.over({
   fitAndScroll: hoisted.fitAndScroll, showSession: hoisted.showSession, wrapShowSession: hoisted.wrapShowSession, platformIsMac: hoisted.platformIsMac,
 }));
-vi.mock('../src/renderer/views/sessions-tab/sessions-tab', async load => hoisted.over(load, { leaveProjectCards: hoisted.leaveProjectCards, refreshSessionsBar: hoisted.refreshSessionsBar }));
-vi.mock('../src/renderer/views/plans/controller', async load => hoisted.over(load, { hideAllViewers: hoisted.hideAllViewers }));
-vi.mock('../src/renderer/views/project-page/routing', async load => hoisted.over(load, { showProjectHome: hoisted.showProjectHome }));
-vi.mock('../src/renderer/views/task-runner/task-runner', async load => hoisted.over(load, {
+vi.mock('../src/renderer/views/sessions-tab/sessions-tab', () => hoisted.over({ leaveProjectCards: hoisted.leaveProjectCards, refreshSessionsBar: hoisted.refreshSessionsBar }));
+vi.mock('../src/renderer/views/plans/controller', () => hoisted.over({ hideAllViewers: hoisted.hideAllViewers }));
+vi.mock('../src/renderer/views/project-page/routing', () => hoisted.over({ showProjectHome: hoisted.showProjectHome }));
+vi.mock('../src/renderer/views/task-runner/task-runner', () => hoisted.over({
   activeTaskView: hoisted.activeTaskView, leaveTaskLogView: hoisted.leaveTaskLogView, findProject: hoisted.findProject,
   runningTaskCount: hoisted.runningTaskCount, showTaskPopover: hoisted.showTaskPopover,
 }));
-vi.mock('../src/renderer/views/session-window/host', async load => hoisted.over(load, { popOutSession: hoisted.popOutSession, sessionWindowMenuItems: hoisted.sessionWindowMenuItems }));
-vi.mock('../src/renderer/views/commands/page-calls', async load => hoisted.over(load, {
+vi.mock('../src/renderer/views/session-window/host', () => hoisted.over({ popOutSession: hoisted.popOutSession, sessionWindowMenuItems: hoisted.sessionWindowMenuItems }));
+vi.mock('../src/renderer/views/commands/page-calls', () => hoisted.over({
   closeCommandPalette: hoisted.closeCommandPalette, commandPaletteOpenAt: hoisted.commandPaletteOpenAt, openCommandPalette: hoisted.openCommandPalette,
   openPromptImprover: hoisted.openPromptImprover, promptImproverMade: hoisted.promptImproverMade, sessionCanImprove: hoisted.sessionCanImprove,
   sessionHasCommandCatalog: hoisted.sessionHasCommandCatalog,
 }));
-vi.mock('../src/renderer/app/shell/running', async load => hoisted.over(load, { confirmAndStopSession: hoisted.confirmAndStopSession, updateRunningIndicators: hoisted.updateRunningIndicators }));
-vi.mock('../src/renderer/app/shell/core', async load => hoisted.over(load, { setActiveSession: hoisted.setActiveSession }));
-vi.mock('../src/renderer/app/shell/activity', async load => hoisted.over(load, { clearNotifications: hoisted.clearNotifications }));
-vi.mock('../src/renderer/app/shell/projects', async load => hoisted.over(load, { loadProjects: hoisted.loadProjects }));
-vi.mock('../src/renderer/views/projects/menus-items', async load => hoisted.over(load, {
+vi.mock('../src/renderer/app/shell/running', () => hoisted.over({ confirmAndStopSession: hoisted.confirmAndStopSession, updateRunningIndicators: hoisted.updateRunningIndicators }));
+vi.mock('../src/renderer/app/shell/core', () => hoisted.over({ setActiveSession: hoisted.setActiveSession }));
+vi.mock('../src/renderer/app/shell/activity', () => hoisted.over({ clearNotifications: hoisted.clearNotifications }));
+vi.mock('../src/renderer/app/shell/projects', () => hoisted.over({ loadProjects: hoisted.loadProjects }));
+vi.mock('../src/renderer/views/projects/menus-items', () => hoisted.over({
   sessionMenuItems: hoisted.sessionMenuItems, newSessionItems: hoisted.newSessionItems, projectMenuItems: hoisted.projectMenuItems,
 }));
-vi.mock('../src/renderer/views/projects/session-launches', async load => hoisted.over(load, { launchChip: hoisted.launchChip, launchGroupOf: hoisted.launchGroupOf }));
-vi.mock('../src/renderer/app/shell/open-session', async load => hoisted.over(load, { openSession: hoisted.openSession }));
-vi.mock('../src/renderer/views/schedules/schedules-model', async load => hoisted.over(load, { scheduleMenuItems: hoisted.scheduleMenuItems, schedulesForFolder: hoisted.schedulesForFolder }));
-vi.mock('../src/renderer/views/schedules/ScheduleDialog', async load => hoisted.over(load, { showScheduleDialog: hoisted.showScheduleDialog }));
-vi.mock('../src/renderer/views/settings/SettingsPanel', async load => hoisted.over(load, { settingsMain: hoisted.settingsMain }));
-vi.mock('../src/renderer/views/sidebar/sessions/actions', async load => hoisted.over(load, { archiveFolderSessions: hoisted.archiveFolderSessions, hideWorktree: hoisted.hideWorktree }));
-vi.mock('../src/renderer/views/project-env/island', async load => hoisted.over(load, { repoWebLinks: hoisted.repoWebLinks }));
-vi.mock('../src/renderer/views/dialogs/new-session-popover', async load => hoisted.over(load, { showNewSessionPopover: hoisted.showNewSessionPopover }));
-vi.mock('../src/renderer/views/split/session-split', async load => hoisted.over(load, { splitKindItems: hoisted.splitKindItems, splitSession: hoisted.splitSession }));
-vi.mock('../src/renderer/views/projects/helpers-island', async load => hoisted.over(load, {
+vi.mock('../src/renderer/views/projects/session-launches', () => hoisted.over({ launchChip: hoisted.launchChip, launchGroupOf: hoisted.launchGroupOf }));
+vi.mock('../src/renderer/app/shell/open-session', () => hoisted.over({ openSession: hoisted.openSession }));
+vi.mock('../src/renderer/views/schedules/schedules-model', () => hoisted.over({ scheduleMenuItems: hoisted.scheduleMenuItems, schedulesForFolder: hoisted.schedulesForFolder }));
+vi.mock('../src/renderer/views/schedules/ScheduleDialog', () => hoisted.over({ showScheduleDialog: hoisted.showScheduleDialog }));
+vi.mock('../src/renderer/views/settings/SettingsPanel', () => hoisted.over({ settingsMain: hoisted.settingsMain }));
+vi.mock('../src/renderer/views/sidebar/sessions/actions', () => hoisted.over({ archiveFolderSessions: hoisted.archiveFolderSessions, hideWorktree: hoisted.hideWorktree }));
+vi.mock('../src/renderer/views/project-env/island', () => hoisted.over({ repoWebLinks: hoisted.repoWebLinks }));
+vi.mock('../src/renderer/views/dialogs/new-session-popover', () => hoisted.over({ showNewSessionPopover: hoisted.showNewSessionPopover }));
+vi.mock('../src/renderer/views/split/session-split', () => hoisted.over({ splitKindItems: hoisted.splitKindItems, splitSession: hoisted.splitSession }));
+vi.mock('../src/renderer/views/projects/helpers-island', () => hoisted.over({
   projectHelpers: () => hoisted.helpers, projectsUi: () => hoisted.ui,
 }));
 

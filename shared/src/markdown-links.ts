@@ -43,7 +43,6 @@ function parseMarkdownLink(href: string): MarkdownLink {
   const fragment = hash < 0 ? '' : url.slice(hash);
   const lines = LINES.test(fragment) ? fragment : '';
   const path = decode(hash < 0 ? url : url.slice(0, hash)) + lines;
-  if (!path) return { kind: 'none' };
   return { kind: 'file', path, anchor: lines ? '' : decode(fragment.slice(1)) };
 }
 

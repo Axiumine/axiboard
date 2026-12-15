@@ -30,7 +30,7 @@ CI never trusts the hooks: a hook can be skipped (`git push --no-verify` exists,
 | release tag | all of the above | | |
 | release tag | known vulnerabilities, registry signatures | `npm audit --omit=dev`, `npm audit signatures` | high and above; every signature valid |
 | release tag | security patterns | Semgrep (`npm run semgrep`, `.semgrepignore`) | no finding new since the previous release tag |
-| release tag | JetBrains inspections | Qodana (`npm run qodana`, `qodana.yaml`) | `failureConditions` of `qodana.yaml`, findings of `.qodana-baseline.sarif.json` tolerated |
+| release tag | JetBrains inspections | Qodana (`npm run qodana`, `qodana.yaml`) | `failureConditions` of `qodana.yaml`, findings of `.qodana-baseline.sarif.json` tolerated; left out, with a warning, while there is no `QODANA_TOKEN` |
 | release tag | mutation score of the renderer | StrykerJS (`npm run test:mutation`, `stryker.config.mjs`) | `thresholds.break` (76) |
 | release tag | the packed Linux app, end to end: smoke, memory leaks, visual snapshots | Playwright (`npm run test:e2e`, `playwright.config.ts`) | all pass |
 
@@ -83,7 +83,7 @@ Snapshot testing needs no new tool: vitest's `toMatchSnapshot` and `toMatchInlin
 
 ## Qodana
 
-- **The token.** `npm run qodana` reads `QODANA_TOKEN` from Infisical first, then from the repository's `.env`, then from the environment. Infisical is used when its settings are present (in the shell or in `.env`): when they are present but the token cannot be had, the scan stops with the cause rather than falling back. `scripts/qodana-token.mjs` has the details. The release workflow takes the repository secret `QODANA_TOKEN`, and stops when it is missing.
+- **The token.** `npm run qodana` reads `QODANA_TOKEN` from Infisical first, then from the repository's `.env`, then from the environment. Infisical is used when its settings are present (in the shell or in `.env`): when they are present but the token cannot be had, the scan stops with the cause rather than falling back. `scripts/qodana-token.mjs` has the details. The release workflow takes the repository secret `QODANA_TOKEN`; while the repository has none, the scan is left out with a warning (in the run and in its summary) and the release goes on, held by the other gates.
 - **The CLI.** A local run needs Docker and the Qodana CLI of the same release as the image in `qodana.yaml` (2026.3); an older CLI refuses the image.
 - **The baseline.** `failureConditions` fails a scan with a critical or high finding. Code from before the gate may have some: after the first scan, look at `.qodana/results/qodana.sarif.json`, fix what is real, and commit what is left as `.qodana-baseline.sarif.json`. The release job then passes `--baseline` with it, and only new findings count; a local run takes it with `npm run qodana -- --baseline .qodana-baseline.sarif.json`.
 

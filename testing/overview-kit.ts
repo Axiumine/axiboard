@@ -6,6 +6,7 @@
 import { vi } from 'vitest';
 import { openSessions, pendingSessions, sessionBusyState, attentionSessions, responseReadySessions, app, sessionMap } from '../src/renderer/app/shell/state';
 import { overviewPage, ovScopes, ovState } from '../src/renderer/views/overview/overview';
+import { gridCards } from '../src/renderer/views/grid/grid-view';
 import { overviewLeftOut, overviewSearchKept, setOverviewSearch } from '../src/renderer/views/overview/panel';
 
 const hoisted = vi.hoisted(() => ({
@@ -98,7 +99,10 @@ vi.mock('../src/renderer/views/commands/page-calls', () => hoisted.over({
 }));
 vi.mock('../src/renderer/app/shell/running', () => hoisted.over({ confirmAndStopSession: hoisted.confirmAndStopSession, updateRunningIndicators: hoisted.updateRunningIndicators }));
 vi.mock('../src/renderer/app/shell/core', () => hoisted.over({ setActiveSession: hoisted.setActiveSession }));
-vi.mock('../src/renderer/app/shell/activity', () => hoisted.over({ clearNotifications: hoisted.clearNotifications }));
+vi.mock('../src/renderer/app/shell/activity', () => hoisted.over({
+  clearNotifications: hoisted.clearNotifications,
+  sessionEventTime: (session: { modified?: string }) => Date.parse(session.modified ?? '') || 0,
+}));
 vi.mock('../src/renderer/app/shell/projects', () => hoisted.over({ loadProjects: hoisted.loadProjects }));
 vi.mock('../src/renderer/views/projects/menus-items', () => hoisted.over({
   sessionMenuItems: hoisted.sessionMenuItems, newSessionItems: hoisted.newSessionItems, projectMenuItems: hoisted.projectMenuItems,
@@ -111,6 +115,9 @@ vi.mock('../src/renderer/views/settings/SettingsPanel', () => hoisted.over({ set
 vi.mock('../src/renderer/views/sidebar/sessions/actions', () => hoisted.over({ archiveFolderSessions: hoisted.archiveFolderSessions, hideWorktree: hoisted.hideWorktree }));
 vi.mock('../src/renderer/views/project-env/island', () => hoisted.over({ repoWebLinks: hoisted.repoWebLinks }));
 vi.mock('../src/renderer/views/dialogs/new-session-popover', () => hoisted.over({ showNewSessionPopover: hoisted.showNewSessionPopover }));
+vi.mock('../src/renderer/views/project-flows/island', () => hoisted.over({
+  projectFlows: () => ({ isProjectSnoozed: () => false, confirmStopWork: vi.fn(() => Promise.resolve(true)), stopRunningWork: vi.fn(() => Promise.resolve()) }),
+}));
 vi.mock('../src/renderer/views/split/session-split', () => hoisted.over({ splitKindItems: hoisted.splitKindItems, splitSession: hoisted.splitSession }));
 vi.mock('../src/renderer/views/projects/helpers-island', () => hoisted.over({
   projectHelpers: () => hoisted.helpers, projectsUi: () => hoisted.ui,
@@ -271,6 +278,7 @@ export function resetWorld(): void {
   openSessions.clear();
   pendingSessions.clear();
   sessionMap().clear();
+  gridCards().clear();
   sessionBusyState.clear();
   attentionSessions.clear();
   responseReadySessions.clear();
@@ -280,7 +288,7 @@ export function resetWorld(): void {
   app.activeSessionId = null;
   app.activeTab = 'sessions';
   app.visibleSessionCount = 10;
-  app.sessionMaxAgeDays = 365;
+  app.sessionMaxAgeDays = 36500;
   app.projectsChangedWhileAway = false;
   geometry.cols = 2;
   geometry.width = 1000;
@@ -290,7 +298,7 @@ export function resetWorld(): void {
   for (const value of Object.values(hoisted)) {
     if (vi.isMockFunction(value)) value.mockReset();
   }
-  for (const value of Object.values(hoisted.helpers)) value.mockReset();
+  for (const value of Object.values(hoisted.helpers)) if (vi.isMockFunction(value)) value.mockReset();
   hoisted.helpers.sessionTitle.mockImplementation(session => session.name ?? '');
   hoisted.platformIsMac.mockReturnValue(false);
   hoisted.promptImproverMade.mockReturnValue(true);
@@ -331,4 +339,12 @@ export function resetOverviewModules(): void {
   setOverviewSearch(null);
   overviewLeftOut.clear();
   overviewSearchKept.clear();
+}
+
+/** Runs `run` with one of the project helpers missing, as a page that has not installed it. */
+export function withoutHelper(name: keyof typeof hoisted.helpers, run: () => void): void {
+  const helpers = hoisted.helpers as Record<string, unknown>;
+  const kept = helpers[name];
+  helpers[name] = undefined;
+  try { run(); } finally { helpers[name] = kept; }
 }

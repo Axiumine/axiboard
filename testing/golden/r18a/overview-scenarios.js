@@ -296,11 +296,8 @@ SCENARIOS['select-click'] = golden => run(golden, { sessions: 4, ready: true }, 
   add('selecting an unknown session does nothing', { doc: !!doc });
 });
 
-/**
- * A grid of cards at known places: `cols` columns (the page's getBoundingClientRect stand-in).
- * @param {any} page @param {number} cols
- */
-function arrange(page, cols) { page.geometry.cols = cols; }
+/** A grid of cards at known places: `cols` columns (the page's getBoundingClientRect stand-in). */
+function arrange(/** @type {any} */ page, /** @type {number} */ cols) { page.geometry.cols = cols; }
 
 SCENARIOS['select-keys'] = golden => run(golden, {
   sessions: 6, ready: true, state: () => 'running', localStorage: saved({ layout: { mode: 'grid-down', cols: 3, rows: 2 } }),
@@ -676,7 +673,7 @@ SCENARIOS['show-session'] = golden => run(golden, { sessions: 4, ready: true, st
 SCENARIOS['windows'] = async golden => {
   /** @type {object[]} */
   const steps = [];
-  for (const kind of /** @type {const} */ (['project', 'session'])) {
+  for (const kind of /** @type {Array<'project' | 'session'>} */ (['project', 'session'])) {
     const page = await loadOverviewPage(golden, { sessions: 2, window: kind, ready: false, keepLoad: true });
     try {
       const { w, env, ids } = page;

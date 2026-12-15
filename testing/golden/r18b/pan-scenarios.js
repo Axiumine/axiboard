@@ -44,15 +44,24 @@ const SCENARIOS = {};
 
 const REGION = '#session-overview';
 
-/** @param {any} golden @param {any} [more] */
+/**
+ * @param {any} golden
+ * @param {any} [more]
+ */
 const page = (golden, more = {}) => loadOverviewPage(golden, { sessions: 4, ready: true, state: () => 'running', ...more });
 
-/** @param {any} golden @param {any} more @param {(page: any, add: any) => Promise<void>} body */
+/**
+ * @param {any} golden
+ * @param {any} more
+ * @param {(page: any, add: any) => Promise<void>} body
+ */
 const run = (golden, more, body) => runPage(golden, page(golden, more), body, REGION);
 
 /**
  * A scroll position that clamps like a browser's: 0 to `maxX` across, 0 to `maxY` down.
- * @param {any} el @param {number} maxX @param {number} maxY
+ * @param {any} el
+ * @param {number} maxX
+ * @param {number} maxY
  */
 function scrollable(el, maxX, maxY) {
   let left = 0;
@@ -65,9 +74,11 @@ function scrollable(el, maxX, maxY) {
 
 /**
  * What jsdom lacks, for the hand tool. `hit.el` is what document.elementsFromPoint says is under the pointer.
- * @param {any} p the page @param {{ maxX?: number, maxY?: number, carouselMax?: [number, number] }} [o]
+ * @param {any} p the page
+ * @param {{ maxX?: number, maxY?: number, carouselMax?: [number, number] }} [options]
  */
-function prepare(p, { maxX = 0, maxY = 0, carouselMax = [0, 0] } = {}) {
+function prepare(p, options = {}) {
+  const { maxX = 0, maxY = 0, carouselMax = [0, 0] } = options;
   const { w, doc, log } = p;
   const hit = { /** @type {any} */ el: null };
   doc.elementsFromPoint = () => (hit.el ? [hit.el, doc.body] : [doc.body]);
@@ -106,7 +117,9 @@ const handOn = (/** @type {any} */ p) => p.doc.querySelector('.ov-pan-btn').clic
 
 /**
  * A drag of the pointer from (500, 300): down, a move by each of `moves` ([dx, dy] from the start), up.
- * @param {any} p @param {Array<[number, number]>} moves @param {object} [init]
+ * @param {any} p
+ * @param {Array<[number, number]>} moves
+ * @param {object} [init]
  */
 function drag(p, moves, init = {}) {
   const shield = shieldOf(p);

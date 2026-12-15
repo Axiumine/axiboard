@@ -55,7 +55,8 @@ const TODOS = ['# Todos', '- [ ] Write the changelog', '- [x] Fix the login bug'
  * The plan of a tracker and a todo list as the database gives it since 1.5: every phase, item and
  * todo with an id. Here the id names the line of the text it was read from (t<line> in the
  * tracker, d<line> in the todos), so the live plan below can apply a change by id to its text.
- * @param {string} tracker @param {string} todos
+ * @param {string} tracker
+ * @param {string} todos
  */
 function withIds(tracker, todos) {
   const plan = planParser.parsePlan(tracker);
@@ -921,7 +922,7 @@ function live(root, more = {}) {
         const { file, line } = at(op.id);
         if (op.op === 'set_text' && isHeading(lines(file)[line] || '')) {
           const all = lines(file);
-          all[line] = all[line].replace(/^(##\s+(?:\[[ xX]\]\s+)?).*$/, `$1${op.text}`);
+          all[line] = all[line].replace(/^(##\s+(?:\[[ xX]]\s+)?).*$/, `$1${op.text}`);
           text[file] = all.join('\n');
           return null;
         }
@@ -1024,7 +1025,10 @@ const LINKS = [
   { file: 'todos', itemText: 'Update the logo', sessionId: 's2', kind: 'ticked', at: iso(200) },
 ];
 
-/** @param {{ tracker?: string, todos?: string, links?: any[] }} [more] @param {Record<string, any>} [extra] */
+/**
+ * @param {{ tracker?: string, todos?: string, links?: any[] }} [more]
+ * @param {Record<string, any>} [extra]
+ */
 const withPlan = (more = {}, extra = {}) => {
   const store = live('/demo/alpha', more);
   return { store, opts: many({ results: store.results, ...extra }) };
@@ -1817,11 +1821,6 @@ SCENARIOS['settings-saved-flash'] = golden => run(golden, many(), async (page, a
 /** The compare and file windows' queries. */
 const COMPARE = { repo: '/demo/alpha-app', hashes: ['a1b2c3', 'd4e5f6'], labels: ['main', 'feature'], subjects: ['First', 'Second'] };
 const FILE = { repo: '/demo/alpha-app', path: 'src/deep/file.js', kind: 'modified', fromRev: 'a1', toRev: 'b2' };
-
-/** Loads a project window page and runs showProjectWindow (as app.js does once the projects are loaded). @param {any} golden @param {Record<string, any>} window @param {Record<string, any>} [more] */
-async function windowPage(golden, window, more = {}) {
-  return loadProjectPage(golden, many({ window, ...more }));
-}
 
 /**
  * A scenario of a project window.

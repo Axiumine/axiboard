@@ -271,7 +271,7 @@ function importedNames(importerFile, target) {
   for (const m of source.matchAll(/^import\s+(?!type\s)([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/gm)) {
     if (resolveFile(path.resolve(path.dirname(importerFile), m[2])) !== target) continue;
     const clause = m[1].trim();
-    const braces = clause.match(/\{([\s\S]*)\}/);
+    const braces = clause.match(/\{([\s\S]*)}/);
     if (braces) {
       for (const part of braces[1].split(',')) {
         const spec = part.trim();
@@ -280,7 +280,7 @@ function importedNames(importerFile, target) {
         names.add(`${imported.trim()}:${(local || imported).trim()}`);
       }
     }
-    const head = clause.replace(/\{[\s\S]*\}/, '').replace(/,\s*$/, '').trim();
+    const head = clause.replace(/\{[\s\S]*}/, '').replace(/,\s*$/, '').trim();
     if (head.startsWith('* as ')) names.add(`*:${head.slice(5).trim()}`);
     else if (head) names.add('default');
   }
@@ -301,7 +301,7 @@ function exportNames(file, seen = new Set()) {
   /** @type {Set<string>} */
   const names = new Set();
   for (const m of source.matchAll(/^export\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|const|let|var|class|enum)\s+([A-Za-z_$][\w$]*)/gm)) names.add(m[1]);
-  for (const m of source.matchAll(/^export\s+(?!type\s)\{([^}]*)\}/gm)) {
+  for (const m of source.matchAll(/^export\s+(?!type\s)\{([^}]*)}/gm)) {
     for (const part of m[1].split(',')) {
       const spec = part.trim();
       if (!spec || spec.startsWith('type ')) continue;
@@ -493,17 +493,17 @@ function bundleOptions(modules, globalName) {
           .map(([i, mirror]) => `export * as __axPageNames${i} from ${JSON.stringify(path.relative(RENDERER, /** @type {string} */ (mirror)).split(path.sep).join('/'))};`),
       ].join('\n'),
       resolveDir: RENDERER,
-      loader: /** @type {const} */ ('ts'),
+      loader: /** @type {'ts'} */ ('ts'),
       sourcefile: 'renderer-classic.ts',
     },
     bundle: true,
-    format: /** @type {const} */ ('iife'),
+    format: /** @type {'iife'} */ ('iife'),
     globalName,
-    platform: /** @type {const} */ ('browser'),
+    platform: /** @type {'browser'} */ ('browser'),
     target: 'es2022',
-    jsx: /** @type {const} */ ('automatic'),
+    jsx: /** @type {'automatic'} */ ('automatic'),
     write: false,
-    logLevel: /** @type {const} */ ('silent'),
+    logLevel: /** @type {'silent'} */ ('silent'),
   };
 }
 

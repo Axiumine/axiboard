@@ -23,7 +23,8 @@ function mirrorOf(rel) {
 
 /**
  * Whether the mirror `file` exports a publisher named `name`.
- * @param {string} file @param {string} name
+ * @param {string} file
+ * @param {string} name
  */
 function exportsName(file, name) {
   return new RegExp(`^export\\s+(?:async\\s+)?function\\s+${name}\\b|^export\\s+const\\s+${name}\\b`, 'm').test(fs.readFileSync(file, 'utf8'));
@@ -39,7 +40,7 @@ function exportsName(file, name) {
 function publishersOf(source, baseDir) {
   /** @type {Map<string, string>} */
   const from = new Map();
-  for (const m of source.matchAll(/^import\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"];/gm)) {
+  for (const m of source.matchAll(/^import\s*\{([^}]*)}\s*from\s*['"]([^'"]+)['"];/gm)) {
     const rel = path.relative(RENDERER, path.resolve(baseDir, m[2]));
     for (const part of m[1].split(',')) {
       const name = part.trim().split(/\s+as\s+/).pop();
@@ -64,7 +65,8 @@ function entryPublishers(entryFile) {
 /**
  * `source` (an entry's text, its imports relative to `baseDir`) followed by the publishers of its installs, called
  * on window in the same order: for the harnesses that build an entry of their own.
- * @param {string} source @param {string} baseDir
+ * @param {string} source
+ * @param {string} baseDir
  */
 function withPublishers(source, baseDir) {
   const publishers = publishersOf(source, baseDir);

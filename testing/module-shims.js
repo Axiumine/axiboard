@@ -61,7 +61,7 @@ function genericShim(modulePath) {
     lines.push(`export function ${m[1]}(...args) { const fn = __axGlobal('${m[1]}'); return typeof fn === 'function' ? fn(...args) : undefined; }`);
   }
   // `export { a, b } from './x'`: the same forwarding functions (platformIsMac keeps the platform's own answer).
-  for (const m of source.matchAll(/^export \{([^}]+)\} from/gm)) {
+  for (const m of source.matchAll(/^export \{([^}]+)} from/gm)) {
     for (const part of m[1].split(',')) {
       const name = part.trim().split(/\s+as\s+/).pop();
       if (!name) continue;
@@ -91,7 +91,7 @@ function stateShim() {
     "export function sessionWindow() { return __axGlobal('SESSION_WINDOW') ?? null; }",
   ];
   // The keys and numbers keep their values; the Maps and Sets are the page's.
-  for (const m of source.matchAll(/^export const ([A-Za-z_$][\w$]*)(?:: [^=]+)? = ('[^']*'|\d+|\[[^\]]*\]);/gm)) {
+  for (const m of source.matchAll(/^export const ([A-Za-z_$][\w$]*)(?:: [^=]+)? = ('[^']*'|\d+|\[[^\]]*]);/gm)) {
     lines.push(`export const ${m[1]} = ${m[2]};`);
   }
   for (const m of source.matchAll(/^export const ([A-Za-z_$][\w$]*) = new (?:Map|Set)/gm)) {
@@ -124,7 +124,9 @@ function plansControllerShim() {
  * A module's accessors of what an island or an install made (settingsMain(), processViewerMain(),
  * projectHelpers()...): an object whose functions are the page's globals of their names, as the
  * functions were read by name; the module's other exports forward as in genericShim.
- * @param {string} modulePath @param {string[]} accessors @param {string[]} extra
+ * @param {string} modulePath
+ * @param {string[]} accessors
+ * @param {string[]} extra
  */
 function accessorsShim(modulePath, accessors, extra) {
   return genericShim(modulePath).split('\n').filter(line => !accessors.some(name => line.startsWith(`export function ${name}(`))).concat(extra).join('\n');
@@ -163,7 +165,8 @@ function projectFlowsShim() {
 
 /**
  * The accessors of the command palette and the prompt improver: their page functions, each a no-op when the page has none.
- * @param {string} modulePath @param {string} accessor
+ * @param {string} modulePath
+ * @param {string} accessor
  */
 function islandFunctionsShim(modulePath, accessor) {
   return accessorsShim(modulePath, [accessor], [
@@ -173,7 +176,8 @@ function islandFunctionsShim(modulePath, accessor) {
 
 /**
  * A page variable another module owns, read through its accessor: the global of that name.
- * @param {string} modulePath @param {string} accessor
+ * @param {string} modulePath
+ * @param {string} accessor
  */
 function variableShim(modulePath, accessor) {
   return accessorsShim(modulePath, [accessor], [`export function ${accessor}() { return __axGlobal('${accessor}'); }`]);

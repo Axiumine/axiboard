@@ -123,8 +123,11 @@ ${names.map(name => `export function ${name}() { return pageFunctions; }`).join(
 `;
 }
 
-/** The wrapX hooks of `real` (see WRAPS_FORWARDED), through the page's global when there is one. */
-/** @param {string} real @param {string} source */
+/**
+ * The wrapX hooks of `real` (see WRAPS_FORWARDED), through the page's global when there is one.
+ * @param {string} real
+ * @param {string} source
+ */
 function wrapsStandIn(real, source) {
   return `export * from ${JSON.stringify(real)};
 import * as REAL from ${JSON.stringify(real)};
@@ -144,8 +147,12 @@ function wrapForwards(names) {
   }).join('\n');
 }
 
-/** Any other page module: each exported function calls the page's global of that name when there is one. */
-/** @param {string} real @param {string} source @param {string[]} [optional] */
+/**
+ * Any other page module: each exported function calls the page's global of that name when there is one.
+ * @param {string} real
+ * @param {string} source
+ * @param {string[]} [optional]
+ */
 function functionsStandIn(real, source, optional = []) {
   const names = exportedFunctions(source);
   return `export * from ${JSON.stringify(real)};
@@ -169,8 +176,9 @@ export function ${name}(...args) {
  * Exports that are objects or classes (ICONS, a viewer class...) stand for page globals too: each
  * name in `names` becomes a stand-in that reaches the page's global of that name when there is one
  * (reads, calls and `new`), else the real export. Appended to the module's stand-in.
+ * @param {string} real
+ * @param {string[]} names
  */
-/** @param {string} real @param {string[]} names */
 function valuesStandIn(real, names) {
   return `import * as REAL_VALUES from ${JSON.stringify(real)};
 const GV = globalThis;
@@ -307,7 +315,9 @@ esbuild.build({
 /**
  * Whether a bundle whose inputs (esbuild metafile paths, relative to `cwd`) are `inputs` takes in a
  * page module that is not one of `keep`: then it needs buildClassic's stand-ins.
- * @param {string[]} inputs @param {string} cwd @param {string[]} [keep]
+ * @param {string[]} inputs
+ * @param {string} cwd
+ * @param {string[]} [keep]
  */
 function needsForwarding(inputs, cwd, keep = []) {
   const files = new Set(inputs.map(input => path.resolve(cwd, input)));

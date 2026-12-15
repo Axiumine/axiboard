@@ -13,7 +13,7 @@ import { PROJECT_WINDOW_TAB_LABELS, PROJECT_WINDOW_TAB_ORDER, openProjectTabWind
 import { revealSessionInProjects, showTrackInDrawer, trackGroupIndex } from '../../../../src/renderer/views/project-page/reveal';
 import {
   applySessionStatus, editingInPage, enterWorking, ensureWorkingTerminalVisible, hideProjectChrome, leaveProjectViews, leaveWorking,
-  observeProjectViewer, onMessagesShown, onSessionShown, onTaskLogShown, refreshProjectViews, showProjectHome, showProjectOverview,
+  onMessagesShown, onSessionShown, onTaskLogShown, refreshProjectViews, showProjectHome, showProjectOverview,
   showProjectTab, showRememberedProjectView, syncWorkingHeaderHeight, workingHeaderHeight,
 } from '../../../../src/renderer/views/project-page/routing';
 import { buildCardSessionRow, buildTrackCard, cardSessionKey, sessionsOfTrack } from '../../../../src/renderer/views/project-page/TrackCard';

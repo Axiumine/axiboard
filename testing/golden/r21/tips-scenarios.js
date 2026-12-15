@@ -16,7 +16,11 @@ const { runScenario } = require('./window-page');
 /** @type {Record<string, (golden: any) => Promise<object>>} */
 const SCENARIOS = {};
 
-/** @param {string} name @param {import('./window-page').WindowPageOptions} opts @param {(page: any, add: (label: string, more?: object) => void, tab: (name: string) => any) => Promise<void>} body */
+/**
+ * @param {string} name
+ * @param {import('./window-page').WindowPageOptions} opts
+ * @param {(page: any, add: (label: string, more?: object) => void, tab: (name: string) => any) => Promise<void>} body
+ */
 const scenario = (name, opts, body) => {
   SCENARIOS[name] = golden => runScenario(golden, { childWidth: 300, ...opts }, async (p, add) => {
     const flags = { focusVisible: false };
@@ -36,9 +40,17 @@ const scenario = (name, opts, body) => {
   });
 };
 
-/** @param {any} p @param {any} tab @param {'main'|'child'} [where] */
+/**
+ * @param {any} p
+ * @param {any} tab
+ * @param {'main'|'child'} [where]
+ */
 const enter = (p, tab, where = 'main') => p.fire(where, tab, 'mouseenter', { bubbles: false }, 'MouseEvent');
-/** @param {any} p @param {any} tab @param {'main'|'child'} [where] */
+/**
+ * @param {any} p
+ * @param {any} tab
+ * @param {'main'|'child'} [where]
+ */
 const leave = (p, tab, where = 'main') => p.fire(where, tab, 'mouseleave', { bubbles: false }, 'MouseEvent');
 
 scenario('show-after-delay', {}, async (p, step, tab) => {

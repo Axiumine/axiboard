@@ -9,11 +9,6 @@
 // load: the classic scripts that define them run after the islands bundle) and typed here, in one
 // place, in the style of shell-page.ts, whose `call` and `maybe` it extends. Not declared as globals
 // on purpose: the names would become properties of `window` for every file of the renderer's types.
-type LegacyAnyFn = (...args: never[]) => unknown;
-const legacyFn = <F extends LegacyAnyFn = (...args: unknown[]) => unknown>(name: string): F | undefined => {
-  const value = (window as unknown as Record<string, unknown>)[name];
-  return typeof value === 'function' ? (value as F) : undefined;
-};
 const legacy = {
   activeTab: (): string | undefined => (window as unknown as { activeTab?: string }).activeTab,
   sessionMap: (): Map<string, unknown> | undefined => (window as unknown as { sessionMap?: Map<string, unknown> }).sessionMap,

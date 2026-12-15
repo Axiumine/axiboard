@@ -123,7 +123,10 @@ function bindPage(context) {
   restores.push(() => { bridgeMap.clear(); for (const [id, session] of saved) bridgeMap.set(id, session); });
 
   const seam = deps.pageDeps;
-  /** @param {string} name @param {unknown} value */
+  /**
+   * @param {string} name
+   * @param {unknown} value
+   */
   const point = (name, value) => {
     const before = seam[name];
     seam[name] = value;

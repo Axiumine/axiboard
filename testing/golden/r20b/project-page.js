@@ -211,7 +211,7 @@ async function loadProjectPage(golden, opts = {}) {
   if (opts.window) {
     query.set('projectWindow', opts.window.projectId);
     if (opts.window.tab) query.set('tab', opts.window.tab);
-    for (const key of /** @type {const} */ (['compare', 'file'])) {
+    for (const key of /** @type {Array<'compare' | 'file'>} */ (['compare', 'file'])) {
       const value = opts.window[key];
       if (value !== undefined) query.set(key, typeof value === 'string' ? value : JSON.stringify(value));
     }
@@ -642,11 +642,8 @@ async function loadProjectPage(golden, opts = {}) {
     }
     await env.settle();
   };
-  /**
-   * Dispatches a drag event with files on its dataTransfer.
-   * @param {string} selector @param {string} type @param {Array<{ path: string }>} [fileList]
-   */
-  const drag = async (selector, type, fileList = []) => {
+  /** Dispatches a drag event with files on its dataTransfer. */
+  const drag = async (/** @type {string} */ selector, /** @type {string} */ type, /** @type {Array<{ path: string }>} */ fileList = []) => {
     const event = new w.Event(type, { bubbles: true, cancelable: true });
     Object.defineProperty(event, 'dataTransfer', { value: { files: fileList, dropEffect: '' } });
     doc.querySelector(selector).dispatchEvent(event);
@@ -663,11 +660,8 @@ async function loadProjectPage(golden, opts = {}) {
     }
     return golden.normalizeHtml(holder, { skip: '', inner: true });
   };
-  /**
-   * Selects a project and shows its page (showProjectOverview) on a tab, as the sidebar's click does.
-   * @param {string} [id] @param {string} [tab]
-   */
-  const open = async (id = 'p1', tab) => {
+  /** Selects a project and shows its page (showProjectOverview) on a tab, as the sidebar's click does. */
+  const open = async (/** @type {string} */ id = 'p1', /** @type {string} */ tab) => {
     await env.run((/** @type {any} */ win) => {
       win.projectsUi.selectedProjectId = id;
       if (tab) win.setProjectTab(id, tab);

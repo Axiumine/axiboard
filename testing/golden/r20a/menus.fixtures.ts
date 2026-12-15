@@ -10,6 +10,8 @@ import { HOME, plainMenu, pressItem } from './list-world';
 import type { Driver, Scenario } from './list-world';
 
 type Json = Record<string, unknown>;
+/** A menu item that can be clicked: the page's handler may return a promise, which the step waits for. */
+type Clickable = Json & { onClick(): void | Promise<void> };
 const project = (d: Driver, id: string): Json => d.world.cachedProjectTreeAll.projects.find(p => p.id === id) as Json;
 const sessionIn = (d: Driver, id: string): Json => d.world.sessionMap.get(id) as Json;
 const menu = async (d: Driver, fn: string, ...args: unknown[]): Promise<unknown> => d.call(fn, ...args);
@@ -32,7 +34,7 @@ export const SCENARIOS: Record<string, Scenario> = {
         d.snap(`click: ${labels.join(' > ')}`);
       }
       const tab = (items as Json[]).find(i => i.label === 'Git') as Json;
-      await (tab.side as Json & { onClick(): void }).onClick();
+      await (tab.side as Clickable).onClick();
       d.snap('the button at the right of the Git row opens it in a window of its own');
     },
   },
@@ -189,8 +191,8 @@ export const SCENARIOS: Record<string, Scenario> = {
       d.snap('click Stop all');
       const tab = await menu(d, 'projectTabMenuItem', shop, 'knowledge', '<svg></svg>');
       d.snap('a tab row', { item: plain([tab]) });
-      await (tab as Json & { onClick(): void }).onClick();
-      await ((tab as Json).side as Json & { onClick(): void }).onClick();
+      await (tab as Clickable).onClick();
+      await ((tab as Json).side as Clickable).onClick();
       d.snap('its clicks');
     },
   },

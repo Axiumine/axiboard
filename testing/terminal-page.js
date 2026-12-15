@@ -243,7 +243,8 @@ function loadTerminalPage(opts = {}) {
       el.className = 'xterm';
       el.innerHTML = '<div class="xterm-screen"></div><textarea class="xterm-helper-textarea"></textarea>';
       container.appendChild(el);
-      this.element = el;
+      // xterm's own types make `element` read-only: the fake sets it on itself, as a plain assignment would.
+      Object.assign(this, { element: el });
     }
     attachCustomKeyEventHandler(fn) { note(this.__fake + '.attachCustomKeyEventHandler'); this.keyHandler = fn; }
     on(kind, fn) {

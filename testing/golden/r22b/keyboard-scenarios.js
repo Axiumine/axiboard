@@ -43,12 +43,8 @@ const { loadAppPage, manyFolders, project, session } = require('../r22a/app-page
 /** @type {Record<string, (golden: any, variant?: string) => Promise<object>>} */
 const SCENARIOS = {};
 
-/**
- * Loads the page, runs `body(page, add)` and closes it.
- * @param {any} golden @param {string | undefined} variant @param {import('../r22a/app-page').AppPageOptions} opts
- * @param {(page: any, add: (name: string, regions?: string[], extra?: object) => void) => Promise<void>} body
- */
-async function run(golden, variant, opts, body) {
+/** Loads the page, runs `body(page, add)` and closes it. */
+async function run(/** @type {any} */ golden, /** @type {string | undefined} */ variant, /** @type {import('../r22a/app-page').AppPageOptions} */ opts, /** @type {(page: any, add: (name: string, regions?: string[], extra?: object) => void) => Promise<void>} */ body) {
   const page = await loadAppPage(golden, { ...opts, variant: /** @type {any} */ (variant || 'legacy') });
   /** @type {object[]} */
   const steps = [];
@@ -63,8 +59,7 @@ async function run(golden, variant, opts, body) {
   return { steps };
 }
 
-/** @param {string} name @param {import('../r22a/app-page').AppPageOptions} opts @param {(page: any, add: any) => Promise<void>} body */
-const scenario = (name, opts, body) => {
+const scenario = (/** @type {string} */ name, /** @type {import('../r22a/app-page').AppPageOptions} */ opts, /** @type {(page: any, add: any) => Promise<void>} */ body) => {
   SCENARIOS[name] = (golden, variant) => run(golden, variant, opts, body);
 };
 
@@ -248,12 +243,11 @@ scenario('global-attached-overview', FIXTURE(), async (page, add) => {
 /**
  * The sweep of a detached sidebar: the same keys from the main window's body, the sidebar window's body and its search box.
  * Some keys leave the Session Overview (Cmd+Shift+] from a text field shows a session): `when === 'overview'` opens it again before each step.
- * @param {any} page @param {any} add @param {string} when
  */
-async function detachedSweep(page, add, when) {
+async function detachedSweep(/** @type {any} */ page, /** @type {any} */ add, /** @type {string} */ when) {
   const prep = async () => { if (when === 'overview') await openOverview(page); };
   addTextarea(page.child(), 'kb-probe');
-  for (const [where, target, label] of /** @type {const} */ ([['main', undefined, "the main window's body"], ['child', undefined, "the sidebar window's body"], ['child', '#search-input', "the sidebar window's search box"], ['child', '#kb-probe', "a textarea in the sidebar window"]])) {
+  for (const [where, target, label] of /** @type {Array<['main' | 'child', string | undefined, string]>} */ ([['main', undefined, "the main window's body"], ['child', undefined, "the sidebar window's body"], ['child', '#search-input', "the sidebar window's search box"], ['child', '#kb-probe', "a textarea in the sidebar window"]])) {
     await prep();
     add(`${when}: the navigation keys in ${label}`, [], { keys: await press(page, NAV(where, target)), look: look(page) });
     await prep();
@@ -293,8 +287,7 @@ scenario('main-only-shortcuts', DETACHED(), async (page, add) => {
   add('two sessions open, b1 in front', [], { look: look(page) });
   const K = { ...CMD_SHIFT, code: 'KeyK' };
   const P = { ...CMD_SHIFT, code: 'KeyP' };
-  /** @param {string} when @param {'main' | 'child'} where */
-  const sweep = async (when, where) => {
+  const sweep = async (/** @type {string} */ when, /** @type {'main' | 'child'} */ where) => {
     const w = `the ${where === 'main' ? 'main' : "sidebar's"} window`;
     add(`${when}: Cmd+Shift+K in ${w} (the Commands palette)`, ['.cmdp'], { keys: await press(page, [{ in: where, key: 'k', init: K }]), look: look(page) });
     add(`${when}: Cmd+Shift+K again in ${w}`, ['.cmdp'], { keys: await press(page, [{ in: where, key: 'k', init: K }]), look: look(page) });
@@ -332,11 +325,8 @@ const openReact = page => page.call((/** @type {any} */ w) => { w.__kbResult = n
 /** What the prompt answered, once it closed (null while it is open or for the React dialog). @param {any} page */
 const answered = page => page.w.__kbResult || null;
 
-/**
- * The same rounds for a dialog, in the windows there are. `opened()` is how the page tells it is open.
- * @param {any} page @param {any} add @param {string} when @param {(page: any) => Promise<any>} open @param {boolean} detached
- */
-async function dialogRounds(page, add, when, open, detached) {
+/** The same rounds for a dialog, in the windows there are. `opened()` is how the page tells it is open. */
+async function dialogRounds(/** @type {any} */ page, /** @type {any} */ add, /** @type {string} */ when, /** @type {(page: any) => Promise<any>} */ open, /** @type {boolean} */ detached) {
   const state = () => ({ look: look(page), answered: answered(page) });
   await open(page);
   add(`${when}: the dialog is open`, [], state());
@@ -409,7 +399,9 @@ async function escapes(page, add, where, count) {
 
 /**
  * The Session Overview with a card maximized, a context menu over it and a prompt dialog over that.
- * @param {any} page @param {any} add @param {'main' | 'child'} lastIn  the window the user last pressed in (the menu opens there, the dialog in the main window)
+ * @param {any} page
+ * @param {any} add
+ * @param {'main' | 'child'} lastIn  the window the user last pressed in (the menu opens there, the dialog in the main window)
  */
 async function stack(page, add, lastIn) {
   await openOverview(page);
@@ -502,7 +494,7 @@ async function overviewKeys(page, add, where, when) {
     keys: await press(page, [
       { in: where, key: 'Escape', target: probe },
       { in: where, key: 'Escape', target: term },
-      ...(where === 'main' ? [{ in: /** @type {const} */ ('main'), key: 'Escape', target: '.terminal-container' }] : []),
+      ...(where === 'main' ? [{ in: /** @type {'main'} */ ('main'), key: 'Escape', target: '.terminal-container' }] : []),
       { in: where, key: 'Escape', target: '#search-input' },
     ]),
     look: look(page),

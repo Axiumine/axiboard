@@ -12,7 +12,6 @@
 // globalThis.document at the context's document, or at a body-less stand-in
 // when it has none (escapeHtml, which the helpers use, builds a div and reads
 // its innerHTML; gitChangesConfirm paints nothing without a body).
-const vm = require('node:vm');
 const srcPaths = require('./paths');
 
 const NAMES = [

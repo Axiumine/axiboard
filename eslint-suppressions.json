@@ -15359,11 +15359,6 @@
       "count": 1
     }
   },
-  "testing/git-workspace-vm.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "testing/golden/env.js": {
     "no-empty": {
       "count": 2
@@ -15383,16 +15378,10 @@
     }
   },
   "testing/golden/load-legacy.js": {
-    "no-regex-spaces": {
-      "count": 1
-    },
     "sonarjs/cognitive-complexity": {
       "count": 1
     },
     "sonarjs/no-nested-conditional": {
-      "count": 1
-    },
-    "sonarjs/no-regex-spaces": {
       "count": 1
     }
   },
@@ -15755,9 +15744,6 @@
     },
     "sonarjs/no-nested-template-literals": {
       "count": 1
-    },
-    "sonarjs/no-unused-collection": {
-      "count": 1
     }
   },
   "testing/golden/r18a/overview-scenarios.js": {
@@ -15802,9 +15788,6 @@
   },
   "testing/golden/r18b/sessions-tab-scenarios.js": {
     "max-lines": {
-      "count": 1
-    },
-    "no-unused-vars": {
       "count": 1
     },
     "sonarjs/no-nested-template-literals": {
@@ -15971,12 +15954,6 @@
     }
   },
   "testing/golden/r20a/menus.fixtures.ts": {
-    "@typescript-eslint/await-thenable": {
-      "count": 3
-    },
-    "@typescript-eslint/no-confusing-void-expression": {
-      "count": 3
-    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     }
@@ -16021,9 +15998,6 @@
     "max-lines": {
       "count": 1
     },
-    "no-unused-vars": {
-      "count": 1
-    },
     "security/detect-unsafe-regex": {
       "count": 1
     },
@@ -16054,9 +16028,6 @@
       "count": 7
     },
     "sonarjs/no-nested-template-literals": {
-      "count": 1
-    },
-    "sonarjs/no-unused-collection": {
       "count": 1
     }
   },
@@ -16092,11 +16063,6 @@
       "count": 1
     },
     "sonarjs/todo-tag": {
-      "count": 1
-    }
-  },
-  "testing/golden/r22a/scenarios-ui.js": {
-    "no-unused-vars": {
       "count": 1
     }
   },
@@ -16287,17 +16253,6 @@
   "testing/page-doubles/project-page-shell-page.ts": {
     "@typescript-eslint/no-unnecessary-type-parameters": {
       "count": 3
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "testing/page-doubles/project-page-tabs-page.ts": {
-    "@typescript-eslint/no-unnecessary-type-parameters": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "testing/page-global.ts": {
@@ -16348,14 +16303,6 @@
       "count": 1
     }
   },
-  "testing/page-names/views/project-page/shell-install.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "sonarjs/unused-import": {
-      "count": 1
-    }
-  },
   "testing/page-names/views/projects/list-island.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
@@ -16363,14 +16310,6 @@
   },
   "testing/page-names/views/prompt-improver/PromptImproverMain.tsx": {
     "@typescript-eslint/no-dynamic-delete": {
-      "count": 1
-    }
-  },
-  "testing/page-names/views/schedules/island.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "sonarjs/unused-import": {
       "count": 1
     }
   },

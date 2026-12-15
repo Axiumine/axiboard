@@ -17,6 +17,11 @@ const renderLeaf = vi.fn((key: string): HTMLElement => {
 });
 const leafOf = (mount: TileMount, key: string): HTMLElement | null => mount.root.querySelector(`[data-key="${key}"]`);
 const dividers = (mount: TileMount): HTMLElement[] => [...mount.root.querySelectorAll<HTMLElement>('.tile-divider')];
+const dividerAt = (mount: TileMount, index: number): HTMLElement => {
+  const found = dividers(mount).at(index);
+  if (!found) throw new Error(`no divider ${index}`);
+  return found;
+};
 
 function host(): HTMLElement {
   const container = document.createElement('div');
@@ -54,7 +59,8 @@ describe('mountTileTree drawing', () => {
     expect([a?.style.left, a?.style.top, a?.style.right, a?.style.bottom]).toEqual(['0px', '0px', `calc(60% + ${TILE_GAP}px)`, '0px']);
     const b = leafOf(mount, 'B');
     expect([b?.style.left, b?.style.top, b?.style.right, b?.style.bottom]).toEqual([`calc(40% + ${TILE_GAP}px)`, '0px', '0px', `calc(75% + ${TILE_GAP}px)`]);
-    const [rowDivider, colDivider] = dividers(mount);
+    const rowDivider = dividerAt(mount, 0);
+    const colDivider = dividerAt(mount, 1);
     expect(rowDivider.className).toBe('tile-divider tile-divider-row');
     expect([rowDivider.style.left, rowDivider.style.width, rowDivider.style.top, rowDivider.style.height]).toEqual([`calc(40% - ${TILE_GAP}px)`, `${TILE_GAP * 2}px`, '0%', '100%']);
     expect(colDivider.className).toBe('tile-divider tile-divider-col');
@@ -85,7 +91,7 @@ describe('mountTileTree drawing', () => {
     expect(dividers(mount).every(divider => divider.hidden)).toBe(true);
     mount.update(tree, { zoomedId: 'Z' });
     expect(mount.root.classList.contains('tile-zoomed')).toBe(false);
-    expect([leafOf(mount, 'A')?.hidden, dividers(mount)[0]?.hidden]).toEqual([false, false]);
+    expect([leafOf(mount, 'A')?.hidden, dividerAt(mount, 0).hidden]).toEqual([false, false]);
     mount.update(tree, { zoomedId: null });
     expect(mount.root.classList.contains('tile-zoomed')).toBe(false);
   });
@@ -137,7 +143,7 @@ describe('a divider dragged', () => {
   const setup = (onRatio = vi.fn(), tree: TileNode = split('row', leaf('A'), leaf('B'))) => {
     const mount = mountTileTree(host(), tree, { renderLeaf, onRatio });
     measured(mount);
-    const divider = dividers(mount)[0];
+    const divider = dividerAt(mount, 0);
     divider.setPointerCapture = vi.fn();
     divider.releasePointerCapture = vi.fn();
     return { mount, divider, onRatio };
@@ -158,7 +164,7 @@ describe('a divider dragged', () => {
   it('resizes along a column, by the share of the split inside its own rect', () => {
     const tree = split('row', leaf('A'), split('col', leaf('B'), leaf('C')));
     const { mount, onRatio } = setup(vi.fn(), tree);
-    const divider = dividers(mount)[1];
+    const divider = dividerAt(mount, 1);
     divider.setPointerCapture = vi.fn();
     divider.dispatchEvent(pointer('pointerdown'));
     expect(mount.root.classList.contains('tile-dragging-col')).toBe(true);
@@ -196,7 +202,7 @@ describe('a divider dragged', () => {
     expect(quiet.onRatio).not.toHaveBeenCalled();
     const mount = mountTileTree(host(), split('row', leaf('A'), leaf('B')), { renderLeaf });
     measured(mount);
-    const divider = dividers(mount)[0];
+    const divider = dividerAt(mount, 0);
     divider.dispatchEvent(pointer('pointerdown'));
     divider.dispatchEvent(pointer('pointermove', { clientX: 300 }));
     expect(() => divider.dispatchEvent(pointer('pointerup'))).not.toThrow();

@@ -178,9 +178,9 @@ describe('the buttons of a pane', () => {
     const items = [{ label: 'Like this one' }];
     const withMenu = actionsOf({ splitMenu: vi.fn(() => items) });
     btn(pane('S1', withMenu), 'split').click();
-    const shown = fns.showContextMenu.mock.calls[0];
-    expect(shown[0]).toBe(items);
-    expect((shown[1] as { anchor: Element }).anchor.className).toContain('tile-btn-split');
+    const [shownItems, shownAt] = fns.showContextMenu.mock.calls.at(0) ?? [];
+    expect(shownItems).toBe(items);
+    expect((shownAt as { anchor: Element }).anchor.className).toContain('tile-btn-split');
     expect(withMenu.split).not.toHaveBeenCalled();
     const emptyMenu = actionsOf({ splitMenu: vi.fn(() => []) });
     btn(pane('S2', emptyMenu), 'split').click();

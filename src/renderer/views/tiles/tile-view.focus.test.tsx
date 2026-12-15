@@ -22,9 +22,10 @@ vi.mock('../../terminal/terminal-gpu', async () => (await import('./tile-view.sc
 vi.mock('../../app/keymap/keymap', async () => (await import('./tile-view.scenarios')).modules['../../app/keymap/keymap']);
 
 import { app, openSessions, sessionMap } from '../../app/shell/state';
-import { addSession, fns, helperTable, resetWorld } from './tile-view.scenarios';
+import { addSession, entryOf, fns, helperTable, resetWorld } from './tile-view.scenarios';
 import { focusTilePane, keepTileKeysAway, removeFromSplit, syncTileLayout, takeOutOfSplit, tileFocusAfter, tileKeysInLayout, tileSiblingIds, tileState, tileStore, toggleTileZoom } from './tile-view';
 import * as view from './tile-view';
+import type { FakeEntry } from './tile-view.scenarios';
 import type { TileNode } from './tile-layout-model';
 
 const leaf = (id: string): TileNode => ({ session: id });
@@ -32,11 +33,13 @@ const row = (a: TileNode, b: TileNode, ratio = 0.5): TileNode => ({ split: 'row'
 const col = (a: TileNode, b: TileNode): TileNode => ({ split: 'col', ratio: 0.5, a, b });
 
 /** Sessions that run in the terminal area, a layout of them in the store, drawn for the first of them. */
-function drawn(ids: string[], tree: TileNode, { visible = ids[0] }: { visible?: string } = {}) {
-  const entries = Object.fromEntries(ids.map(id => [id, addSession(id, { visible: id === visible })]));
+function drawn(ids: string[], tree: TileNode, { visible }: { visible?: string } = {}): Record<string, FakeEntry> {
+  const [first = ''] = ids;
+  const shown = visible ?? first;
+  const entries = Object.fromEntries(ids.map(id => [id, addSession(id, { visible: id === shown })]));
   tileStore().set('L1', tree, 'main');
-  app.activeSessionId = ids[0];
-  syncTileLayout(ids[0]);
+  app.activeSessionId = first;
+  syncTileLayout(first);
   return entries;
 }
 const paneOf = (id: string): HTMLElement => {
@@ -64,27 +67,27 @@ describe('focus, maximize and leaving the split', () => {
     rowB.dataset.sessionId = 'B';
     document.body.append(sidebarRow, rowB);
     fns.projectForSession.mockReturnValue({ project: { id: 'p' } });
-    entries['A'].terminal.focus.mockClear();
+    entryOf(entries, 'A').terminal.focus.mockClear();
     expect(focusTilePane('B')).toBe(true);
     expect(fns.setActiveSession).toHaveBeenCalledWith('B');
     expect(fns.clearNotifications).toHaveBeenCalledWith('B');
     expect([sidebarRow.classList.contains('active'), rowB.classList.contains('active')]).toEqual([false, true]);
-    expect(entries['A'].element.classList.contains('visible')).toBe(false);
-    expect(entries['B'].element.classList.contains('visible')).toBe(true);
+    expect(entryOf(entries, 'A').element.classList.contains('visible')).toBe(false);
+    expect(entryOf(entries, 'B').element.classList.contains('visible')).toBe(true);
     expect(fns.showTerminalHeader).toHaveBeenCalledWith(expect.objectContaining({ sessionId: 'B' }));
     expect(fns.rememberProjectSession).toHaveBeenCalledWith({ id: 'p' }, 'B');
     expect(fns.saveProjectsUi).toHaveBeenCalledTimes(1);
     expect(fns.refreshProjectDrawers).toHaveBeenCalledTimes(1);
     expect(tileState.focusedId).toBe('B');
-    expect(entries['B'].terminal.focus).toHaveBeenCalledTimes(1);
+    expect(entryOf(entries, 'B').terminal.focus).toHaveBeenCalledTimes(1);
   });
 
   it('focus without the terminal, for the pane that is in focus already, and for a project the helpers do not know', () => {
     const entries = drawn(['A', 'B'], row(leaf('A'), leaf('B')));
     app.activeSessionId = 'A';
-    entries['A'].terminal.focus.mockClear();
+    entryOf(entries, 'A').terminal.focus.mockClear();
     expect(focusTilePane('A', { focusTerminal: false })).toBe(true);
-    expect(entries['A'].terminal.focus).not.toHaveBeenCalled();
+    expect(entryOf(entries, 'A').terminal.focus).not.toHaveBeenCalled();
     expect(fns.setActiveSession).not.toHaveBeenCalled();
     fns.projectForSession.mockReturnValue(null);
     focusTilePane('B');
@@ -115,7 +118,7 @@ describe('focus, maximize and leaving the split', () => {
   it('a focus on a layout whose terminal is not shown just takes the focus, and a pane that left the app uses its terminal\'s session', () => {
     const entries = drawn(['A', 'B'], row(leaf('A'), leaf('B')), { visible: 'none' });
     sessionMap().delete('B');
-    entries['B'].session = undefined;
+    Reflect.deleteProperty(entryOf(entries, 'B'), 'session');
     expect(focusTilePane('B', { focusTerminal: false })).toBe(true);
     expect(fns.showTerminalHeader).toHaveBeenCalledWith(undefined);
   });
@@ -205,11 +208,11 @@ describe('Remove from split', () => {
     const entries = drawn(['A', 'B', 'C'], row(leaf('A'), row(leaf('B'), leaf('C'))));
     tileState.zoomedId = 'B';
     app.activeSessionId = 'A';
-    entries['A'].terminal.focus.mockClear();
+    entryOf(entries, 'A').terminal.focus.mockClear();
     expect(takeOutOfSplit('B', { onScreen: true, focused: false })).toBe(true);
     expect(tileState.zoomedId).toBeNull();
     expect(fns.showSession).not.toHaveBeenCalled();
-    expect(entries['A'].terminal.focus).toHaveBeenCalledTimes(1);
+    expect(entryOf(entries, 'A').terminal.focus).toHaveBeenCalledTimes(1);
     expect(takeOutOfSplit('C', { onScreen: false, focused: false })).toBe(true);
     expect(tileState.mount).toBeNull();
   });

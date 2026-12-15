@@ -24,20 +24,23 @@ vi.mock('../../app/keymap/keymap', async () => (await import('./tile-view.scenar
 
 import { app, openSessions, setProjectWindowInfo } from '../../app/shell/state';
 import { ICONS } from '../../ui/icons';
-import { addSession, fns, gpu, helperTable, resetWorld } from './tile-view.scenarios';
+import { addSession, entryOf, fns, gpu, helperTable, resetWorld } from './tile-view.scenarios';
 import { drawTileLayout, newTileLayoutId, paintTilePanes, refreshTileView, runTileAction, saveTileRatio, syncTileLayout, tileButton, tileCurrentId, tileLayoutFor, tilePaneFor, tilePaneMenuItems, tileSessionName, tileSessionOf, tileSplitKindItems, tileState, tileStore, tileViewBlocked, tileViewOnScreen, tileViewState } from './tile-view';
 import * as view from './tile-view';
+import type { FakeEntry } from './tile-view.scenarios';
 import type { TileNode } from './tile-layout-model';
 
 const leaf = (id: string): TileNode => ({ session: id });
 const row = (a: TileNode, b: TileNode, ratio = 0.5): TileNode => ({ split: 'row', ratio, a, b });
 
 /** Sessions that run in the terminal area, a layout of them in the store, drawn for the first of them. */
-function drawn(ids: string[], tree: TileNode, { visible = ids[0] }: { visible?: string } = {}) {
-  const entries = Object.fromEntries(ids.map(id => [id, addSession(id, { visible: id === visible })]));
+function drawn(ids: string[], tree: TileNode, { visible }: { visible?: string } = {}): Record<string, FakeEntry> {
+  const [first = ''] = ids;
+  const shown = visible ?? first;
+  const entries = Object.fromEntries(ids.map(id => [id, addSession(id, { visible: id === shown })]));
   tileStore().set('L1', tree, 'main');
-  app.activeSessionId = ids[0];
-  syncTileLayout(ids[0]);
+  app.activeSessionId = first;
+  syncTileLayout(first);
   return entries;
 }
 const paneOf = (id: string): HTMLElement => {
@@ -252,11 +255,11 @@ describe('drawing the layout', () => {
     expect(tileState.layoutId).toBe('L1');
     expect([...tileState.panes.keys()]).toEqual(['A', 'B']);
     expect(tileState.mount?.root.parentElement?.id).toBe('terminals');
-    expect(entries['A'].element.parentElement).toBe(paneOf('A').querySelector('.tile-pane-body'));
-    expect(entries['B'].element.classList.contains('tile-mode')).toBe(true);
+    expect(entryOf(entries, 'A').element.parentElement).toBe(paneOf('A').querySelector('.tile-pane-body'));
+    expect(entryOf(entries, 'B').element.classList.contains('tile-mode')).toBe(true);
     expect(tileState.focusedId).toBe('A');
     expect(fns.gpuTouch).toHaveBeenCalledWith('A');
-    expect(entries['A'].terminal.focus).toHaveBeenCalledTimes(1);
+    expect(entryOf(entries, 'A').terminal.focus).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the layout drawn when the same session is shown again, and draws a changed one in the same root', () => {
@@ -270,7 +273,7 @@ describe('drawing the layout', () => {
     syncTileLayout('A');
     expect(tileState.mount?.root).toBe(root);
     expect([...tileState.panes.keys()]).toEqual(['A', 'B', 'C']);
-    expect(entries['A'].terminal.focus).toHaveBeenCalled();
+    expect(entryOf(entries, 'A').terminal.focus).toHaveBeenCalled();
   });
 
   it('a pane that leaves the layout is released, and the zoom of a pane that left is gone', () => {
@@ -318,8 +321,8 @@ describe('drawing the layout', () => {
     addSession('Solo');
     syncTileLayout('Solo');
     expect(tileState.mount).toBeNull();
-    expect(entries['A'].element.parentElement?.id).toBe('terminals');
-    expect(entries['A'].element.classList.contains('tile-mode')).toBe(false);
+    expect(entryOf(entries, 'A').element.parentElement?.id).toBe('terminals');
+    expect(entryOf(entries, 'A').element.classList.contains('tile-mode')).toBe(false);
     expect(fns.refreshSessionsBar).toHaveBeenCalled();
   });
 

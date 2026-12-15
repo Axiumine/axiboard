@@ -35,17 +35,19 @@ const leaf = (id: string): TileNode => ({ session: id });
 const row = (a: TileNode, b: TileNode): TileNode => ({ split: 'row', ratio: 0.5, a, b });
 
 function layoutOf(ids: string[]): void {
-  for (const id of ids) addSession(id, { visible: id === ids[0] });
-  tileStore().set('L1', ids.slice(1).reduce<TileNode>((tree, id) => row(tree, leaf(id)), leaf(ids[0])), 'main');
-  app.activeSessionId = ids[0];
-  syncTileLayout(ids[0]);
+  const [first = '', ...others] = ids;
+  for (const id of ids) addSession(id, { visible: id === first });
+  tileStore().set('L1', others.reduce<TileNode>((tree, id) => row(tree, leaf(id)), leaf(first)), 'main');
+  app.activeSessionId = first;
+  syncTileLayout(first);
 }
 const button = (id: string): HTMLButtonElement => {
   const found = document.getElementById(id);
   if (!(found instanceof HTMLButtonElement)) throw new Error(`no button #${id}`);
   return found;
 };
-type Api = Record<string, ReturnType<typeof vi.fn>>;
+type ApiName = 'onSessionDetected' | 'onSessionForked' | 'onProcessExited' | 'onCliBusyState';
+type Api = Record<ApiName, ReturnType<typeof vi.fn>>;
 const win = window as unknown as { api?: Api };
 
 beforeEach(() => { resetWorld(view); });
@@ -292,7 +294,7 @@ describe('installTileView', () => {
   const api = (): Api => ({
     onSessionDetected: vi.fn(), onSessionForked: vi.fn(), onProcessExited: vi.fn(), onCliBusyState: vi.fn(),
   });
-  const handler = (name: string): ((...args: unknown[]) => void) => (win.api as Api)[name].mock.calls.at(-1)?.[0] as (...args: unknown[]) => void;
+  const handler = (name: ApiName): ((...args: unknown[]) => void) => (win.api as Api)[name].mock.calls.at(-1)?.[0] as (...args: unknown[]) => void;
 
   it('listens to nothing on a page without the api, or in a project window', () => {
     installTileView();

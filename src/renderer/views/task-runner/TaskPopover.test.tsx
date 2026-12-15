@@ -113,7 +113,7 @@ describe('TaskPopoverBody rows', () => {
     const detail = (label: string) => row(label).querySelector('.task-row-detail')?.textContent;
     expect([detail('e'), detail('x'), detail('n')]).toEqual(['spawn ENOENT', 'Task exited with code 3.', 'Task failed.']);
     expect(row('e').querySelector('.task-row-detail')?.className).toContain('task-row-error');
-    fireEvent.click(screen.getAllByRole('button', { name: 'View log for e' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'View log for e' }));
     await waitFor(() => expect(a.showTaskLog).toHaveBeenCalledWith('/work/demo', 'e'));
     expect(a.closeTaskPopover).toHaveBeenCalledTimes(1);
     expect(a.runProjectTask).not.toHaveBeenCalled();

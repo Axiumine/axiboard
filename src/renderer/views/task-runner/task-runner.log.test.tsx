@@ -75,18 +75,18 @@ function got<T>(value: T | null | undefined): T {
   return value;
 }
 
-type Api = Record<string, ReturnType<typeof vi.fn>>;
-const api: Api = {};
-const win = window as unknown as { api?: Api };
 const API_NAMES = ['openExternal', 'sendTaskInput', 'resizeTask', 'getTaskRun', 'startTask', 'restartTask', 'stopTask', 'stopAllTasks',
-  'listProjectTasks', 'onTaskOutput', 'onTaskStateChanged', 'onProjectTasksChanged'];
+  'listProjectTasks', 'onTaskOutput', 'onTaskStateChanged', 'onProjectTasksChanged'] as const;
+type Api = Record<(typeof API_NAMES)[number], ReturnType<typeof vi.fn>>;
+const api = {} as Api;
+const win = window as unknown as { api?: Api };
 const SKELETON = `<div id="terminals"></div><div id="placeholder"></div><div id="grid-viewer"></div>
   <div id="terminal-header"><span id="terminal-header-name"></span><span id="terminal-header-id"></span>
   <span id="terminal-header-status"></span><span id="terminal-header-shell"></span>
   <span id="terminal-header-pty-title"></span><button id="terminal-stop-btn"></button><button id="terminal-restart-task-btn"></button></div>`;
 const text = (id: string): string => document.getElementById(id)?.textContent ?? '';
 const view = () => taskRunnerPageVariables.activeTaskView.get();
-const lastTerminal = () => h.terminals[h.terminals.length - 1];
+const lastTerminal = () => got(h.terminals.at(-1));
 const run = (extra = {}) => ({ projectPath: '/p', label: 'dev', state: 'running', running: true, output: '', ...extra });
 
 beforeEach(() => {
@@ -368,7 +368,7 @@ describe('the popover buttons', () => {
 });
 
 describe('installTaskRunner', () => {
-  const handler = (name: string) => got(api[name].mock.calls.at(-1))[0] as (...args: unknown[]) => unknown;
+  const handler = (name: keyof Api) => got(api[name].mock.calls.at(-1))[0] as (...args: unknown[]) => unknown;
 
   it('closes the popover when a menu opens', () => {
     installTaskRunner();
@@ -379,7 +379,7 @@ describe('installTaskRunner', () => {
   });
 
   it('does not hear the main process on a page without the preload api', () => {
-    win.api = undefined;
+    delete win.api;
     expect(() => installTaskRunner()).not.toThrow();
   });
 
@@ -398,7 +398,7 @@ describe('installTaskRunner', () => {
     installTaskRunner();
     app.cachedProjects = [{ projectPath: '/p', tasks: [{ label: 'dev' }] }] as never;
     handler('onTaskStateChanged')(run());
-    expect(got((app.cachedProjects as unknown as TaskProject[])[0].tasks)[0].run?.running).toBe(true);
+    expect((app.cachedProjects as unknown as TaskProject[]).at(0)?.tasks?.at(0)?.run?.running).toBe(true);
   });
 
   it('reads a changed task file again: the lists, the open popover and the sidebar', async () => {

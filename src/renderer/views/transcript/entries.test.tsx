@@ -9,7 +9,13 @@ import {
 } from './entries';
 import type { ContentView, EntryView, JsonlBlock, JsonlEntry, ToolBlockView } from './entries';
 
-const toolUse = (name: string | undefined, input?: Record<string, unknown>, id?: string): JsonlBlock => ({ type: 'tool_use', name, input, id });
+const toolUse = (name?: string, input?: Record<string, unknown>, id?: string): JsonlBlock => {
+  const block: JsonlBlock = { type: 'tool_use' };
+  if (name !== undefined) block.name = name;
+  if (input) block.input = input;
+  if (id !== undefined) block.id = id;
+  return block;
+};
 const render = (name: string | undefined, input?: Record<string, unknown>): ToolBlockView => renderToolUse(toolUse(name, input));
 const parts = (view: ToolBlockView): ContentView[] => view.content ?? [];
 

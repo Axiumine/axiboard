@@ -14,7 +14,11 @@ const leaf = (id: string): TileNode => ({ session: id });
 const CARDS: TileNode = { cards: true };
 const split = (kind: TileSplitKind, a: TileNode, b: TileNode, ratio = 0.5): TileNode => ({ split: kind, ratio, a, b });
 const WIDE: TileRect = { x: 0, y: 0, width: 1600, height: 900 };
-const rectsOf = (tree: TileNode | null | undefined, rect = WIDE) => Object.fromEntries(tileRects(tree, rect));
+function rectOf(tree: TileNode | null | undefined, id: string): TileRect {
+  const found = tileRects(tree, WIDE).get(id);
+  if (!found) throw new Error(`no rect for ${id}`);
+  return found;
+}
 
 /** A tree known to be a split. */
 function asSplit(tree: TileNode | null): TileSplit {
@@ -95,7 +99,7 @@ describe('how a pane splits', () => {
   it('splitTile splits the touched pane, and leaves a tree alone for an unknown or repeated id', () => {
     const first = splitTile(leaf('A'), 'A', 'B', { rect: WIDE });
     expect(first).toEqual(split('row', leaf('A'), leaf('B')));
-    const second = splitTile(first, 'B', 'C', { rect: rectsOf(first)['B'] });
+    const second = splitTile(first, 'B', 'C', { rect: rectOf(first, 'B') });
     expect(second).toEqual(split('row', leaf('A'), split('col', leaf('B'), leaf('C'))));
     expect(splitTile(leaf('A'), 'A', 'B', { rect: tall })).toEqual(split('col', leaf('A'), leaf('B')));
     expect(splitTile(leaf('A'), 'A', 'B', { rect: tall, direction: 'right' })).toEqual(split('row', leaf('A'), leaf('B')));
@@ -110,7 +114,7 @@ describe('how a pane splits', () => {
   it('docks a session beside the cards, halving the cards area each time', () => {
     const first = dockBesideCards(null, 'A', WIDE);
     expect(first).toEqual(split('row', leaf('A'), CARDS));
-    const second = dockBesideCards(first, 'B', rectsOf(first)['cards']);
+    const second = dockBesideCards(first, 'B', rectOf(first, 'cards'));
     expect(second).toEqual(split('row', leaf('A'), split('col', leaf('B'), CARDS)));
     expect(dockBesideCards(CARDS, 'A', WIDE)).toEqual(split('row', leaf('A'), CARDS));
     expect(dockBesideCards(null, 'A', undefined)).toEqual(split('row', leaf('A'), CARDS));
@@ -205,7 +209,7 @@ describe('ratios, rects and neighbours', () => {
     expect(setTileRatio(tree, [], Number.NaN)).toEqual(tree);
     expect(setTileRatio(tree, [], '0.3')).toEqual(tree);
     expect(setTileRatio(null, [], 0.3)).toBeNull();
-    expect(rectsOf(setTileRatio(tree, [], 0.25))['A'].width).toBe(400);
+    expect(rectOf(setTileRatio(tree, [], 0.25), 'A').width).toBe(400);
   });
 
   it('tileRects fills the area, with the offset, in reading order', () => {

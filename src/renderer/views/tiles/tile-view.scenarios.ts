@@ -16,6 +16,13 @@ export interface FakeEntry {
   shadow?: unknown;
 }
 
+/** The terminal entry `drawn` made for a session. */
+export function entryOf(all: Record<string, FakeEntry>, id: string): FakeEntry {
+  const found = all[id] as FakeEntry | undefined;
+  if (!found) throw new Error(`no entry ${id}`);
+  return found;
+}
+
 /** What the shell, the menus and the other views answer, and what they were asked. */
 export const fns = {
   rekeyLaunchSpec: vi.fn<(oldId: string, newId: string) => void>(),

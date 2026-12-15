@@ -30,7 +30,7 @@ function got<T>(value: T | null | undefined): T {
   return value;
 }
 
-type Api = Record<string, ReturnType<typeof vi.fn>>;
+type Api = Record<'listTasksForProjects' | 'stopTask' | 'stopAllTasks', ReturnType<typeof vi.fn>>;
 const api: Api = { listTasksForProjects: vi.fn(), stopTask: vi.fn(), stopAllTasks: vi.fn() };
 const win = window as unknown as { api: Api };
 

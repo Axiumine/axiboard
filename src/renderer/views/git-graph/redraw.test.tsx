@@ -43,7 +43,7 @@ const q = <T extends Element = HTMLElement>(view: View, selector: string): T | n
   view.document.querySelector(ROOT)?.querySelector<T>(selector) ?? null;
 
 async function withView(scenario: string, fn: (view: View) => Promise<void>): Promise<void> {
-  const view = await openView(golden, scenario, { react: true });
+  const view = await openView(golden, scenario);
   try {
     rememberScrolls(view);
     await fn(view);

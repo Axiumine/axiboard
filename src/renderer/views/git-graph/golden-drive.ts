@@ -123,10 +123,10 @@ class InertViewerPanel {
 /**
  * The page of a scenario with the tab drawn: index.html with its classic
  * scripts, the git workspace's and the repository tabs' helpers installed, the
- * page stand-ins, then renderProjectGitWorkspace into a fresh body. With
- * `react: true` the Git Graph island is installed over the legacy tab first.
+ * page stand-ins, then renderProjectGitWorkspace into a fresh body, with the
+ * Git Graph island installed over the legacy tab.
  */
-export async function openView(golden: Golden, scenario: string, { react = false }: { react?: boolean } = {}): Promise<View> {
+export async function openView(golden: Golden, scenario: string): Promise<View> {
   const spec = SCENARIOS[scenario];
   if (!spec) throw new Error(`no scenario ${scenario}`);
   const project = spec.project ?? PROJECT;
@@ -154,27 +154,22 @@ export async function openView(golden: Golden, scenario: string, { react = false
     },
   });
   installStandIns(view.window, project);
-  let drive: View = view;
-  let unexpose: (() => void) | null = null;
-  if (react) {
-    // renderReact installs the page's globals (window, document, the fake clock) for React.
-    drive = await golden.renderReact(React.createElement(React.Fragment), { env: view, lexical: ['PICONS', 'FICONS', 'openCtxMenu', 'GG_COMPARE_MAX'] });
-    const { installGitGraph } = await import('../../../../testing/page-names/views/git-graph/island');
-    installGitGraph();
-    // R12b: git-graph-{compare,dialogs,menus,settings}.js are gone from the page too.
-    const { installGitGraphParts } = await import('../../../../testing/page-names/views/git-graph/parts-island');
-    installGitGraphParts();
-    const { pageDeps } = await import('./page-deps');
-    // The legacy pages of these goldens have no knowledge links (project-knowledge-links.js): no items of theirs.
-    bindPageDeps(pageDeps, pageLacking(() => drive.window, { knGitMenuItems: () => [] }));
-    // On the page globalThis is window: give the test's globalThis the page's
-    // functions, the island's included.
-    unexpose = exposePageFunctions(drive);
-  }
-  if (unexpose) {
-    const unmount = drive.unmount?.bind(drive);
-    if (unmount) drive.unmount = async () => { unexpose?.(); await unmount(); };
-  }
+  // renderReact installs the page's globals (window, document, the fake clock) for React.
+  const drive: View = await golden.renderReact(React.createElement(React.Fragment), { env: view, lexical: ['PICONS', 'FICONS', 'openCtxMenu', 'GG_COMPARE_MAX'] });
+  const { installGitGraph } = await import('../../../../testing/page-names/views/git-graph/island');
+  installGitGraph();
+  // R12b: git-graph-{compare,dialogs,menus,settings}.js are gone from the page too.
+  const { installGitGraphParts } = await import('../../../../testing/page-names/views/git-graph/parts-island');
+  installGitGraphParts();
+  const { pageDeps } = await import('./page-deps');
+  // The legacy pages of these goldens have no knowledge links (project-knowledge-links.js): no items of theirs.
+  bindPageDeps(pageDeps, pageLacking(() => drive.window, { knGitMenuItems: () => [] }));
+  // On the page globalThis is window: give the test's globalThis the page's
+  // functions, the island's included.
+  const unexpose = exposePageFunctions(drive);
+  // renderReact gives every env its unmount.
+  const unmount = (drive.unmount as () => Promise<void>).bind(drive);
+  drive.unmount = async () => { unexpose(); await unmount(); };
   drive.fake.take();
   await drive.run((win) => {
     const doc = win.document as Document;
@@ -302,8 +297,7 @@ export const STEPS: Record<string, Step> = {
 
   sliceError: async (d) => {
     await d.snap('one repository failed');
-    d.setResult('getProjectGitGraph', (projectId: string, path: string, query: { skip?: number; limit?: number }) =>
-      graphOf(path === API ? [] : LINEAR)(projectId, path, query));
+    d.setResult('getProjectGitGraph', graphOf([]));
     await d.click('.gg-slice-retry');
     await d.snap('after retry');
   },
@@ -651,7 +645,7 @@ export const STEPS: Record<string, Step> = {
 
   fetchProgress: async (d) => {
     await d.snap('loaded');
-    let release: (value: unknown) => void = () => undefined;
+    let release!: (value: unknown) => void;
     d.setResult('runGitGraphAction', () => new Promise((resolve) => { release = resolve; }));
     await d.click('#gg-fetch-btn');
     await d.snap('running');

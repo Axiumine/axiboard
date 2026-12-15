@@ -75,9 +75,7 @@ export function SessionConfigForm({ model, uid, host }: SessionConfigFormProps):
   // disabled, and a selection it does not support goes back to Default with a
   // note saying why. Without the catalog (codex never fetched it), or for a
   // model it does not list, every level stays available.
-  const restrict = (): void => {
-    const byModel = catalog.current;
-    if (!byModel) return;
+  const restrict = (byModel: Map<unknown, CodexModelInfo>): void => {
     const next: Record<string, EffortLimit> = { ...limitsRef.current };
     for (const field of effortFields) {
       const select = selects.current.get(field.key);
@@ -115,7 +113,7 @@ export function SessionConfigForm({ model, uid, host }: SessionConfigFormProps):
       const list = models as CodexModelInfo[];
       catalog.current = new Map(list.map(m => [m.slug, m]));
       setCatalogOptions(list.filter(m => m.visible));
-      restrict();
+      restrict(catalog.current);
     }).catch(() => {});
   }, []);
 
@@ -145,24 +143,26 @@ export function SessionConfigForm({ model, uid, host }: SessionConfigFormProps):
   const onInput = (field: Field) => (e: { currentTarget: Control }): void => {
     const el = e.currentTarget;
     model.input(field, field.type === 'boolean' ? (el as HTMLInputElement).checked : el.value);
-    if (catalog.current && (field === catalogField || effortFields.includes(field))) restrict();
+    if (catalog.current && (field === catalogField || effortFields.includes(field))) restrict(catalog.current);
   };
 
   const onRowClick = (field: Field) => (e: MouseEvent<HTMLElement>): void => {
     const target = e.target as Element;
     if (target.closest('.session-config-reset')) {
       model.forget(field);
-      const input = controls.current.get(field.key);
-      if (field.type === 'permission') { /* the grid is drawn from the values */ }
-      else if (input && field.type === 'boolean') (input as HTMLInputElement).checked = !!model.values[field.key];
-      else if (input) input.value = text(model.values[field.key]);
+      // The permission grid is drawn from the values; every other row has its control.
+      if (field.type !== 'permission') {
+        const input = controls.current.get(field.key) as Control;
+        if (field.type === 'boolean') (input as HTMLInputElement).checked = !!model.values[field.key];
+        else input.value = text(model.values[field.key]);
+      }
       model.changed();
     } else {
       const button = target.closest<HTMLElement>('[data-permission]');
       if (button) model.pickPermission(button.dataset.permission as string);
     }
     // "Use folder default" changes the model without an input event.
-    if (catalog.current && field === catalogField) restrict();
+    if (catalog.current && field === catalogField) restrict(catalog.current);
   };
 
   const control = (field: Field): ReactElement => {
@@ -207,7 +207,7 @@ export function SessionConfigForm({ model, uid, host }: SessionConfigFormProps):
           <datalist id={listId(field)}>
             {field.catalog
               ? null
-              : (field.suggestions || []).map(name => <option key={name} value={name}></option>)}
+              : (field.suggestions as string[]).map(name => <option key={name} value={name}></option>)}
             {field.catalog ? catalogOptions.map(m => <option key={m.slug} value={m.slug}>{m.label}</option>) : null}
           </datalist>
         ) : null}

@@ -34,6 +34,8 @@ type Snap =
       seq: number;
     };
 
+type OpenSnap = Extract<Snap, { open: true }>;
+
 /** The dialog's state; `open()` is openGenUiDialog. */
 export class GenUiStore {
   snap: Snap = { open: false };
@@ -114,7 +116,8 @@ export class GenUiStore {
     if (this.copyTimer !== null) window.clearTimeout(this.copyTimer);
     this.copyTimer = window.setTimeout(() => {
       this.copyTimer = null;
-      if (this.snap.open) this.set({ ...this.snap, copied: false });
+      // close() clears this timer, so the dialog is open here.
+      this.set({ ...(this.snap as OpenSnap), copied: false });
     }, 1500);
   };
 

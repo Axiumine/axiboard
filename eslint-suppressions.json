@@ -7536,7 +7536,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 10
+      "count": 8
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
@@ -7548,7 +7548,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 9
+      "count": 8
     },
     "max-lines": {
       "count": 1
@@ -7847,9 +7847,6 @@
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 2
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 3
-    },
     "complexity": {
       "count": 5
     },
@@ -8127,7 +8124,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 5
+      "count": 4
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 3
@@ -8137,9 +8134,6 @@
     },
     "@typescript-eslint/unbound-method": {
       "count": 6
-    },
-    "complexity": {
-      "count": 1
     },
     "max-lines": {
       "count": 1
@@ -8152,9 +8146,6 @@
     },
     "no-unsanitized/property": {
       "count": 2
-    },
-    "sonarjs/no-extra-arguments": {
-      "count": 1
     },
     "sonarjs/no-nested-template-literals": {
       "count": 1
@@ -8313,16 +8304,13 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 4
+      "count": 3
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 4
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 2
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 6
     },
     "@typescript-eslint/restrict-template-expressions": {
       "count": 4
@@ -8508,9 +8496,6 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 8
     },
-    "@typescript-eslint/no-unnecessary-type-parameters": {
-      "count": 1
-    },
     "complexity": {
       "count": 3
     },
@@ -8518,10 +8503,10 @@
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 2
+      "count": 1
     },
     "max-params": {
-      "count": 3
+      "count": 1
     },
     "sonarjs/no-nested-conditional": {
       "count": 2

@@ -110,11 +110,11 @@ export function GitGraphTableWrap({ project, state, multi }: { project: GgProjec
     wrapRef.current = el;
     if (el) gitGraphHoldGraphWidth(el, width => setMeasured(width == null ? null : { width, draw: drawRef.current }));
   }, []);
-  // The inline panel's ceiling, fitted at each draw and as the window is resized (gitGraphFitDetailsHeight).
+  // The inline panel's ceiling, fitted at each draw and as the window is resized .
   useLayoutEffect(() => {
     if (state.detailsResizeObserver) { (state.detailsResizeObserver as ResizeObserver).disconnect(); state.detailsResizeObserver = null; }
-    const wrap = wrapRef.current;
-    if (!wrap) return;
+    // The table's element is held (hold) before the layout effects run.
+    const wrap = wrapRef.current as HTMLDivElement;
     const fit = () => { if (wrap.clientHeight) setDetailsMax({ px: Math.round(wrap.clientHeight * 0.75), draw: drawRef.current }); };
     fit();
     if (typeof ResizeObserver === 'function') {
@@ -268,20 +268,6 @@ export function gitGraphPaint(project: GgProject, state: GgState, body: GgBody, 
 // (a folder folded, Tree/List) keeps them where they were, for the same record.
 export const GG_INLINE_SCROLLERS = ['.gg-details-text', '.gg-file-tree', '.gg-file-flat-list'];
 
-/** The inline panel's ceiling: three quarters of what the table shows, so the
- * commits above and below it stay in sight (the window would be too much: the
- * toolbar and the tabs take part of it). Follows the window as it is resized. */
-export function gitGraphFitDetailsHeight(state: GgState, wrap: HTMLElement | null): void {
-  if (state.detailsResizeObserver) { (state.detailsResizeObserver as ResizeObserver).disconnect(); state.detailsResizeObserver = null; }
-  if (!wrap || !wrap.style || typeof wrap.style.setProperty !== 'function') return;
-  const fit = () => { if (wrap.clientHeight) wrap.style.setProperty('--gg-details-max', `${Math.round(wrap.clientHeight * 0.75)}px`); };
-  fit();
-  if (typeof ResizeObserver === 'function') {
-    state.detailsResizeObserver = new ResizeObserver(fit);
-    (state.detailsResizeObserver as ResizeObserver).observe(wrap);
-  }
-}
-
 export function gitGraphDetailsKey(state: GgState): string | null {
   const data = state.detailsData;
   return data ? `${data.mode}:${data.hash || ''}:${data.fromHash || ''}:${data.toHash || ''}` : null;
@@ -402,9 +388,6 @@ export function gitGraphChangeSelection(project: GgProject, state: GgState, body
   return true;
 }
 
-/** The repository tabs' clicks are their components' own (GitGraphHistoryTabs): nothing to wire after a draw. */
-export function gitGraphWireRepoPicker(_project: GgProject, _state: GgState, _body: GgBody): void { /* React handlers */ }
-
 /** A repository that could not be read, over the table that shows the others: one line each, with Retry. */
 export function GitGraphSliceErrors({ state }: { state: GgState }) {
   const ctx = useGgDraw();
@@ -425,6 +408,3 @@ export function GitGraphSliceErrors({ state }: { state: GgState }) {
     </div>
   );
 }
-
-/** The Retry buttons are their component's own (GitGraphSliceErrors): nothing to wire after a draw. */
-export function gitGraphWireSliceErrors(_project: GgProject, _state: GgState, _body: GgBody): void { /* React handlers */ }

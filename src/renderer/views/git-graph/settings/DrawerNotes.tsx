@@ -72,12 +72,12 @@ export function gitGraphAdvancedError(host: Element): string | null {
 }
 
 function DrawerNotes({ host }: { host: Element }) {
-  const current = useSyncExternalStore(subscribe, () => read(host), () => EMPTY);
+  const current = useSyncExternalStore(subscribe, () => read(host));
   return <>{current.exported.map((note, i) => <div key={i} className={note.className}>{note.text}</div>)}</>;
 }
 
 /** The parse error right after the Advanced textarea. */
 export function AdvancedError({ host }: { host?: Element }) {
-  const message = useSyncExternalStore(subscribe, () => read(host).advancedError, () => null);
+  const message = useSyncExternalStore(subscribe, () => read(host).advancedError);
   return message === null ? null : <div id="gg-pref-advanced-error" className="gg-dialog-error">{message}</div>;
 }

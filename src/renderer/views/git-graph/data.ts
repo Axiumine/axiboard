@@ -69,7 +69,7 @@ export function gitGraphComputeChildren(rawCommits: GgRow[] | null | undefined):
   for (const commit of rawCommits || []) {
     for (const parentHash of commit.parents || []) {
       if (!map.has(parentHash)) map.set(parentHash, []);
-      (map.get(parentHash) as { hash: string; parents: string[] }[]).push({ hash: commit.hash, parents: commit.parents || [] });
+      (map.get(parentHash) as { hash: string; parents: string[] }[]).push({ hash: commit.hash, parents: commit.parents as string[] });
     }
   }
   return map;
@@ -365,7 +365,7 @@ export function gitGraphLoadMultiGraph(project: GgProject, state: GgState, body:
   return Promise.all(slices.filter(slice => !slice.configLoaded).map(slice => gitGraphReadSliceConfig(project, state, body, slice)))
     .then((): Promise<GgSliceAnswer[]> | null => {
       if (request !== state.request) return null;
-      if (state.selectedRepo && state.slices.has(state.selectedRepo)) gitGraphCopySettings(state, state.slices.get(state.selectedRepo) as GgSlice);
+      gitGraphCopySettings(state, state.slices.get(state.selectedRepo as string) as GgSlice); // the primary's slice, synced above
       return Promise.all(slices.map(slice => gitGraphFetchSlice(project, state, slice, {
         skip: 0,
         limit: quiet ? Math.min(5000, Math.max(perRepo, slice.rawCommits.length)) : perRepo,

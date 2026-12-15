@@ -33,7 +33,7 @@ test('the reader gives whole messages from chunks cut anywhere, and ignores othe
   const all = Buffer.concat([a, b]);
   const reader = new MessageReader();
   const out = [];
-  for (let i = 0; i < all.length; i += 5) out.push(...reader.push(all.slice(i, i + 5)));
+  for (let i = 0; i < all.length; i += 5) out.push(...reader.push(all.subarray(i, i + 5)));
   assert.deepEqual(out.map(m => JSON.parse(m)), [{ id: 1 }, { id: 2, s: 'ünï' }]);
 });
 
@@ -275,7 +275,7 @@ test('the client\'s initialize is completed; nothing before it reaches a restart
   children[0].reply({ jsonrpc: '2.0', id: 0, result: { capabilities: {} } });
   await tick();
   assert.ok(sent.some(([owner, ch, id, st]) => owner === 1 && ch === 'lsp-state' && id === sessionId && st.state === 'ready'));
-  assert.ok(sent.some(([owner, ch, id, text]) => ch === 'lsp-message' && JSON.parse(text).id === 0));
+  assert.ok(sent.some(([, ch, , text]) => ch === 'lsp-message' && JSON.parse(text).id === 0));
   // Another window's message is not this session's.
   manager.fromClient(2, sessionId, JSON.stringify({ jsonrpc: '2.0', method: 'x', params: {} }));
   await tick();

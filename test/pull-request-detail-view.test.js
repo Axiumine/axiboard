@@ -44,7 +44,7 @@ function fakePurify() {
   return {
     calls,
     hooks: [],
-    addHook(name, fn) { this.hooks.push(name); },
+    addHook(name) { this.hooks.push(name); },
     sanitize(html, options) { calls.push({ html, options }); return `[clean]${html}[/clean]`; },
   };
 }
@@ -144,7 +144,7 @@ test('a message: its author, when, its role, GitHub\'s HTML made safe, its react
   assert.match(html, /<img class="pr-avatar" src="https:\/\/avatars\.example\.com\/u\/2\?v=4&amp;s=44"/);
   assert.match(html, /<span class="pr-msg-author">dev-two<\/span>\s*<span class="pr-msg-verb">commented<\/span>/);
   assert.match(html, /<span class="pr-assoc">Author<\/span><span class="pr-assoc">Member<\/span>/);
-  assert.match(html, /<div class="pr-msg-body pr-md">\[clean\]<p>Looks <strong>good<\/strong><\/p>\[\/clean\]<\/div>/);
+  assert.match(html, /<div class="pr-msg-body pr-md">\[clean]<p>Looks <strong>good<\/strong><\/p>\[\/clean]<\/div>/);
   assert.match(html, /class="pr-reaction mine" data-react="THUMBS_UP" data-subject="IC_1" aria-pressed="true"[^>]*>👍<span>2<\/span>/);
   assert.match(html, /class="pr-reaction" data-react="EYES"[^>]*>👀<span>1<\/span>/);
   assert.match(html, /data-act="react-add" data-subject="IC_1"/);

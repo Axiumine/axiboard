@@ -3,7 +3,6 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const vm = require('node:vm');
 const { installProjectList } = require('../testing/project-list-vm');
 const { ICONS } = require(srcPaths.file('src/renderer/ui/icons.ts'));
@@ -15,7 +14,6 @@ const labels = rendererScript({ modules: ['views/project-page/project-window'], 
 
 function projectMenu(project, opts) {
   const calls = { selected: [], windows: [], starred: [], left: [] };
-  const icon = name => () => `<${name}>`;
   const context = vm.createContext({
     window: { api: {
       openProjectWindow: (id, tab) => { calls.windows.push([id, tab]); return true; },

@@ -5,7 +5,6 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 const { parsePlan, parseTodos } = require(srcPaths.file('public/plan-parser'));
@@ -400,7 +399,7 @@ test('a drawer grouped by who launched them: a launcher with what it launched, t
   const combo = withAppContainers(fs.readFileSync(srcPaths.file('public/index.html'), 'utf8'));
   assert.match(combo, /<select id="projects-group-select"[^>]*>[\s\S]*<option value="launcher">Launched by<\/option>\s*<\/select>/);
   const model = fs.readFileSync(srcPaths.file('src/renderer/views/projects/drawers-model.ts'), 'utf8');
-  assert.match(model, /export const GROUP_MODES[^=]*= \[\['time', 'Time'\], \['track', 'Track'\], \['state', 'State'\], \['launcher', 'Launched by'\]\];/);
+  assert.match(model, /export const GROUP_MODES[^=]*= \[\['time', 'Time'], \['track', 'Track'], \['state', 'State'], \['launcher', 'Launched by']];/);
 });
 
 test('a drawer with no pinned session has no Pinned group', () => {

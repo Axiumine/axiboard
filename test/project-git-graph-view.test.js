@@ -127,7 +127,7 @@ Object.assign(global, require('../testing/git-graph/markup.tsx'));
 // usable rather than enumerating every selector a render pass might touch. ---
 
 function fakeElement() {
-  const el = {
+  return {
     style: {}, dataset: {}, className: '', innerHTML: '', textContent: '',
     isConnected: true,
     appendChild(child) { return child; },
@@ -141,7 +141,6 @@ function fakeElement() {
     querySelector() { return fakeElement(); },
     querySelectorAll() { return []; },
   };
-  return el;
 }
 
 function fakeTargetElement(attrs, href) {
@@ -844,7 +843,7 @@ test('gitGraphLoadGraph surfaces a {error} reply as state.error rather than thro
  * not an artifact of the stub remembering the old node. */
 function fakeScrollBody() {
   let wrap = { scrollTop: 0, querySelectorAll: () => [], addEventListener() {} };
-  const body = {
+  return {
     isConnected: true, className: '', dataset: {},
     get innerHTML() { return this._html || ''; },
     set innerHTML(v) { this._html = v; wrap = { scrollTop: 0, querySelectorAll: () => [], addEventListener() {} }; },
@@ -854,7 +853,6 @@ function fakeScrollBody() {
     },
     querySelectorAll: () => [],
   };
-  return body;
 }
 
 test('Load More preserves the table\'s scroll position; a fresh (reset) load does not', async () => {
@@ -1664,7 +1662,7 @@ test('the open file closes with its ×, with its record, and when another record
 
 test('drawing the panel again puts the open file\'s viewer back as it was instead of building it again', () => {
   const state = fileRecordState('proj-file-6');
-  const key = `${'single:c2::'}\ndiff\nsrc/a.js`;
+  const key = 'single:c2::\ndiff\nsrc/a.js';
   state.openFile = { key, detailsKey: 'single:c2::', kind: 'diff', path: 'src/a.js', loading: false, result: { ok: true, oldContent: 'a', newContent: 'b' } };
   const scroller = { scrollTop: 120, scrollLeft: 4 };
   let removed = false;
@@ -2244,15 +2242,6 @@ test('Show Remote is in the Branches dropdown, in the row of the tabs, right bef
   assert.doesNotMatch(html, /gg-branches-section/, 'one repository: no sections');
 });
 
-/** A dropdown element whose children are the same objects each time they are asked for, so handlers can be reached. */
-function menuStub() {
-  const cache = new Map();
-  const menu = fakeElement();
-  menu.contains = () => false;
-  menu.querySelector = (selector) => { if (!cache.has(selector)) cache.set(selector, fakeElement()); return cache.get(selector); };
-  menu.cache = cache;
-  return menu;
-}
 function bodyWithMenu(menu) {
   const body = fakeElement();
   body.querySelector = (selector) => {

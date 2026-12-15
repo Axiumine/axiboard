@@ -112,7 +112,6 @@ function fakeCore({ generation = 1, terminals = [], firstChannel = 5, onCall = (
 }
 
 const quiet = { info() {}, warn() {}, error() {}, debug() {} };
-const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
 // Waits with a deadline, not a count of short sleeps: a loaded machine stretches each one.
 const until = async (fn) => { await waitUntil(fn, { interval: 10 }); assert.ok(fn(), 'condition never held'); };
 
@@ -290,7 +289,7 @@ async function reconnectingEngine(t, plans = []) {
     return { ...stdio, kill() { connections[n].killed = true; } };
   };
   const engine = await createHcEngine({ connect, log: { ...quiet, info: text => logged.push(text) } });
-  const world = {
+  return {
     engine, terminals, connections, timers, delays, logged,
     /** A terminal, attached on the latest connection, with its output and its exits. */
     async open(labels = {}) {
@@ -321,7 +320,6 @@ async function reconnectingEngine(t, plans = []) {
       assert.equal((await follow(engine._call('probe'), 'a request after the reconnection')()).error, undefined);
     },
   };
-  return world;
 }
 
 for (const count of [1, 3]) {

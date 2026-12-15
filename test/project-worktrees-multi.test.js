@@ -10,12 +10,10 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const vm = require('node:vm');
 const { installWorktrees } = require('../testing/worktrees-vm');
 const { PICONS } = require(srcPaths.file('src/renderer/views/worktrees/worktrees-icons.ts'));
 
-const read = (file) => fs.readFileSync(srcPaths.file(`public/${file}`), 'utf8');
 const cliTable = require('../testing/page-helpers').cliTableScript();
 
 function loadContext(extra = {}) {

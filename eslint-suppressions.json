@@ -14605,20 +14605,11 @@
     "max-lines": {
       "count": 1
     },
-    "no-unused-vars": {
-      "count": 3
-    },
     "sonarjs/file-permissions": {
-      "count": 1
-    },
-    "sonarjs/no-dead-store": {
       "count": 1
     },
     "sonarjs/no-os-command-from-path": {
       "count": 2
-    },
-    "sonarjs/no-unused-vars": {
-      "count": 1
     }
   },
   "test/git-change-actions.test.js": {
@@ -14635,9 +14626,6 @@
     }
   },
   "test/git-graph-compare.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    },
     "sonarjs/no-nested-conditional": {
       "count": 1
     }
@@ -14671,33 +14659,16 @@
     "max-lines": {
       "count": 1
     },
-    "no-unused-vars": {
-      "count": 1
-    },
-    "sonarjs/no-dead-store": {
-      "count": 1
-    },
     "sonarjs/no-os-command-from-path": {
       "count": 2
-    },
-    "sonarjs/no-unused-vars": {
-      "count": 1
     }
   },
   "test/git-graph-settings.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    },
     "sonarjs/assertions-in-tests": {
       "count": 1
     },
     "sonarjs/no-nested-conditional": {
       "count": 1
-    }
-  },
-  "test/git-repo-tabs.test.js": {
-    "no-unused-vars": {
-      "count": 2
     }
   },
   "test/git-staging.test.js": {
@@ -14722,9 +14693,6 @@
     },
     "sonarjs/no-os-command-from-path": {
       "count": 2
-    },
-    "sonarjs/single-char-in-character-classes": {
-      "count": 1
     }
   },
   "test/grid-view-golden.test.js": {
@@ -14732,9 +14700,6 @@
       "count": 1
     },
     "no-unsanitized/property": {
-      "count": 1
-    },
-    "no-unused-vars": {
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
@@ -14748,9 +14713,6 @@
     "no-undef": {
       "count": 1
     },
-    "no-unused-vars": {
-      "count": 1
-    },
     "sonarjs/cognitive-complexity": {
       "count": 1
     }
@@ -14760,9 +14722,6 @@
       "count": 1
     },
     "no-undef": {
-      "count": 1
-    },
-    "no-unused-vars": {
       "count": 1
     }
   },
@@ -14784,9 +14743,6 @@
   },
   "test/hc-engine.test.js": {
     "max-lines": {
-      "count": 1
-    },
-    "no-unused-vars": {
       "count": 1
     },
     "sonarjs/no-identical-functions": {
@@ -14824,16 +14780,10 @@
     "max-lines": {
       "count": 1
     },
-    "no-unused-vars": {
-      "count": 1
-    },
     "security/detect-non-literal-regexp": {
       "count": 1
     },
     "sonarjs/no-os-command-from-path": {
-      "count": 1
-    },
-    "sonarjs/no-unused-collection": {
       "count": 1
     }
   },
@@ -14846,11 +14796,6 @@
     },
     "sonarjs/no-unenclosed-multiline-block": {
       "count": 1
-    }
-  },
-  "test/lsp-main.test.js": {
-    "no-unused-vars": {
-      "count": 2
     }
   },
   "test/mcp-bridge.test.js": {
@@ -14868,15 +14813,7 @@
       "count": 1
     }
   },
-  "test/new-project-model.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "test/open-terminal-launch.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    },
     "sonarjs/no-unenclosed-multiline-block": {
       "count": 1
     }
@@ -14951,23 +14888,14 @@
     "max-lines": {
       "count": 1
     },
-    "no-unused-vars": {
-      "count": 1
-    },
     "sonarjs/cognitive-complexity": {
       "count": 1
     },
     "sonarjs/no-all-duplicated-branches": {
       "count": 1
     },
-    "sonarjs/no-dead-store": {
-      "count": 1
-    },
     "sonarjs/no-nested-assignment": {
       "count": 3
-    },
-    "sonarjs/no-unused-vars": {
-      "count": 1
     }
   },
   "test/opencode-tools.test.js": {
@@ -14983,9 +14911,6 @@
   },
   "test/page-scripts.test.js": {
     "no-empty": {
-      "count": 1
-    },
-    "no-unused-vars": {
       "count": 1
     }
   },
@@ -15012,21 +14937,6 @@
       "count": 1
     }
   },
-  "test/project-detach-folder.test.js": {
-    "no-unused-vars": {
-      "count": 3
-    }
-  },
-  "test/project-done-flow.test.js": {
-    "no-unused-vars": {
-      "count": 3
-    }
-  },
-  "test/project-files-view.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "test/project-git-graph-view.test.js": {
     "max-lines": {
       "count": 1
@@ -15035,7 +14945,7 @@
       "count": 41
     },
     "no-unused-vars": {
-      "count": 2
+      "count": 1
     },
     "security/detect-non-literal-regexp": {
       "count": 7
@@ -15048,9 +14958,6 @@
     },
     "sonarjs/no-nested-conditional": {
       "count": 1
-    },
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 1
     }
   },
   "test/project-git-view.test.js": {
@@ -15061,15 +14968,7 @@
       "count": 2
     }
   },
-  "test/project-knowledge-analysis.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "test/project-knowledge-settings-follow.test.js": {
-    "no-unused-vars": {
-      "count": 3
-    },
     "sonarjs/no-nested-assignment": {
       "count": 1
     },
@@ -15077,41 +14976,14 @@
       "count": 1
     }
   },
-  "test/project-lsp-settings.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "test/project-menu-tabs.test.js": {
-    "no-unused-vars": {
-      "count": 2
-    },
-    "sonarjs/no-dead-store": {
-      "count": 1
-    },
-    "sonarjs/no-unused-vars": {
-      "count": 1
-    }
-  },
   "test/project-messages-view.test.js": {
     "no-unsanitized/property": {
       "count": 1
-    },
-    "no-unused-vars": {
-      "count": 3
-    }
-  },
-  "test/project-pull-requests-multi.test.js": {
-    "no-unused-vars": {
-      "count": 2
     }
   },
   "test/project-pull-requests-view.test.js": {
     "max-lines": {
       "count": 1
-    },
-    "no-unused-vars": {
-      "count": 2
     },
     "security/detect-non-literal-regexp": {
       "count": 1
@@ -15124,9 +14996,6 @@
     }
   },
   "test/project-remove-flow.test.js": {
-    "no-unused-vars": {
-      "count": 3
-    },
     "sonarjs/no-nested-conditional": {
       "count": 1
     }
@@ -15139,21 +15008,8 @@
       "count": 1
     }
   },
-  "test/project-session-move.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "test/project-session-rename.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "test/project-sidebar-drawer.test.js": {
     "no-unsanitized/property": {
-      "count": 1
-    },
-    "no-unused-vars": {
       "count": 1
     },
     "sonarjs/super-linear-regex": {
@@ -15163,14 +15019,6 @@
   "test/project-worktrees-multi.test.js": {
     "no-unsanitized/property": {
       "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "test/project-worktrees-view.test.js": {
-    "no-unused-vars": {
-      "count": 2
     }
   },
   "test/projects.test.js": {
@@ -15191,9 +15039,6 @@
     }
   },
   "test/pull-request-detail-view.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    },
     "no-useless-escape": {
       "count": 2
     }

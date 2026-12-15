@@ -100,8 +100,8 @@ function stubExecLayer() {
   const originalExecFile = cp.execFile;
   const originalSpawn = cp.spawn;
   const calls = [];
-  cp.execFile = (...callArgs) => { calls.push('execFile'); throw new Error('execFile must not be called'); };
-  cp.spawn = (...callArgs) => { calls.push('spawn'); throw new Error('spawn must not be called'); };
+  cp.execFile = () => { calls.push('execFile'); throw new Error('execFile must not be called'); };
+  cp.spawn = () => { calls.push('spawn'); throw new Error('spawn must not be called'); };
   return { calls, restore: () => { cp.execFile = originalExecFile; cp.spawn = originalSpawn; } };
 }
 
@@ -560,8 +560,6 @@ test('dropCommit refuses a root commit even with exactly one non-merge child', {
 test('dropCommit\'s rebase case refuses a commit that is not an ancestor of the current branch, never touching it', { skip: !haveGit && 'git not installed' }, async () => {
   const repo = await makeRepo();
   try {
-    const root = await git.run(['rev-parse', 'HEAD'], repo);
-
     // 'sidebranch': root -> s1, checked out.
     await git.run(['checkout', '-q', '-b', 'sidebranch'], repo);
     fs.writeFileSync(path.join(repo, 's1.txt'), 's1\n');

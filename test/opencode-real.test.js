@@ -423,8 +423,7 @@ test('a first turn through the launch script, in two TUIs of one folder: each ca
 test('a subagent acts as its main session', { skip: skipTui, timeout: 180_000 }, async (t) => {
   const model = await startFakeModel(t);
   const world = isolate(t, model.port);
-  const name = require(srcPaths.file('opencode-tools')).serverName(world.at('app-data'), world.env.HOME);
-  model.serverName = name;
+  model.serverName = require(srcPaths.file('opencode-tools')).serverName(world.at('app-data'), world.env.HOME);
   const app = appSide(world);
   t.after(() => app.tools.close());
   const opencodeHarness = require(srcPaths.file('harnesses')).getHarness('opencode');
@@ -440,8 +439,7 @@ test('a subagent acts as its main session', { skip: skipTui, timeout: 180_000 },
 test('after the service restarts, the folder is connected again and a new session has the tools in its first turn', { skip: skipTui, timeout: 240_000 }, async (t) => {
   const model = await startFakeModel(t);
   const world = isolate(t, model.port);
-  const name = require(srcPaths.file('opencode-tools')).serverName(world.at('app-data'), world.env.HOME);
-  model.serverName = name;
+  model.serverName = require(srcPaths.file('opencode-tools')).serverName(world.at('app-data'), world.env.HOME);
   const app = appSide(world);
   t.after(() => app.tools.close());
   startTui(world, app, { key: 'before' });
@@ -457,8 +455,7 @@ test('a call may last 590 s: OpenCode cuts at 600 s, and the tools wait 570 s at
 }, async (t) => {
   const model = await startFakeModel(t);
   const world = isolate(t, model.port);
-  const name = require(srcPaths.file('opencode-tools')).serverName(world.at('app-data'), world.env.HOME);
-  model.serverName = name;
+  model.serverName = require(srcPaths.file('opencode-tools')).serverName(world.at('app-data'), world.env.HOME);
   const app = appSide(world, { waitMs: 590_000 });
   t.after(() => app.tools.close());
   const long = startTui(world, app, { key: 'long' });

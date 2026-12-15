@@ -17,7 +17,7 @@ const run = (context) => Object.assign(context, createHcAdopt(() => context));
 
 /** What herdr-core keeps for a terminal: labels, changed by relabel as hc-engine.js does. */
 function fakePty(labels, { relabelFails = false } = {}) {
-  const pty = {
+  return {
     labels: { ...labels }, relabelled: [],
     relabel(changes) {
       if (relabelFails) throw new Error('hc is gone');
@@ -27,7 +27,6 @@ function fakePty(labels, { relabelFails = false } = {}) {
       }
     },
   };
-  return pty;
 }
 
 /** Adopt `records` with the given project folder contents and cached rows. */

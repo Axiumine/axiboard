@@ -4,7 +4,6 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 
 // The two helpers open-terminal uses for `launch`, moved from main.js to
 // app/open-terminal-launch.ts and run as written; the handler is in app/open-terminal.ts.

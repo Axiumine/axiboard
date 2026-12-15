@@ -357,6 +357,6 @@ export type {
 };
 
 export {
-  editorExtensions, createCodeEditor, setEditorText, editorText,
+  editorExtensions, createCodeEditor, setEditorText, editorText, mergedCompletions,
   createPlanEditor, createReadOnlyViewer, createEditableViewer, createMergeViewer, createUnifiedMergeViewer,
 };

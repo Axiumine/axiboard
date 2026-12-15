@@ -267,4 +267,4 @@ function setEditorChangeBase(view: EditorView | null | undefined, text: string |
   if (current.text !== next) view!.dispatch({ effects: setChangeBase.of(next) });
 }
 
-export { changeMarks, setEditorChangeBase, changeField, setChangeBase, alignLines, markerFor };
+export { changeMarks, setEditorChangeBase, changeField, setChangeBase, alignLines, markerFor, chunkLines };

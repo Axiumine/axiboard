@@ -413,6 +413,8 @@ export function shutdownAll({ keep }: { keep?: (sessionId: string) => boolean } 
 /**
  * Resolve a pending diff from the renderer or a paired phone. The first
  * answer wins; every client hears that the diff was answered.
+ * @param {string} sessionId - the session the diff belongs to
+ * @param {string} diffId - the pending diff
  * @param {string} action - 'accept' | 'accept-edited' | 'reject'
  * @param {string|null} editedContent - modified content (for accept-edited)
  * @returns {boolean} whether this answer was the one taken
@@ -451,33 +453,6 @@ export function rekeyMcpServer(oldId: string, newId: string): void {
   bySession.delete(oldId);
   entry.sessionId = newId;
   bySession.set(newId, entry);
-}
-
-/**
- * Clean up stale lock files from previous Axiboard runs (servers in Axiboard
- * itself, before the bridge): those of a process that no longer runs.
- */
-export function cleanStaleLockFiles(callerLog?: McpLog | null): void {
-  try {
-    ensureIdeDir();
-    const files = fs.readdirSync(IDE_DIR);
-    for (const file of files) {
-      if (!file.endsWith('.lock')) continue;
-      const lockPath = path.join(IDE_DIR, file);
-      try {
-        const data = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
-        if (data.ideName === 'Axiboard' && data.pid === process.pid) {
-          // Our PID but we didn't start it — stale from crash
-          fs.unlinkSync(lockPath);
-          if (callerLog) callerLog.info(`[mcp] Cleaned stale lock file: ${file}`);
-        }
-      } catch {
-        // Not our lock file or can't parse — skip
-      }
-    }
-  } catch {
-    // IDE dir may not exist yet
-  }
 }
 
 /** For the tests: forget every server and the bridge (between two files). */

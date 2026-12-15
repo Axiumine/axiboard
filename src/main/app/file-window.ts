@@ -61,7 +61,7 @@ export function createFileWindow(
     const win = createPageWindow('file', { ...FILE_WINDOW_SPEC, title: path.basename(file) }, { offset: 24 * viewerFileWindows.size });
     viewerFileWindows.add(win);
     fileOf.set(win, file);
-    win.loadFile(appPaths.page('file-window.html'), { query: { file } });
+    void win.loadFile(appPaths.page('file-window.html'), { query: { file } });
     win.on('closed', () => { viewerFileWindows.delete(win); fileOf.delete(win); });
     return true;
   }

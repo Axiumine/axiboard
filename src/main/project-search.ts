@@ -359,7 +359,7 @@ function runInWorker(key: string | null, job: WorkerJob): Promise<SearchResult |
   const previous = key ? running.get(key) : null;
   if (previous) {
     previous.resolve({ ok: false, cancelled: true, error: 'A newer search replaced this one' });
-    previous.worker.terminate();
+    void previous.worker.terminate();
   }
   return new Promise((resolve) => {
     let settled = false;
@@ -371,9 +371,9 @@ function runInWorker(key: string | null, job: WorkerJob): Promise<SearchResult |
       resolve(result);
     };
     const worker = new Worker((require('./app-paths') as typeof import('./app-paths')).worker('search-files'), { workerData: job });
-    const timer = setTimeout(() => { finish({ ok: false, error: 'The search took too long' }); worker.terminate(); }, SEARCH_TIMEOUT_MS + 5000);
+    const timer = setTimeout(() => { finish({ ok: false, error: 'The search took too long' }); void worker.terminate(); }, SEARCH_TIMEOUT_MS + 5000);
     if (key) running.set(key, { worker, resolve: finish });
-    worker.once('message', (result: SearchResult | ReplaceResult) => { finish(result); worker.terminate(); });
+    worker.once('message', (result: SearchResult | ReplaceResult) => { finish(result); void worker.terminate(); });
     worker.once('error', (err: Error) => finish({ ok: false, error: err.message }));
     worker.once('exit', () => finish({ ok: false, error: 'The search stopped' }));
   });

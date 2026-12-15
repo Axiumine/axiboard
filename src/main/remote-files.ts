@@ -369,7 +369,7 @@ export async function uploadProjectFileChunk(projectPath: string, folderRelative
         fd = fs.openSync(part, 'r+');
       } catch (err) {
         if (errorCode(err) === 'ENOENT') return { ok: false, error: UPLOAD_INTERRUPTED };
-        throw err;
+        return { ok: false, error: errorMessage(err) };
       }
       try {
         if (fs.fstatSync(fd).size < offset) return { ok: false, error: UPLOAD_INTERRUPTED };
@@ -385,7 +385,7 @@ export async function uploadProjectFileChunk(projectPath: string, folderRelative
     let target = path.join(folder, name);
     if (entryExists(target)) {
       if (conflict === 'replace') {
-        if (fs.lstatSync(target).isDirectory()) throw new Error(`A folder called "${name}" is already there`);
+        if (fs.lstatSync(target).isDirectory()) return { ok: false, error: `A folder called "${name}" is already there` };
         await trash(target);
       } else {
         target = path.join(folder, freeEntryName(folder, name));

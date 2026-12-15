@@ -88,7 +88,7 @@ export function createPageWindows(get: () => PageWindowsDeps) {
     }
     const win = createPageWindow(kind, spec, { bounds, inactive });
     toolWindows.set(kind, win);
-    win.loadFile(appPaths.page(spec.page));
+    void win.loadFile(appPaths.page(spec.page));
     win.on('closed', () => {
       if (toolWindows.get(kind) === win) toolWindows.delete(kind);
       rememberOpenWindows();

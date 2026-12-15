@@ -899,6 +899,4 @@ const harness = {
 
 // Checked against the interface without the excess-property check: each
 // harness also exports helpers of its own.
-harness satisfies Harness;
-
-module.exports = harness;
+module.exports = harness satisfies Harness;

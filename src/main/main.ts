@@ -65,7 +65,6 @@ const { createAttachments } = require('./remote-attachments') as typeof import('
 const { LAST_ADDED_FOLDER_KEY, pickerStartFolder } = require('./folder-picker') as typeof import('./folder-picker');
 const { keepWindowOnClose, showWindow, createPowerSaveGuard } = require('./window-lifecycle') as typeof import('./window-lifecycle');
 const { createLicenseDocuments, ABOUT } = require('./license-documents') as typeof import('./license-documents');
-const { Worker } = require('worker_threads') as typeof import('worker_threads');
 const { execFile } = require('child_process') as typeof import('child_process');
 const path = require('path') as typeof import('path');
 const fs = require('fs') as typeof import('fs');
@@ -75,7 +74,7 @@ const log = require('electron-log') as typeof import('electron-log');
 // getFolderIndexMtimeMs moved to session-cache.js
 const {
   startMcpServer, closeMcpServer, detachMcpServer, adoptMcpServer, reconcileMcpServers, initIdeBridge, DEFAULT_IDE_BASE_PORT,
-  shutdownAll: shutdownAllMcp, resolvePendingDiff, listPendingDiffs, rekeyMcpServer, cleanStaleLockFiles,
+  shutdownAll: shutdownAllMcp, resolvePendingDiff, listPendingDiffs, rekeyMcpServer,
 } = require('./mcp-bridge') as typeof import('./mcp-bridge');
 const { fetchAndTransformUsage } = require('./claude-auth') as typeof import('./claude-auth');
 const { createClaudeAccounts, claudeFolderPath } = require('./claude-accounts') as typeof import('./claude-accounts');
@@ -94,7 +93,7 @@ if (process.platform === 'win32') app.setAppUserModelId?.('com.axiumine.axiboard
 log.transports.file.level = app.isPackaged ? 'info' : 'debug';
 log.transports.console.level = app.isPackaged ? 'info' : 'debug';
 
-try { require('electron-reloader')(module, { watchRenderer: true }); } catch {};
+try { require('electron-reloader')(module, { watchRenderer: true }); } catch {}
 
 // Clean env for child processes — strips Electron internals that cause nested
 // Electron apps (or node-pty inside them) to malfunction, and pins a UTF-8
@@ -113,7 +112,7 @@ const { shouldStartFresh, shouldBlockArchivedSession, findOpenSession } = requir
 const { createTerminalActivity } = require('./terminal-activity') as typeof import('./terminal-activity');
 
 // Shell profiles → shell-profiles.js
-const { discoverShellProfiles, getShellProfiles, resolveShell, isWindows, isWslShell, windowsToWslPath, shellArgs, quoteArgvForShell, envSourcePrefix, claudeAccountPrefix, claudeConversationPrefix, loopbackProxyPrefix } = require('./shell-profiles') as typeof import('./shell-profiles');
+const { getShellProfiles, resolveShell, isWslShell, windowsToWslPath, shellArgs, quoteArgvForShell, envSourcePrefix, claudeAccountPrefix, claudeConversationPrefix, loopbackProxyPrefix } = require('./shell-profiles') as typeof import('./shell-profiles');
 const { scanSchedules } = require('./schedule-runner') as ScheduleRunnerModule;
 const shellEnv = require('./shell-env') as typeof import('./shell-env');
 const { encodeProjectPath } = require('./encode-project-path') as typeof import('./encode-project-path');
@@ -171,7 +170,7 @@ const {
   isCachePopulated, getAllCached, getCachedByFolder, getCachedSession, upsertCachedSessions,
   updateCachedAiTitle,
   deleteCachedSession, deleteCachedFolder,
-  getFolderMeta, getAllFolderMeta, setFolderMeta,
+  getAllFolderMeta, setFolderMeta,
   upsertSearchEntries, updateSearchTitle, deleteSearchSession, deleteSearchFolder, deleteSearchType,
   searchByType, isSearchIndexPopulated, searchFtsRecreated,
   getSetting, setSetting, deleteSetting,
@@ -273,7 +272,7 @@ function createWindow() {
     mainWindow.setBounds({ ...restorePosition, width: bounds.width, height: bounds.height });
   }
 
-  mainWindow.loadFile(appPaths.page('index.html'));
+  void mainWindow.loadFile(appPaths.page('index.html'));
   // The windows of their own that were open when it closed come back once
   // the main window is there.
   mainWindow.webContents.once('did-finish-load', restoreOpenWindows);
@@ -302,7 +301,7 @@ function createWindow() {
   // window.open() then sets location.href) routes through our IPC instead of
   // creating a child BrowserWindow.
   mainWindow.webContents.on('did-finish-load', () => {
-    mainWindow!.webContents.executeJavaScript(`
+    void mainWindow!.webContents.executeJavaScript(`
       window.open = function(url) {
         if (url && /^https?:\\/\\//i.test(url)) { window.api.openExternal(url); return null; }
         const proxy = {};
@@ -436,7 +435,7 @@ function buildMenu() {
         { role: 'hideOthers' },
         { role: 'unhide' },
         { type: 'separator' },
-        { label: 'Quit and Stop All Sessions…', click: () => { quitStoppingSessions(); } },
+        { label: 'Quit and Stop All Sessions…', click: () => { void quitStoppingSessions(); } },
         { role: 'quit' },
       ],
     },
@@ -495,7 +494,7 @@ sessionCache.init({
   },
 });
 const { refreshFolder, reconcileCacheFromFilesystem, buildProjectsFromCache,
-        notifyRendererProjectsChanged, sendStatus, populateCacheViaWorker,
+        notifyRendererProjectsChanged, populateCacheViaWorker,
         refreshHarnessTitles, initializeHiddenProjectTimestamps } = sessionCache;
 
 // --- Projects (a piece of work with a folder on disk) ---
@@ -775,7 +774,7 @@ function watchLspOwner(sender: Electron.WebContents | null | undefined) {
   if (!sender || lspOwners.has(sender.id)) return;
   const id = sender.id;
   lspOwners.add(id);
-  sender.once('destroyed', () => { lspOwners.delete(id); lspManager.closeOwner(id); });
+  sender.once('destroyed', () => { lspOwners.delete(id); void lspManager.closeOwner(id); });
 }
 // A folder that joins a project turns on the servers of the languages it has
 // (with the switch off it is looked at later, the first time a server is needed).
@@ -800,7 +799,7 @@ require('./ipc/knowledge').register(ipcMain, () => ({ knowledge, dialog, mainWin
 // --- IPC: Claude Code's hooks (ipc/claude-hooks.ts) ---
 const sideAnswersHooks = require('./ipc/claude-hooks').register(ipcMain, {
   settingsFiles: () => claudeAccounts.each(id => claudeAccounts.settingsFile(id)).map(entry => entry.path), answersFile: sideAnswersFile,
-  execPath: process.execPath, script: appPaths.sideAnswersScript(), isPackaged: !!app.isPackaged,
+  execPath: process.execPath, script: appPaths.sideAnswersScript(), isPackaged: app.isPackaged,
 });
 
 // --- IPC: get-projects ---
@@ -1032,7 +1031,7 @@ const settingsPatcher = createSettingsPatcher({
   onLanguageServers: async (on) => {
     if (!on) await lspManager.stopAll();
     for (const target of webContents.getAllWebContents()) {
-      if (!target.isDestroyed()) target.send('language-servers-changed', !!on);
+      if (!target.isDestroyed()) target.send('language-servers-changed', Boolean(on));
     }
   },
   emit,
@@ -1394,7 +1393,7 @@ app.on('open-file', (event: Electron.Event, filePath: string) => {
 /** At ready, once the main window is made: the files that came before, and those of the first launch's command line. */
 function openLaunchFiles() {
   openWith.ready();
-  openWith.open(filesFromArgv(process.argv, { defaultApp: !!process.defaultApp, cwd: process.cwd() }));
+  openWith.open(filesFromArgv(process.argv, { defaultApp: Boolean(process.defaultApp), cwd: process.cwd() }));
 }
 
 // --- A pull request's page on GitHub in a window of its own (app/web-window.ts) ---
@@ -1883,7 +1882,7 @@ async function startSessionControl() {
   }
   // It may be open: the app is quitting, or its port could not be kept. It stops
   // listening at once, and sessionControlReady must not wait for its connections.
-  sessionControlServer.stop();
+  void sessionControlServer.stop();
 }
 
 /**
@@ -1902,7 +1901,7 @@ function keepControlPort(port: number, savedPort: number | null) {
 /** For the quit, which does not wait for it. Nothing starts the server again, not even a start in progress. */
 function stopSessionControl() {
   sessionControlStopped = true;
-  sessionControlServer.stop();
+  void sessionControlServer.stop();
   opencodeTools.close();
 }
 
@@ -1955,6 +1954,7 @@ function giveTools(sessionId: string, { harnessId, projectPath, graph }: { harne
     const url = effectiveSettings(projectPath).agentSessions ? sessionControlServer.url() : '';
     if (!url) return null;
     const proxyBypass = harnessId === 'claude' ? new URL(url).host : '127.0.0.1';
+    // noinspection JSUnusedAssignment
     isIssued = true; // even if it fails: it may have replaced the old one
     token = sessionControlTokens.issue(sessionId);
     const { controlTokenHash: tokenHash } = getMeta(sessionId) as SessionMetaRow;
@@ -2429,7 +2429,7 @@ if (!gotSingleInstanceLock) {
   // A second launch: the files it names open here (Open with on Windows and
   // Linux); without any, the existing window comes to the front.
   app.on('second-instance', (_event: Electron.Event, argv: string[], workingDirectory: string) => {
-    const files = filesFromArgv(argv, { defaultApp: !!process.defaultApp, cwd: workingDirectory });
+    const files = filesFromArgv(argv, { defaultApp: Boolean(process.defaultApp), cwd: workingDirectory });
     if (files.length) openWith.open(files);
     else if (mainWindow) showWindow(mainWindow);
   });
@@ -2521,7 +2521,7 @@ function startScheduleTicker() {
         .then(() => knowledge.refreshProjectFolders());
     }, 30_000).unref?.();
     // The remote-access switch stays where it was left.
-    if (remoteAccessSettings().enabled) startRemoteAccess();
+    if (remoteAccessSettings().enabled) void startRemoteAccess();
 
     // Re-index search if FTS table was recreated (e.g. tokenizer config change)
     if (searchFtsRecreated) populateCacheViaWorker();
@@ -2562,11 +2562,11 @@ app.on('before-quit', (event) => {
   // The windows still open come back at the next start.
   freezeOpenWindows();
   remoteTunnels.stop();
-  remoteServer.stop();
+  void remoteServer.stop();
   stopSessionControl();
   knowledge.stopWatching();
   cbmClient.stop();
-  lspManager.stopAll();
+  void lspManager.stopAll();
   // The IDE servers of the sessions herdr-core keeps running stay in the bridge; the others close.
   shutdownAllMcp({ keep: (sessionId) => isKeptRunning(sessionId) });
   taskManager.shutdown();

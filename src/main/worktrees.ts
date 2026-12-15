@@ -518,7 +518,7 @@ async function describeRepository(project: ProjectRow, folders: ProjectFolder[],
     name: isProject ? PROJECT_REPO_NAME : repositoryName(mainPath),
     ...(isProject ? { project: true } : {}),
     mainPath,
-    bare: !!list[0].bare,
+    bare: list[0].bare,
     nested: group.nested,
     attachedFolders: group.attachedFolders,
     worktrees,
@@ -975,7 +975,7 @@ export async function deleteBranch(projectId: string, repoPath: unknown, branch:
   const holder = context.list.find(item => item.branch === name);
   if (holder) return { error: `${name} is checked out in ${holder.path}` };
   try {
-    await git.deleteBranch(context.mainPath, name, { force: !!force });
+    await git.deleteBranch(context.mainPath, name, { force });
   } catch (err) {
     return { error: messageOf(err), unmerged: git.isUnmergedBranchError(err) };
   }
@@ -1166,7 +1166,7 @@ export async function worktreeChanges(projectId: string, worktreePath: unknown) 
     branch: snap.branch,
     detached: snap.detached,
     head: snap.head,
-    locked: !!worktree.locked,
+    locked: worktree.locked,
     operation: snap.operation,
     ahead: snap.ahead,
     behind: snap.behind,

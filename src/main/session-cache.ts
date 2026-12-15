@@ -220,7 +220,7 @@ type ScanWorkerMessage =
   | { ok: false; error: string; type?: undefined };
 
 const claude = getHarness(DEFAULT_HARNESS);
-const { deriveProjectPath, readSessionFile } = claude;
+const { deriveProjectPath } = claude;
 
 /**
  * Folder key → the directory holding its transcripts.

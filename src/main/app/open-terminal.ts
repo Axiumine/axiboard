@@ -405,7 +405,6 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
     // WSL profiles only work for plain terminals — Claude CLI sessions need the
     // Windows shell because session data lives on the Windows filesystem.
     const requestedProfile = resolveShell(effectiveProfileId);
-    const useWslProfile = isWslShell(requestedProfile.path) && isPlainTerminal;
     const shellProfile = (isWslShell(requestedProfile.path) && !isPlainTerminal)
       ? resolveShell('auto')
       : requestedProfile;

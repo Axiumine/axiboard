@@ -607,7 +607,7 @@ function setSettings(projectId: string, patch: unknown) {
   }
   // Turned on: the folders without a graph are read now, the project folder first.
   if (!current.enabled && settings.enabled) {
-    for (const f of knowledgeFolders(projectId)) if (!settings.indexed[f.path]) autoIndex(projectId, f.path);
+    for (const f of knowledgeFolders(projectId)) if (!settings.indexed[f.path]) void autoIndex(projectId, f.path);
   }
   emit('knowledge-changed', { projectId, reason: 'settings' });
   return { ok: true, settings };
@@ -622,7 +622,7 @@ function projectCreated({ projectId }: { projectId?: string } = {}) {
   saveSettings(projectId, { ...settingsFor(projectId), enabled: true });
   emit('knowledge-changed', { projectId, reason: 'settings' });
   const root = projectFolder(projectId);
-  if (root) autoIndex(projectId, root.path);
+  if (root) void autoIndex(projectId, root.path);
 }
 
 /**
@@ -814,7 +814,7 @@ function knownName(projectId: string, folderPath: string): string {
 function markIndexed(folderPath: string, on: boolean) {
   for (const id of projectsWithFolder(folderPath)) {
     const s = settingsFor(id);
-    if (!!s.indexed[folderPath] === on) continue;
+    if ((s.indexed[folderPath] ?? false) === on) continue;
     if (on) s.indexed[folderPath] = true; else delete s.indexed[folderPath];
     saveSettings(id, s);
   }
@@ -866,7 +866,7 @@ async function status(projectId: string) {
     sourcePath: f.mode === 'worktree' ? f.sourcePath || null : null,
     branch: f.mode === 'worktree' ? f.branch || null : null,
     name: settings.names[f.path] || null,
-    shared: !!settings.share[f.path],
+    shared: settings.share[f.path] ?? false,
     indexed: false,
     index: null,
     job: jobFor(f.path),
@@ -1154,7 +1154,7 @@ async function index(projectId: string, folderPath: string, opts: IndexOpts = {}
       else { finished.state = 'failed'; finished.error = 'codebase-memory-mcp indexed the folder but lists no graph of it'; announceJob(folderPath); }
     }
     if (finished.state === 'succeeded') {
-      const wasIndexed = !!settingsFor(projectId).indexed[folderPath];
+      const wasIndexed = settingsFor(projectId).indexed[folderPath] ?? false;
       markIndexed(folderPath, true);
       watchEnabledFolders();
       // The brief names the folder once its first graph is there; a folder inside
@@ -1402,7 +1402,7 @@ function folderChanged({ projectId, folder, change }: FolderChange = {}) {
     reconcileSoon();
     return;
   }
-  if (change === 'attached' && settingsFor(projectId).enabled) autoIndex(projectId, folder.path);
+  if (change === 'attached' && settingsFor(projectId).enabled) void autoIndex(projectId, folder.path);
 }
 
 /** The folder sits inside another folder of the tab (of any project). */
@@ -1664,7 +1664,7 @@ async function keepOutOfGit(repo: string) {
 function overlapping(a: string, b: string): boolean {
   const ra = realOrResolved(a);
   const rb = realOrResolved(b);
-  const [outer, inner, innerReal, outerReal]: (string | null)[] = isInsidePath(rb, ra) ? [a, b, rb, ra] : isInsidePath(ra, rb) ? [b, a, ra, rb] : [null];
+  const [outer, innerReal, outerReal]: (string | null)[] = isInsidePath(rb, ra) ? [a, rb, ra] : isInsidePath(ra, rb) ? [b, ra, rb] : [null];
   if (!outer) return false;
   const issue = exclusionIssues.get(outer);
   if (!issue) return false;

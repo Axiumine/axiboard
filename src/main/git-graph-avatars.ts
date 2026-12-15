@@ -104,7 +104,6 @@ const ALLOWED_ASSET_HOSTS = new Set(['gravatar.com', 'secure.gravatar.com']);
 const REQUEST_TIMEOUT_MS = 8_000;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const MAX_REDIRECTS = 3;
-const CACHE_MAX_AGE_ENTRIES_TO_KEEP = null; // cleared manually; entries do not expire
 
 let dataDir: string | null = null;
 let log: AvatarLogger = console;
@@ -194,7 +193,7 @@ function rawDnsLookup(hostname: string): Promise<string[]> {
     });
   }
   return new Promise<string[]>((resolve, reject) => {
-    dns.lookup(hostname, { all: true, verbatim: true }, (err, addresses) => {
+    dns.lookup(hostname, { all: true, order: 'verbatim' }, (err, addresses) => {
       if (err) { reject(err); return; }
       if (!addresses || !addresses.length) { reject(new Error(`No DNS records for ${hostname}`)); return; }
       resolve(addresses.map(a => a.address));

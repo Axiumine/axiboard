@@ -451,12 +451,6 @@ function safeRelative(dir: string, relPath: unknown, label = 'path'): { absolute
 
 // --- Log revspec / ordering ---
 
-function orderArgs(order: unknown): string[] {
-  if (order === 'author-date') return ['--author-date-order'];
-  if (order === 'topo') return ['--topo-order'];
-  return ['--date-order'];
-}
-
 function buildRevspec(opts: GraphOptions = {}): string[] | null {
   const args: string[] = [];
   const { branches, tags } = opts;
@@ -823,10 +817,10 @@ export async function getGitGraphFileAtRevision(dir: string, rev: unknown, relPa
 export async function getGitGraphFileDiffBetween(dir: string, fromRev: unknown, toRevOrNull: unknown, relPath: unknown) {
   const fromRevision = assertRev(fromRev, 'fromRev');
   const { relative, absolute } = safeRelative(dir, relPath, 'path');
-  let oldContent = '';
+  let oldContent: string;
   try { oldContent = await git.blobAtRevision(dir, fromRevision, relative); } catch { oldContent = ''; }
 
-  let newContent = '';
+  let newContent: string;
   if (toRevOrNull === null || toRevOrNull === undefined) {
     try { newContent = fs.readFileSync(absolute, 'utf8'); } catch { newContent = ''; }
   } else {
@@ -881,7 +875,7 @@ function sameHashSet(a: string[] | null | undefined, b: string[] | null | undefi
  */
 async function getStoredRepoConfigBase(dir: string): Promise<GraphRepoConfig> {
   const stored = store().getSetting(repoConfigKey(dir)) as Partial<GraphRepoConfig> | null | undefined;
-  let rootHashes: string[] = [];
+  let rootHashes: string[];
   try { rootHashes = await git.rootCommitHashes(dir); } catch { rootHashes = []; }
 
   if (!stored || !sameHashSet(stored.rootCommitHashes, rootHashes)) {
@@ -897,7 +891,7 @@ async function getStoredRepoConfigBase(dir: string): Promise<GraphRepoConfig> {
 /** Read RepoConfig, re-checking repo identity before trusting the cache. */
 export async function getGitGraphRepoConfig(dir: string) {
   const base = await getStoredRepoConfigBase(dir);
-  let trusted = !!base.trustedExternalConfig;
+  let trusted = base.trustedExternalConfig;
   let config: GraphRepoConfig = base;
   if (trusted) {
     const ext = readExternalConfigFile(dir);
@@ -1386,7 +1380,7 @@ export async function ensureRepoWatch(dir: string): Promise<void> {
   if (typeof state.timer.unref === 'function') state.timer.unref();
   watches.set(dir, state);
   pollOnce(dir); // establish the baseline fingerprint without firing a spurious change
-  checkWorkingTree(dir); // and the working tree's baseline status
+  void checkWorkingTree(dir); // and the working tree's baseline status
   watchWorkingTree(dir, state);
 
   if (!idleSweepTimer) {

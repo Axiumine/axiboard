@@ -47,18 +47,24 @@ function gitEnv(): NodeJS.ProcessEnv {
 const MAX_DIFF_LENGTH = 256 * 1024;
 const MAX_UNTRACKED_STAT_BYTES = 2 * 1024 * 1024;
 
+/** Run git; `done` hears how it ended. */
+function execGit(args: string[], cwd: string | undefined, done: (err: cp.ExecFileException | null, stdout: string, stderr: string) => void): void {
+  cp.execFile('git', args, { cwd, maxBuffer: MAX_BUFFER, env: gitEnv() }, done);
+}
+
+/** What a git command that failed rejects with: git's own words, and its exit code and error output. */
+function gitError(args: string[], err: cp.ExecFileException, stderr: string): GitError {
+  const error: GitError = new Error(String(stderr || err.message).trim() || `git ${args[0]} failed`);
+  error.code = err.code;
+  error.stderr = String(stderr || '');
+  return error;
+}
+
 function run(args: string[], cwd?: string): Promise<string> {
   return new Promise((resolve, reject) => {
-    cp.execFile('git', args, {
-      cwd,
-      maxBuffer: MAX_BUFFER,
-      env: gitEnv(),
-    }, (err, stdout, stderr) => {
+    execGit(args, cwd, (err, stdout, stderr) => {
       if (err) {
-        const error: GitError = new Error(String(stderr || err.message).trim() || `git ${args[0]} failed`);
-        error.code = err.code;
-        error.stderr = String(stderr || '');
-        reject(error);
+        reject(gitError(args, err, stderr));
         return;
       }
       resolve(String(stdout).trim());
@@ -69,18 +75,12 @@ function run(args: string[], cwd?: string): Promise<string> {
 /** Run git without trimming its output. Some machine-readable formats use NULs. */
 function runRaw(args: string[], cwd: string | undefined, { allowExitCodes = [] }: { allowExitCodes?: (string | number)[] } = {}): Promise<string> {
   return new Promise((resolve, reject) => {
-    cp.execFile('git', args, {
-      cwd,
-      maxBuffer: MAX_BUFFER,
-      env: gitEnv(),
-    }, (err, stdout, stderr) => {
+    execGit(args, cwd, (err, stdout, stderr) => {
       if (!err || allowExitCodes.includes(err.code as string | number)) {
         resolve(String(stdout));
         return;
       }
-      const error: GitError = new Error(String(stderr || err.message).trim() || `git ${args[0]} failed`);
-      error.code = err.code;
-      error.stderr = String(stderr || '');
+      const error = gitError(args, err, stderr);
       error.stdout = String(stdout || '');
       reject(error);
     });
@@ -90,16 +90,9 @@ function runRaw(args: string[], cwd: string | undefined, { allowExitCodes = [] }
 /** Run git and keep both streams: a few commands report on stderr even when they succeed. */
 function runCapture(args: string[], cwd: string): Promise<{ stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
-    cp.execFile('git', args, {
-      cwd,
-      maxBuffer: MAX_BUFFER,
-      env: gitEnv(),
-    }, (err, stdout, stderr) => {
+    execGit(args, cwd, (err, stdout, stderr) => {
       if (err) {
-        const error: GitError = new Error(String(stderr || err.message).trim() || `git ${args[0]} failed`);
-        error.code = err.code;
-        error.stderr = String(stderr || '');
-        reject(error);
+        reject(gitError(args, err, stderr));
         return;
       }
       resolve({ stdout: String(stdout), stderr: String(stderr) });
@@ -623,7 +616,7 @@ async function fileDiff(dir: string, filePath: string): Promise<{ path: string; 
   const change = changes.find(item => item.path === relative || item.path === filePath);
   if (!change) throw new Error('File is not currently changed');
 
-  let diff = '';
+  let diff: string;
   if (change.status === 'untracked') {
     const nullPath = process.platform === 'win32' ? 'NUL' : '/dev/null';
     diff = await runRaw(['diff', '--no-color', '--no-index', '--no-ext-diff', '--unified=3', '--', nullPath, absolute], dir, { allowExitCodes: [1] });
@@ -1170,7 +1163,7 @@ async function stashList(dir: string): Promise<(StashEntry & { baseCommitHash: s
   const output = await runOr(['--no-optional-locks', 'stash', 'list', '--no-color', `--format=${STASH_FORMAT}`], dir, '');
   const entries = String(output).split('\n').filter(Boolean).map((line): StashEntry => {
     const [hash, gd, message, date] = line.split(GG_FIELD_SEP);
-    const indexMatch = /stash@\{(\d+)\}/.exec(gd || '');
+    const indexMatch = /stash@\{(\d+)}/.exec(gd || '');
     const branchMatch = STASH_MESSAGE_BRANCH_RE.exec(message || '');
     return { hash, index: indexMatch ? Number(indexMatch[1]) : null, branch: branchMatch ? branchMatch[1] : null, message: message || '', date };
   });

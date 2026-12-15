@@ -90,8 +90,8 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
   // Messages and any app with a share extension). Other systems have no such menu.
   ipcMain.handle('share-file', (event: IpcEvent, filePath: unknown) => {
     const { BrowserWindow, shareFile, ShareMenu } = get();
+    if (process.platform !== 'darwin') return { ok: false, error: 'Sharing files is only available on macOS' };
     try {
-      if (process.platform !== 'darwin') throw new Error('Sharing files is only available on macOS');
       const window = BrowserWindow.fromWebContents(event.sender);
       return { ok: true, ...shareFile(filePath, { share: file => new ShareMenu({ filePaths: [file] }).popup({ window }) }) };
     } catch (err) {

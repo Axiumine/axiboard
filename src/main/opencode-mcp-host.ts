@@ -307,7 +307,7 @@ export function createOpencodeMcpHost({ service, handleRpc, callerOf, name, WebS
     send(link, reply);
     if (msg?.method === 'tools/list' && reply.result) {
       link.servedAt ??= timers.now();
-      toolsListed(entry, link);
+      void toolsListed(entry, link);
     }
   }
 
@@ -351,7 +351,7 @@ export function createOpencodeMcpHost({ service, handleRpc, callerOf, name, WebS
     if (['new', 'waiting', 'unsupported'].includes(entry.state)) {
       entry.lostAt = null;
       entry.delay = 0;
-      connect(entry);
+      void connect(entry);
     }
     return real;
   }

@@ -255,7 +255,7 @@ function createPromptImprover(deps: PromptImproverDeps) {
 
   function parse(engine: string, result: ShellResult, outFile: string | null): Parsed {
     if (engine === 'codex') {
-      let fileText = '';
+      let fileText: string;
       try { fileText = fsImpl.readFileSync(outFile as string, 'utf8'); } catch { fileText = ''; }
       return R.parseCodex({ fileText, stderr: result.stderr, code: result.code });
     }

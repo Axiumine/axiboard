@@ -126,7 +126,7 @@
     "src/main/ipc/settings.ts::function::register": 86,
     "src/main/ipc/tasks.ts::params::register.ipcMain.on()": 5,
     "src/main/ipc/windows.ts::function::register": 66,
-    "src/main/knowledge.ts::file::-": 2339,
+    "src/main/knowledge.ts::file::-": 2338,
     "src/main/knowledge.ts::function::briefSection": 51,
     "src/main/knowledge.ts::function::findModules": 51,
     "src/main/knowledge.ts::function::index": 83,

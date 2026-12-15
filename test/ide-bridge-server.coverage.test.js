@@ -13,6 +13,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const WebSocket = require('ws');
+const ws = WebSocket;
+const EventEmitter = require('node:events');
 const { waitUntil } = require('../testing/wait-until');
 
 const { createIdeBridge } = require(srcPaths.file('ide-bridge-server'));
@@ -203,4 +205,147 @@ test('the control address is a named pipe on Windows, and moves to the temporary
   assert.match(controlAddress(long, 'linux', '/tmp'), /^\/tmp\/axiboard-ide-[0-9a-f]{12}\.sock$/);
   const longTmp = `/${'t'.repeat(120)}`;
   assert.match(controlAddress(long, 'linux', longTmp), /^\/tmp\/axiboard-ide-[0-9a-f]{12}\.sock$/);
+});
+
+/** Axiboard's side by hand: it says hello with the secret of the info file and sends whatever the test writes. */
+async function rawApp(where) {
+  const info = JSON.parse(fs.readFileSync(bridgeFiles(where.dataDir).info, 'utf8'));
+  const socket = net.connect(controlAddress(where.dataDir));
+  sockets.add({ terminate: () => socket.destroy() });
+  const messages = [];
+  socket.on('data', lineReader(message => messages.push(message), () => socket.destroy()));
+  await new Promise(resolve => socket.once('connect', resolve));
+  socket.write(line({ t: 'hello', secret: info.secret, protocol: BRIDGE_PROTOCOL, version: '1.0.0' }));
+  await waitUntil(() => messages.some(m => m.t === 'welcome'), { timeout: 5000, interval: 5 });
+  return { socket, messages, send: message => socket.write(line(message)), until: check => waitUntil(check, { timeout: 5000, interval: 5 }) };
+}
+
+test('a message from Axiboard that is not one of the known kinds is ignored; the folders of a server are only strings, and a reply for a call that is gone is dropped', async () => {
+  const where = place();
+  await startBridge(where);
+  const app = await rawApp(where);
+  app.send({ t: 'weird' });
+  app.send({ t: 'reply', key: 'nobody', callId: 1, result: {} });
+  app.send({ t: 'open', rid: 1, key: 'k', folders: ['/a', 3, null], basePort: 0 });
+  await app.until(() => app.messages.some(m => m.t === 'opened'));
+  const { port } = app.messages.find(m => m.t === 'opened');
+  assert.deepEqual(lockOf(where, port).workspaceFolders, ['/a']);
+  app.send({ t: 'open', rid: 2, key: 'other', folders: 'not a list', basePort: 0 });
+  await app.until(() => app.messages.filter(m => m.t === 'opened').length === 2);
+  const other = app.messages.filter(m => m.t === 'opened')[1].port;
+  assert.deepEqual(lockOf(where, other).workspaceFolders, []);
+  app.send({ t: 'reply', key: 'k', callId: 12345, result: {} });
+  app.send({ t: 'open', rid: 3, key: 'k', folders: [], basePort: 0 });
+  await app.until(() => app.messages.filter(m => m.t === 'opened').length === 3);
+  assert.equal(app.messages.at(-1).port, port, 'the same key keeps its server');
+});
+
+test('an error answer from Axiboard goes to the CLI as a JSON-RPC error, and a CLI that leaves takes its waiting calls with it', async () => {
+  const where = place();
+  await startBridge(where);
+  const app = await rawApp(where);
+  app.send({ t: 'open', rid: 1, key: 'k', folders: [], basePort: 0 });
+  await app.until(() => app.messages.some(m => m.t === 'opened'));
+  const { port } = app.messages.find(m => m.t === 'opened');
+  const claude = await cli(port, lockOf(where, port).authToken);
+  const failing = claude.call('openFile', { filePath: '/x' });
+  await app.until(() => app.messages.some(m => m.t === 'call' && m.name === 'openFile'));
+  const call = app.messages.find(m => m.t === 'call' && m.name === 'openFile');
+  app.send({ t: 'reply', key: 'k', callId: call.callId, error: { code: -32000, message: 'no such file' } });
+  assert.deepEqual((await failing).error, { code: -32000, message: 'no such file' });
+  claude.call('openDiff', { tab_name: 'gone' });
+  await app.until(() => app.messages.some(m => m.t === 'call' && m.name === 'openDiff'));
+  claude.ws.close();
+  await waitUntil(() => app.messages.some(m => m.t === 'cli' && m.connected === false), { timeout: 5000, interval: 5 });
+  const diff = app.messages.find(m => m.t === 'call' && m.name === 'openDiff');
+  app.send({ t: 'reply', key: 'k', callId: diff.callId, result: {} });
+});
+
+test('a CLI that speaks without the subprotocol is let in, a call with no arguments is a call with none, and a notification is not answered', async () => {
+  const where = place();
+  await startBridge(where);
+  const app = appClient(where);
+  const port = await app.open('k', [], 0);
+  app.disconnect();
+  await waitUntil(() => false, { timeout: 100, interval: 10 });
+  const ws = new WebSocket(`ws://127.0.0.1:${port}`, { headers: { 'x-claude-code-ide-authorization': lockOf(where, port).authToken } });
+  sockets.add(ws);
+  const replies = [];
+  ws.on('message', data => replies.push(JSON.parse(data.toString())));
+  await new Promise((resolve, reject) => { ws.once('open', resolve); ws.once('error', reject); });
+  assert.equal(ws.protocol, '');
+  ws.send(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }));
+  ws.send(JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'getDiagnostics' } }));
+  ws.send(JSON.stringify({ jsonrpc: '2.0', id: 8, method: 'tools/call' }));
+  await waitUntil(() => replies.length >= 2, { timeout: 5000, interval: 5 });
+  assert.deepEqual(replies.map(r => r.id).sort(), [7, 8]);
+  assert.equal(replies.find(r => r.id === 8).error.code, -32602);
+  const other = new WebSocket(`ws://127.0.0.1:${port}`, 'something-else', { headers: { 'x-claude-code-ide-authorization': lockOf(where, port).authToken } });
+  sockets.add(other);
+  const outcome = await new Promise(resolve => { other.once('open', () => resolve(`open:${other.protocol}`)); other.once('error', () => resolve('refused')); });
+  assert.ok(['refused', 'open:'].includes(outcome), outcome);
+});
+
+test('a saved state that is not a list opens nothing, and a lock file that is gone does not stop a server from closing', async () => {
+  const where = place();
+  fs.mkdirSync(where.dataDir, { recursive: true });
+  fs.writeFileSync(bridgeFiles(where.dataDir).state, '{"not":"a list"}');
+  const bridge = await startBridge(where);
+  assert.deepEqual(bridge.servers().map(server => server.key), [], 'nothing was opened from the state');
+  const app = appClient(where);
+  const port = await app.open('k', [], 0);
+  fs.rmSync(path.join(where.ideDir, `${port}.lock`));
+  app.close('k');
+  const empty = () => JSON.parse(fs.readFileSync(bridgeFiles(where.dataDir).state, 'utf8')).length === 0;
+  assert.equal(await waitUntil(() => !fs.existsSync(bridgeFiles(where.dataDir).state) || empty(), { timeout: 5000, interval: 5 }), true);
+  app.disconnect();
+});
+
+test('a server that cannot write its lock file is closed again, and Axiboard is told why', { skip: process.getuid?.() === 0 && 'root can write anywhere' }, async () => {
+  const where = place();
+  fs.mkdirSync(path.dirname(where.ideDir), { recursive: true });
+  fs.writeFileSync(where.ideDir, 'a file where the folder should be');
+  await startBridge(where);
+  const app = await rawApp(where);
+  app.send({ t: 'open', rid: 1, key: 'k', folders: [], basePort: 0 });
+  await app.until(() => app.messages.some(m => m.t === 'failed'));
+  assert.equal(app.messages.find(m => m.t === 'failed').rid, 1);
+});
+
+test('a server socket that fails for another reason than a taken port is not tried past, and one that cannot close does not hide the error', async () => {
+  const where = place();
+  await startBridge(where);
+  const app = await rawApp(where);
+  const real = ws.WebSocketServer;
+  let made = 0;
+  ws.WebSocketServer = class extends EventEmitter {
+    constructor() {
+      super();
+      made += 1;
+      setImmediate(() => this.emit('error', Object.assign(new Error('too many open files'), { code: 'EMFILE' })));
+    }
+
+    close() { throw new Error('cannot close'); }
+  };
+  try {
+    app.send({ t: 'open', rid: 1, key: 'k', folders: [], basePort: 40000 });
+    await app.until(() => app.messages.some(m => m.t === 'failed'));
+  } finally {
+    ws.WebSocketServer = real;
+  }
+  assert.deepEqual(app.messages.find(m => m.t === 'failed'), { t: 'failed', rid: 1, error: 'too many open files' });
+  assert.equal(made, 1, 'the next port is not tried');
+});
+
+test('a control socket that cannot be made for another reason than being taken is an error of start', { skip: process.getuid?.() === 0 && 'root can write anywhere' }, async () => {
+  const where = place();
+  fs.mkdirSync(where.dataDir, { recursive: true });
+  fs.chmodSync(where.dataDir, 0o500);
+  try {
+    const bridge = createIdeBridge({ ...where, version: '1.0.0', log: silent, exit() {} });
+    bridges.add(bridge);
+    await assert.rejects(bridge.start(), error => error.code === 'EACCES');
+  } finally {
+    fs.chmodSync(where.dataDir, 0o700);
+  }
 });

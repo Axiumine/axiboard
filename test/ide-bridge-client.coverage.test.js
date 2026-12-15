@@ -327,3 +327,21 @@ test('disconnecting while a retry waits cancels it', async () => {
     mock.timers.reset();
   }
 });
+
+test('an open with no bridge to ask is an error, and a second failure while a retry waits does not set a second timer', async () => {
+  const dataDir = dataDirOf();
+  const spawns = [];
+  const { client } = makeClient(dataDir, { startTimeoutMs: 0, spawnBridge: () => spawns.push(1) });
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    await assert.rejects(client.open('k', [], 0), /The IDE bridge is not running/);
+    assert.equal(await client.start(), false);
+    assert.equal(spawns.length, 2);
+    mock.timers.tick(500);
+    await settle(() => spawns.length === 3, 2000);
+    assert.equal(spawns.length, 3, 'one retry, not two');
+  } finally {
+    mock.timers.reset();
+  }
+  client.disconnect();
+});

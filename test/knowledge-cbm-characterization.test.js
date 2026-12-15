@@ -278,7 +278,7 @@ const EXPECTED = {
     ]
   ],
   "locator": {
-    "CBM_VERSION": "0.12.1",
+    "CBM_VERSION": "0.13.0",
     "MIN_VERSION": [
       0,
       12,

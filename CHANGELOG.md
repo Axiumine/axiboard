@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The Node Knowledge tab downloads codebase-memory-mcp 0.13.0. With 0.12.1 on macOS, the nightly cleaning of `/tmp` could delete a lock file of its running daemon; after that no session could start it ("CBM daemon is active or starting but could not accept this client") until the daemon was stopped by hand. After the update, each project is indexed again in full once.
+
 ## [1.10.1] - 2026-12-15
 
 The first published version of 1.10: the release of 1.10.0 stopped at a security check (a false alarm, now marked as such), so this one brings its changes too.

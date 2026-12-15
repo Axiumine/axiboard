@@ -33,7 +33,7 @@ interface FoundCbm { path: string; source: string; version: string; ok: boolean 
 interface McpServerEntry { command?: unknown; args?: unknown }
 interface OpencodeServer { command?: unknown }
 
-const CBM_VERSION = '0.12.1';
+const CBM_VERSION = '0.13.0';
 // The schemas this code reads (async index jobs, `groups` tables, risk labels),
 // and the release that fixed the CVEs of the 0.9-0.10 line.
 const MIN_VERSION: Version = [0, 12, 1];

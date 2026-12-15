@@ -9,6 +9,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { pathToFileURL } = require('node:url');
+const { runScript } = require('../testing/script-runner');
 
 const ROOT = path.join(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'build-genui-guide.mjs');
@@ -58,4 +60,21 @@ test('without --check the file is not written when it is what the packages make'
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.includes('WROTE'), false);
   assert.match(result.stdout, /^Wrote .*: guide of \d+ characters\n$/);
+});
+
+test('an example of the library that does not parse stops the build, with the example and the problems', () => {
+  const real = pathToFileURL(require.resolve('@openuidev/react-ui/genui-lib').replace(/\.cjs$/, '.mjs')).href;
+  const run = runScript({
+    script: SCRIPT,
+    stubs: {
+      '@openuidev/react-ui/genui-lib': `
+import * as real from ${JSON.stringify(real)};
+export const openuiLibrary = real.openuiLibrary;
+export const openuiPromptOptions = { ...real.openuiPromptOptions, examples: ['Example 1 broken\\nroot = Nope(', ...real.openuiPromptOptions.examples] };
+`,
+    },
+  });
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /^An example of the guide does not parse:\nExample 1 broken\nroot = Nope\(\n/);
+  assert.deepEqual(run.writes, []);
 });

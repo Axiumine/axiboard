@@ -93,8 +93,9 @@ describe('JSONC_FILE', () => {
 describe('yamlDiagnostics', () => {
   const diagnose = (doc: string) => {
     const state = EditorState.create({ doc, extensions: [yaml()] });
-    ensureSyntaxTree(state, state.doc.length, 5000);
-    return yamlDiagnostics(state);
+    // The whole tree, whatever the time a cold parser takes; a new state to have the language's state take it.
+    if (!ensureSyntaxTree(state, state.doc.length, 5000)) throw new Error('the tree is not complete');
+    return yamlDiagnostics(state.update({}).state);
   };
 
   test('nothing for valid YAML', () => {

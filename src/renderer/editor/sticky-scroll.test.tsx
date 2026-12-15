@@ -16,9 +16,9 @@ import { STICKY_MAX_LINES, stickyScopeLines, stickyScroll } from './sticky-scrol
 function fileState(name: string, doc: string, extensions: Extension[] = []): EditorState {
   const base = EditorState.create({ doc, extensions: [languageNameField, getLanguageExt(name), ...extensions] });
   const state = base.update({ effects: setLanguageName.of(languageName(name)) }).state;
-  // The whole tree, whatever the time a cold parser takes.
-  if (!ensureSyntaxTree(state, state.doc.length, 5000)) throw new Error("tree not complete");
-  return state;
+  // The whole tree, whatever the time a cold parser takes; a new state to have the language's state take it.
+  if (!ensureSyntaxTree(state, state.doc.length, 5000)) throw new Error('the tree is not complete');
+  return state.update({}).state;
 }
 
 const JS = [

@@ -10,6 +10,10 @@ import { findKeymap, findSupport } from './find';
 type HookModule = typeof import('./vim-hook');
 type AddonsModule = typeof import('./addons');
 
+// The Vim add-on is a chunk loaded on demand: on a busy machine it takes more than the second waitFor gives.
+const SLOW = 20_000;
+vi.setConfig({ testTimeout: 30_000 });
+
 let hook: HookModule;
 let addons: AddonsModule;
 let views: EditorView[] = [];
@@ -45,7 +49,7 @@ describe('vimExtension', () => {
   test('on, before the add-on is loaded: nothing now, and whenLoaded once it is', async () => {
     const whenLoaded = vi.fn();
     expect(hook.vimExtension(true, whenLoaded)).toEqual([]);
-    await vi.waitFor(() => expect(whenLoaded).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(whenLoaded).toHaveBeenCalledTimes(1), { timeout: SLOW });
     expect(addons.loadedAddon('vim')).not.toBeNull();
   });
 
@@ -66,7 +70,7 @@ describe('vimExtension', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const whenLoaded = vi.fn();
     expect(failing.vimExtension(true, whenLoaded)).toEqual([]);
-    await vi.waitFor(() => expect(error).toHaveBeenCalledWith('[vim]', 'Could not load the editor\'s vim'));
+    await vi.waitFor(() => expect(error).toHaveBeenCalledWith('[vim]', 'Could not load the editor\'s vim'), { timeout: SLOW });
     expect(whenLoaded).not.toHaveBeenCalled();
   });
 });

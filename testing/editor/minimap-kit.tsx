@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 import { EditorState } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import { ensureSyntaxTree } from '@codemirror/language';
 import type { BlockInfo } from '@codemirror/view';
 import { MinimapView, minimap } from '../../src/renderer/editor/minimap';
 
@@ -78,6 +79,13 @@ export function findPlugin(view: EditorView): MinimapView {
   const plugin = (view as unknown as { plugins: { value?: unknown }[] }).plugins.map(p => p.value).find(v => v instanceof MinimapView);
   if (!plugin) throw new Error('the editor has no minimap');
   return plugin;
+}
+
+/** Have the whole text parsed, whatever the time a cold parser takes, and the editor's state hold the tree. */
+export function parsed(view: EditorView): EditorView {
+  if (!ensureSyntaxTree(view.state, view.state.doc.length, 5000)) throw new Error('the tree is not complete');
+  view.dispatch({});
+  return view;
 }
 
 /** Make the editor measure and draw now. */

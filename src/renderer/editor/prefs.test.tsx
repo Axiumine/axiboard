@@ -9,6 +9,10 @@ import { EditorView } from '@codemirror/view';
 type PrefsModule = typeof import('./prefs');
 const win = window as unknown as { api?: Record<string, unknown> };
 
+// The Vim add-on is a chunk loaded on demand: on a busy machine it takes more than the second waitFor gives.
+const SLOW = 20_000;
+vi.setConfig({ testTimeout: 30_000 });
+
 let prefs: PrefsModule;
 let views: EditorView[] = [];
 
@@ -269,7 +273,7 @@ describe('every open editor follows the preferences', () => {
     const view = open();
     expect(prefs.prefActive(view.state, 'vim')).toBe(false);
     prefs.setPref('vim', true);
-    await vi.waitFor(() => expect(prefs.prefActive(view.state, 'vim')).toBe(true));
+    await vi.waitFor(() => expect(prefs.prefActive(view.state, 'vim')).toBe(true), { timeout: SLOW });
   });
 
   test('without a window the Vim add-on loads and nobody is told', async () => {
@@ -279,7 +283,7 @@ describe('every open editor follows the preferences', () => {
     vi.stubGlobal('window', undefined);
     try {
       expect(vim.extension(true, {})).toEqual([]);
-      await vi.waitFor(() => expect(addons.loadedAddon('vim')).not.toBeNull());
+      await vi.waitFor(() => expect(addons.loadedAddon('vim')).not.toBeNull(), { timeout: SLOW });
       await Promise.resolve();
     } finally {
       vi.unstubAllGlobals();

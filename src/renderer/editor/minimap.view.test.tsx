@@ -12,7 +12,7 @@ import { unifiedMergeView } from '@codemirror/merge';
 import { setDiagnostics } from '@codemirror/lint';
 import { editorRegExp, searchState, setSearchQuery } from './find';
 import { MINIMAP_WIDTH } from './minimap';
-import { closeEditors, context, draw, fills, findPlugin, installCanvas, open } from '../../../testing/editor/minimap-kit';
+import { closeEditors, context, draw, fills, findPlugin, installCanvas, open, parsed } from '../../../testing/editor/minimap-kit';
 import { THEME_EVENT } from './theme';
 
 beforeEach(() => { installCanvas(); });
@@ -149,6 +149,7 @@ describe('the colours of the code', () => {
   test('each token is drawn again over the dimmed text, in the colour its class has on the page', () => {
     style('.tok-keyword { color: rgb(1, 2, 3); }');
     const { view } = open('const a = 1;', { extensions: [javascript(), syntaxHighlighting(classHighlighter)] });
+    parsed(view);
     draw(view);
     const tokens = fills.filter(f => f.layer === 'token');
     expect(tokens.find(f => f.style === 'rgb(1, 2, 3)')?.rect).toEqual([4, 0, 5, 1.5]);
@@ -158,6 +159,7 @@ describe('the colours of the code', () => {
   test('the colour of a class is read once, and again after a change of theme', () => {
     style('.tok-keyword { color: rgb(1, 2, 3); }');
     const { view } = open('const a = 1;\nconst b = 2;', { extensions: [javascript(), syntaxHighlighting(classHighlighter)] });
+    parsed(view);
     const plugin = draw(view);
     const read = vi.spyOn(window, 'getComputedStyle');
     plugin.draw(plugin.measure(view));
@@ -180,6 +182,7 @@ describe('the colours of the code', () => {
   test('a token after a tab is drawn where the tab stop puts it', () => {
     style('.tok-keyword { color: rgb(1, 2, 3); }');
     const { view } = open('\tconst a;', { extensions: [javascript(), syntaxHighlighting(classHighlighter)] });
+    parsed(view);
     draw(view);
     expect(fills.find(f => f.style === 'rgb(1, 2, 3)')?.rect).toEqual([8, 0, 5, 1.5]);
   });
@@ -187,6 +190,7 @@ describe('the colours of the code', () => {
   test('an empty line inside a comment draws nothing for it', () => {
     style('.tok-comment { color: rgb(9, 9, 9); }');
     const { view } = open('/* a\n\n b */', { extensions: [javascript(), syntaxHighlighting(classHighlighter)] });
+    parsed(view);
     draw(view);
     expect(fills.filter(f => f.layer === 'token' && f.rect[1] === 2)).toEqual([]);
     expect(fills.filter(f => f.layer === 'token' && f.rect[1] === 0)).not.toEqual([]);

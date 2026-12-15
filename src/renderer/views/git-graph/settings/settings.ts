@@ -145,7 +145,7 @@ export function gitGraphOptionalDialog(name: string, ...args: unknown[]): unknow
   const fn = (pageDeps as unknown as Record<string, unknown>)[name];
   if (typeof fn !== 'function') {
     // Not one of the dialogs page-deps.ts knows: never a native alert popup, just decline the open.
-    if (typeof console !== 'undefined') console.error(`Git Graph: ${name} is not available yet.`);
+    console.error(`Git Graph: ${name} is not available yet.`);
     return Promise.resolve(null);
   }
   return (fn as (...args: unknown[]) => unknown)(...args);
@@ -510,9 +510,7 @@ export function gitGraphSettingsTab(project: GgProject, state: SettingsState, bo
   gitGraphRenderSettingsDrawer(project, state, body);
 }
 
-// The drawer's components call these from their own handlers; the wire
-// functions below (kept for the legacy names, and for markup that is not drawn
-// by the drawer's root) attach the same actions to the controls they are given.
+// The drawer's components call these from their own handlers.
 
 export interface RepositoryActions {
   displayName(value: string): void;
@@ -647,114 +645,5 @@ export function gitGraphGlobalActions(project: GgProject, state: SettingsState, 
         if (gitGraphAdvancedError(drawer) === null) gitGraphSetAdvancedError(drawer, `Could not parse: ${(err as Error).message}`);
       }
     },
-  };
-}
-
-// --- Wiring controls by hand ---
-//
-// The drawer's own components handle their events. These put the same actions
-// on the controls of markup something else drew (a test's hand-made drawer).
-
-export function gitGraphWireSettingsDrawer(project: GgProject, state: SettingsState, body: Body, drawer: HTMLElement, repo: GgRepo | undefined): void {
-  (drawer.querySelector('#gg-settings-close') as HTMLElement).onclick = () => gitGraphSettingsClose(project, state, body);
-  drawer.querySelectorAll<HTMLElement>('.gg-settings-tab').forEach((tabBtn) => {
-    tabBtn.onclick = () => gitGraphSettingsTab(project, state, body, tabBtn.dataset.tab);
-  });
-  if (state.settingsTab === 'global') gitGraphWireGlobalPreferences(project, state, body, drawer);
-  else if (repo) gitGraphWireRepositorySettings(project, state, body, drawer, repo);
-}
-
-/** A control of the drawer (an error when it is missing, as using the missing element was). */
-const control = <T extends HTMLElement = HTMLInputElement>(drawer: ParentNode, selector: string): T => drawer.querySelector(selector) as T;
-
-export function gitGraphWireRepositorySettings(project: GgProject, state: SettingsState, body: Body, drawer: HTMLElement, repo: GgRepo): void {
-  const act = gitGraphRepositoryActions(project, state, body, repo);
-
-  const nameInput = control(drawer, '#gg-setting-display-name');
-  nameInput.onchange = () => act.displayName(nameInput.value);
-
-  control<HTMLElement>(drawer, '#gg-remote-add').onclick = () => act.addRemote();
-  drawer.querySelectorAll<HTMLElement>('.gg-remote-edit').forEach((btn) => { btn.onclick = () => act.editRemote(btn.dataset.remote as string); });
-  drawer.querySelectorAll<HTMLElement>('.gg-remote-delete').forEach((btn) => { btn.onclick = () => act.deleteRemote(btn.dataset.remote as string); });
-  drawer.querySelectorAll<HTMLElement>('.gg-remote-fetch').forEach((btn) => { btn.onclick = () => act.fetchRemote(btn.dataset.remote as string); });
-  drawer.querySelectorAll<HTMLInputElement>('.gg-remote-visible').forEach((cb) => {
-    cb.onchange = () => act.remoteVisible(cb.dataset.remote as string, cb.checked);
-  });
-
-  control<HTMLElement>(drawer, '#gg-user-details-btn').onclick = () => act.userDetails();
-  control<HTMLElement>(drawer, '#gg-issue-linking-btn').onclick = () => act.issueLinking();
-  control<HTMLElement>(drawer, '#gg-pr-config-btn').onclick = () => act.pullRequestConfig();
-  control<HTMLElement>(drawer, '#gg-export-config-btn').onclick = () => act.exportConfig();
-  control<HTMLElement>(drawer, '#gg-clear-avatar-cache-btn').onclick = () => act.clearAvatars();
-
-  const displayToggle = (id: string, key: string) => {
-    const el = control(drawer, id);
-    el.onchange = () => act.displayToggle(key, el.checked);
-  };
-  displayToggle('#gg-setting-show-remote-heads', 'showRemoteHeads');
-  displayToggle('#gg-setting-show-tag-only', 'showCommitsOnlyReferencedByTags');
-  displayToggle('#gg-setting-show-untracked', 'showUntrackedFiles');
-  displayToggle('#gg-setting-mailmap', 'useMailmap');
-  displayToggle('#gg-setting-sign-commits', 'signCommits');
-  displayToggle('#gg-setting-sign-tags', 'signTags');
-  displayToggle('#gg-setting-signature-status', 'showSignatureStatus');
-  displayToggle('#gg-setting-onload-scroll', 'onLoadScrollToHead');
-  displayToggle('#gg-setting-onload-checked-out', 'onLoadShowCheckedOutBranch');
-  displayToggle('#gg-setting-fetch-prune', 'fetchAndPrune');
-  displayToggle('#gg-setting-fetch-prune-tags', 'fetchAndPruneTags');
-
-  const reloadToggle = (id: string, repoConfigKey: string, stateKey: string) => {
-    const el = control(drawer, id);
-    el.onchange = () => act.reloadToggle(repoConfigKey, stateKey, el.checked);
-  };
-  reloadToggle('#gg-setting-show-remote', 'showRemoteBranches', 'showRemoteBranches');
-  reloadToggle('#gg-setting-show-stashes', 'showStashes', 'showStashesPref');
-  reloadToggle('#gg-setting-show-tags', 'showTags', 'showTags');
-  reloadToggle('#gg-setting-first-parent', 'onlyFollowFirstParent', 'firstParentOnly');
-  reloadToggle('#gg-setting-reflogs', 'includeCommitsMentionedByReflogs', 'includeReflogCommits');
-  reloadToggle('#gg-setting-show-uncommitted', 'showUncommittedChanges', 'showUncommittedChangesPref');
-  const mergeBox = control(drawer, '#gg-setting-mute-merge');
-  mergeBox.onchange = () => act.muteMergeCommits(mergeBox.checked);
-  const ancestorBox = control(drawer, '#gg-setting-mute-non-ancestor');
-  ancestorBox.onchange = () => act.muteNonAncestors(ancestorBox.checked);
-
-  const orderSelect = control(drawer, '#gg-setting-order');
-  orderSelect.onchange = () => act.order(orderSelect.value);
-  const specific = control(drawer, '#gg-setting-onload-specific');
-  specific.onchange = () => act.onLoadSpecific(specific.value);
-  const avatars = control(drawer, '#gg-setting-fetch-avatars');
-  avatars.onchange = () => act.fetchAvatars(avatars.value);
-}
-
-export function gitGraphWireGlobalPreferences(project: GgProject, state: SettingsState, body: Body, drawer: HTMLElement): void {
-  const act = gitGraphGlobalActions(project, state, body);
-  const on = (id: string, handler: (el: HTMLInputElement) => unknown) => { const el = control(drawer, id); el.onchange = () => handler(el); };
-  const value = (id: string, key: string) => on(id, el => act.patch({ [key]: el.value }));
-  const checked = (id: string, key: string) => on(id, el => act.patch({ [key]: el.checked }));
-  value('#gg-pref-date-format', 'dateFormat');
-  value('#gg-pref-date-type', 'dateType');
-  value('#gg-pref-graph-style', 'graphStyle');
-  value('#gg-pref-uncommitted-style', 'graphUncommittedChangesStyle');
-  on('#gg-pref-colours', el => act.colours(el.value));
-  on('#gg-pref-col-date', el => act.column('date', el.checked));
-  on('#gg-pref-col-author', el => act.column('author', el.checked));
-  on('#gg-pref-col-commit', el => act.column('commit', el.checked));
-  value('#gg-pref-ref-alignment', 'referenceLabelAlignment');
-  checked('#gg-pref-combine-labels', 'combineLocalAndRemoteBranchLabels');
-  checked('#gg-pref-markdown', 'markdownRendering');
-  on('#gg-pref-details-location', el => act.commitDetails('location', el.value));
-  on('#gg-pref-auto-center', el => act.commitDetails('autoCenter', el.checked));
-  value('#gg-pref-file-view', 'fileViewType');
-  checked('#gg-pref-compact-folders', 'compactFolders');
-  on('#gg-pref-initial-load', el => act.count('initialLoad', el.value, 300));
-  on('#gg-pref-load-more', el => act.count('loadMore', el.value, 100));
-  checked('#gg-pref-load-more-auto', 'loadMoreAutomatically');
-  checked('#gg-pref-fetch-avatars', 'fetchAvatars');
-  value('#gg-pref-dropdown-order', 'repositoryDropdownOrder');
-  const clearBtn = drawer.querySelector<HTMLElement>('#gg-clear-avatar-cache-btn-global');
-  if (clearBtn) clearBtn.onclick = () => act.clearAvatars();
-
-  control<HTMLElement>(drawer, '#gg-pref-advanced-save').onclick = () => {
-    act.saveAdvanced(drawer, control<HTMLTextAreaElement>(drawer, '#gg-pref-advanced').value);
   };
 }

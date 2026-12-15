@@ -8523,9 +8523,6 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 8
     },
-    "@typescript-eslint/no-unnecessary-type-parameters": {
-      "count": 1
-    },
     "complexity": {
       "count": 3
     },
@@ -8533,10 +8530,10 @@
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 2
+      "count": 1
     },
     "max-params": {
-      "count": 3
+      "count": 1
     },
     "sonarjs/no-nested-conditional": {
       "count": 2

@@ -28,11 +28,11 @@ function useControl<T extends Control>(sync: (el: T) => void, onChange?: (el: T)
   const latest = useRef(onChange);
   useLayoutEffect(() => {
     latest.current = onChange;
-    if (ref.current) sync(ref.current);
+    sync(ref.current as T);
   });
   useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return undefined;
+    // The control is drawn by the component that holds this ref: it is there once the layout effects run.
+    const el = ref.current as T;
     const listener = () => { if (latest.current) latest.current(el); };
     el.addEventListener('change', listener);
     return () => { el.removeEventListener('change', listener); };
@@ -334,7 +334,7 @@ export function GlobalPreferences({ prefs, advancedJson, host }: { prefs: Global
         <div className="gg-field-hint">Dialog defaults, per-action context-menu visibility, custom branch globs, custom Pull Request providers, and custom emoji shortcodes, as one JSON object.</div>
         <TextareaControl id="gg-pref-advanced" value={advancedJson} textareaRef={advanced} />
         <AdvancedError host={host} />
-        <button type="button" className="ws-btn gg-settings-btn" id="gg-pref-advanced-save" onClick={act && host ? () => act.saveAdvanced(host, advanced.current ? advanced.current.value : '') : undefined}>Save Advanced Settings</button>
+        <button type="button" className="ws-btn gg-settings-btn" id="gg-pref-advanced-save" onClick={act && host ? () => act.saveAdvanced(host, (advanced.current as HTMLTextAreaElement).value) : undefined}>Save Advanced Settings</button>
       </Section>
     </>
   );

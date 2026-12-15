@@ -2439,7 +2439,6 @@ if (!gotSingleInstanceLock) {
 // 'schedule-due' event; the renderer launches the session, because the
 // terminal lives there. A schedule whose last session is still working is
 // skipped by projects.dueSchedules.
-let scheduleTickerStop: (() => void) | null = null;
 // "Still working" is the CLI being busy, not the PTY being open: an
 // interactive session sits at its prompt until someone closes it, and that
 // must not stop the next run.
@@ -2457,24 +2456,21 @@ function fireSchedules(ids: string[], reason: string) {
   }
 }
 function startScheduleTicker() {
-  if (scheduleTickerStop) return;
-  let interval: ReturnType<typeof setInterval> | null = null;
   const tick = () => {
     try { fireSchedules(projects.dueSchedules(new Date(), isSessionBusy), 'due'); } catch (err) {
       log.error('[schedule] tick failed', err);
     }
   };
   // Align to the minute so a 9:00 schedule fires at 9:00:00, not 9:00:37.
-  const first = setTimeout(() => { tick(); interval = setInterval(tick, 60 * 1000); }, (60 - new Date().getSeconds()) * 1000);
+  setTimeout(() => { tick(); setInterval(tick, 60 * 1000); }, (60 - new Date().getSeconds()) * 1000);
   // Catch-up runs, for schedules that asked for it, once the renderer has had
   // time to load. Missed while the app was closed means missed since the last
   // run (projects.missedSchedules).
-  const catchUp = setTimeout(() => {
+  setTimeout(() => {
     try { fireSchedules(projects.missedSchedules(new Date(), isSessionBusy), 'catch-up'); } catch (err) {
       log.error('[schedule] catch-up failed', err);
     }
   }, 20 * 1000);
-  scheduleTickerStop = () => { clearTimeout(first); clearTimeout(catchUp); if (interval) clearInterval(interval); scheduleTickerStop = null; };
 }
 
   app.whenReady().then(() => {

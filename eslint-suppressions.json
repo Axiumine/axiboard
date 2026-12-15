@@ -3094,9 +3094,6 @@
     },
     "sonarjs/no-redundant-optional": {
       "count": 1
-    },
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 1
     }
   },
   "src/main/mcp-bridge.ts": {

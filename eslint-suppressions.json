@@ -7862,9 +7862,6 @@
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 2
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 3
-    },
     "complexity": {
       "count": 5
     },

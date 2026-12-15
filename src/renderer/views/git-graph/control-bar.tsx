@@ -62,7 +62,8 @@ function repoDisplayName(repo: GgRepo): string {
 }
 
 function repoColors(project: GgProject, state: GgState): Record<string, string> {
-  return pageDeps.gitRepoColors(project as never, (state.repositories || []) as never) as Record<string, string>;
+  // Only called while several repositories are shown, so there are repositories.
+  return pageDeps.gitRepoColors(project as never, state.repositories as never) as Record<string, string>;
 }
 
 const colorKeyOf = (repo: GgRepo): string => (repo.colorKey as string | undefined) || repo.path;
@@ -461,8 +462,8 @@ function gitGraphBranchesMenuActions(project: GgProject, state: GgState, body: G
     },
     onSection: (section: GgBranchesSection, act: string) => { commit([{ section, next: act === 'all' ? 'all' : [] }]); },
     onTick: (tickSection: GgBranchesSection, name: string, checked: boolean) => {
-      const section = multi ? sections.find(sec => sec.path === tickSection.path) : sections[0];
-      if (!section) return;
+      // The section ticked is one of the dropdown's own.
+      const section = (multi ? sections.find(sec => sec.path === tickSection.path) : sections[0]) as GgBranchesSection;
       const current = currentOf(section);
       if (checked) current.add(name); else current.delete(name);
       commit([{ section, next: [...current] }]);
@@ -556,6 +557,3 @@ export function gitGraphCancelProgress(project: GgProject, state: GgState): void
   const repo = (state.repositories || []).find(r => r.path === path);
   if (repo) void gitGraphApi('cancelGitGraphAction', project.id, repo.path, current.actionId);
 }
-
-/** The progress bar's Cancel is its component's own (GitGraphProgressBar): nothing to wire after a draw. */
-export function gitGraphRenderProgress(_project: GgProject, _state: GgState, _body: GgBody): void { /* React handler */ }

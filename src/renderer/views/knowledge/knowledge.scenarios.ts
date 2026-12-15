@@ -3,6 +3,7 @@
 // The page of the Node Knowledge tab's coverage tests (knowledge/*.coverage*.test.tsx): the project, a status, the
 // project page's calls (page-deps.ts) answered by the test, and window.api answering by name.
 import { render } from '@testing-library/react';
+import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import { act, createElement, createRef, useLayoutEffect, useState } from 'react';
 import type { ComponentType } from 'react';
 import { afterEach, beforeEach, vi } from 'vitest';
@@ -102,3 +103,5 @@ export function renderKnowledgeView(View: ComponentType<KnowledgeViewProps>, opt
   const result = render(createElement('div', { ref: hostRef, id: 'kn-view' }, createElement(Host)));
   return { ...result, props };
 }
+
+export { KnowledgeModel };

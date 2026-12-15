@@ -240,12 +240,12 @@ describe('the explorer header', () => {
 
   test('Open Folder opens it, and says when it cannot', async () => {
     const api = installApi({ openPath: {} });
-    await handlers().open();
+    await must(handlers().open)();
     expect(api.openPath).toHaveBeenCalledWith(ROOT);
     api.openPath.mockResolvedValue({ error: 'No manager' });
-    await handlers().open();
+    await must(handlers().open)();
     api.openPath.mockResolvedValue(null);
-    await handlers().open();
+    await must(handlers().open)();
     expect(h.alerts).toEqual(['No manager']);
   });
 
@@ -253,12 +253,12 @@ describe('the explorer header', () => {
     const api = installApi({ listProjectDirectory: LISTING });
     await draw();
     expect(api.listProjectDirectory).toHaveBeenCalledTimes(1);
-    await handlers().refresh();
+    await must(handlers().refresh)();
     expect(api.listProjectDirectory).toHaveBeenCalledTimes(2);
     stateOf().expanded.add('docs');
-    await handlers().collapse();
+    await must(handlers().collapse)();
     expect(stateOf().expanded.size).toBe(0);
-    await handlers()['expand-all']();
+    await must(handlers()['expand-all'])();
     expect(stateOf().expanded.has('docs')).toBe(true);
   });
 
@@ -266,9 +266,9 @@ describe('the explorer header', () => {
     installApi({ listProjectDirectory: LISTING });
     const bare = document.createElement('div');
     stateOf().expanded.add('docs');
-    await handlers(bare).refresh();
-    await handlers(bare).collapse();
-    await handlers(bare)['expand-all']();
+    await must(handlers(bare).refresh)();
+    await must(handlers(bare).collapse)();
+    await must(handlers(bare)['expand-all'])();
     expect(stateOf().expanded.has('docs')).toBe(true);
   });
 

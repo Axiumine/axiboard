@@ -17,7 +17,8 @@ import { createProjectFlows } from './flows';
 import type { FlowDialogs } from './flows-dialogs';
 import type { FlowProject, FlowSession, FlowsEnv } from './flows-env';
 
-type Api = Record<string, ReturnType<typeof vi.fn>>;
+type Spy = ReturnType<typeof vi.fn>;
+interface Api { renameSession: Spy; updateProject: Spy; detachProjectFolder: Spy; getProjectGitStatus: Spy }
 let api: Api;
 let env: Record<string, unknown>;
 let dialogs: { [K in keyof FlowDialogs]: ReturnType<typeof vi.fn> };

@@ -56,12 +56,12 @@ export interface TabWorld {
 /** A window.api method, as a spy. */
 export type ApiSpy = Mock<(...args: unknown[]) => unknown>;
 
-export function installApi(methods: Record<string, unknown>, platform = 'linux'): Record<string, ApiSpy> {
+export function installApi<K extends string>(methods: Record<K, unknown>, platform = 'linux'): Record<K, ApiSpy> {
   const api: Record<string, unknown> = { platform };
-  const spies: Record<string, ApiSpy> = {};
-  for (const [name, value] of Object.entries(methods)) {
+  const spies = {} as Record<K, ApiSpy>;
+  for (const [name, value] of Object.entries<unknown>(methods)) {
     const spy = vi.fn(typeof value === 'function' ? (value as (...args: unknown[]) => unknown) : () => value);
-    spies[name] = spy;
+    spies[name as K] = spy;
     api[name] = spy;
   }
   (window as unknown as { api: unknown }).api = api;

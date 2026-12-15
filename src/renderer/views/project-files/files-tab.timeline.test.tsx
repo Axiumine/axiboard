@@ -19,6 +19,12 @@ import { APP, ROOT, installApi, loadTab } from '../../../../testing/files-tab-co
 import type { TabWorld } from '../../../../testing/files-tab-coverage-world';
 import { app } from '../../app/shell/state';
 
+/** The commit as main sends one for a file it has no path of: the key is missing, not undefined. */
+const withoutPath = (commit: typeof COMMIT): Omit<typeof COMMIT, 'path'> => {
+  const copy: Partial<typeof COMMIT> = { ...commit };
+  Reflect.deleteProperty(copy, 'path');
+  return copy as Omit<typeof COMMIT, 'path'>;
+};
 const flush = async () => { for (let i = 0; i < 12; i += 1) await Promise.resolve(); };
 const FILE = { name: 'a.md', relativePath: 'docs/a.md', type: 'file', viewable: true };
 const DIR = { name: 'docs', relativePath: 'docs', type: 'directory' };
@@ -214,7 +220,7 @@ describe('opening a change or a version', () => {
 
   test('a version that cannot be read is said; with a path of its own it is asked for by it', async () => {
     const api = installApi({ getFileAtCommit: { ok: false, error: 'bad object' } });
-    await world.tab.openTimelineVersion(world.project, timelineOf(), { ...COMMIT, path: undefined });
+    await world.tab.openTimelineVersion(world.project, timelineOf(), withoutPath(COMMIT));
     expect(api.getFileAtCommit).toHaveBeenCalledWith(ROOT, 'docs/a.md', 'abc1234def', undefined);
     api.getFileAtCommit.mockResolvedValue({ ok: false });
     await world.tab.openTimelineVersion(world.project, timelineOf(), COMMIT);
@@ -232,7 +238,7 @@ describe('the Git graph', () => {
     expect(world.tab.gitGraphFolderFor(world.project, APP)?.path).toBe(`${APP}/`);
     expect(world.tab.gitGraphFolderFor(world.project, '/real/app/')?.path).toBe(`${APP}/`);
     expect(world.tab.gitGraphFolderFor(world.project, '/elsewhere')).toBeNull();
-    expect(world.tab.gitGraphFolderFor({ ...world.project, folders: undefined }, APP)).toBeNull();
+    expect(world.tab.gitGraphFolderFor({ id: 'p1', root: ROOT }, APP)).toBeNull();
   });
 
   test('a commit of a repository that is not attached is not shown', () => {

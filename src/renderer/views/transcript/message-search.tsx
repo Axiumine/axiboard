@@ -11,6 +11,7 @@ import * as TextSearchLib from '../../../../shared/src/text-search';
 import { mountIsland } from '../../app/mount';
 import { createFindController } from '../../ui/find/find-controller';
 import { NO_MATCHES } from '../../ui/find/find-engine';
+import { rangesOfMatches } from '../../ui/find/text-node-ranges';
 import type { FindEngine, FindStatus } from '../../ui/find/find-engine';
 import { FindWidget } from '../../ui/find/FindWidget';
 
@@ -73,14 +74,7 @@ function createMessageFindEngine(body: HTMLElement): FindEngine {
           nodes.push({ node: node as Text, start: text.length });
           text += node.nodeValue;
         }
-        let first = 0;
-        for (const { from, to } of TextSearchLib.findAllMatches(text, pattern, null, TextSearchLib.MATCH_LIMIT - matches.length)) {
-          while (first + 1 < nodes.length && nodes[first + 1].start <= from) first++;
-          let last = first;
-          while (last + 1 < nodes.length && nodes[last + 1].start < to) last++;
-          const range = document.createRange();
-          range.setStart(nodes[first].node, from - nodes[first].start);
-          range.setEnd(nodes[last].node, to - nodes[last].start);
+        for (const { range } of rangesOfMatches(nodes, TextSearchLib.findAllMatches(text, pattern, null, TextSearchLib.MATCH_LIMIT - matches.length))) {
           matches.push(range);
         }
         if (matches.length >= TextSearchLib.MATCH_LIMIT) break;

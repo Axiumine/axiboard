@@ -272,8 +272,6 @@ export function AppContainers() {
               {'\n        '}
               <span id="process-viewer-title">Task Manager</span>
               {'\n        '}
-              <span id="process-viewer-subtitle">RAM per session</span>
-              {'\n        '}
               <span id="process-viewer-status" className="pm-status" />
               {'\n        '}
               <button id="process-viewer-refresh" type="button" title="Refresh now" aria-label="Refresh now">

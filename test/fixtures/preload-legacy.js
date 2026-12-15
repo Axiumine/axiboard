@@ -37,7 +37,10 @@ contextBridge.exposeInMainWorld('api', {
   // RAM task manager: memory per session/task tree, and the ways to end one
   getProcessUsage: () => ipcRenderer.invoke('get-process-usage'),
   getProjectDiskUsage: (force) => ipcRenderer.invoke('get-project-disk-usage', force === true),
-  getDiskFolderChildren: (dir, force) => ipcRenderer.invoke('get-disk-folder-children', dir, force),
+  getDiskFolderChildren: (dir, force, limit) => ipcRenderer.invoke('get-disk-folder-children', dir, force, limit),
+  getGraphUsage: (force) => ipcRenderer.invoke('get-graph-usage', force),
+  deleteGraphs: (state, names) => ipcRenderer.invoke('delete-graphs', state, names),
+  reindexGraph: (name) => ipcRenderer.invoke('reindex-graph', name),
   stopOwner: (owner) => ipcRenderer.invoke('stop-owner', owner),
   killOwnedProcess: (owner, pid, force) => ipcRenderer.invoke('kill-owned-process', owner, pid, force),
   forceStopOwner: (owner) => ipcRenderer.invoke('force-stop-owner', owner),

@@ -909,6 +909,12 @@
         {
           "method": "getProjectDiskUsage",
           "args": []
+        },
+        {
+          "method": "getGraphUsage",
+          "args": [
+            false
+          ]
         }
       ],
       "terminal": [],

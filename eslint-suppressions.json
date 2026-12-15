@@ -3138,13 +3138,13 @@
       "count": 68
     },
     "@typescript-eslint/no-unsafe-call": {
-      "count": 89
+      "count": 88
     },
     "@typescript-eslint/no-unsafe-class-instance-assignment": {
       "count": 2
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 89
+      "count": 88
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 12
@@ -12927,9 +12927,6 @@
     }
   },
   "src/renderer/views/task-manager/Summary.tsx": {
-    "@typescript-eslint/no-meaningless-void-operator": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     },
@@ -12946,9 +12943,6 @@
       "count": 1
     },
     "sonarjs/prefer-read-only-props": {
-      "count": 4
-    },
-    "sonarjs/void-use": {
       "count": 2
     }
   },

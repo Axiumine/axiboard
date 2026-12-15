@@ -86,7 +86,7 @@ describe('openFileHere', () => {
   test('a page without drafts is read as having none', async () => {
     await fresh(NONE);
     api.readFileForPanel.mockResolvedValue({ ok: false, error: 'Gone' });
-    delete api.getDraft;
+    Reflect.deleteProperty(api, 'getDraft');
     await view.openFileHere('/p/gone.md');
     expect(alertOnTarget).toHaveBeenLastCalledWith('Gone');
   });
@@ -138,7 +138,7 @@ describe('the editor of the main area', () => {
     panel.dirty = true;
     made.onPopOut?.();
     expect(panel.flush).toHaveBeenCalledOnce();
-    panel.filePath = undefined;
+    delete panel.filePath;
     api.openFileWindow.mockClear();
     made.onPopOut?.();
     expect(api.openFileWindow).not.toHaveBeenCalled();

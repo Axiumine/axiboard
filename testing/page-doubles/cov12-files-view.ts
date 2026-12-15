@@ -32,8 +32,11 @@ type FilesView = typeof import('../../src/renderer/views/files/files-view');
 export let view: FilesView;
 /** The page the tab reads, as the last `fresh()` set it. */
 export let page: MockFilesPage;
-/** window.api of the test. */
-export let api: Record<string, Mock>;
+type ApiName = 'getMemories' | 'getOpenedFiles' | 'listDrafts' | 'setFilePinned' | 'movePinnedFile' | 'setFilesProjectPinned'
+  | 'movePinnedFilesProject' | 'removeOpenedFile' | 'revealFile' | 'openFileWindow' | 'readFileForPanel' | 'getDraft' | 'saveMemory'
+  | 'saveFileForPanel' | 'addOpenedFiles';
+/** window.api of the test: a mock for each call the tab makes. */
+export let api: Record<ApiName, Mock>;
 
 const base = (filePath: string): string => filePath.split('/').pop() ?? filePath;
 export const file = (filePath: string, extra: object = {}) => ({

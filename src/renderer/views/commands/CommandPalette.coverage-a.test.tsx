@@ -109,7 +109,7 @@ describe('Details', () => {
 });
 
 describe('CommandPaletteView', () => {
-  let api: Record<string, ReturnType<typeof vi.fn>>;
+  let api: Record<'getCommandCatalogClis' | 'getCommandCatalog' | 'openCommandsWindow' | 'sendInput' | 'writeClipboard' | 'getWindowOnTop' | 'setWindowOnTop', ReturnType<typeof vi.fn>>;
   let isMac: boolean;
   const sessions = new Map<string, Session>();
   const hostFor = (inWindow: boolean): PaletteHost => ({

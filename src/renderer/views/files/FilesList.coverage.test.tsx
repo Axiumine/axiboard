@@ -6,11 +6,13 @@ import { cleanup, createEvent, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { must } from '../../../../testing/page-doubles/cov12-dom';
 import { FilesList } from './FilesList';
-import type { FilesListActions, FilesListHelpers, FilesListProps, GroupModel, PinnedDrag, Pins } from './FilesList';
+import type { FilesListActions, FilesListHelpers, FilesListProps, GroupModel, PinnedDrag, Pins, RowModel } from './FilesList';
 
 const PIN_TYPE = 'application/x-test-pin';
 const PROJECT_TYPE = 'application/x-test-project';
 const PATHS = ['/p/a.md', '/p/b.md', '/p/c.md'];
+/** The path at `index` (a drag carries a string). */
+const path = (index: number): string => must(PATHS[index]);
 const PINS: Pins = { type: PIN_TYPE, paths: PATHS };
 
 const helpers: FilesListHelpers = {
@@ -31,8 +33,8 @@ const make = (): FilesListActions => ({
   openSelected: vi.fn(), clearSelection: vi.fn(),
 });
 
-const rowOf = (filePath: string, over: object = {}) => ({
-  file: { filePath, filename: filePath.split('/').pop(), displayPath: `~${filePath}`, modified: Date.UTC(2026, 0, 1), ...over },
+const rowOf = (filePath: string, over: object = {}): RowModel => ({
+  file: { filePath, filename: filePath.split('/').pop() ?? filePath, displayPath: `~${filePath}`, modified: Date.UTC(2026, 0, 1), ...over },
   kind: { agent: false, opened: true, pinned: true, pins: PINS },
 });
 const GROUP: GroupModel = {
@@ -118,18 +120,18 @@ describe('moving a pinned row', () => {
     const { rows } = show();
     const target = must(rows[2]);
     drag('dragOver', target, { types: [PIN_TYPE], y: 5 });
-    const dropped = drag('drop', target, { types: [PIN_TYPE], data: PATHS[0], y: 5 });
+    const dropped = drag('drop', target, { types: [PIN_TYPE], data: path(0), y: 5 });
     expect(dropped.event.defaultPrevented).toBe(true);
     expect(move).toHaveBeenCalledWith(PATHS[0], 2);
     expect(target).not.toHaveClass('drop-after');
-    drag('drop', must(rows[0]), { types: [PIN_TYPE], data: PATHS[2], y: 0 });
+    drag('drop', must(rows[0]), { types: [PIN_TYPE], data: path(2), y: 0 });
     expect(move).toHaveBeenLastCalledWith(PATHS[2], 0);
   });
 
   test('a drop onto the row itself, or of something else, moves nothing', () => {
     const { rows } = show();
-    drag('drop', must(rows[1]), { types: [PIN_TYPE], data: PATHS[1], y: 5 });
-    drag('drop', must(rows[1]), { types: ['text/plain'], data: PATHS[0] });
+    drag('drop', must(rows[1]), { types: [PIN_TYPE], data: path(1), y: 5 });
+    drag('drop', must(rows[1]), { types: ['text/plain'], data: path(0) });
     drag('drop', must(rows[1]), { types: [PIN_TYPE], data: '/elsewhere.md' });
     expect(move).not.toHaveBeenCalled();
   });
@@ -138,7 +140,7 @@ describe('moving a pinned row', () => {
     const loose = { ...GROUP, rows: [{ ...rowOf('/p/a.md'), kind: { agent: false, opened: true, pinned: false } }, { ...rowOf('/p/b.md'), kind: { agent: false, opened: true, pinned: true } }] };
     const { rows } = show(loose);
     expect(rows.map((row) => row.getAttribute('draggable'))).toEqual([null, null]);
-    drag('drop', must(rows[0]), { types: [PIN_TYPE], data: PATHS[1] });
+    drag('drop', must(rows[0]), { types: [PIN_TYPE], data: path(1) });
     expect(move).not.toHaveBeenCalled();
   });
 });

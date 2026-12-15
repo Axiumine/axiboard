@@ -81,9 +81,9 @@ exclude:
 # the release job and `npm run qodana` do before the scan. `fresh` counts the code of a pull request, so it applies
 # where Qodana runs in that mode; `total` counts the whole project.
 #
-# The findings of .qodana-baseline.sarif.json are still tolerated while they are fixed, so the gate cannot hold at 0
-# before that file is gone: phase 2 of the plan deletes it, and with it the --baseline wiring of release.yml and
-# scripts/qodana.mjs.
+# .qodana-baseline.sarif.json is a report with no results, on purpose: every scan passes it as --baseline, so a finding is
+# always NEW and nothing is tolerated. Without it Qodana would use the baseline of the project in Qodana Cloud, which
+# tolerates whatever that report held.
 failureConditions:
   severityThresholds:
     any: 0

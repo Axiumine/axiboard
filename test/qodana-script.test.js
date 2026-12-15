@@ -149,7 +149,12 @@ test('copyCoverage copies the merged lcov report, which git ignores, and says wh
   assert.equal(fs.readFileSync(path.join(dest, COVERAGE), 'utf8'), 'TN:\n');
 });
 
-test('the scan tolerates the findings of the baseline when there is one, unless it is given another', async (t) => {
+test('the baseline of the repository has no result: nothing is tolerated', () => {
+  const baseline = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '.qodana-baseline.sarif.json'), 'utf8'));
+  assert.deepEqual(baseline.runs.map((run) => run.results), [[]]);
+});
+
+test('the scan passes the baseline file when there is one, unless it is given another', async (t) => {
   const { withBaseline, BASELINE } = await load('qodana.mjs');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-qodana-baseline-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));

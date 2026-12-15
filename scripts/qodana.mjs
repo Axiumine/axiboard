@@ -131,8 +131,9 @@ export function scanEnvironment(env, token) {
 }
 
 /**
- * The findings of the baseline are tolerated, as in the release (release.yml): the scan reads it from its copy, where it
- * is when it is committed. Arguments that name a baseline of their own win.
+ * The baseline is a report with no results, as in the release (release.yml): every finding is new, and the baseline of
+ * the project in Qodana Cloud is not used. The scan reads it from its copy, where it is when it is committed.
+ * Arguments that name a baseline of their own win.
  */
 export function withBaseline(root, extra) {
   if (extra.includes('--baseline') || !existsSync(join(root, BASELINE))) return extra;

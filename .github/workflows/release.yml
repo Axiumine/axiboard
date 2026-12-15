@@ -127,8 +127,8 @@ jobs:
   # project: the job logs in there with GitHub's OIDC token, as the machine identity the repository variables name
   # (INFISICAL_URL, INFISICAL_IDENTITY_ID, INFISICAL_PROJECT_ID, INFISICAL_ENVIRONMENT), and no secret is stored on
   # GitHub. Without those variables the scan is left out, with a warning, and the release goes on (the other gates
-  # still hold it). `npm run qodana` runs the same scan on a computer, with the token from Infisical. The findings
-  # of .qodana-baseline.sarif.json are tolerated and only new ones count (docs/quality-gates.md).
+  # still hold it). `npm run qodana` runs the same scan on a computer, with the token from Infisical. The baseline
+  # is empty on purpose, so nothing is tolerated (docs/quality-gates.md).
   qodana:
     name: qodana
     # Our private runners: the linter runs in Docker, and Infisical is on our network. Never GitHub-hosted: the token

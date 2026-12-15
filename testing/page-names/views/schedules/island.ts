@@ -5,7 +5,7 @@
 import {
   decorateScheduleButton, deleteScheduleFlow, launchScheduledSession, loadSchedules, refreshSchedules, runScheduleNow,
   scheduleById, scheduleChipHtml, scheduleLastRunLabel, scheduleMenuItems, scheduleNextRunLabel, schedulePauseLabel,
-  schedulesForFolder, schedulesForProject, showFolderScheduleMenu, showProjectScheduleMenu, subscribeScheduleDue,
+  schedulesForFolder, schedulesForProject, showFolderScheduleMenu, showProjectScheduleMenu,
   toggleScheduleEnabled,
 } from '../../../../src/renderer/views/schedules/schedules-model';
 import type { Schedule, ScheduleLaunch, ScheduleMenuItem, SchedulePlace, ScheduleProject, ScheduledSession } from '../../../../src/renderer/views/schedules/schedules-model';

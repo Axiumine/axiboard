@@ -15813,11 +15813,6 @@
       "count": 1
     }
   },
-  "testing/git-workspace-vm.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "testing/golden/env.js": {
     "no-empty": {
       "count": 2
@@ -16712,17 +16707,6 @@
   "testing/page-doubles/project-page-shell-page.ts": {
     "@typescript-eslint/no-unnecessary-type-parameters": {
       "count": 3
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "testing/page-doubles/project-page-tabs-page.ts": {
-    "@typescript-eslint/no-unnecessary-type-parameters": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "testing/page-global.ts": {
@@ -16773,14 +16757,6 @@
       "count": 1
     }
   },
-  "testing/page-names/views/project-page/shell-install.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "sonarjs/unused-import": {
-      "count": 1
-    }
-  },
   "testing/page-names/views/projects/list-island.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
@@ -16788,14 +16764,6 @@
   },
   "testing/page-names/views/prompt-improver/PromptImproverMain.tsx": {
     "@typescript-eslint/no-dynamic-delete": {
-      "count": 1
-    }
-  },
-  "testing/page-names/views/schedules/island.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "sonarjs/unused-import": {
       "count": 1
     }
   },

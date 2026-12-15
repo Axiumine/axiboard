@@ -330,13 +330,16 @@ export function installSessionWindowChrome(): void {
 /** A start asked of the main window: the id of the session it hands over, once adopted here, or null. */
 export function relayToMainWindow(name: string, args: unknown[], id: string | null = null): Promise<string | null> {
   return new Promise(resolve => {
-    const relay: Relay = { id, timer: 0, settle: () => {} };
-    relay.settle = value => {
-      const at = sessionWindowRelays.indexOf(relay);
-      if (at === -1) return;
-      sessionWindowRelays.splice(at, 1);
-      clearTimeout(relay.timer);
-      resolve(value);
+    const relay: Relay = {
+      id,
+      timer: 0,
+      settle: value => {
+        const at = sessionWindowRelays.indexOf(relay);
+        if (at === -1) return;
+        sessionWindowRelays.splice(at, 1);
+        clearTimeout(relay.timer);
+        resolve(value);
+      },
     };
     sessionWindowRelays.push(relay);
     relay.timer = setTimeout(() => {

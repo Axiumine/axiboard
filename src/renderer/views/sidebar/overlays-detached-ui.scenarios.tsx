@@ -126,7 +126,7 @@ export function overlayUiCases(makeBridge: (win: Window) => SidebarBridge): void
       bridge.attach(child);
       pressIn(child);
       const closed = vi.fn();
-      showEditorMenu([{ label: 'Format', run: () => {} }], { x: 5, y: 5 }, { onClose: closed });
+      showEditorMenu([{ label: 'Format', run: vi.fn() }], { x: 5, y: 5 }, { onClose: closed });
       expect(whereIs('.cm-editor-menu')).toBe('child');
       vi.runAllTimers();
       child.document.body.dispatchEvent(new (child as unknown as typeof globalThis).MouseEvent('pointerdown', { bubbles: true }));

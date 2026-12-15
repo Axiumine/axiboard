@@ -50,3 +50,41 @@ test('a session folder that cannot be looked at is not pruned and does not stop 
   assert.equal(attachments.save('new', 'b.txt', Buffer.from('y')).ok, true);
   assert.equal(attachments.save('old', 'c.txt', Buffer.from('z')).ok, false, 'the folder of a session that cannot be looked at is not usable');
 });
+
+test('with the clock of the system, a file that cannot be written and cannot be removed again is still an answer', (t) => {
+  t.mock.method(console, 'error', () => {});
+  const dir = path.join(tempDir(t), 'attachments');
+  const attachments = createAttachments({ dir });
+  const saved = attachments.save('s1', 'a.txt', Buffer.from('x'));
+  assert.equal(saved.ok, true);
+  assert.match(path.basename(saved.path), /^\d{8}-\d{6}-a\.txt$/);
+  const write = fs.writeFileSync;
+  t.mock.method(fs, 'writeFileSync', (target, ...rest) => {
+    if (typeof target === 'number') throw new Error('ENOSPC');
+    return write(target, ...rest);
+  });
+  t.mock.method(fs, 'unlinkSync', () => { throw new Error('EPERM'); });
+  assert.deepEqual(attachments.save('s1', 'b.txt', Buffer.from('y')), { ok: false, error: 'Could not save the file' });
+});
+
+test('a folder of attachments that is not a folder any more, a file that cannot be looked at and a folder that cannot be removed do not stop the save', (t) => {
+  t.mock.method(console, 'error', () => {});
+  const dir = path.join(tempDir(t), 'attachments');
+  const attachments = createAttachments({ dir, now: NOW });
+  attachments.save('old', 'a.txt', Buffer.from('x'));
+  const lstat = fs.lstatSync;
+  t.mock.method(fs, 'lstatSync', (target, ...rest) => {
+    if (String(target).endsWith('a.txt')) throw new Error('EACCES');
+    return lstat(target, ...rest);
+  });
+  t.mock.method(fs, 'rmdirSync', () => { throw new Error('ENOTEMPTY'); });
+  assert.equal(attachments.save('new', 'b.txt', Buffer.from('y')).ok, true);
+  t.mock.restoreAll();
+  fs.rmSync(dir, { recursive: true, force: true });
+  const readdir = fs.readdirSync;
+  t.mock.method(fs, 'readdirSync', (target, ...rest) => {
+    if (String(target) === dir) throw new Error('EACCES');
+    return readdir(target, ...rest);
+  });
+  assert.equal(attachments.save('again', 'c.txt', Buffer.from('z')).ok, true);
+});

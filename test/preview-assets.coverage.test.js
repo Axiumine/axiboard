@@ -45,3 +45,11 @@ test('a request with a user name, a password, a port or another scheme is not th
   }
   assert.equal((await handlePreviewAssetRequest({ url: 'not a url', method: 'GET' })).status, 404);
 });
+
+test('a path that starts with a second slash is not a path inside the folder: it is refused', async (t) => {
+  const { preview } = setup(t);
+  const outside = new URL(preview.previewUrl);
+  outside.pathname = '//etc/hostname';
+  assert.equal((await handlePreviewAssetRequest({ url: outside.href, method: 'GET' })).status, 403);
+  assert.equal((await handlePreviewAssetRequest({ url: preview.previewUrl, method: 'GET' })).status, 200);
+});

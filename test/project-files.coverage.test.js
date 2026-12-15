@@ -48,3 +48,40 @@ test('the binary extensions are a set, and a file is previewed from its own path
   assert.equal(result.previewType, 'text');
   assert.equal('version' in result, false);
 });
+
+test('a folder listing puts the folders first, calls a link neither file nor folder, and refuses a file; a file nobody can read is not viewable', { skip: process.platform === 'win32' && 'POSIX modes' }, (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'project-files-list-'));
+  t.after(() => {
+    fs.chmodSync(path.join(dir, 'locked.txt'), 0o600);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  fs.writeFileSync(path.join(dir, 'a.txt'), 'x');
+  fs.writeFileSync(path.join(dir, 'b.txt'), 'x');
+  fs.writeFileSync(path.join(dir, 'locked.txt'), 'x');
+  fs.mkdirSync(path.join(dir, 'z-folder'));
+  fs.mkdirSync(path.join(dir, 'y-folder'));
+  fs.symlinkSync(path.join(dir, 'a.txt'), path.join(dir, 'link'));
+  fs.chmodSync(path.join(dir, 'locked.txt'), 0o000);
+  const entries = files.listProjectDirectory(dir);
+  assert.deepEqual(entries.map((entry) => entry.name), ['y-folder', 'z-folder', 'a.txt', 'b.txt', 'link', 'locked.txt']);
+  assert.equal(entries.find((entry) => entry.name === 'link').type, 'other');
+  if (process.getuid?.() !== 0) assert.equal(entries.find((entry) => entry.name === 'locked.txt').viewable, false);
+  assert.throws(() => files.listProjectDirectory(dir, 'a.txt'), /Path is not a directory/);
+});
+
+test('a file is opened by the system where the project allows it, and the refusal of the system is the error', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'project-files-open-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(root, 'a.txt'), 'x');
+  fs.mkdirSync(path.join(root, 'folder'));
+  const opened = [];
+  const shell = { openPath: async (file) => { opened.push(file); return ''; } };
+  const real = fs.realpathSync(root);
+  assert.deepEqual(await files.openFileExternally(path.join(root, 'a.txt'), root, shell), { filePath: path.join(real, 'a.txt') });
+  assert.deepEqual(await files.openFileExternally(path.join(root, 'a.txt'), null, shell), { filePath: path.join(real, 'a.txt') });
+  assert.deepEqual(await files.openFileExternally(path.join(root, 'a.txt'), undefined, shell), { filePath: path.join(real, 'a.txt') });
+  assert.equal(opened.length, 3);
+  await assert.rejects(files.openFileExternally('a.txt', root, shell), /must be absolute/);
+  await assert.rejects(files.openFileExternally(path.join(root, 'folder'), root, shell), /Not a file/);
+  await assert.rejects(files.openFileExternally(path.join(root, 'a.txt'), root, { openPath: async () => 'no program for this file' }), /no program for this file/);
+});

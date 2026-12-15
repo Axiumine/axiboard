@@ -6,7 +6,7 @@
 import { vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { marked } from 'marked';
-import { ViewerPanel } from './viewer-panel';
+import { ViewerPanel, viewerPanels } from './viewer-panel';
 import type { ViewerPanelOptions } from './viewer-panel';
 
 interface Line { number: number; from: number; to: number; length: number }
@@ -231,8 +231,9 @@ export function installPanelWorld(): PanelWorld {
   };
 }
 
-/** Take the world's stubs out of the window again. */
+/** Let every panel of the test go (its timers and its place in the window's list), then take the world's stubs out of the window. */
 export function removePanelWorld(): void {
+  for (const panel of [...viewerPanels]) panel.dispose({ discard: true });
   for (const name of STUBS) Reflect.deleteProperty(window, name);
 }
 

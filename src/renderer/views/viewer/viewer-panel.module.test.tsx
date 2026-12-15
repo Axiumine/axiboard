@@ -8,6 +8,7 @@ const alerts = vi.hoisted(() => [] as string[]);
 
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: (message: string) => { alerts.push(message); } }));
 
+import { must } from '../../../../testing/test-dom';
 import { editorOf, installPanelWorld, makePanel, removePanelWorld } from './viewer-panel.scenarios';
 import type { PanelWorld } from './viewer-panel.scenarios';
 
@@ -237,6 +238,17 @@ describe('installViewerPanelEvents', () => {
     expect(opened).toEqual(['b', 'a']);
   });
 
+  test('leaves a key pressed in the editor of a panel to the panel', async () => {
+    const mod = await load('Linux x86_64');
+    mod.installViewerPanelEvents();
+    const panel = makePanel({}, true, mod.ViewerPanel);
+    panel.open('a.txt', '/a.txt', 'a');
+    const opened = vi.fn(() => true);
+    Object.assign(window, { cmOpenSearch: opened });
+    expect(press({ key: 'f', ctrlKey: true }, editorOf(panel).dom).defaultPrevented).toBe(false);
+    expect(opened).not.toHaveBeenCalled();
+  });
+
   test('does nothing for an event already handled, or with no panel shown', async () => {
     const mod = await load('Linux x86_64');
     mod.installViewerPanelEvents();
@@ -247,5 +259,31 @@ describe('installViewerPanelEvents', () => {
     handled.preventDefault();
     document.body.dispatchEvent(handled);
     expect(handled.defaultPrevented).toBe(true);
+  });
+});
+
+describe('the keys of the toolbar on a Mac', () => {
+  test('Cmd+S saves, and Ctrl+S does not', async () => {
+    const mod = await load('MacIntel');
+    const onSave = vi.fn().mockResolvedValue({ ok: true });
+    const panel = makePanel({ onSave }, true, mod.ViewerPanel);
+    panel.open('a.txt', '/a.txt', 'a');
+    editorOf(panel).type('b');
+    const button = must(panel.toolbar.saveBtn);
+    button.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }));
+    expect(onSave).not.toHaveBeenCalled();
+    const event = new KeyboardEvent('keydown', { key: 's', metaKey: true, bubbles: true, cancelable: true });
+    button.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    await vi.waitFor(() => { expect(onSave).toHaveBeenCalledTimes(1); });
+  });
+
+  test('a key with no name is no key', async () => {
+    const mod = await load('Linux x86_64');
+    const panel = makePanel({}, true, mod.ViewerPanel);
+    panel.open('a.txt', '/a.txt', 'a');
+    const event = new KeyboardEvent('keydown', { ctrlKey: true, bubbles: true, cancelable: true });
+    must(panel.toolbar.saveBtn).dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
   });
 });

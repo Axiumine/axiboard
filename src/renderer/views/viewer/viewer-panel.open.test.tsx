@@ -189,6 +189,16 @@ describe('the Markdown preview', () => {
     expect(localStorage).toHaveLength(0);
   });
 
+  test('is set only when it is not already so', () => {
+    const panel = makePanel({ storageKey: 'md' });
+    panel.open('a.md', '/a.md', '# a');
+    panel._setPreview(false);
+    expect(panel.previewMode).toBe(false);
+    panel._setPreview(true);
+    panel._setPreview(true);
+    expect(panel.previewMode).toBe(true);
+  });
+
   test('closes the find bar of the preview when it goes, and draws it again when the text is drawn again', () => {
     const panel = makePanel({ storageKey: 'md' });
     panel.open('a.md', '/a.md', '# a');

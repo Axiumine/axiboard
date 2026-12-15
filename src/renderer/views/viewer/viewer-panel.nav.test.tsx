@@ -112,6 +112,13 @@ describe('Go Back and Go Forward', () => {
     expect(empty._history.back).toEqual([]);
   });
 
+  test('open a place through the panel, with none given as the top of the file', async () => {
+    const panel = opened();
+    await hooks(panel).openLocation('/repo/a.txt' as never);
+    expect(editorOf(panel).head).toBe(0);
+    expect(editorOf(panel).focused).toBe(1);
+  });
+
   test('step to the place last remembered, and put here on the other list', () => {
     const history = { back: [{ filePath: '/repo/a.txt', line: 3, column: 2 }], forward: [] };
     const panel = opened('a.txt', TEXT, { history });

@@ -372,6 +372,42 @@ describe('saving', () => {
   });
 });
 
+describe('a save that finishes after the panel moved on', () => {
+  test('of a file the panel opened again does not take the new text for the saved one', async () => {
+    let finish: (value: { ok: boolean }) => void = () => {};
+    const onSave = vi.fn(() => new Promise<{ ok: boolean }>((resolve) => { finish = resolve; }));
+    const panel = opened({ onSave });
+    editorOf(panel).type('one');
+    const saving = panel._save({ quiet: true });
+    panel.open('a.txt', '/repo/a.txt', 'reopened');
+    finish({ ok: true });
+    await saving;
+    expect(panel._savedContent).toBe('reopened');
+  });
+
+  test('of another file leaves no draft to remove when none was kept', async () => {
+    let finish: (value: { ok: boolean }) => void = () => {};
+    const onSave = vi.fn(() => new Promise<{ ok: boolean }>((resolve) => { finish = resolve; }));
+    const panel = opened({ onSave });
+    editorOf(panel).type('one');
+    const saving = panel._save({ quiet: true });
+    panel.open('b.txt', '/repo/b.txt', 'other');
+    finish({ ok: true });
+    await saving;
+    expect(world.api.removeDraft).not.toHaveBeenCalled();
+  });
+});
+
+describe('a draft with no base', () => {
+  test('starts from what is on disk', () => {
+    const panel = opened();
+    editorOf(panel).type('typed');
+    panel._base = null;
+    panel._flushDraft();
+    expect(world.api.setDraft).toHaveBeenCalledWith('/repo/a.txt', { content: 'typed', base: 'disk' });
+  });
+});
+
 describe('the marks of changed lines', () => {
   test('are measured from git\'s staged copy, else from the text as opened, and only for a file that is saved', async () => {
     world.api.getFileChangeBase.mockResolvedValue({ base: 'staged text' });

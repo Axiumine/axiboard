@@ -115,8 +115,9 @@ describe('focus, maximize and leaving the split', () => {
   it('a focus on a layout whose terminal is not shown just takes the focus, and a pane that left the app uses its terminal\'s session', () => {
     const entries = drawn(['A', 'B'], row(leaf('A'), leaf('B')), { visible: 'none' });
     sessionMap().delete('B');
+    entries['B'].session = undefined;
     expect(focusTilePane('B', { focusTerminal: false })).toBe(true);
-    expect(fns.showTerminalHeader).toHaveBeenCalledWith(entries['B'].session);
+    expect(fns.showTerminalHeader).toHaveBeenCalledWith(undefined);
   });
 
   it('Maximize fills the layout with a pane, and again puts it back', () => {

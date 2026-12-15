@@ -23,6 +23,7 @@ vi.mock('../../terminal/terminal-gpu', async () => (await import('./tile-view.sc
 vi.mock('../../app/keymap/keymap', async () => (await import('./tile-view.scenarios')).modules['../../app/keymap/keymap']);
 
 import { app, openSessions, setProjectWindowInfo } from '../../app/shell/state';
+import { ICONS } from '../../ui/icons';
 import { addSession, fns, gpu, helperTable, resetWorld } from './tile-view.scenarios';
 import { drawTileLayout, newTileLayoutId, paintTilePanes, refreshTileView, runTileAction, saveTileRatio, syncTileLayout, tileButton, tileCurrentId, tileLayoutFor, tilePaneFor, tilePaneMenuItems, tileSessionName, tileSessionOf, tileSplitKindItems, tileState, tileStore, tileViewBlocked, tileViewOnScreen, tileViewState } from './tile-view';
 import * as view from './tile-view';
@@ -60,6 +61,9 @@ describe('what the view knows of the page', () => {
     expect(found.tileStore).toBe(tileStore);
     expect(typeof found.graftTile).toBe('function');
     expect(tileStore()).toBe(tileStore());
+    expect(view.tileViewPageVariables.tileStoreInstance.get()).toBe(tileStore());
+    view.tileViewPageVariables.tileStoreInstance.set(null);
+    expect(view.tileViewPageVariables.tileStoreInstance.get()).toBeNull();
   });
 
   it('follows an id that was re-keyed, a few hops at most', () => {
@@ -385,3 +389,50 @@ function drawLayoutFor(id: string): void {
   if (!layout) throw new Error('no layout');
   drawTileLayout(layout, id);
 }
+
+describe('what a press in a pane and a divider dragged do', () => {
+  it('a press in a pane gives it the focus, and typing in its terminal does too', () => {
+    drawn(['A', 'B'], row(leaf('A'), leaf('B')));
+    const body = paneOf('B').querySelector('.tile-pane-body') as HTMLElement;
+    body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+    expect(fns.setActiveSession).toHaveBeenCalledWith('B');
+    expect(tileState.focusedId).toBe('B');
+    const textarea = document.createElement('textarea');
+    textarea.className = 'xterm-helper-textarea';
+    (paneOf('A').querySelector('.tile-pane-body') as HTMLElement).append(textarea);
+    textarea.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(tileState.focusedId).toBe('A');
+  });
+
+  it('a divider let go saves the ratio of the layout', () => {
+    drawn(['A', 'B'], row(leaf('A'), leaf('B')));
+    const root = tileState.mount?.root as HTMLElement;
+    root.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 500, right: 1000, bottom: 500, x: 0, y: 0, toJSON: () => ({}) });
+    const divider = root.querySelector('.tile-divider') as HTMLElement;
+    const pointer = (type: string, clientX = 0): MouseEvent => {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, button: 0 });
+      Object.defineProperty(event, 'pointerId', { value: 1 });
+      return event;
+    };
+    divider.dispatchEvent(pointer('pointerdown'));
+    divider.dispatchEvent(pointer('pointermove', 300));
+    divider.dispatchEvent(pointer('pointerup', 300));
+    expect(tileStore().layoutOf('A', 'main')?.tree).toEqual(row(leaf('A'), leaf('B'), 0.3));
+  });
+
+  it('a pane that is not in the layout has nothing to release', () => {
+    expect(() => view.releaseTilePane('Nobody')).not.toThrow();
+  });
+
+  it('a pane has no icon for a button the icon set does not have', () => {
+    const icons = ICONS as unknown as Record<string, unknown>;
+    const saved = icons['commands'];
+    delete icons['commands'];
+    try {
+      addSession('A');
+      expect(tilePaneFor('A').querySelector('.tile-btn-commands')?.innerHTML).toBe('');
+    } finally {
+      icons['commands'] = saved;
+    }
+  });
+});

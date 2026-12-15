@@ -134,7 +134,8 @@ jobs:
     # Our private runners: the linter runs in Docker, and Infisical is on our network. Never GitHub-hosted: the token
     # is in the job.
     runs-on: [self-hosted, Linux, X64]
-    timeout-minutes: 60
+    # A scan takes about 17 minutes on a free runner, and several times that on one the machine's other work slows.
+    timeout-minutes: 120
     permissions:
       contents: read
       # The OIDC token Infisical checks: it says the job runs for a tag of this repository.

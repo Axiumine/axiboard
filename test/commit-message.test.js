@@ -22,11 +22,15 @@ function staged(entries, diff = '') {
   for (const entry of entries) {
     const [status] = entry;
     if (status.startsWith('R')) {
-      const [, from, to, added = 0, deleted = 0] = entry;
+      const [, from, to] = entry;
+      const added = entry[3] ?? 0;
+      const deleted = entry[4] ?? 0;
       nameStatus += `${status}\0${from}\0${to}\0`;
       numstat += `${added}\t${added === '-' ? '-' : deleted}\t\0${from}\0${to}\0`;
     } else {
-      const [, file, added = 1, deleted = 0] = entry;
+      const file = entry[1];
+      const added = entry[2] ?? 1;
+      const deleted = entry[3] ?? 0;
       nameStatus += `${status}\0${file}\0`;
       numstat += `${added}\t${added === '-' ? '-' : deleted}\t${file}\0`;
     }

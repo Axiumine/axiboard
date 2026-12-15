@@ -4,7 +4,6 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 // The app theme in a page (src/renderer/theme/app-theme.ts, in theme-boot.js
@@ -84,12 +83,12 @@ test('a theme gives the sheets\' variables and its own in one style, and reads n
   assert.equal(w.props.get('color-scheme'), 'light');
   assert.equal(w.props.get('--accent'), '#005fb8', 'the default accent is the theme\'s');
   const css = w.variables().textContent;
-  assert.match(css, /^:root\[data-app-theme\] \{\n--axc-/, 'the sheets\' variables, at (0,2,0) over palette.css');
+  assert.match(css, /^:root\[data-app-theme] \{\n--axc-/, 'the sheets\' variables, at (0,2,0) over palette.css');
   assert.match(css, /--vs-sidebar-background: #f8f8f8;/);
   assert.match(css, /--cm-minimap-bg: #ffffff;/);
   for (const mark of ['added', 'changed', 'deleted']) assert.match(css, new RegExp(`--cm-change-${mark}: #[0-9a-f]{6};`), mark);
   assert.match(css, /\.sbt-0 \{ color:/);
-  assert.equal((css.match(/:root\[data-app-theme\] \{/g) || []).length, 1);
+  assert.equal((css.match(/:root\[data-app-theme] \{/g) || []).length, 1);
   assert.equal(w.storage.get(KEY), 'light-modern');
   assert.ok(w.events.includes('app-theme-changed'));
   assert.equal(w.theme.terminalPalette().background.startsWith('#'), true);
@@ -252,7 +251,7 @@ test('every page of the app paints the theme before it draws: in its head, after
 
 test('the themes\' own rules match nothing with the app\'s own look', () => {
   const css = read('app-theme.css').replace(/\/\*[\s\S]*?\*\//g, '');
-  const selectors = [...css.matchAll(/([^{}]+)\{[^{}]*\}/g)]
+  const selectors = [...css.matchAll(/([^{}]+)\{[^{}]*}/g)]
     .flatMap(m => m[1].trim().split(/,\s*(?=:root)/));
   assert.ok(selectors.length > 20);
   for (const selector of selectors) assert.match(selector.trim(), /^:root\[data-app-theme/, selector);

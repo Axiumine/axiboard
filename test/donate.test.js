@@ -132,5 +132,5 @@ test('the global Settings end their Application tab with the same box, without i
 
   const box = fs.readFileSync(path.join(__dirname, '../src/renderer/views/donate/DonateBox.tsx'), 'utf8');
   assert.match(box, /<DonateBox closable \/>/, 'only the sidebar box has the X');
-  assert.match(fs.readFileSync(path.join(__dirname, '../src/renderer/views/donate/island.tsx'), 'utf8'), /export function buildDonateBox\(\{ closable = false \}/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../src/renderer/views/donate/island.tsx'), 'utf8'), /export function buildDonateBox\(\{ closable = false }/);
 });

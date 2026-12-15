@@ -3,7 +3,6 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 // The find bar's logic (public/editor/find.mjs) with the ES modules of

@@ -10,18 +10,10 @@ const { legacyScript } = require('../testing/renderer-classic');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 // The folder header (React since R21) and the function that serves it.
 const tree = fs.readFileSync(srcPaths.file('src/renderer/views/sidebar/sessions/SessionsTree.tsx'), 'utf8');
-
-/** The source of a top-level function: from its header to its closing brace. */
-function body(source, header) {
-  const start = source.indexOf(header);
-  assert.ok(start !== -1, `${header} not found`);
-  return source.slice(start, source.indexOf('\n}\n', start) + 2);
-}
 
 const FOLDER = '/Users/demo/demo-app';
 

@@ -9097,6 +9097,9 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .pane-session:hover .pane-row-fork { opacity: 1; }
 .pane-row-archive:hover,
 .pane-row-fork:hover { color: var(--axc-plain-d0d0e8); background: var(--axc-plain-23232f); }
+/* Stop, in archive's place on the row of a terminal that runs. */
+.pane-row-stop:hover { color: var(--axc-plain-e36a78); }
+.pane-row-stop:focus-visible { opacity: 1; }
 .pane-session:hover .pane-title { padding-right: 30px; }
 .pane-session.has-fork:hover .pane-title { padding-right: 54px; }
 .tcard .tcard-session .pane-row-archive { right: 10px; top: 7px; }

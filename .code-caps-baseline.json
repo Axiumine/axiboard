@@ -482,7 +482,7 @@
     "src/renderer/views/projects/menus-items.ts::function::sessionMoveItems": 55,
     "src/renderer/views/projects/order-row.ts::function::useOrderRow": 54,
     "src/renderer/views/projects/session-row.tsx::function::createSessionRowViews": 184,
-    "src/renderer/views/projects/session-row.tsx::function::createSessionRowViews.sessionRowModel": 55,
+    "src/renderer/views/projects/session-row.tsx::function::createSessionRowViews.sessionRowModel": 54,
     "src/renderer/views/prompt-improver/PromptImprover.tsx::function::Content": 65,
     "src/renderer/views/prompt-improver/PromptImproverMain.tsx::function::setupPromptImproverMain": 91,
     "src/renderer/views/pull-requests/commits-checks.tsx::function::Commits": 60,

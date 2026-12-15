@@ -169,7 +169,7 @@ function documentSymbols(state: EditorState, { timeout = 200 }: { timeout?: numb
 /** Languages without a syntax tree (CodeMirror's legacy modes): their symbols by line. */
 const LINE_SYMBOLS: Record<string, LineRule[]> = {
   Shell: [{ re: /^\s*(?:function\s+)?([A-Za-z_][\w:.-]*)\s*\(\s*\)\s*\{?/, kind: 'function' }, { re: /^\s*function\s+([A-Za-z_][\w:.-]*)/, kind: 'function' }],
-  TOML: [{ re: /^\s*\[\[?\s*([^\]]+?)\s*\]\]?/, kind: 'module' }],
+  TOML: [{ re: /^\s*\[\[?\s*([^\]]+?)\s*]]?/, kind: 'module' }],
   Dockerfile: [{ re: /^\s*FROM\s+\S+(?:\s+AS\s+(\S+))?/i, kind: 'module', whole: true }],
   Diff: [{ re: /^\+\+\+ (?:b\/)?(.+)$/, kind: 'file' }],
 };

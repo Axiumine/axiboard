@@ -76,11 +76,19 @@ scroll.addEventListener('keydown', event => {
   const index = event.key === 'ArrowRight' ? deck.currentSlideIndex + 1
     : event.key === 'ArrowLeft' ? deck.currentSlideIndex - 1
     : event.key === 'Home' ? 0 : event.key === 'End' ? deck.slideCount - 1 : null;
-  if (index !== null) { event.preventDefault(); navigate(index); }
+  if (index !== null) { event.preventDefault(); void navigate(index); }
 });
 
 interface PptxMessage { type?: string; buffer?: unknown }
 interface ThemeMessage { type?: string; vars?: unknown }
+
+/** The presentation cannot be shown: close its viewer and say so (unless the page is closing). */
+function previewFailed(): void {
+  if (abort.signal.aborted) return;
+  viewer?.destroy();
+  controls.hidden = true;
+  showError('This presentation could not be previewed. It may be damaged, password protected, or exceed preview limits.');
+}
 
 async function openPresentation(event: MessageEvent<PptxMessage | null>): Promise<void> {
   if (event.source !== parent || event.data?.type !== 'axiboard-pptx') return;
@@ -88,7 +96,8 @@ async function openPresentation(event: MessageEvent<PptxMessage | null>): Promis
   try {
     const buffer = event.data.buffer;
     if (!(buffer instanceof ArrayBuffer) || !buffer.byteLength || buffer.byteLength > 32 * 1024 * 1024) {
-      throw new Error('Invalid presentation data');
+      previewFailed();
+      return;
     }
     const deck = new PptxViewer(slides, {
       scrollContainer: scroll,
@@ -104,17 +113,17 @@ async function openPresentation(event: MessageEvent<PptxMessage | null>): Promis
       signal: abort.signal,
       listOptions: { windowed: true, initialSlides: 2, batchSize: 2, showSlideLabels: true },
     });
-    if (!deck.slideCount) throw new Error('The presentation contains no slides');
+    if (!deck.slideCount) {
+      previewFailed();
+      return;
+    }
     loaded = true;
     // Keep partial-slide errors visible after opening.
     if (status.className !== 'error') status.hidden = true;
     controls.hidden = false;
     updateControls();
   } catch {
-    if (abort.signal.aborted) return;
-    viewer?.destroy();
-    controls.hidden = true;
-    showError('This presentation could not be previewed. It may be damaged, password protected, or exceed preview limits.');
+    previewFailed();
   }
 }
 

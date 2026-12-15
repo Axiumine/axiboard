@@ -191,7 +191,8 @@ test('previous, next, the slide number and the keys go to a slide, clamped to th
 
 test('the zoom changes and keeps the slide; failures say so', async () => {
   await opened();
-  $('#next').click();
+  const next = $('#next');
+  next.click();
   await settle();
   snap();
   const out: Record<string, unknown> = {};
@@ -206,7 +207,7 @@ test('the zoom changes and keeps the slide; failures say so', async () => {
   await settle();
   out.zoomFailed = snap();
   fake.state.gotoError = true;
-  $('#next').click();
+  next.click();
   await settle();
   out.slideFailed = snap();
   expect(out).toMatchSnapshot();

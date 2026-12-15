@@ -89,7 +89,11 @@ const sortLinesDescending = sortLines(true);
 function deleteDuplicateLines(target: CommandTarget): boolean {
   return replaceLines(target, lineSpansOrDocument(target.state), lines => {
     const seen = new Set<string>();
-    return lines.filter(line => (seen.has(line) ? false : (seen.add(line), true)));
+    return lines.filter((line) => {
+      if (seen.has(line)) return false;
+      seen.add(line);
+      return true;
+    });
   }, 'delete.dedupe');
 }
 

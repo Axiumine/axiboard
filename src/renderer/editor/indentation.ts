@@ -65,7 +65,7 @@ function detectEol(text?: string | null): string {
   const source = String(text || '');
   const crlf = (source.match(/\r\n/g) || []).length;
   if (!crlf) return '\n';
-  const lf = (source.match(/\n/g) || []).length - crlf;
+  const lf = source.split('\n').length - 1 - crlf;
   return crlf >= lf ? '\r\n' : '\n';
 }
 
@@ -143,23 +143,17 @@ function convertIndentationChanges(state: EditorState, { insertSpaces, size }: I
 
 const GUIDE_LOOKAROUND = 100;
 
-function lineLevels(state: EditorState, number: number, unitCols: number, cache: Map<number, number>): number {
-  if (cache.has(number)) return cache.get(number)!;
+function lineLevels(state: EditorState, number: number, unitCols: number): number {
   const text = state.doc.line(number).text;
-  let levels: number;
-  if (text.trim()) levels = Math.floor(leadingColumns(text, state.tabSize) / unitCols);
-  else {
-    const around = (direction: number): number => {
-      for (let n = number + direction, i = 0; n >= 1 && n <= state.doc.lines && i < GUIDE_LOOKAROUND; n += direction, i++) {
-        const other = state.doc.line(n).text;
-        if (other.trim()) return Math.floor(leadingColumns(other, state.tabSize) / unitCols);
-      }
-      return 0;
-    };
-    levels = Math.min(around(-1), around(1));
-  }
-  cache.set(number, levels);
-  return levels;
+  if (text.trim()) return Math.floor(leadingColumns(text, state.tabSize) / unitCols);
+  const around = (direction: number): number => {
+    for (let n = number + direction, i = 0; n >= 1 && n <= state.doc.lines && i < GUIDE_LOOKAROUND; n += direction, i++) {
+      const other = state.doc.line(n).text;
+      if (other.trim()) return Math.floor(leadingColumns(other, state.tabSize) / unitCols);
+    }
+    return 0;
+  };
+  return Math.min(around(-1), around(1));
 }
 
 const guideMarks = new Map<string, Decoration>(); // "levels/unit" → its line decoration
@@ -187,14 +181,13 @@ const indentGuidesPlugin = ViewPlugin.fromClass(class {
   build(view: EditorView): DecorationSet {
     const { state } = view;
     const unitCols = Math.max(1, getIndentUnit(state));
-    const cache = new Map<number, number>();
     const marks: Range<Decoration>[] = [];
     let lastLine = 0;
     for (const { from, to } of view.visibleRanges) {
       for (let pos = from; pos <= to;) {
         const line = state.doc.lineAt(pos);
         if (line.number > lastLine) {
-          const levels = lineLevels(state, line.number, unitCols, cache);
+          const levels = lineLevels(state, line.number, unitCols);
           if (levels > 0) marks.push(guideMark(levels, unitCols).range(line.from));
           lastLine = line.number;
         }

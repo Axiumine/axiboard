@@ -47,7 +47,7 @@ describe('the data helpers', () => {
     const state = actTabState('p-a');
     expect(actTabState('p-a')).toBe(state);
     const tick = vi.fn();
-    state.timer = setTimeout(tick, 1000);
+    state.timer = setTimeout(tick, 1000) as unknown as NonNullable<typeof state.timer>;
     actTabState('p-b');
     resetActionsTabState();
     vi.advanceTimersByTime(2000);

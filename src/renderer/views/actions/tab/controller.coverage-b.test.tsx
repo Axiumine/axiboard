@@ -114,7 +114,7 @@ describe('the controller: start and stop', () => {
     vi.useFakeTimers();
     const ctl = started();
     const tick = vi.fn();
-    ctl.state.timer = setTimeout(tick, 100);
+    ctl.state.timer = setTimeout(tick, 100) as unknown as NonNullable<typeof ctl.state.timer>;
     ctl.stop();
     vi.advanceTimersByTime(200);
     expect(tick).not.toHaveBeenCalled();

@@ -174,7 +174,7 @@ describe('the controller: reading by itself', () => {
     ctl.state.notice = null;
     data.rate = { remaining: 5 };
     ctl.schedule();
-    expect(ctl.state.notice?.text).toContain('until within the hour.');
+    expect((ctl.state as { notice: { text: string } | null }).notice?.text).toContain('until within the hour.');
   });
 
   test('the window coming back reads again, unless the tab is hidden or a dialog is open', () => {

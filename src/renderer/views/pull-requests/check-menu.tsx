@@ -34,10 +34,8 @@ function CheckMenuShell({ button, className, content }: Omit<Open, 'id'>): React
   const target = useOverlayTarget('menu');
   const menu = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
-    const node = menu.current;
-    // Never null: a layout effect runs after the commit, when the portal's div and its ref are there.
-    /* v8 ignore next */
-    if (!node) return undefined;
+    // A layout effect runs after the commit, when the portal's div and its ref are there.
+    const node = menu.current as HTMLDivElement;
     element = node;
     place(node, button);
     button.setAttribute('aria-expanded', 'true');
@@ -82,10 +80,8 @@ export function openCheckMenu(button: HTMLElement, className: string, content: R
   if (current) { closeCheckMenu(); return null; }
   current = { id: ++seq, button, className, content };
   paintHost();
-  const menu = element;
-  // Never null: paintHost mounts with sync: true, so the layout effect has set `element`.
-  /* v8 ignore next */
-  if (!menu) return null;
+  // paintHost mounts with sync: true, so the layout effect has set `element`.
+  const menu = element as HTMLElement;
   if (fill) {
     fill(menu);
     place(menu, button);

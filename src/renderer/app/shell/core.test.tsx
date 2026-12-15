@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The shell's core (core.ts): the active session and what its change updates (in the main window, in a project window and in
+// a session window), the slug groups that stay expanded, the remembered tab, and the plan viewer made at the start, with
+// the open terminals that follow a change of the app theme. The panels and views it drives are stand-ins.
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  panels: [] as { element: unknown; options: Record<string, unknown> }[],
+  switchPanel: vi.fn(),
+  updateCommandCatalogButton: vi.fn(),
+  updatePromptImproverButton: vi.fn(),
+  openFileHere: vi.fn(() => Promise.resolve('opened')),
+  withReveal: vi.fn((_name: string, fn: unknown) => fn),
+  taskLogViews: new Map<string, unknown>(),
+  theme: { background: '#101010' },
+}));
+
+vi.mock('../../views/viewer/viewer-panel', () => ({
+  ViewerPanel: class {
+    constructor(public element: unknown, public options: Record<string, unknown>) { mocks.panels.push({ element, options }); }
+  },
+}));
+vi.mock('../../views/files/files-view', () => ({ openFileHere: mocks.openFileHere, openDroppedFiles: vi.fn() }));
+vi.mock('../../views/files/file-panel', () => ({ switchPanel: mocks.switchPanel }));
+vi.mock('../../views/task-runner/task-runner', () => ({ taskLogViews: mocks.taskLogViews }));
+vi.mock('../../views/sidebar/reveal', () => ({ withReveal: mocks.withReveal }));
+vi.mock('../../terminal/terminal-themes', () => ({
+  getTerminalTheme: () => 'dark',
+  setTerminalTheme: () => mocks.theme,
+  terminalContrast: () => 4.5,
+}));
+vi.mock('../../views/commands/CommandPalette', () => ({ commandsMain: () => ({ updateCommandCatalogButton: mocks.updateCommandCatalogButton }) }));
+vi.mock('../../views/prompt-improver/PromptImproverMain', () => ({ improverMain: () => ({ updatePromptImproverButton: mocks.updatePromptImproverButton }) }));
+
+import { sessionInFront } from '../../state/claude-accounts';
+import { getExpandedSlugs, globals, planPanel, rememberedTab, saveExpandedSlugs, setActiveSession, startCore } from './core';
+import { app, openSessions, setProjectWindowInfo, setSessionWindowInfo } from './state';
+
+const api = { setFrontSession: vi.fn(), savePlan: vi.fn(() => Promise.resolve({ ok: true })) };
+
+beforeEach(() => {
+  (window as unknown as { api: unknown }).api = api;
+  sessionStorage.clear();
+  localStorage.clear();
+  vi.clearAllMocks();
+});
+
+afterEach(() => {
+  setProjectWindowInfo(null);
+  setSessionWindowInfo(null);
+  document.body.innerHTML = '';
+  openSessions.clear();
+  mocks.taskLogViews.clear();
+});
+
+describe('setActiveSession', () => {
+  test('in the main window it is kept for the next start, told to the main process and followed by the panels', () => {
+    setActiveSession('s1');
+    expect(app.activeSessionId).toBe('s1');
+    expect(sessionInFront.get()).toBe('s1');
+    expect(api.setFrontSession).toHaveBeenCalledWith('s1');
+    expect(sessionStorage.getItem('activeSessionId')).toBe('s1');
+    expect(localStorage.getItem('activeSessionId')).toBe('s1');
+    expect(mocks.switchPanel).toHaveBeenCalledWith('s1');
+    expect(mocks.updateCommandCatalogButton).toHaveBeenCalledTimes(1);
+    expect(mocks.updatePromptImproverButton).toHaveBeenCalledTimes(1);
+
+    setActiveSession(null);
+    expect(app.activeSessionId).toBeNull();
+    expect(api.setFrontSession).toHaveBeenLastCalledWith(null);
+    expect(sessionStorage.getItem('activeSessionId')).toBeNull();
+    expect(localStorage.getItem('activeSessionId')).toBeNull();
+    expect(mocks.switchPanel).toHaveBeenLastCalledWith(null);
+  });
+
+  test('without the setter of the main process nothing is told to it', () => {
+    (window as unknown as { api: unknown }).api = {};
+    setActiveSession('s2');
+    expect(app.activeSessionId).toBe('s2');
+    expect(api.setFrontSession).not.toHaveBeenCalled();
+  });
+
+  test('a project window only follows the session: nothing is saved, no panel changes', () => {
+    setProjectWindowInfo({ projectId: 'p1' });
+    setActiveSession('s3');
+    expect(app.activeSessionId).toBe('s3');
+    expect(api.setFrontSession).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('activeSessionId')).toBeNull();
+    expect(mocks.switchPanel).not.toHaveBeenCalled();
+  });
+
+  test('a session window follows its session in its panels, and saves nothing of it', () => {
+    setSessionWindowInfo({ sessionId: 's4' });
+    setActiveSession('s4');
+    setActiveSession(null);
+    expect(api.setFrontSession).not.toHaveBeenCalled();
+    expect(localStorage.getItem('activeSessionId')).toBeNull();
+    expect(mocks.switchPanel).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('what the shell remembers', () => {
+  test('the slug groups that are open are kept for a reload, and a reload that finds nothing readable has none', () => {
+    document.body.innerHTML = '<div class="slug-group" id="open-one"></div><div class="slug-group collapsed" id="closed"></div><div class="slug-group"></div>';
+    saveExpandedSlugs();
+    expect(sessionStorage.getItem('expandedSlugs')).toBe('["open-one"]');
+    expect([...getExpandedSlugs()]).toEqual(['open-one']);
+    sessionStorage.setItem('expandedSlugs', 'not json');
+    expect(getExpandedSlugs().size).toBe(0);
+    sessionStorage.removeItem('expandedSlugs');
+    expect(getExpandedSlugs().size).toBe(0);
+  });
+
+  test('only the Sessions and Projects tabs are remembered, and a store that cannot be read gives Sessions', () => {
+    expect(rememberedTab()).toBe('sessions');
+    localStorage.setItem('lastTab', 'projects');
+    expect(rememberedTab()).toBe('projects');
+    localStorage.setItem('lastTab', 'stats');
+    expect(rememberedTab()).toBe('sessions');
+    const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); });
+    expect(rememberedTab()).toBe('sessions');
+    get.mockRestore();
+    expect(Object.keys(globals)).toEqual(['setActiveSession', 'getExpandedSlugs', 'saveExpandedSlugs', 'rememberedTab']);
+  });
+});
+
+describe('startCore', () => {
+  test('makes the plan viewer, forgets the old grid, and lets the open terminals follow the app theme', async () => {
+    document.body.innerHTML = '<div id="plan-viewer"></div>';
+    localStorage.setItem('gridViewActive', 'true');
+    expect(planPanel()).toBeNull();
+    startCore();
+    const [made] = mocks.panels;
+    expect(planPanel()).not.toBeNull();
+    expect(made.element).toBe(document.getElementById('plan-viewer'));
+    expect(made.options).toMatchObject({ copyPath: true, language: 'markdown', storageKey: 'markdownPreviewMode', previewByDefault: true });
+    expect(localStorage.getItem('gridViewActive')).toBeNull();
+
+    await (made.options.onSave as (file: string, content: string) => Promise<unknown>)('/p/plan.md', 'text');
+    expect(api.savePlan).toHaveBeenCalledWith('/p/plan.md', 'text');
+    const opened = await (made.options.openLinked as (file: string, at: { line: number; column: number }) => Promise<unknown>)('/p/a.ts', { line: 3, column: 1 });
+    expect(opened).toBe('opened');
+    expect(mocks.openFileHere).toHaveBeenCalledWith('/p/a.ts', { line: 3, column: 1 });
+
+    const terminal = { options: { theme: null as unknown, minimumContrastRatio: 1 } };
+    const element = document.createElement('div');
+    openSessions.set('a', { terminal, element } as never);
+    const logTerminal = { options: { theme: null as unknown, minimumContrastRatio: 1 } };
+    const logElement = document.createElement('div');
+    mocks.taskLogViews.set('log', { terminal: logTerminal, element: logElement });
+    window.dispatchEvent(new Event('app-theme-changed'));
+    for (const [t, e] of [[terminal, element], [logTerminal, logElement]] as const) {
+      expect(t.options.theme).toBe(mocks.theme);
+      expect(t.options.minimumContrastRatio).toBe(4.5);
+      expect(e.style.backgroundColor).not.toBe('');
+    }
+  });
+});

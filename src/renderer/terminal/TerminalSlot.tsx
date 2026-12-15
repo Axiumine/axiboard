@@ -49,9 +49,8 @@ export function TerminalSlot({ id, className, hidden = false, fit = true, claim,
     owner.current = token;
     return () => {
       terminalRegistry.release(token);
-      // React runs a cleanup before the next effect makes its token, so `owner` still holds this one: no test can reach the else.
-      /* v8 ignore else */
-      if (owner.current === token) owner.current = null;
+      // React runs a cleanup before the next effect makes its token, so `owner` still holds this one.
+      owner.current = null;
     };
   }, [trigger, claimed]);
 

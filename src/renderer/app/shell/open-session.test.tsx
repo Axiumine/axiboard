@@ -1,0 +1,349 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// Starting and opening sessions: a new session as a pending row and a terminal, the terminal header, the archive
+// prompt, a resume, the wrappers of both and the refit on resize. Their collaborators are doubles; state and the
+// replaceable chains are the real ones.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const doubles = vi.hoisted(() => ({
+  createTerminalEntry: vi.fn(),
+  destroySession: vi.fn(),
+  fitAndScroll: vi.fn(),
+  safeFit: vi.fn(),
+  showSession: vi.fn(),
+  setSessionMcpActive: vi.fn(),
+  openRawTerminalSession: vi.fn(),
+  resolveDefaultSessionOptions: vi.fn(),
+  injectPendingIntoTree: vi.fn(),
+  endTerminalReplay: vi.fn(),
+  refreshSidebar: vi.fn(),
+  pollActiveSessions: vi.fn(),
+  updateTerminalHeader: vi.fn(),
+  loadProjects: vi.fn(),
+  rememberLaunchSpec: vi.fn(),
+  alertOnTarget: vi.fn(),
+  confirmOnTarget: vi.fn(),
+  listenOnBothWindows: vi.fn(),
+}));
+
+vi.mock('../../terminal/terminal-manager', () => ({
+  createTerminalEntry: doubles.createTerminalEntry,
+  destroySession: doubles.destroySession,
+  fitAndScroll: doubles.fitAndScroll,
+  safeFit: doubles.safeFit,
+  showSession: doubles.showSession,
+}));
+vi.mock('../../views/files/file-panel', () => ({ setSessionMcpActive: doubles.setSessionMcpActive }));
+vi.mock('../../views/dialogs/session-launch', () => ({
+  openRawTerminalSession: doubles.openRawTerminalSession,
+  resolveDefaultSessionOptions: doubles.resolveDefaultSessionOptions,
+}));
+vi.mock('../../views/projects/helpers-island', () => ({ projectHelpers: () => ({ injectPendingIntoTree: doubles.injectPendingIntoTree }) }));
+vi.mock('../../views/session-window/session-window', () => ({ endTerminalReplay: doubles.endTerminalReplay }));
+vi.mock('./sidebar-controls', () => ({ refreshSidebar: doubles.refreshSidebar }));
+vi.mock('./running', () => ({ pollActiveSessions: doubles.pollActiveSessions, updateTerminalHeader: doubles.updateTerminalHeader }));
+vi.mock('./projects', () => ({ loadProjects: doubles.loadProjects }));
+vi.mock('../../views/split/session-split', () => ({ rememberLaunchSpec: doubles.rememberLaunchSpec }));
+vi.mock('../../views/sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) => fn }));
+vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: doubles.alertOnTarget, confirmOnTarget: doubles.confirmOnTarget }));
+vi.mock('../../views/sidebar/page-lookups', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../views/sidebar/page-lookups')>()),
+  listenOnBothWindows: doubles.listenOnBothWindows,
+}));
+
+import * as open from './open-session';
+import { app, ELEMENT_IDS, ideLostSessions, openSessions, pendingSessions, sessionMap } from './state';
+import type { AppSession } from './state';
+
+const api = {
+  openTerminal: vi.fn(),
+  getEffectiveSettings: vi.fn(),
+  getShellProfiles: vi.fn(),
+  archiveSession: vi.fn(),
+};
+
+/** The value, which a test knows is there. */
+function some<T>(value: T | undefined): T {
+  expect(value).toBeDefined();
+  return value as T;
+}
+
+/** A terminal entry the double of createTerminalEntry hands out. */
+function entryDouble() {
+  return { terminal: { write: vi.fn() }, closed: false };
+}
+
+beforeEach(() => {
+  for (const fn of Object.values(doubles)) fn.mockReset();
+  for (const fn of Object.values(api)) fn.mockReset();
+  doubles.pollActiveSessions.mockResolvedValue(undefined);
+  doubles.loadProjects.mockResolvedValue(undefined);
+  (window as unknown as { api: unknown }).api = api;
+  for (const id of Object.values(ELEMENT_IDS)) {
+    const node = document.createElement('div');
+    node.id = id;
+    document.body.append(node);
+  }
+  app.cachedProjects = [];
+  app.cachedAllProjects = [];
+  app.gridViewActive = false;
+  app.activeSessionId = null;
+});
+
+afterEach(() => {
+  document.body.innerHTML = '';
+  openSessions.clear();
+  pendingSessions.clear();
+  ideLostSessions.clear();
+  sessionMap().clear();
+  delete (window as unknown as { api?: unknown }).api;
+});
+
+describe('launchNewSession', () => {
+  it('shows a pending row at once, opens the terminal and shows the new session', async () => {
+    const entry = entryDouble();
+    doubles.createTerminalEntry.mockReturnValue(entry);
+    api.openTerminal.mockResolvedValue({ ok: true, mcpActive: 1 });
+    const existing = { folder: 'f', projectPath: '/p', sessions: [] as AppSession[] };
+    app.cachedProjects = [existing];
+    const id = await open.launchNewSession({ projectPath: '/p', projectId: 'pid', trackId: 'tid' }, { runtime: 'codex', scheduleId: 's1' });
+
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    const session = some(sessionMap().get(some(id)));
+    expect(session).toMatchObject({
+      summary: 'New session', runtime: 'codex', projectPath: '/p', projectId: 'pid', trackId: 'tid', scheduleId: 's1',
+    });
+    expect(typeof session.scheduledAt).toBe('string');
+    expect(existing.sessions[0]).toBe(session);
+    expect(app.cachedAllProjects[0]).toMatchObject({ projectPath: '/p', sessions: [session] });
+    expect(pendingSessions.get(some(id))).toMatchObject({ projectPath: '/p', folder: '-p' });
+    expect(doubles.rememberLaunchSpec).toHaveBeenCalledWith(id, { projectPath: '/p', projectId: 'pid', trackId: 'tid' }, {
+      runtime: 'codex', scheduleId: 's1', projectId: 'pid', trackId: 'tid',
+    });
+    expect(doubles.injectPendingIntoTree).toHaveBeenCalledWith(session);
+    expect(doubles.refreshSidebar).toHaveBeenCalled();
+    expect(api.openTerminal).toHaveBeenCalledWith(id, '/p', true, expect.objectContaining({ runtime: 'codex', projectId: 'pid' }));
+    expect(doubles.setSessionMcpActive).toHaveBeenCalledWith(id, true);
+    expect(doubles.showSession).toHaveBeenCalledWith(id);
+    expect(doubles.pollActiveSessions).toHaveBeenCalled();
+  });
+
+  it('files a session of a plain folder under claude, with no options, and does not take focus when told not to', async () => {
+    doubles.createTerminalEntry.mockReturnValue(entryDouble());
+    api.openTerminal.mockResolvedValue({ ok: true });
+    const id = await open.openNewSession({ projectPath: '/q', projectId: 'x' });
+    const session = some(sessionMap().get(some(id)));
+    expect(session).toMatchObject({ runtime: 'claude', projectId: 'x', trackId: null });
+    expect(session.scheduleId).toBeUndefined();
+
+    const background = await open.launchNewSession({ projectPath: '/plain' }, undefined, { focus: false });
+    expect(sessionMap().get(some(background))).toMatchObject({ runtime: 'claude' });
+    expect(sessionMap().get(some(background))?.projectId).toBeUndefined();
+    expect(api.openTerminal).toHaveBeenLastCalledWith(background, '/plain', true, null);
+    expect(doubles.showSession).toHaveBeenCalledTimes(1);
+    expect(doubles.setSessionMcpActive).toHaveBeenLastCalledWith(background, false);
+  });
+
+  it('writes the error in the terminal and closes it when main cannot start the session', async () => {
+    const entry = entryDouble();
+    doubles.createTerminalEntry.mockReturnValue(entry);
+    api.openTerminal.mockResolvedValue({ ok: false, error: 'no cli' });
+    const id = await open.launchNewSession({ projectPath: '/p' });
+    expect(id).toBeUndefined();
+    expect(entry.terminal.write).toHaveBeenCalledWith('\r\nError: no cli\r\n');
+    expect(entry.closed).toBe(true);
+    expect(doubles.showSession).not.toHaveBeenCalled();
+  });
+
+  it('goes through the wrappers, the last one wrapped first', async () => {
+    const calls: string[] = [];
+    open.wrapLaunchNewSession(current => async (...args) => { calls.push('wrapped'); return current(...args); });
+    doubles.createTerminalEntry.mockReturnValue(entryDouble());
+    api.openTerminal.mockResolvedValue({ ok: true });
+    const id = await open.launchNewSession({ projectPath: '/w' });
+    expect(calls).toEqual(['wrapped']);
+    expect(sessionMap().get(some(id))).toBeDefined();
+    expect(open.sessionOpeners().launchNewSession).toBeTypeOf('function');
+  });
+});
+
+describe('showTerminalHeader', () => {
+  const session = { sessionId: 's1', name: 'My name', projectPath: '/p' } as AppSession;
+  const shell = () => document.getElementById('terminal-header-shell') as HTMLElement;
+
+  it('names the session and hides the shell when the profile is auto', async () => {
+    api.getEffectiveSettings.mockResolvedValue({});
+    await open.showTerminalHeader(session);
+    expect(document.getElementById('terminal-header-name')?.textContent).toBe('My name');
+    expect(document.getElementById('terminal-header-id')?.textContent).toBe('s1');
+    expect(shell().style.display).toBe('none');
+    expect(doubles.updateTerminalHeader).toHaveBeenCalled();
+  });
+
+  it('shows the name of the profile, or its id when the profile is gone', async () => {
+    api.getEffectiveSettings.mockResolvedValue({ shellProfile: 'zsh' });
+    api.getShellProfiles.mockResolvedValue([{ id: 'zsh', name: 'Zsh' }]);
+    await open.showTerminalHeader({ ...session, name: null, aiTitle: 'Title' });
+    expect(shell().textContent).toBe('Zsh');
+    expect(shell().style.display).toBe('');
+    api.getShellProfiles.mockResolvedValue([]);
+    await open.showTerminalHeader({ sessionId: 's2', summary: 'Summary', projectPath: '/p' });
+    expect(shell().textContent).toBe('zsh');
+    expect(document.getElementById('terminal-header-name')?.textContent).toBe('Summary');
+  });
+
+  it('hides the shell when the settings cannot be read', async () => {
+    api.getEffectiveSettings.mockRejectedValue(new Error('boom'));
+    shell().style.display = '';
+    await open.showTerminalHeader(session);
+    expect(shell().style.display).toBe('none');
+  });
+});
+
+describe('the archive', () => {
+  it('lets a session that is not archived through', async () => {
+    expect(await open.unarchiveSessionBeforeOpen({ sessionId: 'a' })).toBe(true);
+    expect(doubles.confirmOnTarget).not.toHaveBeenCalled();
+  });
+
+  it('asks before it takes an archived session out, and stops on a no', async () => {
+    doubles.confirmOnTarget.mockReturnValue(false);
+    expect(await open.unarchiveSessionBeforeOpen({ sessionId: 'a', archived: 1, name: '' })).toBe(false);
+    expect(doubles.confirmOnTarget).toHaveBeenCalledWith('“This session” is archived.\n\nUnarchive it and open it?');
+    expect(api.archiveSession).not.toHaveBeenCalled();
+  });
+
+  it('unarchives on a yes, and loads the projects again', async () => {
+    doubles.confirmOnTarget.mockReturnValue(true);
+    api.archiveSession.mockResolvedValue(null);
+    const session = { sessionId: 'a', archived: 1, summary: 'Old one' } as AppSession;
+    expect(await open.unarchiveSessionBeforeOpen(session)).toBe(true);
+    expect(doubles.confirmOnTarget).toHaveBeenCalledWith('“Old one” is archived.\n\nUnarchive it and open it?');
+    expect(api.archiveSession).toHaveBeenCalledWith('a', 0);
+    expect(session.archived).toBe(0);
+    expect(doubles.loadProjects).toHaveBeenCalled();
+  });
+
+  it('says why when main cannot unarchive', async () => {
+    api.archiveSession.mockResolvedValue({ error: 'locked' });
+    const session = { sessionId: 'a', archived: 1 } as AppSession;
+    expect(await open.unarchiveSession(session)).toBe(false);
+    expect(doubles.alertOnTarget).toHaveBeenCalledWith('locked');
+    expect(session.archived).toBe(1);
+    expect(doubles.loadProjects).not.toHaveBeenCalled();
+  });
+});
+
+describe('openSession', () => {
+  const base = { sessionId: 'r1', projectPath: '/p' } as AppSession;
+
+  it('stops when the user keeps an archived session closed', async () => {
+    doubles.confirmOnTarget.mockReturnValue(false);
+    expect(await open.openSession({ ...base, archived: 1 })).toBeUndefined();
+    expect(api.openTerminal).not.toHaveBeenCalled();
+  });
+
+  it('shows a terminal that is already open and alive', async () => {
+    openSessions.set('r1', entryDouble() as never);
+    expect(await open.openSession(base)).toBeUndefined();
+    expect(doubles.showSession).toHaveBeenCalledWith('r1');
+    expect(api.openTerminal).not.toHaveBeenCalled();
+  });
+
+  it('drops a closed terminal and starts the session again, with its runtime', async () => {
+    openSessions.set('r1', { ...entryDouble(), closed: true } as never);
+    const entry = entryDouble();
+    doubles.createTerminalEntry.mockReturnValue(entry);
+    doubles.resolveDefaultSessionOptions.mockResolvedValue({ model: 'm' });
+    api.openTerminal.mockResolvedValue({ ok: true, ideLost: true, mcpActive: 0 });
+    pendingSessions.set('r1', { session: base, projectPath: '/p', exited: true } as never);
+
+    expect(await open.openSession({ ...base, runtime: 'codex' })).toBeUndefined();
+    expect(doubles.destroySession).toHaveBeenCalledWith('r1', { forgetPersisted: true, preserveHistory: true });
+    expect(doubles.resolveDefaultSessionOptions).toHaveBeenCalledWith({ projectPath: '/p' });
+    expect(api.openTerminal).toHaveBeenCalledWith('r1', '/p', false, { model: 'm', runtime: 'codex' });
+    expect(doubles.endTerminalReplay).toHaveBeenCalledWith(entry, { ok: true, ideLost: true, mcpActive: 0 });
+    expect(doubles.setSessionMcpActive).toHaveBeenCalledWith('r1', false);
+    expect(ideLostSessions.has('r1')).toBe(true);
+    expect((pendingSessions.get('r1') as { exited?: boolean }).exited).toBe(false);
+    expect(doubles.showSession).toHaveBeenCalledWith('r1');
+    expect(doubles.pollActiveSessions).toHaveBeenCalled();
+  });
+
+  it('uses the options it is given, clears the ide-lost mark and works without a pending entry', async () => {
+    ideLostSessions.add('r1');
+    doubles.createTerminalEntry.mockReturnValue(entryDouble());
+    api.openTerminal.mockResolvedValue({ ok: true });
+    await open.openSession(base, { effort: 'high' });
+    expect(doubles.resolveDefaultSessionOptions).not.toHaveBeenCalled();
+    expect(api.openTerminal).toHaveBeenCalledWith('r1', '/p', false, { effort: 'high' });
+    expect(ideLostSessions.has('r1')).toBe(false);
+  });
+
+  it('returns main\'s answer, with the error in the terminal, when the session cannot start', async () => {
+    const entry = entryDouble();
+    doubles.createTerminalEntry.mockReturnValue(entry);
+    doubles.resolveDefaultSessionOptions.mockResolvedValue({});
+    api.openTerminal.mockResolvedValue({ ok: false, error: 'gone' });
+    expect(await open.openSession(base)).toEqual({ ok: false, error: 'gone' });
+    expect(entry.terminal.write).toHaveBeenCalledWith('\r\nError: gone\r\n');
+    expect(entry.closed).toBe(true);
+    expect(doubles.showSession).not.toHaveBeenCalled();
+  });
+
+  it('opens a raw terminal session through the launch dialogs, closed or new', async () => {
+    const raw = { sessionId: 't1', projectPath: '/p', type: 'terminal' } as AppSession;
+    await open.openSession(raw);
+    expect(doubles.openRawTerminalSession).toHaveBeenCalledWith(raw);
+    expect(doubles.createTerminalEntry).not.toHaveBeenCalled();
+
+    openSessions.set('t1', { ...entryDouble(), closed: true } as never);
+    await open.openSession(raw);
+    expect(doubles.destroySession).toHaveBeenCalledWith('t1', { forgetPersisted: false, preserveHistory: true });
+    expect(doubles.openRawTerminalSession).toHaveBeenCalledTimes(2);
+    expect(doubles.pollActiveSessions).toHaveBeenCalledTimes(2);
+  });
+
+  it('goes through the wrappers', async () => {
+    const seen: string[] = [];
+    open.wrapOpenSession(current => async (session, options) => { seen.push(session.sessionId); return current(session, options); });
+    openSessions.set('w1', entryDouble() as never);
+    await open.openSession({ sessionId: 'w1', projectPath: '/p' });
+    expect(seen).toEqual(['w1']);
+    expect(open.sessionOpeners().openSession).toBeTypeOf('function');
+    expect(Object.keys(open.globals).sort((a, b) => a.localeCompare(b))).toEqual(['openNewSession', 'showTerminalHeader', 'unarchiveSession']);
+  });
+});
+
+describe('startOpenSession', () => {
+  function resizeHandler(): () => void {
+    open.startOpenSession();
+    expect(doubles.listenOnBothWindows).toHaveBeenCalledWith('window', 'resize', expect.any(Function));
+    return doubles.listenOnBothWindows.mock.calls.at(-1)?.[2] as () => void;
+  }
+
+  it('refits every terminal in the grid', () => {
+    const a = entryDouble();
+    const b = entryDouble();
+    openSessions.set('a', a as never);
+    openSessions.set('b', b as never);
+    app.gridViewActive = true;
+    resizeHandler()();
+    expect(doubles.fitAndScroll.mock.calls.map((call: unknown[]) => call[0])).toEqual([a, b]);
+    expect(doubles.safeFit).not.toHaveBeenCalled();
+  });
+
+  it('refits the active terminal, when it is open', () => {
+    const a = entryDouble();
+    openSessions.set('a', a as never);
+    app.activeSessionId = 'a';
+    const handler = resizeHandler();
+    handler();
+    expect(doubles.safeFit).toHaveBeenCalledWith(a);
+    app.activeSessionId = 'gone';
+    handler();
+    app.activeSessionId = null;
+    handler();
+    expect(doubles.safeFit).toHaveBeenCalledTimes(1);
+  });
+});

@@ -132,6 +132,23 @@ test('the scan gets the token in its environment, without the Infisical settings
   assert.ok(!args.includes('new'));
 });
 
+test('copyCoverage copies the merged lcov report, which git ignores, and says when there is none', async (t) => {
+  const { copyCoverage, COVERAGE } = await load('qodana.mjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-qodana-coverage-'));
+  const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-qodana-coverage-copy-'));
+  t.after(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(dest, { recursive: true, force: true });
+  });
+
+  assert.equal(copyCoverage({ root, dest }), false);
+  assert.equal(fs.existsSync(path.join(dest, 'coverage')), false);
+  fs.mkdirSync(path.dirname(path.join(root, COVERAGE)), { recursive: true });
+  fs.writeFileSync(path.join(root, COVERAGE), 'TN:\n');
+  assert.equal(copyCoverage({ root, dest }), true);
+  assert.equal(fs.readFileSync(path.join(dest, COVERAGE), 'utf8'), 'TN:\n');
+});
+
 test('the scan tolerates the findings of the baseline when there is one, unless it is given another', async (t) => {
   const { withBaseline, BASELINE } = await load('qodana.mjs');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-qodana-baseline-'));
@@ -194,7 +211,27 @@ test('main: scans a copy with the token in the environment of the scan, then rem
   assert.ok(fs.existsSync(path.join(root, '.qodana', 'results')));
   assert.ok(fs.existsSync(path.join(root, '.qodana', 'cache')));
   assert.deepEqual(errors.slice(0, 2), ['qodana: QODANA_TOKEN from the .env file', 'qodana: scanning a copy of 3 files; results in .qodana/results']);
+  assert.match(errors[2], /^qodana: no coverage\/lcov\.info, so the coverage threshold cannot be met: run npm run test:coverage/);
   assert.ok(!JSON.stringify(errors).includes('qdn-file'));
+});
+
+test('main: the merged coverage report goes into the copy, and nothing is said about it', async (t) => {
+  const { main } = await load('qodana.mjs');
+  const { run } = await load('run-program.mjs');
+  cleanEnvironment(t, { QODANA_TOKEN: 'qdn-env' });
+  const errors = [];
+  t.mock.method(console, 'error', (line) => errors.push(line));
+  const root = repository(t, { 'src/a.ts': 'a', '.gitignore': 'coverage/\n.qodana/\n', 'coverage/lcov.info': 'TN:\n', 'qodana.yaml': 'version: "1.0"\n' });
+  const runProgram = (command, args) => (command === 'git' && args[0] === '-C' ? run(command, args) : present);
+  let covered;
+  const scan = (args) => {
+    covered = fs.readFileSync(path.join(args[args.indexOf('--project-dir') + 1], 'coverage', 'lcov.info'), 'utf8');
+    return 0;
+  };
+
+  assert.equal(await main([], { root, run: runProgram, scan }), 0);
+  assert.equal(covered, 'TN:\n');
+  assert.ok(!errors.some((line) => line.includes('no coverage')));
 });
 
 /** A folder of stand-in programs for the PATH: each name maps to the body of a shell script. */

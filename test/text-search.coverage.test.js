@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Runs shared/src/text-search.ts itself (test/project-search.test.js runs its classic copy).
+const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const T = require('../shared/src/text-search.ts');
+const T = require(srcPaths.file('shared/src/text-search.ts'));
 
 test('escapeRegExp escapes what a pattern reads as syntax', () => {
   assert.equal(T.escapeRegExp('a.b*c'), 'a\\.b\\*c');

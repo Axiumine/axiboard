@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // src/main/app/page-windows.ts: the small window every page of its own opens in, its place and pin, over a fake BrowserWindow.
+const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
-const { createPageWindows, TOOL_WINDOWS } = require('../src/main/app/page-windows.ts');
+const { createPageWindows, TOOL_WINDOWS } = require(srcPaths.file('src/main/app/page-windows.ts'));
 
 const SPEC = { title: 'Thing', width: 600, height: 500, minWidth: 300, minHeight: 200, onTop: false };
 

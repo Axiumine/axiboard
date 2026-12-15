@@ -3,12 +3,13 @@
 // What test/hc-adopt.test.js and test/hc-adopt-forks.test.js leave out of src/main/app/hc-adopt.ts: the folder
 // snapshot of a Claude session, the ids that are real, the kept tools, the code graph of an OpenCode session, and
 // the sessions that cannot be picked up.
+const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createHcAdopt } = require('../src/main/app/hc-adopt.ts');
+const { createHcAdopt } = require(srcPaths.file('src/main/app/hc-adopt.ts'));
 
 function build(over = {}) {
   const calls = { relabel: [], graph: [], warn: [], error: [], info: [], watch: [], claimed: [], activity: [] };

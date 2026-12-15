@@ -2,10 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // src/common/project-icon.ts in a window made of stand-ins: a canvas and an image that record what is drawn, the
 // file dialog's input, and jsdom's parser for the SVG.
+const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
-const icon = require('../src/common/project-icon.ts');
+const icon = require(srcPaths.file('src/common/project-icon.ts'));
 
 const SVG = (attrs = '') => `<svg xmlns="http://www.w3.org/2000/svg" ${attrs}><rect width="1" height="1"/></svg>`;
 

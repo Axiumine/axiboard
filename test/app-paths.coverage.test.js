@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // src/main/app-paths.ts: the layout of the sources, of the build, and the data folder of a dev or test instance.
+const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const appPaths = require('../src/main/app-paths.ts');
+const appPaths = require(srcPaths.file('src/main/app-paths.ts'));
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -25,11 +26,8 @@ test('from the sources, the module exports the layout of src/main', () => {
 });
 
 test('from the build, pages, preload and workers are in out/', () => {
-  const dir = path.join(os.tmpdir(), 'axiboard-paths-test', 'out', 'main');
-  const built = appPaths.pathsFor(dir);
   const root = path.join(os.tmpdir(), 'axiboard-paths-test');
-  assert.equal(built.appRoot, root);
-  assert.equal(built.isBuilt, true);
+  const built = appPaths.pathsFor(root, true);
   assert.equal(built.page('index.html'), path.join(root, 'out', 'renderer', 'index.html'));
   assert.equal(built.page('palette.css'), path.join(root, 'out', 'renderer', 'palette.css'));
   assert.equal(built.preload(), path.join(root, 'out', 'preload', 'index.js'));
@@ -42,7 +40,7 @@ test('a worker of the sources is the .ts file, else the .js one, whichever is th
   try {
     fs.mkdirSync(path.join(root, 'src', 'workers'), { recursive: true });
     fs.writeFileSync(path.join(root, 'src', 'workers', 'old.js'), '');
-    const sources = appPaths.pathsFor(path.join(root, 'src', 'main'));
+    const sources = appPaths.pathsFor(root, false);
     assert.equal(sources.worker('old'), path.join(root, 'src', 'workers', 'old.js'));
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

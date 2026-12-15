@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Runs shared/src/session-view-model.ts itself (test/session-view-model.test.js runs its classic copy).
+const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const M = require('../shared/src/session-view-model.ts');
+const M = require(srcPaths.file('shared/src/session-view-model.ts'));
 
 const NOW = new Date(2026, 8, 15, 12, 0, 0, 0).getTime();
 const DAY = 24 * 3600 * 1000;

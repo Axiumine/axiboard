@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What test/hc-locate.test.js leaves out of locateHc (src/main/app/hc-adopt.ts): Windows, and a call with no options.
+const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { locateHc } = require('../src/main/app/hc-adopt.ts');
+const { locateHc } = require(srcPaths.file('src/main/app/hc-adopt.ts'));
 
 const temp = (t, name) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), name));

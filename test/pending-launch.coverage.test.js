@@ -2,10 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // src/main/app/pending-launch.ts: which sessions wait for an id, which transcript is theirs, and the sweep of the
 // folders where it can turn up.
+const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { createPendingLaunch } = require('../src/main/app/pending-launch.ts');
+const { createPendingLaunch } = require(srcPaths.file('src/main/app/pending-launch.ts'));
 
 function setup({ sessions = {}, harnesses = {}, over = {} } = {}) {
   const calls = [];

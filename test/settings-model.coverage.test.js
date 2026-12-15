@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Runs shared/src/settings-model.ts itself (test/settings-model.test.js runs its classic copy).
+const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const M = require('../shared/src/settings-model.ts');
-const AppThemes = require('../shared/src/app-themes.ts');
+const M = require(srcPaths.file('shared/src/settings-model.ts'));
+const AppThemes = require(srcPaths.file('shared/src/app-themes.ts'));
 
 const ctx = { harnessIds: ['claude', 'codex'], shellProfileIds: ['zsh'] };
 const globalError = (patch, c = ctx) => {

@@ -2,10 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // src/main/actions.ts, part two: what each reader of the Actions view answers when GitHub fails it, when it answers with
 // less than it could, and the paths test/actions.test.js does not take.
+const srcPaths = require('../testing/paths');
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const pr = require('../src/main/pull-requests.ts');
-const actions = require('../src/main/actions.ts');
+const pr = require(srcPaths.file('src/main/pull-requests.ts'));
+const actions = require(srcPaths.file('src/main/actions.ts'));
 
 const DIR = '/code/widgets';
 const SHA = 'c'.repeat(40);

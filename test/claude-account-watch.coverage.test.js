@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What test/claude-account-watch.test.js leaves out of src/main/app/claude-account-watch.ts: the sessions it ignores,
 // the ways a look ends, and how long it waits between looks.
+const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createAccountWatch } = require('../src/main/app/claude-account-watch.ts');
+const { createAccountWatch } = require(srcPaths.file('src/main/app/claude-account-watch.ts'));
 
 function setup({ answers = [], platform = 'linux', sessions = new Map(), timerFactory = () => ({}) } = {}) {
   const events = [];

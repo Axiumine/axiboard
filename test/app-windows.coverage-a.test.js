@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Commands window and the pull request's web window (src/main/app/commands-window.ts, web-window.ts) over fake windows.
+const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
-const { createCommandsWindow } = require('../src/main/app/commands-window.ts');
-const { createWebWindow } = require('../src/main/app/web-window.ts');
+const { createCommandsWindow } = require(srcPaths.file('src/main/app/commands-window.ts'));
+const { createWebWindow } = require(srcPaths.file('src/main/app/web-window.ts'));
 
 function windowFactory() {
   const created = [];

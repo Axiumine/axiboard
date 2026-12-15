@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Runs src/common/schedule-time.ts through every branch of its timing, cron and wording.
+const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const S = require('../src/common/schedule-time.ts');
+const S = require(srcPaths.file('src/common/schedule-time.ts'));
 
 const at = (h, m, day = 9) => new Date(2026, 8, day, h, m, 0, 0); // 9 Sep 2026 is a Wednesday
 const clock = (h, m) => new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });

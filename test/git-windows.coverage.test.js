@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What test/git-changes-window.test.js leaves out of src/main/app/git-windows.ts: the Compare window and the window of one file.
+const srcPaths = require('../testing/paths');
 const { test, mock, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
-const { createGitWindows } = require('../src/main/app/git-windows.ts');
+const { createGitWindows } = require(srcPaths.file('src/main/app/git-windows.ts'));
 
 // A window that stays open keeps a repository watched with an interval: none of them may keep the test process alive.
 mock.timers.enable({ apis: ['setInterval'] });

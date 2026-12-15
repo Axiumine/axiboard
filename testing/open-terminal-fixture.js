@@ -3,11 +3,12 @@
 // The launch handler of src/main/app/open-terminal.ts over stand-ins for everything it depends on, for the coverage
 // tests of test/open-terminal.coverage-*.test.js.
 'use strict';
+const srcPaths = require('./paths');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const shells = require('../src/main/shell-profiles.ts');
-const { register } = require('../src/main/app/open-terminal.ts');
+const shells = require(srcPaths.file('src/main/shell-profiles.ts'));
+const { register } = require(srcPaths.file('src/main/app/open-terminal.ts'));
 
 const nothing = () => {};
 

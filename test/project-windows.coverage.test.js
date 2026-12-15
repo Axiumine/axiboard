@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // src/main/app/project-windows.ts: a project's tab in a window of its own, over a fake page window.
+const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
-const W = require('../src/main/app/project-windows.ts');
+const W = require(srcPaths.file('src/main/app/project-windows.ts'));
 
 function setup() {
   const sinks = [];

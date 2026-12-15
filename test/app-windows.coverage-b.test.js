@@ -2,10 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The list of windows of their own that open again, and the Improve prompt window (src/main/app/open-windows.ts,
 // prompt-improver-window.ts) over fakes.
+const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createOpenWindows } = require('../src/main/app/open-windows.ts');
-const { createPromptImproverWindow } = require('../src/main/app/prompt-improver-window.ts');
+const { createOpenWindows } = require(srcPaths.file('src/main/app/open-windows.ts'));
+const { createPromptImproverWindow } = require(srcPaths.file('src/main/app/prompt-improver-window.ts'));
 
 function openWindows(over = {}) {
   const log = { info: [], warn: [] };

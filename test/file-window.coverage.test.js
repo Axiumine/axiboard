@@ -2,11 +2,12 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What test/file-window.test.js leaves out of src/main/app/file-window.ts: the change sink, a file that is not there,
 // a minimized window and the offset of each new window.
+const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const path = require('node:path');
-const { createFileWindow } = require('../src/main/app/file-window.ts');
+const { createFileWindow } = require(srcPaths.file('src/main/app/file-window.ts'));
 
 function setup(existing = (p) => p) {
   const windows = [];

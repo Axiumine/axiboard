@@ -2,10 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // src/main/actions.ts, part one: what each normalizer makes of an answer that has every field, and of one that has none
 // (GitHub leaves fields out, and answers null for some entries), and the readers of gh's output.
+const srcPaths = require('../testing/paths');
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const pr = require('../src/main/pull-requests.ts');
-const actions = require('../src/main/actions.ts');
+const pr = require(srcPaths.file('src/main/pull-requests.ts'));
+const actions = require(srcPaths.file('src/main/actions.ts'));
 
 const TARGET = { host: 'github.com', owner: 'acme', repo: 'widgets' };
 

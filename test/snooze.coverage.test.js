@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Runs shared/src/snooze.ts itself (test/snooze.test.js runs its classic copy).
+const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   MAX_TIMEOUT_MS, projectSnoozed, projectWokeAt, nextWakeDelayMs, resolveSnoozePresets, snoozeWakeDescription, toLocalInputValue,
-} = require('../shared/src/snooze.ts');
+} = require(srcPaths.file('shared/src/snooze.ts'));
 
 const NOW = Date.parse('2026-09-08T12:00:00.000Z');
 const FUTURE = '2026-09-09T09:00:00.000Z';

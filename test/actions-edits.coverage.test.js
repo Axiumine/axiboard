@@ -2,14 +2,15 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What test/actions-edits.test.js leaves out of src/main/actions-edits.ts: the answers gh gives when it fails or says
 // nothing, the shapes of the checks, and the ways a download or a log can end.
+const srcPaths = require('../testing/paths');
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const pr = require('../src/main/pull-requests.ts');
-const actions = require('../src/main/actions.ts');
-const edits = require('../src/main/actions-edits.ts');
+const pr = require(srcPaths.file('src/main/pull-requests.ts'));
+const actions = require(srcPaths.file('src/main/actions.ts'));
+const edits = require(srcPaths.file('src/main/actions-edits.ts'));
 
 const DIR = '/code/widgets';
 const OK = { code: 0, stderr: '', stdout: '' };

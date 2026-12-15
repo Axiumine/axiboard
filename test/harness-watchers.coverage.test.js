@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // src/main/app/harness-watchers.ts over a fake file system: every kind of CLI, every event, every failure.
+const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { createHarnessWatchers } = require('../src/main/app/harness-watchers.ts');
+const { createHarnessWatchers } = require(srcPaths.file('src/main/app/harness-watchers.ts'));
 
 function setup(harnesses, over = {}) {
   const log = { info: [], error: [] };

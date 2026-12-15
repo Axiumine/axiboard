@@ -27,32 +27,28 @@ function workerPath(appRoot: string, isBuilt: boolean, name: string): string {
 }
 
 /**
- * The layout of the app seen from the folder `dir` of this module: out/main built, src/main from the sources. The
- * exports below are the layout of the module's own folder; a test asks for the other one.
+ * Every file of the app, given the root of the app and whether it runs from the build (out/main) or from the sources
+ * (src/main). The exports below are the paths of this module's own folder; a test asks for the other layout.
  */
-export function pathsFor(dir: string) {
-  const appRoot = path.resolve(dir, '../..');
-  const isBuilt = path.basename(path.dirname(dir)) === 'out';
+export function pathsFor(root: string, built: boolean) {
   return {
-    appRoot,
-    isBuilt,
-    page: (name: string): string => pagePath(appRoot, isBuilt, name),
-    preload: (): string => (isBuilt ? path.join(appRoot, 'out', 'preload', 'index.js') : path.join(appRoot, 'src', 'preload', 'index.ts')),
-    worker: (name: string): string => workerPath(appRoot, isBuilt, name),
-    guardScript: (): string => path.join(appRoot, 'agent-guard.js'),
-    sideAnswersScript: (): string => path.join(appRoot, 'btw-hook.js'),
-    ideBridgeScript: (): string => path.join(appRoot, 'out', 'main', 'ide-bridge.js'),
-    asset: (...parts: string[]): string => path.join(appRoot, ...parts),
+    page: (name: string): string => pagePath(root, built, name),
+    preload: (): string => (built ? path.join(root, 'out', 'preload', 'index.js') : path.join(root, 'src', 'preload', 'index.ts')),
+    worker: (name: string): string => workerPath(root, built, name),
+    guardScript: (): string => path.join(root, 'agent-guard.js'),
+    sideAnswersScript: (): string => path.join(root, 'btw-hook.js'),
+    ideBridgeScript: (): string => path.join(root, 'out', 'main', 'ide-bridge.js'),
+    asset: (...parts: string[]): string => path.join(root, ...parts),
   };
 }
 
-const own = pathsFor(__dirname);
-
 /** The repository root, or the root of app.asar in a packed app. */
-export const appRoot = own.appRoot;
+export const appRoot = path.resolve(__dirname, '../..');
 
 /** True when this code runs from the build (out/), false from the sources (src/). */
-export const isBuilt = own.isBuilt;
+export const isBuilt = path.basename(path.dirname(__dirname)) === 'out';
+
+const own = pathsFor(appRoot, isBuilt);
 
 /**
  * A file of the renderer: out/renderer/<name> built; from the sources, a page

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // src/main/app/terminal-size.ts: the resize and close messages of a terminal, with the shaking resize of a new agent.
+const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { register } = require('../src/main/app/terminal-size.ts');
+const { register } = require(srcPaths.file('src/main/app/terminal-size.ts'));
 
 function setup(over = {}) {
   const handlers = new Map();

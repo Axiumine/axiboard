@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // src/main/app/projects-watcher.ts: Claude's projects folders, one for each account, watched over a fake file system.
+const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { createProjectsWatcher } = require('../src/main/app/projects-watcher.ts');
+const { createProjectsWatcher } = require(srcPaths.file('src/main/app/projects-watcher.ts'));
 
 const PROJECTS = '/home/u/.claude/projects';
 const OTHER = '/accounts/work/projects';

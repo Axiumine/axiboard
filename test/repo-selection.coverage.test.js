@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Runs shared/src/repo-selection.ts itself (the other tests run its classic copy).
+const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   normalizeRepoSelection, selectOnlyRepo, toggleRepoInSelection, isMultiRepo, carryRepoSelection, mergeRepoLists, repoPagePlan,
-} = require('../shared/src/repo-selection.ts');
+} = require(srcPaths.file('shared/src/repo-selection.ts'));
 
 test('normalizeRepoSelection drops unknown paths, keeps the project order and picks a primary', () => {
   assert.deepEqual(normalizeRepoSelection([], { primary: 'a', paths: ['a'] }), { primary: null, paths: [] });

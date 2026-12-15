@@ -2,10 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What test/wire-session-pty.test.js leaves out of src/main/app/wire-session-pty.ts: plain notifications, the bell,
 // the alternate screen, the replay buffer, a terminal's activity, the CLI's own title and the end of a session.
+const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createWireSessionPty } = require('../src/main/app/wire-session-pty.ts');
-const { markBusy, markIdle } = require('../src/main/cli-state.ts');
+const { createWireSessionPty } = require(srcPaths.file('src/main/app/wire-session-pty.ts'));
+const { markBusy, markIdle } = require(srcPaths.file('src/main/cli-state.ts'));
 
 const TITLES = { busy: '⠋ working', idle: '✳ done', attention: 'Action Required', none: 'plain' };
 

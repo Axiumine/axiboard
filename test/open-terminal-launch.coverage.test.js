@@ -2,10 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What test/open-terminal-launch.test.js leaves out of src/main/app/open-terminal-launch.ts: the checks of a launched
 // session, a start that fails, reattaching, and the command guard's rules.
+const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { createLaunchHelpers, createGuardRules } = require('../src/main/app/open-terminal-launch.ts');
+const { createLaunchHelpers, createGuardRules } = require(srcPaths.file('src/main/app/open-terminal-launch.ts'));
 
 test('a launched session cannot start while herdr-core is reconnecting', () => {
   const reconnecting = createLaunchHelpers(() => ({ hcEngine: { isConnected: () => false } }));

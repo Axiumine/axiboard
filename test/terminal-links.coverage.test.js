@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What test/terminal-links.test.js leaves out of shared/src/terminal-links.ts: the logical line read straight off the buffer.
+const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { Terminal } = require('@xterm/xterm');
-const { logicalLine } = require('../shared/src/terminal-links.ts');
+const { logicalLine } = require(srcPaths.file('shared/src/terminal-links.ts'));
 
 const write = (terminal, text) => new Promise((resolve) => terminal.write(text, resolve));
 

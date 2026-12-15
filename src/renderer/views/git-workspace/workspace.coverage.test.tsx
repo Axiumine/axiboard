@@ -14,7 +14,7 @@ import * as WorktreesTab from '../worktrees/worktrees-tab';
 import { wtTabState } from '../worktrees/worktrees-actions';
 import * as Parts from './GitWorkspaceParts';
 import {
-  gitChangesConfirm, gitDiffLines, gitTabState, gitWorkspaceNavHtml, pageDeps, projectGitView, renderProjectGitWorkspace, setProjectGitView,
+  gitChangesConfirm, gitDiffLines, gitTabState, gitWorkspaceNavHtml, installGitWorkspace, pageDeps, projectGitView, renderProjectGitWorkspace, setProjectGitView,
 } from './workspace';
 
 type Repo = { selectedRepo?: string | null; selectedRepos?: string[] };
@@ -183,6 +183,12 @@ describe('a diff in the editors\' colours', () => {
     expect(out).toContain('<span class="git-diff-line code remove"><span class="git-diff-sign">-</span><i>gone</i></span>');
     expect(out).toContain('<span class="git-diff-line code"><span class="git-diff-sign"> </span><i>keep</i></span>');
     expect(out).toContain('<span class="git-diff-line header">');
+  });
+});
+
+describe('the entry of the page', () => {
+  test('has nothing to start', () => {
+    expect(() => { installGitWorkspace(); }).not.toThrow();
   });
 });
 

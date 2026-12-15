@@ -81,6 +81,24 @@ describe('the graph', () => {
   });
 });
 
+describe('the form', () => {
+  test('a depth that is not a number starts it at 3 steps', async () => {
+    const view = await trace({ show: 'list', depth: 0 });
+    expect(view.container.querySelector<HTMLInputElement>('[data-kn-field="depth"]')?.value).toBe('3');
+  });
+
+  test('a trace that ends after the view went away draws nothing more', async () => {
+    const view = await trace({ name: 'shop.charge' });
+    const waiting: (() => void)[] = [];
+    h.answers.knowledgeQuery = () => new Promise((resolve) => { waiting.push(() => { resolve(traced()); }); });
+    fireEvent.submit(view.container.querySelector('form') as HTMLElement);
+    view.container.remove();
+    waiting.forEach(done => { done(); });
+    await settle();
+    expect(view.container.querySelector('.kn-graph')).toBeNull();
+  });
+});
+
 describe('the lists', () => {
   test('both sides with their hop, risk, name and file; one side only for a direction; a side with nothing says None', async () => {
     const view = await trace({ name: 'shop.charge', show: 'list' });

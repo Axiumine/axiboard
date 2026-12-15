@@ -74,9 +74,8 @@ export function TraceGraph({ project, folder, d, hostRef, full }: { project: KnP
           <svg className="kn-graph-svg" width={width} height={height} aria-hidden="true">
             <defs><marker id="kn-arrowhead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" className="kn-arrowhead" /></marker></defs>
             {layout.edges.map((edge, i) => {
-              const a = byId.get(edge.from);
-              const b = byId.get(edge.to);
-              if (!a || !b) return null;
+              const a = byId.get(edge.from) as TraceNode;
+              const b = byId.get(edge.to) as TraceNode;
               const x1 = a.x + ox + KN_NODE_W;
               const y1 = a.y + pad + KN_NODE_H / 2;
               const x2 = b.x + ox;

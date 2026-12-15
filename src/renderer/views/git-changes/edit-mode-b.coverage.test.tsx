@@ -25,6 +25,8 @@ let n = 0;
 
 interface Viewer { host: HTMLElement; base: string; content: string; path: string; options: { onDocChange(): void }; text: string; focused: number }
 let viewers: Viewer[];
+/** The nth viewer the module made. */
+const viewerAt = (index: number): Viewer => viewers.at(index) as Viewer;
 
 function setup() {
   const body = document.createElement('div');
@@ -95,8 +97,8 @@ test('starting an edit opens the file on disk in the editor, shows it, and focus
   const edit = sessionOf(state);
   expect(calls[0]).toEqual(['read', store.project.id, '/r', 'a.ts']);
   expect(viewers).toHaveLength(1);
-  expect(viewers[0]).toMatchObject({ base: 'base text', content: 'file text', path: 'a.ts', focused: 1 });
-  expect(viewers[0]?.host.className).toBe('git-edit-editor');
+  expect(viewerAt(0)).toMatchObject({ base: 'base text', content: 'file text', path: 'a.ts', focused: 1 });
+  expect(viewerAt(0).host.className).toBe('git-edit-editor');
   expect(edit).toMatchObject({ saved: 'file text', version: 'v1', filePath: '/r/a.ts', busy: false, kept: null });
   expect(gitEditSessions.has(edit)).toBe(true);
   // The tab redraws, and a diff is read for the file shown.
@@ -145,10 +147,10 @@ test('typing keeps the text in a draft a moment later, once the file is in edit 
   const heard = vi.fn();
   const { gitWatchEdit } = await import('./edit-mode');
   gitWatchEdit(edit, heard);
-  viewers[0].text = 'typed once';
-  viewers[0].options.onDocChange();
-  viewers[0].text = 'typed twice';
-  viewers[0].options.onDocChange();
+  viewerAt(0).text = 'typed once';
+  viewerAt(0).options.onDocChange();
+  viewerAt(0).text = 'typed twice';
+  viewerAt(0).options.onDocChange();
   expect(heard).toHaveBeenCalledTimes(2);
   expect(calls.some(call => call[0] === 'setDraft')).toBe(false);
   vi.advanceTimersByTime(299);
@@ -157,7 +159,7 @@ test('typing keeps the text in a draft a moment later, once the file is in edit 
   expect(calls.filter(call => call[0] === 'setDraft')).toEqual([['setDraft', '/r/a.ts', { content: 'typed twice', base: 'file text' }]]);
   // Left behind by a file that left edit mode: no timer is started.
   gitEditSessions.delete(edit);
-  viewers[0].options.onDocChange();
+  viewerAt(0).options.onDocChange();
   expect(edit.draftTimer).toBeNull();
 });
 
@@ -175,7 +177,7 @@ test('a draft kept for the file comes back, and saving asks first when the file 
     const edit = sessionOf(state);
     expect(edit.kept).toBe(draft.content);
     expect(edit.version).toBe(version);
-    expect(viewers[0]?.text).toBe(text);
+    expect(viewerAt(0).text).toBe(text);
   }
 });
 
@@ -183,11 +185,11 @@ test('the editor\'s save shortcut saves the file, and does not reach the page', 
   const { store, state } = setup();
   const { calls } = setApi();
   await gitStartEdit(store, repo, item());
-  viewers[0].text = 'changed';
+  viewerAt(0).text = 'changed';
   const reached = vi.fn();
   document.body.addEventListener('cm-save', reached);
-  document.body.appendChild(viewers[0].host);
-  viewers[0].host.dispatchEvent(new CustomEvent('cm-save', { bubbles: true }));
+  document.body.appendChild(viewerAt(0).host);
+  viewerAt(0).host.dispatchEvent(new CustomEvent('cm-save', { bubbles: true }));
   await tick();
   expect(reached).not.toHaveBeenCalled();
   expect(calls.find(call => call[0] === 'save')).toEqual(['save', store.project.id, '/r', 'a.ts', 'changed', 'v1']);
@@ -199,7 +201,7 @@ async function started(extra: Api = {}) {
   const { store, state } = setup();
   const api = setApi(extra);
   await gitStartEdit(store, repo, item());
-  return { store, state, edit: sessionOf(state), viewer: viewers[0], ...api };
+  return { store, state, edit: sessionOf(state), viewer: viewerAt(0), ...api };
 }
 
 test('saving writes the text, keeps the new version, and reads the lists again', async () => {
@@ -247,7 +249,7 @@ test('a file with no name in its path is named by the path when asking', async (
   setApi();
   await gitStartEdit(store, repo, item(''));
   const edit = sessionOf(state, '');
-  viewers[0].text = 'edited';
+  viewerAt(0).text = 'edited';
   (window as unknown as { api: Api }).api.saveProjectGitEditFile = () => Promise.resolve({ ok: false, code: 'CHANGED' });
   confirm.mockResolvedValueOnce(false);
   await gitSaveEdit(store, repo, item(''), edit);
@@ -307,7 +309,7 @@ test('a file with no name in its path is named by the path when asking to discar
   const { store, state } = setup();
   setApi();
   await gitStartEdit(store, repo, item(''));
-  viewers[0].text = 'unsaved';
+  viewerAt(0).text = 'unsaved';
   expect(sessionOf(state, '')).toBeDefined();
   confirm.mockResolvedValueOnce(false);
   await gitExitEdit(store, repo, item(''));

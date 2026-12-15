@@ -251,7 +251,7 @@ test('after the details are drawn the open file goes back in its slot, and a rec
 test('the commit header shows the working tree changes for no commit, and a root commit as having no parents', () => {
   expect(render(<GgSingleCommitHeader commit={null} />).container.textContent).toBe('Working tree changes');
   expect(render(<GgSingleCommitHeader commit={COMMIT} kind="uncommitted" />).container.textContent).toBe('Working tree changes');
-  const root = render(<GgSingleCommitHeader commit={{ ...COMMIT, parents: undefined }} />);
+  const root = render(<GgSingleCommitHeader commit={{ hash: 'h', subject: 'S' }} />);
   expect(root.container.textContent).toContain('none (root commit)');
 });
 
@@ -278,12 +278,12 @@ test('a parent opens its row when it is loaded, in the repository of the record,
   });
   const view = withTab(state, <GgSingleCommitHeader commit={COMMIT} state={state} />);
   const links = view.container.querySelectorAll<HTMLElement>('[data-gg-hash]');
-  fireEvent.click(links[0]);
+  fireEvent.click(links.item(0));
   expect(state.selectedHash).toBe('r1:p1');
-  fireEvent.click(links[1]);
+  fireEvent.click(links.item(1));
   expect(state.selectedHash).toBe('r1:p1');
-  fireEvent.contextMenu(links[0], { clientX: 1, clientY: 2 });
-  expect(mocks.openContextMenu).toHaveBeenCalledWith(project, state, view.host, links[0], { x: 1, y: 2 });
+  fireEvent.contextMenu(links.item(0), { clientX: 1, clientY: 2 });
+  expect(mocks.openContextMenu).toHaveBeenCalledWith(project, state, view.host, links.item(0), { x: 1, y: 2 });
   const single = stateOf({ detailsData: { mode: 'compare', fromHash: 'h0' }, rows: [{ hash: 'p1' }] });
   const second = withTab(single, <GgSingleCommitHeader commit={COMMIT} state={single} />);
   fireEvent.click(second.container.querySelector('[data-gg-hash="p1"]') as HTMLElement);

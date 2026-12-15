@@ -126,8 +126,8 @@ test('several repositories each get a chip in their colour, named after the repo
   const { container } = render(<GitGraphHeadBranches project={project} state={state} />);
   const chips = container.querySelectorAll('.gg-head-branch');
   expect(chips).toHaveLength(1);
-  expect(chips[0].getAttribute('title')).toBe('Shop: main');
-  expect(chips[0].getAttribute('style')).toContain('--repo-color');
+  expect(chips.item(0).getAttribute('title')).toBe('Shop: main');
+  expect(chips.item(0).getAttribute('style')).toContain('--repo-color');
   expect(container.querySelector('.gg-head-pull')?.getAttribute('title')).toBe('Pull origin/main into main (Shop)');
   const gone = render(<GitGraphHeadBranches project={project} state={multiState({ slices: new Map() })} />);
   expect(gone.container.textContent).toBe('');
@@ -147,7 +147,7 @@ test('the Init Git button is offered while the project folder is not a repositor
   expect(mocks.init).toHaveBeenCalledWith(project, state, view.body);
   const busy = stateOf({ projectFolder: { git: false, path: '/p' }, projectFolderBusy: true });
   const running = withTab(busy, <GitGraphProjectFolderButton state={busy} />);
-  expect(running.container.querySelectorAll('#gg-project-git-btn')[0].textContent).toBe('Initializing…');
+  expect(running.container.querySelectorAll('#gg-project-git-btn').item(0).textContent).toBe('Initializing…');
   fireEvent.click(running.container.querySelector('#gg-project-git-btn') as HTMLElement);
   expect(mocks.init).toHaveBeenCalledTimes(1);
 });
@@ -200,7 +200,7 @@ test('a bar of a tab with no remote has no Fetch, fetches with no prune by defau
   expect(pageDeps.launchTerminalSession).not.toHaveBeenCalled();
   const fetching = stateOf({ remotes: [{ name: 'origin' }] });
   const second = withTab(fetching, <GitGraphControlBar project={project} state={fetching} />);
-  fireEvent.click(second.container.querySelectorAll('#gg-fetch-btn')[0]);
+  fireEvent.click(second.container.querySelectorAll('#gg-fetch-btn').item(0));
   expect(mocks.api).toHaveBeenCalledWith('runGitGraphAction', 'p1', SHOP.path, 'fetchAllRemotes', { prune: false, pruneTags: false });
 });
 

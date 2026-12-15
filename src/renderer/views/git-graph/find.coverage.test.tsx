@@ -154,8 +154,8 @@ test('a match whose row is not on the page is not marked, and the current one is
   const body = tabBody(3);
   gitGraphApplyFindHighlight(project, state, body);
   const rows = body.querySelectorAll<HTMLElement>('.gg-tbody > div');
-  expect(rows[1].scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
-  expect(rows[0].scrollIntoView).not.toHaveBeenCalled();
+  expect(rows.item(1).scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+  expect(rows.item(0).scrollIntoView).not.toHaveBeenCalled();
 });
 
 test('after a draw the open widget takes the focus, and a tab without it is left alone', () => {

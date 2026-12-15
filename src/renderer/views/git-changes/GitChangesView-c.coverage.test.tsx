@@ -103,7 +103,7 @@ test('several repositories get a picker that changes the repository shown; a win
   const options = [...body.querySelectorAll<HTMLElement>('.git-repo-option')];
   expect(options.map(option => option.textContent)).toEqual(['shop', 'api']);
   expect(options[0]?.classList.contains('active')).toBe(true);
-  fireEvent.click(options[1]);
+  fireEvent.click(options.at(1) as HTMLElement);
   expect(state.selectedRepo).toBe('/work/api');
   expect(text(body, '.git-branch')).toBe('dev');
   const fixed = await mount(ok(repoOf(), other), { repoPath: '/work/api' });

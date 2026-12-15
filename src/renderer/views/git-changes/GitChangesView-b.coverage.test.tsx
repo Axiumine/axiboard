@@ -60,6 +60,7 @@ const line = (body: HTMLElement, index: number): HTMLElement => one(body, `.git-
 const pickedLines = (body: HTMLElement): number[] => all(body, '.git-dl.picked').map(row => Number(row.dataset.index));
 const parsed = DiffModel.parseUnifiedDiff(DIFF);
 const CHANGED = DiffModel.changedLineIndices(parsed);
+const FIRST = CHANGED.at(0) as number;
 
 beforeEach(() => {
   localStorage.clear();
@@ -113,7 +114,7 @@ test('the hunks show their lines, with the end-of-file note apart', async () => 
   expect(all(body, '.git-hunk')).toHaveLength(2);
   expect(all(body, '.git-hunk-range').map(range => range.textContent)).toEqual(['@@ -1,3 +1,3 @@', '@@ -10,2 +10,4 @@']);
   expect(one(body, '.git-dl.eof .git-dl-text').textContent).toBe('No newline at end of file');
-  expect(line(body, CHANGED[0]).classList.contains('remove')).toBe(true);
+  expect(line(body, FIRST).classList.contains('remove')).toBe(true);
   expect(one(body, '.git-dl.context .git-dl-text').textContent).toBe('one');
   expect(all(body, '.git-dl-sign').map(sign => sign.textContent)).toContain('−');
 });
@@ -139,10 +140,10 @@ test('a click in the gutter picks a line, again unpicks it, and the button says 
 
 test('a click that is not the main button, or not in a gutter, picks nothing', async () => {
   const { body } = await mount();
-  fireEvent.mouseDown(gutter(body, CHANGED[0]), { button: 2 });
+  fireEvent.mouseDown(gutter(body, FIRST), { button: 2 });
   fireEvent.mouseDown(one(body, '.git-dl.context .git-dl-gutter'));
   fireEvent.mouseDown(one(body, '.git-diff-title'));
-  fireEvent.mouseDown(line(body, CHANGED[0]).querySelector('.git-dl-text') as HTMLElement);
+  fireEvent.mouseDown(line(body, FIRST).querySelector('.git-dl-text') as HTMLElement);
   expect(pickedLines(body)).toEqual([]);
 });
 
@@ -197,7 +198,7 @@ test('Clear drops the picked lines, and the stage button sends them', async () =
 
 test('a hunk is staged from its own button, and the whole file from the button of the heading', async () => {
   const { body } = await mount();
-  fireEvent.click(all(body, '.git-hunk-act')[1]);
+  fireEvent.click(all(body, '.git-hunk-act').at(1) as HTMLElement);
   await tick();
   expect(calls.find(call => call[0] === 'lines')?.[6]).toEqual(DiffModel.changedLineIndices(parsed, 1));
   expect(one(body, '.git-file-act').textContent).toBe('Stage File');
@@ -223,15 +224,15 @@ test('on the staged side the buttons unstage, and a conflicted file is marked as
 test('without staging in the API the pane has no buttons and no picking', async () => {
   const { body } = await mount({ api: { stageProjectGitFiles: undefined } });
   expect(body.querySelector('.git-diff-actions')).toBeNull();
-  fireEvent.mouseDown(gutter(body, CHANGED[0]));
+  fireEvent.mouseDown(gutter(body, FIRST));
   expect(pickedLines(body)).toEqual([]);
-  expect(fireEvent.contextMenu(line(body, CHANGED[0]))).toBe(true);
+  expect(fireEvent.contextMenu(line(body, FIRST))).toBe(true);
   expect(showContextMenu).not.toHaveBeenCalled();
 });
 
 test('the right-click menu of the pane shows for a line and stays shut over the heading', async () => {
   const { body } = await mount();
-  expect(fireEvent.contextMenu(line(body, CHANGED[0]), { clientX: 5, clientY: 6 })).toBe(false);
+  expect(fireEvent.contextMenu(line(body, FIRST), { clientX: 5, clientY: 6 })).toBe(false);
   expect(showContextMenu).toHaveBeenCalledTimes(1);
   expect(showContextMenu.mock.calls[0]?.[1]).toEqual({ x: 5, y: 6 });
   expect(fireEvent.contextMenu(one(body, '.git-diff-title'))).toBe(true);

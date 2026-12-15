@@ -12,7 +12,7 @@ interface LoadOptions {
   page: string;
   time: number;
   onScriptError: string;
-  results: Record<string, () => Promise<unknown>>;
+  results: Record<'remoteAccessStatus' | 'getProjectTree' | 'getProjects', () => Promise<unknown>>;
 }
 
 test('the page loads with the default answers, and a scenario answers over them', async () => {
@@ -32,7 +32,7 @@ test('the page loads with the default answers, and a scenario answers over them'
 });
 
 test('with no answer of its own a scenario gets no projects', async () => {
-  let results: Record<string, () => Promise<unknown>> = {};
+  let results = {} as LoadOptions['results'];
   const golden = {
     loadLegacy: (opts: object) => { results = (opts as LoadOptions).results; return Promise.resolve({}); },
     renderReact: () => Promise.resolve({}),

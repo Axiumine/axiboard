@@ -193,8 +193,8 @@ describe('openView', () => {
     const view = await openView(golden, 'zzHarness');
     try {
       expect(view.html('#r12-git-root')).toContain('gg-');
-      const Panel = view.window.ViewerPanel as new () => Record<string, () => unknown>;
-      const panel = new Panel();
+      const Panel = view.window.ViewerPanel as new () => object;
+      const panel = new Panel() as unknown as { open(): unknown; anythingAtAll(): unknown; constructor: unknown };
       expect(panel.open()).toBeUndefined();
       expect(panel.anythingAtAll()).toBeUndefined();
       expect(panel.constructor).toBe(Panel);

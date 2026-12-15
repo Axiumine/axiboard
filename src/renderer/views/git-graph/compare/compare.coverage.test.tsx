@@ -71,7 +71,7 @@ test('the first file of the table is the first one shown, else the first of the 
   expect(gitGraphCompareFirstPath(rows, { fileView: 'list' })).toBe('src/a.ts');
   expect(gitGraphCompareFirstPath(rows, { fileView: 'tree' })).toBe('src/a.ts');
   expect(gitGraphCompareFirstPath(rows, { fileView: 'tree', collapsed: new Set(['src']) })).toBe('z.ts');
-  expect(gitGraphCompareFirstPath([rows[0]], { collapsed: new Set(['src']) })).toBe('src/a.ts');
+  expect(gitGraphCompareFirstPath(rows.slice(0, 1), { collapsed: new Set(['src']) })).toBe('src/a.ts');
 });
 
 async function drawn(spec3 = spec({ hashes: ['a1', 'b2', 'c3'], labels: ['A', 'B', 'C'], subjects: [] })) {

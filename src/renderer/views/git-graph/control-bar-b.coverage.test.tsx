@@ -21,6 +21,7 @@ vi.mock('./table', async () => {
 vi.mock('./state', async (original) => ({ ...(await original<object>()), gitGraphApi: mocks.api }));
 
 import { pageDeps } from './page-deps';
+import type { GgBranchesSection } from './control-bar';
 import {
   GitGraphBranchesMenu, GitGraphBranchesSection, GitGraphControlBar, GitGraphProgressBar, gitGraphBranchesSections, gitGraphCancelProgress, gitGraphCloseBranchesMenu,
   gitGraphControlBarDrawn, gitGraphOpenBranchesMenu, gitGraphRunNetworkAction, gitGraphToggleBranchesMenu,
@@ -76,13 +77,13 @@ afterEach(() => {
 
 test('the sections list the branches in natural order, with the visible remotes when Show Remote is on, or the tags, and the selected ones', () => {
   const state = stateOf({ showRemoteBranches: true, branchSelection: ['dev'] });
-  const [section] = gitGraphBranchesSections(project, state, 'branches', 1);
+  const section = gitGraphBranchesSections(project, state, 'branches', 1).at(0) as GgBranchesSection;
   expect(section.names).toEqual(['dev', 'main', 'origin/main', 'v1.9', 'v1.10']);
-  expect([...(section as { selected: Set<string> }).selected]).toEqual(['dev']);
+  expect([...section.selected]).toEqual(['dev']);
   expect(gitGraphBranchesSections(project, state, 'branches', -1)[0]?.names[0]).toBe('v1.10');
-  const tags = gitGraphBranchesSections(project, stateOf(), 'tags', 1)[0];
+  const tags = gitGraphBranchesSections(project, stateOf(), 'tags', 1).at(0) as GgBranchesSection;
   expect(tags.names).toEqual(['t2', 't10']);
-  expect([...(tags as { selected: Set<string> }).selected]).toEqual(['t2', 't10']);
+  expect([...tags.selected]).toEqual(['t2', 't10']);
   expect(gitGraphBranchesSections(project, stateOf({ refs: undefined }), 'tags', 1)[0]?.names).toEqual([]);
   expect(gitGraphBranchesSections(project, stateOf({ refs: {} }), 'branches', 1)[0]?.names).toEqual([]);
   const multi = gitGraphBranchesSections(project, multiState({ slices: new Map([[SHOP.path, {}]]) }), 'branches', 1);

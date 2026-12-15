@@ -108,14 +108,14 @@ test('the table draws folders, files, the cells of each step, and the unchanged 
   const { container } = render(<CompareTable steps={STEPS} rows={ROWS} />);
   expect([...container.querySelectorAll('th.gg-cmp-step')].map(th => th.textContent)).toEqual(['A → B', 'B → C']);
   expect([...container.querySelectorAll('.gg-cmp-folder .gg-tree-folder-count')].map(count => count.textContent)).toEqual(['2', '']);
-  expect(container.querySelectorAll('.gg-cmp-folder .ic')[0].getAttribute('data-name')).toBe('chevronDown');
-  expect(container.querySelectorAll('.gg-cmp-folder .ic')[2].getAttribute('data-name')).toBe('chevronRight');
+  expect(container.querySelectorAll('.gg-cmp-folder .ic').item(0).getAttribute('data-name')).toBe('chevronDown');
+  expect(container.querySelectorAll('.gg-cmp-folder .ic').item(2).getAttribute('data-name')).toBe('chevronRight');
   const rows = container.querySelectorAll('tr.gg-cmp-row');
-  expect(rows[0].classList.contains('gg-cmp-row-selected')).toBe(true);
-  expect(rows[0].querySelector('.gg-file-status')?.textContent).toBe('M');
-  expect(rows[0].querySelector('.gg-cmp-cell-none')?.getAttribute('title')).toBe('No change in this step');
-  expect(rows[1].querySelector('.gg-cmp-dir')?.textContent).toBe('src/');
-  expect(rows[1].querySelectorAll('.gg-cmp-cell')).toHaveLength(0);
+  expect(rows.item(0).classList.contains('gg-cmp-row-selected')).toBe(true);
+  expect(rows.item(0).querySelector('.gg-file-status')?.textContent).toBe('M');
+  expect(rows.item(0).querySelector('.gg-cmp-cell-none')?.getAttribute('title')).toBe('No change in this step');
+  expect(rows.item(1).querySelector('.gg-cmp-dir')?.textContent).toBe('src/');
+  expect(rows.item(1).querySelectorAll('.gg-cmp-cell')).toHaveLength(0);
 });
 
 test('a status with no name is drawn as modified, and pressing a row or a folder tells which', () => {
@@ -128,6 +128,6 @@ test('a status with no name is drawn as modified, and pressing a row or a folder
   expect(onFolder).toHaveBeenCalledWith('f:src');
   fireEvent.click(container.querySelector('tr.gg-cmp-row') as HTMLElement);
   expect(onRow).toHaveBeenCalledWith('src/a.ts');
-  fireEvent.click(container.querySelectorAll('tr.gg-cmp-row')[1]);
+  fireEvent.click(container.querySelectorAll('tr.gg-cmp-row').item(1));
   expect(onRow).toHaveBeenLastCalledWith('src/b.ts');
 });

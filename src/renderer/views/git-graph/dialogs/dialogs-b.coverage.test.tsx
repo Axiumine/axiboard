@@ -204,7 +204,9 @@ test('the remote dialogs opened with no remote fall back to an empty name, and t
 });
 
 const USER = { local: { name: 'Ada', email: 'ada@x.org' }, global: { name: 'Global', email: 'g@x.org' } };
-const USER_FIELDS = ['local-name', 'local-email', 'global-name', 'global-email'].map(name => `#gg-userdetails-${name}`);
+const LOCAL_NAME = '#gg-userdetails-local-name';
+const GLOBAL_NAME = '#gg-userdetails-global-name';
+const GLOBAL_EMAIL = '#gg-userdetails-global-email';
 
 test('User Details: Cancel says null, nothing changed saves nothing, and each scope is saved with its own changes', async () => {
   const cancelled = dialogs.gitGraphShowUserDetailsDialog(ctx, USER);
@@ -218,7 +220,7 @@ test('User Details: Cancel says null, nothing changed saves nothing, and each sc
   click('.gg-dialog-cancel');
   await bare;
   const both = dialogs.gitGraphShowUserDetailsDialog(ctx, USER);
-  fill({ [USER_FIELDS[0]]: 'Grace', [USER_FIELDS[3]]: '' });
+  fill({ [LOCAL_NAME]: 'Grace', [GLOBAL_EMAIL]: '' });
   await submit();
   expect(runs).toEqual([['setUserDetails', { global: false, name: 'Grace' }], ['setUserDetails', { global: true, email: null }]]);
   expect(await both).toEqual({ ok: true });
@@ -227,14 +229,14 @@ test('User Details: Cancel says null, nothing changed saves nothing, and each sc
 test('User Details: a failure of the local scope or of the global one stays in the dialog', async () => {
   setApi({ error: 'local refused' });
   const local = dialogs.gitGraphShowUserDetailsDialog(ctx, USER);
-  fill({ [USER_FIELDS[0]]: 'Grace' });
+  fill({ [LOCAL_NAME]: 'Grace' });
   await submit();
   expect(errorText()).toBe('local refused');
   click('.gg-dialog-cancel');
   await local;
   setApi((_action: string, params: unknown) => ((params as { global: boolean }).global ? { error: 'global refused' } : { ok: true }));
   const global = dialogs.gitGraphShowUserDetailsDialog(ctx, USER);
-  fill({ [USER_FIELDS[2]]: 'Grace' });
+  fill({ [GLOBAL_NAME]: 'Grace' });
   await submit();
   expect(errorText()).toBe('global refused');
   click('.gg-dialog-cancel');

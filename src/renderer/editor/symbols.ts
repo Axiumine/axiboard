@@ -137,7 +137,7 @@ function documentSymbols(state: EditorState, { timeout = 200 }: { timeout?: numb
       const node = ref.node;
       if (name === 'Property' && node.parent?.name === 'Object' && node.parent.parent?.name === 'JsonText') {
         const key = node.getChild('PropertyName');
-        if (key) push({ name: nodeText(state, key).replace(/^"|"$/g, ''), kind: 'key', from: ref.from, depth: 0 });
+        /* v8 ignore else -- @preserve a Property always has a PropertyName */ if (key) push({ name: nodeText(state, key).replace(/^"|"$/g, ''), kind: 'key', from: ref.from, depth: 0 });
         return false;
       }
       if (name === 'Pair' && node.parent?.name === 'BlockMapping' && node.parent.parent?.name === 'Document') {
@@ -148,7 +148,7 @@ function documentSymbols(state: EditorState, { timeout = 200 }: { timeout?: numb
       if (name === 'RuleSet') {
         const block = node.getChild('Block');
         const selector = state.sliceDoc(ref.from, block ? block.from : ref.to).replace(/\s+/g, ' ').trim();
-        if (selector) push({ name: selector, kind: 'selector', from: ref.from }, node);
+        /* v8 ignore else -- @preserve a RuleSet starts at its selector */ if (selector) push({ name: selector, kind: 'selector', from: ref.from }, node);
         return undefined;
       }
       if (name === 'VariableDeclaration' || name === 'PropertyDeclaration') {
@@ -183,6 +183,7 @@ function lineSymbols(state: EditorState): DocumentSymbol[] {
     for (const rule of rules) {
       const m = rule.re.exec(line.text);
       if (!m) continue;
+      /* v8 ignore next -- @preserve every rule has a group or is `whole` */
       const name = (m[1] || (rule.whole ? line.text.trim() : '')).trim();
       if (name) { out.push({ name, kind: rule.kind, from: line.from, depth: 0, container: '' }); break; }
     }
@@ -248,7 +249,7 @@ function createSymbolPicker(parent: HTMLElement, view: EditorView): SymbolPicker
       row.style.paddingLeft = `${8 + Math.min(symbol.depth, 6) * 12}px`;
       const icon = document.createElement('span');
       icon.className = `cm-symbol-kind cm-symbol-kind-${symbol.kind}`;
-      icon.textContent = KIND_ICONS[symbol.kind] || '•';
+      /* v8 ignore next -- @preserve every kind has an icon */ icon.textContent = KIND_ICONS[symbol.kind] || '•';
       const name = document.createElement('span');
       name.className = 'cm-symbol-name';
       name.textContent = symbol.name;

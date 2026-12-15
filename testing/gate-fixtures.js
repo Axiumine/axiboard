@@ -27,9 +27,12 @@ registerHooks({
 // eslint-disable-next-line no-unsanitized/method -- the path of this repository's own script
 const loadScript = (name) => import(pathToFileURL(path.join(REPO, 'scripts', name)).href);
 
-/** A new folder, removed when the test ends. */
+/**
+ * A new folder, removed when the test ends. Its real path: on macOS the temporary folder is behind a link
+ * (/var is /private/var), and a script finds itself, and the files it is given, by their real paths.
+ */
 function tempDir(t, prefix = 'gate-') {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
   t.after(() => {
     fs.rmSync(dir, { recursive: true, force: true });
   });

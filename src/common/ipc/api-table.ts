@@ -5,7 +5,7 @@
 // forwarding the arguments named in `args` (as many as named, undefined for
 // any the caller leaves out; an on* callback gets as many as named). Made once
 // from the legacy preload (test/fixtures/preload-legacy.js); from now on a new
-// IPC member goes here, with its line in types.ts. Members that do more than
+// IPC member goes here, with its line in types.d.ts. Members that do more than
 // forward (a default, a cast) are written by hand in src/preload/index.ts.
 
 export type IpcKind = 'invoke' | 'send' | 'sendSync' | 'on';

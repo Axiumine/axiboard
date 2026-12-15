@@ -161,7 +161,7 @@ export interface ViewerOpenPreview {
 /** What api().readFileForPanel answers. */
 export type ViewerFileResult = ViewerOpenPreview & { ok?: boolean; error?: string; content: string };
 
-/** The members of window.api this file calls (window.api is typed loosely: see common/ipc/types.ts). */
+/** The members of window.api this file calls (window.api is typed loosely: see common/ipc/types.d.ts). */
 interface ViewerApi {
   platform: string;
   readFileForPanel?(filePath: string): Promise<ViewerFileResult>;

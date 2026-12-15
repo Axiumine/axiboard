@@ -89,7 +89,7 @@ export interface SessionState {
   fileOpenRequest?: number;
 }
 
-/** The members of window.api this file calls (window.api is typed loosely: see common/ipc/types.ts). */
+/** The members of window.api this file calls (window.api is typed loosely: see common/ipc/types.d.ts). */
 interface PanelApi {
   platform: string;
   mcpDiffResponse(sessionId: string, diffId: string, action: string, content: string | null): Promise<boolean | undefined> | boolean | undefined;

@@ -88,7 +88,8 @@ describe('reading the run', () => {
     await open({ getActionsRun: () => Promise.reject(new Error('Socket closed')) });
     expect(document.body.textContent).toContain('Socket closed');
     cleanup();
-    await open({ getActionsRun: () => Promise.reject(new Error('404')) });
+    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- a preload method may throw what is not an Error
+    await open({ getActionsRun: () => Promise.reject(404) });
     expect(document.body.textContent).toContain('404');
     cleanup();
     await open({});

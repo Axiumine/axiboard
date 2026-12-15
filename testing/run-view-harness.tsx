@@ -80,7 +80,7 @@ export async function mountRunView(props: Partial<RunViewProps> = {}, host = mak
     props: all,
     rerender: (next = {}) => { Object.assign(all, next); view.rerender(<RunView {...all} />); },
     press: async (name, dataset = {}) => {
-      const source = document.querySelector('[data-act="back"]') ?? document.querySelector('[data-act]');
+      const source = view.container.querySelector('[data-act="back"]') ?? view.container.querySelector('[data-act]');
       const key = Object.keys(source as Element).find((k) => k.startsWith('__reactProps')) as string;
       const onClick = (source as unknown as Record<string, { onClick: (event: unknown) => void }>)[key].onClick;
       const el = document.createElement('button');

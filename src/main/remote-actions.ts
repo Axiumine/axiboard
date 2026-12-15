@@ -18,18 +18,10 @@
 // send is exactly what the desktop takes.
 
 import { allow } from './remote-api';
-import { isPath, type Check } from './remote-checks';
+import { fields, isPath, isPlainObject, isString, oneOf, optional, type Check } from './remote-checks';
 import { checkParams } from './actions-edits';
 
-const isString = (max: number): Check => v => typeof v === 'string' && v.length > 0 && v.length <= max;
 const isId = isString(200);
-const optional = (check: Check): Check => v => v === undefined || v === null || check(v);
-const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const oneOf = (...values: unknown[]): Check => v => values.includes(v);
-/** An object with only these keys, each passing its check; `required` keys must be there. */
-const fields = (checks: Record<string, Check>, required: string[] = []): Check => v => isPlainObject(v)
-  && required.every(key => v[key] !== undefined)
-  && Object.keys(v).every(key => Object.hasOwn(checks, key) && checks[key](v[key]));
 
 // A remote's name, never something that reads as an option.
 const isRemote: Check = v => isString(200)(v) && !(v as string).startsWith('-');

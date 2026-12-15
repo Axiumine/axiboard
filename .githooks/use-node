@@ -1,0 +1,37 @@
+# shellcheck shell=sh
+# Sourced by the hooks, from the root of the repository. A git client started from a desktop app or an
+# IDE does not read the shell's profile, so its hooks would run the system's Node, or none. This looks
+# for a Node that package.json (engines.node) accepts and puts it first on PATH. No version manager is
+# needed: it tries the PATH first, then the folders the usual installers use (nvm, fnm, Volta, asdf,
+# mise, nodenv, n, Homebrew). With a good Node on the PATH, or none found, nothing changes and
+# scripts/hooks.ts (or node itself) says which Node is wrong.
+# The test of a Node is scripts/check-node.mjs, the one npm runs before an install.
+
+axiboard_node_ok() { "$1" scripts/check-node.mjs >/dev/null 2>&1; }
+
+if ! { command -v node >/dev/null 2>&1 && axiboard_node_ok node; }; then
+  for axiboard_bin in \
+    "${NVM_DIR:-$HOME/.nvm}"/versions/node/*/bin \
+    "${FNM_DIR:-$HOME/.local/share/fnm}"/node-versions/*/installation/bin \
+    "$HOME/Library/Application Support/fnm"/node-versions/*/installation/bin \
+    "$HOME/.fnm"/node-versions/*/installation/bin \
+    "${VOLTA_HOME:-$HOME/.volta}"/tools/image/node/*/bin \
+    "${ASDF_DATA_DIR:-$HOME/.asdf}"/installs/nodejs/*/bin \
+    "${MISE_DATA_DIR:-$HOME/.local/share/mise}"/installs/node/*/bin \
+    "${NODENV_ROOT:-$HOME/.nodenv}"/versions/*/bin \
+    "${N_PREFIX:-/usr/local}"/n/versions/node/*/bin \
+    /opt/homebrew/opt/node@*/bin \
+    /usr/local/opt/node@*/bin \
+    /home/linuxbrew/.linuxbrew/opt/node@*/bin \
+    /opt/homebrew/bin \
+    /usr/local/bin
+  do
+    if [ -x "$axiboard_bin/node" ] && axiboard_node_ok "$axiboard_bin/node"; then
+      PATH="$axiboard_bin:$PATH"
+      export PATH
+      break
+    fi
+  done
+  unset axiboard_bin
+fi
+unset -f axiboard_node_ok

@@ -3,4 +3,7 @@
 # when the pushed commits change shared/ (scripts/hooks.ts, scripts/pre-push-shared.mjs, docs/quality-gates.md).
 # npm install sets core.hooksPath to .githooks (scripts/install-hooks.mjs).
 cd "$(git rev-parse --show-toplevel)" || exit 1
+# A Node that engines.node accepts first on the PATH, found without a version manager (.githooks/use-node).
+# shellcheck source=.githooks/use-node
+. .githooks/use-node
 exec node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/hooks.ts pre-push

@@ -14,6 +14,7 @@ CI never trusts the hooks: a hook can be skipped (`git push --no-verify` exists,
 | pre-commit | file, function, class, params, nesting caps | `scripts/check-code-caps.ts` | ratchet, `.code-caps-baseline.json` |
 | pre-commit | shell scripts and workflows, when staged and installed | shellcheck, actionlint | zero findings |
 | commit-msg | message format | `.githooks/commit-msg` | as before |
+| pre-commit, pre-push | a Node that `engines.node` accepts, found without a version manager: the PATH, then nvm, fnm, Volta, asdf, mise, nodenv, n and Homebrew | `.githooks/use-node`, `scripts/check-node.mjs` | the first one that fits goes first on the PATH; none found changes nothing |
 | pre-push | the Node of `engines.node` (Node 24) | `scripts/hooks.ts`, `scripts/check-node.mjs` | stops before any check |
 | pre-push | typecheck | `tsc` over every tsconfig | zero errors |
 | pre-push | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` | `scripts/check-strict-types.ts` | ratchet, `.strict-types-baseline.json` |

@@ -4,11 +4,12 @@
 // scenario driver when a menu item it must pick is not there.
 // Run: npx vitest run src/renderer/views/actions/tab/scenarios.coverage.test.tsx
 import { describe, expect, test, vi } from 'vitest';
+import { must } from '../../../../../testing/must';
 import { SCENARIOS, drive } from './scenarios';
 import type { Env } from './scenarios';
 
 type Call = (...args: unknown[]) => Promise<{ runs?: unknown[]; total?: number; available?: boolean; fields?: unknown[] }>;
-const results = (name: string) => SCENARIOS[name].results as Record<string, Call>;
+const results = (name: string) => must(SCENARIOS[name]).results as { getActionsRuns: Call; getActionsDispatchForm: Call };
 
 describe('the canned answers', () => {
   test('the runs come on the first page when no page is asked for', async () => {

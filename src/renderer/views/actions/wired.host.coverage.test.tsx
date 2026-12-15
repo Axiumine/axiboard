@@ -3,6 +3,8 @@
 // What the tab gives the run page to ask of it (the RunHost of wired.tsx), called one by one with the page standing
 // in for RunView; the readings of the pages' hooks; and the workflow file under a run, before its run is read.
 // Run: npx vitest run src/renderer/views/actions/wired.host.coverage.test.tsx
+import { must } from '../../../../testing/must';
+import { callArg } from '../../../../testing/must';
 import * as React from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -30,7 +32,7 @@ const answer = (extra: Partial<RunAnswer> = {}): RunAnswer => ({ ok: true, run: 
 
 /** The tab open on a run page (RunView is the stand-in), the workflows read. */
 async function openRun(tab = 'summary') {
-  kit = installKit(PROJECT, SCENARIOS.flow.results);
+  kit = installKit(PROJECT, must(SCENARIOS.flow).results);
   const ref = React.createRef<ActionsTabController>();
   render(<WiredActionsTab project={PROJECT} body={document.body} controllerRef={ref} />);
   await settle();
@@ -79,7 +81,7 @@ describe('the host of the run page', () => {
     act(() => { host().go({ kind: 'run', runId: 900, attempt: null, tab: 'workflow' }); });
     await settle();
     expect(kit.api.getActionsWorkflowFile).toHaveBeenCalledTimes(1);
-    expect(kit.api.getActionsWorkflowFile.mock.calls[0][2]).toMatchObject({ path: RUN.path, ref: RUN.sha });
+    expect(callArg(kit.api.getActionsWorkflowFile, 0, 2)).toMatchObject({ path: RUN.path, ref: RUN.sha });
     // Read once: asking again does not read again.
     act(() => { host().go({ kind: 'run', runId: 900, attempt: null, tab: 'workflow' }); });
     await settle();
@@ -157,7 +159,7 @@ describe('the host of the run page', () => {
 
 describe('the pages without the tab around them', () => {
   test('a run page of a tab with no repository has no path, and the workflow tab waits for its run', async () => {
-    kit = installKit(PROJECT, SCENARIOS.flow.results);
+    kit = installKit(PROJECT, must(SCENARIOS.flow).results);
     const lone = new ActionsTabController({ id: 'nobody' });
     const loneData = actRepoData();
     loneData.page = { kind: 'run', runId: 900, attempt: null, tab: 'workflow' };

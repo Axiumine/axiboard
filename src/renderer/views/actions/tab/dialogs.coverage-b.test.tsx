@@ -3,6 +3,7 @@
 // "Run workflow": the fields as GitHub draws them for each type, the form read at a ref, the refs offered, the
 // refusals of the form and of GitHub, and the run that was started.
 // Run: npx vitest run src/renderer/views/actions/tab/dialogs.coverage-b.test.tsx
+import { callArg, must } from '../../../../../testing/must';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { installKit, readyController, REPO_PATH, ciWorkflow } from '../../../../../testing/actions-coverage-kit';
@@ -170,7 +171,7 @@ describe('actDispatchDialog', () => {
     expect(kit.api.getActionsDispatchForm).not.toHaveBeenCalled();
     fireEvent.change(refBox(), { target: { value: 'dev' } });
     await waitFor(() => expect(screen.getByLabelText('level')).toBeInTheDocument());
-    expect(kit.api.getActionsDispatchForm.mock.calls[0][2]).toEqual({ workflowId: 11, ref: 'dev' });
+    expect(callArg(kit.api.getActionsDispatchForm, 0, 2)).toEqual({ workflowId: 11, ref: 'dev' });
     expect(screen.queryByLabelText(/note/)).toBeNull();
   });
 
@@ -181,15 +182,15 @@ describe('actDispatchDialog', () => {
     fireEvent.change(refBox(), { target: { value: 'dev' } });
     fireEvent.change(refBox(), { target: { value: 'feature' } });
     await settle();
-    answers[0](form({ fields: [field({ name: 'stale' })] }));
-    answers[1](form({ fields: [field({ name: 'fresh' })] }));
+    must(answers[0])(form({ fields: [field({ name: 'stale' })] }));
+    must(answers[1])(form({ fields: [field({ name: 'fresh' })] }));
     await settle();
     expect(screen.queryByLabelText('stale')).toBeNull();
     expect(screen.getByLabelText('fresh')).toBeInTheDocument();
     fireEvent.change(refBox(), { target: { value: 'closing' } });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(ctl.dialog).toBeNull();
-    answers[2](form());
+    must(answers[2])(form());
     await settle();
   });
 
@@ -202,10 +203,10 @@ describe('actDispatchDialog', () => {
     fireEvent.input(refBox(), { target: { value: ' fea ' } });
     await vi.advanceTimersByTimeAsync(300);
     expect(kit.api.getActionsRefs).toHaveBeenCalledTimes(1);
-    expect(kit.api.getActionsRefs.mock.calls[0][2]).toEqual({ query: 'fea' });
+    expect(callArg(kit.api.getActionsRefs, 0, 2)).toEqual({ query: 'fea' });
     fireEvent.input(refBox(), { target: { value: '' } });
     await vi.advanceTimersByTimeAsync(300);
-    expect(kit.api.getActionsRefs.mock.calls[1][2]).toEqual({ query: null });
+    expect(callArg(kit.api.getActionsRefs, 1, 2)).toEqual({ query: null });
   });
 
   test('refs that could not be read, or that came after the dialog closed, change nothing', async () => {

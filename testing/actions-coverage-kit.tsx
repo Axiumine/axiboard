@@ -4,12 +4,13 @@
 // stand-ins, and a window.api made of canned answers whose calls a test can read.
 import { vi } from 'vitest';
 import type { Mock } from 'vitest';
+import type { ActionsApi } from './actions-api-names';
 import { pageDeps } from '../src/renderer/views/actions/page-deps';
 import type { ActionsPageDeps } from '../src/renderer/views/actions/page-deps';
 import { ActionsTabController } from '../src/renderer/views/actions/tab/controller';
 import type { Workflow } from '../src/renderer/views/actions/tab/types';
 
-export type Api = Record<string, Mock>;
+export type Api = ActionsApi;
 export interface Project { id: string; name: string; root: string; folders: { path: string }[] }
 
 export interface Kit {
@@ -31,12 +32,12 @@ const saved: ActionsPageDeps = { ...pageDeps };
  * (a value, or a function of the call's arguments, per method).
  */
 export function installKit(project: Project, results: Record<string, unknown> = {}): Kit {
-  const api: Api = {};
+  const mocks: Record<string, Mock> = {};
   for (const [name, value] of Object.entries(results)) {
-    api[name] = vi.fn(typeof value === 'function' ? value as (...args: unknown[]) => unknown : () => Promise.resolve(value));
+    mocks[name] = vi.fn(typeof value === 'function' ? value as (...args: unknown[]) => unknown : () => Promise.resolve(value));
   }
-  (window as unknown as { api: Api }).api = api;
-  const kit: Kit = { api, menus: [], web: [], filterMenus: [], restore: () => {} };
+  (window as unknown as { api: Record<string, Mock> }).api = mocks;
+  const kit: Kit = { api: mocks as Api, menus: [], web: [], filterMenus: [], restore: () => {} };
   Object.assign(pageDeps, {
     showContextMenu: (items: Kit['menus'][number]) => { kit.menus.push(items); },
     selectedProject: () => ({ id: project.id }),
@@ -72,7 +73,7 @@ export function installKit(project: Project, results: Record<string, unknown> = 
   });
   kit.restore = () => {
     Object.assign(pageDeps, saved);
-    delete (window as unknown as { api?: Api }).api;
+    delete (window as unknown as { api?: unknown }).api;
     for (const menu of kit.filterMenus) menu.remove();
   };
   return kit;

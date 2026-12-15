@@ -6,6 +6,8 @@ import { act, render } from '@testing-library/react';
 import { vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { RunView } from '../src/renderer/views/actions/run/RunView';
+import { must, reactHandler } from './must';
+import type { ActionsApi } from './actions-api-names';
 import type { JobAnswer, JobInfo, MenuItem, RunAnswer, RunHost, RunInfo, RunPageRef, RunViewProps, StepInfo } from '../src/renderer/views/actions/run/types';
 
 export const SHA = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';
@@ -45,16 +47,16 @@ export function makeHost(): { [K in keyof RunHost]-?: Mock<NonNullable<RunHost[K
   };
 }
 
-export type Api = Record<string, Mock>;
+export type Api = ActionsApi;
 
 /** window.api made of canned answers: a value, or a function of the call's arguments, per method. */
 export function installApi(results: Record<string, unknown>): Api {
-  const api: Api = {};
+  const api: Record<string, Mock> = {};
   for (const [name, value] of Object.entries(results)) {
     api[name] = vi.fn(typeof value === 'function' ? value as (...args: unknown[]) => unknown : () => Promise.resolve(value));
   }
-  (window as unknown as { api: Api }).api = api;
-  return api;
+  (window as unknown as { api: Record<string, Mock> }).api = api;
+  return api as Api;
 }
 
 export const settle = () => act(async () => { for (let i = 0; i < 8; i++) await new Promise((resolve) => { setTimeout(resolve, 0); }); });
@@ -81,8 +83,7 @@ export async function mountRunView(props: Partial<RunViewProps> = {}, host = mak
     rerender: (next = {}) => { Object.assign(all, next); view.rerender(<RunView {...all} />); },
     press: async (name, dataset = {}) => {
       const source = view.container.querySelector('[data-act="back"]') ?? view.container.querySelector('[data-act]');
-      const key = Object.keys(source as Element).find((k) => k.startsWith('__reactProps')) as string;
-      const onClick = (source as unknown as Record<string, { onClick: (event: unknown) => void }>)[key].onClick;
+      const onClick = reactHandler(must(source), 'onClick');
       const el = document.createElement('button');
       el.dataset.act = name;
       Object.assign(el.dataset, dataset);
@@ -96,3 +97,6 @@ export async function mountRunView(props: Partial<RunViewProps> = {}, host = mak
 
 /** The items of the last menu the page opened. */
 export const lastMenu = (host: ReturnType<typeof makeHost>): MenuItem[] => host.menu.mock.calls.at(-1)?.[0] as MenuItem[];
+
+/** Item `index` of the last menu the page opened. */
+export const menuItem = (host: ReturnType<typeof makeHost>, index: number): MenuItem => must(lastMenu(host)[index], `menu item ${index}`);

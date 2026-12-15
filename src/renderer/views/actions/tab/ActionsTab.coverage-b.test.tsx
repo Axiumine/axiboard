@@ -4,6 +4,7 @@
 // notice, the sidebar and the filters, the page of a workflow file, what a click does by its action, and the window
 // coming back to the front.
 // Run: npx vitest run src/renderer/views/actions/tab/ActionsTab.coverage-b.test.tsx
+import { must, reactHandler } from '../../../../../testing/must';
 import * as React from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -76,13 +77,13 @@ describe('the repositories', () => {
     expect(q('.git-empty-state').textContent).toContain('/home/user/plain');
     const names = qa('.gg-repo-name');
     expect(names.map((n) => n.textContent)).toEqual(['plain', 'Shop', 'lib', '/', '']);
-    expect(names[0].getAttribute('title')).toBe('Plain one');
-    expect(names[0].getAttribute('aria-selected')).toBe('true');
+    expect(must(names[0]).getAttribute('title')).toBe('Plain one');
+    expect(must(names[0]).getAttribute('aria-selected')).toBe('true');
     // The tab that is shown is chosen again: nothing changes.
     const version = controller.getVersion();
-    fireEvent.click(names[0]);
+    fireEvent.click(must(names[0]));
     expect(controller.getVersion()).toBe(version);
-    fireEvent.click(names[1]);
+    fireEvent.click(must(names[1]));
     await settle();
     expect(controller.state.selectedRepo).toBe(REPO_PATH);
     expect(q('#act-summary').getAttribute('title')).toBe(REPO_PATH);
@@ -92,7 +93,7 @@ describe('the repositories', () => {
   test('choosing a repository drops the notice', async () => {
     await open(base(), {}, [{ path: REPO_PATH }, { path: '/home/user/other' }]);
     controller.setNotice({ kind: 'ok', text: 'Old' });
-    fireEvent.click(qa('.gg-repo-name')[1]);
+    fireEvent.click(must(qa('.gg-repo-name')[1]));
     await settle();
     expect(controller.state.notice).toBeNull();
   });
@@ -442,9 +443,9 @@ describe('the filters', () => {
 
   test('the box of the search lets go of its listener when React takes the reference away', async () => {
     await open();
-    const props = (input() as unknown as Record<string, { ref?: (el: HTMLInputElement | null) => unknown }>)[Object.keys(input()).find((name) => name.startsWith('__reactProps')) as string];
-    expect(typeof props.ref).toBe('function');
-    expect(props.ref?.(null)).toBeUndefined();
+    const ref = reactHandler(input(), 'ref');
+    expect(typeof ref).toBe('function');
+    expect(ref(null)).toBeUndefined();
   });
 
   test('Enter applies what is typed, Escape clears it, and leaving the box applies it too', async () => {

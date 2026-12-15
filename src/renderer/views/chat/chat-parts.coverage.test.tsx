@@ -3,6 +3,7 @@
 // The small parts of the Chat one by one: the markdown's links, the generative UI card, the earlier-messages row, the
 // plan card, the message rows, the image tiles and viewer, and the composer's keys and height.
 // Run: npx vitest run src/renderer/views/chat/chat-parts.coverage.test.tsx
+import { must } from '../../../../testing/must';
 import * as React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -30,7 +31,7 @@ import { LoadEarlier } from './LoadEarlier';
 import { AssistantMessage, CommandChip, CompactSummary, CopyButton, NoticeLine, TimeSeparator, UserBubble, summaryBody } from './MessageRows';
 import { PlanCard } from './PlanCard';
 
-type Api = Record<string, ReturnType<typeof vi.fn>>;
+type Api = Record<'openExternal' | 'writeClipboard' | 'sendInput', ReturnType<typeof vi.fn>>;
 let api: Api;
 
 beforeEach(() => {
@@ -444,7 +445,7 @@ describe('ChatComposer', () => {
     fireEvent.change(field(), { target: { value: 'go' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     act(() => { vi.advanceTimersByTime(100); });
-    expect(api.sendInput.mock.calls[0]).toEqual(['s1', 'go']);
+    expect(must(api.sendInput.mock.calls[0])).toEqual(['s1', 'go']);
   });
 
   test('while it works and nothing is written Send is Stop, and Stop presses Escape', () => {

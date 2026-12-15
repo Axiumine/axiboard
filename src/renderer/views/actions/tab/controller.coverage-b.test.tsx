@@ -211,7 +211,7 @@ describe('the controller: the notice', () => {
     ctl.dropOldNotice();
     expect(ctl.state.notice).toBeNull();
     ctl.state.notice = { kind: 'ok', text: 'No time' };
-    ctl.state.noticeAt = undefined;
+    delete ctl.state.noticeAt;
     ctl.dropOldNotice();
     expect(ctl.state.notice).toBeNull();
   });

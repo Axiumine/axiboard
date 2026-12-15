@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The run page of the Actions tab: the menu of the run, the actions that need a run and the dialogs they open.
 // Run: npx vitest run src/renderer/views/actions/run/RunView.coverage-c.test.tsx
+import { callArg } from '../../../../../testing/must';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { installApi, jobInfo, lastMenu, makeHost, mountRunView, runAnswer, runInfo, settle } from '../../../../../testing/run-view-harness';
+import { installApi, jobInfo, lastMenu, menuItem, makeHost, mountRunView, runAnswer, runInfo, settle } from '../../../../../testing/run-view-harness';
 import type { Api } from '../../../../../testing/run-view-harness';
 import type { RunAnswer } from './types';
 
@@ -31,7 +32,8 @@ describe('the menu of the run', () => {
     const m = await open();
     await m.press('run-more');
     expect(labels(m)).toEqual(['View workflow file', 'Download log archive', '---', 'Delete all logs', 'Delete workflow run']);
-    const [file, archive] = lastMenu(m.host);
+    const file = menuItem(m.host, 0);
+    const archive = menuItem(m.host, 1);
     expect(archive.disabled).toBe(false);
     file.onClick?.();
     expect(m.host.go).toHaveBeenLastCalledWith({ kind: 'run', runId: 900, attempt: null, tab: 'workflow' });
@@ -45,23 +47,23 @@ describe('the menu of the run', () => {
     const m = await open();
     await m.press('run-more');
     api.saveActionsLog.mockResolvedValueOnce({ ok: true, cancelled: true });
-    lastMenu(m.host)[1].onClick?.();
+    menuItem(m.host, 1).onClick?.();
     await settle();
     expect(m.host.notice).not.toHaveBeenCalled();
     api.saveActionsLog.mockResolvedValueOnce({ ok: false, error: 'No space' });
-    lastMenu(m.host)[1].onClick?.();
+    menuItem(m.host, 1).onClick?.();
     await settle();
     expect(m.host.notice).toHaveBeenLastCalledWith({ kind: 'error', text: 'No space' });
     api.saveActionsLog.mockResolvedValueOnce({ ok: false });
-    lastMenu(m.host)[1].onClick?.();
+    menuItem(m.host, 1).onClick?.();
     await settle();
     expect(m.host.notice).toHaveBeenLastCalledWith({ kind: 'error', text: 'The log could not be saved.' });
     api.saveActionsLog.mockResolvedValueOnce({ ok: true });
-    lastMenu(m.host)[1].onClick?.();
+    menuItem(m.host, 1).onClick?.();
     await settle();
     expect(m.host.notice).toHaveBeenLastCalledWith({ kind: 'ok', text: 'Saved.' });
     api.saveActionsLog.mockResolvedValueOnce(null);
-    lastMenu(m.host)[1].onClick?.();
+    menuItem(m.host, 1).onClick?.();
     await settle();
     expect(m.host.notice).toHaveBeenLastCalledWith({ kind: 'error', text: 'No answer from Axiboard.' });
   });
@@ -70,12 +72,12 @@ describe('the menu of the run', () => {
     const m = await open({ getActionsRun: runAnswer({ run: runInfo({ status: 'in_progress', conclusion: null }) }) });
     await m.press('run-more');
     expect(labels(m)).toEqual(['View workflow file', 'Download log archive', '---', 'Force cancel workflow']);
-    expect(lastMenu(m.host)[1].disabled).toBe(true);
-    act(() => { lastMenu(m.host)[3].onClick?.(); });
+    expect(menuItem(m.host, 1).disabled).toBe(true);
+    act(() => { menuItem(m.host, 3).onClick?.(); });
     expect(screen.getByText('Force cancel?')).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('button', { name: 'Force cancel' }).at(-1) as HTMLElement);
     await waitFor(() => expect(api.editActions).toHaveBeenCalled());
-    expect(api.editActions.mock.calls[0][2]).toEqual({ kind: 'force-cancel', runId: 900 });
+    expect(callArg(api.editActions, 0, 2)).toEqual({ kind: 'force-cancel', runId: 900 });
   });
 
   test('a reader may only read, and nothing opens before the run is read', async () => {
@@ -90,11 +92,11 @@ describe('the menu of the run', () => {
   test('Delete all logs and Delete workflow run ask first, and a deleted run takes the page back', async () => {
     const m = await open();
     await m.press('run-more');
-    act(() => { lastMenu(m.host)[3].onClick?.(); });
+    act(() => { menuItem(m.host, 3).onClick?.(); });
     expect(screen.getByText('Delete all logs?')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByText('Delete all logs?')).toBeNull();
-    act(() => { lastMenu(m.host)[4].onClick?.(); });
+    act(() => { menuItem(m.host, 4).onClick?.(); });
     fireEvent.click(screen.getByRole('button', { name: 'Yes, permanently delete this workflow run' }));
     await waitFor(() => expect(m.host.back).toHaveBeenCalledTimes(1));
     expect(m.host.refreshSoon).toHaveBeenCalled();
@@ -105,7 +107,7 @@ describe('the menu of the run', () => {
     const m = await open();
     await m.press('cancel-run');
     await m.press('run-more');
-    act(() => { lastMenu(m.host)[3].onClick?.(); });
+    act(() => { menuItem(m.host, 3).onClick?.(); });
     expect(m.host.dialog).toHaveBeenCalledWith(true);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(m.host.dialog).toHaveBeenLastCalledWith(false);
@@ -114,7 +116,7 @@ describe('the menu of the run', () => {
   test('a refusal stays in the dialog with GitHub\'s words, or ours', async () => {
     const m = await open({ editActions: () => Promise.resolve({ ok: false, error: 'Not allowed' }) });
     await m.press('run-more');
-    act(() => { lastMenu(m.host)[3].onClick?.(); });
+    act(() => { menuItem(m.host, 3).onClick?.(); });
     fireEvent.click(screen.getAllByRole('button', { name: 'Delete all logs' }).at(-1) as HTMLElement);
     expect(await screen.findByText('Not allowed')).toBeInTheDocument();
     api.editActions.mockResolvedValueOnce(null);
@@ -137,12 +139,12 @@ describe('the actions that need a run', () => {
     expect(screen.getByRole('button', { name: 'Keep running' })).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('button', { name: 'Cancel workflow' }).at(-1) as HTMLElement);
     await waitFor(() => expect(api.editActions).toHaveBeenCalledTimes(1));
-    expect(api.editActions.mock.calls[0][2]).toEqual({ kind: 'cancel', runId: 900 });
+    expect(callArg(api.editActions, 0, 2)).toEqual({ kind: 'cancel', runId: 900 });
     await m.press('approve-fork');
     expect(screen.getByText(/comes from a fork/)).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('button', { name: 'Approve and run' }).at(-1) as HTMLElement);
     await waitFor(() => expect(api.editActions).toHaveBeenCalledTimes(2));
-    expect(api.editActions.mock.calls[1][2]).toEqual({ kind: 'approve-fork', runId: 900 });
+    expect(callArg(api.editActions, 1, 2)).toEqual({ kind: 'approve-fork', runId: 900 });
   });
 
   test('before the run is read these do nothing', async () => {
@@ -177,7 +179,7 @@ describe('the actions that need a run', () => {
     expect(screen.getByText('Delete coverage?')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Delete artifact' }));
     await waitFor(() => expect(api.editActions).toHaveBeenCalled());
-    expect(api.editActions.mock.calls[0][2]).toEqual({ kind: 'delete-artifact', artifactId: 5 });
+    expect(callArg(api.editActions, 0, 2)).toEqual({ kind: 'delete-artifact', artifactId: 5 });
   });
 
   test('a job is found in the jobs of the runs read, or not at all', async () => {
@@ -202,7 +204,9 @@ describe('reviewing the deployments that wait', () => {
     const m = await open({ getActionsRun: waiting({ pendingDeployments: [{ environment: { id: 4, name: 'staging' }, canApprove: false }] }) });
     await m.press('review-deployments');
     expect(screen.queryByRole('dialog')).toBeNull();
-    const none = await open({ getActionsRun: waiting({ pendingDeployments: undefined }) });
+    const without = waiting();
+    delete without.pendingDeployments;
+    const none = await open({ getActionsRun: without });
     await none.press('review-deployments');
     expect(screen.queryByRole('dialog')).toBeNull();
   });
@@ -216,7 +220,7 @@ describe('reviewing the deployments that wait', () => {
     fireEvent.change(screen.getByLabelText('Leave a comment'), { target: { value: 'Looks fine' } });
     fireEvent.click(screen.getByRole('button', { name: 'Approve and deploy' }));
     await waitFor(() => expect(api.editActions).toHaveBeenCalled());
-    expect(api.editActions.mock.calls[0][2]).toEqual({ kind: 'review-deployments', runId: 900, environmentIds: [3], state: 'approved', comment: 'Looks fine' });
+    expect(callArg(api.editActions, 0, 2)).toEqual({ kind: 'review-deployments', runId: 900, environmentIds: [3], state: 'approved', comment: 'Looks fine' });
   });
 
   test('the Reject button rejects, and nothing checked is refused', async () => {
@@ -224,7 +228,7 @@ describe('reviewing the deployments that wait', () => {
     await m.press('review-deployments');
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
     await waitFor(() => expect(api.editActions).toHaveBeenCalled());
-    expect(api.editActions.mock.calls[0][2]).toMatchObject({ state: 'rejected', environmentIds: [3, 5] });
+    expect(callArg(api.editActions, 0, 2)).toMatchObject({ state: 'rejected', environmentIds: [3, 5] });
     await m.press('review-deployments');
     fireEvent.click(screen.getByLabelText('production'));
     fireEvent.click(screen.getByLabelText('qa'));

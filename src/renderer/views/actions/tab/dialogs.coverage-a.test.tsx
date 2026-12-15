@@ -3,6 +3,7 @@
 // The Actions tab's confirmations: what a run's menu offers, a change that is confirmed or made at once, the re-run
 // dialog, the status badge dialog and the pages opened in the web panel.
 // Run: npx vitest run src/renderer/views/actions/tab/dialogs.coverage-a.test.tsx
+import { callArg } from '../../../../../testing/must';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { installKit, readyController, REPO_PATH, ciWorkflow } from '../../../../../testing/actions-coverage-kit';
@@ -192,7 +193,7 @@ describe('actRerunDialog', () => {
     expect(screen.getByText('This re-runs every job of the run.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Re-run jobs' }));
     await waitFor(() => expect(ctl.dialog).toBeNull());
-    expect(kit.api.editActions.mock.calls[0][2]).toEqual({ kind: 'rerun', runId: 900, failedOnly: false, debug: false });
+    expect(callArg(kit.api.editActions, 0, 2)).toEqual({ kind: 'rerun', runId: 900, failedOnly: false, debug: false });
   });
 
   test('re-runs the failed jobs, with debug logging when asked', async () => {
@@ -203,7 +204,7 @@ describe('actRerunDialog', () => {
     fireEvent.click(screen.getByLabelText('Enable debug logging'));
     fireEvent.click(screen.getByRole('button', { name: 'Re-run jobs' }));
     await waitFor(() => expect(ctl.dialog).toBeNull());
-    expect(kit.api.editActions.mock.calls[0][2]).toEqual({ kind: 'rerun', runId: 900, failedOnly: true, debug: true });
+    expect(callArg(kit.api.editActions, 0, 2)).toEqual({ kind: 'rerun', runId: 900, failedOnly: true, debug: true });
   });
 
   test('re-runs one job and the jobs that depend on it', async () => {
@@ -214,7 +215,7 @@ describe('actRerunDialog', () => {
     expect(screen.getByText('This re-runs Build and the jobs that depend on it.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Re-run jobs' }));
     await waitFor(() => expect(ctl.dialog).toBeNull());
-    expect(kit.api.editActions.mock.calls[0][2]).toEqual({ kind: 'rerun-job', jobId: 7, debug: false });
+    expect(callArg(kit.api.editActions, 0, 2)).toEqual({ kind: 'rerun-job', jobId: 7, debug: false });
   });
 });
 

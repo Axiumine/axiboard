@@ -3,6 +3,7 @@
 // The pieces of the Actions tab one by one: a state's icon, the error block, the sidebar of workflows, the words over
 // the list of runs, a run's row, the list with its pages, the head of a workflow and the viewer of a workflow file.
 // Run: npx vitest run src/renderer/views/actions/tab/ActionsTab.coverage-a.test.tsx
+import { must } from '../../../../../testing/must';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { installKit, readyController, REPO_PATH, ciWorkflow } from '../../../../../testing/actions-coverage-kit';
@@ -70,7 +71,7 @@ describe('Loading and ErrorBlock', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(retry).toHaveBeenCalledTimes(1);
     rerender(<ErrorBlock entry={{ error: null, errorCode: null }} />);
-    expect(container.querySelectorAll('.git-empty-state > div')[1].textContent).toBe('');
+    expect(must(container.querySelectorAll('.git-empty-state > div')[1]).textContent).toBe('');
   });
 });
 
@@ -162,7 +163,9 @@ describe('RunRow', () => {
   test('a run with no title takes its workflow, one with no branch or from a merge group has no branch, one with no date no time', () => {
     expect(row(run({ title: '' })).querySelector('.act-run-title')?.textContent).toBe('CI');
     cleanup();
-    expect(row(run({ branch: undefined })).querySelector('.act-branch')).toBeNull();
+    const noBranch = run();
+    delete noBranch.branch;
+    expect(row(noBranch).querySelector('.act-branch')).toBeNull();
     cleanup();
     expect(row(run({ event: 'merge_group' })).querySelector('.act-branch')).toBeNull();
     cleanup();
@@ -180,7 +183,9 @@ describe('RunRow', () => {
     expect(plain.querySelector('.act-branch')?.textContent).toBe('fix');
     expect(plain.querySelector('.act-branch')?.getAttribute('title')).toBe('fix');
     cleanup();
-    expect(row(run({ fromFork: true, headRepository: undefined, branch: 'fix' })).querySelector('.act-branch')?.textContent).toBe('fix');
+    const noRepo = run({ fromFork: true, branch: 'fix' });
+    delete noRepo.headRepository;
+    expect(row(noRepo).querySelector('.act-branch')?.textContent).toBe('fix');
   });
 
   test('says how a run is doing: queued, waiting, running with or without time', () => {

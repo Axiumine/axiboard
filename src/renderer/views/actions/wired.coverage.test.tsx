@@ -4,6 +4,7 @@
 // opened from the list and its sidebar, the workflow file of a run, the hooks of the pages, the host the Management
 // pages get, and the check that the tab is the one on screen.
 // Run: npx vitest run src/renderer/views/actions/wired.coverage.test.tsx
+import { must } from '../../../../testing/must';
 import * as React from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -15,7 +16,7 @@ import { ACTIONS_HOOKS, WiredActionsTab, activeBody, renderActionsPage } from '.
 import { PROJECT, SCENARIOS } from './wired-scenarios';
 import type { ManageController } from './manage/controller';
 
-const REPO = PROJECT.folders[0].path;
+const REPO = must(PROJECT.folders[0]).path;
 let kit: Kit;
 let controller: ActionsTabController | null = null;
 
@@ -26,7 +27,7 @@ const click = async (selector: string) => { fireEvent.click(q(selector)); await 
 const redraw = async () => { act(() => { (controller as ActionsTabController).bump(); }); await settle(); };
 
 /** The tab on the canned answers of a scenario (with the changes the test makes), already drawn. */
-async function open(results: Record<string, unknown> = SCENARIOS.flow.results, mutate: (kit: Kit) => void = () => {}) {
+async function open(results: Record<string, unknown> = must(SCENARIOS.flow).results, mutate: (kit: Kit) => void = () => {}) {
   kit = installKit(PROJECT, results);
   mutate(kit);
   const ref = React.createRef<ActionsTabController>();
@@ -72,7 +73,7 @@ describe('a run from the list', () => {
   });
 
   test('the workflow file of a run is read at the run\'s commit, and shown', async () => {
-    await open(SCENARIOS.flow.results);
+    await open(must(SCENARIOS.flow).results);
     await click('[data-act="open-run"][data-id="9001"]');
     await click('#act-side [data-act="run-tab"][data-tab="workflow"]');
     await redraw();
@@ -82,11 +83,11 @@ describe('a run from the list', () => {
     // The short commit opens the commit on GitHub, in the web panel.
     fireEvent.click(q('#act-main .act-file-head [data-act="open-commit"]'));
     expect(kit.web).toHaveLength(1);
-    expect(kit.web[0].url).toMatch(/^https:\/\/github\.com\/acme\/widgets\/commit\/[0-9a-f]{40}$/);
+    expect(must(kit.web[0]).url).toMatch(/^https:\/\/github\.com\/acme\/widgets\/commit\/[0-9a-f]{40}$/);
   });
 
   test('a file that could not be read says so and can be tried again', async () => {
-    await open({ ...SCENARIOS.flow.results, getActionsWorkflowFile: { ok: false, error: 'No such file', code: 'not-found' } });
+    await open({ ...must(SCENARIOS.flow).results, getActionsWorkflowFile: { ok: false, error: 'No such file', code: 'not-found' } });
     await click('[data-act="open-run"][data-id="9001"]');
     await click('#act-side [data-act="run-tab"][data-tab="workflow"]');
     await redraw();
@@ -97,7 +98,7 @@ describe('a run from the list', () => {
   });
 
   test('a file with a warning shows it above the text', async () => {
-    await open({ ...SCENARIOS.flow.results, getActionsWorkflowFile: { ok: true, text: 'name: CI', error: 'Truncated' } });
+    await open({ ...must(SCENARIOS.flow).results, getActionsWorkflowFile: { ok: true, text: 'name: CI', error: 'Truncated' } });
     await click('[data-act="open-run"][data-id="9001"]');
     await click('#act-side [data-act="run-tab"][data-tab="workflow"]');
     await redraw();
@@ -106,7 +107,7 @@ describe('a run from the list', () => {
   });
 
   test('a file with no text shows an empty viewer', async () => {
-    await open({ ...SCENARIOS.flow.results, getActionsWorkflowFile: { ok: true } });
+    await open({ ...must(SCENARIOS.flow).results, getActionsWorkflowFile: { ok: true } });
     await click('[data-act="open-run"][data-id="9001"]');
     await click('#act-side [data-act="run-tab"][data-tab="workflow"]');
     await redraw();
@@ -114,8 +115,8 @@ describe('a run from the list', () => {
   });
 
   test('a workflow run by GitHub itself has no file to read', async () => {
-    const answer = await (SCENARIOS.flow.results.getActionsRun as () => Promise<Record<string, unknown>>)();
-    await open({ ...SCENARIOS.flow.results, getActionsRun: { ...answer, workflow: { jobs: [], dynamic: true } } });
+    const answer = await (must(SCENARIOS.flow).results.getActionsRun as () => Promise<Record<string, unknown>>)();
+    await open({ ...must(SCENARIOS.flow).results, getActionsRun: { ...answer, workflow: { jobs: [], dynamic: true } } });
     await click('[data-act="open-run"][data-id="9001"]');
     await click('#act-side [data-act="run-tab"][data-tab="workflow"]');
     await redraw();
@@ -124,7 +125,7 @@ describe('a run from the list', () => {
   });
 
   test('the run is read again after a poll, and the page says where it stands', async () => {
-    await open(SCENARIOS.active.results);
+    await open(must(SCENARIOS.active).results);
     await click('[data-act="open-run"][data-id="9002"]');
     const before = kit.api.getActionsRun.mock.calls.length;
     ACTIONS_HOOKS.load?.(here().controller, here().data.page, { quiet: true });
@@ -139,8 +140,8 @@ describe('a run from the list', () => {
 
 describe('what the run page asks of the tab', () => {
   test('the menus of the page, the rate, the reading again, the dialogs and the notice', async () => {
-    const answer = await (SCENARIOS.flow.results.getActionsRun as () => Promise<Record<string, unknown>>)();
-    await open({ ...SCENARIOS.flow.results, getActionsRun: { ...answer, rate: { remaining: 150, limit: 5000 }, attempts: 2, attempt: 1 } });
+    const answer = await (must(SCENARIOS.flow).results.getActionsRun as () => Promise<Record<string, unknown>>)();
+    await open({ ...must(SCENARIOS.flow).results, getActionsRun: { ...answer, rate: { remaining: 150, limit: 5000 }, attempts: 2, attempt: 1 } });
     await click('[data-act="open-run"][data-id="9001"]');
     expect(here().data.rate).toEqual({ remaining: 150, limit: 5000 });
     expect(q('#act-notice').textContent).toContain('almost used up');
@@ -148,13 +149,13 @@ describe('what the run page asks of the tab', () => {
     await click('#act-main [data-act="attempt-menu"]');
     const attempts = kit.menus.at(-1) as Kit['menus'][number];
     expect(attempts.map((item) => item.label)).toEqual(['Latest #2', 'Attempt #1']);
-    act(() => { attempts[1].onClick?.(); });
+    act(() => { must(attempts[1]).onClick?.(); });
     await settle();
     expect(here().data.page).toMatchObject({ kind: 'run', attempt: 1 });
     // Re-run: the tab's own dialog.
     await click('#act-main [data-act="rerun-menu"]');
     const rerun = kit.menus.at(-1) as Kit['menus'][number];
-    act(() => { rerun[0].onClick?.(); });
+    act(() => { must(rerun[0]).onClick?.(); });
     expect(document.querySelector('.gg-dialog-overlay')).not.toBeNull();
     expect(here().controller.state.dialogOpen).toBe(true);
     fireEvent.click(q('.gg-dialog-cancel'));
@@ -163,7 +164,7 @@ describe('what the run page asks of the tab', () => {
   });
 
   test('a run that could not be read can be tried again through the tab', async () => {
-    await open(SCENARIOS.error.results);
+    await open(must(SCENARIOS.error).results);
     await click('[data-act="open-run"][data-id="9001"]');
     expect(q('#act-main').textContent).toContain('Not found on GitHub');
     const before = kit.api.getActionsWorkflows.mock.calls.length;

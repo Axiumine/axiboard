@@ -4,12 +4,14 @@
 // controller calls (pageDeps), and a controller already started on one repository.
 import { afterEach, beforeEach, vi } from 'vitest';
 import type { Mock } from 'vitest';
+import { must } from './must';
+import type { ActionsApi } from './actions-api-names';
 import { pageDeps } from '../src/renderer/views/actions/page-deps';
 import type { ActionsPageDeps } from '../src/renderer/views/actions/page-deps';
 import { ActionsTabController, resetActionsTabState } from '../src/renderer/views/actions/tab/controller';
 import type { Repository, Workflow } from '../src/renderer/views/actions/tab/types';
 
-export type Api = Record<string, Mock>;
+export type Api = ActionsApi;
 export const REPO = '/home/user/demo-shop';
 export const OTHER = '/home/user/other';
 let seq = 0;
@@ -29,11 +31,14 @@ export function controllerHarness(): Harness {
   const saved: ActionsPageDeps = { ...pageDeps };
   const h = {} as Harness;
   beforeEach(() => {
+    const empty = () => vi.fn(() => Promise.resolve(null));
     h.api = {
       getActionsWorkflows: vi.fn(() => Promise.resolve({ ok: true, workflows: [workflow()], lockfile: false, repo: repoInfo })),
       getActionsRuns: vi.fn(() => Promise.resolve({ ok: true, total: 0, runs: [] })),
       getActionsDispatchForm: vi.fn(() => Promise.resolve({ ok: true, fields: [] })),
       getActionsWorkflowFile: vi.fn(() => Promise.resolve({ ok: true, text: 'name: CI' })),
+      getActionsRun: empty(), getActionsJob: empty(), getActionsStepLog: empty(), saveActionsLog: empty(), saveActionsArtifact: empty(),
+      editActions: empty(), openFileWindow: empty(), getActionsRefs: empty(), getActionsCaches: empty(), getActionsRunners: empty(), getActionsDeployments: empty(),
     };
     (window as unknown as { api?: Api }).api = h.api;
     h.loadRepositories = vi.fn((_project: unknown, state: { repositories: Repository[] | null }) => { state.repositories = [{ path: REPO }]; return Promise.resolve(); });
@@ -62,7 +67,7 @@ export function controllerHarness(): Harness {
 export function started(repos: Repository[] = [{ path: REPO }]): ActionsTabController {
   const ctl = new ActionsTabController(project());
   ctl.state.repositories = repos;
-  ctl.state.selectedRepo = repos[0].path;
+  ctl.state.selectedRepo = must(repos[0]).path;
   ctl.mounted = true;
   return ctl;
 }

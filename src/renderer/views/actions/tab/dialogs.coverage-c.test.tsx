@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The menus of the Actions tab: the "…" of a run and of a workflow, and the menus that set one word of the search.
 // Run: npx vitest run src/renderer/views/actions/tab/dialogs.coverage-c.test.tsx
+import { callArg } from '../../../../../testing/must';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { installKit, readyController, REPO_PATH, ciWorkflow } from '../../../../../testing/actions-coverage-kit';
@@ -69,7 +70,7 @@ describe('the menu of a run', () => {
     expect(screen.getByRole('button', { name: 'Keep running' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel run' }));
     await waitFor(() => expect(ctl.dialog).toBeNull());
-    expect(kit.api.editActions.mock.calls[0][2]).toEqual({ kind: 'cancel', runId: 900 });
+    expect(callArg(kit.api.editActions, 0, 2)).toEqual({ kind: 'cancel', runId: 900 });
   });
 
   test('a writer may re-run all the jobs or the failed ones', () => {
@@ -92,7 +93,7 @@ describe('the menu of a run', () => {
     expect(screen.getByText(/comes from a fork/)).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('button', { name: 'Approve and run' }).at(-1) as HTMLElement);
     await waitFor(() => expect(ctl.dialog).toBeNull());
-    expect(kit.api.editActions.mock.calls[0][2]).toEqual({ kind: 'approve-fork', runId: 900 });
+    expect(callArg(kit.api.editActions, 0, 2)).toEqual({ kind: 'approve-fork', runId: 900 });
   });
 
   test('deleting the run that is on the page goes back, deleting another stays', async () => {
@@ -160,7 +161,7 @@ describe('the menu of a workflow', () => {
     expect(screen.getByText(/stops running on its triggers/)).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('button', { name: 'Disable workflow' }).at(-1) as HTMLElement);
     await waitFor(() => expect(ctl.dialog).toBeNull());
-    expect(kit.api.editActions.mock.calls[0][2]).toEqual({ kind: 'disable', workflowId: 11 });
+    expect(callArg(kit.api.editActions, 0, 2)).toEqual({ kind: 'disable', workflowId: 11 });
   });
 
   test('a disabled workflow offers Enable, which is done at once', async () => {
@@ -169,7 +170,7 @@ describe('the menu of a workflow', () => {
     expect(labels()).toContain('Enable workflow');
     pick('Enable workflow');
     await waitFor(() => expect(kit.api.editActions).toHaveBeenCalled());
-    expect(kit.api.editActions.mock.calls[0][2]).toEqual({ kind: 'enable', workflowId: 11 });
+    expect(callArg(kit.api.editActions, 0, 2)).toEqual({ kind: 'enable', workflowId: 11 });
   });
 
   test('a reader cannot change it, and a workflow run by GitHub has no file and no changes', () => {
@@ -191,7 +192,9 @@ describe('the menu of a workflow', () => {
     ctl.repoData(REPO_PATH).repo = null;
     const noUrl = readyController();
     noUrl.repoData(REPO_PATH).repo = null;
-    actWorkflowMenu(noUrl, anchor(), { ...ciWorkflow(), url: undefined });
+    const bare = ciWorkflow();
+    delete bare.url;
+    actWorkflowMenu(noUrl, anchor(), bare);
     pick('Open on GitHub here');
     expect(kit.web).toHaveLength(1);
   });
@@ -260,7 +263,10 @@ describe('the filter menus', () => {
   test('the actor menu lists the people seen in the runs, and a typed name can be chosen with Enter', async () => {
     const ctl = readyController();
     const data = ctl.repoData(REPO_PATH);
-    data.runs.set('||1', { data: { total: 3, runs: [RUN, { ...RUN, id: 2, actor: undefined, triggeringActor: undefined }, { ...RUN, id: 3, actor: 'ada', triggeringActor: 'cy' }] }, error: null, errorCode: null, loading: false, loadedAt: 1, request: 0 });
+    const bareRun = { ...RUN, id: 2 };
+    delete bareRun.actor;
+    delete bareRun.triggeringActor;
+    data.runs.set('||1', { data: { total: 3, runs: [RUN, bareRun, { ...RUN, id: 3, actor: 'ada', triggeringActor: 'cy' }] }, error: null, errorCode: null, loading: false, loadedAt: 1, request: 0 });
     data.runs.set('||2', { data: null, error: null, errorCode: null, loading: false, loadedAt: 0, request: 0 });
     const m = await open(ctl, 'actor');
     expect(options(m)).toEqual(['ada', 'bob', 'cy']);

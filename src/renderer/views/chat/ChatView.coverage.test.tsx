@@ -3,6 +3,7 @@
 // The conversation view on its own: following the newest message, the way back when scrolled up, earlier messages
 // coming in above the view, the viewer of the images, the clock that keeps the times right, and the keys of Find.
 // Run: npx vitest run src/renderer/views/chat/ChatView.coverage.test.tsx
+import { must, reactHandler } from '../../../../testing/must';
 import * as React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -88,19 +89,19 @@ describe('following the conversation', () => {
     render(view());
     const state = metrics(scroller(), { scrollHeight: 900, clientHeight: 300, scrollTop: 600 });
     expect(observers).toHaveLength(1);
-    observers[0].callback();
+    must(observers[0]).callback();
     expect(state.scrollTop).toBe(900);
     state.scrollTop = 0;
     fireEvent.scroll(scroller());
     state.scrollHeight = 2000;
-    observers[0].callback();
+    must(observers[0]).callback();
     expect(state.scrollTop).toBe(0);
   });
 
   test('a view that leaves stops observing', () => {
     const { unmount } = render(view());
     unmount();
-    expect(observers[0].disconnect).toHaveBeenCalled();
+    expect(must(observers[0]).disconnect).toHaveBeenCalled();
   });
 
   test('without a ResizeObserver nothing is observed', () => {
@@ -117,7 +118,7 @@ describe('following the conversation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Load 10 earlier messages' }));
     expect(onLoadEarlier).toHaveBeenCalledWith(10);
     // While they load the column's resizes do not move the view.
-    observers[0].callback();
+    must(observers[0]).callback();
     expect(state.scrollTop).toBe(50);
     state.scrollHeight = 1600;
     rerender(view({ earlier: 15, onLoadEarlier, items: [assistant('a0', 'Before'), user('u1', 'Hello'), assistant('a1', 'Hi')] }));
@@ -187,8 +188,7 @@ describe('a scroll that arrives late', () => {
   test('a scroll event for a scroller that has gone changes nothing', () => {
     const { rerender } = render(view());
     const el = scroller();
-    const key = Object.keys(el).find((name) => name.startsWith('__reactProps')) as string;
-    const onScroll = (el as unknown as Record<string, { onScroll: () => void }>)[key].onScroll;
+    const onScroll = reactHandler(el, 'onScroll');
     rerender(view({ items: [], loading: true }));
     expect(document.querySelector('.chat-scroll')).toBeNull();
     onScroll();

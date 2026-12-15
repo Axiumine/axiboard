@@ -6,7 +6,7 @@
 // Run: npx vitest run src/renderer/views/actions/run/RunView.coverage-d.test.tsx
 import { act, cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { installApi, jobAnswer, jobInfo, lastMenu, mountRunView, runAnswer, settle, stepInfo } from '../../../../../testing/run-view-harness';
+import { installApi, jobAnswer, jobInfo, lastMenu, menuItem, mountRunView, runAnswer, settle, stepInfo } from '../../../../../testing/run-view-harness';
 import type { Api } from '../../../../../testing/run-view-harness';
 import type { RunPageRef } from './types';
 
@@ -45,7 +45,7 @@ describe('a job page whose run is not read yet', () => {
   test('the archive of the run cannot be downloaded yet', async () => {
     const { m } = await open({ getActionsRun: () => new Promise(() => {}) }, { page: JOB_PAGE });
     await m.press('job-more');
-    expect(lastMenu(m.host)[5].disabled).toBe(true);
+    expect(menuItem(m.host, 5).disabled).toBe(true);
   });
 });
 
@@ -80,13 +80,13 @@ describe('a run page whose answer lost a part', () => {
   test('the attempts menu on a job page goes back to the summary of the run, and on a run page with no tab to the summary', async () => {
     const { m } = await open({}, { page: JOB_PAGE });
     await m.press('attempt-menu');
-    lastMenu(m.host)[0].onClick?.();
+    menuItem(m.host, 0).onClick?.();
     expect(m.host.go).toHaveBeenLastCalledWith({ kind: 'run', runId: 900, attempt: null, tab: 'summary' }, { replace: true });
     cleanup();
     const run = await open({}, { page: { kind: 'run', runId: 900, attempt: null, tab: '' } });
     expect(document.body.textContent).toContain('Fix the cart');
     await run.m.press('attempt-menu');
-    lastMenu(run.m.host)[0].onClick?.();
+    menuItem(run.m.host, 0).onClick?.();
     expect(run.m.host.go).toHaveBeenLastCalledWith({ kind: 'run', runId: 900, attempt: null, tab: 'summary' }, { replace: true });
   });
 });
@@ -108,7 +108,7 @@ describe('a job drawn from what the tab kept', () => {
     const { m, store } = await revisit({});
     expect(document.querySelectorAll('.act-step.is-open')).toHaveLength(0);
     await m.press('job-more');
-    act(() => { lastMenu(m.host)[1].onClick?.(); });
+    act(() => { menuItem(m.host, 1).onClick?.(); });
     await settle();
     expect(document.querySelectorAll('.act-step.is-open').length).toBeGreaterThan(0);
     store.openSteps.clear();
@@ -121,12 +121,13 @@ describe('a job drawn from what the tab kept', () => {
     const { m } = await open({ getActionsJob: answer }, { page: JOB_PAGE });
     await m.press('step-toggle', { step: '1' });
     await m.press('job-more');
-    act(() => { lastMenu(m.host)[1].onClick?.(); });
+    act(() => { menuItem(m.host, 1).onClick?.(); });
     expect(document.body.textContent).toContain('This job has no steps.');
   });
 
   test('a job read twice, the first time without steps, opens its failed steps the second time', async () => {
-    const first = jobAnswer(jobInfo(7, { steps: undefined as never }), { annotations: undefined });
+    const first = jobAnswer(jobInfo(7, { steps: undefined as never }));
+    delete first.annotations;
     const { m } = await open({ getActionsJob: first }, { page: JOB_PAGE });
     api.getActionsJob.mockResolvedValue(jobAnswer(jobInfo(7, { steps: [stepInfo(1, { conclusion: 'failure' })] })));
     m.rerender({ refreshToken: 1 });

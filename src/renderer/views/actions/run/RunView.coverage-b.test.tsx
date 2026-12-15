@@ -3,9 +3,10 @@
 // The job page of the Actions tab: how it reads a job and its logs, which steps it opens, the options of the log
 // (timestamps, expand and collapse, download), the folded groups and the search with its hits.
 // Run: npx vitest run src/renderer/views/actions/run/RunView.coverage-b.test.tsx
+import { must } from '../../../../../testing/must';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { installApi, jobAnswer, jobInfo, lastMenu, makeHost, mountRunView, runAnswer, runInfo, settle, stepInfo } from '../../../../../testing/run-view-harness';
+import { installApi, jobAnswer, jobInfo, lastMenu, menuItem, makeHost, mountRunView, runAnswer, runInfo, settle, stepInfo } from '../../../../../testing/run-view-harness';
 import type { Api } from '../../../../../testing/run-view-harness';
 import type { RunPageRef, StepInfo } from './types';
 
@@ -87,8 +88,8 @@ describe('reading the job', () => {
     const m = await open({ getActionsJob: () => new Promise((resolve) => { answers.push(resolve); }) });
     m.rerender({ refreshToken: 1 });
     await settle();
-    await act(async () => { answers[1](jobAnswer(jobInfo(7, { name: 'Newer' }))); await Promise.resolve(); });
-    await act(async () => { answers[0](jobAnswer(jobInfo(7, { name: 'Older' }))); await Promise.resolve(); });
+    await act(async () => { must(answers[1])(jobAnswer(jobInfo(7, { name: 'Newer' }))); await Promise.resolve(); });
+    await act(async () => { must(answers[0])(jobAnswer(jobInfo(7, { name: 'Older' }))); await Promise.resolve(); });
     await settle();
     expect(q('h2').textContent).toBe('Newer');
   });
@@ -147,7 +148,7 @@ describe('the steps and their logs', () => {
     const m = await open({ getActionsStepLog: { ok: true, text: LOG, truncated: true } });
     await m.press('step-toggle', { step: '1' });
     expect(api.getActionsStepLog).toHaveBeenCalledWith('p1', '/home/user/demo-shop', { jobId: 7, step: 1 });
-    expect(qa('.act-log-note')[0].textContent).toBe('Only the end of the log is shown.');
+    expect(must(qa('.act-log-note')[0]).textContent).toBe('Only the end of the log is shown.');
     const calls = api.getActionsStepLog.mock.calls.length;
     await m.press('step-toggle', { step: '1' });
     expect(qa('.act-step.is-open')).toHaveLength(2);
@@ -189,10 +190,10 @@ describe('the steps and their logs', () => {
     const steps = Array.from({ length: 210 }, (_, i) => stepInfo(i + 1, { conclusion: 'success' }));
     const m = await open({ getActionsJob: jobAnswer(jobInfo(7, { steps })) });
     await m.press('job-more');
-    lastMenu(m.host)[1].onClick?.();
+    menuItem(m.host, 1).onClick?.();
     await settle();
     expect(api.getActionsStepLog.mock.calls).toHaveLength(210);
-    lastMenu(m.host)[1].onClick?.();
+    menuItem(m.host, 1).onClick?.();
     await settle();
     expect(api.getActionsStepLog.mock.calls).toHaveLength(210 + 10);
   });
@@ -217,11 +218,11 @@ describe('the steps and their logs', () => {
   test('shows the time of each line once the timestamps are on, and the menu says how to hide them', async () => {
     const m = await open();
     await m.press('job-more');
-    act(() => { lastMenu(m.host)[0].onClick?.(); });
+    act(() => { menuItem(m.host, 0).onClick?.(); });
     expect(qa('.act-log-time').length).toBeGreaterThan(0);
     await m.press('job-more');
-    expect(lastMenu(m.host)[0].label).toBe('Hide timestamps');
-    expect(lastMenu(m.host)[0].icon).not.toBe('');
+    expect(menuItem(m.host, 0).label).toBe('Hide timestamps');
+    expect(menuItem(m.host, 0).icon).not.toBe('');
   });
 });
 
@@ -232,12 +233,12 @@ describe('the log options', () => {
     const m = await open();
     await m.press('job-more');
     expect(labels(m)).toEqual(['Show timestamps', 'Expand all steps', 'Collapse all steps', '---', 'Download log', 'Download log archive']);
-    expect(lastMenu(m.host)[4].disabled).toBe(false);
-    expect(lastMenu(m.host)[5].disabled).toBe(false);
-    lastMenu(m.host)[4].onClick?.();
+    expect(menuItem(m.host, 4).disabled).toBe(false);
+    expect(menuItem(m.host, 5).disabled).toBe(false);
+    menuItem(m.host, 4).onClick?.();
     await settle();
     expect(api.saveActionsLog).toHaveBeenCalledWith('p1', '/home/user/demo-shop', { jobId: 7, suggestedName: 'Job 7' });
-    lastMenu(m.host)[5].onClick?.();
+    menuItem(m.host, 5).onClick?.();
     await settle();
     expect(api.saveActionsLog).toHaveBeenLastCalledWith('p1', '/home/user/demo-shop', { runId: 900, attempt: null, suggestedName: 'logs_900' });
   });
@@ -245,12 +246,12 @@ describe('the log options', () => {
   test('Expand all opens every step and reads the logs of those that ended, Collapse all closes them', async () => {
     const m = await open();
     await m.press('job-more');
-    act(() => { lastMenu(m.host)[1].onClick?.(); });
+    act(() => { menuItem(m.host, 1).onClick?.(); });
     await settle();
     expect(qa('.act-step.is-open')).toHaveLength(4);
     expect(api.getActionsStepLog.mock.calls.map((c) => (c[2] as { step: number }).step).sort((a, b) => a - b)).toEqual([1, 2]);
     await m.press('job-more');
-    act(() => { lastMenu(m.host)[2].onClick?.(); });
+    act(() => { menuItem(m.host, 2).onClick?.(); });
     expect(qa('.act-step.is-open')).toHaveLength(0);
   });
 
@@ -258,9 +259,9 @@ describe('the log options', () => {
     const m = await open({ getActionsJob: jobAnswer(jobInfo(7, { status: 'in_progress', conclusion: null, steps: failing() })), getActionsRun: runAnswer({ run: runInfo({ status: 'in_progress', conclusion: null }) }) });
     await m.press('step-toggle', { step: '1' });
     await m.press('job-more');
-    expect(lastMenu(m.host)[4].disabled).toBe(true);
-    expect(lastMenu(m.host)[5].disabled).toBe(true);
-    act(() => { lastMenu(m.host)[1].onClick?.(); });
+    expect(menuItem(m.host, 4).disabled).toBe(true);
+    expect(menuItem(m.host, 5).disabled).toBe(true);
+    act(() => { menuItem(m.host, 1).onClick?.(); });
     await settle();
     expect(qa('.act-step.is-open')).toHaveLength(4);
   });
@@ -268,7 +269,7 @@ describe('the log options', () => {
   test('the archive cannot be downloaded before the run is read', async () => {
     const m = await open({ getActionsRun: () => new Promise(() => {}) });
     await m.press('job-more');
-    expect(lastMenu(m.host)[5].disabled).toBe(true);
+    expect(menuItem(m.host, 5).disabled).toBe(true);
   });
 
   test('a job that was never read has no menu', async () => {
@@ -384,7 +385,7 @@ describe('the job page without its host\'s optional parts', () => {
     api = installApi(results());
     const m = await mountRunView({ page: JOB_PAGE }, bare as unknown as typeof host);
     await m.press('job-more');
-    act(() => { lastMenu(m.host)[0].onClick?.(); });
+    act(() => { menuItem(m.host, 0).onClick?.(); });
     expect(qa('.act-log-time').length).toBeGreaterThan(0);
   });
 });

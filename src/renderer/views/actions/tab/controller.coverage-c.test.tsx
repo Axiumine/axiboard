@@ -3,6 +3,7 @@
 // The Actions tab's controller on its own, against a canned window.api and stand-ins for the views it calls:
 // reading the workflows, the runs, the dispatch form and the workflow file.
 // Run: npx vitest run src/renderer/views/actions/tab/controller.coverage-c.test.tsx
+import { callArg } from '../../../../../testing/must';
 import { describe, expect, test, vi } from 'vitest';
 import { ACT_STALE_MS } from './controller';
 import { OTHER, REPO, controllerHarness, flush, repoInfo, started, workflow } from '../../../../../testing/actions-controller-harness';
@@ -105,10 +106,10 @@ describe('the controller: reading the runs', () => {
     ctl.state.repositories = [{ path: REPO }];
     ctl.repoData(REPO).page = { kind: 'runs', workflowId: 12 };
     await ctl.loadRuns({ quiet: true });
-    expect(h.api.getActionsRuns.mock.calls[0][2]).toMatchObject({ workflowId: 12 });
+    expect(callArg(h.api.getActionsRuns, 0, 2)).toMatchObject({ workflowId: 12 });
     ctl.repoData(REPO).page = { kind: 'caches' };
     await ctl.loadRuns();
-    expect(h.api.getActionsRuns.mock.calls[1][2]).toMatchObject({ workflowId: null });
+    expect(callArg(h.api.getActionsRuns, 1, 2)).toMatchObject({ workflowId: null });
   });
 
   test('a failed read keeps the error, and says so when it was a quiet read over runs already shown', async () => {

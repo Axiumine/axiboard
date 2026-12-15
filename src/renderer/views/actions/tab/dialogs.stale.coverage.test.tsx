@@ -4,6 +4,7 @@
 // off the page, and a dialog whose body is never drawn. React never does this by itself, so the dialog frame is a
 // stand-in that keeps the callbacks it was given.
 // Run: npx vitest run src/renderer/views/actions/tab/dialogs.stale.coverage.test.tsx
+import { callArg, reactHandler } from '../../../../../testing/must';
 import * as React from 'react';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -11,10 +12,10 @@ import { installKit, readyController, REPO_PATH, ciWorkflow } from '../../../../
 import type { Kit } from '../../../../../testing/actions-coverage-kit';
 import { resetActionsTabState } from './controller';
 
-const frame: { onSubmit?: () => unknown; hide: boolean } = { hide: false };
+const frame: { onSubmit: (() => unknown) | null; hide: boolean } = { onSubmit: null, hide: false };
 vi.mock('../../../ui/FormDialog', () => ({
   FormDialog: (props: { onSubmit?: () => unknown; children?: React.ReactNode }) => {
-    frame.onSubmit = props.onSubmit;
+    frame.onSubmit = props.onSubmit ?? null;
     return <div data-testid="frame">{frame.hide ? null : props.children}</div>;
   },
 }));
@@ -24,7 +25,7 @@ import { actBadgeDialog, actDispatchDialog } from './dialogs';
 let kit: Kit;
 beforeEach(() => {
   frame.hide = false;
-  frame.onSubmit = undefined;
+  frame.onSubmit = null;
   kit = installKit({ id: 'p', name: 'p', root: REPO_PATH, folders: [{ path: REPO_PATH }] }, {
     getActionsRefs: { ok: true, branches: [] },
     editActions: { ok: true },
@@ -41,8 +42,7 @@ test('the badge fields of a dialog that is gone are not read, and the Markdown i
   actBadgeDialog(ctl, ciWorkflow());
   const view = render(<>{ctl.dialog?.node}</>);
   const branch = view.container.querySelector('#act-badge-branch') as HTMLInputElement;
-  const key = Object.keys(branch).find((name) => name.startsWith('__reactProps')) as string;
-  const onInput = (branch as unknown as Record<string, { onInput: () => void }>)[key].onInput;
+  const onInput = reactHandler(branch, 'onInput');
   view.unmount();
   onInput();
   const copy = vi.fn();
@@ -59,5 +59,5 @@ test('a "Run workflow" dialog that is never drawn has no box to watch and no val
   actDispatchDialog(ctl, ciWorkflow());
   render(<>{ctl.dialog?.node}</>);
   await frame.onSubmit?.();
-  expect(kit.api.editActions.mock.calls[0][2]).toMatchObject({ kind: 'dispatch', workflowId: 11, inputs: {} });
+  expect(callArg(kit.api.editActions, 0, 2)).toMatchObject({ kind: 'dispatch', workflowId: 11, inputs: {} });
 });

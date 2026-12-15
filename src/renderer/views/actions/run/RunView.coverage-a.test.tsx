@@ -3,9 +3,10 @@
 // The run page of the Actions tab: how it reads the run (answers, errors, quiet readings, the stores that stay small),
 // what each of its actions asks of the tab, and the dialogs it opens.
 // Run: npx vitest run src/renderer/views/actions/run/RunView.coverage-a.test.tsx
+import { must } from '../../../../../testing/must';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { SHA, installApi, jobInfo, lastMenu, makeHost, mountRunView, runAnswer, runInfo, settle } from '../../../../../testing/run-view-harness';
+import { SHA, installApi, jobInfo, lastMenu, menuItem, makeHost, mountRunView, runAnswer, runInfo, settle } from '../../../../../testing/run-view-harness';
 import type { Api } from '../../../../../testing/run-view-harness';
 
 let api: Api;
@@ -80,7 +81,7 @@ describe('reading the run', () => {
 
   test('an error with no words shows an empty line, and an answer that is not there or throws is an error too', async () => {
     await open({ getActionsRun: { ok: false } });
-    expect(q('.act-empty').children[1].textContent).toBe('');
+    expect(must(q('.act-empty').children[1]).textContent).toBe('');
     cleanup();
     await open({ getActionsRun: () => Promise.resolve(null) });
     expect(document.body.textContent).toContain('No answer from Axiboard.');
@@ -119,8 +120,8 @@ describe('reading the run', () => {
     m.rerender({ refreshToken: 1 });
     await settle();
     expect(answers).toHaveLength(2);
-    await act(async () => { answers[1](runAnswer({ run: runInfo({ title: 'Newer' }) })); await Promise.resolve(); });
-    await act(async () => { answers[0](runAnswer({ run: runInfo({ title: 'Older' }) })); await Promise.resolve(); });
+    await act(async () => { must(answers[1])(runAnswer({ run: runInfo({ title: 'Newer' }) })); await Promise.resolve(); });
+    await act(async () => { must(answers[0])(runAnswer({ run: runInfo({ title: 'Older' }) })); await Promise.resolve(); });
     await settle();
     expect(q('.act-page-title h2').textContent).toContain('Newer');
   });
@@ -211,21 +212,24 @@ describe('the actions of the run page', () => {
     await m.press('attempt-menu');
     const items = lastMenu(m.host);
     expect(items.map((i) => i.label)).toEqual(['Latest #3', 'Attempt #2', 'Attempt #1']);
-    expect(items[1].icon).not.toBe('');
-    expect(items[0].icon).toBe('');
-    items[0].onClick?.();
-    items[2].onClick?.();
+    expect(must(items[1]).icon).not.toBe('');
+    expect(must(items[0]).icon).toBe('');
+    must(items[0]).onClick?.();
+    must(items[2]).onClick?.();
     expect(m.host.go).toHaveBeenNthCalledWith(1, { kind: 'run', runId: 900, attempt: null, tab: 'summary' }, { replace: true });
     expect(m.host.go).toHaveBeenNthCalledWith(2, { kind: 'run', runId: 900, attempt: 1, tab: 'summary' }, { replace: true });
     m.rerender({ page: { kind: 'run', runId: 900, attempt: null, tab: 'usage' } });
     await settle();
     await m.press('attempt-menu');
-    lastMenu(m.host)[0].onClick?.();
+    menuItem(m.host, 0).onClick?.();
     expect(m.host.go).toHaveBeenLastCalledWith(expect.objectContaining({ tab: 'usage' }), { replace: true });
   });
 
   test('the attempts menu of a run with one attempt, or before the run is read, has one entry or none', async () => {
-    const m = await open({ getActionsRun: runAnswer({ attempts: undefined, attempt: undefined }) });
+    const single = runAnswer();
+    delete single.attempts;
+    delete single.attempt;
+    const m = await open({ getActionsRun: single });
     await m.press('attempt-menu');
     expect(lastMenu(m.host).map((i) => i.label)).toEqual(['Latest #1']);
     m.rerender({ page: { kind: 'run', runId: 555, attempt: null, tab: 'summary' } });
@@ -239,13 +243,13 @@ describe('the actions of the run page', () => {
     const m = await open();
     await m.press('rerun-menu');
     expect(lastMenu(m.host).map((i) => i.label)).toEqual(['Re-run all jobs']);
-    lastMenu(m.host)[0].onClick?.();
+    menuItem(m.host, 0).onClick?.();
     expect(m.host.rerunDialog).toHaveBeenCalledWith(expect.objectContaining({ id: 900 }), { failedOnly: false });
     cleanup();
     const failed = await open({ getActionsRun: runAnswer({ jobs: [jobInfo(1, { conclusion: 'timed_out' })] }) });
     await failed.press('rerun-menu');
     expect(lastMenu(failed.host).map((i) => i.label)).toEqual(['Re-run all jobs', 'Re-run failed jobs']);
-    lastMenu(failed.host)[1].onClick?.();
+    menuItem(failed.host, 1).onClick?.();
     expect(failed.host.rerunDialog).toHaveBeenLastCalledWith(expect.anything(), { failedOnly: true });
   });
 

@@ -119,8 +119,9 @@ async function allRows(client, project, query) {
   return rows;
 }
 
-async function main() {
-  const folder = process.argv[2] ? path.resolve(process.argv[2]) : null;
+/** @param {string[]} [args] the command line after the script's name */
+async function main(args = process.argv.slice(2)) {
+  const folder = args[0] ? path.resolve(args[0]) : null;
   if (!folder) {
     console.error('Usage: node scripts/knowledge-routing-check.js <project folder>');
     process.exit(2);
@@ -189,4 +190,4 @@ if (require.main === module) {
   main().catch((err) => { console.error(err.message); process.exit(2); });
 }
 
-module.exports = { parseTable };
+module.exports = { parseTable, readBrief, inside, allRows, main };

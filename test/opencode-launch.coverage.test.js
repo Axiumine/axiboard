@@ -19,8 +19,18 @@ function tempDir(t) {
   return dir;
 }
 
-test('the name of the script is the one the launch command runs', () => {
+test('the name of the script is the one the launch command runs, and the wait of an optional start is 2.5 s', () => {
   assert.equal(launch.SCRIPT_NAME, 'opencode-launch.sh');
+  assert.equal(launch.OPTIONAL_DEADLINE_MS, 2500);
+});
+
+test('options that make OpenCode run a server of its own, in any quoting, are told from the ones that do not', () => {
+  assert.equal(launch.runsOwnServer('--server'), true);
+  assert.equal(launch.runsOwnServer('--model x --standalone'), true);
+  assert.equal(launch.runsOwnServer('"--ser"ver'), true);
+  assert.equal(launch.runsOwnServer('--model x'), false);
+  assert.equal(launch.runsOwnServer(null), false);
+  assert.equal(launch.runsOwnServer(), false);
 });
 
 test('a script that cannot be looked at or replaced is an error, and leaves no temporary file behind', onPosix, (t) => {

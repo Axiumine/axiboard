@@ -92,6 +92,12 @@ test('the explorer for a phone: paste, the history of a file, search and replace
   assert.deepEqual(await phone.replace('/elsewhere', { query: 'a' }), { ok: false, error: 'Not a folder of a project' });
 });
 
+test('the module offers the piece-by-piece upload by its name, and the drives are asked with the real fs when none is given', async () => {
+  assert.equal(typeof files.uploadProjectFileChunk, 'function');
+  const drives = await files.listDrives();
+  assert.ok(Array.isArray(drives));
+});
+
 test('the drives that answer are listed in order, and one that is already being asked is not asked again', async () => {
   const seen = [];
   let release;

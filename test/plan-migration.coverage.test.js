@@ -152,3 +152,25 @@ test('an export into a folder that cannot be made is an error, not a throw', (t)
   assert.equal(typeof result.error, 'string');
   assert.equal(migration.exportFiles({ ...projects[0], root: path.join(root, 'not-there') }).error, `The project folder is not there: ${path.join(root, 'not-there')}`);
 });
+
+const { readPlanSteps } = require(srcPaths.file('src/main/plan-migration'));
+
+test('a plan written as text: its headings with items are phases, its loose items take the name of its title, code is skipped', () => {
+  const text = [
+    '# The big plan', '', '- first loose item', '1. numbered loose', '',
+    '## [x] Phase A', '- [ ] one', '  - [x] nested', '* two', '',
+    '```', '## Not a heading', '- not an item', '```', '',
+    '## Empty phase', '',
+    '### Phase B ###', '1) step', '- [X] done step', '',
+    '#', '- under a line that is no heading', '~~~~', '- hidden', '~~~', '- still hidden', '~~~~', '- visible',
+  ].join('\n');
+  assert.deepEqual(readPlanSteps(text, 'fallback'), [
+    { text: 'The big plan', done: null, items: [{ text: 'first loose item', done: false }, { text: 'numbered loose', done: false }] },
+    { text: 'Phase A', done: true, items: [{ text: 'one', done: false }, { text: 'nested', done: true }, { text: 'two', done: false }] },
+    { text: 'Phase B', done: null, items: [{ text: 'step', done: false }, { text: 'done step', done: true }, { text: 'under a line that is no heading', done: false }, { text: 'visible', done: false }] },
+  ]);
+  assert.deepEqual(readPlanSteps('- only items\n', 'My notes'), [{ text: 'My notes', done: null, items: [{ text: 'only items', done: false }] }]);
+  assert.deepEqual(readPlanSteps('- only items\n', ''), [{ text: 'Plan', done: null, items: [{ text: 'only items', done: false }] }]);
+  assert.deepEqual(readPlanSteps('## Phase\n\nJust words.\n', 'x'), []);
+  assert.deepEqual(readPlanSteps('', 'x'), []);
+});

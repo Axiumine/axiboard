@@ -541,7 +541,6 @@ export function createPhoneFiles({ roots, readRoots = () => [], shell, uploadsDi
     }
     return placed;
   }
-
   async function guard<T extends object>(paths: unknown[], fn: () => T | Promise<T>): Promise<Failure | ({ ok: true } & T)> {
     if (!paths.every(known)) return refused;
     try {

@@ -98,3 +98,21 @@ test('a folder released before the service answered gets no connection, and a ho
   await settle();
   assert.equal(made.WebSocket.made.length, 0);
 });
+
+const { hasServerIn } = require(srcPaths.file('opencode-mcp-host'));
+
+test('whether a folder has a server of a name: by the list OpenCode keeps, by its configuration, or not known when the list cannot be read', async () => {
+  const answers = (list, config) => ({
+    request: async (_method, route) => (route === '/api/mcp' ? list : config),
+  });
+  const listed = { status: 200, body: { data: [{ name: 'axiboard' }] } };
+  const empty = { status: 200, body: { data: [] } };
+  assert.equal(await hasServerIn(answers(listed, { status: 404 }), '/app', 'axiboard'), true);
+  assert.equal(await hasServerIn(answers(empty, { status: 200, body: [{ info: { mcp: { servers: { axiboard: {} } } } }] }), '/app', 'axiboard'), true);
+  assert.equal(await hasServerIn(answers(empty, { status: 200, body: [] }), '/app', 'axiboard'), false);
+  assert.equal(await hasServerIn(answers(empty, { status: 500 }), '/app', 'axiboard'), false);
+  assert.equal(await hasServerIn(answers({ status: 500 }, empty), '/app', 'axiboard'), null);
+  assert.equal(await hasServerIn(answers({ status: 200, body: { nothing: true } }, empty), '/app', 'axiboard', { strict: true }), null);
+  assert.equal(await hasServerIn(answers({ status: 200, body: { nothing: true } }, empty), '/app', 'axiboard'), false);
+  assert.equal(await hasServerIn(answers({ status: 200, body: null }, empty), '/app', 'axiboard', { strict: true }), null);
+});

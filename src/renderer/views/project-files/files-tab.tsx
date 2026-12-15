@@ -1070,8 +1070,8 @@ export async function explorerTrashPicked(project: Project, root: string, state:
   if (failed.size) alertOnTarget(FileSelection.failuresText(result.failed));
 }
 
-/** The explorer's shortcuts on a focused row (or on the empty tree for `entry` null). */
-export function onExplorerKey(event: KeyboardEvent, project: Project, root: string, entry: DirEntry | null, row: HTMLElement | null, activate: () => unknown): void {
+/** The explorer's shortcuts on a focused row (or on the empty tree for `entry` null, which has nothing to `activate`). */
+export function onExplorerKey(event: KeyboardEvent, project: Project, root: string, entry: DirEntry | null, row: HTMLElement | null, activate?: () => unknown): void {
   const mod = isMacPlatform() ? event.metaKey : event.ctrlKey;
   const key = event.key;
   const act = (fn: () => unknown): void => { event.preventDefault(); event.stopPropagation(); fn(); };
@@ -1092,12 +1092,12 @@ export function onExplorerKey(event: KeyboardEvent, project: Project, root: stri
   if ((mod && key === 'Backspace') || (!isMacPlatform() && key === 'Delete')) return act(() => explorerManage(project, root, entry, 'trash'));
   if (event.ctrlKey && key === 'Enter' && entry.type === 'file') return act(() => openFileToSide(project, root, rel));
   if ((isMacPlatform() && key === 'Enter' && !event.metaKey && !event.ctrlKey) || key === 'F2') return act(() => explorerManage(project, root, entry, 'rename'));
-  if (key === ' ' || (!isMacPlatform() && key === 'Enter') || (event.metaKey && key === 'ArrowDown')) return act(activate);
+  if (key === ' ' || (!isMacPlatform() && key === 'Enter') || (event.metaKey && key === 'ArrowDown')) return act(activate as () => unknown);
   if (key === 'ArrowDown' || key === 'ArrowUp') {
     return act(() => ((key === 'ArrowDown' ? row?.nextElementSibling : row?.previousElementSibling) as HTMLElement | null | undefined)?.focus());
   }
-  if (key === 'ArrowRight' && entry.type === 'directory' && row?.getAttribute('aria-expanded') === 'false') return act(activate);
-  if (key === 'ArrowLeft' && entry.type === 'directory' && row?.getAttribute('aria-expanded') === 'true') return act(activate);
+  if (key === 'ArrowRight' && entry.type === 'directory' && row?.getAttribute('aria-expanded') === 'false') return act(activate as () => unknown);
+  if (key === 'ArrowLeft' && entry.type === 'directory' && row?.getAttribute('aria-expanded') === 'true') return act(activate as () => unknown);
 }
 
 // --- Actions ---
@@ -1709,7 +1709,7 @@ export async function renderFilesTab(project: Project, body: HTMLElement): Promi
       event.preventDefault();
       showMenu(explorerMenuItems(project, root, null), { x: event.clientX, y: event.clientY });
     });
-    list.addEventListener('keydown', (event) => { if (event.target === list) onExplorerKey(event, project, root, null, null, () => {}); });
+    list.addEventListener('keydown', (event) => { if (event.target === list) onExplorerKey(event, project, root, null, null); });
     renderTimeline(project, state);
     await renderFileTree(project, list, state);
   }

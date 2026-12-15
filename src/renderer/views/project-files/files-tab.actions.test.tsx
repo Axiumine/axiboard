@@ -274,6 +274,8 @@ describe('chats', () => {
     expect(world.tab.runningChatsOf(world.project).map(s => s.sessionId)).toEqual(['s2', 's1']);
     world.globals.projectSessionsAll = () => [{ sessionId: 's1' }, { sessionId: 's2' }];
     expect(world.tab.runningChatsOf(world.project).map(s => s.sessionId)).toEqual(['s1', 's2']);
+    world.globals.projectSessionsAll = () => [{ sessionId: 's1', modified: 'not a date' }, { sessionId: 's2', modified: '2026-01-01T00:00:00.000Z' }];
+    expect(world.tab.runningChatsOf(world.project).map(s => s.sessionId)).toEqual(['s2', 's1']);
   });
 
   test('a file is added to a chat as a mention, and the chat is opened', () => {
@@ -369,6 +371,8 @@ describe('explorerMenuItems', () => {
     expect(rowOf(rows, 'Open to the Side').disabled).toBe(false);
     expect(rowOf(rows, 'Open With…').submenu).toHaveLength(2);
     expect(rowOf(rows, 'Select for Compare')).toBeDefined();
+    rowOf(rows, 'Symbols in Node Knowledge').onClick?.();
+    expect(world.log).toContainEqual(['knOpenFileSymbols', world.project, ROOT, 'docs/a.md']);
     expect(labels(menu(FILE, APP))).toContain('Symbols in Node Knowledge');
     world.globals.knIsAttached = () => false;
     expect(labels(menu(FILE))).not.toContain('Symbols in Node Knowledge');

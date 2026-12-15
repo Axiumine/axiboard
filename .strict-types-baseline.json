@@ -431,7 +431,6 @@
     "src/renderer/views/git-graph/table.tsx::TS2722": 1,
     "src/renderer/views/git-graph/watcher.ts::TS2412": 1,
     "src/renderer/views/grid/grid-view.ts::TS2345": 1,
-    "src/renderer/views/knowledge/explore-common.tsx::TS2375": 1,
     "src/renderer/views/knowledge/knowledge-tab.test.tsx::TS18048": 5,
     "src/renderer/views/knowledge/knowledge-tab.test.tsx::TS2532": 2,
     "src/renderer/views/knowledge/query.tsx::TS2412": 2,

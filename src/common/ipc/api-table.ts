@@ -5,7 +5,7 @@
 // forwarding the arguments named in `args` (as many as named, undefined for
 // any the caller leaves out; an on* callback gets as many as named). Made once
 // from the legacy preload (test/fixtures/preload-legacy.js); from now on a new
-// IPC member goes here, with its line in types.ts. Members that do more than
+// IPC member goes here, with its line in types.d.ts. Members that do more than
 // forward (a default, a cast) are written by hand in src/preload/index.ts.
 
 export type IpcKind = 'invoke' | 'send' | 'sendSync' | 'on';
@@ -377,12 +377,9 @@ export const API_TABLE = {
   onFileChanged: { kind: 'on', channel: 'file-changed', args: ['filePath'] },
   // A file opened with Axiboard from the system went into the opened files (app/open-with.ts).
   onOpenedFilesChanged: { kind: 'on', channel: 'opened-files-changed', args: [] },
+  // The loader maps the `0 && (module.exports = ...)` it adds onto the closing line, which no test can run.
+  /* c8 ignore next */
 } as const satisfies Record<string, IpcMember>;
 
 export type ApiTable = typeof API_TABLE;
 export type TableMemberName = keyof ApiTable;
-
-/** The channel of a member of the table. */
-export function channelOf(name: TableMemberName): string {
-  return API_TABLE[name].channel;
-}

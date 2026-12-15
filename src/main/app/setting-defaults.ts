@@ -43,4 +43,6 @@ export const SETTING_DEFAULTS = {
   codexApproval: '',
   codexModel: '',
   codexEffort: '',
+  // The loader maps the `0 && (module.exports = ...)` it adds onto this closing line, which no test can run.
+  /* c8 ignore next */
 };

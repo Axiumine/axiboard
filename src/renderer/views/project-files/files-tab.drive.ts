@@ -1136,7 +1136,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       await d.draw();
       await d.view.run((win) => {
         const container = win.document.querySelector('.ws-files') as HTMLElement;
-        const rect = (w: number) => () => ({ width: w, height: 400, left: 0, top: 0, right: w, bottom: 400, x: 0, y: 0, toJSON() { return this; } });
+        const rect = (w: number) => () => ({ width: w, height: 400, left: 0, top: 0, right: w, bottom: 400, x: 0, y: 0 });
         container.getBoundingClientRect = rect(1000) as never;
         (container.firstElementChild as HTMLElement).getBoundingClientRect = rect(260) as never;
         const handle = win.document.querySelector('.ws-files-divider') as HTMLElement & Record<string, unknown>;

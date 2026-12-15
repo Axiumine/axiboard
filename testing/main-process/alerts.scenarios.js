@@ -306,3 +306,19 @@ test('a wake line and the caller check of OpenCode go to the squad delivery and 
   assert.equal(ctx.fakes.opencode.options.checkCaller('s2'), 'caller-ok');
   assert.deepEqual(seen, [['enqueue', 's1', 'read your messages'], ['check', 's2']]);
 });
+
+test('the session cache looks in the projects folder of every Claude account, and a project folder opens in the file manager', async () => {
+  const ctx = await fresh();
+  const account = h.tmp('roots-account');
+  const accounts = ctx.first('createClaudeAccounts').result;
+  accounts.remember(account);
+  try {
+    const roots = ctx.first('init', 'session-cache').args[0].claudeRoots();
+    assert.deepEqual(roots, [path.join(os.homedir(), '.claude', 'projects'), path.join(account, 'projects')]);
+  } finally {
+    accounts.forget(account);
+  }
+  const deps = ctx.first('register', 'ipc/project-files').args[2]();
+  assert.equal(await deps.openPath('/opened/folder'), '');
+  assert.ok(ctx.electron.shell.opened.includes('/opened/folder'));
+});

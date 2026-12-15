@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Task Manager's controller: its owners' names and keys, the snapshot it draws, the status line and the refresh loop.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { api, byId, diskUsage, hostOf, MB, proc, resetTaskManagerPage, sessionOwner, taskOwner, usage, viewerElements } from './controller.scenarios';
+import { api, byId, diskUsage, hostOf, MB, proc, resetTaskManagerPage, sessionOwner, taskOwner, usage, usageWithout, viewerElements } from './controller.scenarios';
 import type { TaskManagerHost } from './types';
 
 vi.mock('./legacy', async () => (await import('./controller.scenarios')).legacyModule);
@@ -41,7 +41,9 @@ describe('what an owner is called', () => {
   test('the title is the task\'s label, the session\'s name, title or summary, or what it is', () => {
     const host = hostOf({ a: { name: 'Named' }, b: { aiTitle: 'Titled' }, c: { summary: 'Sum <b>mary</b>' }, d: {} });
     expect(ownerTitle(host, taskOwner('/work/a', 'build'))).toBe('build');
-    expect(ownerTitle(host, { ...taskOwner('/work/a', ''), label: undefined })).toBe('');
+    const unlabelled = taskOwner('/work/a', '');
+    delete unlabelled.label;
+    expect(ownerTitle(host, unlabelled)).toBe('');
     expect(ownerTitle(host, sessionOwner('a'))).toBe('Named');
     expect(ownerTitle(host, sessionOwner('b'))).toBe('Titled');
     expect(ownerTitle(host, sessionOwner('c'))).toBe('Sum mary');
@@ -129,7 +131,7 @@ describe('the state of the view', () => {
 
   test('a measurement with no disk has no disk ring, and the projects of the disks go into it', async () => {
     const controller = makeController(hostOf({}, true));
-    api.getProcessUsage.mockResolvedValue(usage([sessionOwner('s1')], { disks: undefined }));
+    api.getProcessUsage.mockResolvedValue(usageWithout(['disks']));
     await controller.refresh();
     expect(controller.getSnapshot().disk).toBeNull();
     api.getProcessUsage.mockResolvedValue(usage([sessionOwner('s1')], { disks: [] }));

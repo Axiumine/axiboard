@@ -3,7 +3,7 @@
 // The Task Manager's cards: the memory ring and the disk ring with their legends, the pointer and the keys on them, and the measure line.
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { api, diskUsage, GB, hostOf, MB, resetTaskManagerPage, sessionOwner, taskOwner, usage, viewerElements } from './controller.scenarios';
+import { api, diskUsage, GB, hostOf, MB, resetTaskManagerPage, sessionOwner, taskOwner, usage, usageWithout, viewerElements } from './controller.scenarios';
 import type { ProcessUsage } from './types';
 
 vi.mock('./legacy', async () => (await import('./controller.scenarios')).legacyModule);
@@ -56,7 +56,7 @@ describe('the memory card', () => {
   });
 
   test('without the memory in use the card shows the app\'s own share', async () => {
-    const { container } = await drawn(usage([sessionOwner('a', { found: true })], { usedMemBytes: undefined }));
+    const { container } = await drawn(usageWithout(['usedMemBytes'], [sessionOwner('a', { found: true })]));
     expect(q(container, '.pm-v-used')).toBeNull();
     expect(q(container, '.pm-card-key')?.textContent).toBe('Axiboard and its sessions / installed');
     expect(q(container, '.pm-ring-small')?.textContent).toBe('Axiboard');
@@ -73,7 +73,7 @@ describe('the memory card', () => {
   });
 
   test('an empty total of memory has no percentage', async () => {
-    const { container } = await drawn(usage([], { totalMemBytes: 0, usedMemBytes: undefined }));
+    const { container } = await drawn(usageWithout(['usedMemBytes'], [], { totalMemBytes: 0 }));
     expect(q(container, '.pm-ring-big')?.textContent).toBe('—');
   });
 });

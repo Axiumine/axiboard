@@ -168,7 +168,7 @@ describe('projectsModel', () => {
     fakeEnv.sortedOrder = [{ projectPath: '/work/c', itemIds: [] }, { projectPath: '/work/a', itemIds: [] }];
     const folders = ['a', 'b', 'c', 'd'].map(name => folderData(`/work/${name}`, [sessionData(name)]));
     expect(projectsModel(folders, false).folders?.map(f => f.shortName)).toEqual(['work/b', 'work/d', 'work/c', 'work/a']);
-    expect(projectsModel([folders[2], folders[1], folders[0]], false).folders?.map(f => f.shortName)).toEqual(['work/b', 'work/c', 'work/a']);
+    expect(projectsModel(folders.slice(0, 3).reverse(), false).folders?.map(f => f.shortName)).toEqual(['work/b', 'work/c', 'work/a']);
     expect(projectsModel(folders, true).folders?.map(f => f.shortName)).toEqual(['work/a', 'work/b', 'work/c', 'work/d']);
   });
 

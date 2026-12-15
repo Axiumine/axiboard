@@ -3,7 +3,7 @@
 // The Task Manager's body: the cards, one row per session or task, and what a click, a key or the pointer does on them.
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { api, GB, hostOf, MB, page, proc, resetTaskManagerPage, sessionOwner, taskOwner, usage, viewerElements } from './controller.scenarios';
+import { api, at, GB, hostOf, MB, page, proc, resetTaskManagerPage, sessionOwner, taskOwner, usage, viewerElements } from './controller.scenarios';
 import type { Owner, ProcessUsage } from './types';
 
 vi.mock('./legacy', async () => (await import('./controller.scenarios')).legacyModule);
@@ -75,7 +75,7 @@ describe('the list', () => {
     const { container } = await drawn(usage(owners), { sessions: { a: { name: 'Fix it' } } });
     const rows = all(container, '.pm-owner');
     expect(rows.map(row => row.dataset.key)).toEqual(['session:a', 'session:b', 'session:c', 'task:/work/demo|build']);
-    const row = (i: number) => rows[i];
+    const row = (i: number) => at(rows, i);
     expect(q(row(0), '.pm-title-text')?.textContent).toBe('Fix it');
     expect(q(row(0), '.pm-badge-busy')?.textContent).toBe('working');
     expect(q(row(0), '.pm-sub')?.textContent).toBe('Codex · /work/demo · PID 4242');
@@ -150,7 +150,7 @@ describe('the processes of a row', () => {
     processes: [
       proc(10, { depth: 0, label: 'claude', command: 'claude --resume' }),
       proc(11, { depth: 1, name: 'node', cpu: 12.4, rssBytes: 40 * MB }),
-      proc(12, { depth: 12, name: '', label: '', command: undefined, cpu: 0 }),
+      proc(12, { depth: 12, name: '', label: '', cpu: 0 }),
     ],
   });
 
@@ -161,16 +161,16 @@ describe('the processes of a row', () => {
     expect(controller.getSnapshot().expanded.has('session:a')).toBe(true);
     const procs = all(container, '.pm-proc:not(.pm-proc-head)');
     expect(procs).toHaveLength(3);
-    expect(q(procs[0], '.pm-proc-root')?.textContent).toBe('root');
-    expect(q(procs[0], '.pm-proc-cmd')?.title).toBe('claude --resume');
-    expect(q(procs[1], '.pm-btn')?.textContent).toBe('Kill');
-    expect(q(procs[1], '.pm-proc-branch')?.textContent).toBe('└');
-    expect(q(procs[1], '.pm-proc-name')?.style.paddingLeft).toBe('14px');
-    expect(all(procs[1], '.pm-num').map(el => el.textContent)).toEqual(['12%', '40 MB']);
-    expect(q(procs[2], '.pm-proc-name')?.textContent).toBe('└?');
-    expect(q(procs[2], '.pm-proc-name')?.style.paddingLeft).toBe('112px');
-    expect(q(procs[2], '.pm-proc-cmd')?.textContent).toBe('');
-    expect(all(procs[2], '.pm-num')[0]?.textContent).toBe('0.0%');
+    expect(q(at(procs, 0), '.pm-proc-root')?.textContent).toBe('root');
+    expect(q(at(procs, 0), '.pm-proc-cmd')?.title).toBe('claude --resume');
+    expect(q(at(procs, 1), '.pm-btn')?.textContent).toBe('Kill');
+    expect(q(at(procs, 1), '.pm-proc-branch')?.textContent).toBe('└');
+    expect(q(at(procs, 1), '.pm-proc-name')?.style.paddingLeft).toBe('14px');
+    expect(all(at(procs, 1), '.pm-num').map(el => el.textContent)).toEqual(['12%', '40 MB']);
+    expect(q(at(procs, 2), '.pm-proc-name')?.textContent).toBe('└?');
+    expect(q(at(procs, 2), '.pm-proc-name')?.style.paddingLeft).toBe('112px');
+    expect(q(at(procs, 2), '.pm-proc-cmd')?.textContent).toBe('');
+    expect(all(at(procs, 2), '.pm-num')[0]?.textContent).toBe('0.0%');
   });
 
   test('a tree with no process says so, and a long one is cut at 60 rows', async () => {
@@ -191,7 +191,7 @@ describe('the processes of a row', () => {
   test('a process already asked to end offers SIGKILL', async () => {
     const { container, controller } = await drawn(usage([owner]));
     fireEvent.click(q(container, '.pm-expand') as HTMLElement);
-    await act(async () => { fireEvent.click(all(container, '.pm-proc [data-action="kill"]')[0]); await Promise.resolve(); });
+    await act(async () => { fireEvent.click(at(all(container, '.pm-proc [data-action="kill"]'), 0)); await Promise.resolve(); });
     expect(api.killOwnedProcess).toHaveBeenCalledWith({ kind: 'session', id: 'a' }, 11, false);
     act(() => { controller.render(); });
     const button = q(container, '.pm-proc [data-action="kill"]');

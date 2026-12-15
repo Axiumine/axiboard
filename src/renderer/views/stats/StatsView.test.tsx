@@ -17,8 +17,8 @@ interface Api {
   refreshStats: ReturnType<typeof vi.fn>;
   getStats: ReturnType<typeof vi.fn>;
   getUsage: ReturnType<typeof vi.fn>;
-  getClaudeAccounts?: ReturnType<typeof vi.fn<() => Promise<ClaudeAccountsAnswer | null>>>;
-  getCodexUsage?: ReturnType<typeof vi.fn<() => Promise<Usage>>>;
+  getClaudeAccounts: ReturnType<typeof vi.fn<() => Promise<ClaudeAccountsAnswer | null>>> | undefined;
+  getCodexUsage: ReturnType<typeof vi.fn<() => Promise<Usage>>> | undefined;
 }
 
 let api: Api;
@@ -43,6 +43,7 @@ beforeEach(() => {
     refreshStats: vi.fn(() => Promise.resolve({ stats, usage: claude })),
     getStats: vi.fn(() => Promise.resolve(stats)),
     getUsage: vi.fn(() => Promise.resolve(claude)),
+    getClaudeAccounts: undefined,
     getCodexUsage: vi.fn(() => Promise.resolve({})),
   };
   window.api = api as unknown as typeof window.api;
@@ -233,7 +234,7 @@ describe('the Claude accounts', () => {
     const { container } = body();
     await run();
     api.refreshStats.mockResolvedValue({ stats: null, usage: {}, statsError: 'x' });
-    await act(async () => { fireEvent.click(container.querySelectorAll('.stats-account-tab')[0]); await Promise.resolve(); });
+    await act(async () => { fireEvent.click(container.querySelectorAll<HTMLElement>('.stats-account-tab').item(0)); await Promise.resolve(); });
     await vi.waitFor(() => { expect(api.refreshStats).toHaveBeenLastCalledWith('a'); });
     await run({ keepTab: true });
     expect(api.refreshStats).toHaveBeenLastCalledWith('a');

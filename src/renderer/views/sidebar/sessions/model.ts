@@ -441,10 +441,10 @@ export function projectsModel(projectsIn: SidebarFolder[], resort: boolean | und
   for (const project of projects) {
     const match = project.projectPath.match(WORKTREE_PATTERN);
     if (match) {
-      const parentPath = match[1];
+      const [parentPath, name] = match.slice(1) as [string, string]; // the pattern's two groups: the repository and the worktree
       let list = worktreeMap.get(parentPath);
       if (!list) { list = []; worktreeMap.set(parentPath, list); }
-      list.push({ project, name: match[2] });
+      list.push({ project, name });
       worktreeSet.add(project.projectPath);
     }
   }

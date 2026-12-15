@@ -77,6 +77,21 @@ export function usage(owners: Owner[] = [sessionOwner('s1')], extra: Partial<Pro
   };
 }
 
+/** A measurement without a key it would otherwise have (an older answer, or a computer that reports none). */
+export function usageWithout(keys: ('usedMemBytes' | 'disks')[], owners: Owner[] = [sessionOwner('s1')], extra: Partial<ProcessUsage> = {}): ProcessUsage {
+  const data = usage(owners, extra);
+  if (keys.includes('usedMemBytes')) delete data.usedMemBytes;
+  if (keys.includes('disks')) delete data.disks;
+  return data;
+}
+
+/** The item `index` of a list, which the test knows is there. */
+export function at<T>(list: readonly T[], index: number): T {
+  const found = list.at(index);
+  if (found === undefined) throw new Error(`nothing at ${index} of ${list.length}`);
+  return found;
+}
+
 export function hostOf(sessions: Record<string, SessionInfo> = {}, standalone = false): TaskManagerHost & { calls: Record<string, ReturnType<typeof vi.fn>> } {
   const calls = { openOwner: vi.fn(), stopRequested: vi.fn(), stopped: vi.fn(), forceStopped: vi.fn() };
   return { standalone, sessionFor: (id) => sessions[id] ?? null, ...calls, calls };

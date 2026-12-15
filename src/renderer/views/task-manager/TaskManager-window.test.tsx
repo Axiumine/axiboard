@@ -4,7 +4,7 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { ReactElement } from 'react';
-import { api, GB, resetTaskManagerPage, sessionOwner, usage } from './controller.scenarios';
+import { api, GB, resetTaskManagerPage, sessionOwner, usage, usageWithout } from './controller.scenarios';
 import type { Snapshot } from './controller';
 import type { Owner, ProcessUsage } from './types';
 
@@ -122,7 +122,7 @@ describe('the memory card of a snapshot with no ring', () => {
   });
 
   test('a computer that reports no disks has no disk card, two tasks are said in the plural', () => {
-    const { container } = draw(usage([], { disks: undefined }), [sessionOwner('a', { rssBytes: GB }), { ...sessionOwner('b'), kind: 'task' }, { ...sessionOwner('c'), kind: 'task' }]);
+    const { container } = draw(usageWithout(['disks'], []), [sessionOwner('a', { rssBytes: GB }), { ...sessionOwner('b'), kind: 'task' }, { ...sessionOwner('c'), kind: 'task' }]);
     expect(container.querySelector('.pm-card-disks')).toBeNull();
     expect(container.querySelector('.pm-card-mem .pm-card-hint')?.textContent).toContain('1 session, 2 tasks');
   });

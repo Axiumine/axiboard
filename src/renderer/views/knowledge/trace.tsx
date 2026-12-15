@@ -27,7 +27,7 @@ function NodeBar({ project, folder, d, byId, api }: { project: KnProject; folder
   const repaint = useRepaint();
   useLayoutEffect(() => {
     api.paint = repaint;
-    return () => { if (api.paint === repaint) api.paint = null; };
+    return () => { api.paint = null; };
   }, [api, repaint]);
   const n = d.selected ? byId.get(d.selected) : undefined;
   if (!n) return null;
@@ -54,8 +54,7 @@ export function TraceGraph({ project, folder, d, hostRef, full }: { project: KnP
   const bar = useRef<{ paint: (() => void) | null }>({ paint: null });
   const onNode = async (e: MouseEvent<HTMLButtonElement>, id: string) => {
     const btn = e.currentTarget;
-    const n = byId.get(id);
-    if (!n) return;
+    const n = byId.get(id) as TraceNode;
     d.selected = n.id;
     if (n.expandable && n.side !== 'root') {
       btn.classList.add('loading');

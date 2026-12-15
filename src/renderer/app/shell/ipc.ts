@@ -12,8 +12,7 @@
 // modules' functions are imported (R23c). rekeyProjectSessionState,
 // removeSessionFromTrees and updateProjectStatusDots are the project helpers'
 // (projectHelpers()).
-import type { TerminalWriteBuffer } from '../../terminal/terminal-manager';
-import type { AppProject, AppSession, OpenSessionEntry, PendingSession } from './state';
+import type { AppSession, OpenSessionEntry, PendingSession } from './state';
 import { queryInPage, queryAllInPage } from '../../views/sidebar/page-lookups';
 import { app, attentionSessions, el, openSessions, pendingSessions, sessionMap, sessionSubagentState } from './state';
 import { bumpSessionEvent, clearNotifications, clearUnread, isSessionSeen, markUnread, rekeySessionActivity, setActivity, setSubagentActivity } from './activity';
@@ -121,7 +120,7 @@ export function startIpc(): void {
         item.classList.add('active');
       }
     });
-    pollActiveSessions();
+    void pollActiveSessions();
   });
 
   window.api.onSessionForked((oldIdArg, newIdArg) => {
@@ -163,7 +162,7 @@ export function startIpc(): void {
         if (summary) el('terminalHeaderName').textContent = summary.textContent;
       }
     });
-    pollActiveSessions();
+    void pollActiveSessions();
   });
 
   window.api.onProcessExited((sessionIdArg, exitCodeArg, signalArg, userStoppedArg) => {
@@ -199,7 +198,7 @@ export function startIpc(): void {
       if (app.gridViewActive) {
         el('gridViewerCount').textContent = gridCards().size + ' session' + (gridCards().size !== 1 ? 's' : '');
       }
-      pollActiveSessions();
+      void pollActiveSessions();
       return;
     }
 
@@ -231,10 +230,10 @@ export function startIpc(): void {
       // The pending marker can outlive the .jsonl by a beat (reconciliation only
       // runs in loadProjects), so re-sync: a session that did write real data
       // gets its row back from the DB rather than vanishing until the next watch.
-      if (session?.type !== 'terminal') loadProjects();
+      if (session?.type !== 'terminal') void loadProjects();
     }
 
-    pollActiveSessions();
+    void pollActiveSessions();
   });
 
   // --- Terminal notifications (iTerm2 OSC 9 — "needs attention") ---

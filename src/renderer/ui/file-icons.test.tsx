@@ -81,7 +81,7 @@ describe('file icons in the real renderer modules', () => {
         if (!/\.tsx?$/.test(entry.name) || /\.test\.tsx?$/.test(entry.name)) continue;
         const rel = relative(root, full).split('\\').join('/');
         if (rel === 'ui/file-icons.ts') continue;
-        if (/import\s*\{[^}]*\bfileIconHtml\b[^}]*\}\s*from\s*'[^']*shared\/src\/file-icons'/.test(readFileSync(full, 'utf8'))) offenders.push(rel);
+        if (/import\s*\{[^}]*\bfileIconHtml\b[^}]*}\s*from\s*'[^']*shared\/src\/file-icons'/.test(readFileSync(full, 'utf8'))) offenders.push(rel);
       }
     };
     walk(root);

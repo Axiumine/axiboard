@@ -80,7 +80,7 @@ function wakeNext(file: string) {
   if (!waiting || !waiting.size) return;
   const [next] = waiting;
   waiting.delete(next);
-  next.attach();
+  void next.attach();
 }
 
 class LanguageServerLink {
@@ -99,7 +99,7 @@ class LanguageServerLink {
     this.destroyed = false;
     this.offPref = onPrefChange((name: string) => {
       if (name !== 'languageServers') return;
-      if (readPref('languageServers')) this.attach();
+      if (readPref('languageServers')) void this.attach();
       else this.detach();
     });
     if (this.usable()) Promise.resolve().then(() => this.attach());

@@ -44,7 +44,7 @@ import {
 import { prefExtensions, firstPrefExtensions, vimMode } from './prefs';
 import type { EditorContext, EditorHooks } from './prefs';
 import { languageServerSupport } from './lsp-hook';
-import { formatKeymap } from './format';
+import { formatKeymap, minimalChange } from './format';
 import { syntaxLint, syntaxLintCompartment } from './syntax-lint';
 import { statusBar } from './status-bar';
 import { themeExtensions } from './theme';
@@ -299,20 +299,11 @@ function setEditorText(view: EditorView, text: string | null | undefined): boole
   const eol = detectEol(source);
   const next = normalizeEol(source, '\n');
   const current = view.state.doc.toString();
-  let start = 0;
-  const max = Math.min(current.length, next.length);
-  while (start < max && current.charCodeAt(start) === next.charCodeAt(start)) start++;
-  let endCurrent = current.length;
-  let endNext = next.length;
-  while (endCurrent > start && endNext > start && current.charCodeAt(endCurrent - 1) === next.charCodeAt(endNext - 1)) {
-    endCurrent--;
-    endNext--;
-  }
-  const changed = start !== endCurrent || start !== endNext;
+  const change = minimalChange(current, next);
   const effects = view.state.field(eolField, false) !== eol ? [setEol.of(eol)] : [];
-  if (!changed && !effects.length) return false;
+  if (!change && !effects.length) return false;
   view.dispatch({
-    changes: changed ? { from: start, to: endCurrent, insert: next.slice(start, endNext) } : [],
+    changes: change ?? [],
     effects,
     userEvent: 'input.reload',
   });

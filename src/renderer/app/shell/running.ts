@@ -12,7 +12,7 @@
 // project helpers' (projectHelpers()); updateCommandCatalogButton and
 // updatePromptImproverButton the command palette's and the prompt improver's
 // (commandsMain(), improverMain(): none in a window without them).
-import type { AppProject, AppSession, PendingSession } from './state';
+import type { PendingSession } from './state';
 import { byIdInPage, queryAllInPage } from '../../views/sidebar/page-lookups';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { every, rearm } from './scheduler';
@@ -188,7 +188,7 @@ export function startRunning(): void {
   // --- Terminal header controls ---
   el('terminalStopBtn').addEventListener('click', () => {
     if (activeTaskView()) return;
-    if (app.activeSessionId) confirmAndStopSession(app.activeSessionId);
+    if (app.activeSessionId) void confirmAndStopSession(app.activeSessionId);
   });
 
   scheduleActiveSessionsPoll();

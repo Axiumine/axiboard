@@ -295,7 +295,7 @@ function promptRename(view: EditorView): boolean {
   result.then((form) => {
     view.dispatch({ effects: close });
     const name = form && (form.elements.namedItem('name') as HTMLInputElement).value.trim();
-    if (name && name !== current) renameAt(view, plugin, name);
+    if (name && name !== current) void renameAt(view, plugin, name);
   });
   return true;
 }

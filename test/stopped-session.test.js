@@ -398,8 +398,8 @@ test('rows, search results, notifications and the start go through selectSession
   // session panel's chain, imported (R23g), which a project window wraps to relay it to the main window.
   const app = fs.readFileSync(srcPaths.file('src/renderer/app/shell/init.ts'), 'utf8');
   assert.match(app, /import \{ selectSession } from '\.\.\/\.\.\/views\/stopped-session\/stopped-session';/);
-  assert.match(app, /else selectSession\(session\);\n\s+revealActiveSessionInSidebar\(\);/);
-  assert.match(app, /onOpenSessionAlert\?\.\(\(sessionId\) => \{\n\s+const session = sessionMap\(\)\.get\(sessionId as string\);\n\s+if \(session\) selectSession\(session\);/);
+  assert.match(app, /else void selectSession\(session\);\n\s+revealActiveSessionInSidebar\(\);/);
+  assert.match(app, /onOpenSessionAlert\?\.\(\(sessionId\) => \{\n\s+const session = sessionMap\(\)\.get\(sessionId as string\);\n\s+if \(session\) void selectSession\(session\);/);
   // The buttons that say Resume still resume.
   assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/projects/menus-items.ts'), 'utf8'), /label: 'Resume latest'[^\n]+openSession\(sessions\[0]\)/);
   // The closed card's Resume is views/overview/closed.ts since R18b.

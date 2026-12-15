@@ -14,7 +14,7 @@
 import { createElement } from 'react';
 import { mountIsland } from '../mount';
 import { Icon } from '../../ui/Icon';
-import type { AppProject, AppSession, SearchExcluded } from './state';
+import type { AppSession } from './state';
 import { byIdInPage } from '../../views/sidebar/page-lookups';
 import { app, el, searchExcluded, sessionBusyState } from './state';
 import { getSidebarSearchShown, renderProjects } from '../../views/sidebar/sessions/render';
@@ -38,10 +38,6 @@ import { searchActionsView } from './search-actions-view';
 function mountButtonIcon(button: HTMLElement, svg: string): void {
   mountIsland(button, createElement(Icon, { svg }), { sync: true });
 }
-
-
-interface RunningWork { sessions: AppSession[]; tasks: unknown[]; busy: AppSession[] }
-
 
 // The search box's debounce timer.
 let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -210,7 +206,7 @@ export function startSidebarControls(): void {
 
   // --- Re-sort button ---
   el('resortBtn').addEventListener('click', () => {
-    loadProjects({ resort: true });
+    void loadProjects({ resort: true });
   });
 
   // --- Global settings gear button ---

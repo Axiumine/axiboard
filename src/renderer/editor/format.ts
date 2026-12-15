@@ -103,7 +103,7 @@ async function runFormat(view: EditorView, selectionOnly: boolean): Promise<void
 function formatCommand(selectionOnly: boolean) {
   return (view: EditorView): boolean => {
     if (view.state.readOnly) return false;
-    runFormat(view, selectionOnly);
+    void runFormat(view, selectionOnly);
     return true;
   };
 }

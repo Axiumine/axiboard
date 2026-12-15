@@ -39,7 +39,9 @@ export function revealActiveTab(tabs: HTMLElement, activeSelector: string): void
 export function wheelSideways(tabs: HTMLElement, e: WheelEvent): void {
   if (tabs.scrollWidth <= tabs.clientWidth || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
   e.preventDefault();
-  tabs.scrollLeft += e.deltaY;
+  // The wheel's vertical travel, applied along the bar.
+  const travel = e.deltaY;
+  tabs.scrollLeft += travel;
 }
 
 /** An arrow's click: 60% of the bar's width that way, smooth unless the user asked for less motion. */

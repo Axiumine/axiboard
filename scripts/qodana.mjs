@@ -13,7 +13,9 @@
 //   says how). The token reaches `qodana scan` only through that child's environment: never a command line, never a file.
 // - The scan reads a COPY of the files git knows (tracked, plus untracked and not ignored), made in a temporary folder
 //   and committed there as a repository of its own: the .env file, node_modules and the build output never reach the
-//   container, which holds the token. Results go to .qodana/results, the cache to .qodana/cache (both in the
+//   container, which holds the token. The one file git ignores that it needs is coverage/lcov.info (npm run
+//   test:coverage, then npm run coverage:lcov), which is copied in. Results go to .qodana/results,
+//   the cache to .qodana/cache (both in the
 //   repository, which should ignore .qodana/).
 //
 // Exit status: the one of `qodana scan` (255 when a failure condition of qodana.yaml is reached), 1 for a prerequisite
@@ -29,6 +31,8 @@ import { run } from './run-program.mjs';
 const RESULTS = join('.qodana', 'results');
 export const BASELINE = '.qodana-baseline.sarif.json';
 const CACHE = join('.qodana', 'cache');
+// The merged lcov report of the test suites (scripts/merge-lcov.mjs): git ignores it, so it is copied on its own.
+export const COVERAGE = join('coverage', 'lcov.info');
 // Never copied, whatever git says: git's own folder, the results of an earlier scan, and every .env file.
 const NEVER_COPIED = [/^\.git\//, /^\.qodana\//, /(^|\/)\.env($|\.)/];
 
@@ -89,6 +93,16 @@ export function copyFiles({ root, dest, files }) {
     copied += 1;
   }
   return copied;
+}
+
+/** Copies the merged coverage report into `dest`, where Qodana reads it. Answers whether there was one. */
+export function copyCoverage({ root, dest }) {
+  const from = join(root, COVERAGE);
+  if (!existsSync(from)) return false;
+
+  mkdirSync(dirname(join(dest, COVERAGE)), { recursive: true });
+  cpSync(from, join(dest, COVERAGE));
+  return true;
 }
 
 /**
@@ -156,6 +170,9 @@ function scanCopy({ root, extra, token, deps }) {
     mkdirSync(results, { recursive: true });
     mkdirSync(cache, { recursive: true });
     console.error(`qodana: scanning a copy of ${count} files; results in ${RESULTS}`);
+    if (!copyCoverage({ root, dest: copy })) {
+      console.error(`qodana: no ${COVERAGE}, so the coverage threshold cannot be met: run npm run test:coverage and npm run coverage:lcov first`);
+    }
 
     return deps.scan(scanArguments({ project: copy, results, cache, extra }), token);
   } finally {

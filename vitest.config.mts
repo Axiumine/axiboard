@@ -43,7 +43,7 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/renderer/**/*.{ts,tsx}'],
       exclude: ['**/*.test.tsx', '**/*.scenarios.ts', '**/*.generated.*', 'src/renderer/legacy/**', 'src/renderer/test-setup.ts'],
-      reporter: ['json-summary', 'json', 'text-summary'],
+      reporter: ['json-summary', 'json', 'text-summary', 'lcovonly'],
       reportsDirectory: 'coverage/vitest',
     },
   },

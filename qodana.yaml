@@ -51,13 +51,22 @@ exclude:
 
 # The gate. A failure condition makes `qodana scan` exit 255, which fails the job.
 #
-# critical and high must stay at 0: the same line the owner's other repositories hold, and what a release must not ship.
-# moderate, low and info only report. ⚠️ These numbers are a CEILING CHOSEN, NOT MEASURED: the scan needs the owner's
-# QODANA_TOKEN and the first one has not run yet. If the first run on a tag finds critical or high problems in code that
-# is meant to stay as it is, read .qodana/results/qodana.sarif.json (npm run qodana does the same scan on a computer),
-# fix them or exclude the false positive above, and only as the last resort raise the ceiling to today's count so it
-# can only go down.
+# Zero problems of any severity and every line covered: the owner's rule. The coverage is the one of the test suites,
+# merged into coverage/lcov.info by `npm run coverage:lcov` after `npm run test:coverage` (scripts/merge-lcov.mjs), which
+# the release job and `npm run qodana` do before the scan. `fresh` counts the code of a pull request, so it applies
+# where Qodana runs in that mode; `total` counts the whole project.
+#
+# The findings of .qodana-baseline.sarif.json are still tolerated while they are fixed, so the gate cannot hold at 0
+# before that file is gone: phase 2 of the plan deletes it, and with it the --baseline wiring of release.yml and
+# scripts/qodana.mjs.
 failureConditions:
   severityThresholds:
+    any: 0
     critical: 0
     high: 0
+    moderate: 0
+    low: 0
+    info: 0
+  testCoverageThresholds:
+    fresh: 100
+    total: 100

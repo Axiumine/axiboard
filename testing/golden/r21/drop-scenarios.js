@@ -14,13 +14,19 @@ const { runScenario } = require('./window-page');
 /** @type {Record<string, (golden: any) => Promise<object>>} */
 const SCENARIOS = {};
 
-/** @param {string} name @param {import('./window-page').WindowPageOptions} opts @param {(page: any, add: (label: string, more?: object) => void, drag: Function) => Promise<void>} body */
+/**
+ * @param {string} name
+ * @param {import('./window-page').WindowPageOptions} opts
+ * @param {(page: any, add: (label: string, more?: object) => void, drag: Function) => Promise<void>} body
+ */
 const scenario = (name, opts, body) => {
   SCENARIOS[name] = golden => runScenario(golden, opts, async (p, add) => {
     p.stubRect(p.el('#sidebar'), { left: 10, top: 20, width: 260, height: 400 });
     /**
      * Drags `type` over the sidebar (or `target`) in `where`, and takes the step.
-     * @param {string} label @param {'main'|'child'} where @param {string} type
+     * @param {string} label
+     * @param {'main'|'child'} where
+     * @param {string} type
      * @param {{clientY?: number, types?: string[], files?: object[], target?: any}} [init]
      */
     const drag = async (label, where, type, init = {}) => {

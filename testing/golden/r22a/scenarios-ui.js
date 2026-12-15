@@ -10,7 +10,7 @@
 // updater and its toast, the quota gauges), the time-ago timer, the global settings
 // event, the project windows' relayed calls and a session alert. They add to SCENARIOS.
 const { SCENARIOS, scenario, shown, LIST, HEADER, STATUS, TABS, SESSIONS_ONE } = require('./scenarios');
-const { session, folder, project, manyFolders } = require('./app-page');
+const { session, project, manyFolders } = require('./app-page');
 
 const SEARCH = '#search-bar';
 const ACTIONS = '#search-actions';

@@ -11,6 +11,7 @@ const SUBSCRIPTION = /(^|\.)on[A-Z]\w*$/;
  * undefined inside arrays '[undefined]' (dropped from objects, as JSON does).
  * Works across realms (values made inside a jsdom window).
  * @param {unknown} value
+ * @param {WeakSet<object>} [seen] the objects already copied, to spot a cycle
  * @returns {unknown}
  */
 function cloneArg(value, seen = new WeakSet()) {

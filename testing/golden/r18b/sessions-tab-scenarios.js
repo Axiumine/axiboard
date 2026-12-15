@@ -55,7 +55,7 @@
 //    syncSessionsBar, refreshSessionsBar, startSessionDrag, projectOpenSessions,
 //    addToSplitCandidates, canDropSession, sessionsTabUnavailable.
 const { loadSessionsTabPage } = require('./sessions-tab-page');
-const { runPage, saved, legacyExists, GOLDENS } = require('./common');
+const { runPage, legacyExists, GOLDENS } = require('./common');
 
 /** Whether the legacy script is the one under test (phase A) or the module has replaced it (phase B). */
 const legacySessionsTab = () => legacyExists('sessions-tab.js');
@@ -66,8 +66,7 @@ const SCENARIOS = {};
 const BAR = '#sessions-bar';
 const ROWS = '#sidebar-content';
 
-/** @param {any} golden @param {any} opts @param {(page: any, add: any) => Promise<void>} body */
-const run = (golden, opts, body) => runPage(golden, loadSessionsTabPage(golden, opts), body, BAR);
+const run = (/** @type {any} */ golden, /** @type {any} */ opts, /** @type {(page: any, add: any) => Promise<void>} */ body) => runPage(golden, loadSessionsTabPage(golden, opts), body, BAR);
 
 /** The same, with the drawer's rows (their `draggable`) as the HTML of each step. @param {any} golden @param {any} opts @param {(page: any, add: any) => Promise<void>} body */
 const runRows = (golden, opts, body) => runPage(golden, loadSessionsTabPage(golden, opts), body, ROWS);
@@ -111,7 +110,7 @@ SCENARIOS['load'] = golden => run(golden, { sessions: 2, keepLoad: true }, async
 SCENARIOS['windows'] = async golden => {
   /** @type {object[]} */
   const steps = [];
-  for (const kind of /** @type {const} */ (['project', 'session'])) {
+  for (const kind of /** @type {Array<'project' | 'session'>} */ (['project', 'session'])) {
     const p = await loadSessionsTabPage(golden, { sessions: 3, window: kind, keepLoad: true });
     try {
       const { w, doc } = p;
@@ -656,11 +655,9 @@ const dataTransfer = () => ({
   getData(/** @type {string} */ type) { return this.data[type] || ''; },
 });
 
-/**
- * A drag or mouse event of `type` on `target`.
- * @param {any} p @param {any} target @param {string} type @param {{ dt?: any, x?: number, y?: number, related?: any, button?: number }} [o]
- */
-function fire(p, target, type, { dt, x = 0, y = 0, related = null, button = 0 } = {}) {
+/** A drag or mouse event of `type` on `target`. */
+function fire(/** @type {any} */ p, /** @type {any} */ target, /** @type {string} */ type, /** @type {{ dt?: any, x?: number, y?: number, related?: any, button?: number }} */ options = {}) {
+  const { dt, x = 0, y = 0, related = null, button = 0 } = options;
   const event = new p.w.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, relatedTarget: related, button });
   if (dt) Object.defineProperty(event, 'dataTransfer', { value: dt });
   target.dispatchEvent(event);

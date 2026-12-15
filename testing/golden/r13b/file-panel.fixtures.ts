@@ -61,7 +61,7 @@ export const NOW = Date.UTC(2026, 0, 15, 10, 0, 0);
  * icons.js), as recording stand-ins, a viewer and the diff views that draw
  * their state as text, and the browser features jsdom has not (layout).
  */
-export const PAGE_STUBS = `
+export const PAGE_STUBS = `/** @noinspection JSUnusedLocalSymbols */
 var __log = [];
 var __views = [];
 const openSessions = new Map();

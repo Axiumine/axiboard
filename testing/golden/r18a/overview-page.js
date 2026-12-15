@@ -296,11 +296,9 @@ async function loadOverviewPage(golden, opts = {}) {
         improve: i % 2 === 1,
         ...more,
       });
-      const known = [];
       for (let i = 0; i < sessions; i++) {
         const session = w.__makeSession(i);
         const next = state(i);
-        known.push(session);
         w.sessionMap.set(session.sessionId, session);
         if (next !== 'closed') w.__openTerminal(session.sessionId, session, next === 'stopped');
         w.__setState(session.sessionId, next);
@@ -551,13 +549,11 @@ async function loadOverviewPage(golden, opts = {}) {
   return { env, w, doc, log, snap, htmlOf, ids, short, card, geometry, terminals, sources, legacy: legacyOverview() };
 }
 
-/** @param {any} el @param {string} type @param {any} w @param {object} [init] */
-function mouse(el, type, w, init = {}) {
+function mouse(/** @type {any} */ el, /** @type {string} */ type, /** @type {any} */ w, /** @type {object} */ init = {}) {
   el.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...init }));
 }
 
-/** @param {any} target @param {string} keyName @param {any} w @param {object} [mods] */
-function key(target, keyName, w, mods = {}) {
+function key(/** @type {any} */ target, /** @type {string} */ keyName, /** @type {any} */ w, /** @type {object} */ mods = {}) {
   const event = new w.KeyboardEvent('keydown', { key: keyName, bubbles: true, cancelable: true, ...mods });
   target.dispatchEvent(event);
   return event;

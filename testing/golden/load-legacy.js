@@ -23,7 +23,7 @@ const { withRemovedTags, BUILT_CLASSIC } = require('../classic/pages');
  */
 function withAppContainers(html, islands) {
   // Only index.html itself: the comment it keeps where the markup was (a test's own page is left as it is).
-  const at = /<body>\n\s*<!-- The page's containers[\s\S]*?-->\n  /;
+  const at = /<body>\n\s*<!-- The page's containers[\s\S]*?-->\n {2}/;
   if (islands || !at.test(html)) return html;
   const markup = fs.readFileSync(path.join(__dirname, 'r22a', 'index-body.html'), 'utf8');
   return html.replace(at, '<body>' + markup);

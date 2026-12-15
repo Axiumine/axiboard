@@ -224,7 +224,10 @@ async function loadPanelPage(golden, opts = {}) {
   };
   /** The panel's HTML, with the state around it. @param {string} [selector] */
   const snap = (selector = '#overview-panel') => ({ html: env.html(selector), ...state() });
-  /** @param {string} selector @param {boolean} on */
+  /**
+   * @param {string} selector
+   * @param {boolean} on
+   */
   const check = (selector, on) => env.run((/** @type {any} */ win) => {
     const box = win.document.querySelector(selector);
     box.checked = on;
@@ -248,7 +251,10 @@ async function loadPanelPage(golden, opts = {}) {
     input.value = value;
     input.dispatchEvent(new win.Event('change', { bubbles: true }));
   });
-  /** @param {string} selector @param {string} key */
+  /**
+   * @param {string} selector
+   * @param {string} key
+   */
   const press = (selector, key) => env.run((/** @type {any} */ win) => {
     win.document.querySelector(selector).dispatchEvent(new win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
   });

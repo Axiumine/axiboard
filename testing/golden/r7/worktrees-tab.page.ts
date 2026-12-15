@@ -112,7 +112,7 @@ export function createDriver(env: GoldenEnv, projectId: string, answers: { list:
   const project = projectOf(projectId);
   const screen = { tab: 'git', view: 'worktrees' };
   const effects: unknown[] = [];
-  let lastMenu: MenuItem[] = [];
+  let lastMenu: MenuItem[] | null = null;
   const steps: unknown[] = [];
 
   win.selectedProject = () => project;
@@ -156,7 +156,7 @@ export function createDriver(env: GoldenEnv, projectId: string, answers: { list:
     async contextmenu(selector) { await env.dispatch(selector, 'contextmenu', { clientX: 12, clientY: 34 }, 'MouseEvent'); },
     async focus() { await env.run(w => { w.dispatchEvent(new w.Event('focus')); }); },
     async menuClick(label) {
-      const item = lastMenu.find(entry => entry.label === label);
+      const item = lastMenu?.find(entry => entry.label === label);
       if (!item?.onClick) throw new Error(`no menu item ${label}`);
       await env.run(() => { item.onClick!(); });
     },

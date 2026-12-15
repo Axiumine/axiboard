@@ -323,11 +323,10 @@ async function loadSessionWindowPage(golden, opts = {}) {
         else if (name in absent) w[name] = absent[name];
         else delete w[name];
       }
-      const original = {
+      page.__original = {
         launchNewSession: w.launchNewSession, openRawTerminalSession: w.openRawTerminalSession,
         showSession: w.showSession, navigateSession: w.navigateSession,
       };
-      page.__original = original;
       page.__tools = { makeEntry, know, L };
       if (convertedScript) w.eval(convertedScript);
       for (const name of goneAfterLoad) delete w[name];

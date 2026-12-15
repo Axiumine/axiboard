@@ -154,7 +154,10 @@ async function loadWindowPage(golden, opts = {}) {
     if (Array.isArray(o)) return `[${o.map(fmt).join(', ')}]`;
     return JSON.stringify(golden.cloneArg(o));
   };
-  /** @param {string} name @param {(...args: any[]) => any} [fn] */
+  /**
+   * @param {string} name
+   * @param {(...args: any[]) => any} [fn]
+   */
   const rec = (name, fn) => (/** @type {any[]} */ ...args) => {
     log.push(`${name}(${args.map(fmt).join(', ')})`);
     return fn ? fn(...args) : undefined;
@@ -303,8 +306,11 @@ async function loadWindowPage(golden, opts = {}) {
     userClosesChild: async () => { closeChild(); await env.settle(); },
     /**
      * Any event, created in the window it is dispatched in. `target`: 'window', 'document', 'body' or an element.
-     * @param {'main'|'child'} where @param {'window'|'document'|'body'|Element} target @param {string} type
-     * @param {Record<string, any>} [init] @param {string} [ctor]
+     * @param {'main'|'child'} where
+     * @param {'window'|'document'|'body'|Element} target
+     * @param {string} type
+     * @param {Record<string, any>} [init]
+     * @param {string} [ctor]
      */
     fire: async (where, target, type, init = {}, ctor = 'Event') => {
       const win = winOf(where);
@@ -315,10 +321,14 @@ async function loadWindowPage(golden, opts = {}) {
     },
     /**
      * A drag event of a file (or of something else: `types`) over a target, with a dataTransfer of its own.
-     * Returns what the page did to the event. @param {'main'|'child'} where @param {'window'|'document'|'body'|Element} target
-     * @param {string} type @param {{clientY?: number, types?: string[], files?: object[]}} [init]
+     * Returns what the page did to the event.
+     * @param {'main'|'child'} where
+     * @param {'window'|'document'|'body'|Element} target
+     * @param {string} type
+     * @param {{clientY?: number, types?: string[], files?: object[]}} [init]
      */
-    drag: async (where, target, type, { clientY = 0, types = ['Files'], files = [] } = {}) => {
+    drag: async (where, target, type, init = {}) => {
+      const { clientY = 0, types = ['Files'], files = [] } = init;
       const win = winOf(where);
       const t = target === 'window' ? win : target === 'document' ? win.document : target === 'body' ? win.document.body : target;
       const event = new win.MouseEvent(type, { bubbles: true, cancelable: true, clientY });
@@ -332,8 +342,11 @@ async function loadWindowPage(golden, opts = {}) {
     /**
      * A listener of the page that hears both windows: added as the page's modules add one since R21b part 2,
      * through listenOnBothWindows (views/sidebar/page-lookups.ts); it records `label@window` in `heard` for
-     * each event it hears. @param {string} label
-     * @param {'window'|'document'} target @param {string} type @param {any} [options]
+     * each event it hears.
+     * @param {string} label
+     * @param {'window'|'document'} target
+     * @param {string} type
+     * @param {any} [options]
      */
     listen: (label, target, type, options) => {
       const fn = function (/** @type {any} */ event) { heard.push(`${label} ${type}@${whereOf(event.currentTarget)}`); };
@@ -376,7 +389,8 @@ async function loadWindowPage(golden, opts = {}) {
      * One step: the label, and what the page shows now. `html: 'full'` (default) has the normalized
      * <html> of the main window and of the sidebar's window; 'none' only a brief outline of both
      * bodies; `parts`: selectors, each with the window it is in and its normalized HTML.
-     * @param {string} label @param {{html?: 'full'|'none', parts?: string[], extra?: object}} [more]
+     * @param {string} label
+     * @param {{html?: 'full'|'none', parts?: string[], extra?: object}} [more]
      */
     snap: (label, more = {}) => {
       // An icon is one line: its size and the start of its first path say which it is.
@@ -429,7 +443,8 @@ async function loadWindowPage(golden, opts = {}) {
 /**
  * Loads the page, runs `body(page, add)` (add(label, more) takes a step: page.snap) and closes it.
  * A scenario's result is { steps, errors }: the steps, and what jsdom reported as errors.
- * @param {any} golden @param {WindowPageOptions} opts
+ * @param {any} golden
+ * @param {WindowPageOptions} opts
  * @param {(page: any, add: (label: string, more?: object) => void) => Promise<void>} body
  */
 async function runScenario(golden, opts, body) {

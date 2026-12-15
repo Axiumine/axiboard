@@ -215,27 +215,21 @@ const savedDock = page => {
   return raw ? JSON.parse(raw).dock : undefined;
 };
 
-/** @param {any} el @param {string} type @param {any} w @param {object} [init] */
-function mouse(el, type, w, init = {}) {
+function mouse(/** @type {any} */ el, /** @type {string} */ type, /** @type {any} */ w, /** @type {object} */ init = {}) {
   el.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...init }));
 }
-/** @param {any} el @param {string} type @param {any} w @param {object} [init] */
-function pointer(el, type, w, init = {}) {
+function pointer(/** @type {any} */ el, /** @type {string} */ type, /** @type {any} */ w, /** @type {object} */ init = {}) {
   const event = new w.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...init });
   Object.defineProperty(event, 'pointerId', { value: 1 });
   el.dispatchEvent(event);
 }
-/** @param {any} target @param {string} keyName @param {any} w @param {object} [mods] */
-function key(target, keyName, w, mods = {}) {
+function key(/** @type {any} */ target, /** @type {string} */ keyName, /** @type {any} */ w, /** @type {object} */ mods = {}) {
   target.dispatchEvent(new w.KeyboardEvent('keydown', { key: keyName, bubbles: true, cancelable: true, ...mods }));
 }
 const rect = (/** @type {number} */ width, /** @type {number} */ height) => () => ({ left: 0, top: 0, width, height, right: width, bottom: height, x: 0, y: 0 });
-/** @param {any} page @param {string} id @returns {any} */
-const card = (page, id) => page.doc.querySelector(`.ov-card[data-session-id="${id}"]`);
-/** @param {any} page @param {string} id @returns {any} */
-const dockPane = (page, id) => page.doc.querySelector(`.ov-dock-pane[data-session-id="${id}"]`);
-/** @param {any} page @param {string} id */
-const sessionOf = (page, id) => page.w.sessionMap.get(id);
+const card = (/** @type {any} */ page, /** @type {string} */ id) => /** @type {any} */ (page.doc.querySelector(`.ov-card[data-session-id="${id}"]`));
+const dockPane = (/** @type {any} */ page, /** @type {string} */ id) => /** @type {any} */ (page.doc.querySelector(`.ov-dock-pane[data-session-id="${id}"]`));
+const sessionOf = (/** @type {any} */ page, /** @type {string} */ id) => page.w.sessionMap.get(id);
 
 /** @type {Record<string, (golden: any) => Promise<object>>} */
 const SCENARIOS = {};

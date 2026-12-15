@@ -310,7 +310,7 @@ export function resetWorld(): void {
   hoisted.launchGroupOf.mockReturnValue({ key: 'none', label: 'None' });
   hoisted.ui.selectedProjectId = null;
   hoisted.helpers.projectForSession.mockImplementation((session: unknown) => {
-    const path = (session as DemoSession).projectPath;
+    const path = (session as { projectPath?: string }).projectPath ?? '';
     const project = PROJECTS.find(item => path === item.path || path.startsWith(`${item.path}/`));
     return project ? { project } : null;
   });

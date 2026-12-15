@@ -143,7 +143,7 @@ describe('setProjectGitView carries the repositories shown to the next view', ()
     states.history = {};
     go('actions', 'history');
     expect(states.history.selectedRepo).toBe('/w/b');
-    states.history = { selectedRepo: '/w/a', selectedRepos: undefined };
+    states.history = { selectedRepo: '/w/a' };
     states.worktrees = { selectedRepos: [] };
     states.pulls = { selectedRepo: '/w/c', selectedRepos: [] };
     states.history.selectedRepos = [];

@@ -33,6 +33,12 @@ import * as Overlay from '../../ui/overlay-target';
 type Api = Record<string, (...args: unknown[]) => unknown>;
 const setApi = (api: Api) => { (window as unknown as { api: Api }).api = api; };
 const flush = () => act(async () => { await new Promise(r => setTimeout(r, 0)); });
+/** The element of a list at `index`, or a failing test that names the place. */
+function at<T>(list: ArrayLike<T>, index: number): T {
+  const found = Array.from(list).at(index);
+  if (found === undefined) throw new Error(`Nothing at ${index} of ${list.length}`);
+  return found;
+}
 const q = (selector: string): HTMLElement => document.querySelector(selector) as HTMLElement;
 const input = (selector: string): HTMLInputElement => q(selector) as HTMLInputElement;
 
@@ -140,27 +146,28 @@ describe('the lists of repositories and environment files', () => {
     }));
     await showNewProjectDialog({ folders: [{ path: '/w/app', mode: 'worktree' }] });
     await flush();
-    const lists = () => [...document.querySelectorAll('.np-folder-env')] as HTMLElement[];
-    const [found, env] = lists() as [HTMLElement, HTMLElement];
-    const count = (list: HTMLElement) => list.querySelector('.np-env-count')?.textContent;
-    expect(count(found)).toBe('2 of 2 selected');
-    expect(count(env)).toBe('1 of 2 selected');
-    fireEvent.click(found.querySelectorAll('.np-link')[1]);
+    const list = (i: number): HTMLElement => at(document.querySelectorAll<HTMLElement>('.np-folder-env'), i);
+    const count = (i: number) => list(i).querySelector('.np-env-count')?.textContent;
+    const link = (i: number, n: number): HTMLElement => at(list(i).querySelectorAll<HTMLElement>('.np-link'), n);
+    const box = (i: number, n: number): HTMLElement => at(list(i).querySelectorAll<HTMLElement>('input[type="checkbox"]'), n);
+    expect(count(0)).toBe('2 of 2 selected');
+    expect(count(1)).toBe('1 of 2 selected');
+    fireEvent.click(link(0, 1));
     await flush();
-    expect(count(lists()[0])).toBe('0 of 2 selected');
-    fireEvent.click((lists()[0]).querySelector('input[type="checkbox"]') as HTMLElement);
+    expect(count(0)).toBe('0 of 2 selected');
+    fireEvent.click(box(0, 0));
     await flush();
-    expect(count(lists()[0])).toBe('1 of 2 selected');
-    fireEvent.click((lists()[0]).querySelectorAll('.np-link')[0]);
+    expect(count(0)).toBe('1 of 2 selected');
+    fireEvent.click(link(0, 0));
     await flush();
-    expect(count(lists()[0])).toBe('2 of 2 selected');
-    fireEvent.click((lists()[1]).querySelectorAll('input[type="checkbox"]')[1]);
+    expect(count(0)).toBe('2 of 2 selected');
+    fireEvent.click(box(1, 1));
     await flush();
-    expect(count(lists()[1])).toBe('2 of 2 selected');
+    expect(count(1)).toBe('2 of 2 selected');
     expect(q('#np-preview').textContent).toContain('.env, .env.local');
-    fireEvent.click((lists()[0]).querySelector('input[type="checkbox"]') as HTMLElement);
+    fireEvent.click(box(0, 0));
     await flush();
-    expect(count(lists()[0])).toBe('1 of 2 selected');
+    expect(count(0)).toBe('1 of 2 selected');
   });
 });
 
@@ -171,8 +178,8 @@ describe('the answers that fail or arrive late', () => {
     const c = new NewProjectController({ folders: [{ path: '/w/one' }] });
     await c.open();
     const gen = c.gen;
-    const reading = c.readFolder(c.folders[0]);
-    const folder = c.folders[0] as never;
+    const folder = at(c.folders, 0);
+    const reading = c.readFolder(folder);
     c.removeFolder(folder);
     const afterRemove = c.gen;
     answer({ git: true, branch: 'dev' });
@@ -242,12 +249,12 @@ describe('Create', () => {
     expect(c.error).toBe('Give the project a name.');
     expect(c.focusRequest).toBe('name');
     c.setName('Shop');
-    c.folders[0].scanning = true;
+    at(c.folders, 0).scanning = true;
     await c.create();
     expect(create).not.toHaveBeenCalled();
-    c.folders[0].scanning = false;
+    at(c.folders, 0).scanning = false;
     c.setShared(false);
-    c.setRowBranch(c.folders[0], ' mine ');
+    c.setRowBranch(at(c.folders, 0), ' mine ');
     await c.create();
     expect(create).toHaveBeenLastCalledWith({ name: 'Shop', folders: [{ path: '/w/app', mode: 'worktree', branch: 'mine', copyEnv: ['.env'] }], sharedBranch: false, branchName: '' });
     expect(c.createLabel).toBe('Create project');

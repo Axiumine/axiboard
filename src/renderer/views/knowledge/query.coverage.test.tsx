@@ -7,7 +7,7 @@ import { act, fireEvent } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { KnowledgeQuery, knQueryState, knRunQuery } from './query';
 import type { QueryView } from './query';
-import { knState } from './state';
+import { knState, knViewData } from './state';
 import { knowledgeHarness, project, renderKnowledgeView, settle, status } from './knowledge.scenarios';
 import { KnowledgeModel } from './knowledge.scenarios';
 
@@ -139,7 +139,7 @@ describe('the view with a textarea', () => {
     const view = renderKnowledgeView(KnowledgeQuery);
     await settle();
     expect(view.container.querySelector('[data-kn-insert=":Class"]')).not.toBeNull();
-    expect(knState(P).views.overview['/work/api']).toMatchObject({ generation: '' });
+    expect(knViewData(knState(P), 'overview', '/work/api')).toMatchObject({ generation: '' });
   });
 
   test('the schema is read when the Overview has none, once, and the view draws it; one that is already being read is not asked again', async () => {
@@ -149,7 +149,7 @@ describe('the view with a textarea', () => {
     expect(view.container.querySelector('[data-kn-insert=":Class"]')).not.toBeNull();
     expect(h.calls.filter(c => c[1][2] === 'get_graph_schema')).toHaveLength(1);
     view.unmount();
-    const data = knState(P).views.overview['/work/api'] as Record<string, unknown>;
+    const data = knViewData(knState(P), 'overview', '/work/api');
     Object.assign(data, { schema: null, loading: true });
     const before = h.calls.length;
     await settled();
@@ -276,7 +276,7 @@ describe('the view with the app\'s editor', () => {
     await settle();
     expect(view.container.querySelector('textarea')).toBeNull();
     fireEvent.change(view.container.querySelector('[data-kn-field="example"]') as HTMLElement, { target: { value: 'e1' } });
-    expect(knState(P).views.query['/work/api']).toMatchObject({ text: KnowledgeModel.CYPHER_EXAMPLES[1]?.query });
+    expect(knViewData(knState(P), 'query', '/work/api')).toMatchObject({ text: KnowledgeModel.CYPHER_EXAMPLES[1]?.query });
   });
 
   type Options = { wrap: boolean; statusBar: boolean; onChange: () => void };

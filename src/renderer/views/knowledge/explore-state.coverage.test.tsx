@@ -8,7 +8,7 @@ import {
 } from './explore-state';
 import type { SearchView, SymbolState, } from './explore-state';
 import { knState, knTabHooks } from './state';
-import { knowledgeHarness, project } from './knowledge.scenarios';
+import { at, knowledgeHarness, project } from './knowledge.scenarios';
 
 const h = knowledgeHarness();
 const P = project();
@@ -188,10 +188,10 @@ describe('the trace', () => {
     tools({ trace_path: { callers: table([['b.up2', 'up2', 'Function', 'b.ts', 1], ['b.far', 'far', 'Function', 'b.ts', 3]]), callees: table([['b.down2', 'down2', 'Function', 'b.ts', undefined]]) } });
     expect(await knExpandNode(P, '/work/api', d, node('callers', 'a.up', 'c/a.up'))).toBe(true);
     expect(queryArgs('trace_path').at(-1)).toMatchObject({ function_name: 'a.up', depth: 1, direction: 'inbound' });
-    expect(d.tree.callers?.[0].children?.map(c => c.qn)).toEqual(['b.up2']);
+    expect(at(d.tree.callers ?? [], 0).children?.map(c => c.qn)).toEqual(['b.up2']);
     expect(await knExpandNode(P, '/work/api', d, node('callees', 'a.down', 'e/a.down'))).toBe(true);
     expect(queryArgs('trace_path').at(-1)).toMatchObject({ direction: 'outbound' });
-    expect(d.tree.callees?.[0].children?.map(c => c.qn)).toEqual(['b.down2']);
+    expect(at(d.tree.callees ?? [], 0).children?.map(c => c.qn)).toEqual(['b.down2']);
     tools({ trace_path: { error: 'gone' } });
     expect(await knExpandNode(P, '/work/api', d, node('callers', 'a.up', 'c/a.up'))).toBe(false);
     tools({ trace_path: { status: 'ambiguous', suggestions: [] } });

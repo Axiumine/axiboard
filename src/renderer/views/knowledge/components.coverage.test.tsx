@@ -13,7 +13,7 @@ import {
 import { pageDeps } from './page-deps';
 import type { KnDialogOptions } from './state';
 import * as Overlay from '../../ui/overlay-target';
-import { knowledgeHarness, project } from './knowledge.scenarios';
+import { at, knowledgeHarness, project } from './knowledge.scenarios';
 
 const h = knowledgeHarness();
 
@@ -81,7 +81,7 @@ describe('the table', () => {
     const onRow = vi.fn();
     const rows = [{ file: 'a.ts' }, { file: 'b.ts' }];
     const linked = render(<KnTable columns={['file']} rows={rows} fileColumn="file" onRow={onRow} />).container;
-    fireEvent.click(linked.querySelectorAll('tbody tr')[1]);
+    fireEvent.click(at(linked.querySelectorAll('tbody tr'), 1));
     expect(onRow).toHaveBeenCalledWith(rows[1], 1);
     const noHandler = render(<KnTable columns={['file']} rows={rows} fileColumn="file" />).container;
     fireEvent.click(noHandler.querySelector('tbody tr') as HTMLElement);
@@ -99,7 +99,7 @@ describe('the table', () => {
     expect(widths[0]).toBe('2%');
     expect(widths[1]).toBe('2%');
     expect(widths[11]).toBe('85%');
-    expect(container.querySelectorAll('.kn-bar-value')[1].textContent).toBe('0');
+    expect(at(container.querySelectorAll('.kn-bar-value'), 1).textContent).toBe('0');
     expect(render(<KnBars rows={[]} labelKey="a" valueKey="b" />).container.querySelectorAll('.kn-bar-row')).toHaveLength(0);
     expect(render(<KnBars rows={[{ a: 'z', b: 0 }]} labelKey="a" valueKey="b" />).container.querySelector<HTMLElement>('.kn-bar-fill')?.style.width).toBe('2%');
   });
@@ -203,7 +203,7 @@ describe('the dialogs of the agents', () => {
     vi.spyOn(pageDeps, 'resolveDefaultSessionOptions').mockImplementation(() => Promise.resolve({ model: 'm' }));
     h.answers.knowledgePrompt = () => ({ text: 'Explore the graph first' });
     knAskAgent(project(), '/work/api', 'explore');
-    const o = opened[0];
+    const o = at(opened, 0);
     expect(o.options.title).toBe('Ask an agent about the code');
     await expect(o.options.onSubmit()).rejects.toThrow('Write the question first');
     field(o, 'question').value = ' How does a request reach the database? ';
@@ -239,14 +239,14 @@ describe('the dialogs of the agents', () => {
     h.answers.knowledgeInstallAgents = (arg) => ((arg as { dryRun: boolean }).dryRun ? {} : { ok: true });
     const done = vi.fn();
     await knInstallAgents(done);
-    const o = opened[0];
+    const o = at(opened, 0);
     expect(o.handle.dialog.querySelector('.kn-install-preview')?.textContent).toBe('Nothing to change.');
     await o.options.onSubmit();
     expect(o.handle.close).toHaveBeenCalledTimes(1);
     expect(done).toHaveBeenCalledWith({ ok: true });
     h.answers.knowledgeInstallAgents = (arg) => ((arg as { dryRun: boolean }).dryRun ? { output: 'plan' } : { error: 'denied', output: `${'x'.repeat(700)}END` });
     await knInstallAgents();
-    const failing = opened[1];
+    const failing = at(opened, 1);
     await expect(failing.options.onSubmit()).rejects.toThrow(/^denied\n.*END$/s);
     h.answers.knowledgeInstallAgents = (arg) => ((arg as { dryRun: boolean }).dryRun ? { output: 'plan' } : { error: 'denied' });
     await expect(failing.options.onSubmit()).rejects.toThrow(/^denied$/);

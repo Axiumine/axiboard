@@ -28,7 +28,7 @@ const full = (extra: Partial<KnStatus> = {}): KnStatus => ({
 
 describe('the agents', () => {
   const rows = (agents: Record<string, string | undefined> | undefined, enabled: boolean | undefined, platform?: string) => {
-    const { container } = render(<KnAgentRows agents={agents} enabled={enabled} platform={platform} />);
+    const { container } = render(<KnAgentRows {...(agents === undefined ? {} : { agents })} {...(enabled === undefined ? {} : { enabled })} {...(platform === undefined ? {} : { platform })} />);
     return [...container.querySelectorAll('.ws-row')].map(r => [r.querySelector('.ws-row-k span')?.textContent, r.querySelector('.kn-label')?.textContent, r.querySelector('.kn-label')?.className]);
   };
 
@@ -73,7 +73,7 @@ describe('the view', () => {
   });
 
   test('the program, from each place it can come from, and with a path or not', async () => {
-    const places = [['override', 'from AXIBOARD_CBM'], ['settings', 'chosen in Axiboard'], ['agents', 'the one your agents use'], ['installed', 'installed on this computer'], ['elsewhere', '']];
+    const places: [string, string][] = [['override', 'from AXIBOARD_CBM'], ['settings', 'chosen in Axiboard'], ['agents', 'the one your agents use'], ['installed', 'installed on this computer'], ['elsewhere', '']];
     for (const [source, text] of places) {
       const view = await draw(full({ binary: { found: { path: '/opt/cbm', version: '0.12.1', source, ok: true } } }));
       expect(view.container.querySelector('.ws-row-k span')?.textContent).toBeDefined();
@@ -100,7 +100,10 @@ describe('the view', () => {
 
   test('the session: running, stopped with its error, or not started', async () => {
     const session = async (client: KnStatus['client']) => {
-      const view = await draw(full({ client }));
+      const status = full();
+      if (client === undefined) delete status.client;
+      else status.client = client;
+      const view = await draw(status);
       const row = [...view.container.querySelectorAll('.ws-row')].find(r => r.querySelector('.ws-row-k b')?.textContent === 'Session');
       view.unmount();
       return row?.querySelector('.ws-row-k span')?.textContent;

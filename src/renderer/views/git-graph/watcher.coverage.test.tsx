@@ -28,8 +28,8 @@ async function load(api: Record<string, unknown> | undefined) {
   const handlers: Handlers = {};
   (window as unknown as { api: unknown }).api = api === undefined ? undefined : {
     ...api,
-    ...(api.onGitGraphRepoChanged === undefined ? {} : { onGitGraphRepoChanged: (h: Handlers['changed']) => { handlers.changed = h; } }),
-    ...(api.onGitGraphActionProgress === undefined ? {} : { onGitGraphActionProgress: (h: Handlers['progress']) => { handlers.progress = h; } }),
+    ...(api.onGitGraphRepoChanged === undefined ? {} : { onGitGraphRepoChanged: (h: NonNullable<Handlers['changed']>) => { handlers.changed = h; } }),
+    ...(api.onGitGraphActionProgress === undefined ? {} : { onGitGraphActionProgress: (h: NonNullable<Handlers['progress']>) => { handlers.progress = h; } }),
   };
   const watcher = await import('./watcher');
   const stateModule = await import('./state');

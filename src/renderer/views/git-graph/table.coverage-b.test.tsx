@@ -20,10 +20,11 @@ import {
 } from './table';
 import { GgDrawContext } from './root';
 import type { GgProject, GgRow, GgState } from './types';
+import { at, rowOf } from './table.scenarios';
 
 const project: GgProject = { id: 'p1', name: 'proj', path: '/w/proj' };
 const REPOS = [{ path: '/w/a', git: true, colorKey: 'ka' }, { path: '/w/b', git: true }];
-const row = (hash: string, extra: Partial<GgRow> = {}): GgRow => ({ hash, shortHash: hash.slice(0, 7), kind: 'commit', parents: [], subject: `subject ${hash}`, ...extra });
+const row = (hash: string, extra: { [K in keyof GgRow]?: GgRow[K] | undefined } = {}): GgRow => rowOf({ hash, shortHash: hash.slice(0, 7), kind: 'commit', parents: [], subject: `subject ${hash}` }, extra);
 
 let n = 0;
 function makeState(rows: GgRow[] = []): GgState {
@@ -103,7 +104,7 @@ describe('what follows a draw of the rows', () => {
     const fetched = vi.fn(() => Promise.resolve({ ok: true, url: 'https://img.example/a.png' }));
     window.api = { getGitGraphAvatarUrl: fetched } as unknown as typeof window.api;
     gitGraphRowsDrawn(project, state, body);
-    const opts = render_.mock.calls[0][2];
+    const opts = at(at(render_.mock.calls, 0), 2);
     expect(opts).toMatchObject({ rowY: [10, 30, 50, 70], height: 80, bendHeight: 20, style: 'rounded' });
     expect(body.querySelector('.gg-graph-clip')?.innerHTML).toContain('<path');
     expect(body.querySelector<HTMLElement>('.gg-graph-clip')?.style.height).toBe('210px');
@@ -119,7 +120,7 @@ describe('what follows a draw of the rows', () => {
     const setWidth = vi.fn();
     gitGraphHoldGraphWidth(wrap, setWidth);
     gitGraphRowsDrawn(project, state, body);
-    expect(render_.mock.calls[0][2]).toMatchObject({ rowY: null, height: undefined, bendHeight: undefined });
+    expect(at(at(render_.mock.calls, 0), 2)).toMatchObject({ rowY: null, height: undefined, bendHeight: undefined });
     expect(setWidth).toHaveBeenCalledWith(60);
   });
 
@@ -342,7 +343,7 @@ describe('Compare', () => {
     state.detailsData = { mode: 'single', hash: 'new1abcdef' };
     expect(gitGraphCompareWithSelected(project, state, body, 'old3')).toBe(true);
     expect(Details.gitGraphCloseDetails).toHaveBeenCalledTimes(1);
-    const spec = (pageDeps.gitGraphShowComparePopup as unknown as { mock: { calls: [{ hashes: string[]; repoPath: string }][] } }).mock.calls[0][0];
+    const spec = at(at((pageDeps.gitGraphShowComparePopup as unknown as { mock: { calls: [{ hashes: string[]; repoPath: string }][] } }).mock.calls, 0), 0);
     expect(spec.hashes).toEqual(['old3', 'new1abcdef']);
     expect(spec.repoPath).toBe('/w/a');
   });
@@ -352,7 +353,7 @@ describe('Compare', () => {
     state.repositories = [];
     expect(gitGraphCompareWithSelected(project, state, body, 'old3')).toBe(true);
     expect(Details.gitGraphCloseDetails).not.toHaveBeenCalled();
-    expect((pageDeps.gitGraphShowComparePopup as unknown as { mock: { calls: [{ repoPath: string }][] } }).mock.calls[0][0].repoPath).toBe('/w/a');
+    expect(at(at((pageDeps.gitGraphShowComparePopup as unknown as { mock: { calls: [{ repoPath: string }][] } }).mock.calls, 0), 0).repoPath).toBe('/w/a');
     expect(gitGraphCompareWithSelected(project, state, body, 'new1abcdef')).toBe(false);
     expect(gitGraphCompareWithSelected(project, state, body, 'unknown')).toBe(false);
     state.checkedHashes = new Set();
@@ -413,9 +414,9 @@ describe('the selection of commits', () => {
   test('before the first column is on, the menu offers to enable it, which shows the count', () => {
     const items = gitGraphSelectionMenuItems(project, state, body);
     expect(items.map(i => i.label)).toEqual(['Enable Selection']);
-    expect(items[0].icon).toContain('<svg');
+    expect(at(items, 0).icon).toContain('<svg');
     const { container } = render(<GitGraphSelectedCount state={state} />);
-    items[0].onClick?.();
+    at(items, 0).onClick?.();
     expect(state.selecting).toBe(true);
     expect(container.textContent).toBe('0 selected');
   });
@@ -428,7 +429,7 @@ describe('the selection of commits', () => {
     item(items, 'Select All').onClick();
     expect([...state.checkedHashes]).toEqual(['c1', 'c2']);
     items = gitGraphSelectionMenuItems(project, state, body);
-    expect(items[0].head).toBe('2 selected');
+    expect(at(items, 0).head).toBe('2 selected');
     expect(item(items, 'Deselect All').disabled).toBe(false);
     state.checkedHashes = new Set(['c1']);
     item(items, 'Invert Selection').onClick();

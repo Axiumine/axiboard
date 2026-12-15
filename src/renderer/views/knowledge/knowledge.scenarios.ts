@@ -14,6 +14,13 @@ import { pageDeps } from './page-deps';
 import { knState, knowledgeTabs } from './state';
 import type { KnProject, KnStatus } from './state';
 
+/** The element of a list at `index`, or a failing test that names the place (a read that is safe under noUncheckedIndexedAccess). */
+export function at<T>(list: ArrayLike<T>, index: number): T {
+  const found = Array.from(list).at(index);
+  if (found === undefined) throw new Error(`Nothing at ${index} of ${list.length}`);
+  return found;
+}
+
 export const project = (folders: string[] = ['/work/api', '/work/web']): KnProject => ({ id: 'p1', root: '/work/proj', folders: folders.map(path => ({ path, mode: 'in-place' })) });
 
 export const BIN = { found: { path: '/opt/cbm', version: '0.12.1', source: 'agents', ok: true }, minimum: '0.12.1', pinned: '0.12.1', canDownload: true, installDir: '/h/.local/bin' };

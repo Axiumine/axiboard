@@ -11,7 +11,7 @@ import * as StateModule from './state';
 import { knState, knViewData } from './state';
 import type { KnProject, KnStatus } from './state';
 import { render } from '@testing-library/react';
-import { knowledgeHarness, newBody, project, ready, renderKnowledgeView, settle } from './knowledge.scenarios';
+import { at, knowledgeHarness, newBody, project, ready, renderKnowledgeView, settle } from './knowledge.scenarios';
 
 const h = knowledgeHarness();
 const P = project();
@@ -148,11 +148,11 @@ describe('the view', () => {
     const open = vi.spyOn(StateModule, 'knOpenInFiles').mockImplementation(() => Promise.resolve());
     const view = await draw();
     const rows = view.container.querySelectorAll('[data-kn-section="entry_points"] tbody tr');
-    fireEvent.click(rows[0]);
+    fireEvent.click(at(rows, 0));
     expect(panel).toHaveBeenCalledWith(P, '/work/api', 'x.main');
-    fireEvent.click(rows[1]);
+    fireEvent.click(at(rows, 1));
     expect(open).toHaveBeenCalledWith(P, '/work/api', 'only-a-file.ts');
-    fireEvent.click(rows[2]);
+    fireEvent.click(at(rows, 2));
     fireEvent.click(view.container.querySelector('[data-kn-section="hotspots"] tbody tr') as HTMLElement);
     expect(panel).toHaveBeenLastCalledWith(P, '/work/api', 'x.hot');
     expect(panel).toHaveBeenCalledTimes(2);

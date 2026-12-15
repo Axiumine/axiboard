@@ -7,7 +7,7 @@ import { act, fireEvent } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { KnowledgeAdr, knMarkdownHtml } from './adr';
 import * as Overlay from '../../ui/overlay-target';
-import { knowledgeHarness, renderKnowledgeView, settle } from './knowledge.scenarios';
+import { at, knowledgeHarness, renderKnowledgeView, settle } from './knowledge.scenarios';
 
 const h = knowledgeHarness();
 const w = window as unknown as Record<string, unknown>;
@@ -178,7 +178,7 @@ describe('writing the record', () => {
       const made = fakeEditor();
       const view = await opened('# Old');
       edit(view.container);
-      const host = made[0]?.host;
+      const host = at(made, 0).host;
       const save = view.container.querySelector<HTMLButtonElement>('[data-kn-act="save"]') as HTMLButtonElement;
       const clicked = vi.fn((e: Event) => { e.stopPropagation(); });
       save.addEventListener('click', clicked);

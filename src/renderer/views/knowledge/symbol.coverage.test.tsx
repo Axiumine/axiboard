@@ -8,7 +8,7 @@ import * as ExploreState from './explore-state';
 import type { SearchView, SymbolState } from './explore-state';
 import { KnNames, KnSource, KnSymbolPanel } from './symbol';
 import * as StateModule from './state';
-import { knowledgeHarness, project, settle } from './knowledge.scenarios';
+import { at, knowledgeHarness, project, settle } from './knowledge.scenarios';
 
 const h = knowledgeHarness();
 const P = project();
@@ -62,7 +62,7 @@ describe('the panel', () => {
     const open = vi.spyOn(ExploreState, 'knOpenSymbolPanel').mockImplementation(() => undefined);
     const ambiguous = panel(d({ ambiguity: { message: 'Pick one', suggestions: [{ qn: 'x.a', name: 'a', label: null, file: null, start: null, end: null }, { qn: 'y.a', name: 'a', label: null, file: null, start: null, end: null }] } }));
     expect(ambiguous.container.querySelector('.ws-help')?.textContent).toBe('Pick one');
-    fireEvent.click(ambiguous.container.querySelectorAll('.kn-result')[1]);
+    fireEvent.click(at(ambiguous.container.querySelectorAll('.kn-result'), 1));
     expect(open).toHaveBeenCalledWith(P, '/work/api', 'y.a');
     const view = d({ error: 'x' });
     const closing = panel(view);
@@ -104,7 +104,7 @@ describe('the panel', () => {
     const { container } = panel(view);
     expect(container.querySelector('.kn-symbol-where')?.textContent).toBe('src/a.ts:4-9');
     expect(container.querySelector('.kn-label')?.textContent).toBe('Function');
-    expect(container.querySelectorAll('.kn-symbol-links b')[0].textContent).toBe('Called by 2');
+    expect(at(container.querySelectorAll('.kn-symbol-links b'), 0).textContent).toBe('Called by 2');
     expect(container.querySelector('[data-kn-outline="0"]')?.className).toContain('current');
     expect(container.querySelector('[data-kn-outline="1"]')?.className).not.toContain('current');
     expect(container.querySelector('[data-kn-outline="1"] .kn-result-where')?.textContent).toBe('');

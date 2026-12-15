@@ -7,7 +7,7 @@ import { act, fireEvent } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { KnowledgeCoverage, knCountText, knCoverageState } from './coverage';
 import * as StateModule from './state';
-import { knState } from './state';
+import { knState, knViewData } from './state';
 import type { KnStatus } from './state';
 import { knowledgeHarness, project, ready, renderKnowledgeView, settle } from './knowledge.scenarios';
 
@@ -210,11 +210,11 @@ describe('a click on what was drawn before the data changed', () => {
     answer(gaps(), { modules: [{ path: '/work/api/v/x', rel: 'v/x', kind: 'clone', state: 'out', gaps: 0, attached: false }] });
     const view = await draw();
     const attach = view.container.querySelector<HTMLButtonElement>('[data-kn-module-attach]') as HTMLButtonElement;
-    (knState(P).views.coverage['/work/api'] as { modules: unknown }).modules = null;
+    knViewData<{ modules: unknown }>(knState(P), 'coverage', '/work/api').modules = null;
     fireEvent.click(attach);
     expect(h.calls.some(c => c[0] === 'attachProjectFolder')).toBe(false);
     expect(attach.disabled).toBe(false);
-    (knState(P).views.coverage['/work/api'] as { modules: unknown }).modules = { modules: [{ path: '/work/api/v/x', rel: 'v/x', kind: 'clone', state: 'out', gaps: 0, graph: null, attached: false }], limited: false };
+    knViewData<{ modules: unknown }>(knState(P), 'coverage', '/work/api').modules = { modules: [{ path: '/work/api/v/x', rel: 'v/x', kind: 'clone', state: 'out', gaps: 0, graph: null, attached: false }], limited: false };
     const waiting: (() => void)[] = [];
     h.answers.attachProjectFolder = () => new Promise((resolve) => { waiting.push(() => { resolve({}); }); });
     fireEvent.click(attach);
@@ -236,7 +236,7 @@ describe('a click on what was drawn before the data changed', () => {
     expect(h.calls.some(c => c[0] === 'knowledgeDeleteInnerGraph')).toBe(true);
     knState(P).views.coverage = {};
     const bare = await draw({ folders: [] });
-    expect(knState(P).views.coverage['/work/api']).toMatchObject({ generation: '' });
+    expect(knViewData(knState(P), 'coverage', '/work/api')).toMatchObject({ generation: '' });
     expect(bare.container.querySelector('[data-kn-gap-card]')).not.toBeNull();
   });
 });

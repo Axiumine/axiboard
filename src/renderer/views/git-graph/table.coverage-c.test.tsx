@@ -158,7 +158,7 @@ describe('the ref pills of a commit', () => {
     expect(pills(row('h', { isHead: false, refs: { heads: [{ name: 'x' }] } }), { headBranchName: 'y' }).querySelector('.gg-pill-head')).toBeNull();
     expect(pills(row('h', { isHead: true, refs: { heads: [{ name: 'x' }] } }), { headBranchName: 'y' }).querySelector('.gg-pill-head')).toBeNull();
     expect(pills(row('h')).querySelectorAll('.gg-pill')).toHaveLength(0);
-    expect(pills(row('h', { refs: { heads: [], remotes: undefined as never, tags: undefined } })).querySelectorAll('.gg-pill')).toHaveLength(0);
+    expect(pills(row('h', { refs: { heads: [], remotes: undefined as never, tags: undefined as never } })).querySelectorAll('.gg-pill')).toHaveLength(0);
   });
 
   test('a hover gives a pill the tooltip of the row', () => {

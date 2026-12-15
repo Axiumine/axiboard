@@ -22,7 +22,7 @@ test('the main window opens at its default size with a locked-down page', async 
     preload: win.options.webPreferences.preload, nodeIntegration: false, nodeIntegrationInSubFrames: false, contextIsolation: true, webviewTag: true,
   });
   assert.match(win.options.webPreferences.preload, /preload/);
-  assert.equal(win.setBoundsCalls, undefined);
+  assert.equal(win.setBoundsCalls, 0);
   assert.equal(ctx.menu.template.template.length, 3);
   assert.equal(ctx.app.about.applicationName, 'Axiboard');
   assert.equal(typeof ctx.protocol.handled[ctx.protocol.schemes[0].scheme], 'function');
@@ -34,11 +34,12 @@ test('a saved size and a position on a display are restored, a position off ever
   const win = mainOf(ctx);
   assert.deepEqual([win.options.width, win.options.height], [1000, 700]);
   assert.deepEqual(win.getBounds(), { x: 100, y: 120, width: 1000, height: 700 });
+  assert.equal(win.setBoundsCalls, 1);
   const off = await h.bootMain({ before: seedGlobal({ windowBounds: { x: 9000, y: 9000, width: 900, height: 600 } }) });
-  assert.equal(mainOf(off).setBoundsCalls, undefined);
+  assert.equal(mainOf(off).setBoundsCalls, 0);
   assert.deepEqual([mainOf(off).options.width, mainOf(off).options.height], [900, 600]);
   const sizeOnly = await h.bootMain({ before: seedGlobal({ windowBounds: { width: 900, height: 600 } }) });
-  assert.equal(mainOf(sizeOnly).setBoundsCalls, undefined);
+  assert.equal(mainOf(sizeOnly).setBoundsCalls, 0);
   const noSize = await h.bootMain({ before: seedGlobal({ windowBounds: { x: 1, y: 2 } }) });
   assert.equal(mainOf(noSize).options.width, 1400);
 });

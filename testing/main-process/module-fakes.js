@@ -139,6 +139,7 @@ function createFakes(ctx) {
       locateHc: (options) => { fakes.hc.located.push(options); return fakes.hc.found; },
       createHcEngine: async (options) => {
         fakes.hc.created.push(options);
+        if (fakes.hc.gate) await fakes.hc.gate;
         if (fakes.hc.error) throw fakes.hc.error;
         return fakes.hc.engine;
       },

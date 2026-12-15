@@ -100,8 +100,8 @@ function installLoadHook() {
 function spy(ctx, key, exports, functions) {
   return new Proxy(exports, {
     get(target, name) {
-      const stub = ctx.stubs[`${key}.${String(name)}`];
-      if (stub) return stub;
+      const stubbed = `${key}.${String(name)}`;
+      if (Object.hasOwn(ctx.stubs, stubbed)) return ctx.stubs[stubbed];
       const value = Reflect.get(target, name);
       if (typeof name !== 'string' || typeof value !== 'function' || !SPIED.test(name)) return value;
       if (!functions.has(value)) {

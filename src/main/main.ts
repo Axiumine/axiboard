@@ -885,8 +885,6 @@ app.on('web-contents-created', (_event, contents) => {
 // read when a window asks and when a file changes.
 require('./app/file-watch').register(ipcMain, () => ({ path, fs, emit, setTimeout, clearTimeout }));
 
-// --- IPC: refresh-stats ---
-
 // --- IPC: get-memories ---
 function folderToShortPath(folder: string) {
   // Convert "-Users-me-dev-my-app" → "dev/my-app"
@@ -1038,8 +1036,6 @@ const settingsPatcher = createSettingsPatcher({
   log,
 });
 
-// --- Scheduled tasks ---
-
 // The values a setting has until it is saved (app/setting-defaults.ts).
 const { SETTING_DEFAULTS } = require('./app/setting-defaults') as typeof import('./app/setting-defaults');
 
@@ -1070,7 +1066,7 @@ function scanClaudeOf({ configDir, ...options }: { cwd?: string; addDirs?: strin
 const commandCatalog = createCommandCatalog({
   versionsFor: sessionVersion.versionsFor as CommandCatalogOptions['versionsFor'],
   localScanners: { claude: scanClaudeOf as unknown as CatalogLocalScanner, codex: scanCodexLocal as unknown as CatalogLocalScanner, opencode: scanOpencodeLocal as unknown as CatalogLocalScanner },
-  refreshed: (cli) => (commandDocs ? commandDocs.current(cli) : null),
+  refreshed: (cli) => commandDocs?.current(cli) ?? null,
 });
 commandDocs = createDocsRefresher({
   cacheDir: path.join(app.getPath('userData'), 'command-catalog'),
@@ -1569,6 +1565,10 @@ const phoneFiles = createPhoneFiles({ roots: phoneRoots, readRoots: claudePlanDi
 // The sidebar's Files tab, for a phone: its files one by one (remote-listed-files.ts), the
 // opened and pinned ones and the agent files main last answered a phone with.
 let phoneMemoryPaths: string[] | null = null;
+function phoneMemoryFiles(): string[] {
+  if (!phoneMemoryPaths) phoneMemories();
+  return phoneMemoryPaths as string[];
+}
 function phoneMemories(): MemoriesAnswer {
   const memories = getHandler('get-memories')!.fn(null) as MemoriesAnswer;
   phoneMemoryPaths = [...(memories.global?.files || []), ...(memories.projects || []).flatMap(project => project.files || [])].map(file => file.filePath);
@@ -1582,12 +1582,10 @@ function phoneOpenedPaths(): string[] {
 const listedFiles = createListedFiles({
   listed: () => {
     const state = readOpenedFilesState();
-    if (!phoneMemoryPaths) phoneMemories();
-    return [...state.opened.map(entry => entry.filePath), ...state.pinned, ...(phoneMemoryPaths || [])];
+    return [...state.opened.map(entry => entry.filePath), ...state.pinned, ...phoneMemoryFiles()];
   },
   pinnable: () => {
-    if (!phoneMemoryPaths) phoneMemories();
-    return [...readOpenedFilesState().opened.map(entry => entry.filePath), ...(phoneMemoryPaths || [])];
+    return [...readOpenedFilesState().opened.map(entry => entry.filePath), ...phoneMemoryFiles()];
   },
 });
 const phoneTasks = createRemoteTasks({ roots: phoneRoots, taskManager });

@@ -45,11 +45,13 @@ test('a packaged build with an update feed checks for updates and tells the wind
   assert.equal(updater.checks, 2);
   updater.checkError = new Error('offline');
   every.fn();
-  await ctx.flush();
-  updater.checkForUpdates = () => Promise.reject(null);
   timer(ctx, 5000).fn();
   await ctx.flush();
-  assert.deepEqual(ctx.logCalls.filter(([, tag]) => tag === '[updater] check failed:').map(([, , text]) => text), ['offline', 'null']);
+  updater.checkForUpdates = () => Promise.reject(null);
+  every.fn();
+  timer(ctx, 5000).fn();
+  await ctx.flush();
+  assert.deepEqual(ctx.logCalls.filter(([, tag]) => tag === '[updater] check failed:').map(([, , text]) => text), ['offline', 'offline', 'null', 'null']);
 });
 
 test('a development build skips the updater unless it is forced, and a forced one reads the dev config', async () => {

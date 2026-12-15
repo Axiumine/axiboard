@@ -50,8 +50,10 @@ function createElectron({ platform, packaged, userData, appPath, lock = true, ca
       this.state = { minimized: false, destroyed: false, fullScreen: false, visible: true };
       this.webContents = new FakeWebContents(ids, calls);
       this.loaded = [];
-      windows.push(this);
-      return lenient(this, calls, 'window');
+      this.setBoundsCalls = 0;
+      const proxy = lenient(this, calls, 'window');
+      windows.push(proxy);
+      return proxy;
     }
     static fromWebContents() { return BrowserWindow.fromContents ? BrowserWindow.fromContents : null; }
     static getFocusedWindow() { return BrowserWindow.focused || null; }
@@ -63,7 +65,7 @@ function createElectron({ platform, packaged, userData, appPath, lock = true, ca
     isFullScreen() { return this.state.fullScreen; }
     isVisible() { return this.state.visible; }
     getBounds() { return { ...this.bounds }; }
-    setBounds(bounds) { this.bounds = { ...bounds }; this.setBoundsCalls = (this.setBoundsCalls || 0) + 1; }
+    setBounds(bounds) { this.bounds = { ...bounds }; this.setBoundsCalls += 1; }
     hide() { this.state.visible = false; }
     show() { this.state.visible = true; }
     close() {

@@ -3,9 +3,10 @@
 // tabs-calls.ts: the second half's calls to its own functions. Each entry looks its function up in its module when the call is
 // made, so each module here is a set of spies that answer with their own name and the arguments they got.
 import { describe, expect, test, vi } from 'vitest';
+import type { Mock } from 'vitest';
 
 const modules = vi.hoisted(() => {
-  const lists: Record<string, string[]> = {
+  const lists = {
     files: ['fileKey', 'fileContent', 'loadProjectFiles', 'toggleFileLine', 'appendTodo', 'planKindFor', 'openProjectFileInEditor'],
     planModel: ['planState', 'loadProjectPlan', 'linksFor', 'linkedSessions', 'phasePrompt', 'todoPrompt', 'planSignature'],
     planTab: ['renderPlanBody', 'renderTodosBody', 'reloadPlanAndRender'],
@@ -18,7 +19,7 @@ const modules = vi.hoisted(() => {
   };
   const tables = Object.fromEntries(Object.entries(lists).map(([module, names]) => [
     module, Object.fromEntries(names.map(name => [name, vi.fn((...args: unknown[]) => ({ name, args }))])),
-  ]));
+  ])) as Record<keyof typeof lists, Record<string, Mock>>;
   return { lists, tables };
 });
 

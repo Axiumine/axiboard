@@ -8,7 +8,7 @@ import { byId, must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { env: spyBag(), render: spyBag(), model: spyBag() };
+  return { env: spyBag('AppTheme', 'activeSessionId', 'fileContent', 'findTreeProject', 'projectForSession', 'projectsContent', 'projectsUi', 'saveProjectsUi', 'searchMatchIds', 'sessionMap', 'setActiveSession', 'terminalHeader', 'updateProjectStatusDots'), render: spyBag('commitListModel', 'listModel', 'renderDetached', 'renderProjectList', 'ts'), model: spyBag('groupSessions', 'otherSessionsOpen', 'paneGroupMode', 'projectDrawerOpen') };
 });
 
 vi.mock('./list-env', () => ({ E: bags.env, standIn: (_name: string, fn: unknown) => fn }));

@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { call: spyBag(), maybe: spyBag() };
+  return { call: spyBag('markHtml', 'stateDot'), maybe: spyBag('repoWebLinkHtml') };
 });
 const mocks = vi.hoisted(() => ({ branch: vi.fn(), model: vi.fn() }));
 
@@ -24,7 +24,7 @@ import type { ShellFolder, ShellProject } from './shell-state';
 
 const { call, maybe } = bags;
 const project = { id: 'p1', name: 'Al<pha>' } as unknown as ShellProject;
-const folder = (path: string, mode?: string): ShellFolder => ({ path, mode });
+const folder = (path: string, mode?: string): ShellFolder => (mode === undefined ? { path } : { path, mode });
 const parse = (html: string): HTMLElement => new DOMParser().parseFromString(html, 'text/html').body;
 
 beforeEach(() => {
@@ -65,7 +65,7 @@ describe('folderChipHtml', () => {
     const chip = parse(folderChipHtml(project, folder('/demo/wt', 'worktree'))).querySelector('.ws-chip');
     expect(chip?.classList.contains('ws-chip--worktree')).toBe(true);
     expect(chip?.querySelector('.repo-link')).toBeNull();
-    delete maybe.repoWebLinkHtml;
+    Reflect.deleteProperty(maybe, 'repoWebLinkHtml');
   });
 });
 

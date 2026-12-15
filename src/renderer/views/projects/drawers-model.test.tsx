@@ -7,7 +7,7 @@ import { must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { env: spyBag() };
+  return { env: spyBag('archivedCounts', 'cachedAllProjects', 'cachedProjectTreeAll', 'cachedProjects', 'currentLaunchIndex', 'fileContent', 'isPathInside', 'launchGroupOf', 'pathBasename', 'projectForSession', 'projectSessionsAll', 'projectsUi', 'searchExcluded', 'searchMatchIds', 'sessionEventTime', 'sessionMaxAgeDays', 'sessionState', 'showArchived', 'trackColors') };
 });
 
 vi.mock('./list-env', () => ({ E: bags.env }));
@@ -90,7 +90,7 @@ describe('projectDrawerOpen and projectDrawerStats', () => {
 });
 
 describe('sessionsWithoutProject', () => {
-  const folder = (projectPath: string, sessions?: PSession[]): { projectPath: string; sessions?: PSession[] } => ({ projectPath, sessions });
+  const folder = (projectPath: string, sessions?: PSession[]): { projectPath: string; sessions?: PSession[] } => (sessions === undefined ? { projectPath } : { projectPath, sessions });
 
   test('lists each folder with the sessions no project claims, the folder of the newest session first', () => {
     env.cachedProjects = [folder('/a', [session('a1', 1), session('a2', 2)]), folder('/b', [session('b1', 9)]), folder('/c', [session('c1', 5)]), folder('/d'), folder('/e', [])] as never;

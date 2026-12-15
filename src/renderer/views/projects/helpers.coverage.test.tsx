@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   isReactOwned: vi.fn(),
   bumpSessionRowStatus: vi.fn(),
   batchListUpdates: vi.fn((run: () => void) => { run(); }),
-  views: {},
+  views: Object.create(null) as Record<string, unknown>,
   stars: new WeakMap<object, string>(),
 }));
 

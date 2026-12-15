@@ -8,7 +8,7 @@ import { first, must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { call: spyBag(), state: spyBag(), own: spyBag() };
+  return { call: spyBag('archivedSessionsOf', 'buildSessionRow', 'groupState', 'launchFromTrack', 'saveProjectsUi', 'sessionEventTime', 'sessionState', 'showContextMenu', 'stateDot', 'trackColors', 'trackMenuItems'), state: spyBag('visibleSessionCount'), own: spyBag('buildTrackCard', 'cardSessionKey', 'refreshProjectViews', 'sessionsOfTrack', 'showTrackInDrawer') };
 });
 const mocks = vi.hoisted(() => ({ ui: { doneCardsOpen: {}, archivedOpen: {} } }));
 
@@ -192,10 +192,10 @@ describe('a track that is done', () => {
     expect(first(container, '.tcard').className).toBe('tcard tcard--done tcard--collapsed');
     expect(first(container, '.project-done-chip').textContent).toBe('done');
     expect(first(container, '.tcard-chevron')).not.toBeNull();
-    expect(container.querySelectorAll(".tcard-meta")[1].textContent).toBe('1 session');
+    expect([...container.querySelectorAll('.tcard-meta')].at(1)?.textContent).toBe('1 session');
     expect(container.querySelector('.tcard-session')).toBeNull();
     rerender(<TrackCard project={project} track={done(session('a'), session('b'))} />);
-    expect(container.querySelectorAll(".tcard-meta")[1].textContent).toBe('2 sessions');
+    expect([...container.querySelectorAll('.tcard-meta')].at(1)?.textContent).toBe('2 sessions');
   });
 
   test('a done track with no sessions shows no count', () => {

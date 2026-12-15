@@ -7,7 +7,7 @@ import { byId } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { call: spyBag(), maybe: spyBag(), own: spyBag(), state: spyBag() };
+  return { call: spyBag('fitAndScroll', 'hideAllViewers', 'projectForSession', 'projectNavigation', 'projectTabSession', 'renderProjectList', 'selectedProject', 'showTabSession', 'updateProjectStatusDots'), maybe: spyBag('closeSessionOverview', 'isSessionOverviewOpen', 'overviewProjectScope', 'sessionsTabMode', 'showProjectCards'), own: spyBag('applySessionStatus', 'editingInPage', 'ensureWorkingTerminalVisible', 'leaveWorking', 'renderOverview', 'showProjectOverview', 'showRememberedProjectView'), state: spyBag('activeTaskView') };
 });
 const mocks = vi.hoisted(() => ({
   commit: vi.fn(),
@@ -129,7 +129,7 @@ describe('showRememberedProjectView', () => {
     maybe.sessionsTabMode = undefined as never;
     showRememberedProjectView();
     expect(call.showTabSession).toHaveBeenCalledWith(session);
-    delete maybe.sessionsTabMode;
+    Reflect.deleteProperty(maybe, 'sessionsTabMode');
   });
 
   test('a project on another tab, in the grid, or with no session to show, shows its Overview', () => {

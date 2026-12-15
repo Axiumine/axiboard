@@ -8,7 +8,7 @@ import { byId, first } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { call: spyBag(), maybe: spyBag() };
+  return { call: spyBag('detachFolderFlow'), maybe: spyBag('repoWebLinkHtml') };
 });
 const mocks = vi.hoisted(() => ({ git: new Map<string, unknown>(), viewer: { current: null as HTMLElement | null }, own: {} }));
 
@@ -127,7 +127,7 @@ describe('FolderChip', () => {
     const { container } = render(<FolderChip project={project} folder={place} />);
     expect(first(container, '.ws-chip').classList.contains('ws-chip--worktree')).toBe(false);
     expect(container.querySelector('.repo-link')).toBeNull();
-    delete maybe.repoWebLinkHtml;
+    Reflect.deleteProperty(maybe, 'repoWebLinkHtml');
   });
 
   test('its button asks to detach the folder of the chip, and nothing for a folder the project does not have', () => {
@@ -174,8 +174,8 @@ describe('paintFolderChipLabels', () => {
     root.innerHTML = '<span class="ws-chip" data-path="/demo/wt"><span class="ws-chip-label"></span></span><span class="ws-chip" data-path="/demo/other"><span class="ws-chip-label"></span></span>';
     paintFolderChipLabels(project, root);
     const labels = root.querySelectorAll('.ws-chip-label');
-    expect(labels[0].textContent).toBe('wt · feat');
-    expect(labels[1].textContent).toBe('');
+    expect(labels.item(0).textContent).toBe('wt · feat');
+    expect(labels.item(1).textContent).toBe('');
     paintFolderChipLabels({ id: 'p1' } as unknown as ShellProject, root);
   });
 });

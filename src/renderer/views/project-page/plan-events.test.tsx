@@ -6,7 +6,7 @@ import { must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { call: spyBag(), pageState: spyBag(), shell: spyBag(), own: spyBag(), lexical: spyBag(), more: spyBag() };
+  return { call: spyBag('findTreeProject', 'projectTab', 'renderPlanTab', 'selectedProject'), pageState: spyBag('planTabs'), shell: spyBag('editingInPage', 'renderOverview', 'renderPlanMeta'), own: spyBag('loadProjectFiles', 'planState'), lexical: spyBag('activeTab', 'cachedProjectTree', 'cachedProjectTreeAll'), more: spyBag('refreshProjectCounts') };
 });
 const mocks = vi.hoisted(() => ({ ui: { working: false }, viewer: { current: null as HTMLElement | null } }));
 
@@ -100,7 +100,7 @@ describe('onProjectPlanChanged', () => {
 });
 
 describe('onProjectPlanStraggler', () => {
-  const state = (): { writers?: Array<{ file: string; sessionId: string | null }> } => own.planState.mock.results[0].value as never;
+  const state = (): { writers?: Array<{ file: string; sessionId: string | null }> } => must(own.planState.mock.results[0]).value as never;
 
   test('a project the tree does not have is left alone', () => {
     call.findTreeProject.mockReturnValue(null);
@@ -128,7 +128,8 @@ describe('onProjectPlanStraggler', () => {
 });
 
 describe('onProjectNoteChanged', () => {
-  function trees(): Array<{ projects: Array<{ id: string; hasNote?: unknown }> }> {
+  type Tree = { projects: Array<{ id: string; hasNote?: unknown }> };
+  function trees(): [Tree, Tree] {
     return [{ projects: [{ id: 'p1' }, { id: 'p2' }] }, { projects: [{ id: 'p1' }] }];
   }
 

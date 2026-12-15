@@ -7,7 +7,7 @@ import { byId, must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { env: spyBag(), model: spyBag(), drawers: spyBag(), rows: spyBag() };
+  return { env: spyBag('armProjectWakeTimer', 'currentProjectTree', 'projectSnoozedKey', 'projectsContent', 'projectsUi', 'searchMatchIds'), model: spyBag('entries', 'otherSessionsOpen', 'projectDrawerOpen', 'sessionsWithoutProject'), drawers: spyBag('loadProjectCounts', 'refreshProjectDrawers'), rows: spyBag('projectListGroups', 'projectRowData', 'projectSortTime') };
 });
 
 vi.mock('./list-env', () => ({ E: bags.env }));

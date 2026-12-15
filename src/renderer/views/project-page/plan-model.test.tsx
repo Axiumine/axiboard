@@ -168,7 +168,7 @@ describe('links', () => {
     mocks.sessions.set('s1', s1);
     mocks.sessions.set('s2', s2);
     expect(linkedSessions(data, 'plan', 'first').map(entry => entry.session)).toEqual([s1, s2]);
-    expect(linkedSessions(data, 'plan', 'first')[0].link).toBe(must(data.links)[2]);
+    expect(must(linkedSessions(data, 'plan', 'first')[0]).link).toBe(must(data.links)[2]);
     mocks.sessions.delete('s1');
     expect(linkedSessions(data, 'plan', 'first').map(entry => entry.session)).toEqual([s2]);
     expect(linkedSessions(null, 'plan', 'first')).toEqual([]);
@@ -185,7 +185,7 @@ describe('the prompts', () => {
   });
 
   test('a phase with every item done has no open items to list', () => {
-    const done = { ...phase, id: undefined, items: [{ line: 4, text: 'first', done: true }] };
+    const done: PlanPhase = { line: 3, title: 'Build', done: false, ticked: 1, items: [{ line: 4, text: 'first', done: true }] };
     const prompt = phasePrompt({ ...paths }, done);
     expect(prompt).not.toContain('Open items');
     expect(prompt).toContain('"Build". Axiboard');
@@ -201,9 +201,9 @@ describe('the prompts', () => {
   });
 
   test('an item, in the database or in the files', () => {
-    expect(itemPrompt({ ...paths }, phase, phase.items[1])).toContain('of the project\'s plan (id i2). Axiboard keeps the plan');
-    expect(itemPrompt({ ...paths }, phase, phase.items[2])).toContain('of the project\'s plan. Axiboard');
-    const files = itemPrompt({ ...paths, store: 'files' }, phase, phase.items[1]);
+    expect(itemPrompt({ ...paths }, phase, must(phase.items[1]))).toContain('of the project\'s plan (id i2). Axiboard keeps the plan');
+    expect(itemPrompt({ ...paths }, phase, must(phase.items[2]))).toContain('of the project\'s plan. Axiboard');
+    const files = itemPrompt({ ...paths, store: 'files' }, phase, must(phase.items[1]));
     expect(files).toContain('The tracker is /t.md.\n\nsecond');
   });
 
@@ -219,7 +219,7 @@ describe('planSignature', () => {
   const plan = { phases: [phase, { ...phase, id: 'ph2', items: undefined as never }], done: 0, total: 2, next: null };
   const data: PlanData = {
     ...paths, plan, todos: [{ id: 't1', line: 1, text: 'call', done: false }],
-    links: [link('first', 's1'), link('call', 's2', 'todos')], store: 'db', migrationError: null, archive: undefined,
+    links: [link('first', 's1'), link('call', 's2', 'todos')], store: 'db', migrationError: null,
   };
   const state = (value: PlanData | null, error: string | null = null) => ({ data: value, error });
 

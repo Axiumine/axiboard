@@ -7,7 +7,7 @@ import { first, must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { call: spyBag(), maybe: spyBag(), own: spyBag() };
+  return { call: spyBag('drawWithFilesViewFromMain', 'findTreeProject', 'gitGraphRenderCompareView', 'gitGraphRenderFileWindow', 'renderProjectGitTab', 'setProjectTab'), maybe: spyBag('leaveFilesViewForWindow'), own: spyBag('renderOverview', 'showProjectOverview') };
 });
 const mocks = vi.hoisted(() => ({
   wrapOpenSession: vi.fn(),
@@ -193,7 +193,7 @@ describe('openProjectTabWindow', () => {
     maybe.leaveFilesViewForWindow = undefined as never;
     await openProjectTabWindow(project, 'files');
     expect(api.openProjectWindow).toHaveBeenCalledWith('p1', 'files');
-    delete maybe.leaveFilesViewForWindow;
+    Reflect.deleteProperty(maybe, 'leaveFilesViewForWindow');
   });
 });
 

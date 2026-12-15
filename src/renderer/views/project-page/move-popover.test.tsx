@@ -6,7 +6,7 @@ import { must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { call: spyBag(), own: spyBag(), more: spyBag() };
+  return { call: spyBag('showContextMenu'), own: spyBag('closeProjectPopover'), more: spyBag('sessionMoveItems') };
 });
 
 vi.mock('./shell-page', () => ({ call: bags.call }));

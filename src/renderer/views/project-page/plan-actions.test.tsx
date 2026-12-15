@@ -6,7 +6,7 @@ import { must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { call: spyBag(), own: spyBag() };
+  return { call: spyBag('showContextMenu'), own: spyBag('reloadPlanAndRender') };
 });
 const mocks = vi.hoisted(() => ({ alert: vi.fn(), changePlan: vi.fn() }));
 
@@ -116,7 +116,7 @@ describe('showEntryMenu', () => {
 
   test('offers Edit, the moves that are possible and Delete, under the anchor', async () => {
     const { onEdit } = open(1);
-    expect(call.showContextMenu.mock.calls[0][1]).toEqual({ anchor });
+    expect(must(call.showContextMenu.mock.calls[0])[1]).toEqual({ anchor });
     expect(menu().map(entry => entry.label ?? '-')).toEqual(['Edit', 'Move up', 'Move down', '-', 'Delete']);
     click('Edit');
     expect(onEdit).toHaveBeenCalledTimes(1);
@@ -159,7 +159,7 @@ describe('showPlanMenu', () => {
 
   test('offers the export and the backup folder under the anchor', () => {
     open();
-    expect(call.showContextMenu.mock.calls[0][1]).toEqual({ anchor });
+    expect(must(call.showContextMenu.mock.calls[0])[1]).toEqual({ anchor });
     expect(menu().map(entry => entry.label)).toEqual(['Export as Markdown', 'Open the backup folder']);
     expect(item('Export as Markdown').disabled).toBe(false);
     state.data = { trackerPath: '', planPath: '', todosPath: '', store: 'files' };

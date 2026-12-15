@@ -6,7 +6,7 @@ import { first } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { own: spyBag(), shell: spyBag(), more: spyBag(), maybeMore: spyBag() };
+  return { own: spyBag('saveProjectIcon', 'showSavedFlash'), shell: spyBag('renderOverview'), more: spyBag('loadProjects', 'makeProjectIcon', 'pickProjectIconFile', 'treeCopiesOf'), maybeMore: spyBag('renderProjectLanguageServers', 'shortProjectPath') };
 });
 const mocks = vi.hoisted(() => ({ alert: vi.fn(), ui: { savedFlash: undefined as { id?: string; until: number } | undefined } }));
 

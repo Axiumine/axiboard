@@ -5,10 +5,10 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { call: spyBag(), state: spyBag(), own: spyBag() };
+  return { call: spyBag('groupSessions', 'paneGroupMode', 'projectForSession', 'refreshProjectDrawer', 'refreshProjectDrawers', 'renderProjectList', 'saveProjectsUi', 'sessionsWithoutProject', 'setSessionGroupMode'), state: spyBag('projectsContent', 'visibleSessionCount'), own: spyBag('trackGroupIndex') };
 });
 const mocks = vi.hoisted(() => ({
-  ui: {},
+  ui: Object.create(null) as Record<string, unknown>,
   sessions: new Map<string, unknown>(),
 }));
 

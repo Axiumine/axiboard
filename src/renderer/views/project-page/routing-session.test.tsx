@@ -7,7 +7,7 @@ import { byId, first } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { call: spyBag(), maybe: spyBag(), own: spyBag(), state: spyBag() };
+  return { call: spyBag('hideAllViewers', 'projectForSession', 'projectNavigation', 'projectTab', 'projectTabSession', 'refreshProjectDrawers', 'rememberProjectOverview', 'rememberProjectSession', 'runningTasksFor', 'saveProjectsUi', 'selectedProject', 'setProjectTab', 'showTabSession', 'updateProjectHeaderStatus'), maybe: spyBag('applyWorktreeSessionCounts', 'projectGitView', 'projectHasOpenSessions', 'sessionsTabMode', 'setSessionsTabMode', 'showProjectCards', 'showProjectChat', 'showProjectTerminal', 'syncSessionsBar'), own: spyBag('buildTrackCard', 'cardSessionKey', 'enterWorking', 'leaveWorking', 'renderOverview', 'sessionsOfTrack', 'showProjectOverview', 'syncWorkingHeaderHeight'), state: spyBag('activeTaskView') };
 });
 const mocks = vi.hoisted(() => ({
   commit: vi.fn(),
@@ -369,7 +369,7 @@ describe('showProjectTab', () => {
     call.showTabSession.mockClear();
     showProjectTab(project, 'session');
     expect(call.showTabSession).toHaveBeenCalledWith(session);
-    delete maybe.sessionsTabMode;
+    Reflect.deleteProperty(maybe, 'sessionsTabMode');
   });
 
   test('the Session tab of a task log stays; with nothing behind it, it falls back to the Overview', () => {

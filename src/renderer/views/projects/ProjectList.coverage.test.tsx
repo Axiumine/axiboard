@@ -9,7 +9,7 @@ import { first, must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { env: spyBag(), model: spyBag(), render: spyBag(), menus: spyBag(), rows: spyBag() };
+  return { env: spyBag('ArchivedSection', 'SessionRow', 'archivedSessionsOf', 'chooseProjectIcon', 'findTreeProject', 'launchFromTrack', 'leaveOutOfSearch', 'projectSessionsAll', 'projectsUi', 'searchMatchIds', 'selectSession', 'showContextMenu', 'showNewSessionMenu', 'visibleSessionCount'), model: spyBag('groupSessions', 'otherFolderOpen', 'paneGroupMode', 'sessionsWithoutProject'), render: spyBag('refreshProjectDrawer', 'refreshProjectDrawers', 'renderProjectList', 'selectProject', 'toggleOtherSessions', 'toggleProjectDrawer'), menus: spyBag('projectMenuItems', 'sessionMenuItems', 'showNewSessionMenu', 'trackMenuItems'), rows: spyBag('map', 'toggleProjectStar') };
 });
 
 vi.mock('./list-env', () => ({ E: bags.env, standIn: (_name: string, fn: unknown) => fn }));

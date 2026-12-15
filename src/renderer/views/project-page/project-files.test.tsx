@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { must } from '../../../../testing/must';
 
 const mocks = vi.hoisted(() => ({
-  own: {},
+  own: Object.create(null) as Record<string, unknown>,
   files: new Map<string, unknown>(),
   more: { filesUi: vi.fn(), filesState: vi.fn() },
   showProjectTab: vi.fn(),

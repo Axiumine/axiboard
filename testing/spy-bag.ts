@@ -6,21 +6,23 @@
 import { vi } from 'vitest';
 import type { Mock } from 'vitest';
 
-export type SpyBag = Record<string, Mock>;
+export type SpyBag<K extends string = string> = Record<K, Mock>;
 
 /**
- * A bag whose properties are created as they are read: `bag.render(1)` is a spy that recorded the call. A test may set a
- * property (to `undefined`, say, for a call a page can lack) and `delete` it to bring the spy back.
+ * A bag whose properties are created as they are read: `bag.render(1)` is a spy that recorded the call. The names a test uses
+ * are given, so reading one is a `Mock` for the compiler (an index signature would make each one possibly undefined). A
+ * name not given still works at run time. A test may replace a property and `Reflect.deleteProperty` it to bring the spy back.
  */
-export function spyBag(): SpyBag {
-  const bag: SpyBag = {};
+export function spyBag<K extends string>(...names: K[]): SpyBag<K> {
+  const bag: Record<string, Mock> = {};
+  for (const name of names) Object.defineProperty(bag, name, { value: vi.fn(), writable: true, configurable: true, enumerable: true });
   return new Proxy(bag, {
     get(target, name) {
       if (typeof name !== 'string') return undefined;
-      if (Object.hasOwn(target, name)) return target[name];
+      if (Object.hasOwn(target, name)) return Reflect.get(target, name);
       const spy = vi.fn();
       Object.defineProperty(target, name, { value: spy, writable: true, configurable: true, enumerable: true });
       return spy;
     },
-  });
+  }) as SpyBag<K>;
 }

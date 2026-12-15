@@ -7,7 +7,7 @@ import { first, must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { call: spyBag(), more: spyBag() };
+  return { call: spyBag('trackColors'), more: spyBag('deleteTrackFlow', 'loadProjects', 'toggleTrackDone') };
 });
 const mocks = vi.hoisted(() => ({ alert: vi.fn() }));
 

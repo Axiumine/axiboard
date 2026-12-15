@@ -1,0 +1,316 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The schedules model: the cache, the labels, the launch of a due schedule, the menus and the chip. Its neighbours (the
+// dialog, the context menu, the shell's launch and project loader, the native question) are stand-ins.
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+
+const stubs = vi.hoisted(() => ({
+  showScheduleDialog: vi.fn(),
+  showContextMenu: vi.fn(),
+  launchNewSession: vi.fn(),
+  loadProjects: vi.fn(),
+  alertOnTarget: vi.fn(),
+  confirmOnTarget: vi.fn(),
+}));
+
+vi.mock('./ScheduleDialog', () => ({ showScheduleDialog: stubs.showScheduleDialog }));
+vi.mock('../../ui/context-menu', () => ({ showContextMenu: stubs.showContextMenu }));
+vi.mock('../../app/shell/open-session', () => ({ launchNewSession: stubs.launchNewSession }));
+vi.mock('../../app/shell/projects', () => ({ loadProjects: stubs.loadProjects }));
+vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: stubs.alertOnTarget, confirmOnTarget: stubs.confirmOnTarget }));
+
+import * as model from './schedules-model';
+import type { Schedule, ScheduleLaunch, ScheduleMenuItem } from './schedules-model';
+
+type Api = Record<string, ReturnType<typeof vi.fn>>;
+const w = window as unknown as { api?: Api };
+
+const A: Schedule = { id: 'a', name: 'Alpha', enabled: true, every: '15m', projectId: 'p', trackId: null };
+const B: Schedule = { id: 'b', name: 'Beta', enabled: false, every: '15m', projectId: 'p', trackId: 't1' };
+const C: Schedule = { id: 'c', name: 'Gamma', enabled: true, every: '15m', cwd: '/work/dir' };
+
+function useApi(extra: Api = {}): Api {
+  const api: Api = {
+    listSchedules: vi.fn().mockResolvedValue([A, B, C]),
+    getEffectiveSettings: vi.fn().mockResolvedValue({ model: 'x' }),
+    resolveScheduleLaunch: vi.fn(),
+    updateSchedule: vi.fn().mockResolvedValue({}),
+    deleteSchedule: vi.fn().mockResolvedValue({}),
+    onScheduleDue: vi.fn(),
+    ...extra,
+  };
+  w.api = api;
+  return api;
+}
+
+beforeEach(async () => {
+  for (const stub of Object.values(stubs)) stub.mockReset();
+  stubs.launchNewSession.mockResolvedValue(undefined);
+  stubs.confirmOnTarget.mockReturnValue(true);
+  useApi({ listSchedules: vi.fn().mockResolvedValue([]) });
+  await model.loadSchedules();
+  useApi();
+});
+
+afterEach(() => {
+  delete w.api;
+  vi.restoreAllMocks();
+});
+
+test('loadSchedules caches the list; a failure or a non-list empties the cache', async () => {
+  expect(await model.loadSchedules()).toEqual([A, B, C]);
+  expect(model.scheduleById('b')).toEqual(B);
+  expect(model.scheduleById('zzz')).toBeNull();
+  expect(model.scheduleById(null)).toBeNull();
+
+  useApi({ listSchedules: vi.fn().mockResolvedValue({ not: 'a list' }) });
+  expect(await model.loadSchedules()).toEqual([]);
+
+  useApi({ listSchedules: vi.fn().mockRejectedValue(new Error('down')) });
+  expect(await model.loadSchedules()).toEqual([]);
+});
+
+test('folder and project schedules come from the cache, a project node\'s own list first', async () => {
+  await model.loadSchedules();
+  expect(model.schedulesForFolder('/work/dir')).toEqual([C]);
+  expect(model.schedulesForFolder('/other')).toEqual([]);
+  expect(model.schedulesForProject({ id: 'p' })).toEqual([A, B]);
+  expect(model.schedulesForProject(null)).toEqual([C]);
+  const own = [{ id: 'z', name: 'Zeta' }];
+  expect(model.schedulesForProject({ id: 'p', schedules: own })).toBe(own);
+});
+
+test('why a schedule is not firing', () => {
+  expect(model.schedulePauseLabel({ ...A, enabled: false })).toBe('off');
+  expect(model.schedulePauseLabel(A, { status: 'done' })).toBe('paused: project done');
+  const project = { id: 'p', tracks: [{ id: 't1', status: 'done' }, { id: 't2' }] };
+  expect(model.schedulePauseLabel({ ...A, trackId: 't1' }, project)).toBe('paused: track done');
+  expect(model.schedulePauseLabel({ ...A, trackId: 't2' }, project)).toBe('');
+  expect(model.schedulePauseLabel({ ...A, trackId: 't1' }, { id: 'p' })).toBe('');
+  expect(model.schedulePauseLabel({ ...A, trackId: 't1' })).toBe('');
+  expect(model.schedulePauseLabel(A)).toBe('');
+});
+
+test('the next run: the pause reason, "never" for a schedule that cannot come due, else the description', () => {
+  expect(model.scheduleNextRunLabel({ ...A, enabled: false })).toBe('off');
+  expect(model.scheduleNextRunLabel({ id: 'x', name: 'X', enabled: true, every: 'nonsense' })).toBe('never');
+  expect(model.scheduleNextRunLabel(A)).toMatch(/\S/);
+  expect(model.scheduleNextRunLabel(A)).not.toBe('never');
+});
+
+test('the last run: never, a bad date, or the formatted date', () => {
+  expect(model.scheduleLastRunLabel(A)).toBe('never');
+  expect(model.scheduleLastRunLabel({ ...A, lastRunAt: 'not a date' })).toBe('never');
+  expect(model.scheduleLastRunLabel({ ...A, lastRunAt: '2026-01-05T09:30:00Z' })).not.toBe('never');
+});
+
+test('launching ignores a launch main could not resolve', async () => {
+  for (const launch of [null, undefined, { error: 'x' }, {}, { schedule: A }] as (ScheduleLaunch | null | undefined)[]) {
+    await model.launchScheduledSession(launch);
+  }
+  expect(stubs.launchNewSession).not.toHaveBeenCalled();
+});
+
+test('a due schedule starts an ordinary session of its runtime with its prompt, without taking focus', async () => {
+  const launch: ScheduleLaunch = { schedule: { ...A, prompt: 'do it' }, target: { projectPath: '/p' } };
+  await model.launchScheduledSession(launch);
+  const [target, options, behaviour] = stubs.launchNewSession.mock.calls[0] as [unknown, Record<string, unknown>, unknown];
+  expect(target).toBe(launch.target);
+  expect(options).toMatchObject({ runtime: 'claude', initialPrompt: 'do it', scheduleId: 'a' });
+  expect(options.unattended).toBeUndefined();
+  expect(behaviour).toEqual({ focus: false });
+  expect(w.api?.getEffectiveSettings).toHaveBeenCalledWith('/p');
+});
+
+test('an unattended launch says so, and a schedule can name its runtime and its own configuration', async () => {
+  const launch: ScheduleLaunch = { schedule: { ...A, prompt: 'p', sessionConfig: { codex: { codexModel: 'm' } } }, target: { projectPath: '/p' }, runtime: 'codex' };
+  await model.launchScheduledSession(launch, { unattended: true });
+  const options = stubs.launchNewSession.mock.calls[0]?.[1] as Record<string, unknown>;
+  expect(options).toMatchObject({ runtime: 'codex', unattended: true, codexModel: 'm' });
+});
+
+test('run now: a launch error is shown, else the schedule starts', async () => {
+  const api = useApi();
+  api.resolveScheduleLaunch.mockResolvedValueOnce({ error: 'no folder' });
+  await model.runScheduleNow(A);
+  expect(stubs.alertOnTarget).toHaveBeenCalledWith('no folder');
+  expect(stubs.launchNewSession).not.toHaveBeenCalled();
+
+  api.resolveScheduleLaunch.mockResolvedValueOnce({ schedule: A, target: { projectPath: '/p' } });
+  await model.runScheduleNow(A);
+  expect(api.resolveScheduleLaunch).toHaveBeenLastCalledWith('a');
+  expect(stubs.launchNewSession).toHaveBeenCalledTimes(1);
+});
+
+test('turning a schedule on or off reloads on success and shows the error otherwise', async () => {
+  const api = useApi();
+  await model.toggleScheduleEnabled(A);
+  expect(api.updateSchedule).toHaveBeenCalledWith('a', { enabled: false });
+  expect(api.listSchedules).toHaveBeenCalledTimes(1);
+  expect(stubs.loadProjects).toHaveBeenCalledTimes(1);
+
+  api.updateSchedule.mockResolvedValueOnce({ error: 'bad' });
+  await model.toggleScheduleEnabled(B);
+  expect(stubs.alertOnTarget).toHaveBeenCalledWith('bad');
+  expect(api.updateSchedule).toHaveBeenLastCalledWith('b', { enabled: true });
+  expect(stubs.loadProjects).toHaveBeenCalledTimes(1);
+});
+
+test('deleting asks first, then reloads, or shows the error', async () => {
+  const api = useApi();
+  stubs.confirmOnTarget.mockReturnValueOnce(false);
+  await model.deleteScheduleFlow(A);
+  expect(stubs.confirmOnTarget.mock.calls[0]?.[0]).toContain('Delete the scheduled task “Alpha”?');
+  expect(api.deleteSchedule).not.toHaveBeenCalled();
+
+  await model.deleteScheduleFlow(A);
+  expect(api.deleteSchedule).toHaveBeenCalledWith('a');
+  expect(stubs.loadProjects).toHaveBeenCalledTimes(1);
+
+  api.deleteSchedule.mockResolvedValueOnce({ error: 'locked' });
+  await model.deleteScheduleFlow(A);
+  expect(stubs.alertOnTarget).toHaveBeenCalledWith('locked');
+  expect(stubs.loadProjects).toHaveBeenCalledTimes(1);
+});
+
+function rowsOf(items: ScheduleMenuItem[]): string[] {
+  return items.map(item => item.head ?? (item.sep ? '---' : item.label ?? ''));
+}
+
+test('the menu rows of a list: one row per schedule with its submenu, then a row to add one', () => {
+  const items = model.scheduleMenuItems([A, { ...B, enabled: false }], { projectId: 'p', trackId: null }, { id: 'p' });
+  expect(rowsOf(items)).toEqual(['Scheduled tasks', 'Alpha', 'Beta', '---', 'New scheduled task…']);
+  expect(items[1]).toMatchObject({ muted: false });
+  expect(items[2]).toMatchObject({ muted: true, hint: 'off' });
+  const sub = items[1]?.submenu ?? [];
+  expect(rowsOf(sub)).toEqual(['every 15 minutes', 'Edit…', 'Run now', 'Turn off', '---', 'Delete…']);
+  expect(items[2]?.submenu?.[3]?.label).toBe('Turn on');
+});
+
+test('each submenu row does its job', async () => {
+  const api = useApi();
+  api.resolveScheduleLaunch.mockResolvedValue({ error: 'e' });
+  const project = { id: 'p' };
+  const items = model.scheduleMenuItems([A], { projectId: 'p', trackId: 'tt' }, project);
+  const sub = items[1]?.submenu ?? [];
+  sub[1]?.onClick?.();
+  expect(stubs.showScheduleDialog).toHaveBeenLastCalledWith({ schedule: A, project });
+  await sub[2]?.onClick?.();
+  expect(api.resolveScheduleLaunch).toHaveBeenCalledWith('a');
+  await sub[3]?.onClick?.();
+  expect(api.updateSchedule).toHaveBeenCalledWith('a', { enabled: false });
+  await sub[5]?.onClick?.();
+  expect(api.deleteSchedule).toHaveBeenCalledWith('a');
+  items.at(-1)?.onClick?.();
+  expect(stubs.showScheduleDialog).toHaveBeenLastCalledWith({ projectId: 'p', trackId: 'tt', project });
+});
+
+test('a menu without schedules is the add row alone', () => {
+  expect(rowsOf(model.scheduleMenuItems([], { cwd: '/w' }))).toEqual(['New scheduled task…']);
+});
+
+test('the Sessions-tab clock opens the dialog when the folder has no schedule, else the menu', async () => {
+  const anchor = document.createElement('button');
+  model.showFolderScheduleMenu('/work/dir', anchor);
+  expect(stubs.showScheduleDialog).toHaveBeenCalledWith({ cwd: '/work/dir' });
+  expect(stubs.showContextMenu).not.toHaveBeenCalled();
+
+  await model.loadSchedules();
+  model.showFolderScheduleMenu('/work/dir', anchor);
+  const [items, options] = stubs.showContextMenu.mock.calls[0] as [ScheduleMenuItem[], { anchor: Element }];
+  expect(rowsOf(items)).toEqual(['Scheduled tasks', 'Gamma', '---', 'New scheduled task…']);
+  expect(options.anchor).toBe(anchor);
+});
+
+test('the project button opens the dialog when the project has none, else rows grouped by track', async () => {
+  const anchor = document.createElement('button');
+  const empty = { id: 'q' };
+  model.showProjectScheduleMenu(empty, anchor);
+  expect(stubs.showScheduleDialog).toHaveBeenCalledWith({ projectId: 'q', trackId: null, project: empty });
+
+  await model.loadSchedules();
+  const project = { id: 'p', tracks: [{ id: 't1', name: 'Track one' }, { id: 't2', name: 'Track two' }] };
+  model.showProjectScheduleMenu(project, anchor);
+  const items = stubs.showContextMenu.mock.calls[0]?.[0] as ScheduleMenuItem[];
+  expect(rowsOf(items)).toEqual(['General', 'Alpha', 'Track one', 'Beta', '---', 'New scheduled task…']);
+  items.at(-1)?.onClick?.();
+  expect(stubs.showScheduleDialog).toHaveBeenLastCalledWith({ projectId: 'p', trackId: null, project });
+});
+
+test('a project without tracks lists its schedules under General', async () => {
+  await model.loadSchedules();
+  model.showProjectScheduleMenu({ id: 'p' }, document.createElement('button'));
+  const items = stubs.showContextMenu.mock.calls[0]?.[0] as ScheduleMenuItem[];
+  expect(rowsOf(items)).toEqual(['General', 'Alpha', '---', 'New scheduled task…']);
+});
+
+test('the clock button is tinted and badged by how many schedules it has', () => {
+  const btn = document.createElement('button');
+  model.decorateScheduleButton(btn, []);
+  expect(btn.title).toBe('New scheduled task');
+  expect(btn.classList.contains('has-schedules')).toBe(false);
+
+  model.decorateScheduleButton(btn, [A]);
+  expect(btn.title).toBe('1 scheduled task');
+  expect(btn.querySelector('.schedule-count')?.textContent).toBe('1');
+  expect(btn.classList.contains('all-off')).toBe(false);
+
+  model.decorateScheduleButton(btn, [{ ...A, enabled: false }, { ...B }]);
+  expect(btn.title).toBe('2 scheduled tasks');
+  expect(btn.querySelectorAll('.schedule-count')).toHaveLength(1);
+  expect(btn.querySelector('.schedule-count')?.textContent).toBe('2');
+  expect(btn.classList.contains('all-off')).toBe(true);
+
+  model.decorateScheduleButton(btn, []);
+  expect(btn.querySelector('.schedule-count')).toBeNull();
+  expect(btn.title).toBe('New scheduled task');
+});
+
+test('the chip of a scheduled session: empty without a schedule id, the name and the time, or the clock alone', async () => {
+  expect(model.scheduleChipHtml(null)).toBe('');
+  expect(model.scheduleChipHtml({})).toBe('');
+  await model.loadSchedules();
+
+  const full = model.scheduleChipHtml({ scheduleId: 'a', scheduledAt: '2026-01-05T09:30:00Z' });
+  expect(full).toContain('pane-tag--schedule');
+  expect(full).toContain('Alpha');
+  expect(full).toContain(' · ');
+  expect(full).toContain('Started by the scheduled task “Alpha” at ');
+
+  const unknown = model.scheduleChipHtml({ scheduleId: 'gone' });
+  expect(unknown).toContain('Scheduled');
+  expect(unknown).not.toContain(' · ');
+  expect(unknown).toContain('Started by the scheduled task “Scheduled”"');
+
+  const compact = model.scheduleChipHtml({ scheduleId: 'a', scheduledAt: '2026-01-05T09:30:00Z' }, { compact: true });
+  expect(compact).toContain('pane-tag--icon');
+  expect(compact).not.toContain('Alpha</span>');
+});
+
+test('main\'s schedule-due starts the session, unattended; a failure is logged', async () => {
+  const api = useApi();
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  model.subscribeScheduleDue();
+  const listener = api.onScheduleDue.mock.calls[0]?.[0] as (launch: unknown) => void;
+  listener({ schedule: A, target: { projectPath: '/p' } });
+  await vi.waitFor(() => expect(stubs.launchNewSession).toHaveBeenCalledTimes(1));
+  expect((stubs.launchNewSession.mock.calls[0]?.[1] as Record<string, unknown>).unattended).toBe(true);
+
+  stubs.launchNewSession.mockRejectedValueOnce(new Error('boom'));
+  listener({ schedule: A, target: { projectPath: '/p' } });
+  await vi.waitFor(() => expect(error).toHaveBeenCalledWith('[schedule] launch failed', expect.any(Error)));
+});
+
+test('a page without the due event subscribes to nothing', () => {
+  const api = useApi();
+  delete api.onScheduleDue;
+  expect(() => model.subscribeScheduleDue()).not.toThrow();
+  delete w.api;
+  expect(() => model.subscribeScheduleDue()).not.toThrow();
+});
+
+test('the default launch goes through the shell\'s launchNewSession', async () => {
+  const target = { projectPath: '/p' };
+  await model.scheduleCalls.launchNewSession(target, { a: 1 }, { focus: false });
+  expect(stubs.launchNewSession).toHaveBeenCalledWith(target, { a: 1 }, { focus: false });
+});

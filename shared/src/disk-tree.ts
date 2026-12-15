@@ -65,7 +65,7 @@ type Ask = (dir: string, again: boolean, limit: number) => Promise<DiskFolderAns
 
 const DIR_PREFIX = 'dir:';
 const OTHER_FILES_ID = 'disk:other-files';
-const MORE_ID = /^more:\d+:/;
+const MORE_PREFIX = 'more:';
 /** How many entries a folder opens to, and how many each "N more" adds. */
 const FIRST = 10;
 const NEXT = 100;
@@ -75,12 +75,12 @@ const FRESH_MS = 10 * 60 * 1000;
 
 // ---- The rows' ids ----
 
-const moreId = (dir: string, from: number): string => `more:${String(from)}:${dir}`;
+const moreId = (dir: string, from: number): string => `${MORE_PREFIX}${String(from)}:${dir}`;
 
 /** The folder a row opens, or opens more of; null for a row that opens something else. */
 function dirOfRow(id: string, mount: string | null): string | null {
   if (id.startsWith(DIR_PREFIX)) return id.slice(DIR_PREFIX.length);
-  if (MORE_ID.test(id)) return id.replace(MORE_ID, '');
+  if (id.startsWith(MORE_PREFIX)) return id.slice(id.indexOf(':', MORE_PREFIX.length) + 1);
   return id === OTHER_FILES_ID ? mount : null;
 }
 

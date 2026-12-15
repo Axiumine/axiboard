@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-15
+
 ### Added
 
 - In the Task Manager's disk ring, every folder of a project, and **Other files**, opens to its ten largest entries, folders and files; every folder in them opens in turn, and **N more** opens to the next hundred. A folder that holds a project says so. The projects behind "N other projects" open to their folders, too.

@@ -140,6 +140,7 @@
   "getSetting": "invoke get-setting",
   "getShellProfiles": "invoke get-shell-profiles",
   "getSideAnswers": "invoke get-side-answers",
+  "getSidebarCounts": "invoke get-sidebar-counts",
   "getSidebarWindowOnTop": "invoke sidebar-window-get-on-top",
   "getSquadStory": "invoke get-squad-story",
   "getStats": "invoke get-stats",

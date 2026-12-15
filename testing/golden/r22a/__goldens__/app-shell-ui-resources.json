@@ -670,6 +670,10 @@
           "args": []
         },
         {
+          "method": "getSidebarCounts",
+          "args": []
+        },
+        {
           "method": "getProcessUsage",
           "args": []
         },
@@ -717,6 +721,10 @@
         },
         {
           "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getSidebarCounts",
           "args": []
         },
         {
@@ -1060,6 +1068,10 @@
         "</div>"
       ],
       "calls": [
+        {
+          "method": "getSidebarCounts",
+          "args": []
+        },
         {
           "method": "getProcessUsage",
           "args": []

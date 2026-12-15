@@ -5,6 +5,7 @@
 // domains (ipc/*) and the app's parts (app/*) read through getters, and the
 // helpers that stayed here. Modules are required, not imported, so that they
 // load in this order and when they are needed.
+import { register as registerSidebarCounts } from './ipc/sidebar-counts';
 import type { BrowserWindow as BrowserWindowType, MenuItemConstructorOptions, WindowOpenHandlerResponse } from 'electron';
 import type { HcEngine } from './hc-engine';
 import type { ClientHandle } from './remote-server';
@@ -835,6 +836,7 @@ require('./ipc/app').register(ipcMain, {
 });
 
 // --- IPC: MCP bridge ---
+registerSidebarCounts(ipcMain, () => ({ claudeAccounts, readOpenedFilesState }));
 // The diff answers, and files as the panels, the editor and the Files tab use them (ipc/files.ts).
 require('./ipc/files').register(ipcMain, () => ({
   resolvePendingDiff, resolveTerminalFiles, resolveDocumentLink, openFileExternally, shell, BrowserWindow, ShareMenu, shareFile,
@@ -920,9 +922,7 @@ function scanMdFiles(dir: string) {
 // Opened: files dropped on the sidebar (files-drop.js). Pinned: any file of
 // the tab, kept at its top in the order the user gives. Its project groups
 // can be pinned the same way.
-function readOpenedFilesState() {
-  return openedFiles.normalizeOpenedFiles(getSetting(openedFiles.OPENED_FILES_SETTING));
-}
+const readOpenedFilesState = () => openedFiles.normalizeOpenedFiles(getSetting(openedFiles.OPENED_FILES_SETTING));
 
 function describeOpenedFilesState(state: OpenedFilesState) {
   return openedFiles.describeOpenedFiles(state, { home: os.homedir() });

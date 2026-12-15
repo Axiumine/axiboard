@@ -17,6 +17,7 @@ export interface LicenseDocumentsApi {
 
 export interface WindowApi {
   getPlans(): Promise<unknown>;
+  getSidebarCounts(): Promise<unknown>;
   readPlan(filename?: unknown, dir?: unknown): Promise<unknown>;
   savePlan(filePath?: unknown, content?: unknown): Promise<unknown>;
   getStats(account?: unknown): Promise<unknown>;

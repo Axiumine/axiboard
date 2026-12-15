@@ -14,6 +14,7 @@
 // (commandsMain(), improverMain(): none in a window without them).
 import type { AppProject, AppSession, PendingSession } from './state';
 import { byIdInPage, queryAllInPage } from '../../views/sidebar/page-lookups';
+import { setTabFigure } from '../../views/sidebar/tab-figures';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { every, rearm } from './scheduler';
 import { POLL_FAST_MS, POLL_IDLE_MS, app, attentionSessions, el, ideLostSessions, openSessions, pendingSessions, responseReadySessions, sessionBusyState, sessionEventTimes, sessionMap } from './state';
@@ -115,6 +116,7 @@ export async function pollActiveSessions(): Promise<void> {
 }
 
 export function updateRunningIndicators(): void {
+  setTabFigure('sessions', app.activePtyIds.size);
   queryAllInPage<HTMLElement>('.session-item').forEach(item => {
     const id = item.dataset.sessionId as string;
     const running = app.activePtyIds.has(id);

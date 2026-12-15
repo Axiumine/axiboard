@@ -33,6 +33,9 @@ export type ListedFile = { filePath: string; filename: string; displayPath: stri
 /** get-opened-files, set-file-pinned, remove-opened-file: the opened files, most recent first, and the pinned files and project groups. */
 export type OpenedFilesAnswer = { opened: (ListedFile & { openedAt: string })[]; pinned: ListedFile[]; pinnedProjects: string[] };
 
+/** get-sidebar-counts: how many plans there are, and the paths of the opened files, without reading any of them. */
+export type SidebarCounts = { plans: number; openedFiles: string[] };
+
 /** An agent file (CLAUDE.md, AGENTS.md, memory…) of get-memories. */
 export type MemoryFile = { filename: string; filePath: string; modified: string; displayPath: string; source?: string };
 

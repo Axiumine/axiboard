@@ -132,6 +132,7 @@
   "handle get-setting",
   "handle get-shell-profiles",
   "handle get-side-answers",
+  "handle get-sidebar-counts",
   "handle get-squad-story",
   "handle get-stats",
   "handle get-task-run",

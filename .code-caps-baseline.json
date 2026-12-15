@@ -641,7 +641,7 @@
     "testing/golden/r20b/scenarios.js::file::-": 2064,
     "testing/golden/r21/sessions-scenarios.js::file::-": 773,
     "testing/golden/r21/window-scenarios.js::file::-": 543,
-    "testing/golden/r22a/app-page.js::file::-": 646,
+    "testing/golden/r22a/app-page.js::file::-": 645,
     "testing/golden/r22b/keyboard-scenarios.js::file::-": 531,
     "testing/golden/r9/knowledge.fixtures.ts::file::-": 1992,
     "testing/renderer-classic.js::file::-": 686

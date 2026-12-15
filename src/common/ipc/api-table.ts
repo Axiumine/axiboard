@@ -18,6 +18,7 @@ export interface IpcMember {
 
 export const API_TABLE = {
   getPlans: { kind: 'invoke', channel: 'get-plans', args: [] },
+  getSidebarCounts: { kind: 'invoke', channel: 'get-sidebar-counts', args: [] },
   readPlan: { kind: 'invoke', channel: 'read-plan', args: ['filename', 'dir'] },
   savePlan: { kind: 'invoke', channel: 'save-plan', args: ['filePath', 'content'] },
   getStats: { kind: 'invoke', channel: 'get-stats', args: ['account'] },

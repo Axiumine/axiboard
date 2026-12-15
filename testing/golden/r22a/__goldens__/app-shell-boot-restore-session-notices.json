@@ -655,6 +655,10 @@
           ]
         },
         {
+          "method": "getSidebarCounts",
+          "args": []
+        },
+        {
           "method": "getProcessUsage",
           "args": []
         },
@@ -728,6 +732,16 @@
         },
         {
           "method": "getCommandCatalogClis",
+          "args": []
+        },
+        {
+          "method": "onOpenedFilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAppVersion",
           "args": []
         },
         {

@@ -34,6 +34,8 @@ export function wtRefFolderName(ref: unknown): string {
   return String(ref || '').replace(/[\\/]+/g, '-').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|-+$/g, '').slice(0, 80);
 }
 
+type TemplateVar = 'BASE_PATH' | 'BASE_ROOT' | 'BASE_NAME' | 'REF_NAME' | 'INDEX' | 'PROJECT_ROOT';
+
 /** The template filled in for a preview; main adds a number when the folder is taken. */
 export function wtPreviewTemplate(
   template: unknown,
@@ -43,7 +45,7 @@ export function wtPreviewTemplate(
 ): string {
   const base = String(repo?.mainPath || '').replace(/\.git$/i, '');
   const parts = base.split(/[\\/]/);
-  const vars: Record<string, string> = {
+  const vars: Record<TemplateVar, string> = {
     BASE_PATH: base,
     BASE_ROOT: parts.slice(0, -1).join('/') || '/',
     BASE_NAME: parts[parts.length - 1] || '',
@@ -51,7 +53,7 @@ export function wtPreviewTemplate(
     INDEX: '1',
     PROJECT_ROOT: projectRoot || '',
   };
-  return String(template || '').replace(/\$(BASE_PATH|BASE_ROOT|BASE_NAME|REF_NAME|INDEX|PROJECT_ROOT)/g, (_m, name: string) => vars[name] ?? '');
+  return String(template || '').replace(/\$(BASE_PATH|BASE_ROOT|BASE_NAME|REF_NAME|INDEX|PROJECT_ROOT)/g, (_m, name: TemplateVar) => vars[name]);
 }
 
 export function wtOptionsHtml(items: readonly WtOption[], selected: string): string {

@@ -78,7 +78,7 @@ describe('an image', () => {
     world.api.readFileForPanel.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
     const pending = panel._reloadFromDisk();
     panel.open('Text', '/a.txt', 'keep this');
-    answer({ ok: true, ...IMAGE });
+    answer({ ...IMAGE });
     await pending;
     expect(panel.getContent()).toBe('keep this');
     world.api.readFileForPanel.mockResolvedValueOnce({ ok: false });
@@ -139,7 +139,7 @@ describe('a PowerPoint file', () => {
     const panel = makePanel();
     panel.open('Deck', '/slides.pptx', undefined, DECK);
     const first = frameOf(panel.previewEl);
-    world.api.readFileForPanel.mockResolvedValueOnce({ ok: true, ...DECK });
+    world.api.readFileForPanel.mockResolvedValueOnce({ ...DECK, ok: true });
     await panel._reloadFromDisk();
     expect(frameOf(panel.previewEl)).not.toBe(first);
   });

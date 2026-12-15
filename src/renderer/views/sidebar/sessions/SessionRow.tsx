@@ -3,7 +3,7 @@
 // A session's row of the Sessions tab (legacy sidebar.js: buildSessionItem and the handlers
 // bindSessionListEvents gave it), as React. The row is drawn from the data of the last render
 // (`SessionRowData`); a row whose rename is open stays as it was until the next render.
-import { useLayoutEffect, useRef } from 'react';
+import { useCallback } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactElement } from 'react';
 import { ICONS } from '../../../ui/icons';
 import { htmlNodes } from '../../projects/html-nodes';
@@ -33,18 +33,15 @@ interface RowProps {
 
 /** The input a rename opens in place of the summary. */
 function RenameInput({ sessionId, entry, ui }: { sessionId: string; entry: RenameEntry; ui: SidebarUi }): ReactElement {
-  const ref = useRef<HTMLInputElement>(null);
-  useLayoutEffect(() => {
-    const input = ref.current;
+  // The input starts with the name, selected and in focus (React calls this with null when the input leaves).
+  const start = useCallback((input: HTMLInputElement | null) => {
     if (!input) return;
     input.value = entry.initial;
     input.focus();
     input.select();
   }, [entry]);
-  const save = async (): Promise<void> => {
+  const save = async (input: HTMLInputElement): Promise<void> => {
     if (entry.cancelled) return;
-    const input = ref.current;
-    if (!input) return;
     const { session } = entry;
     const newName = input.value.trim();
     const fallback = session.aiTitle || session.summary;
@@ -55,8 +52,8 @@ function RenameInput({ sessionId, entry, ui }: { sessionId: string; entry: Renam
   };
   return (
     <input
-      type="text" className="session-rename-input" ref={ref}
-      onBlur={() => { void save(); }}
+      type="text" className="session-rename-input" ref={start}
+      onBlur={(e) => { void save(e.currentTarget); }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') e.currentTarget.blur();
         if (e.key === 'Escape') {

@@ -8,7 +8,7 @@
 //      project (INFISICAL_SECRET_PATH names another). With only INFISICAL_PROJECT_ID and INFISICAL_ENVIRONMENT set, the
 //      `infisical` CLI is the route: it must be installed and logged in (or hold INFISICAL_TOKEN).
 //   2. the repository's .env file (a linked worktree reads the main working tree's, which is where the file lives);
-//   3. the process environment: what GitHub passes to CI from a repository secret.
+//   3. the process environment. (The release workflow reads the token from Infisical itself, with OIDC: release.yml.)
 //
 // Infisical configured but unusable (a gap in its settings, wrong credentials, unreachable, no secret) is a failure with
 // the cause, never a fall back to 2 or 3: a gate that quietly used another token would hide a broken setup.

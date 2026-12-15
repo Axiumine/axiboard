@@ -123,28 +123,54 @@ jobs:
           retention-days: 30
 
   # Qodana (qodana.yaml: the jetbrains/qodana-js image pinned by digest, the profile, the exclusions, the bootstrap
-  # and the failure conditions). It needs the repository secret QODANA_TOKEN, the Qodana Cloud token of this project:
-  # without it the scan is left out, with a warning, and the release goes on (the other gates still hold it).
-  # `npm run qodana` runs the same scan on a computer, with the token from Infisical or .env. When
-  # .qodana-baseline.sarif.json is there, the findings it lists are tolerated and only new ones count
-  # (docs/quality-gates.md).
+  # and the failure conditions). Its token, QODANA_TOKEN, is in Infisical only, in the folder /main of the Axiboard
+  # project: the job logs in there with GitHub's OIDC token, as the machine identity the repository variables name
+  # (INFISICAL_URL, INFISICAL_IDENTITY_ID, INFISICAL_PROJECT_ID, INFISICAL_ENVIRONMENT), and no secret is stored on
+  # GitHub. Without those variables the scan is left out, with a warning, and the release goes on (the other gates
+  # still hold it). `npm run qodana` runs the same scan on a computer, with the token from Infisical. The findings
+  # of .qodana-baseline.sarif.json are tolerated and only new ones count (docs/quality-gates.md).
   qodana:
     name: qodana
-    # Our private runners: the linter runs in Docker. Never GitHub-hosted: the token is in the job.
+    # Our private runners: the linter runs in Docker, and Infisical is on our network. Never GitHub-hosted: the token
+    # is in the job.
     runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 60
+    permissions:
+      contents: read
+      # The OIDC token Infisical checks: it says the job runs for a tag of this repository.
+      id-token: write
     steps:
-      - name: Is the QODANA_TOKEN secret there
+      - name: Is Infisical set up for this repository
         id: token
         env:
-          # A boolean: the secret itself does not enter this step.
-          HAS_TOKEN: ${{ secrets.QODANA_TOKEN != '' }}
+          URL: ${{ vars.INFISICAL_URL }}
+          IDENTITY: ${{ vars.INFISICAL_IDENTITY_ID }}
+          PROJECT: ${{ vars.INFISICAL_PROJECT_ID }}
+          ENVIRONMENT: ${{ vars.INFISICAL_ENVIRONMENT }}
         run: |
-          echo "present=$HAS_TOKEN" >> "$GITHUB_OUTPUT"
-          if [ "$HAS_TOKEN" != "true" ]; then
-            echo "::warning::The repository secret QODANA_TOKEN is missing, so this release is not scanned by Qodana. Add it to scan the next ones (gh secret set QODANA_TOKEN --repo $GITHUB_REPOSITORY)."
-            echo "Qodana was left out: the repository secret QODANA_TOKEN is missing." >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$URL" ] && [ -n "$IDENTITY" ] && [ -n "$PROJECT" ] && [ -n "$ENVIRONMENT" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::The repository variables of Infisical are not all set (INFISICAL_URL, INFISICAL_IDENTITY_ID, INFISICAL_PROJECT_ID, INFISICAL_ENVIRONMENT), so this release is not scanned by Qodana."
+            echo "Qodana was left out: the repository variables of Infisical are not all set." >> "$GITHUB_STEP_SUMMARY"
           fi
+      # QODANA_TOKEN only, as an environment variable of the steps after this one (masked in the log).
+      - name: QODANA_TOKEN from Infisical
+        if: steps.token.outputs.present == 'true'
+        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
+        env:
+          # The address of a file on the runner, when Infisical's certificate is from the owner's own CA.
+          NODE_EXTRA_CA_CERTS: ${{ vars.INFISICAL_CA_CERTS }}
+        with:
+          method: oidc
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          domain: ${{ vars.INFISICAL_URL }}
+          project-id: ${{ vars.INFISICAL_PROJECT_ID }}
+          env-slug: ${{ vars.INFISICAL_ENVIRONMENT }}
+          secret-path: /main
+          secret-name: QODANA_TOKEN
+          export-type: env
+          include-imports: false
       - if: steps.token.outputs.present == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -158,8 +184,7 @@ jobs:
           fi
       - if: steps.token.outputs.present == 'true'
         uses: JetBrains/qodana-action@ebc36052f1e11cb3d0c02c2de950d70d538d9e30 # v2026.3.2
-        env:
-          QODANA_TOKEN: ${{ secrets.QODANA_TOKEN }}
+        # QODANA_TOKEN is in the environment since the Infisical step.
         with:
           args: ${{ steps.baseline.outputs.args }}
           # A whole-project scan: a release is not a pull request.

@@ -336,7 +336,6 @@
         "      <div id=\"process-viewer\" style=\"display: none\">",
         "        <div id=\"process-viewer-header\">",
         "          <span id=\"process-viewer-title\">Task Manager</span>",
-        "          <span id=\"process-viewer-subtitle\">RAM per session</span>",
         "          <span class=\"pm-status\" id=\"process-viewer-status\"></span>",
         "          <button aria-label=\"Refresh now\" id=\"process-viewer-refresh\" title=\"Refresh now\" type=\"button\"></button>",
         "          <button aria-label=\"Close\" id=\"process-viewer-close\" title=\"Close\" type=\"button\">×</button>",

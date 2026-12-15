@@ -146,7 +146,7 @@ export interface CbmLocatorModule {
 /** What knowledge.ts and the Node Knowledge tab are handed: cbm-client.ts's client. */
 export interface CbmClient {
   [method: string]: unknown;
-  stop(): unknown;
+  stop(): unknown; call: import('./graph-usage-types').CbmCaller['call'];
 }
 
 /** cbm-client.ts. */
@@ -164,7 +164,7 @@ export interface CbmClientModule {
 interface KnowledgeFolderChange { projectId?: string; folder?: { path?: string } | null; change?: string }
 
 /** knowledge.ts. */
-export interface KnowledgeModule {
+export type KnowledgeModule = {
   globalSettings(): { binaryPath?: string | null };
   init(ctx: {
     db: DbModule;
@@ -188,7 +188,7 @@ export interface KnowledgeModule {
   applyConfigDefaults(): Promise<unknown>;
   reconcileExclusions(): Promise<unknown>;
   refreshProjectFolders(): unknown;
-}
+} & import('./graph-usage-types').KnowledgeService;
 
 /** What main.ts itself reads and writes of a session. */
 interface MainOwnSession {

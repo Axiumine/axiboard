@@ -20,9 +20,9 @@ const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, 
 require('./cli-flags').answerCliFlags(process.argv, app);
 // Capture every IPC handler as it is registered, so the remote-access server
 // can call the same functions. Must run before the first registration below.
-require('./ipc-registry').install(ipcMain);
+const { install: installIpcRegistry, getHandler } = require('./ipc-registry') as typeof import('./ipc-registry');
+installIpcRegistry(ipcMain);
 const { addSink, emit } = require('./broadcast') as typeof import('./broadcast');
-const { getHandler } = require('./ipc-registry') as typeof import('./ipc-registry');
 const nacl = require('tweetnacl') as typeof import('tweetnacl');
 const qrcode = require('qrcode-generator') as typeof import('qrcode-generator');
 const { createRemoteProtocol } = require('../../shared/src/remote-protocol') as typeof import('../../shared/src/remote-protocol');
@@ -1313,20 +1313,19 @@ async function measureProcessUsage() {
   };
 }
 
-// The processes' and the projects' usage, for the Task Manager (ipc/process-usage.ts).
+// The processes', the projects' and the code graphs' usage, for the Task Manager (ipc/process-usage.ts, graph-usage.ts).
 require('./ipc/process-usage').register(ipcMain, () => ({ measureProcessUsage, diskUsage }));
 
-// How much disk each project takes with its attached folders (disk-usage.js):
-// measured in the background, kept for half an hour; the Task Manager's disk
-// ring asks while it is open, and "Measure again" forces a new measurement; listMounts: what "Other files" opens.
+// How much disk each project takes with its attached folders (disk-usage.js), and each code graph (graph-usage.ts):
+// measured in the background and kept; the Task Manager asks while it is open, and "Measure again" forces a new one.
+// listMounts: what "Other files" opens.
 const { createDiskUsage } = require('./disk-usage') as typeof import('./disk-usage');
-const diskUsage = createDiskUsage({
-  listProjects: () => dbModule.listProjects().map(p => ({
-    id: p.id, name: p.name, root: p.root, status: p.status, folders: dbModule.listProjectFolders(p.id).map(f => f.path),
-  })),
-  listMounts: async () => (await readDisks()).map((disk: { mount: string }) => disk.mount),
-  log,
-});
+const { registerGraphUsage } = require('./graph-usage') as import('./graph-usage-types').GraphUsageModule;
+const measuredProjects = () => dbModule.listProjects().map(p => ({
+  id: p.id, name: p.name, root: p.root, status: p.status, folders: dbModule.listProjectFolders(p.id).map(f => f.path),
+}));
+const diskUsage = createDiskUsage({ listProjects: measuredProjects, listMounts: async () => (await readDisks()).map((disk: { mount: string }) => disk.mount), log });
+registerGraphUsage(ipcMain, { listProjects: measuredProjects, client: cbmClient, knowledge, log });
 
 // --- Pages in a window of their own: the Task Manager and Stats (app/page-windows.ts) ---
 // And the small window every page of its own opens in, its place, size and

@@ -24,6 +24,12 @@
       {
         "method": "getProjectDiskUsage",
         "args": []
+      },
+      {
+        "method": "getGraphUsage",
+        "args": [
+          false
+        ]
       }
     ]
   },
@@ -46,6 +52,12 @@
       {
         "method": "getProjectDiskUsage",
         "args": []
+      },
+      {
+        "method": "getGraphUsage",
+        "args": [
+          false
+        ]
       }
     ]
   }

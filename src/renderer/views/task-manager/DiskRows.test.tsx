@@ -24,6 +24,7 @@ function snap(open: string[], dirs: Record<string, DiskDirState>): Snapshot {
     drawn: true, data: null, error: null, expanded: new Set(), stopAsked: new Set(), stopInFlight: new Set(), killAsked: new Set(),
     activeSlice: null, projectDisk: null, openLegend: new Set(open.map(dir => `dir:${dir}`)), diskDirs: new Map(Object.entries(dirs)),
     mem: null, disk: null,
+    layout: { view: 'ram', merged: false, full: null, touched: null }, graphs: { usage: null, open: new Set(), deleting: new Set(), indexing: new Set() },
   };
 }
 

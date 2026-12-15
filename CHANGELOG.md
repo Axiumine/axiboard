@@ -9,11 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- In the Task Manager's disk ring, every folder of a project, and **Other files**, opens to its ten largest entries (folders and files, with what the rest adds up to); every folder in them opens in turn. A folder that holds a project says so.
+- In the Task Manager's disk ring, every folder of a project, and **Other files**, opens to its ten largest entries (folders and files, with what the rest adds up to); every folder in them opens in turn. A folder that holds a project says so. The projects behind "N other projects" open to their folders, too.
+- The Task Manager shows how much disk the code graphs of codebase-memory-mcp take: in the disk's ring, and in a table of their own, in all, for each project, and those nothing uses any more, because their folder is gone or is in no project. **Free** deletes the graphs whose folder is gone; any other can be deleted or indexed again one by one.
+- In the Task Manager, a button at the top right of each card gives it the whole page (Esc goes back).
 
 ### Changed
 
 - The disk ring measures the projects several at a time instead of one after the other, so the first measurement is faster.
+- Under the Task Manager's cards a switch picks the table, **RAM** or **Disk**; **Merge views** shows both, each under its card. The page takes all the width there is.
 
 ### Fixed
 

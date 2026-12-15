@@ -3,7 +3,7 @@
 // The page of the Node Knowledge tab's coverage tests (knowledge/*.coverage*.test.tsx): the project, a status, the
 // project page's calls (page-deps.ts) answered by the test, and window.api answering by name.
 import { render } from '@testing-library/react';
-import { act, createElement, createRef } from 'react';
+import { act, createElement, createRef, useLayoutEffect, useState } from 'react';
 import type { ComponentType } from 'react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { unmountIsland } from '../../app/mount';
@@ -84,14 +84,21 @@ export function knowledgeHarness(): KnowledgeHarness {
 
 /**
  * A view of the registry drawn alone in its host (#kn-view), with the props the tab gives it: the project, the folder,
- * the tab's state of the project, and redraw functions that are spies.
+ * the tab's state of the project, and a `redraw` that draws the view again (and is a spy). `redrawTab` is a spy.
  */
-export function renderKnowledgeView(View: ComponentType<KnowledgeViewProps>, options: { folder?: string; project?: KnProject } = {}) {
+export function renderKnowledgeView(View: ComponentType<KnowledgeViewProps>, options: { folder?: string; project?: KnProject; body?: HTMLElement } = {}) {
   const proj = options.project ?? project();
   const hostRef = createRef<HTMLDivElement>();
+  let bump: () => void = () => undefined;
+  const redraw = vi.fn(() => { bump(); });
   const props: KnowledgeViewProps = {
-    project: proj, folder: options.folder ?? '/work/api', body: document.createElement('div'), state: knState(proj), hostRef, redraw: vi.fn(), redrawTab: vi.fn(),
+    project: proj, folder: options.folder ?? '/work/api', body: options.body ?? document.createElement('div'), state: knState(proj), hostRef, redraw, redrawTab: vi.fn(),
   };
-  const result = render(createElement('div', { ref: hostRef, id: 'kn-view' }, createElement(View, props)));
+  function Host() {
+    const [, setTick] = useState(0);
+    useLayoutEffect(() => { bump = () => { setTick(t => t + 1); }; });
+    return createElement(View, props);
+  }
+  const result = render(createElement('div', { ref: hostRef, id: 'kn-view' }, createElement(Host)));
   return { ...result, props };
 }

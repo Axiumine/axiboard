@@ -32,11 +32,13 @@ function fakeCbm() {
 }
 
 function fakeHc() {
-  const hc = { found: null, created: [], error: null, located: [], closed: 0 };
+  const hc = { found: null, created: [], error: null, located: [], closed: 0, records: [], mayBe: [] };
   hc.engine = {
-    mayBeRunning: () => [],
+    mayBeRunning: () => hc.mayBe,
     close: () => { hc.closed += 1; },
-    list: async () => [],
+    list: async () => hc.records,
+    adopt: async (record) => ({ record, detach: true, kill() {} }),
+    isConnected: () => true,
     spawn: async () => ({}),
   };
   return hc;
@@ -69,8 +71,9 @@ function fakeControlServer() {
     return {
       start: async (port) => {
         server.starts.push(port);
+        if (server.gate) await server.gate;
         if (server.startError) throw server.startError;
-        return port || server.port;
+        return server.forcePort ?? (port || server.port);
       },
       stop: async () => { server.stops += 1; },
       url: () => server.urlValue,

@@ -45,6 +45,16 @@ exclude:
       - test
       - testing
       - e2e
+      - '**/*.test.*'
+      - '**/*.scenarios.*'
+      - '**/*.golden.*'
+  # The page stubs of the golden harness are template strings of JavaScript that the harness injects ahead of the code
+  # under test: the declarations in them are read, as globals, by scripts loaded after them, which Qodana cannot see.
+  - name: JSUnusedLocalSymbols
+    paths:
+      - testing/golden/r13b/file-panel.fixtures.ts
+      - testing/golden/r13b/files.fixtures.ts
+      - testing/golden/r15/plans.fixtures.ts
   - name: All
     paths:
       - node_modules

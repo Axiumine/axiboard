@@ -142,7 +142,7 @@ function loadTerminalPage(opts = {}) {
   // window.api: every call logged; promises for the invoke-style ones.
   const results = { ...(opts.results || {}) };
   const listeners = {};
-  const api = new Proxy({ platform: opts.platform || 'darwin' }, {
+  win.api = new Proxy({ platform: opts.platform || 'darwin' }, {
     get(target, key) {
       if (typeof key !== 'string') return undefined;
       if (key in target) return target[key];
@@ -160,7 +160,6 @@ function loadTerminalPage(opts = {}) {
       };
     },
   });
-  win.api = api;
   const emit = (name, ...args) => (listeners[name] || []).forEach(fn => fn(...args));
 
   // xterm and its addons.

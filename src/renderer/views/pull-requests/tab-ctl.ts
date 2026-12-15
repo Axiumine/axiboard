@@ -115,7 +115,8 @@ export class PrTabCtl {
   }
 
   showDialog(node: ReactNode): void {
-    this.dialog = { key: ++this.dialogSeq, node };
+    this.dialogSeq += 1;
+    this.dialog = { key: this.dialogSeq, node };
     this.touch('dialog');
   }
 

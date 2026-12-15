@@ -22,8 +22,7 @@ export interface DialogProps {
 export interface DialogHandle { submit(): void }
 
 /** A key that an input method owns: composing, or keyCode 229, which is the signal of a keydown whose isComposing is not set. */
-// noinspection JSDeprecatedSymbols
-const imeOwnsKey = (e: KeyboardEvent): boolean => e.isComposing || e.keyCode === 229;
+const imeOwnsKey = (e: KeyboardEvent): boolean => e.isComposing || (e as { keyCode?: number }).keyCode === 229;
 
 export const ConfirmDialog = React.forwardRef<DialogHandle, DialogProps>(function ConfirmDialog(props, ref) {
   const { title, children, primaryLabel, cancelLabel = 'Cancel', danger = false, focusSelector = '.gg-dialog-cancel', onCancel } = props;

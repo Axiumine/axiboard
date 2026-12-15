@@ -113,7 +113,7 @@ ${scripts.map(src => `<script src="${src}"></script>`).join('\n')}
  * globals and functions of other files), recorded instead of run. Runs in the
  * page before the code under test, on both sides.
  */
-export const PAGE_STUBS = `/** @noinspection JSUnusedLocalSymbols */
+export const PAGE_STUBS = `
 window.__effects = [];
 window.__menu = [];
 window.__log = (what, detail) => window.__effects.push({ what, detail });

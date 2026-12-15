@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The tabs of the editors (public/editor-tabs.js): their labels, what stays
 // open behind them, and a session's file panel built on them (views/files/file-panel.ts).
-const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');

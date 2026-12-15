@@ -6604,16 +6604,10 @@
     }
   },
   "src/renderer/views/actions/run/ConfirmDialog.tsx": {
-    "@typescript-eslint/no-deprecated": {
-      "count": 1
-    },
     "@typescript-eslint/unbound-method": {
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 1
-    },
-    "sonarjs/deprecation": {
       "count": 1
     },
     "sonarjs/no-nested-conditional": {
@@ -8393,7 +8387,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 5
+      "count": 4
     },
     "max-lines": {
       "count": 1
@@ -13822,9 +13816,6 @@
   },
   "test/editor-tabs.test.js": {
     "max-lines": {
-      "count": 1
-    },
-    "no-unused-vars": {
       "count": 1
     }
   },

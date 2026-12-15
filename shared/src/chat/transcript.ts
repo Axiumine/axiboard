@@ -91,14 +91,6 @@ function toolSummary(name: string, input: any): string {
   return line.length > 160 ? `${line.slice(0, 160)}…` : line;
 }
 
-// How Claude Code's compaction summary starts, for transcripts without the isCompactSummary mark.
-const COMPACT_SUMMARY = /^This session is being continued from a previous conversation\b/;
-
-/** Whether a transcript entry is the summary a compaction left (Claude Code marks it isCompactSummary). */
-function isCompactSummary(entry: any, text: string): boolean {
-  return entry?.type === 'user' && (entry.isCompactSummary === true || COMPACT_SUMMARY.test(text));
-}
-
 /** A slash command as Claude Code records it: <command-name>/x</command-name><command-args>…</command-args>. */
 function slashCommand(text: string): string | null {
   const name = /<command-name>([\s\S]*?)<\/command-name>/.exec(text)?.[1]?.trim();
@@ -278,6 +270,14 @@ class Transcript {
     if (images) changed = this.push({ kind: entry.type, id: `${baseId}:${firstImage}`, text: '', images, time }) || changed;
     return changed;
   }
+}
+
+// How Claude Code's compaction summary starts, for transcripts without the isCompactSummary mark.
+const COMPACT_SUMMARY = /^This session is being continued from a previous conversation\b/;
+
+/** Whether a transcript entry is the summary a compaction left (Claude Code marks it isCompactSummary). */
+function isCompactSummary(entry: any, text: string): boolean {
+  return entry?.type === 'user' && (entry.isCompactSummary === true || COMPACT_SUMMARY.test(text));
 }
 
 export {

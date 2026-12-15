@@ -15,15 +15,17 @@ afterEach(cleanup);
 const NOW = new Date('2026-01-10T12:00:00Z');
 const RUN: RunInfo = { id: 1, number: 1, title: 'Build', workflow: 'CI', path: '.github/workflows/ci.yml', event: 'push', status: 'completed', conclusion: 'success', sha: 'abcdef1234', url: 'https://github.example/run/1' };
 const step = (number: number, patch: Partial<StepInfo> = {}): StepInfo => ({ number, name: `Step ${number}`, status: 'completed', conclusion: 'success', startedAt: '2026-01-10T11:00:00Z', completedAt: '2026-01-10T11:01:00Z', ...patch });
-/** A property given as undefined is an absent one, as GitHub's answers have them (the strict options tell the two apart). */
-function present<T extends object>(patch: { [K in keyof T]?: T[K] | undefined }): Partial<T> {
-  return Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined)) as Partial<T>;
+/** `base` with `patch` laid over it, a property the patch gives as undefined being taken away (the strict options tell absent from undefined). */
+function merged<T extends object>(base: T, patch: { [K in keyof T]?: T[K] | undefined }): T {
+  const out: Record<string, unknown> = { ...base, ...patch };
+  for (const key of Object.keys(out)) if (out[key] === undefined) Reflect.deleteProperty(out, key);
+  return out as T;
 }
 type Loose<T> = { [K in keyof T]?: T[K] | undefined };
-const job = (patch: Loose<JobInfo> = {}): JobInfo => ({
+const job = (patch: Loose<JobInfo> = {}): JobInfo => merged<JobInfo>({
   id: 5, name: 'build', status: 'completed', conclusion: 'success', createdAt: '2026-01-10T10:59:00Z', startedAt: '2026-01-10T11:00:00Z', completedAt: '2026-01-10T11:02:00Z',
-  url: 'https://github.example/job/5', sha: 'abcdef1234', labels: [], steps: [step(1)], ...present<JobInfo>(patch),
-});
+  url: 'https://github.example/job/5', sha: 'abcdef1234', labels: [], steps: [step(1)],
+}, patch);
 
 describe('JobHead', () => {
   const head = (j: JobInfo, extra: { canWrite?: boolean; run?: RunInfo | null } = {}) => {

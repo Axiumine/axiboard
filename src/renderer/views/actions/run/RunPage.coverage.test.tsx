@@ -20,13 +20,14 @@ const RUN: RunInfo = {
 const job = (id: number, name: string, patch: Partial<JobInfo> = {}): JobInfo => ({
   id, name, status: 'completed', conclusion: 'success', startedAt: '2026-01-10T10:00:00Z', completedAt: '2026-01-10T10:02:00Z', labels: [], steps: [], ...patch,
 });
-/** A property given as undefined is an absent one, as GitHub's answers have them (the strict options tell the two apart). */
-function present<T extends object>(patch: { [K in keyof T]?: T[K] | undefined }): Partial<T> {
-  return Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined)) as Partial<T>;
+/** `base` with `patch` laid over it, a property the patch gives as undefined being taken away (the strict options tell absent from undefined). */
+function merged<T extends object>(base: T, patch: { [K in keyof T]?: T[K] | undefined }): T {
+  const out: Record<string, unknown> = { ...base, ...patch };
+  for (const key of Object.keys(out)) if (out[key] === undefined) Reflect.deleteProperty(out, key);
+  return out as T;
 }
 type Loose<T> = { [K in keyof T]?: T[K] | undefined };
-const base = (): Pick<RunAnswer, 'jobs'> => ({ jobs: [job(10, 'build')] });
-const answerOf = (patch: Loose<RunAnswer> = {}, run: Loose<RunInfo> = {}): RunAnswer => ({ ...base(), run: { ...RUN, ...present<RunInfo>(run) }, ...present<RunAnswer>(patch) });
+const answerOf = (patch: Loose<RunAnswer> = {}, run: Loose<RunInfo> = {}): RunAnswer => merged<RunAnswer>({ run: merged(RUN, run), jobs: [job(10, 'build')] }, patch);
 const onAct = () => vi.fn();
 
 beforeEach(() => {
@@ -324,7 +325,7 @@ describe('the summary', () => {
   });
 
   test('a run answered with no list of jobs still draws its page', () => {
-    summary(answerOf({ jobs: undefined as unknown as JobInfo[] }));
+    summary({ ...answerOf(), jobs: undefined as unknown as JobInfo[] });
     expect(screen.getByRole('heading', { name: /Fix the build/ })).toBeInTheDocument();
   });
 
@@ -340,7 +341,7 @@ describe('the summary', () => {
   });
 
   test('the Usage tab of a run with no jobs totals 0s', () => {
-    render(<Usage answer={answerOf({ jobs: undefined as unknown as JobInfo[] })} now={NOW} />);
+    render(<Usage answer={{ ...answerOf(), jobs: undefined as unknown as JobInfo[] }} now={NOW} />);
     expect(need(document.querySelector('.act-tfoot'), 'total').textContent).toBe('0s');
   });
 });

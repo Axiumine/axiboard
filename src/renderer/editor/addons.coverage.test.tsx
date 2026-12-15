@@ -3,7 +3,7 @@
 // The add-ons the editor loads when it needs them: the registry's names, one load per name and the errors (the Vim
 // add-on's :w: addons/vim.test.tsx).
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { addonNames, loadAddon, loadedAddon, registerLoadedAddon } from './addons';
+import { addonNames, loadAddon, loadedAddon, reasonText, registerLoadedAddon } from './addons';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -50,6 +50,15 @@ describe('the registry', () => {
     await expect(loadAddon('toString')).rejects.toThrow("Could not load the editor's toString (no such add-on)");
     vi.stubGlobal('document', undefined);
     await expect(loadAddon('lang-less-other')).rejects.toThrow("No page to load the editor's lang-less-other into");
+  });
+});
+
+describe('reasonText', () => {
+  test('is the message of an Error, and the text of anything else that was thrown', () => {
+    expect(reasonText(new Error('boom'))).toBe('boom');
+    expect(reasonText('plain reason')).toBe('plain reason');
+    expect(reasonText(42)).toBe('42');
+    expect(reasonText(null)).toBe('null');
   });
 });
 

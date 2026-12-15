@@ -521,7 +521,7 @@
     "src/renderer/views/sidebar/page-lookups.ts::TS2375": 1,
     "src/renderer/views/sidebar/session-list.ts::TS2532": 1,
     "src/renderer/views/sidebar/sessions/model.ts::TS2322": 1,
-    "src/renderer/views/sidebar/sessions/model.ts::TS2345": 3,
+    "src/renderer/views/sidebar/sessions/model.ts::TS2345": 1,
     "src/renderer/views/sidebar/sessions/model.ts::TS2379": 1,
     "src/renderer/views/sidebar/sessions/model.ts::TS2532": 1,
     "src/renderer/views/split/session-split.ts::TS2379": 3,

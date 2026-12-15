@@ -7,7 +7,7 @@
 // The tests give a stand-in.
 import { noteScreen } from '../../app/nav/nav-back';
 import { loadProjects } from '../../app/shell/projects';
-import { dismissSession, isDismissibleSession, pollActiveSessions } from '../../app/shell/running';
+import { confirmAndStopSession, dismissSession, isDismissibleSession, pollActiveSessions } from '../../app/shell/running';
 import {
   app, attentionSessions, openSessions, responseReadySessions, sessionBusyState, sessionMap, sessionSubagentState,
   projectWindow, sessionWindow,
@@ -91,6 +91,7 @@ export interface HelpersEnv extends LaunchesEnv {
   forgetTerminalHistory(sessionId: string): unknown;
   readonly isDismissibleSession: ((sessionId: string) => boolean) | undefined;
   dismissSession(sessionId: string): unknown;
+  confirmAndStopSession(sessionId: string): unknown;
   forkSessionInPlace(session: PSession): unknown;
   toggleSessionStar(session: PSession): unknown;
   sessionStarColor(session: PSession): string;
@@ -158,6 +159,7 @@ export const pageHelpersEnv: HelpersEnv = {
   forgetTerminalHistory: (sessionId) => { forgetTerminalHistory(sessionId); },
   get isDismissibleSession() { return isDismissibleSession; },
   dismissSession: (sessionId) => dismissSession(sessionId),
+  confirmAndStopSession: (sessionId) => confirmAndStopSession(sessionId),
   forkSessionInPlace: (session) => forkSessionInPlace(session),
   toggleSessionStar: (session) => toggleSessionStar(session as never),
   sessionStarColor: (session) => sessionStarColor(session as never),

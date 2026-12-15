@@ -8,8 +8,8 @@ import { prAfterTexts, prAfterTextsMulti, prReadTexts, prRepoState, prRepaintIte
 import type { PrTabState } from './tab';
 import { pageHas } from './page-deps';
 import { prdState } from './detail';
-import { REPO_A, REPO_B, all, listAnswer, mountTab, one, pr, settle } from './tab-coverage-kit';
-import type { Mounted } from './tab-coverage-kit';
+import { REPO_A, REPO_B, all, listAnswer, mountTab, one, pr, settle } from '../../../../testing/pull-requests-tab-coverage-kit';
+import type { Mounted } from '../../../../testing/pull-requests-tab-coverage-kit';
 
 let current: Mounted | null = null;
 afterEach(() => {

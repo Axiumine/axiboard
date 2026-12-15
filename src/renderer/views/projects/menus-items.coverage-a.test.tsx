@@ -139,7 +139,7 @@ describe('the new session menu', () => {
     expect(shown[1]).toEqual({ anchor: null });
 
     m('showContextMenu').mockClear();
-    showNewSessionMenu(project(), null, document.body);
+    showNewSessionMenu(project({ tracks: undefined }), null, document.body);
     const plain = m('showContextMenu').mock.calls[0] as [MenuItem[], { anchor: unknown }];
     expect(labels(plain[0])).not.toContain('In a track');
     expect(plain[1]).toEqual({ anchor: document.body });

@@ -9,8 +9,8 @@ import {
 } from './detail';
 import type { DetailState } from './detail';
 import { pageHas } from './page-deps';
-import { COMMITS_ENTRY, conversationEntry, installSeams, listPr, openDetail, PROJECT_BASE, settle } from './detail-coverage-kit';
-import type { Opened } from './detail-coverage-kit';
+import { COMMITS_ENTRY, conversationEntry, installSeams, listPr, openDetail, PROJECT_BASE, settle } from '../../../../testing/pull-requests-detail-coverage-kit';
+import type { Opened } from '../../../../testing/pull-requests-detail-coverage-kit';
 
 let open: Opened | null = null;
 afterEach(() => {

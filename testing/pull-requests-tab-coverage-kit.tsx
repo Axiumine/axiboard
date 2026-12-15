@@ -5,9 +5,9 @@
 // stubs, and the fixtures of GitHub's answers. Nothing here asserts: the tests do.
 import { act } from '@testing-library/react';
 import { vi } from 'vitest';
-import { pageDeps, pageHas } from './page-deps';
-import { renderProjectPullRequestsTab, prTabState } from './tab';
-import type { Pr, PrTabState, Project } from './tab';
+import { pageDeps, pageHas } from '../src/renderer/views/pull-requests/page-deps';
+import { renderProjectPullRequestsTab, prTabState } from '../src/renderer/views/pull-requests/tab';
+import type { Pr, PrTabState, Project } from '../src/renderer/views/pull-requests/tab';
 
 export const REPO_A = '/work/demo-a';
 export const REPO_B = '/work/demo-b';

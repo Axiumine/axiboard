@@ -7,8 +7,8 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { prConfirmDialog, prMergeDialog, prMergeParams, prOpenActionDialog, prRepoState, renderProjectPullRequestsTab } from './tab';
 import { pageDeps, pageHas } from './page-deps';
 import { gitTabState } from '../git-workspace/workspace';
-import { HEAD_OID, REPO_A, REPO_B, all, listAnswer, mountTab, one, pageAnswer, pr, settle } from './tab-coverage-kit';
-import type { Mounted } from './tab-coverage-kit';
+import { HEAD_OID, REPO_A, REPO_B, all, listAnswer, mountTab, one, pageAnswer, pr, settle } from '../../../../testing/pull-requests-tab-coverage-kit';
+import type { Mounted } from '../../../../testing/pull-requests-tab-coverage-kit';
 
 let current: Mounted | null = null;
 afterEach(() => {

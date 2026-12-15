@@ -7,8 +7,8 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { PR_CHECKS_POLL_MS, prFlushPending, prdAfterPaint, prdRefresh, prdRepaint } from './detail';
 import type { DetailCtx } from './detail';
 import { pageHas } from './page-deps';
-import { checksEntry, clickOn, editsOf, listPr, one, openDetail } from './detail-coverage-kit';
-import type { Opened } from './detail-coverage-kit';
+import { checksEntry, clickOn, editsOf, listPr, one, openDetail } from '../../../../testing/pull-requests-detail-coverage-kit';
+import type { Opened } from '../../../../testing/pull-requests-detail-coverage-kit';
 
 let open: Opened | null = null;
 afterEach(() => {

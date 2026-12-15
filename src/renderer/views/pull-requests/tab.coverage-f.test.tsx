@@ -8,8 +8,8 @@ import { prFocusTitle, prRepoData, prRepoState, prSaveTitle, prTabState, rowLive
 import type { Pr, PrRepoData } from './tab';
 import { PrTabCtl } from './tab-ctl';
 import { prdState } from './detail';
-import { installApi, installSeams, listAnswer, mountTab, one, pr, settle, REPO_A } from './tab-coverage-kit';
-import type { Mounted, Seams } from './tab-coverage-kit';
+import { installApi, installSeams, listAnswer, mountTab, one, pr, settle, REPO_A } from '../../../../testing/pull-requests-tab-coverage-kit';
+import type { Mounted, Seams } from '../../../../testing/pull-requests-tab-coverage-kit';
 
 let current: Mounted | null = null;
 let seams: Seams | null = null;

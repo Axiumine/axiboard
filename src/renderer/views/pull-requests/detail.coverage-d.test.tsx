@@ -7,8 +7,8 @@ import { act, fireEvent } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { PR_DETAIL_TAB_KEY, prdRefresh } from './detail';
 import { closeOpenSidePicker } from './side-picker';
-import { all, clickOn, comment, conversationEntry, editsOf, listPr, one, openDetail, settle, thread } from './detail-coverage-kit';
-import type { Opened } from './detail-coverage-kit';
+import { all, clickOn, comment, conversationEntry, editsOf, listPr, one, openDetail, settle, thread } from '../../../../testing/pull-requests-detail-coverage-kit';
+import type { Opened } from '../../../../testing/pull-requests-detail-coverage-kit';
 
 let open: Opened | null = null;
 afterEach(() => {

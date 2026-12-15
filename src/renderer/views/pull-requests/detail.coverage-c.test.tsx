@@ -9,8 +9,8 @@ import {
   prChangeBaseDialog, prdDeleteDialog, prdLoadCommitFiles, prdLoadLog, prdOpenSidePicker, prdRerun, prdReviewDialog, prdToggleViewed,
 } from './detail';
 import { closeOpenSidePicker } from './side-picker';
-import { clickOn, comment, conversationEntry, editsOf, listPr, one, openDetail, optionsOf, settle } from './detail-coverage-kit';
-import type { Opened } from './detail-coverage-kit';
+import { clickOn, comment, conversationEntry, editsOf, listPr, one, openDetail, optionsOf, settle } from '../../../../testing/pull-requests-detail-coverage-kit';
+import type { Opened } from '../../../../testing/pull-requests-detail-coverage-kit';
 
 let open: Opened | null = null;
 afterEach(() => {

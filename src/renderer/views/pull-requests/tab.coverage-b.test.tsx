@@ -10,8 +10,8 @@ import {
 } from './tab';
 import type { Pr, PrTabState, Project } from './tab';
 import { pageDeps, pageHas } from './page-deps';
-import { HEAD_OID, REPO_A, REPO_B, installApi, installSeams, listAnswer, pageAnswer, pr, settle } from './tab-coverage-kit';
-import type { Api, Seams } from './tab-coverage-kit';
+import { HEAD_OID, REPO_A, REPO_B, installApi, installSeams, listAnswer, pageAnswer, pr, settle } from '../../../../testing/pull-requests-tab-coverage-kit';
+import type { Api, Seams } from '../../../../testing/pull-requests-tab-coverage-kit';
 
 let n = 0;
 let seams: Seams | null = null;

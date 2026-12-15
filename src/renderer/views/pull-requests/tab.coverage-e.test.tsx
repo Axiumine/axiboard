@@ -8,8 +8,8 @@ import { makeActions, prOpenPromptMenu, prRepoData, prRepoState, prTabState } fr
 import type { Project } from './tab';
 import { PrTabCtl } from './tab-ctl';
 import { pageHas } from './page-deps';
-import { installApi, installSeams, listAnswer, mountTab, one, pageAnswer, pr, settle, REPO_A, REPO_B, all } from './tab-coverage-kit';
-import type { Mounted, Seams } from './tab-coverage-kit';
+import { installApi, installSeams, listAnswer, mountTab, one, pageAnswer, pr, settle, REPO_A, REPO_B, all } from '../../../../testing/pull-requests-tab-coverage-kit';
+import type { Mounted, Seams } from '../../../../testing/pull-requests-tab-coverage-kit';
 
 let current: Mounted | null = null;
 let seams: Seams | null = null;

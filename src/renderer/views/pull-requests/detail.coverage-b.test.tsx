@@ -10,8 +10,8 @@ import {
 import type { DetailCtx } from './detail';
 import type { PrMessage } from './conversation';
 import { pageDeps } from './page-deps';
-import { comment, conversationEntry, editsOf, one, openDetail, settle, thread } from './detail-coverage-kit';
-import type { Opened } from './detail-coverage-kit';
+import { comment, conversationEntry, editsOf, one, openDetail, settle, thread } from '../../../../testing/pull-requests-detail-coverage-kit';
+import type { Opened } from '../../../../testing/pull-requests-detail-coverage-kit';
 
 let open: Opened | null = null;
 afterEach(() => {

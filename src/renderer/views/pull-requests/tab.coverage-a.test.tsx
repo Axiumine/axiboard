@@ -13,7 +13,7 @@ import type { Pr, PrEntry, PrRepoData, PrTabState, Project } from './tab';
 import type { RowMenuItem } from './list-helpers';
 import { pageDeps, pageHas } from './page-deps';
 import type { PrPageDeps } from './page-deps';
-import { pr } from './tab-coverage-kit';
+import { pr } from '../../../../testing/pull-requests-tab-coverage-kit';
 
 afterEach(() => {
   localStorage.clear();

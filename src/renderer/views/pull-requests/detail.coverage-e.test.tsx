@@ -4,8 +4,8 @@
 // the diffs GitHub gave no patch for, Retry, the layout buttons, a commit's files).
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { PR_FILE_VIEW_KEY } from './tab';
-import { COMMITS_ENTRY, HEAD_OID, all, clickOn, listPr, one, openDetail, optionsOf, editsOf, settle } from './detail-coverage-kit';
-import type { Opened } from './detail-coverage-kit';
+import { COMMITS_ENTRY, HEAD_OID, all, clickOn, listPr, one, openDetail, optionsOf, editsOf, settle } from '../../../../testing/pull-requests-detail-coverage-kit';
+import type { Opened } from '../../../../testing/pull-requests-detail-coverage-kit';
 
 let open: Opened | null = null;
 afterEach(() => {

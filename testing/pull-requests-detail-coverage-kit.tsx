@@ -7,12 +7,12 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { vi } from 'vitest';
-import { prRepoState, prTabState } from './tab';
-import type { Pr, PrRepoData, PrTabState, Project } from './tab';
-import { PrDetail, prdContext, prdState } from './detail';
-import type { ConversationEntry, DetailCtx, DetailState } from './detail';
-import type { PrMessage } from './conversation';
-import { pageDeps, pageHas } from './page-deps';
+import { prRepoState, prTabState } from '../src/renderer/views/pull-requests/tab';
+import type { Pr, PrRepoData, PrTabState, Project } from '../src/renderer/views/pull-requests/tab';
+import { PrDetail, prdContext, prdState } from '../src/renderer/views/pull-requests/detail';
+import type { ConversationEntry, DetailCtx, DetailState } from '../src/renderer/views/pull-requests/detail';
+import type { PrMessage } from '../src/renderer/views/pull-requests/conversation';
+import { pageDeps, pageHas } from '../src/renderer/views/pull-requests/page-deps';
 
 export const REPO = '/work/demo-repo';
 export const PROJECT_BASE: Project = { id: 'cov', name: 'demo', root: REPO, folders: [{ path: REPO }] };

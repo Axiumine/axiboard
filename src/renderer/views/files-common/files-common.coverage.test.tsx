@@ -8,7 +8,7 @@ vi.mock('../project-page/folder-git', () => ({
   folderChipLabel: (_project: unknown, folder: { path: string; branch?: string }) => (folder.branch ? `${folder.path.split('/').pop()} · ${folder.branch}` : folder.path.split('/').pop()),
 }));
 
-import { must } from '../../../../testing/cov12-dom';
+import { must } from '../../../../testing/page-doubles/cov12-dom';
 import { chatMentionFor } from './chat';
 import { timelineAgo } from './format';
 import { FICONS } from './icons';

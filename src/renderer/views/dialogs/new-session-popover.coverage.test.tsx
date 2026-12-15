@@ -4,7 +4,7 @@
 // a new account, the CLIs main reports, the position under the button, and the ways it closes.
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { must } from '../../../../testing/cov12-dom';
+import { must } from '../../../../testing/page-doubles/cov12-dom';
 
 const { launchNewSession, showNewSessionDialog, launchTerminalSession, resolveDefaultSessionOptions, openNewAccountDialog } = vi.hoisted(() => ({
   launchNewSession: vi.fn<(...args: unknown[]) => void>(),

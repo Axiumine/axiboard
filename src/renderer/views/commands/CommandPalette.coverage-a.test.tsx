@@ -6,7 +6,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { CommandCatalog, CommandDoc } from '../../../../shared/src/command-catalog-model';
-import { must } from '../../../../testing/cov12-dom';
+import { must } from '../../../../testing/page-doubles/cov12-dom';
 import { CommandPaletteView, Details } from './CommandPalette';
 import { CommandPaletteController } from './controller';
 import type { Palette, PaletteHost, Session, TerminalEntry } from './controller';

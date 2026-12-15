@@ -4,7 +4,7 @@
 // dragging, with the marks that say where it would land, and a row with no path to show.
 import { cleanup, createEvent, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { must } from '../../../../testing/cov12-dom';
+import { must } from '../../../../testing/page-doubles/cov12-dom';
 import { FilesList } from './FilesList';
 import type { FilesListActions, FilesListHelpers, FilesListProps, GroupModel, PinnedDrag, Pins } from './FilesList';
 

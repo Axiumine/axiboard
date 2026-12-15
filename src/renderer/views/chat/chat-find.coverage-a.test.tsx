@@ -3,7 +3,7 @@
 // The Chat's find engine (chat-find.ts) driven on a hand-made column: the text of the folded blocks (foldSegments),
 // the matches in the page and in folded blocks, the first match in sight, stepping, and a block opening for a match.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { domNodes, must } from '../../../../testing/cov12-dom';
+import { domNodes, must } from '../../../../testing/page-doubles/cov12-dom';
 import type { ChatRow } from '../../../../shared/src/chat/chat-groups';
 import type { ChatItem } from '../../../../shared/src/chat/transcript';
 import { createChatFindEngine, foldSegments } from './chat-find';

@@ -6,7 +6,7 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { CommandCatalog, CommandDoc } from '../../../../shared/src/command-catalog-model';
-import { must } from '../../../../testing/cov12-dom';
+import { must } from '../../../../testing/page-doubles/cov12-dom';
 import { app, attentionSessions, openSessions, sessionBusyState, sessionMap } from '../../app/shell/state';
 import { isMounted, unmountIsland } from '../../app/mount';
 import { chatEventHub } from '../chat/chat-test-events';

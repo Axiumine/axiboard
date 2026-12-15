@@ -3,7 +3,7 @@
 // The Chat's find engine (chat-find.ts), second part: the view scrolling to the current match, the search coming back
 // after new messages, the limit of matches, the selection that seeds the bar, the listeners and the clean-up.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { domNodes, must } from '../../../../testing/cov12-dom';
+import { domNodes, must } from '../../../../testing/page-doubles/cov12-dom';
 import { createChatFindEngine } from './chat-find';
 import type { ChatFindEngine, ChatFindHost, FoldSegment } from './chat-find';
 

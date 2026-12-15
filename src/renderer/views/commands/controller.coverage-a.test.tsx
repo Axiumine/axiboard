@@ -4,7 +4,7 @@
 // front, opening and closing the palette, a click outside, where it sits, and the pin.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { CommandCatalog, CommandDoc } from '../../../../shared/src/command-catalog-model';
-import { must } from '../../../../testing/cov12-dom';
+import { must } from '../../../../testing/page-doubles/cov12-dom';
 import { CommandPaletteController } from './controller';
 import type { PaletteHost, Session, TerminalEntry } from './controller';
 

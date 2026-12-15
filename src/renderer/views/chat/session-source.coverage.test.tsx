@@ -16,7 +16,7 @@ const { openSessions, attentionSessions, sessionBusyState, sessions, projectForS
 vi.mock('../../app/shell/state', () => ({ openSessions, attentionSessions, sessionBusyState, sessionMap: () => sessions }));
 vi.mock('../projects/helpers-island', () => ({ projectHelpers: () => ({ projectForSession }) }));
 
-import { must } from '../../../../testing/cov12-dom';
+import { must } from '../../../../testing/page-doubles/cov12-dom';
 import { chatEventHub } from './chat-test-events';
 import { cliLabel, fileContextOf, readSessionInfo, useChatSession } from './session-source';
 

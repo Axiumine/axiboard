@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import type { CatalogSessionState, CommandCatalog, CommandDoc } from '../../../../shared/src/command-catalog-model';
-import { must } from '../../../../testing/cov12-dom';
+import { must } from '../../../../testing/page-doubles/cov12-dom';
 import { CommandPaletteController } from './controller';
 import type { PaletteHost, Session, TerminalEntry } from './controller';
 

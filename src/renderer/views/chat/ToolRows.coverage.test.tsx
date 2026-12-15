@@ -11,7 +11,7 @@ import type { ChatItem } from '../../../../shared/src/chat/transcript';
 const { openFileRef } = vi.hoisted(() => ({ openFileRef: vi.fn<(...args: unknown[]) => void>() }));
 vi.mock('./open-file', () => ({ openFileRef }));
 
-import { must } from '../../../../testing/cov12-dom';
+import { must } from '../../../../testing/page-doubles/cov12-dom';
 import { ChatFindContext, foldAttributes, useFold } from './fold';
 import { elapsedLabel, StateStrip } from './StateStrip';
 import { ThinkingRow, ToolGroup, ToolRow, toolDetailsText, toolName } from './ToolRows';

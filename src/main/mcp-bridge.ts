@@ -95,8 +95,8 @@ export interface IdeBridgeSetup {
 
 interface QueuedCall { callId: number; name: string; args: Record<string, unknown> }
 
-const silent: McpLog = { debug() {}, info() {}, warn() {}, error() {} };
-let log: McpLog = silent;
+// Set by initIdeBridge: every use of the log is after it (startMcpServer and the bridge's callbacks need the client it makes).
+let log!: McpLog;
 let basePort: () => number = () => DEFAULT_IDE_BASE_PORT;
 let client: ReturnType<typeof createIdeBridgeClient> | null = null;
 

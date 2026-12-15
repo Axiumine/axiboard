@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { Terminal } = require('@xterm/xterm');
-const { findFileReferences, createFileLinkProvider, createLinkHandler } = require(srcPaths.file('public/terminal-links'));
+// The TypeScript source itself, which the terminal ships (the classic copy is generated from it for the page tests).
+const { findFileReferences, createFileLinkProvider, createLinkHandler, createTooltip, formatTarget } = require('../shared/src/terminal-links.ts');
 
 test('detection supports full Linux/macOS and Windows paths, home paths, quoting and locations', () => {
   const text = 'Saved to /work/daily.md. See (/work/app.js:12:3), `~/My Report.md` and [notes](</work/My Notes.md>).';
@@ -202,3 +202,131 @@ test('apostrophes in prose do not swallow full paths, and scoped package paths w
   assert.deepEqual(findFileReferences("It's saved in /work/app.js, isn't it?").map(m => m.reference), ['/work/app.js']);
   assert.deepEqual(findFileReferences('See /work/node_modules/@scope/pkg/index.js.').map(m => m.reference), ['/work/node_modules/@scope/pkg/index.js']);
 });
+
+test('a row the buffer lacks, prose with no file in it and a disposed provider link nothing', async t => {
+  const s = setup(t);
+  await s.write('just some words here');
+  assert.deepEqual(await s.links(1), []);
+  assert.equal(s.calls.length, 0, 'a line with no file reference is not resolved');
+  assert.deepEqual(await s.links(99), [], 'a row the buffer does not have');
+  await s.write('\r\n/work/notes.md');
+  assert.equal((await s.links(2)).length, 1);
+  s.provider.dispose();
+  assert.deepEqual(await s.links(2), []);
+  assert.equal(s.tooltips.at(-1), null, 'disposing hides the tooltip');
+});
+
+test('the provider keeps the answers of the last 128 lines for 1.5 seconds', async t => {
+  const s = setup(t);
+  await s.write(Array.from({ length: 140 }, (_, i) => `/work/file-${i}.md`).join('\r\n'));
+  for (let y = 1; y <= 140; y++) assert.equal((await s.links(y)).length, 1);
+  assert.equal(s.calls.length, 140);
+  await s.links(140);
+  assert.equal(s.calls.length, 140, 'a recent answer is kept');
+  await s.links(1);
+  assert.equal(s.calls.length, 141, 'the oldest one was dropped');
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  await s.links(140);
+  assert.equal(s.calls.length, 141);
+  now += 2000;
+  await s.links(140);
+  assert.equal(s.calls.length, 142, 'an answer older than 1.5 seconds is asked again');
+});
+
+test('a resolver that fails leaves the line without links, and one that answers nothing too', async t => {
+  const s = setup(t);
+  await s.write('/work/a.md');
+  const failing = createFileLinkProvider(s.terminal, { ...s.dependencies, resolve: async () => { throw new Error('gone'); } });
+  const silent = createFileLinkProvider(s.terminal, { ...s.dependencies, resolve: async () => null });
+  t.after(() => { failing.dispose(); silent.dispose(); });
+  for (const provider of [failing, silent]) assert.deepEqual(await new Promise(resolve => provider.provideLinks(1, resolve)), []);
+});
+
+test('the file link handler keeps the answers of the last 64 files for 1.5 seconds, and a long address is no file', async t => {
+  const calls = [], shown = [];
+  const handler = createLinkHandler({
+    getSession: () => ({ sessionId: 'one' }),
+    resolve: async references => { calls.push(references[0]); return [{ filePath: references[0], line: 7 }]; },
+    openFile() {}, openExternal() {}, hideTooltip() {}, showTooltip: (_event, text) => shown.push(text),
+  });
+  t.after(() => handler.dispose());
+  for (let i = 0; i < 70; i++) await handler.hover({}, `file:///work/f${i}.md`);
+  assert.equal(calls.length, 70);
+  await handler.hover({}, 'file:///work/f69.md');
+  assert.equal(calls.length, 70, 'a recent answer is kept');
+  await handler.hover({}, 'file:///work/f0.md');
+  assert.equal(calls.length, 71, 'the oldest one was dropped');
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  await handler.hover({}, 'file:///work/f0.md');
+  assert.equal(calls.length, 71);
+  now += 2000;
+  await handler.hover({}, 'file:///work/f0.md');
+  assert.equal(calls.length, 72, 'an answer older than 1.5 seconds is asked again');
+  const before = shown.length;
+  await handler.hover({}, `/${'a'.repeat(5000)}`);
+  assert.equal(shown.length, before, 'an address past 4096 characters is no file, so there is nothing to show');
+});
+
+test('a disposed file link handler neither hovers nor opens anything', async () => {
+  const shown = [];
+  const handler = createLinkHandler({
+    getSession: () => ({ sessionId: 'one' }), resolve: async () => [{ filePath: '/work/a.md' }],
+    openFile() { assert.fail('Must not open after disposal'); }, openExternal() {}, hideTooltip() {},
+    showTooltip: (_event, text) => shown.push(text),
+  });
+  handler.dispose();
+  await handler.hover({}, 'file:///work/a.md');
+  await handler.activate({}, 'file:///work/a.md');
+  assert.deepEqual(shown, []);
+});
+
+test('a target is shown as its path with its line and column, and a choice list by label', () => {
+  assert.equal(formatTarget({ filePath: '/a.md' }), '/a.md');
+  assert.equal(formatTarget({ filePath: '/a.md', line: 4 }), '/a.md:4');
+  assert.equal(formatTarget({ filePath: '/a.md', line: 4, column: 2 }), '/a.md:4:2');
+  assert.equal(formatTarget({ choices: [{ label: 'one', filePath: '/a.md', line: 1 }, { label: 'two', filePath: '/b.md' }] }), 'one: /a.md:1\ntwo: /b.md');
+});
+
+test('the tooltip sits by the pointer, flips above it at the bottom, and goes away when hidden or disposed', () => {
+  const placed = [];
+  const makeContainer = ({ connected = true, inner = null } = {}) => {
+    const element = {
+      className: '', textContent: null, style: { left: '', top: '' }, attributes: {}, removed: 0,
+      setAttribute(name, value) { this.attributes[name] = value; }, remove() { this.removed++; },
+      getBoundingClientRect: () => ({ width: 100, height: 30 }),
+    };
+    const parent = { appendChild: node => placed.push(node) };
+    return { element, container: {
+      isConnected: connected,
+      ownerDocument: { defaultView: { innerWidth: 400, innerHeight: 200 }, createElement: () => element },
+      querySelector: () => inner,
+      appendChild: parent.appendChild,
+    } };
+  };
+  const { element, container } = makeContainer();
+  const tooltip = createTooltip(container);
+  tooltip.show({ clientX: 50, clientY: 40 }, 'hello');
+  assert.deepEqual([element.className, element.textContent, element.attributes.role, element.style.left, element.style.top],
+    ['xterm-hover terminal-link-tooltip', 'hello', 'tooltip', '62px', '60px']);
+  assert.equal(placed.length, 1);
+  tooltip.show({ clientX: 390, clientY: 190 }, 'again');
+  assert.equal(element.removed, 1, 'the one shown before goes first');
+  assert.deepEqual([element.style.left, element.style.top], ['292px', '148px'], 'kept inside the window, above the pointer');
+  tooltip.hide();
+  tooltip.hide();
+  assert.equal(element.removed, 2);
+  const inner = [];
+  const nested = makeContainer({ inner: { appendChild: node => inner.push(node) } });
+  createTooltip(nested.container).show({ clientX: 0, clientY: 0 }, 'inside xterm');
+  assert.equal(inner.length, 1, 'it goes into the .xterm element when there is one');
+  assert.equal(nested.element.style.left, '12px');
+  const off = makeContainer({ connected: false });
+  createTooltip(off.container).show({ clientX: 0, clientY: 0 }, 'nobody sees it');
+  assert.equal(off.element.textContent, null, 'a container that is not in the page shows nothing');
+  tooltip.dispose();
+  tooltip.show({ clientX: 0, clientY: 0 }, 'after');
+  assert.equal(placed.length, 2, 'a disposed tooltip shows nothing');
+});
+

@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   COLORS, formatBytes, formatDisk, formatPercent, memoryTotals, assignColors, memorySlices,
   diskLevel, diskSlices, donutPaths, resourceStatus, ramLevel, memoryLevel, sessionMemory,
-} = require(srcPaths.file('public/usage-chart'));
+} = require('../shared/src/usage-chart.ts');
 
 const GB = 1024 ** 3;
 const MB = 1024 ** 2;
@@ -202,4 +201,55 @@ test('sessionMemory keeps the live sessions by id and leaves tasks out', () => {
   assert.deepEqual([...byId.entries()], [['a', 2 * GB], ['c', 0.5 * GB]]);
   assert.equal(sessionMemory(null).size, 0);
   assert.equal(sessionMemory({}).size, 0);
+});
+
+test('a size under a megabyte is in kilobytes, and a disk of ten terabytes or more has one decimal', () => {
+  assert.equal(formatBytes(300 * 1024), '300 KB');
+  assert.equal(formatBytes(100), '1 KB', 'never 0 KB for something');
+  assert.equal(formatDisk(12e12, 'darwin'), '12.0 TB');
+  assert.equal(formatDisk(300 * GB, 'linux'), '300 GB');
+});
+
+test('memoryTotals counts what a desktop leaves out as nothing', () => {
+  const none = memoryTotals(null);
+  assert.deepEqual([none.installed, none.used, none.free, none.ours, none.processes, none.sessions, none.tasks], [0, null, null, 0, 0, 0, 0]);
+  const bare = memoryTotals({ usedMemBytes: 5 * GB, owners: [{ kind: 'session', id: 'x' }, { kind: 'task', id: 'y', rssBytes: GB, processCount: 3 }] });
+  assert.equal(bare.installed, 0);
+  assert.equal(bare.used, 5 * GB, 'with no installed size, nothing caps what is in use');
+  assert.deepEqual([bare.ours, bare.ownersBytes, bare.processes, bare.sessions, bare.tasks], [GB, GB, 3, 1, 1]);
+});
+
+test('memorySlices and diskSlices without data, and the others read in the singular', () => {
+  assert.deepEqual(memorySlices({}).slices.map(s => [s.key, s.bytes]), [['app', 0], ['free', 0]]);
+  const two = memorySlices(usage({ owners: [owner('a', 3), owner('b', 2)] }), { maxOwners: 1 });
+  assert.equal(two.slices.find(s => s.kind === 'other-owners').label, '1 other');
+  const three = memorySlices(usage({ owners: [owner('a', 3), owner('b', 2), owner('c', 1)] }), { maxOwners: 1 });
+  assert.equal(three.slices.find(s => s.kind === 'other-owners').label, '2 others');
+  const nothing = diskSlices(null);
+  assert.deepEqual([nothing.total, nothing.level], [0, 'low']);
+  assert.deepEqual(nothing.slices.map(s => [s.key, s.bytes]), [['used', 0], ['free', 0]]);
+  assert.deepEqual(diskSlices({ totalBytes: 100 }).slices.map(s => [s.key, s.bytes]), [['used', 100], ['free', 0]], 'no free size is no free space');
+  assert.deepEqual(diskSlices({ totalBytes: 100, freeBytes: 40 }, { projects: null }).slices.map(s => s.key), ['used', 'free']);
+  const project = (id, ringBytes, bytes) => ({ id, name: id, ringBytes, bytes });
+  const ranked = diskSlices({ totalBytes: 1000, freeBytes: 100 }, { projects: [project('a', 0, 50), project('b', 100, 10), project('c', 100, 30), project('d', 0, 0)], maxProjects: 1 });
+  assert.deepEqual(ranked.slices.map(s => s.key).slice(0, 2), ['project:c', 'other-projects'], 'a tie goes to the bigger folder, and a folder with no size is left out');
+  assert.equal(ranked.slices[1].label, '2 other projects');
+  const roomy = diskSlices({ totalBytes: 1000, freeBytes: 100 }, { projects: [project('a', 0, 50), project('b', 100, 10), project('c', 100, 30)], maxProjects: 2 });
+  assert.equal(roomy.slices.find(s => s.kind === 'other-projects').label, '1 other project');
+});
+
+test('donutPaths drops a slice that the gaps leave nothing of, and resourceStatus reads sparse data', () => {
+  const paths = donutPaths([{ key: 'big', bytes: 1000 }, { key: 'tiny', bytes: 1 }], { minAngle: 0, gap: 4 });
+  assert.deepEqual(paths.map(p => p.key), ['big']);
+  assert.equal(resourceStatus({}).ram, '');
+  assert.equal(resourceStatus({}).ramLevel, 'low');
+  const noUsed = resourceStatus({ totalMemBytes: 8 * GB, app: { rssBytes: GB } });
+  assert.equal(noUsed.ram, 'RAM 1 / 8 GB');
+  assert.doesNotMatch(noUsed.title, /in use on this computer/);
+  const full = resourceStatus(usage({ usedMemBytes: 35 * GB, disks: [{ name: '', totalBytes: 100 * GB, freeBytes: 5 * GB }] }));
+  assert.match(full.title, /memory almost full/);
+  assert.match(full.title, /\nDisk: .* disk almost full$/);
+  const mid = resourceStatus(usage({ usedMemBytes: 33 * GB, disks: [{ totalBytes: 100 * GB, freeBytes: 15 * GB }] }));
+  assert.match(mid.title, /memory running low/);
+  assert.match(mid.title, /disk low on space/);
 });

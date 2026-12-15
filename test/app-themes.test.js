@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const A = require(srcPaths.file('public/app-themes'));
+const A = require('../shared/src/app-themes.ts');
 const { JSDOM } = require('jsdom');
 const { themeBootSource } = require('./helpers/theme-scripts');
 const SettingsModel = require(srcPaths.file('public/settings-model'));

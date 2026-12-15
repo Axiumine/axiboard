@@ -119,17 +119,25 @@ test('a job that changes state keeps CBM\'s reason when it failed, and has none 
 
 // --- the project folder's graph, named by CBM ---
 
-test('the project folder\'s first graph takes the name CBM gave it, in every project that has the folder', async () => {
-  const { db } = setup({
+test('the project folder\'s first graph takes the name CBM gave it, in every project that has the folder and has no name for it yet', async () => {
+  // CBM lists the graph only once it has made it.
+  const graphs = [];
+  const rig = setup({
     projects: { p1: [], p2: [] },
     projectExtra: { p1: { root: '/proj/shared' }, p2: { root: '/proj/shared' } },
-    handlers: indexing({ start: { state: 'succeeded' }, graphs: [{ name: 'proj-shared', root_path: '/proj/shared' }] }),
+    handlers: { ...indexing({ start: { state: 'succeeded' } }), list_projects: () => ({ projects: graphs, has_more: false }) },
   });
-  db.setSetting('knowledge:p2', { names: { '/proj/shared': 'proj-shared' } });
+  // Another window of the app names the folder while CBM reads it.
+  const read = rig.client.handlers.index_repository;
+  rig.client.handlers.index_repository = (args) => {
+    rig.db.setSetting('knowledge:p2', { names: { '/proj/shared': 'named-meanwhile' } });
+    graphs.push({ name: 'proj-shared', root_path: '/proj/shared' });
+    return read(args);
+  };
   const job = (await knowledge.index('p1', '/proj/shared', { wait: true })).job;
   assert.equal(job.state, 'succeeded');
   assert.equal(knowledge.settingsFor('p1').names['/proj/shared'], 'proj-shared');
-  assert.equal(knowledge.settingsFor('p2').names['/proj/shared'], 'proj-shared');
+  assert.equal(knowledge.settingsFor('p2').names['/proj/shared'], 'named-meanwhile');
 });
 
 test('a project folder CBM did not list afterwards, or listed under a name that cannot be used, is a failed job', async () => {

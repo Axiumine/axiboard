@@ -33,11 +33,11 @@
       "extra": {
         "storage": {
           "local": {
+            "projects.expanded": "{}",
             "projects.groupMode": "time"
           },
           "session": {
             "projects.archivedOpen": "{\"pane:p1\":true}",
-            "projects.expanded": "{}",
             "projects.track": "{}"
           }
         },
@@ -146,11 +146,11 @@
       "extra": {
         "storage": {
           "local": {
+            "projects.expanded": "{}",
             "projects.groupMode": "time"
           },
           "session": {
             "projects.archivedOpen": "{}",
-            "projects.expanded": "{}",
             "projects.track": "{}"
           }
         },

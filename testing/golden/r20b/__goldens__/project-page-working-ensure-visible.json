@@ -240,6 +240,7 @@
       ],
       "dialogs": [],
       "storage": {
+        "projects.expanded": {},
         "projects.groupMode": "time"
       },
       "ui": {

@@ -47,6 +47,9 @@
       ],
       "dialogs": [],
       "storage": {
+        "projects.expanded": {
+          "p1": true
+        },
         "projects.groupMode": "time"
       },
       "ui": {
@@ -113,7 +116,9 @@
         "refreshProjectDrawers()"
       ],
       "dialogs": [],
-      "storage": {},
+      "storage": {
+        "projects.otherOpen": 1
+      },
       "ui": {
         "selected": null,
         "working": false,

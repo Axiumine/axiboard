@@ -48,6 +48,9 @@
       ],
       "dialogs": [],
       "storage": {
+        "projects.expanded": {
+          "p1": true
+        },
         "projects.groupMode": "time"
       },
       "ui": {

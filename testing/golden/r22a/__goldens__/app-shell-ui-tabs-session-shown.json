@@ -247,6 +247,7 @@
         "local": {
           "activeSessionId": "a1",
           "lastTab": "projects",
+          "projects.expanded": {},
           "projects.groupMode": "time",
           "sessionNotices": {
             "ready": [],
@@ -256,7 +257,6 @@
         "session": {
           "activeSessionId": "a1",
           "projects.archivedOpen": {},
-          "projects.expanded": {},
           "projects.selected": "p1",
           "projects.track": {
             "p1": "general"
@@ -427,6 +427,7 @@
         "local": {
           "activeSessionId": "a1",
           "lastTab": "sessions",
+          "projects.expanded": {},
           "projects.groupMode": "time",
           "sessionNotices": {
             "ready": [],
@@ -436,7 +437,6 @@
         "session": {
           "activeSessionId": "a1",
           "projects.archivedOpen": {},
-          "projects.expanded": {},
           "projects.selected": "p1",
           "projects.track": {
             "p1": "general"

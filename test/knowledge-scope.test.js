@@ -302,7 +302,7 @@ test('a folder with a graph of its own inside another is left out of that one th
   settingsWith(db, 'p1', { enabled: true });
   for (const f of [wt, nested, api, ax]) await knowledge.index('p1', f, { wait: true });
   await knowledge.reconcileExclusions();
-  await until(() => !client.calls.some(c => false), 'settled');
+  await until(() => !client.calls.some(() => false), 'settled');
   const rootIgnore = fs.readFileSync(path.join(ax, '.cbmignore'), 'utf8');
   assert.match(rootIgnore, /^# the user's own\n\*\.log\n\n# axiboard:managed start/);
   assert.match(rootIgnore, /\n\/repos\/api-wt\/\n# axiboard:managed end\n$/, 'the block is last');
@@ -476,8 +476,7 @@ test('modules says where each repository inside is: in the graph, out of it, or 
     ? { requested_scope: scope, scope, total: 1, entries: [{ path: 'ignored', kind: 'not_indexed_dir', detail: 'excluded subtree' }] }
     : { requested_scope: scope, scope, total: 3, entries: [{ path: `${scope}/.git`, kind: 'not_indexed_dir' }, { path: `${scope}/gen`, kind: 'not_indexed_dir' }, { path: `${scope}/x.sql`, kind: 'parse_partial' }] })) });
   const { client } = cbmWorld({ coverage });
-  const briefs = [];
-  setup({ db, client, syncBrief: async (id) => { briefs.push(id); } });
+  setup({ db, client });
   settingsWith(db, 'p1', { enabled: true });
   await knowledge.index('p1', path.join(parent, 'attached'), { wait: true });
   await knowledge.index('p1', parent, { wait: true });

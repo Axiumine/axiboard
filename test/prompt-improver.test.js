@@ -136,7 +136,7 @@ test('improve: Claude for a Claude session, the input on stdin through the sessi
   assert.equal(spec.env.NO_COLOR, '1');
   assert.equal(spec.env.PATH, '/usr/bin');
   assert.match(spec.stdin, /<user_prompt>\nfix login\n<\/user_prompt>/);
-  assert.match(spec.stdin, /\[user\]\nwe use vitest/);
+  assert.match(spec.stdin, /\[user]\nwe use vitest/);
   assert.match(spec.stdin, /- \/tdd — Test first\./);
   assert.equal(spec.timeoutMs, M.DEFAULT_SETTINGS.timeoutSec * 1000);
 });
@@ -229,7 +229,7 @@ test('runThroughShell: the binary gets its args and stdin through a login shell,
     launch: { shell: '/bin/bash', extraArgs: [], envFiles: [envFile] }, timeoutMs: 10000,
   });
   assert.equal(res.code, 0, res.stderr);
-  assert.match(res.stdout, /args:\[-p\]\[\]\[it's "quoted" \$HOME\]\nenv:yes\nstdin:line 1\nline 2$/);
+  assert.match(res.stdout, /args:\[-p]\[]\[it's "quoted" \$HOME]\nenv:yes\nstdin:line 1\nline 2$/);
 });
 
 test('runThroughShell: a run past its time is stopped', { skip: process.platform === 'win32' }, async () => {

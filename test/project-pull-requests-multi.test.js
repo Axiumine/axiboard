@@ -12,11 +12,8 @@ const { loadPullRequests } = require('../testing/pull-requests-vm');
 const { installRepoTabs } = require('../testing/repo-tabs-vm');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
-const read = (file) => fs.readFileSync(srcPaths.file(`public/${file}`), 'utf8');
 
 function loadContext(api = {}) {
   const icon = name => () => `<svg data-icon="${name}"></svg>`;

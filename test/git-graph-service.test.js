@@ -144,7 +144,7 @@ test('getGitGraphRepoConfig defaults on first read and persists rootCommitHashes
 });
 
 test('a stale RepoConfig is ignored (not inherited) when a different repo now occupies the path', { skip: !haveGit && 'git not installed' }, async () => {
-  const { db } = setupService();
+  setupService();
   const repoA = makeRepo();
   try {
     await service.setGitGraphRepoConfig(repoA, { customDisplayName: 'Repo A', showTags: false });
@@ -604,8 +604,8 @@ test('runGitGraphAction times out a hung action and kills it via the abort signa
 
 test('cancelGitGraphAction cancels an in-flight action', async () => {
   setupService();
-  const service2 = service; // same singleton; re-init with a cancellable action
-  service2.init({
+  // Re-init the singleton with a cancellable action.
+  service.init({
     db: makeFakeDb(),
     log: { info() {}, error() {} },
     git: realGit,

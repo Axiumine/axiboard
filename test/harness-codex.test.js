@@ -12,7 +12,7 @@ const codex = require(srcPaths.file('harnesses/codex'));
 // A rollout in the shape codex actually writes. Both event families are present
 // because real transcripts carry both: `response_item` messages hold the text,
 // and older codex versions ALSO emit `event_msg` copies of the same turns.
-function rollout({ id, cwd, turns, meta }) {
+function rollout({ cwd, turns, meta }) {
   const lines = [
     { timestamp: '2026-08-26T10:00:00.000Z', type: 'session_meta',
       payload: { session_id: 'lineage-root', id: 'lineage-root', cwd, cli_version: '0.149.1', ...meta } },

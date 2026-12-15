@@ -135,14 +135,14 @@ test("each core ipc/<domain>.ts gets from main.js exactly the names its Deps lis
     const args = balanced(main, at + call.length - 1);
     assert.ok(args.startsWith('ipcMain, {'), `${stem}: main.js hands it ipcMain and an object`);
     const object = balanced(args, args.indexOf('{'));
-    const getters = [...object.matchAll(/\bget ([A-Za-z_$][\w$]*)\(\) \{ return ([A-Za-z_$][\w$]*); \}/g)];
+    const getters = [...object.matchAll(/\bget ([A-Za-z_$][\w$]*)\(\) \{ return ([A-Za-z_$][\w$]*); }/g)];
     for (const [, key, value] of getters) assert.equal(value, key, `${stem}: get ${key}() returns ${key}`);
-    for (const [, key, target] of object.matchAll(/\bset ([A-Za-z_$][\w$]*)\(value\) \{ ([A-Za-z_$][\w$]*) = value; \}/g)) {
+    for (const [, key, target] of object.matchAll(/\bset ([A-Za-z_$][\w$]*)\(value\) \{ ([A-Za-z_$][\w$]*) = value; }/g)) {
       assert.equal(target, key, `${stem}: set ${key}() sets ${key}`);
       assert.ok(getters.some(([, name]) => name === key), `${stem}: ${key} has a getter too`);
     }
-    const members = object.replace(/\bget [A-Za-z_$][\w$]*\(\) \{ return [A-Za-z_$][\w$]*; \},?/g, '')
-      .replace(/\bset [A-Za-z_$][\w$]*\(value\) \{ [A-Za-z_$][\w$]* = value; \},?/g, '').trim();
+    const members = object.replace(/\bget [A-Za-z_$][\w$]*\(\) \{ return [A-Za-z_$][\w$]*; },?/g, '')
+      .replace(/\bset [A-Za-z_$][\w$]*\(value\) \{ [A-Za-z_$][\w$]* = value; },?/g, '').trim();
     assert.equal(members, '', `${stem}: only getters and setters`);
     const depsName = (source.match(/ctx: (\w+Deps)\): void/) || [])[1];
     assert.ok(depsName, `${stem}: register(ipcMain, ctx: …Deps)`);

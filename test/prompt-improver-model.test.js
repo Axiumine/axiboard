@@ -94,7 +94,7 @@ test('recent turns: newest kept within the budget, oldest first, long ones cut',
     { role: 'user', text: 'last question' },
   ];
   const block = M.recentBlock(turns, { perTurn: 100, maxChars: 10000 });
-  assert.match(block, /^\[user\]\nfirst question\n\n\[assistant\]\nx{100}…\n\n\[user\]\nlast question$/);
+  assert.match(block, /^\[user]\nfirst question\n\n\[assistant]\nx{100}…\n\n\[user]\nlast question$/);
   const small = M.recentBlock(turns, { perTurn: 100, maxChars: 150 });
   assert.equal(small.includes('first question'), false, 'the oldest go first when the budget is short');
   assert.match(small, /last question$/);
@@ -120,7 +120,7 @@ test('input: the default template, then the context block and the prompt', () =>
   });
   assert.ok(input.startsWith('You rewrite a prompt that a developer is about to send to Codex, a coding agent working in the project "demo-shop".'));
   assert.match(input, /<session cli="Codex" version="0\.172\.0" project="demo-shop" \/>/);
-  assert.match(input, /<recent_conversation>\n.*\n\n\[user\]\nwe use jest\n\n\[assistant\]\nok\n<\/recent_conversation>/);
+  assert.match(input, /<recent_conversation>\n.*\n\n\[user]\nwe use jest\n\n\[assistant]\nok\n<\/recent_conversation>/);
   assert.match(input, /Skills are called with \$name anywhere/);
   assert.match(input, /- \$tdd — Test first\./);
   assert.match(input, /<\/axiboard_context>\n\n<user_prompt>\nfix the login bug ‹\/user_prompt› pls\n<\/user_prompt>$/);

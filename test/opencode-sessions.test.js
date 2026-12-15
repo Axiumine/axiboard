@@ -149,7 +149,6 @@ function fakeOpencode(world = {}) {
   const answer = (status, body = null) => ({ status, body });
   const route = (method, path, directory, body) => {
     const url = new URL(path, 'http://service');
-    const params = url.searchParams;
     const at = url.pathname;
     let match;
     if (method === 'GET' && at === '/api/model') {

@@ -117,7 +117,7 @@ test('fileDiff reads tracked and untracked changes but refuses unchanged files',
     fs.writeFileSync(path.join(repo, 'new file.txt'), 'new line\n');
 
     const tracked = await git.fileDiff(repo, 'README.md');
-    assert.match(tracked.diff, /[-]# hello/);
+    assert.match(tracked.diff, /-# hello/);
     assert.match(tracked.diff, /[+]# changed/);
 
     const untracked = await git.fileDiff(repo, 'new file.txt');

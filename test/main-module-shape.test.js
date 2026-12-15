@@ -54,5 +54,5 @@ test('no main-process or worker .ts file has both ESM exports and a module.expor
 
 test('the main build stops on a module.exports in an ECMAScript module', () => {
   const script = fs.readFileSync(path.join(srcPaths.ROOT, 'scripts', 'build-main.mjs'), 'utf8');
-  assert.match(script, /logOverride:\s*\{\s*'commonjs-variable-in-esm':\s*'error'\s*\}/);
+  assert.match(script, /logOverride:\s*\{\s*'commonjs-variable-in-esm':\s*'error'\s*}/);
 });

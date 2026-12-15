@@ -15,7 +15,10 @@ const SOURCE = /\.(ts|tsx|js|mjs|mts|cjs)$/;
 const SPDX = '// SPDX-License-Identifier: GPL-3.0-only';
 const COPYRIGHT = '// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni';
 
-/** @param {string} relative @param {string[]} out */
+/**
+ * @param {string} relative the path to walk, relative to the repository root
+ * @param {string[]} out the first-party source files found so far
+ */
 function walk(relative, out) {
   const full = path.join(ROOT, relative);
   if (!fs.existsSync(full)) return out;

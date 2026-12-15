@@ -4,7 +4,6 @@ const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 // The renderer's table of CLIs (ui/utils.ts, built as a classic script: testing/page-helpers.js), which the views map their rows over.

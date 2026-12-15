@@ -24,7 +24,7 @@ const { knImpactArgs, ImpactResultView } = require('../src/renderer/views/knowle
 const { QueryResults } = require('../src/renderer/views/knowledge/query.tsx');
 const { knMarkdownHtml } = require('../src/renderer/views/knowledge/adr.tsx');
 const { KnCompareList } = require('../src/renderer/views/knowledge/compare.tsx');
-const { KnowledgeCoverage } = require('../src/renderer/views/knowledge/coverage.tsx');
+require('../src/renderer/views/knowledge/coverage.tsx'); // registers the Coverage view
 const { clearKnowledgeViews, knowledgeViewComponent } = require('../src/renderer/views/knowledge/registry.ts');
 const { installKnowledgeIsland } = require('../src/renderer/views/knowledge/island.ts');
 const { installKnowledgeIsland: publishKnowledgeNames } = require('../testing/page-names/views/knowledge/island.ts');

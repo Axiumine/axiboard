@@ -6,14 +6,9 @@
 // the values read again, all but a field being typed in, and a new program
 // draws the section again. The section (src/renderer/views/settings/sections.tsx,
 // the React rewrite of project-knowledge-settings.js) runs here over fake controls.
-const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
 
-const read = (f) => fs.readFileSync(srcPaths.file(`public/${f}`), 'utf8');
 
 const KEYS = { auto_watch: 'bool', doc_candidates: ['auto', 'true', 'false'], auto_index_limit: 'count', ui_enabled: 'bool', ui_port: 'port' };
 

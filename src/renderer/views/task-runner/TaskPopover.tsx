@@ -124,6 +124,7 @@ function TaskRow({ task, project, actions }: { task: ProjectTask; project: TaskP
 /** The popover's children for a project. */
 export function TaskPopoverBody({ project, actions }: { project: TaskProject; actions: PopoverActions }): ReactElement {
   const runningCount = runningTaskCount(project);
+  const tasks = project.tasks || [];
   const header = (
     <div className="task-popover-header">
       <span>{project.taskError ? 'Task configuration error' : 'Project tasks'}</span>
@@ -134,7 +135,7 @@ export function TaskPopoverBody({ project, actions }: { project: TaskProject; ac
   if (project.taskError) {
     return (<>{header}<div className="task-popover-error">{project.taskError}</div></>);
   }
-  if (!(project.tasks || []).length) {
+  if (!tasks.length) {
     return (
       <>
         {header}
@@ -149,7 +150,7 @@ export function TaskPopoverBody({ project, actions }: { project: TaskProject; ac
 
   const children: ReactElement[] = [];
   let lastGroup: string | null = null;
-  (project.tasks || []).forEach((task, index) => {
+  tasks.forEach((task, index) => {
     const taskPath = task.projectPath || project.projectPath;
     const source = task.taskSource;
     if ((task.groupLabel || source?.inherited) && taskPath !== lastGroup) {

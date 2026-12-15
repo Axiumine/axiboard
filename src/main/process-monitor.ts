@@ -139,7 +139,7 @@ function parseWindowsTable(stdout: unknown): ProcessTable {
 /** `footprint --noCategories -f bytes -p …` output, as pid → footprint in bytes. */
 function parseFootprint(stdout: unknown): Map<number, number> {
   const sizes = new Map<number, number>();
-  for (const match of String(stdout || '').matchAll(/\[(\d+)\]:\s+\d+-bit\s+Footprint:\s+(\d+)\s*B\b/g)) {
+  for (const match of String(stdout || '').matchAll(/\[(\d+)]:\s+\d+-bit\s+Footprint:\s+(\d+)\s*B\b/g)) {
     sizes.set(Number(match[1]), Number(match[2]));
   }
   return sizes;
@@ -387,7 +387,7 @@ function createProcessMonitor(options: ProcessMonitorOptions = {}) {
       else stale.push(proc);
     }
     if (stale.length) {
-      let stdout = '';
+      let stdout: string;
       try {
         stdout = await exec('footprint', ['--noCategories', '-f', 'bytes', ...stale.flatMap(proc => ['-p', String(proc.pid)])], { env });
       } catch (err) {
@@ -525,7 +525,7 @@ function createProcessMonitor(options: ProcessMonitorOptions = {}) {
         list = parseWindowsDisks(await exec('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script]), path.win32.parse(home).root.slice(0, 2));
       } else {
         const wanted = [home, ...paths].filter(Boolean);
-        let stdout = '';
+        let stdout: string;
         try { stdout = await exec('df', ['-kP', '--', ...wanted], { env }); } catch (err) { stdout = (err as ExecError | null)?.stdout || ''; }
         const rows = parseDf(stdout);
         const seen = new Set<string>();

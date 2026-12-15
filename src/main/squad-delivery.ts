@@ -149,7 +149,7 @@ export function createSquadDelivery({
       return;
     }
     if (!isReady(state)) return;
-    if (state.channel === 'api') send(wake);
+    if (state.channel === 'api') void send(wake);
     else if (!drafts.has(wake.id)) type(wake);
   }
 

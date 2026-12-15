@@ -58,7 +58,7 @@ export function createCommandsWindow(
     commandsWindows.set(sessionId, win);
     const query: Record<string, string> = { session: sessionId, title };
     for (const key of ['runtime', 'type', 'cli']) if (text(info![key], 40)) query[key] = text(info![key], 40);
-    win.loadFile(appPaths.page('commands.html'), { query });
+    void win.loadFile(appPaths.page('commands.html'), { query });
     win.on('closed', () => { if (commandsWindows.get(sessionId) === win) commandsWindows.delete(sessionId); });
     return true;
   }

@@ -80,7 +80,7 @@ export function isOwnStatusReport(report: StatusReport, ownId?: string | null): 
 }
 
 const STATUS_OPEN = '\x1b]7501;';
-const STATUS_RECORD_RE = /\x1b\]7501;([^\x07\x1b]*)(?:\x07|\x1b\\)/g;
+const STATUS_RECORD_RE = /\x1b]7501;([^\x07\x1b]*)(?:\x07|\x1b\\)/g;
 // A record is at most a few hundred bytes (title 192, message 2048): an
 // unterminated start longer than this is not one, and is dropped.
 const MAX_STATUS_CARRY = 4096;

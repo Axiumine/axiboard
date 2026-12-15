@@ -113,7 +113,8 @@ export function createDocsRefresher({
     return part;
   }
 
-  async function fetchText(url: string): Promise<string> {
+  async function fetchText(url: string | null | undefined): Promise<string> {
+    if (!url) throw new Error('no version for this source');
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
@@ -135,9 +136,7 @@ export function createDocsRefresher({
     try {
       for (const source of mod.SOURCES) {
         if (source.buildOnly || !source.url) continue;
-        const url = catalog.sourceUrl(cli, source, version);
-        if (!url) throw new Error(`no version for ${source.id}`);
-        pages[source.id] = await fetchText(url);
+        pages[source.id] = await fetchText(catalog.sourceUrl(cli, source, version));
       }
     } catch {
       // Offline or refused: try again tomorrow, not at every opening.

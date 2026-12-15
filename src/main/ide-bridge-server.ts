@@ -429,19 +429,18 @@ export function createIdeBridge(opts: BridgeOptions) {
     return [...servers.values()].map(s => ({ key: s.key, port: s.port, folders: s.folders, connected: !!s.ws }));
   }
 
+  // Without its lock file no CLI finds the server: it does not stay open.
+  function writeLockOrClose(server: Server): void {
+    try { writeLock(server); } catch (err) { try { server.wss.close(); } catch {} throw err; }
+  }
+
   async function onOpen(m: Extract<AppMessage, { t: 'open' }>): Promise<void> {
     const existing = servers.get(m.key);
     if (existing) return sendApp({ t: 'opened', rid: m.rid, key: m.key, port: existing.port });
     try {
       const folders = Array.isArray(m.folders) ? m.folders.filter((f): f is string => typeof f === 'string') : [];
       const server = await openServer({ key: m.key, port: 0, token: crypto.randomUUID(), folders }, candidatePorts(m.basePort));
-      try {
-        writeLock(server);
-      } catch (err) {
-        // Without its lock file no CLI finds it: it does not stay open.
-        try { server.wss.close(); } catch {}
-        throw err;
-      }
+      writeLockOrClose(server);
       servers.set(server.key, server);
       saveState();
       log.info(`opened a server on port ${server.port}`);
@@ -472,7 +471,7 @@ export function createIdeBridge(opts: BridgeOptions) {
         return;
       }
       case 'shutdown':
-        void shutdown(!!m.handover);
+        void shutdown(m.handover);
         return;
       default:
     }

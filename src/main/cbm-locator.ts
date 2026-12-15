@@ -121,9 +121,9 @@ function codexConfigPath({ env = process.env, home = os.homedir() }: { env?: Nod
 function codexRegistered({ configPath = codexConfigPath(), readFile = fs.readFileSync }: { configPath?: string; readFile?: ReadFile } = {}) {
   let text: string;
   try { text = readFile(configPath, 'utf8'); } catch { return false; }
-  if (new RegExp(`^\\s*\\[mcp_servers\\.(?:"${SERVER_NAME}"|${SERVER_NAME})\\]`, 'm').test(text)) return true;
+  if (new RegExp(`^\\s*\\[mcp_servers\\.(?:"${SERVER_NAME}"|${SERVER_NAME})]`, 'm').test(text)) return true;
   // Another server name whose command is CBM's binary.
-  return /^\s*\[mcp_servers\.[^\]]+\][^[]*?^\s*command\s*=\s*"[^"]*codebase-memory-mcp(?:\.exe)?"/m.test(text);
+  return /^\s*\[mcp_servers\.[^\]]+][^[]*?^\s*command\s*=\s*"[^"]*codebase-memory-mcp(?:\.exe)?"/m.test(text);
 }
 
 /**

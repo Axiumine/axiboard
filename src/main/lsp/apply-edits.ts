@@ -33,8 +33,7 @@ const errorMessage = (err: unknown): string => (err instanceof Error ? err.messa
 export function offsetAt(text: string, lineStarts: number[], { line, character }: Position): number {
   if (line >= lineStarts.length) return text.length;
   const start = lineStarts[line];
-  const next = line + 1 < lineStarts.length ? lineStarts[line + 1] - 1 : text.length;
-  let end = next;
+  let end = line + 1 < lineStarts.length ? lineStarts[line + 1] - 1 : text.length;
   if (end > start && text[end - 1] === '\r') end--;
   return Math.min(start + character, end);
 }

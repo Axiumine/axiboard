@@ -59,7 +59,7 @@ interface SquadSession { name: string; role: SquadRole; runtime: string; initial
     });
     const roster = members.map(({ name, runtime }) => `${name} (${runtime})`).join(', ');
     // One pass, so that the goal is never read for placeholders.
-    const fill = (text: string, values: Record<string, string>): string => text.replace(/\{(goal|roster|name)\}/g, (_match, key: string) => values[key] as string);
+    const fill = (text: string, values: Record<string, string>): string => text.replace(/\{(goal|roster|name)}/g, (_match, key: string) => values[key] as string);
     return members.map(one => ({ ...one, initialPrompt: fill(SQUAD_ROLES[one.role], { goal: goal.trim(), roster, name: one.name }) }));
   }
 

@@ -778,7 +778,7 @@ export async function createHcEngine({ binary, env, log = console, connect }: {
       for (const token of ownTokens) tokens.add(token); // before anything is sent
       (async () => {
         // Labels added right after spawn (e.g. by relabel) go out with the run.
-        await null;
+        await Promise.resolve();
         const run = await engine._call<{ address: string; pid?: number }>('terminal.run', {
           argv: [file, ...(args || [])], cwd, env: termEnv, size: { cols, rows },
           labels: { ...pty.labels }, no_parent: true, rm: true,
@@ -787,7 +787,7 @@ export async function createHcEngine({ binary, env, log = console, connect }: {
         pty.pid = run.pid || null;
         launched.set(run.address, ownTokens.length ? allLabels.tokenHash : null);
         live.set(run.address, pty);
-        if (pty._killWhenStarted) { pty.kill(); }
+        if (pty._killWhenStarted) { void pty.kill(); }
         await pty._attach({ history: 0 });
       })().catch((err: HcError) => {
         const shown = ownTokens.length ? startError(err, clean) : err;

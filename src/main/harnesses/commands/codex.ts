@@ -16,7 +16,7 @@
 //                       time only (scripts/build-command-catalog.mjs); the
 //                       refresh while the app runs keeps the ones it has.
 
-import { findTable, codeSpans, inlineText, firstSentences, slug } from './markdown';
+import { findTable, codeSpans, inlineText, firstSentences, slug, compact, entryProblems } from './markdown';
 import type { CliPart, CommandEntry, CommandFlags, Pages, SourceSpec } from './types';
 
 /** A variant of `enum SlashCommand`: its name as typed and its aliases. */
@@ -100,7 +100,7 @@ export function parseEnum(source: string): SlashVariant[] {
   const body = block(source, at).replace(/\/\/[^\n]*/g, '');
   const out: SlashVariant[] = [];
   let attrs: string[] = [];
-  const re = /#\[strum\(([^)]*)\)\]|\b([A-Z]\w*)\s*,/g;
+  const re = /#\[strum\(([^)]*)\)]|\b([A-Z]\w*)\s*,/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(body))) {
     if (m[1] !== undefined) { attrs.push(m[1]); continue; }
@@ -297,7 +297,7 @@ function flagValues(args: string | undefined): string[] | undefined {
   return values.length ? values : undefined;
 }
 
-const INTERNAL = /^(internal:|\[experimental\]|\[EXPERIMENTAL\])/i;
+const INTERNAL = /^(internal:|\[experimental]|\[EXPERIMENTAL])/i;
 
 /**
  * The `codex` subcommands (first and second level) and flags (global, and a
@@ -363,16 +363,6 @@ export function parseCompletion(script: string | undefined): CommandEntry[] {
   return out;
 }
 
-/** The entry without its empty fields (undefined, '' or an empty list). */
-function compact(entry: CommandEntry): CommandEntry {
-  const fields = entry as unknown as Record<string, unknown>;
-  for (const key of Object.keys(fields)) {
-    const value = fields[key];
-    if (value === undefined || value === '' || (Array.isArray(value) && !value.length)) delete fields[key];
-  }
-  return entry;
-}
-
 /**
  * Every entry from `{ [source id]: text }`. Without the completion script
  * (the refresh while the app runs), the entries it gave `previous` are kept.
@@ -389,25 +379,12 @@ export function parseDocs(pages: Pages, { previous }: { previous?: CliPart } = {
 }
 
 export function sanity(entries: CommandEntry[]): string[] {
-  const problems: string[] = [];
-  const of = (kind: string) => entries.filter((e) => e.kind === kind);
-  const expect = (kind: string, min: number, required: string[]) => {
-    const list = of(kind);
-    if (list.length < min) problems.push(`${kind}: ${list.length} entries, expected at least ${min}`);
-    const names = new Set(list.flatMap((e) => [e.name, ...(e.aliases || [])]));
-    for (const name of required) if (!names.has(name)) problems.push(`${kind}: ${name} is missing`);
-  };
-  expect('slash', 30, ['model', 'compact', 'review', 'exit', 'new']);
-  expect('cli', 10, ['codex exec', 'codex resume', 'codex mcp']);
-  expect('flag', 10, ['--model', '--sandbox', '--cd']);
-  expect('shortcut', 4, []);
-  const ids = new Set();
-  for (const e of entries) {
-    if (ids.has(e.id)) problems.push(`duplicate id ${e.id}`);
-    ids.add(e.id);
-    if (!e.description) problems.push(`${e.id}: no description`);
-  }
-  return problems;
+  return entryProblems(entries, [
+    ['slash', 30, ['model', 'compact', 'review', 'exit', 'new']],
+    ['cli', 10, ['codex exec', 'codex resume', 'codex mcp']],
+    ['flag', 10, ['--model', '--sandbox', '--cd']],
+    ['shortcut', 4, []],
+  ]);
 }
 
 export { CLI as id };

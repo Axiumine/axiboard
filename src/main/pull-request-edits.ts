@@ -50,7 +50,7 @@ type Fields = {
   add: string[];
   remove: string[];
   runId: number;
-  failedOnly: boolean;
+  failedOnly?: boolean;
   jobId: number;
 };
 
@@ -87,7 +87,7 @@ const isJobId: Check = v => Number.isSafeInteger(v) && (v as number) > 0;
 const oneOf = (...values: string[]): Check => v => values.includes(v as string);
 const listOf = (check: Check): Check => v => Array.isArray(v) && v.length <= MAX_LIST && v.every(check);
 // A GitHub login (a bot's ends in [bot]) and a team's slug.
-const isLogin: Check = v => typeof v === 'string' && /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:\[bot\])?$/.test(v);
+const isLogin: Check = v => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9-]{0,38}(?:\[bot])?$/.test(v);
 const isTeamSlug: Check = v => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(v);
 
 /** A branch name git itself would take (git check-ref-format, for refs/heads/<name>). */
@@ -262,27 +262,50 @@ export const KINDS: Record<string, Kind> = {
  * The fields of a change once checked, or { error }. Only the kind's own
  * fields (and `remote`, `kind`) may be there; all but the optional ones must.
  */
-export function checkParams(params: unknown): { error: string } | { spec: Kind; fields: Fields } {
-  if (!params || typeof params !== 'object' || Array.isArray(params)) return { error: 'Nothing to change' };
-  const input = params as Record<string, unknown>;
-  const spec = Object.hasOwn(KINDS, input.kind as string) ? KINDS[input.kind as string] : null;
-  if (!spec) return { error: `Unknown pull request change: ${input.kind}` };
+/** What checking the parameters of a change reads of its kind (pull-request-edits.ts and actions-edits.ts share the check). */
+interface CheckableKind<Fields> {
+  fields: Record<string, (v: unknown) => boolean>;
+  optional?: string[];
+  check?: (p: Fields) => string | null;
+}
+
+/** The values the kind accepts, by field, or the first refusal: only the kind's own fields (and `remote`, `kind`). */
+function readFields(checks: Record<string, (v: unknown) => boolean>, input: Record<string, unknown>, kind: string): { error: string } | { fields: Record<string, unknown> } {
   const fields: Record<string, unknown> = {};
   for (const key of Object.keys(input)) {
     if (key === 'kind' || key === 'remote') continue;
-    if (!Object.hasOwn(spec.fields, key)) return { error: `A ${input.kind} change takes no ${key}` };
+    if (!Object.hasOwn(checks, key)) return { error: `A ${kind} change takes no ${key}` };
     const value = input[key];
     if (value === undefined || value === null) continue;
-    if (!spec.fields[key](value)) return { error: `Not a valid ${key}` };
+    if (!checks[key](value)) return { error: `Not a valid ${key}` };
     fields[key] = value;
   }
-  for (const key of Object.keys(spec.fields)) {
-    if (fields[key] === undefined && !(spec.optional || []).includes(key)) return { error: `A ${input.kind} change needs ${key}` };
-  }
-  const checkedFields = fields as unknown as Fields;
-  const refused = spec.check ? spec.check(checkedFields) : null;
+  return { fields };
+}
+
+/**
+ * The fields of a change once checked, or { error }: only the kind's own fields
+ * (and `remote`, `kind`). `kinds` is the table of kinds; `unknownKind` starts
+ * the refusal of a kind that is not in it.
+ */
+export function checkChangeParams<Kind extends CheckableKind<Fields>, Fields>(kinds: Record<string, Kind>, params: unknown, unknownKind: string): { error: string } | { spec: Kind; fields: Fields } {
+  if (!params || typeof params !== 'object' || Array.isArray(params)) return { error: 'Nothing to change' };
+  const input = params as Record<string, unknown>;
+  const kind = String(input.kind);
+  const spec = Object.hasOwn(kinds, kind) ? kinds[kind] : null;
+  if (!spec) return { error: `${unknownKind}: ${kind}` };
+  const read = readFields(spec.fields, input, kind);
+  if ('error' in read) return read;
+  const missing = Object.keys(spec.fields).find(key => read.fields[key] === undefined && !(spec.optional || []).includes(key));
+  if (missing !== undefined) return { error: `A ${kind} change needs ${missing}` };
+  const checkedFields = read.fields as unknown as Fields;
+  const refused = spec.check?.(checkedFields);
   if (refused) return { error: refused };
   return { spec, fields: checkedFields };
+}
+
+export function checkParams(params: unknown): { error: string } | { spec: Kind; fields: Fields } {
+  return checkChangeParams<Kind, Fields>(KINDS, params, 'Unknown pull request change');
 }
 
 /** GitHub's refusals worth putting in plainer words; the rest are shown as GitHub words them. */

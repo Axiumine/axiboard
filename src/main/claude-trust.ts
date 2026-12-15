@@ -285,9 +285,9 @@ export async function copyIncludesDecision(from: string, to: string, { file = co
     // The config first: locating the folders runs git, which a start waits for,
     // and without an answer in any record there is nothing to carry.
     const existing = realPath(file);
-    if (!existing) throw new Error(`${file} does not exist`);
+    if (!existing) return { error: `${file} does not exist` };
     const config = readConfig(existing);
-    if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error('Unexpected config format');
+    if (!config || typeof config !== 'object' || Array.isArray(config)) return { error: 'Unexpected config format' };
     const records = config.projects && typeof config.projects === 'object' ? Object.values(config.projects) : [];
     if (!records.some(record => includesAnswer(record) !== null)) return { ok: true, keys: [] };
     const [source, target] = await Promise.all([projectKeyFor(from), projectKeyFor(to)]);

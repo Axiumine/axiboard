@@ -15,6 +15,7 @@ import childProcess from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
+import { formatResetTime } from './codex-auth';
 
 /** The OAuth block Claude Code stores under `claudeAiOauth`. */
 export interface ClaudeOAuth {
@@ -115,41 +116,6 @@ function readFromFile(configDir: ConfigDir): ClaudeCredentials | null {
 export function getOAuthToken(configDir: ConfigDir = ownConfigDir()): ClaudeOAuth | null {
   const creds = readFromKeychain(configDir) || readFromFile(configDir);
   return creds?.claudeAiOauth || null;
-}
-
-function formatResetTime(value: string | number | null | undefined): string | null {
-  if (!value) return null;
-  let resetDate: Date;
-  if (typeof value === 'string') {
-    resetDate = new Date(value);
-  } else if (value > 1e12) {
-    resetDate = new Date(value);
-  } else {
-    resetDate = new Date(value * 1000);
-  }
-  if (isNaN(resetDate.getTime())) return null;
-  const now = new Date();
-
-  const hours = resetDate.getHours();
-  const minutes = resetDate.getMinutes();
-  const ampm = hours >= 12 ? 'pm' : 'am';
-  const h = hours % 12 || 12;
-  const timeStr = minutes === 0 ? `${h}${ampm}` : `${h}:${String(minutes).padStart(2, '0')}${ampm}`;
-
-  const tz = Intl.DateTimeFormat('en', { timeZoneName: 'short' }).formatToParts(resetDate)
-    .find(p => p.type === 'timeZoneName')?.value || '';
-
-  // Which calendar day it lands on, not how far away it is: a reset 8 hours
-  // from 11pm is tomorrow, and a bare "7am" would read as one that has passed.
-  // Rounded, so a DST day of 23 or 25 hours still counts as one day.
-  const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x.getTime(); };
-  const days = Math.round((startOfDay(resetDate) - startOfDay(now)) / 86400000);
-  if (days === 0) return `${timeStr} (${tz})`;
-  if (days === 1) return `tomorrow at ${timeStr} (${tz})`;
-
-  const month = resetDate.toLocaleString('en', { month: 'short' });
-  const day = resetDate.getDate();
-  return `${month} ${day} at ${timeStr} (${tz})`;
 }
 
 function mapBucket(apiUsage: ApiUsage, apiKey: string, usageKey: string, usage: UsageResult): void {

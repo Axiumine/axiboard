@@ -670,7 +670,7 @@ function listTemplates() {
 }
 
 function renderTemplateText(text: unknown, vars: Record<string, string | undefined>) {
-  return String(text).replace(/\{\{\s*(name|slug|root)\s*\}\}/g, (_m, key: string) => vars[key] ?? '');
+  return String(text).replace(/\{\{\s*(name|slug|root)\s*}}/g, (_m, key: string) => vars[key] ?? '');
 }
 
 /**
@@ -849,6 +849,14 @@ function uniqueAddedFilePath(dirPath: string, name: string) {
   }
 }
 
+/** Make <project>/added-files if it is missing; why it cannot take files (not a regular folder, or out of the project), or null. */
+async function addedFilesFolderProblem(root: string, dirPath: string): Promise<string | null> {
+  await fs.promises.mkdir(dirPath, { recursive: true });
+  if (!(await fs.promises.lstat(dirPath)).isDirectory()) return `${ADDED_FILES_DIR} must be a regular folder`;
+  const [rootReal, dirReal] = await Promise.all([fs.promises.realpath(root), fs.promises.realpath(dirPath)]);
+  return path.dirname(dirReal) === rootReal ? null : `${ADDED_FILES_DIR} must be inside the project folder`;
+}
+
 /**
  * Copy dropped files into <project>/added-files without overwriting anything.
  * Source paths come from Electron's webUtils.getPathForFile; main still
@@ -873,16 +881,9 @@ async function addProjectFiles(projectId: string, sourcePaths: unknown) {
     seen.add(source);
     const label = path.basename(source) || String(raw || 'File');
     try {
-      const stat = await fs.promises.lstat(source);
-      if (!stat.isFile()) throw new Error('Only files can be added');
-      await fs.promises.mkdir(dirPath, { recursive: true });
-      const dirStat = await fs.promises.lstat(dirPath);
-      if (!dirStat.isDirectory()) throw new Error(`${ADDED_FILES_DIR} must be a regular folder`);
-      const [rootReal, dirReal] = await Promise.all([
-        fs.promises.realpath(project.root),
-        fs.promises.realpath(dirPath),
-      ]);
-      if (path.dirname(dirReal) !== rootReal) throw new Error(`${ADDED_FILES_DIR} must be inside the project folder`);
+      if (!(await fs.promises.lstat(source)).isFile()) { errors.push(`${label}: Only files can be added`); continue; }
+      const problem = await addedFilesFolderProblem(project.root, dirPath);
+      if (problem) { errors.push(`${label}: ${problem}`); continue; }
       const destination = uniqueAddedFilePath(dirPath, label);
       await fs.promises.copyFile(source, destination, fs.constants.COPYFILE_EXCL);
       added.push(path.basename(destination));
@@ -911,18 +912,14 @@ async function addProjectFileBytes(projectId: string, name: unknown, bytes: unkn
   const added: string[] = [];
   const errors: string[] = [];
   try {
-    await fs.promises.mkdir(dirPath, { recursive: true });
-    const dirStat = await fs.promises.lstat(dirPath);
-    if (!dirStat.isDirectory()) throw new Error(`${ADDED_FILES_DIR} must be a regular folder`);
-    const [rootReal, dirReal] = await Promise.all([
-      fs.promises.realpath(project.root),
-      fs.promises.realpath(dirPath),
-    ]);
-    if (path.dirname(dirReal) !== rootReal) throw new Error(`${ADDED_FILES_DIR} must be inside the project folder`);
-    const destination = uniqueAddedFilePath(dirPath, name);
-    // 'wx' fails rather than overwrite, as COPYFILE_EXCL does for dropped files.
-    await fs.promises.writeFile(destination, bytes, { flag: 'wx' });
-    added.push(path.basename(destination));
+    const problem = await addedFilesFolderProblem(project.root, dirPath);
+    if (problem) errors.push(`${name}: ${problem}`);
+    else {
+      const destination = uniqueAddedFilePath(dirPath, name);
+      // 'wx' fails rather than overwrite, as COPYFILE_EXCL does for dropped files.
+      await fs.promises.writeFile(destination, bytes, { flag: 'wx' });
+      added.push(path.basename(destination));
+    }
   } catch (err) {
     errors.push(`${name}: ${errMessage(err)}`);
   }
@@ -1640,6 +1637,16 @@ function defaultEnvSelection(dir: unknown) {
   return listEnvFiles(dir).filter(name => !isEnvSample(name));
 }
 
+/** Create the missing parents of `name` in `target`, never copying through a destination symlink: throws on one. */
+function makeEnvParents(target: string, name: string): void {
+  let parent = target;
+  for (const part of name.split(path.sep).slice(0, -1)) {
+    parent = path.join(parent, part);
+    try { fs.mkdirSync(parent); } catch (err) { if ((err as { code?: string }).code !== 'EEXIST') throw err; }
+    if (!fs.lstatSync(parent).isDirectory()) throw new Error('Unsafe destination directory'); // a symlink is not one
+  }
+}
+
 /**
  * Copy the named .env files from one folder to another. A name the source
  * does not actually have is ignored, so the renderer can never name a path of
@@ -1656,14 +1663,7 @@ function copyEnvFiles(source: string, target: string, names: unknown) {
     const dest = path.join(target, name);
     if (fs.existsSync(dest)) { skipped.push(name); continue; }
     try {
-      // Create missing parents, but never copy through a destination symlink.
-      let parent = target;
-      for (const part of name.split(path.sep).slice(0, -1)) {
-        parent = path.join(parent, part);
-        try { fs.mkdirSync(parent); } catch (err) { if ((err as { code?: string }).code !== 'EEXIST') throw err; }
-        const stat = fs.lstatSync(parent);
-        if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error('Unsafe destination directory');
-      }
+      makeEnvParents(target, name);
       fs.copyFileSync(path.join(source, name), dest, fs.constants.COPYFILE_EXCL);
       fs.chmodSync(dest, fs.statSync(path.join(source, name)).mode & 0o777);
       copied.push(name);

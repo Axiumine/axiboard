@@ -50,7 +50,7 @@ export function createPromptImproverWindow(
     openWindow: ({ token, title }) => {
       const { createPageWindow, appPaths } = get();
       const win = createPageWindow('prompt-improver', { ...PROMPT_IMPROVER_WINDOW_SPEC, title: title ? `Improve prompt · ${title}` : PROMPT_IMPROVER_WINDOW_SPEC.title });
-      win.loadFile(appPaths.page('prompt-improver.html'), { query: { token } });
+      void win.loadFile(appPaths.page('prompt-improver.html'), { query: { token } });
       return win;
     },
     bringForward,

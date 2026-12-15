@@ -33,16 +33,16 @@ export class MessageReader {
           if (this.buffer.length > 8192) throw new Error('Language server output without a message header');
           break;
         }
-        const header = this.buffer.slice(0, end).toString('ascii');
+        const header = this.buffer.subarray(0, end).toString('ascii');
         const match = /(?:^|\r\n)Content-Length:\s*(\d+)/i.exec(header);
         if (!match) throw new Error(`Language server message without a Content-Length: ${header.slice(0, 80)}`);
         this.expected = Number(match[1]);
         if (this.expected > MAX_MESSAGE) throw new Error(`Language server message too large (${this.expected} bytes)`);
-        this.buffer = this.buffer.slice(end + HEADER_END.length);
+        this.buffer = this.buffer.subarray(end + HEADER_END.length);
       }
       if (this.buffer.length < this.expected) break;
-      messages.push(this.buffer.slice(0, this.expected).toString('utf8'));
-      this.buffer = this.buffer.slice(this.expected);
+      messages.push(this.buffer.subarray(0, this.expected).toString('utf8'));
+      this.buffer = this.buffer.subarray(this.expected);
       this.expected = -1;
     }
     return messages;

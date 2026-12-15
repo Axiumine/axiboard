@@ -186,14 +186,16 @@ describe('prSaveTitle itself', () => {
 
   test('a pull request that is only in the pages takes the new title too; one open elsewhere keeps its own', async () => {
     const { data, run } = setup();
-    installApi({ editPullRequest: () => Promise.resolve({ ok: true }), getPullRequests: () => Promise.resolve(listAnswer([])) });
+    installApi({ editPullRequest: () => Promise.resolve({ ok: true }), getPullRequests: () => new Promise(() => undefined) });
     const closed = pr(3, { state: 'CLOSED', title: 'Old' });
     data.page = { ...data.page, items: [closed], loaded: true };
     data.titleEdit = { number: 3, busy: false, error: '' };
     data.drafts.set('title:3', 'Renamed');
+    data.open = { repo: {}, items: [pr(4, { title: 'Keeps' })], totalCount: 1, truncated: false };
     await run(closed);
     expect(data.page.items.at(0)?.title).toBe('Renamed');
-    Reflect.deleteProperty(data, 'open');
+    expect(data.open).toMatchObject({ items: [{ title: 'Keeps' }] });
+    data.open = null;
     Reflect.deleteProperty(data, 'page');
     Reflect.deleteProperty(data, 'detail');
     data.titleEdit = { number: 3, busy: false, error: '' };

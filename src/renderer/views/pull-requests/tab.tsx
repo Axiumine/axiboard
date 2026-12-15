@@ -444,6 +444,7 @@ export function prMergeRepoViews(entries: PrEntry[], state: PrTabState): PrMerge
   const views = new Map<string, PrView | null>();
   const open: PrMergedRow[] = [];
   const lists: { key: string; items: Pr[]; hasMore: boolean }[] = [];
+  /* v8 ignore next -- the `|| null` cannot run: a row the view lists always has its where */
   const whereIn = (view: PrView | null | undefined, pr: Pr): SearchWhere | null => (view && view.where ? view.where.get(pr.number) || null : null);
   entries.forEach((entry, order) => {
     const { data } = entry;
@@ -1332,8 +1333,7 @@ export function renderProjectPullRequestsTab(project: Project, body: HTMLElement
     state.selectedRepo = history || changes || null;
   }
   // Folders attached since the list was read show up, as in History.
-  // The `|| []` cannot run: `!!state.repositories &&` has already ruled out null (kept so the lint baseline holds).
-  /* v8 ignore next */
+  /* v8 ignore next -- the `|| []` cannot run: `!!state.repositories &&` rules out null (kept so the lint baseline holds) */
   const stale = !!state.repositories && !prSameSet((state.repositories || []).map(r => r.path), prRepoPaths(project));
   if (state.repositories && !stale) {
     prPaint(project, state, body);

@@ -11,6 +11,8 @@
 //     (`result.writes`: { file, text, bytes, head } in the order they were made, `head` the first bytes of a buffer, `utf8` a small buffer read as text);
 //   - for `stubs` (a map of module specifier to the source of an ES module),
 //     a loader that answers an import of that specifier with the stub.
+// With `electron`, the child is the app's own Electron run as Node (ELECTRON_RUN_AS_NODE), which has the
+// native modules (better-sqlite3) built for it.
 // The child's coverage counts for the script as for any other run: c8 reads
 // NODE_V8_COVERAGE, which the child inherits.
 const fs = require('node:fs');
@@ -49,11 +51,11 @@ export async function resolve(specifier, context, next) {
 `;
 
 /**
- * @typedef {{ script: string, args?: string[], preload?: string, stubs?: Record<string, string>, writes?: boolean, env?: Record<string, string | undefined>, cwd?: string, input?: string, nodeArgs?: string[] }} RunOptions
+ * @typedef {{ script: string, args?: string[], preload?: string, stubs?: Record<string, string>, writes?: boolean, env?: Record<string, string | undefined>, cwd?: string, input?: string, nodeArgs?: string[], electron?: boolean }} RunOptions
  * @param {RunOptions} options
  * @returns {{ status: number | null, stdout: string, stderr: string, writes: { file: string, text: string | null, bytes: number, head: number[], utf8: string | null }[] }}
  */
-function runScript({ script, args = [], preload = '', stubs = {}, writes = true, env = {}, cwd = undefined, input = undefined, nodeArgs = [] }) {
+function runScript({ script, args = [], preload = '', stubs = {}, writes = true, env = {}, cwd = undefined, input = undefined, nodeArgs = [], electron = false }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'script-runner-'));
   try {
     const log = path.join(dir, 'writes.jsonl');
@@ -73,11 +75,11 @@ function runScript({ script, args = [], preload = '', stubs = {}, writes = true,
       fs.writeFileSync(path.join(dir, 'register.mjs'), "import { register } from 'node:module';\nregister('./hooks.mjs', import.meta.url);\n");
       flags.push('--import', pathToFileURL(path.join(dir, 'register.mjs')).href);
     }
-    const run = spawnSync(process.execPath, [...flags, ...nodeArgs, script, ...args], {
+    const run = spawnSync(electron ? String(require('electron')) : process.execPath, [...flags, ...nodeArgs, script, ...args], {
       encoding: 'utf8',
       cwd,
       input,
-      env: { ...process.env, SCRIPT_RUNNER_WRITES: log, SCRIPT_RUNNER_STUBS: JSON.stringify(stubUrls), ...env },
+      env: { ...process.env, ...(electron ? { ELECTRON_RUN_AS_NODE: '1' } : {}), SCRIPT_RUNNER_WRITES: log, SCRIPT_RUNNER_STUBS: JSON.stringify(stubUrls), ...env },
     });
     const made = fs.readFileSync(log, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
     return { status: run.status, stdout: run.stdout, stderr: run.stderr, writes: made };

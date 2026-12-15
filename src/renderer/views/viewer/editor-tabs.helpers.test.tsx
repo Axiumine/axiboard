@@ -5,7 +5,7 @@
 // syntax check.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { app } from '../../app/shell/state';
-import { must } from '../../../../testing/test-dom';
+import { exactly, must } from '../../../../testing/test-dom';
 import {
   announceEditorTabs, editorFileName, editorPinnedFirst, editorProjectName, editorProjectRoot, editorRelativePath, editorTabLabels,
   editorTabSyntax, editorTabsAfterPin, editorTabsToClose, storedEditorTabs,
@@ -14,7 +14,7 @@ import {
 beforeEach(() => localStorage.clear());
 afterEach(() => { app.cachedProjectTreeAll = { projects: [] }; });
 
-const labels = (...files: [string, string?][]): string[] => editorTabLabels(files.map(([filePath, project]) => ({ filePath, project })));
+const labels = (...files: [string, string?][]): string[] => editorTabLabels(files.map(([filePath, project]) => (project === undefined ? { filePath } : { filePath, project })));
 
 describe('editorTabLabels', () => {
   test('is the name of a file when no other has it', () => {
@@ -91,7 +91,7 @@ describe('editorProjectRoot', () => {
 
 describe('editorTabsToClose', () => {
   type T = { name: string; pinned?: boolean };
-  const [a, b, c, d]: T[] = [{ name: 'a' }, { name: 'b', pinned: true }, { name: 'c' }, { name: 'd' }];
+  const [a, b, c, d] = exactly(4, [{ name: 'a' }, { name: 'b', pinned: true }, { name: 'c' }, { name: 'd' }] as T[]);
   const tabs = [a, b, c, d];
   const names = (list: T[]): string[] => list.map((tab) => tab.name);
 
@@ -119,7 +119,7 @@ describe('pinning', () => {
   });
 
   test('moves a tab to where the pinned ones end when it is pinned or let go', () => {
-    const [b, a, c]: T[] = [{ name: 'b', pinned: true }, { name: 'a' }, { name: 'c' }];
+    const [b, a, c] = exactly(3, [{ name: 'b', pinned: true }, { name: 'a' }, { name: 'c' }] as T[]);
     const pinned = editorTabsAfterPin([b, a, c], c, true);
     expect(pinned.map((tab) => tab.name)).toEqual(['b', 'c', 'a']);
     expect(c.pinned).toBe(true);

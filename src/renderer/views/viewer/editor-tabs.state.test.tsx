@@ -12,7 +12,7 @@ vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: () => {} }));
 
 import { makeTabsWorld } from './editor-tabs.scenarios';
 import type { TabsWorld } from './editor-tabs.scenarios';
-import { must } from '../../../../testing/test-dom';
+import { exactly, must, nth } from '../../../../testing/test-dom';
 import { EditorTabs, editorTabsInstances, storedEditorTabs } from './editor-tabs';
 import type { EditorTabsOptions } from './editor-tabs';
 
@@ -66,14 +66,14 @@ describe('render', () => {
 
   test('shows the dirt and the pin of a tab, and the syntax mark only of a tab that was read', () => {
     const tabs = make();
-    const [a, b] = ['/a/.env', '/b/.env'].map((path) => tabs.add(path));
+    const [a, b] = exactly(2, ['/a/.env', '/b/.env'].map((path) => tabs.add(path)));
     tabs.fill(a, 'x');
-    world.panels[0].syntax = { errors: 1, first: 'bad' };
-    world.panels[0].dirty = true;
-    b.panel = world.panels[0];
+    nth(world.panels, 0).syntax = { errors: 1, first: 'bad' };
+    nth(world.panels, 0).dirty = true;
+    b.panel = nth(world.panels, 0);
     tabs.setPinned(b, true);
     tabs.render();
-    const [pinned, plain] = [...world.host.querySelectorAll('.editor-tab')];
+    const [pinned, plain] = exactly(2, [...world.host.querySelectorAll('.editor-tab')]);
     expect(pinned.classList.contains('pinned')).toBe(true);
     expect(pinned.querySelector('.editor-tab-pin')).not.toBeNull();
     expect(pinned.querySelector('.editor-tab-syntax')).toBeNull();
@@ -85,7 +85,7 @@ describe('render', () => {
     const tabs = make();
     const a = tabs.add('/a');
     tabs.fill(a, 'x');
-    world.panels[0].syntax = null;
+    nth(world.panels, 0).syntax = null;
     tabs.render();
     expect(world.host.querySelector('.editor-tab-syntax')).toBeNull();
   });
@@ -104,7 +104,7 @@ describe('the bar', () => {
 describe('what is remembered', () => {
   test('keeps the open files with their order of use, and forgets them when the last one goes', () => {
     const tabs = make({ storageKey: 'tabs' });
-    const [a, b] = ['/a', '/b'].map((path) => tabs.add(path));
+    const [a, b] = exactly(2, ['/a', '/b'].map((path) => tabs.add(path)));
     tabs.activate(b);
     tabs.setPinned(a, true);
     expect(stored('tabs')).toEqual([{ path: '/a', data: {}, used: 0, pinned: true }, { path: '/b', data: {}, used: 1 }]);
@@ -147,7 +147,7 @@ describe('mirror', () => {
 
   test('shows the files of another bar in its order, keeps the viewers of the ones it has, and lets none be shown', () => {
     const tabs = make();
-    const [a, b] = ['/a', '/b'].map((path) => tabs.add(path));
+    const [a, b] = exactly(2, ['/a', '/b'].map((path) => tabs.add(path)));
     tabs.fill(a, 'x');
     tabs.fill(b, 'y');
     tabs.activate(a);
@@ -156,9 +156,9 @@ describe('mirror', () => {
     expect(tabs.active).toBeNull();
     expect(tabs.tabs.map((tab) => [tab.pinned, tab.used])).toEqual([[true, 2], [false, 4], [false, 9]]);
     expect(b.data).toEqual({ root: '/r' });
-    expect(tabs.tabs[1].panel).toBe(b.panel);
+    expect(nth(tabs.tabs, 1).panel).toBe(b.panel);
     expect(a.scroll).toBeDefined();
-    expect(world.panels[0].log.some((entry) => entry.startsWith('dispose'))).toBe(false);
+    expect(nth(world.panels, 0).log.some((entry) => entry.startsWith('dispose'))).toBe(false);
     expect([...world.host.querySelectorAll('.ws-editor-panel')].every((slot) => slot.hasAttribute('hidden'))).toBe(true);
     expect(world.host.querySelector('.ws-editor-empty')).not.toHaveAttribute('hidden');
     tabs.activate(a);
@@ -167,16 +167,16 @@ describe('mirror', () => {
 
   test('keeps a tab the other bar lacks only for its unsaved changes, and lets the others go', () => {
     const tabs = make({ storageKey: 'mine' });
-    const [a, b, c] = ['/a', '/b', '/c'].map((path) => tabs.add(path));
+    const [a, b, c] = exactly(3, ['/a', '/b', '/c'].map((path) => tabs.add(path)));
     tabs.fill(a, 'x');
     tabs.fill(b, 'y');
-    world.panels[1].dirty = true;
+    nth(world.panels, 1).dirty = true;
     c.kept = true;
     tabs.mirror([file('/z', { used: 1 })]);
     expect(paths(tabs)).toEqual(['/z', '/b', '/c']);
     expect(tabs.tabs.map((tab) => tab.used)).toEqual([1, 0, 0]);
-    expect(world.panels[0].log).toContain('dispose:null');
-    expect(world.panels[1].log.some((entry) => entry.startsWith('dispose'))).toBe(false);
+    expect(nth(world.panels, 0).log).toContain('dispose:null');
+    expect(nth(world.panels, 1).log.some((entry) => entry.startsWith('dispose'))).toBe(false);
     expect(a.element).not.toBeNull();
     expect(stored('mine').map((one) => one.path)).toEqual(['/z', '/b', '/c']);
   });
@@ -209,11 +209,11 @@ describe('mirror', () => {
 describe('going away', () => {
   test('empties the bar, lets every viewer go with its draft, and leaves the page', () => {
     const tabs = make();
-    const [a, b] = ['/a', '/b'].map((path) => tabs.add(path));
+    const [a, b] = exactly(2, ['/a', '/b'].map((path) => tabs.add(path)));
     tabs.fill(a, 'x');
     tabs.activate(a);
     tabs.destroy();
-    expect(world.panels[0].log).toContain('dispose:null');
+    expect(nth(world.panels, 0).log).toContain('dispose:null');
     expect(tabs.tabs).toEqual([]);
     expect(tabs.active).toBeNull();
     expect(editorTabsInstances.has(tabs)).toBe(false);
@@ -253,7 +253,7 @@ describe('the drafts of the window', () => {
     const key = 'editorTabs:project-window:7';
     const tabs = make({ storageKey: key });
     const others = make({ storageKey: 'editorTabs:project-window:8' });
-    const [a, b, c] = ['/a', '/b', '/c'].map((path) => tabs.add(path));
+    const [a, b, c] = exactly(3, ['/a', '/b', '/c'].map((path) => tabs.add(path)));
     others.add('/a');
     b.kept = true;
     localStorage.setItem(key, JSON.stringify({ files: [{ path: '/a' }] }));
@@ -279,7 +279,7 @@ describe('scroll', () => {
     const tabs = make();
     const a = tabs.add('/a');
     tabs.fill(a, 'x');
-    const panel = world.panels[0];
+    const panel = nth(world.panels, 0);
     must(panel.previewEl).scrollTop = 11;
     panel.scroller.scrollTop = 22;
     tabs._saveScroll(a);
@@ -289,7 +289,7 @@ describe('scroll', () => {
     expect(a.scroll).toEqual([[11, 0]]);
     tabs._restoreScroll(a);
     expect(must(panel.previewEl).scrollTop).toBe(11);
-    a.scroll = undefined;
+    Reflect.deleteProperty(a, 'scroll');
     tabs._restoreScroll(a);
   });
 });

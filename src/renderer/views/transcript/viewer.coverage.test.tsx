@@ -14,7 +14,7 @@ vi.mock('../project-page/routing', () => ({ onMessagesShown: (session: { session
 vi.mock('../stopped-session/stopped-session', () => ({ hideStoppedSession: () => {} }));
 vi.mock('../task-runner/task-runner', () => ({ leaveTaskLogView: () => {} }));
 
-import { must } from '../../../../testing/test-dom';
+import { must, nth } from '../../../../testing/test-dom';
 import { installTranscript } from './install';
 import { getJsonlSearch, onJsonlFindKey, openJsonlViewer, viewerSeams } from './viewer';
 
@@ -112,7 +112,7 @@ describe('installTranscript', () => {
     fresh.installTranscript();
     expect(calls.keys.map((binding) => binding.id)).toEqual(['transcript-find']);
     freshViewer.viewerSeams.createSearch = () => ({ open: () => {}, close: () => {}, refresh: () => {} });
-    calls.keys[0].handler(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, cancelable: true }));
+    nth(calls.keys, 0).handler(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, cancelable: true }));
     expect(freshViewer.getJsonlSearch()).not.toBeNull();
     fresh.installTranscript();
     expect(calls.keys).toHaveLength(1);

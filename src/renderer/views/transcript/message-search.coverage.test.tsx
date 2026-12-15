@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 // A small limit, so the stop at the limit needs three matches, not twenty thousand.
 vi.mock('../../../../shared/src/text-search', async (importOriginal) => ({ ...(await importOriginal<object>()), MATCH_LIMIT: 3 }));
 
-import { fillWith, must } from '../../../../testing/test-dom';
+import { fillWith, must, nth } from '../../../../testing/test-dom';
 import { createMessageSearch } from './message-search';
 import type { MessageSearch } from './message-search';
 
@@ -108,11 +108,11 @@ describe('the message viewer find bar', () => {
       selection.removeAllRanges();
       selection.addRange(range);
     };
-    select(must(body.children[0].firstChild), 4, 10);
+    select(must(nth(body.children, 0).firstChild), 4, 10);
     act(() => search.open());
     expect(field().value).toBe('needle');
     act(() => search.close(false));
-    select(must(body.children[1].firstChild), 0, 9);
+    select(must(nth(body.children, 1).firstChild), 0, 9);
     act(() => search.open());
     expect(field().value).toBe('needle');
     expect(count()).toBe('1 of 1');

@@ -13,9 +13,9 @@ vi.mock('../../ui/context-menu', () => ({ showContextMenu: (items: FileMenuItem[
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: (message: string) => { ui.alerts.push(message); } }));
 
 import { app } from '../../app/shell/state';
-import { makeTabsWorld } from './editor-tabs.scenarios';
+import { clearViewerHooks, makeTabsWorld } from './editor-tabs.scenarios';
 import type { TabsWorld } from './editor-tabs.scenarios';
-import { must } from '../../../../testing/test-dom';
+import { exactly, must, nth } from '../../../../testing/test-dom';
 import { EditorTabs, closeFileInEditors, editorTabsInstances, storedEditorTabs } from './editor-tabs';
 import type { EditorTab, EditorTabsOptions } from './editor-tabs';
 import { setViewerPageHooks } from './page-hooks';
@@ -37,7 +37,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const tabs of [...editorTabsInstances]) tabs.destroy();
   document.body.replaceChildren();
-  setViewerPageHooks({ gitChangesConfirm: undefined, projectTreeReveal: undefined, flushViewerDrafts: undefined });
+  clearViewerHooks('gitChangesConfirm', 'projectTreeReveal', 'flushViewerDrafts');
   app.cachedProjectTreeAll = { projects: [] };
 });
 
@@ -59,7 +59,7 @@ describe('the menu of a tab', () => {
 
   test('closes the tab, those to the right and the saved ones, and disables what has nothing to close', async () => {
     const tabs = make();
-    const [a, b, c, d] = ['/a', '/b', '/c', '/d'].map((path) => tabs.add(path));
+    const [a, b, c, d] = exactly(4, ['/a', '/b', '/c', '/d'].map((path) => tabs.add(path)));
     expect(item(tabs, b, 'Close Others').disabled).toBe(false);
     const solo = make();
     const only = solo.add('/only');
@@ -69,7 +69,7 @@ describe('the menu of a tab', () => {
     expect(paths(tabs)).toEqual(['/a', '/b']);
     expect([c.panel, d.panel]).toEqual([null, null]);
     tabs.fill(a, 'x');
-    world.panels[0].dirty = true;
+    nth(world.panels, 0).dirty = true;
     await item(tabs, a, 'Close Saved').onClick?.();
     expect(paths(tabs)).toEqual(['/a']);
     await item(tabs, b, 'Close').onClick?.();
@@ -80,7 +80,7 @@ describe('the menu of a tab', () => {
 
   test('closes the others and shows the one it was opened on', async () => {
     const tabs = make();
-    const [a, b] = ['/a', '/b'].map((path) => tabs.add(path));
+    const [a, b] = exactly(2, ['/a', '/b'].map((path) => tabs.add(path)));
     tabs.activate(a);
     await item(tabs, b, 'Close Others').onClick?.();
     expect(paths(tabs)).toEqual(['/b']);
@@ -133,7 +133,7 @@ describe('the menu of a tab', () => {
     const b = paged.add('/b');
     item(paged, b, 'Reveal in Explorer View').onClick?.();
     expect(undone).toHaveBeenCalledTimes(1);
-    setViewerPageHooks({ projectTreeReveal: undefined });
+    clearViewerHooks('projectTreeReveal');
     expect(item(paged, b, 'Reveal in Explorer View').disabled).toBe(true);
     item(paged, b, 'Reveal in Explorer View').onClick?.();
     const none = make({ treeReveal: () => null });
@@ -142,7 +142,7 @@ describe('the menu of a tab', () => {
 
   test('pins and unpins, and opens the file in a window', async () => {
     const tabs = make();
-    const [a, b] = ['/a', '/b'].map((path) => tabs.add(path));
+    const [a, b] = exactly(2, ['/a', '/b'].map((path) => tabs.add(path)));
     item(tabs, b, 'Pin').onClick?.();
     expect(paths(tabs)).toEqual(['/b', '/a']);
     item(tabs, b, 'Unpin').onClick?.();
@@ -159,7 +159,7 @@ describe('the menu of a tab', () => {
     fireEvent.contextMenu(element, { clientX: 4, clientY: 8 });
     fireEvent.keyDown(element, { key: 'ContextMenu' });
     expect(ui.menus.map((menu) => menu.position)).toEqual([{ x: 4, y: 8 }, { anchor: element }]);
-    expect(ui.menus[0].items[0].label).toBe('Close');
+    expect(nth(nth(ui.menus, 0).items, 0).label).toBe('Close');
   });
 });
 
@@ -193,7 +193,7 @@ describe('revealing and opening in a window', () => {
     expect(await tabs.openInWindow(a)).toBe(true);
     setViewerPageHooks({ flushViewerDrafts: () => false });
     expect(await tabs.openInWindow(a)).toBe(false);
-    setViewerPageHooks({ flushViewerDrafts: undefined });
+    clearViewerHooks('flushViewerDrafts');
     world.api.openFileWindow.mockResolvedValueOnce(false);
     expect(await tabs.openInWindow(a)).toBe(false);
     world.api.openFileWindow.mockRejectedValueOnce(new Error('No window'));
@@ -214,9 +214,9 @@ describe('a file renamed', () => {
     const b = tabs.add('/dir/two.md');
     tabs.fill(a, 'x');
     await tabs.relocate(a, '/dir/new.md', { root: '/dir' });
-    expect(world.panels[0].log).toContain('relocate:new.md:/dir/new.md');
+    expect(nth(world.panels, 0).log).toContain('relocate:new.md:/dir/new.md');
     expect([a.path, a.data]).toEqual(['/dir/new.md', { root: '/dir' }]);
-    expect(storedEditorTabs('tabs')[0].path).toBe('/dir/new.md');
+    expect(nth(storedEditorTabs('tabs'), 0).path).toBe('/dir/new.md');
     await tabs.relocate(b, '/dir/three.md');
     expect(b.path).toBe('/dir/three.md');
     expect(world.panels).toHaveLength(1);
@@ -250,8 +250,8 @@ describe('closeFileInEditors', () => {
     const tabs = make();
     const a = tabs.add('/a');
     tabs.fill(a, 'x');
-    world.panels[0].dirty = true;
-    world.panels[0].leave = false;
+    nth(world.panels, 0).dirty = true;
+    nth(world.panels, 0).leave = false;
     localStorage.setItem('remembered', JSON.stringify({ files: [{ path: '/a' }] }));
     expect(await closeFileInEditors('/a', ['remembered'])).toBe(false);
     expect(paths(tabs)).toEqual(['/a']);

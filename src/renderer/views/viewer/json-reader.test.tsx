@@ -25,6 +25,7 @@ vi.mock('jsonc-parser', async (importOriginal) => {
 
 import { JsonReader, lineColumn, parseJsonForReader, renderTree } from './json-reader';
 import type { JsonReaderNode, JsonReaderState } from './json-reader';
+import { nth } from '../../../../testing/test-dom';
 
 afterEach(() => {
   cleanup();
@@ -163,7 +164,7 @@ describe('renderTree', () => {
     const state: JsonReaderState = { open: null };
     const wide = Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`k${i}`, { inner: i }]));
     renderTree(container, parsed(JSON.stringify(wide)), state);
-    const first = container.querySelectorAll('details')[1];
+    const first = nth(container.querySelectorAll('details'), 1);
     expect(first.open).toBe(false);
     expect(first.querySelector('.json-reader-children')?.children).toHaveLength(0);
     first.open = true;
@@ -182,7 +183,7 @@ describe('renderTree', () => {
     renderTree(container, parsed('{"a": {"x": 1}, "a": {"y": 2}, "b": {"z": 3}}'), state);
     const keys = [...container.querySelectorAll('.json-reader-key')];
     expect(keys.filter((key) => key.classList.contains('json-reader-dup')).map((key) => key.textContent)).toEqual(['"a"', '"a"']);
-    expect(keys[0].getAttribute('title')).toBe('Duplicate key. Most JSON readers keep only the last one.');
+    expect(nth(keys, 0).getAttribute('title')).toBe('Duplicate key. Most JSON readers keep only the last one.');
     expect(keys.find((key) => key.textContent === '"b"')?.getAttribute('title')).toBeNull();
     expect(state.open).toEqual(new Set(['', '/a', '/a#1', '/b']));
   });
@@ -192,7 +193,7 @@ describe('renderTree', () => {
     const state: JsonReaderState = { open: null };
     const tree = parsed('{"a": {"x": 1}, "b": {"y": 2}}');
     renderTree(container, tree, state);
-    const second = container.querySelectorAll('details')[2];
+    const second = nth(container.querySelectorAll('details'), 2);
     second.open = false;
     fireEvent(second, new Event('toggle'));
     renderTree(container, tree, state);

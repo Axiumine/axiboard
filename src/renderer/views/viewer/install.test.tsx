@@ -5,6 +5,7 @@
 import { describe, expect, test } from 'vitest';
 import { keymapBindings } from '../../app/keymap/keymap';
 import { installViewer } from './install';
+import { clearViewerHooks } from './editor-tabs.scenarios';
 import { setViewerPageHooks, viewerPageHooks } from './page-hooks';
 import { flushViewerDrafts } from './viewer-panel';
 
@@ -18,7 +19,7 @@ describe('setViewerPageHooks', () => {
     setViewerPageHooks({ projectTreeReveal: reveal });
     expect(viewerPageHooks.gitChangesConfirm).toBe(confirm);
     expect(viewerPageHooks.projectTreeReveal).toBe(reveal);
-    setViewerPageHooks({ gitChangesConfirm: undefined });
+    clearViewerHooks('gitChangesConfirm');
     expect(viewerPageHooks.gitChangesConfirm).toBeUndefined();
     expect(viewerPageHooks.projectTreeReveal).toBe(reveal);
   });

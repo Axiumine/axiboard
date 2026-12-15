@@ -8,7 +8,7 @@ const alerts = vi.hoisted(() => [] as string[]);
 
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: (message: string) => { alerts.push(message); } }));
 
-import { must } from '../../../../testing/test-dom';
+import { must, nth } from '../../../../testing/test-dom';
 import { editorOf, installPanelWorld, makePanel, removePanelWorld } from './viewer-panel.scenarios';
 import type { PanelWorld } from './viewer-panel.scenarios';
 
@@ -156,13 +156,13 @@ describe('what main tells the panels', () => {
     const panel = makePanel({}, true, mod.ViewerPanel);
     world.api.readFileForPanel.mockResolvedValue({ ok: true, content: 'from disk' });
     panel.open('a.md', '/a.md', 'a');
-    world.fileChanged[0]('/other.md');
+    nth(world.fileChanged, 0)('/other.md');
     expect(world.api.readFileForPanel).not.toHaveBeenCalled();
-    world.fileChanged[0]('/a.md');
+    nth(world.fileChanged, 0)('/a.md');
     await vi.waitFor(() => { expect(editorOf(panel).text).toBe('from disk'); });
     const heard = vi.fn();
     window.addEventListener('viewer-drafts-changed', heard);
-    world.draftChanged[0]({ filePath: '/a.md', state: 'dirty', content: 'elsewhere', base: 'from disk' });
+    nth(world.draftChanged, 0)({ filePath: '/a.md', state: 'dirty', content: 'elsewhere', base: 'from disk' });
     expect(editorOf(panel).text).toBe('elsewhere');
     expect(heard).toHaveBeenCalledTimes(1);
   });

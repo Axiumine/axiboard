@@ -7,8 +7,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: () => {} }));
 
 import { editorOf, installPanelWorld, makePanel, removePanelWorld } from './viewer-panel.scenarios';
-import type { PanelWorld } from './viewer-panel.scenarios';
-import type { ViewerPanel, ViewerPanelOptions } from './viewer-panel';
+import type { PanelOptions, PanelWorld } from './viewer-panel.scenarios';
+import type { ViewerPanel } from './viewer-panel';
+import { nth } from '../../../../testing/test-dom';
 
 let world: PanelWorld;
 
@@ -24,7 +25,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function opened(options: ViewerPanelOptions = {}, name = 'a.txt', text = 'disk'): ViewerPanel {
+function opened(options: PanelOptions = {}, name = 'a.txt', text = 'disk'): ViewerPanel {
   const panel = makePanel(options);
   panel.open(name, `/repo/${name}`, text);
   return panel;
@@ -50,13 +51,13 @@ describe('the draft while typing', () => {
       vi.advanceTimersByTime(250);
     }
     expect(world.api.setDraft).toHaveBeenCalled();
-    const first = world.api.setDraft.mock.calls[0][1] as { content: string };
+    const first = nth(world.api.setDraft.mock.calls, 0)[1] as { content: string };
     expect(first.content).toMatch(/^typed (1500|1750|2000)$/);
   });
 
   test('is not written for a file that is not saved by this panel, a media file or text put in by a draft', () => {
     vi.useFakeTimers();
-    const bare = opened({ onSave: undefined });
+    const bare = opened({ noSave: true });
     editorOf(bare).type('typed');
     const media = makePanel();
     media.open('Image', '/pic.png', undefined, { previewType: 'image', base64: 'AAEC' });
@@ -201,7 +202,7 @@ describe('the drafts of the other panels of a file', () => {
     panel._draftChangedElsewhere({ filePath: '/repo/a.md', state: 'dirty', content: null });
     panel._draftChangedElsewhere();
     expect(editorOf(panel).text).toBe(before);
-    const bare = opened({ onSave: undefined });
+    const bare = opened({ noSave: true });
     bare._draftChangedElsewhere({ filePath: '/repo/a.txt', state: 'dirty', content: 'x' });
     expect(editorOf(bare).text).toBe('disk');
   });
@@ -285,7 +286,7 @@ describe('leaving a file', () => {
     expect(world.api.confirmUnsavedChanges).toHaveBeenLastCalledWith('a.txt');
     Object.assign(world.api, { confirmUnsavedChanges: undefined });
     expect(await panel.confirmLeave()).toBe(true);
-    const readOnly = opened({ onSave: undefined });
+    const readOnly = opened({ noSave: true });
     editorOf(readOnly).type('x');
     expect(await readOnly.confirmLeave()).toBe(true);
   });
@@ -366,7 +367,7 @@ describe('saving', () => {
     expect(world.api.setDraft).toHaveBeenLastCalledWith('/repo/a.txt', { content: 'two', base: 'one' });
     const bare = makePanel({ onSave });
     await bare._save();
-    const none = opened({ onSave: undefined });
+    const none = opened({ noSave: true });
     await none._save();
     expect(onSave).toHaveBeenCalledTimes(1);
   });

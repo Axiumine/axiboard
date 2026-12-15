@@ -38,7 +38,7 @@ describe('the editor of a file', () => {
     const win = makePanel({ language: 'markdown', autosaveMs: 500 });
     win.open('a.txt', 'C:\\repo\\a.txt', 'x');
     expect([editorOf(win).options.file, editorOf(win).options.language, editorOf(win).options.changeMarks]).toEqual(['C:\\repo\\a.txt', 'markdown', false]);
-    const bare = makePanel({ onSave: undefined });
+    const bare = makePanel({ noSave: true });
     bare.open('Note', 'note', 'x');
     expect([editorOf(bare).options.file, editorOf(bare).options.changeMarks]).toEqual([null, false]);
     const none = makePanel();

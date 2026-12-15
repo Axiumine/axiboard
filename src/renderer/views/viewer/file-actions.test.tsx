@@ -12,11 +12,12 @@ vi.mock('../../ui/context-menu', () => ({
 }));
 vi.mock('../../ui/prompt-dialog', () => ({ showPromptDialog: () => Promise.resolve(ui.prompt) }));
 
-import { must } from '../../../../testing/test-dom';
+import { must, nth } from '../../../../testing/test-dom';
 import {
   bindFileEntryMenu, fileEntryMenuItems, openUnsupportedFile, projectEntryPath, remapFileActionPath, remapFileActionRelative,
 } from './file-actions';
 import type { FileActionChange, FileEntry, FileMenuItem } from './file-actions';
+import { clearViewerHooks } from './editor-tabs.scenarios';
 import { setViewerPageHooks } from './page-hooks';
 
 const api = {
@@ -34,10 +35,7 @@ beforeEach(() => {
   api.platform = 'linux';
   for (const fn of [api.openFileExternally, api.manageProjectEntry, api.writeClipboard]) fn.mockReset();
   Object.defineProperty(window, 'api', { configurable: true, value: api });
-  setViewerPageHooks({
-    applyProjectFileAction: undefined, applyBrowserFileAction: undefined, canManageBrowserEntry: undefined,
-    projectTreeReveal: undefined, gitChangesConfirm: undefined, flushViewerDrafts: undefined,
-  });
+  clearViewerHooks('applyProjectFileAction', 'applyBrowserFileAction', 'canManageBrowserEntry', 'projectTreeReveal', 'gitChangesConfirm', 'flushViewerDrafts');
 });
 
 describe('projectEntryPath', () => {
@@ -158,7 +156,7 @@ describe('fileEntryMenuItems', () => {
 
   test('offers a folder to open, and copies its paths', () => {
     const items = fileEntryMenuItems('/repo', entry({ type: 'directory', name: 'src', relativePath: 'src' }));
-    expect(items[1].label).toBe('Open folder');
+    expect(nth(items, 1).label).toBe('Open folder');
     item(items, 'Copy path').onClick?.();
     item(items, 'Copy relative path').onClick?.();
     expect(api.writeClipboard.mock.calls).toEqual([['/repo/src'], ['src']]);
@@ -167,7 +165,7 @@ describe('fileEntryMenuItems', () => {
   test('reveals and opens through the main process and says nothing when it works', async () => {
     api.manageProjectEntry.mockResolvedValue({ ok: true });
     const items = fileEntryMenuItems('/repo', entry({ type: 'directory' }));
-    await items[1].onClick?.();
+    await nth(items, 1).onClick?.();
     await item(items, 'Reveal in File Manager').onClick?.();
     expect(api.manageProjectEntry.mock.calls).toEqual([['/repo', 'src/a.ts', 'open-folder', undefined], ['/repo', 'src/a.ts', 'reveal', undefined]]);
     expect(ui.alerts).toEqual([]);
@@ -216,7 +214,8 @@ describe('fileEntryMenuItems', () => {
     api.manageProjectEntry.mockResolvedValue({ ok: true });
     setViewerPageHooks({ applyBrowserFileAction: () => {} });
     await item(items, 'Move to Trash…').onClick?.();
-    setViewerPageHooks({ applyBrowserFileAction: undefined, applyProjectFileAction: () => {} });
+    clearViewerHooks('applyBrowserFileAction');
+    setViewerPageHooks({ applyProjectFileAction: () => {} });
     await item(items, 'Move to Trash…').onClick?.();
     expect(ui.alerts).toEqual([]);
   });

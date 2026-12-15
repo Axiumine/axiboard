@@ -40,8 +40,14 @@ vi.mock('./viewer-panel', () => ({
 vi.mock('./file-actions', () => ({ openUnsupportedFile: () => Promise.resolve(made.unsupported) }));
 
 import { startFileWindow } from './file-window';
+import { nth } from '../../../../testing/test-dom';
 
-type Api = Record<string, ReturnType<typeof vi.fn>>;
+interface Api {
+  saveFileForPanel: ReturnType<typeof vi.fn>;
+  openFileWindow: ReturnType<typeof vi.fn>;
+  readFileForPanel: ReturnType<typeof vi.fn>;
+  getDraft?: ReturnType<typeof vi.fn>;
+}
 let api: Api;
 
 function buildPage(search: string, withPin = true): void {
@@ -74,7 +80,7 @@ afterEach(() => {
   document.title = '';
 });
 
-const panel = () => made.panels[0];
+const panel = () => nth(made.panels, 0);
 const message = (): string | null => document.querySelector('.file-window-message')?.textContent ?? null;
 
 describe('a file that reads', () => {
@@ -98,7 +104,7 @@ describe('a file that reads', () => {
     api.readFileForPanel.mockResolvedValue({ ok: true });
     await startFileWindow();
     expect(document.title).toBe('notes.md');
-    expect(panel().calls[0].slice(0, 4)).toEqual(['open', 'notes.md', 'C:\\docs\\notes.md', '']);
+    expect(nth(panel().calls, 0).slice(0, 4)).toEqual(['open', 'notes.md', 'C:\\docs\\notes.md', '']);
   });
 
   test('has no pin to move when the page has none, and a toolbar without a controls row takes it', async () => {

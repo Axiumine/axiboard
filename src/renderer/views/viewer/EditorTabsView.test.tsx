@@ -4,7 +4,7 @@
 // buttons of a tab, the slots of the viewers, and the mark of a syntax check.
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'vitest';
-import { must } from '../../../../testing/test-dom';
+import { exactly, must, nth } from '../../../../testing/test-dom';
 import {
   EDITOR_TAB_INVALID_ICON, EDITOR_TAB_VALID_ICON, EditorTabSyntax, EditorTabsView, editorTabSyntaxTitle,
 } from './EditorTabsView';
@@ -64,7 +64,7 @@ describe('the bar', () => {
       row(one, { active: true, key: 1 }),
       row(two, { dirty: true, key: 2, pinIcon: '<i>pin</i>' }),
     ] });
-    const [first, second] = [...document.querySelectorAll<HTMLElement>('.editor-tab')];
+    const [first, second] = exactly(2, [...document.querySelectorAll<HTMLElement>('.editor-tab')]);
     expect(first.className).toBe('editor-tab editor-tabs-3 active');
     expect(first.getAttribute('aria-selected')).toBe('true');
     expect(first.title).toBe('/a/one.md');
@@ -82,7 +82,7 @@ describe('the bar', () => {
   test('clicks select a tab, its close button closes it, the middle button closes, the menu opens at the pointer', () => {
     const one = tab('/a/one.md');
     const { handlers, tabs } = draw({ rows: [row(one)] });
-    const element = tabs()[0];
+    const element = nth(tabs(), 0);
     handlers.calls.length = 0;
     fireEvent.click(element);
     fireEvent.click(must(element.querySelector('.editor-tab-close')));
@@ -97,7 +97,7 @@ describe('the bar', () => {
 
   test('keys: Enter and Space select, Delete closes, the arrows move the focus, the menu keys open the menu', () => {
     const { handlers, tabs } = draw({ rows: [row(tab('/a/one.md'), { key: 1 }), row(tab('/a/two.md'), { key: 2 })] });
-    const [one, two] = tabs();
+    const [one, two] = exactly(2, tabs());
     handlers.calls.length = 0;
     const key = (target: HTMLElement, init: KeyboardEventInit): boolean => fireEvent.keyDown(target, init);
     expect(key(one, { key: 'Enter' })).toBe(false);
@@ -120,7 +120,7 @@ describe('the bar', () => {
   test('ignores keys that come from a button inside the tab', () => {
     const { handlers, tabs } = draw({ rows: [row(tab('/a/one.md'))] });
     handlers.calls.length = 0;
-    expect(fireEvent.keyDown(must(tabs()[0].querySelector('.editor-tab-close')), { key: 'Enter' })).toBe(true);
+    expect(fireEvent.keyDown(must(nth(tabs(), 0).querySelector('.editor-tab-close')), { key: 'Enter' })).toBe(true);
     expect(handlers.calls).toEqual([]);
   });
 });

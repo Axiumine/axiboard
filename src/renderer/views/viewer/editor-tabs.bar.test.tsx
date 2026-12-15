@@ -8,9 +8,9 @@ vi.mock('../../ui/scrolling-tabs', () => ({ bindScrollingTabs: () => {} }));
 vi.mock('../../ui/context-menu', () => ({ showContextMenu: () => {} }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: () => {} }));
 
-import { makeTabsWorld } from './editor-tabs.scenarios';
+import { clearViewerHooks, makeTabsWorld } from './editor-tabs.scenarios';
 import type { TabsWorld } from './editor-tabs.scenarios';
-import { must } from '../../../../testing/test-dom';
+import { exactly, must, nth } from '../../../../testing/test-dom';
 import { EditorTabs, editorTabsInstances, storedEditorTabs } from './editor-tabs';
 import type { EditorTab, EditorTabsOptions } from './editor-tabs';
 import { setViewerPageHooks } from './page-hooks';
@@ -28,7 +28,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const tabs of [...editorTabsInstances]) tabs.destroy();
   document.body.replaceChildren();
-  setViewerPageHooks({ gitChangesConfirm: undefined });
+  clearViewerHooks('gitChangesConfirm');
 });
 
 describe('making the tabs', () => {
@@ -50,7 +50,7 @@ describe('making the tabs', () => {
     const tabs = make({ storageKey: 'tabs' });
     expect(paths(tabs)).toEqual(['/a/two.md', '/a/one.md']);
     expect(tabs.tabs.map((tab) => [tab.pinned, tab.used, tab.kept, tab.loaded])).toEqual([[true, 5, false, false], [false, 3, true, false]]);
-    expect(tabs.tabs[0].data).toEqual({ root: '/a' });
+    expect(nth(tabs.tabs, 0).data).toEqual({ root: '/a' });
     expect(tabs.lastUsed()).toBe(tabs.tabs[0]);
     expect(world.host.querySelectorAll('.editor-tab')).toHaveLength(2);
     tabs.add('/a/three.md');
@@ -95,9 +95,9 @@ describe('adding and filling', () => {
     tabs.add('/a');
     tabs.add('/b');
     expect(paths(tabs)).toEqual(['/a', '/b']);
-    tabs.setPinned(tabs.tabs[0], true);
-    tabs.setPinned(tabs.tabs[1], true);
-    tabs.activate(tabs.tabs[0]);
+    tabs.setPinned(nth(tabs.tabs, 0), true);
+    tabs.setPinned(nth(tabs.tabs, 1), true);
+    tabs.activate(nth(tabs.tabs, 0));
     tabs.add('/c');
     expect(paths(tabs)).toEqual(['/a', '/b', '/c']);
   });
@@ -113,7 +113,7 @@ describe('adding and filling', () => {
     expect(world.panels).toHaveLength(2);
     const slots = [...world.host.querySelectorAll('.ws-editor-panel')];
     expect(slots.map((slot) => slot.hasAttribute('hidden'))).toEqual([false, true]);
-    expect(world.panels[0].element).toBe(a.element);
+    expect(nth(world.panels, 0).element).toBe(a.element);
     expect(world.host.querySelector('.ws-editor-empty')).toHaveAttribute('hidden');
   });
 
@@ -123,13 +123,13 @@ describe('adding and filling', () => {
     tabs.activate(a);
     const panel = tabs.fill(a, 'text', { previewType: 'text' });
     expect(world.panels[0]).toBe(panel);
-    expect(world.panels[0].log).toEqual(['open:one.md:/a/one.md:text:{"previewType":"text"}']);
+    expect(nth(world.panels, 0).log).toEqual(['open:one.md:/a/one.md:text:{"previewType":"text"}']);
     expect([a.loaded, a.kept]).toEqual([true, false]);
-    world.panels[0].dirty = true;
-    world.panels[0].syntax = { errors: 1, first: 'bad' };
-    world.panels[0].panelOptions.onDirtyChange();
+    nth(world.panels, 0).dirty = true;
+    nth(world.panels, 0).syntax = { errors: 1, first: 'bad' };
+    nth(world.panels, 0).panelOptions.onDirtyChange();
     expect(world.host.querySelector('.editor-tab')).toHaveClass('dirty');
-    world.panels[0].panelOptions.onSyntaxChange();
+    nth(world.panels, 0).panelOptions.onSyntaxChange();
     expect(world.host.querySelector('.editor-tab-syntax')).toHaveClass('invalid');
   });
 });
@@ -149,7 +149,7 @@ describe('showing a tab', () => {
     tabs.panelFor(a);
     tabs.panelFor(b);
     tabs.activate(a);
-    const [first, second] = world.panels;
+    const [first, second] = exactly(2, world.panels);
     first.scroller.scrollTop = 40;
     first.scroller.scrollLeft = 7;
     second.scroller.scrollTop = 9;
@@ -172,15 +172,15 @@ describe('showing a tab', () => {
     const b = tabs.add('/a/two.md');
     tabs.panelFor(a);
     tabs.activate(a);
-    world.panels[0].previewEl = null;
+    nth(world.panels, 0).previewEl = null;
     tabs.activate(b);
     expect(a.scroll).toEqual([[0, 0]]);
-    world.panels[0].previewEl = document.createElement('div');
+    nth(world.panels, 0).previewEl = document.createElement('div');
     tabs.activate(a);
-    expect(world.panels[0].previewEl.scrollTop).toBe(0);
+    expect(must(nth(world.panels, 0).previewEl).scrollTop).toBe(0);
     tabs.activate(b);
     expect(world.host.querySelector('.ws-editor-empty')).not.toHaveAttribute('hidden');
-    world.panels[0].editorView = null;
+    nth(world.panels, 0).editorView = null;
     tabs.activate(a);
     expect(tabs.active).toBe(a);
   });
@@ -215,7 +215,7 @@ describe('closing', () => {
     a.kept = true;
     expect(tabs.isDirty(a)).toBe(true);
     tabs.fill(a, 'x');
-    world.panels[0].dirty = false;
+    nth(world.panels, 0).dirty = false;
     expect(tabs.isDirty(a)).toBe(false);
     a.panel = null;
     a.kept = true;
@@ -225,11 +225,11 @@ describe('closing', () => {
   test('closes a clean tab without asking and shows its neighbour', async () => {
     const onRemove = vi.fn();
     const tabs = make({ onRemove });
-    const [a, b, c] = ['/a', '/b', '/c'].map((path) => tabs.add(path));
+    const [a, b, c] = exactly(3, ['/a', '/b', '/c'].map((path) => tabs.add(path)));
     tabs.activate(b);
     tabs.fill(b, 'x');
     expect(await tabs.close(b)).toBe(true);
-    expect(world.panels[0].log).toContain('dispose:{"discard":false}');
+    expect(nth(world.panels, 0).log).toContain('dispose:{"discard":false}');
     expect(paths(tabs)).toEqual(['/a', '/c']);
     expect(tabs.active?.path).toBe('/c');
     expect(onRemove).toHaveBeenCalledWith(b);
@@ -241,11 +241,11 @@ describe('closing', () => {
     const tabs = make();
     const a = tabs.add('/a');
     tabs.fill(a, 'x');
-    world.panels[0].dirty = true;
-    world.panels[0].leave = false;
+    nth(world.panels, 0).dirty = true;
+    nth(world.panels, 0).leave = false;
     expect(await tabs.close(a)).toBe(false);
     expect(tabs.active).toBe(a);
-    world.panels[0].leave = true;
+    nth(world.panels, 0).leave = true;
     expect(await tabs.close(a)).toBe(true);
     expect(tabs.tabs).toEqual([]);
   });
@@ -281,7 +281,7 @@ describe('closing', () => {
 describe('closing several', () => {
   const three = (): { tabs: EditorTabs; a: EditorTab; b: EditorTab; c: EditorTab } => {
     const tabs = make();
-    const [a, b, c] = ['/a', '/b', '/c'].map((path) => tabs.add(path));
+    const [a, b, c] = exactly(3, ['/a', '/b', '/c'].map((path) => tabs.add(path)));
     for (const tab of [a, b, c]) tabs.fill(tab, 'x');
     return { tabs, a, b, c };
   };
@@ -289,18 +289,18 @@ describe('closing several', () => {
   test('asks about the dirty ones first, closes the clean ones without a question, and shows the one to keep', async () => {
     const { tabs, a, b, c } = three();
     tabs.activate(a);
-    world.panels[2].dirty = true;
+    nth(world.panels, 2).dirty = true;
     expect(await tabs.closeSeveral([a, b, c], { keep: null })).toBe(true);
     expect(tabs.tabs).toEqual([]);
-    expect(world.panels[2].log).toContain('confirmLeave');
-    expect(world.panels[0].log).not.toContain('confirmLeave');
+    expect(nth(world.panels, 2).log).toContain('confirmLeave');
+    expect(nth(world.panels, 0).log).not.toContain('confirmLeave');
   });
 
   test('stops at a Cancel, leaves the rest open, and shows the keep tab or else the last used when the shown one went', async () => {
     const { tabs, a, b, c } = three();
     tabs.activate(a);
-    world.panels[1].dirty = true;
-    world.panels[1].leave = false;
+    nth(world.panels, 1).dirty = true;
+    nth(world.panels, 1).leave = false;
     expect(await tabs.closeSeveral([a, b, c])).toBe(false);
     expect(paths(tabs)).toEqual(['/a', '/b', '/c']);
     expect(tabs.active?.path).toBe('/b');
@@ -329,8 +329,8 @@ describe('closing several', () => {
   test('a cancelled tab that left meanwhile does not stop the others', async () => {
     const { tabs, a, b, c } = three();
     tabs.activate(a);
-    world.panels[0].dirty = true;
-    world.panels[0].confirmLeave = () => { tabs.remove(a); return Promise.resolve(false); };
+    nth(world.panels, 0).dirty = true;
+    nth(world.panels, 0).confirmLeave = () => { tabs.remove(a); return Promise.resolve(false); };
     expect(await tabs.closeSeveral([a, b, c])).toBe(true);
     expect(tabs.tabs).toEqual([]);
   });
@@ -356,7 +356,7 @@ describe('closing all', () => {
 
   test('says how many tabs go and how many have unsaved changes, and closes them when confirmed', async () => {
     const tabs = make();
-    const [a, b] = ['/a', '/b'].map((path) => tabs.add(path));
+    const [a, b] = exactly(2, ['/a', '/b'].map((path) => tabs.add(path)));
     a.kept = true;
     answer(true);
     expect(await tabs.closeAll()).toBe(false);
@@ -366,8 +366,8 @@ describe('closing all', () => {
     b.kept = true;
     tabs.fill(a, 'x');
     tabs.fill(b, 'y');
-    world.panels[0].dirty = true;
-    world.panels[1].dirty = true;
+    nth(world.panels, 0).dirty = true;
+    nth(world.panels, 1).dirty = true;
     expect(await tabs.closeAll()).toBe(true);
     expect(asked.at(-1)?.detail).toBe("2 tabs have unsaved changes. You are asked about each: Save, Don't Save or Cancel.");
     expect(tabs.tabs).toEqual([]);
@@ -398,7 +398,7 @@ describe('removing a tab', () => {
     tabs.fill(a, 'x');
     tabs.activate(a);
     tabs.remove(a, { discard: true });
-    expect(world.panels[0].log).toContain('dispose:{"discard":true}');
+    expect(nth(world.panels, 0).log).toContain('dispose:{"discard":true}');
     expect(onActivate).toHaveBeenLastCalledWith(null);
     expect(onEmpty).toHaveBeenCalledTimes(1);
     expect(world.host.querySelector('.ws-editor-empty')).not.toHaveAttribute('hidden');
@@ -406,7 +406,7 @@ describe('removing a tab', () => {
 
   test('shows the neighbour of the tab that went only when asked to', () => {
     const tabs = make();
-    const [a, b, c] = ['/a', '/b', '/c'].map((path) => tabs.add(path));
+    const [a, b, c] = exactly(3, ['/a', '/b', '/c'].map((path) => tabs.add(path)));
     tabs.activate(b);
     tabs.remove(a);
     expect(tabs.active).toBe(b);
@@ -414,8 +414,8 @@ describe('removing a tab', () => {
     expect(tabs.active).toBeNull();
     expect(paths(tabs)).toEqual(['/c']);
     tabs.add('/d');
-    tabs.activate(tabs.tabs[1]);
-    tabs.remove(tabs.tabs[1]);
+    tabs.activate(nth(tabs.tabs, 1));
+    tabs.remove(nth(tabs.tabs, 1));
     expect(tabs.active).toBe(c);
   });
 });
@@ -423,7 +423,7 @@ describe('removing a tab', () => {
 describe('pinning', () => {
   test('moves a tab to the start of the bar and back, and ignores a tab that is gone or already so', () => {
     const tabs = make({ storageKey: 'tabs' });
-    const [a, b] = ['/a', '/b'].map((path) => tabs.add(path));
+    const [a, b] = exactly(2, ['/a', '/b'].map((path) => tabs.add(path)));
     tabs.setPinned(b, 1);
     expect(paths(tabs)).toEqual(['/b', '/a']);
     expect(storedEditorTabs('tabs')[0]).toMatchObject({ path: '/b', pinned: true });

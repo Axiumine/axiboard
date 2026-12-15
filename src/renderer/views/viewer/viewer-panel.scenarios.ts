@@ -20,9 +20,10 @@ class FakeDoc {
   get lines(): number { return this.read().split('\n').length; }
   line(number: number): Line {
     const lines = this.read().split('\n');
-    if (number < 1 || number > lines.length) throw new RangeError(`Invalid line number ${number}`);
-    const from = lines.slice(0, number - 1).reduce((total, text) => total + text.length + 1, 0);
-    return { number, from, to: from + lines[number - 1].length, length: lines[number - 1].length };
+    const text = lines.at(number - 1);
+    if (number < 1 || text === undefined) throw new RangeError(`Invalid line number ${number}`);
+    const from = lines.slice(0, number - 1).reduce((total, line) => total + line.length + 1, 0);
+    return { number, from, to: from + text.length, length: text.length };
   }
   lineAt(position: number): Line {
     const before = this.read().slice(0, position);
@@ -238,11 +239,15 @@ export function removePanelWorld(): void {
 }
 
 /** A panel in a container of the page; `shown` gives the container a box, as a layout would. */
-export function makePanel(options: ViewerPanelOptions = {}, shown = true, PanelClass: typeof ViewerPanel = ViewerPanel): ViewerPanel {
+/** The options of a panel, `noSave` for a panel that has no way to save (a read-only host). */
+export type PanelOptions = ViewerPanelOptions & { noSave?: boolean };
+
+export function makePanel({ noSave = false, ...options }: PanelOptions = {}, shown = true, PanelClass: typeof ViewerPanel = ViewerPanel): ViewerPanel {
   const container = document.createElement('div');
   document.body.append(container);
   if (shown) container.getClientRects = () => [{}] as unknown as DOMRectList;
-  return new PanelClass(container, { language: 'auto', copyPath: true, copyContent: true, onSave: () => ({ ok: true }), ...options });
+  const save = noSave ? {} : { onSave: () => ({ ok: true }) };
+  return new PanelClass(container, { language: 'auto', copyPath: true, copyContent: true, ...save, ...options });
 }
 
 /** The editor of a panel, which the test knows is there. */

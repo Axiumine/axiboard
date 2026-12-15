@@ -6,10 +6,10 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: () => {} }));
 
-import { must } from '../../../../testing/test-dom';
+import { must, nth } from '../../../../testing/test-dom';
 import { IMAGE, editorOf, installPanelWorld, makePanel, removePanelWorld } from './viewer-panel.scenarios';
-import type { PanelWorld } from './viewer-panel.scenarios';
-import type { ViewerPanel, ViewerPanelOptions } from './viewer-panel';
+import type { PanelOptions, PanelWorld } from './viewer-panel.scenarios';
+import type { ViewerPanel } from './viewer-panel';
 
 let world: PanelWorld;
 
@@ -24,7 +24,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function opened(options: ViewerPanelOptions = {}, name = 'a.txt', text = 'disk'): ViewerPanel {
+function opened(options: PanelOptions = {}, name = 'a.txt', text = 'disk'): ViewerPanel {
   const panel = makePanel(options);
   panel.open(name, `/repo/${name}`, text);
   return panel;
@@ -158,12 +158,12 @@ describe('the conflict bar', () => {
     panel._showConflict('theirs');
     click(panel, 'compare');
     expect(world.merges).toHaveLength(1);
-    expect([world.merges[0].disk, world.merges[0].text, world.merges[0].filePath]).toEqual(['theirs', 'mine', '/repo/a.txt']);
+    expect([nth(world.merges, 0).disk, nth(world.merges, 0).text, nth(world.merges, 0).filePath]).toEqual(['theirs', 'mine', '/repo/a.txt']);
     expect(panel._ui.editorHidden).toBe(true);
     expect(panel.conflictEl.textContent).toContain('Red is the file on disk, green your unsaved changes.');
     expect(panel.conflictEl.querySelector('[data-act="compare"]')?.textContent).toBe('Back to Editor');
     click(panel, 'compare');
-    expect(world.merges[0].destroyed).toBe(true);
+    expect(nth(world.merges, 0).destroyed).toBe(true);
     expect([panel._ui.editorHidden, panel._ui.compareHost, panel._ui.comparing]).toEqual([false, false, false]);
   });
 
@@ -207,7 +207,7 @@ describe('the conflict bar', () => {
     editorOf(panel).type('mine');
     panel._showConflict('');
     click(panel, 'compare');
-    expect(world.merges[0].disk).toBe('');
+    expect(nth(world.merges, 0).disk).toBe('');
   });
 
   test('a clicked part that is no action does nothing', () => {

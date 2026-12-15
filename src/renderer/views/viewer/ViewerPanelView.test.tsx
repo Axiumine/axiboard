@@ -5,7 +5,7 @@
 import { act, cleanup, fireEvent } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { mountIsland } from '../../app/mount';
-import { must } from '../../../../testing/test-dom';
+import { must, nth } from '../../../../testing/test-dom';
 import { ViewerPanelView, initialViewerPanelUi } from './ViewerPanelView';
 import type { ViewerPanelHooks, ViewerPanelUi } from './ViewerPanelView';
 
@@ -43,14 +43,14 @@ describe('the panel markup', () => {
     expect(hooks.kept.preview).toBe(host.children[2]);
     expect(hooks.kept.findAnchor).toBe(host.children[1]);
     expect((host.children[2] as HTMLElement).style.display).toBe('none');
-    expect(host.children[2].getAttribute('tabindex')).toBe('-1');
+    expect(nth(host.children, 2).getAttribute('tabindex')).toBe('-1');
     expect((host.children[0] as HTMLElement).style.display).toBe('');
   });
 
   test('hides the editor, and has the compare slot after it while comparing', () => {
     const { host, hooks } = draw({ editorHidden: true, compareHost: true });
     expect((host.children[0] as HTMLElement).style.display).toBe('none');
-    expect(host.children[1].className).toBe('viewer-panel-editor viewer-compare');
+    expect(nth(host.children, 1).className).toBe('viewer-panel-editor viewer-compare');
     expect(hooks.kept.compare).toBe(host.children[1]);
   });
 

@@ -8,7 +8,7 @@ const alerts = vi.hoisted(() => [] as string[]);
 
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: (message: string) => { alerts.push(message); } }));
 
-import { must } from '../../../../testing/test-dom';
+import { exactly, must, nth } from '../../../../testing/test-dom';
 import type { ViewerPanel } from './viewer-panel';
 import { editorOf, installPanelWorld, makePanel, removePanelWorld } from './viewer-panel.scenarios';
 import type { PanelWorld } from './viewer-panel.scenarios';
@@ -90,8 +90,16 @@ describe('goToLocation and selectRange', () => {
   });
 });
 
+/** What the panel gives its editor to open a place and to step back and forth. */
+interface EditorHooks {
+  openLocation(filePath: string, at?: { line?: number; column?: number }): Promise<unknown>;
+  remember(): void;
+  back(): boolean;
+  forward(): boolean;
+}
+
 describe('Go Back and Go Forward', () => {
-  const hooks = (panel: ViewerPanel): Record<string, (...args: never[]) => unknown> => editorOf(panel).options.hooks as never;
+  const hooks = (panel: ViewerPanel): EditorHooks => editorOf(panel).options.hooks as EditorHooks;
 
   test('remember where the cursor was, once for a line, and forget the forward places', () => {
     const history = { back: [], forward: [{ filePath: '/x', line: 1 }] };
@@ -114,7 +122,7 @@ describe('Go Back and Go Forward', () => {
 
   test('open a place through the panel, with none given as the top of the file', async () => {
     const panel = opened();
-    await hooks(panel).openLocation('/repo/a.txt' as never);
+    await hooks(panel).openLocation('/repo/a.txt');
     expect(editorOf(panel).head).toBe(0);
     expect(editorOf(panel).focused).toBe(1);
   });
@@ -212,7 +220,7 @@ describe('the links of a Markdown preview', () => {
 
   test('goes to a section, the web address in the browser, and nothing for a link that names nothing', async () => {
     const panel = opened('a.md', '# One\n\ntext\n\n## Two words\n\nmore', { storageKey: 'md', previewByDefault: true });
-    const [one, two] = [...panel.previewEl.querySelectorAll('h1, h2')] as HTMLElement[];
+    const [one, two] = exactly(2, [...panel.previewEl.querySelectorAll('h1, h2')] as HTMLElement[]);
     panel.previewEl.getBoundingClientRect = () => new DOMRect(0, 10, 100, 100);
     one.getBoundingClientRect = () => new DOMRect(0, 10, 100, 20);
     two.getBoundingClientRect = () => new DOMRect(0, 90, 100, 20);
@@ -335,11 +343,11 @@ describe('the find bars', () => {
     const panel = opened('a.md', '# a', { storageKey: 'md', previewByDefault: true });
     expect(panel.openFind()).toBe(true);
     expect(world.finds).toHaveLength(1);
-    expect(world.finds[0].log).toEqual(['open']);
+    expect(nth(world.finds, 0).log).toEqual(['open']);
     panel.openFind();
     expect(world.finds).toHaveLength(1);
-    world.finds[0].options.onReplaceInSource();
-    expect([panel.previewMode, world.finds[0].log.at(-1)]).toEqual([false, 'close:false']);
+    nth(world.finds, 0).options.onReplaceInSource();
+    expect([panel.previewMode, nth(world.finds, 0).log.at(-1)]).toEqual([false, 'close:false']);
   });
 
   test('cannot search a preview in a page without the preview find bar or in an HTML preview', () => {
@@ -366,7 +374,7 @@ describe('the find bars', () => {
     panel._togglePreview();
     expect(panel.runFindKey('next', event)).toBe(true);
     expect(panel.runFindKey('previous', event)).toBe(true);
-    expect(world.finds[0].log.slice(-2)).toEqual(['next:1', 'next:-1']);
+    expect(nth(world.finds, 0).log.slice(-2)).toEqual(['next:1', 'next:-1']);
     expect(panel.runFindKey('gotoLine', event)).toBe(true);
     expect(panel.previewMode).toBe(false);
     expect(keys).toHaveBeenCalledWith(editorOf(panel), event);

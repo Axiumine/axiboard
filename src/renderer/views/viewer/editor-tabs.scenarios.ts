@@ -3,6 +3,8 @@
 // What the editor tabs' tests share: a stand-in viewer for each tab, a host element, and the window.api members the
 // tabs call, with a log of what they were asked.
 import { vi } from 'vitest';
+import { viewerPageHooks } from './page-hooks';
+import type { ViewerPageHooks } from './page-hooks';
 import type { EditorSyntax, EditorTab, EditorTabPanel, EditorTabPanelOptions, EditorTabsOptions } from './editor-tabs';
 
 /** A tab's viewer as the tabs use it: what it was asked is in `log`. */
@@ -30,6 +32,11 @@ export class FakePanel implements EditorTabPanel {
   confirmLeave(): Promise<boolean> { this.log.push('confirmLeave'); return Promise.resolve(this.leave); }
   dispose(options?: { discard?: boolean }): void { this.log.push(`dispose:${JSON.stringify(options ?? null)}`); }
   relocate(title: string, filePath: string): void { this.log.push(`relocate:${title}:${filePath}`); }
+}
+
+/** Take the named hooks of the page away (a page without them). */
+export function clearViewerHooks(...names: (keyof ViewerPageHooks)[]): void {
+  for (const name of names) Reflect.deleteProperty(viewerPageHooks, name);
 }
 
 export interface TabsWorld {

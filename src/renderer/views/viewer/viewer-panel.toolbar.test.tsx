@@ -8,7 +8,7 @@ const alerts = vi.hoisted(() => [] as string[]);
 
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: (message: string) => { alerts.push(message); } }));
 
-import { must } from '../../../../testing/test-dom';
+import { must, nth } from '../../../../testing/test-dom';
 import { VIEWER_FONT_STEP_EVENT, setViewerFontStep } from './viewer-panel';
 import { editorOf, installPanelWorld, makePanel, removePanelWorld } from './viewer-panel.scenarios';
 import type { PanelWorld } from './viewer-panel.scenarios';
@@ -40,7 +40,7 @@ afterEach(() => {
 
 describe('the toolbar a panel is made with', () => {
   test('has the buttons its options ask for, and Share only on a Mac', () => {
-    const bare = makePanel({ onSave: undefined, copyPath: false, copyContent: false });
+    const bare = makePanel({ noSave: true, copyPath: false, copyContent: false });
     expect([bare.toolbar.saveBtn, bare.toolbar.popOutBtn, bare.toolbar.closeBtn, bare.toolbar.copyPathBtn, bare.toolbar.copyContentBtn, bare.toolbar.shareBtn]).toEqual([null, null, null, null, null, null]);
     world.api.platform = 'darwin';
     const full = makePanel({ onPopOut: () => {}, onClose: () => {} });
@@ -199,17 +199,17 @@ describe('the text size', () => {
     const blocks = [...preview.children] as HTMLElement[];
     let tall = false;
     preview.getBoundingClientRect = () => new DOMRect(0, 100, 300, 300);
-    blocks[0].getBoundingClientRect = () => new DOMRect(0, tall ? 40 : 60, 300, tall ? 60 : 40);
-    blocks[1].getBoundingClientRect = () => new DOMRect(0, 200, 300, 20);
+    nth(blocks, 0).getBoundingClientRect = () => new DOMRect(0, tall ? 40 : 60, 300, tall ? 60 : 40);
+    nth(blocks, 1).getBoundingClientRect = () => new DOMRect(0, 200, 300, 20);
     preview.scrollTop = 30;
     tall = false;
     setViewerFontStep(1);
     tall = true;
     expect(preview.scrollTop).toBe(30);
     preview.scrollTop = 30;
-    blocks[0].getBoundingClientRect = () => new DOMRect(0, 50, 300, 40);
+    nth(blocks, 0).getBoundingClientRect = () => new DOMRect(0, 50, 300, 40);
     preview.getBoundingClientRect = () => new DOMRect(0, 100, 300, 300);
-    blocks[0].getBoundingClientRect = () => new DOMRect(0, 80, 300, 40);
+    nth(blocks, 0).getBoundingClientRect = () => new DOMRect(0, 80, 300, 40);
     setViewerFontStep(2);
     expect(preview.scrollTop).not.toBeNaN();
     preview.scrollTop = 0;

@@ -171,13 +171,14 @@ jobs:
           # The SARIF and the HTML report stay with the run.
           upload-result: true
 
-  # Mutation testing of the renderer (stryker.config.mjs: its scope, its thresholds). The incremental file is kept
-  # between releases, so only the mutants of code that changed run again: a cold run takes about an hour.
+  # Mutation testing of the renderer (stryker.config.mjs: its scope, its thresholds). The incremental file is kept in
+  # the Actions cache, but a tag reads only its own and main's: a release from a tag runs cold, about two hours for the
+  # 16,000 mutants of v1.10.0 (the first one was stopped at 120 minutes, at 97%).
   mutation:
     name: mutation
-    # Our private runners: about an hour of CPU on a cold run.
+    # Our private runners: about two hours of CPU on a cold run.
     runs-on: [self-hosted, Linux, X64]
-    timeout-minutes: 120
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

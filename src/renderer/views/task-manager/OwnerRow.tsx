@@ -6,7 +6,7 @@
 import * as React from 'react';
 import { legacy } from './legacy';
 import { kindLabel, ownerKey, ownerTitle } from './controller';
-import { CHEVRON } from './Summary';
+import { CHEVRON } from './chevron';
 import type { Snapshot } from './controller';
 import type { Owner, ProcessUsage, TaskManagerHost } from './types';
 

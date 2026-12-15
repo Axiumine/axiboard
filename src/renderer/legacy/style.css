@@ -9547,6 +9547,11 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
   color: var(--axc-plain-8a8aa2);
 }
 .pm-legend-note { margin-left: 6px; color: var(--axc-plain-6a6a80); }
+/* A folder of the disk legend opens to its largest entries. */
+.pm-legend-dir { cursor: pointer; border-radius: 4px; outline: none; }
+.pm-legend-dir:hover,
+.pm-legend-dir:focus-visible { background: var(--axc-plain-ffffff0d); color: var(--axc-plain-e0e0ee); }
+.pm-legend-chevron-none { width: 10px; }
 .pm-link {
   background: none;
   border: none;

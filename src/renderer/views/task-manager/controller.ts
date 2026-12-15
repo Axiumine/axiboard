@@ -9,7 +9,8 @@
 // ring colours follow the same steps.
 import type * as UsageChartModule from '../../../../shared/src/usage-chart';
 import { appGlobals, legacy } from './legacy';
-import type { Owner, ProcessUsage, ProjectDisk, TaskManagerHost, OwnerRef } from './types';
+import { DiskDirs, dirOfRow, isDirOpen } from './disk-dirs';
+import type { DiskDirState, DiskEntry, Owner, ProcessUsage, ProjectDisk, TaskManagerHost, OwnerRef } from './types';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 
 type Colors = UsageChartModule.Colors;
@@ -27,6 +28,8 @@ export type Snapshot = {
   activeSlice: string | null;
   projectDisk: ProjectDisk | null;
   openLegend: ReadonlySet<string>;
+  /** The folders opened in the disk legend, by path. */
+  diskDirs: ReadonlyMap<string, DiskDirState>;
   /** The memory ring, made when the legacy view drew it. */
   mem: { slices: Slice[] } | null;
   /** The disk ring of the first disk, likewise. */
@@ -36,6 +39,7 @@ export type Snapshot = {
 interface TaskManagerApi {
   getProcessUsage(): Promise<ProcessUsage>;
   getProjectDiskUsage?: (again?: boolean) => Promise<ProjectDisk | null>;
+  getDiskFolderChildren?: (dir: string, again?: boolean) => Promise<{ ok: boolean; entries?: DiskEntry[]; others?: { count: number; bytes: number } } | null>;
   stopOwner(ref: OwnerRef): Promise<{ ok?: boolean; error?: string } | null>;
   forceStopOwner(ref: OwnerRef): Promise<{ ok?: boolean; error?: string } | null>;
   killOwnedProcess(ref: OwnerRef, pid: number, force: boolean): Promise<{ ok?: boolean; error?: string } | null>;
@@ -89,6 +93,7 @@ export class TaskManagerController {
   private activeSlice: string | null = null;
   private projectDisk: ProjectDisk | null = null;
   private readonly openLegend = new Set<string>();
+  private readonly diskDirs = new DiskDirs((dir, again) => api().getDiskFolderChildren?.(dir, again), () => { this.render(); });
 
   private snapshot: Snapshot;
   private readonly listeners = new Set<() => void>();
@@ -135,6 +140,7 @@ export class TaskManagerController {
       activeSlice: this.activeSlice,
       projectDisk: this.projectDisk,
       openLegend: new Set(this.openLegend),
+      diskDirs: this.diskDirs.snapshot(),
       mem,
       disk,
     };
@@ -292,13 +298,22 @@ export class TaskManagerController {
   }
 
   toggleLegend(id: string): void {
-    if (this.openLegend.has(id)) this.openLegend.delete(id); else this.openLegend.add(id);
+    const opening = !this.openLegend.has(id);
+    if (opening) this.openLegend.add(id); else this.openLegend.delete(id);
+    const dir = opening ? dirOfRow(id, this.diskMount()) : null;
+    if (dir) void this.diskDirs.load(dir);
     this.render();
+  }
+
+  /** The mount point of the disk the ring draws: "Other files" opens it. */
+  private diskMount(): string | null {
+    return this.data?.disks?.[0]?.mount ?? null;
   }
 
   async measureDisks(): Promise<void> {
     const disk = await api().getProjectDiskUsage?.(true).catch(() => null);
     if (disk?.ok) this.projectDisk = disk;
+    void this.diskDirs.refresh(dir => isDirOpen(this.openLegend, dir, this.diskMount()));
     this.render();
   }
 

@@ -542,7 +542,6 @@
     "src/renderer/views/stopped-session/stopped-session.ts::function::bindLoadEarlier": 52,
     "src/renderer/views/task-manager/OwnerRow.tsx::function::OwnerRow": 52,
     "src/renderer/views/task-manager/Summary.tsx::function::Ring": 62,
-    "src/renderer/views/task-manager/Summary.tsx::params::diskDetails.<anonymous>.row": 5,
     "src/renderer/views/task-manager/TaskManager.tsx::function::TaskManagerBody": 77,
     "src/renderer/views/task-runner/TaskPopover.tsx::function::TaskRow": 77,
     "src/renderer/views/task-runner/task-runner.ts::function::installTaskRunner": 57,

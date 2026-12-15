@@ -105,6 +105,7 @@
   "getPlans": "function",
   "getProcessUsage": "function",
   "getProjectDiskUsage": "function",
+  "getDiskFolderChildren": "function",
   "getProjectGitCommitMessage": "function",
   "getProjectGitDiff": "function",
   "getProjectGitGraph": "function",

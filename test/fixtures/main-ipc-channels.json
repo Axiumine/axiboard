@@ -65,6 +65,7 @@
   "handle get-codex-usage",
   "handle get-command-catalog",
   "handle get-command-catalog-clis",
+  "handle get-disk-folder-children",
   "handle get-effective-settings",
   "handle get-file-at-commit",
   "handle get-file-change-base",

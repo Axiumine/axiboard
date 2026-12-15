@@ -377,7 +377,7 @@ scenario('task-manager-ring', {
     });
     const snap = {
       drawn: true, data, error: null, expanded: new Set(), stopAsked: new Set(), stopInFlight: new Set(), killAsked: new Set(), activeSlice: null,
-      projectDisk: null, openLegend: new Set(), mem: { slices: memory.slices }, disk: { slices: disk.slices, level: disk.level },
+      projectDisk: null, openLegend: new Set(), diskDirs: new Map(), mem: { slices: memory.slices }, disk: { slices: disk.slices, level: disk.level },
     } as unknown as Snapshot;
     await render(container, <Summary snap={snap} data={data} host={{} as TaskManagerHost} />);
   },

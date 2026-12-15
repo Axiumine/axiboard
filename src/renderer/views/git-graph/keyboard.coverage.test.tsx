@@ -67,7 +67,7 @@ beforeEach(() => {
   mocks.active.value = true;
   contextMenu.open = false;
   for (const fn of [mocks.paint, mocks.closeBranches, mocks.closeDetails, mocks.openDetails, mocks.toggleMax, mocks.closeDiffHost, mocks.flash]) fn.mockClear();
-  pageDeps.openContextMenu = () => contextMenu.open;
+  pageDeps.openContextMenu = () => (contextMenu.open ? document.body : null);
   pageDeps.closeContextMenu = () => { contextMenu.open = false; };
 });
 afterEach(() => {

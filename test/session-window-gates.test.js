@@ -81,7 +81,7 @@ test('the session window is gated like a project window', () => {
   // At start, before anything is reopened: no task log, no terminal, no active session.
   const start = app.indexOf('loadProjects().then(async () => {');
   const boot = app.slice(start, app.indexOf('\n  });\n', start));
-  const branch = boot.indexOf('    if (sessionWindow()) { startSessionWindow(); return; }\n');
+  const branch = boot.indexOf('    if (sessionWindow()) { await startSessionWindow(); return; }\n');
   assert.ok(branch > boot.indexOf('if (projectWindow()) { showProjectWindow(); return; }'), boot);
   assert.ok(branch < boot.indexOf('rememberedTab()'), boot);
   assert.ok(branch < boot.indexOf('await restoreActiveTaskView();'), boot);

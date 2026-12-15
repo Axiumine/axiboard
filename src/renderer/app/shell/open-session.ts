@@ -12,7 +12,7 @@
 // injectPendingIntoTree is the project helpers' (projectHelpers()),
 // openRawTerminalSession the launch dialogs' (its chain, which a session window
 // wraps).
-import type { AppProject, AppSession, PendingSession } from './state';
+import type { AppSession, PendingSession } from './state';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { listenOnBothWindows } from '../../views/sidebar/page-lookups';
 import { app, el, ideLostSessions, openSessions, pendingSessions, sessionMap } from './state';
@@ -134,7 +134,7 @@ async function launchNewSessionNow(
   // A scheduled launch runs in the background: it shows up in the lists like
   // any session, but does not take over whatever the user is looking at.
   if (focus) showSession(sessionId);
-  pollActiveSessions();
+  void pollActiveSessions();
   return sessionId;
 }
 
@@ -225,7 +225,7 @@ async function openSessionNow(session: AppSession, customOptions?: Rec | null): 
       });
       if (session.type === 'terminal') {
         await openRawTerminalSession(session as never);
-        pollActiveSessions();
+        void pollActiveSessions();
         return;
       }
     } else {
@@ -236,7 +236,7 @@ async function openSessionNow(session: AppSession, customOptions?: Rec | null): 
 
   if (session.type === 'terminal') {
     await openRawTerminalSession(session as never);
-    pollActiveSessions();
+    void pollActiveSessions();
     return;
   }
 
@@ -264,7 +264,7 @@ async function openSessionNow(session: AppSession, customOptions?: Rec | null): 
   if (pending) pending.exited = false;
 
   showSession(sessionId);
-  pollActiveSessions();
+  void pollActiveSessions();
 }
 
 /** openSession's signature, for its wrappers. */

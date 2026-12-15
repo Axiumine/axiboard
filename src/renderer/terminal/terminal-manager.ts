@@ -30,7 +30,6 @@ import { isMac } from './platform';
 import { createTerminalZoomAddon, setTerminalFit, terminalFontSize, terminalInitialRows } from './terminal-zoom';
 import { replaceable } from '../app/shell/replaceable';
 import { pageGpu } from './terminal-gpu';
-import type { TerminalTheme } from './terminal-themes';
 import { listenOnBothWindows, queryAllInPage, queryInPage } from '../views/sidebar/owner-document';
 import { app, el, openSessions, sessionMap } from '../app/shell/state';
 import { focusGridCard, gridCards, handleSessionNavKey, isLineJumpKey, isSessionNavKey, showGridView, toggleGridView, wrapInGridCard } from '../views/grid/grid-view';
@@ -54,8 +53,6 @@ import { noteScreen } from '../app/nav/nav-back';
 import { commandsMain } from '../views/commands/CommandPalette';
 import { projectHelpers } from '../views/projects/helpers-island';
 import { improverMain } from '../views/prompt-improver/PromptImproverMain';
-type Position = { x: number; y: number };
-type MenuItem = { head?: string; label?: string; hint?: string; onClick?: () => void };
 
 /** A session row, as the app shell keeps it (the fields the terminals read). */
 export interface TerminalSession {
@@ -783,7 +780,7 @@ function showSessionNow(sessionId: string): void {
     document.querySelectorAll('.terminal-container').forEach(el => el.classList.remove('visible'));
     el('placeholder').style.display = 'none';
     hidePlanViewer();
-    if (session) showTerminalHeader(session);
+    if (session) void showTerminalHeader(session);
     if (entry) {
       entry.element.classList.add('visible');
       entry.terminal.focus();

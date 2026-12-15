@@ -13,7 +13,6 @@
 // openRawTerminalSession. The head scripts' window.AccentColor,
 // window.AppTheme and window.AppFont are looked up when used; the editor's
 // preferences come from the editor registry (app/page-vendors.ts).
-import type { AppSession } from './state';
 import { byIdInPage, queryInPage } from '../../views/sidebar/page-lookups';
 import { app, el, openSessions, projectWindow, sessionMap, sessionWindow } from './state';
 import { showProjectWindow } from '../../views/project-page/project-window';
@@ -113,7 +112,7 @@ export function startInit(): void {
 
   loadProjects().then(async () => {
     if (projectWindow()) { showProjectWindow(); return; }
-    if (sessionWindow()) { startSessionWindow(); return; }
+    if (sessionWindow()) { await startSessionWindow(); return; }
     // Open the tab the user was last working in.
     const lastTab = rememberedTab();
     if (lastTab !== app.activeTab) queryInPage<HTMLElement>(`.sidebar-tab[data-tab="${lastTab}"]`)?.click();
@@ -133,7 +132,7 @@ export function startInit(): void {
         setActiveSession(null);
       } else if (session) {
         if (openSessions.has(app.activeSessionId)) showSession(app.activeSessionId);
-        else selectSession(session);
+        else void selectSession(session);
         revealActiveSessionInSidebar();
       }
       else setActiveSession(null);
@@ -157,7 +156,7 @@ export function startInit(): void {
     // A session's system notification was clicked (main.js, openAlertSession).
     window.api.onOpenSessionAlert?.((sessionId) => {
       const session = sessionMap().get(sessionId as string);
-      if (session) selectSession(session);
+      if (session) void selectSession(session);
       else if (openSessions.has(sessionId as string)) showSession(sessionId as string);
     });
     // A file opened with Axiboard from the system went into the opened files (main.js, app/open-with.ts):
@@ -180,7 +179,7 @@ export function startInit(): void {
       projectsChangedTimer = null;
       const only = app.projectsChangedReason;
       app.projectsChangedReason = 'sessions';
-      loadProjects({ reason: only });
+      void loadProjects({ reason: only });
     }, 300);
   });
 }

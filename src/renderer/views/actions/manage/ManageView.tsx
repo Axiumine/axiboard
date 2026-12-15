@@ -15,7 +15,7 @@ import { confirmEdit } from './confirm';
 import { BranchIcon, DotsIcon, GlobeIcon, SearchIcon, StateIcon, TrashIcon } from './icons';
 import type { StateInfo } from './icons';
 import type {
-  Cache, CacheOptions, CachesAnswer, Deployment, DeploymentsAnswer, Entry, ManageHost, ManagePage, ManageSnapshot, Notice, Runner, RunnersAnswer,
+  Cache, CacheOptions, CachesAnswer, Deployment, DeploymentEnvironment, DeploymentsAnswer, Entry, ManageHost, ManagePage, ManageSnapshot, Notice, Runner, RunnersAnswer,
 } from './types';
 
 const plural = (n: number, word: string): string => `${n} ${n === 1 ? word : `${word}s`}`;
@@ -45,7 +45,7 @@ function ErrorState({ entry, what, host }: { entry: Entry<unknown>; what: string
   return (
     <div className="git-empty-state act-empty">
       <div className="git-empty-title">{title}</div>
-      <div>{text || ''}</div>
+      <div>{text}</div>
       <button type="button" className="ws-btn ws-btn--sm" data-act="retry" onClick={() => host.retry()}>Try again</button>
     </div>
   );
@@ -92,7 +92,7 @@ function CacheFilterInput({ id, inputRef: ref, placeholder, title, small, value,
   latest.current = apply;
   React.useEffect(() => {
     const input = ref.current;
-    if (!input) return undefined;
+    /* v8 ignore if -- the ref of the box is set before the effect runs */ if (!input) return undefined;
     const onSearch = () => latest.current();
     input.addEventListener('search', onSearch);
     return () => input.removeEventListener('search', onSearch);
@@ -118,7 +118,7 @@ export function CachesPage({ controller, snap }: { controller: ManageController;
   const apply = () => {
     const keyInput = keyRef.current;
     const refInput = refRef.current;
-    if (!keyInput || !refInput) return;
+    /* v8 ignore next -- both boxes are mounted whenever a handler can run */ if (!keyInput || !refInput) return;
     const key = keyInput.value.trim();
     const ref = refInput.value.trim();
     if (controller.applyCacheFilter(key, ref)) { keyInput.value = key; refInput.value = ref; }
@@ -202,7 +202,7 @@ function runnerLabelsDialog(controller: ManageController, runner: Runner) {
     params: () => ({
       kind: 'runner-labels',
       runnerId: runner.id,
-      labels: (labels.current?.value ?? '').split(',').map(s => s.trim()).filter(Boolean),
+      labels: /* v8 ignore next -- @preserve the field is mounted while the dialog can be submitted */ (labels.current?.value ?? '').split(',').map(s => s.trim()).filter(Boolean),
     }),
     after: () => { void controller.loadRunners({ quiet: true }); },
   });
@@ -289,6 +289,7 @@ export function deploymentState(d: Pick<Deployment, 'state' | 'status'>): StateI
 function DeploymentRow({ dep, now, host }: { dep: Deployment; now: Date; host: ManageHost }) {
   const state = deploymentState(dep);
   const actions = dep.actions;
+  const { logUrl, environmentUrl } = dep;
   const log = actions ? (
     <button type="button" className="act-link" data-act="deploy-log" data-run={actions.runId} data-job={actions.jobId || ''}
       onClick={() => {
@@ -296,8 +297,8 @@ function DeploymentRow({ dep, now, host }: { dep: Deployment; now: Date; host: M
         const jobId = Number(actions.jobId || '') || null;
         host.openRun(jobId ? { kind: 'job', runId, jobId, attempt: null } : { kind: 'run', runId, attempt: null, tab: 'summary' });
       }}>View logs</button>
-  ) : (dep.logUrl ? (
-    <button type="button" className="act-link" data-act="link-view" data-url={dep.logUrl} data-title={dep.environment} onClick={() => host.openLink('link-view', { url: dep.logUrl || '', title: dep.environment })}>View logs</button>
+  ) : (logUrl ? (
+    <button type="button" className="act-link" data-act="link-view" data-url={logUrl} data-title={dep.environment} onClick={() => host.openLink('link-view', { url: logUrl, title: dep.environment })}>View logs</button>
   ) : '');
   return (
     <div className="act-tr" role="row">
@@ -309,8 +310,24 @@ function DeploymentRow({ dep, now, host }: { dep: Deployment; now: Date; host: M
       <span role="cell">{`${dep.creator || ''} · ${relative(dep.createdAt, now)}`}</span>
       <span role="cell">
         {log}
-        {dep.environmentUrl ? <>{' '}<button type="button" className="act-link" data-act="link-browser" data-url={dep.environmentUrl} onClick={() => host.openLink('link-browser', { url: dep.environmentUrl || '' })}>Open</button></> : null}
+        {environmentUrl ? <>{' '}<button type="button" className="act-link" data-act="link-browser" data-url={environmentUrl} onClick={() => host.openLink('link-browser', { url: environmentUrl })}>Open</button></> : null}
       </span>
+    </div>
+  );
+}
+
+/** The card of an environment that has an active deployment: where it runs from, who put it there, and its address. */
+function ActiveEnvCard({ env, now, host }: Readonly<{ env: DeploymentEnvironment; now: Date; host: ManageHost }>) {
+  const active = env.active as NonNullable<typeof env.active>;
+  const siteUrl = active.environmentUrl;
+  return (
+    <div className="act-env-card">
+      <div className="act-env-name"><StateIcon state={{ bucket: 'success', label: 'Active', a11y: 'active' }} size={13} />{' '}{env.name}</div>
+      <div className="act-subtle">{`${active.ref || shortSha(active.sha)} · ${relative(active.createdAt, now)}${active.creator ? ` · ${active.creator}` : ''}`}</div>
+      {siteUrl ? (
+        <button type="button" className="act-link" data-act="link-view" data-url={siteUrl} data-title={env.name}
+          onClick={() => host.openLink('link-view', { url: siteUrl, title: env.name })}>{siteUrl}</button>
+      ) : null}
     </div>
   );
 }
@@ -349,19 +366,7 @@ export function DeploymentsPage({ controller, snap }: { controller: ManageContro
         <div className="act-section">
           <div className="act-section-head"><h3>Active deployments</h3></div>
           <div className="act-env-cards">
-            {activeEnvs.map((e) => {
-              const active = e.active as NonNullable<typeof e.active>;
-              return (
-                <div className="act-env-card" key={e.name}>
-                  <div className="act-env-name"><StateIcon state={{ bucket: 'success', label: 'Active', a11y: 'active' }} size={13} />{' '}{e.name}</div>
-                  <div className="act-subtle">{`${active.ref || shortSha(active.sha)} · ${relative(active.createdAt, now)}${active.creator ? ` · ${active.creator}` : ''}`}</div>
-                  {active.environmentUrl ? (
-                    <button type="button" className="act-link" data-act="link-view" data-url={active.environmentUrl} data-title={e.name}
-                      onClick={() => host.openLink('link-view', { url: active.environmentUrl || '', title: e.name })}>{active.environmentUrl}</button>
-                  ) : null}
-                </div>
-              );
-            })}
+            {activeEnvs.map(e => <ActiveEnvCard key={e.name} env={e} now={now} host={host} />)}
           </div>
         </div>
       ) : null}

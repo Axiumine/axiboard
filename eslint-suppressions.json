@@ -5795,9 +5795,6 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     },
-    "security/detect-possible-timing-attacks": {
-      "count": 1
-    },
     "sonarjs/prefer-read-only-props": {
       "count": 1
     }
@@ -5971,13 +5968,13 @@
       "count": 1
     },
     "complexity": {
-      "count": 2
+      "count": 1
     },
     "max-lines-per-function": {
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/no-nested-assignment": {
       "count": 1
@@ -6535,9 +6532,6 @@
     "complexity": {
       "count": 3
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "react-hooks/exhaustive-deps": {
       "count": 1
     },
@@ -6613,7 +6607,7 @@
   },
   "src/renderer/views/actions/run/JobPage.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
+      "count": 2
     },
     "@typescript-eslint/unbound-method": {
       "count": 2
@@ -6630,9 +6624,6 @@
     "sonarjs/cognitive-complexity": {
       "count": 2
     },
-    "sonarjs/different-types-comparison": {
-      "count": 1
-    },
     "sonarjs/no-nested-conditional": {
       "count": 3
     },
@@ -6645,7 +6636,7 @@
   },
   "src/renderer/views/actions/run/RunPage.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 6
+      "count": 5
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1

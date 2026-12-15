@@ -364,8 +364,7 @@ export function forgetTerminalHistory(sessionId: string | null | undefined): voi
   writeTerminalHistoryStore(store);
 }
 
-function saveTerminalHistory(entry: TerminalEntry | null | undefined): void {
-  if (!entry) return;
+function saveTerminalHistory(entry: TerminalEntry): void {
   clearTimeout(entry.historySaveTimer ?? undefined);
   entry.historySaveTimer = null;
   const sessionId = entry.session?.sessionId;
@@ -383,8 +382,7 @@ function saveTerminalHistory(entry: TerminalEntry | null | undefined): void {
   writeTerminalHistoryStore(Object.fromEntries(keep));
 }
 
-function scheduleTerminalHistorySave(entry: TerminalEntry | null | undefined): void {
-  if (!entry) return;
+function scheduleTerminalHistorySave(entry: TerminalEntry): void {
   if (entry.session?.archived) {
     forgetTerminalHistory(entry.session.sessionId);
     return;
@@ -393,8 +391,7 @@ function scheduleTerminalHistorySave(entry: TerminalEntry | null | undefined): v
   entry.historySaveTimer = setTimeout(() => saveTerminalHistory(entry), TERMINAL_HISTORY_SAVE_DELAY);
 }
 
-function restoreTerminalHistory(entry: TerminalEntry | null | undefined): void {
-  if (!entry) return;
+function restoreTerminalHistory(entry: TerminalEntry): void {
   // A renderer reload reattaches to a still-live main-process PTY, whose own
   // buffer is replayed in full. Only add the persisted tail when a new PTY is
   // about to resume the session, otherwise the same output appears twice.

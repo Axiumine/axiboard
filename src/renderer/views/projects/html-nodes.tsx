@@ -36,8 +36,7 @@ function propName(name: string, svg: boolean): string {
 export function propsOf(el: Element): Record<string, unknown> {
   const svg = el.namespaceURI === SVG_NS;
   const props: Record<string, unknown> = {};
-  for (const name of el.getAttributeNames()) {
-    const value = el.getAttribute(name) ?? '';
+  for (const { name, value } of Array.from(el.attributes)) {
     if (name === 'style') props.style = styleObject(value);
     else if (!svg && BOOLEAN_ATTRIBUTES.has(name)) props[propName(name, svg)] = true;
     else props[propName(name, svg)] = value;

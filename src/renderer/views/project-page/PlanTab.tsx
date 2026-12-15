@@ -46,7 +46,7 @@ function PlanMenuButton({ project, state, redraw, id }: Readonly<TabProps & { id
 
 /** The archived phases, the last one first. */
 const lastArchivedFirst = (phases: PlanPhase[]): PlanPhase[] =>
-  phases.filter(phase => phase.archivedAt).reverse().sort((a, b) => (b.archivedAt ?? '').localeCompare(a.archivedAt ?? ''));
+  phases.filter(phase => phase.archivedAt).reverse().sort((a, b) => String(b.archivedAt).localeCompare(String(a.archivedAt)));
 
 /** The tick that lists the archived phases at the foot of the Plan tab: one choice for every project, kept. */
 function ShowArchived({ project, state, redraw }: Readonly<TabProps>): ReactElement {
@@ -75,7 +75,7 @@ function ArchivedPhases({ project, state, data, redraw }: Readonly<TabProps & { 
   const phases = lastArchivedFirst(data.plan?.phases || []);
   return (
     <div className="ws-archive" id="plan-archive">
-      <div className="ws-archive-head"><span>Archived</span><span className="ws-phase-meta">{data.archive?.phases ?? 0}</span></div>
+      <div className="ws-archive-head"><span>Archived</span><span className="ws-phase-meta">{data.archive?.phases}</span></div>
       {!phases.length ? <div className="ws-card-text muted">Loading the archive…</div> : null}
       {phases.map(phase => <PhaseRow key={phase.id} project={project} state={state} data={data} phase={phase} redraw={redraw} />)}
     </div>

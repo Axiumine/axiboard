@@ -88,8 +88,8 @@ interface EditableTextProps {
   project: ShellProject;
   kind: string;
   item: PlanItem;
-  /** Run after a save (the page keeps its own copy of the file in step). */
-  afterSave: AfterSave;
+  /** Run after a save through the span's double-click (the page keeps its own copy of the file in step); a span with no double-click has none. */
+  afterSave?: () => unknown;
   /** The span's class (a phase's title has its own). */
   className?: string;
   /** No double-click edit: the plan is read only, or the row opens its field otherwise (a phase's Rename). */

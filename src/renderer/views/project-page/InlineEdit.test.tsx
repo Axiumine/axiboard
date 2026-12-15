@@ -37,7 +37,7 @@ beforeEach(() => {
 afterEach(() => { delete (window as unknown as { api?: Api }).api; });
 
 function open(item: PlanItem, afterSave?: () => unknown): { view: ReturnType<typeof render>; field(): HTMLInputElement } {
-  const view = render(<div id="row"><EditableText project={project} kind="todos" item={item} afterSave={afterSave} /></div>);
+  const view = render(<div id="row"><EditableText project={project} kind="todos" item={item} {...(afterSave ? { afterSave } : {})} /></div>);
   fireEvent.doubleClick(pick(view.container, '.ws-todo-text'));
   return { view, field: () => pickOf(view.container, '.ws-todo-edit', HTMLInputElement) };
 }
@@ -53,19 +53,19 @@ describe('EditableText', () => {
 
   test('the span has the title, the class it is given, and a read only one has neither the title nor the edit', () => {
     const item: PlanItem = { line: 1, text: 'Plain', done: false };
-    const view = render(<EditableText project={project} kind="plan" item={item} afterSave={undefined} className="mine" noDoubleClick />);
+    const view = render(<EditableText project={project} kind="plan" item={item} className="mine" noDoubleClick />);
     const span = pick(view.container, 'span');
     expect(span.className).toBe('mine');
     expect(span.hasAttribute('title')).toBe(false);
     fireEvent.doubleClick(span);
     expect(view.container.querySelector('input')).toBeNull();
-    view.rerender(<EditableText project={project} kind="plan" item={item} afterSave={undefined} />);
+    view.rerender(<EditableText project={project} kind="plan" item={item} />);
     expect(pick(view.container, 'span').title).toBe('Double-click to edit');
   });
 
   test('editItemInline opens the field of a span React drew, and does nothing for a row that has one', () => {
     const item: PlanItem = { id: 'e1', line: 3, text: 'Write tests', done: false };
-    const view = render(<div><EditableText project={project} kind="todos" item={item} afterSave={undefined} /></div>);
+    const view = render(<div><EditableText project={project} kind="todos" item={item} /></div>);
     const span = pick(view.container, '.ws-todo-text');
     editItemInline(project, 'todos', item, span);
     expect(view.container.querySelector('.ws-todo-edit')).not.toBeNull();

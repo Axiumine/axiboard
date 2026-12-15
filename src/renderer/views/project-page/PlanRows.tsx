@@ -195,7 +195,7 @@ export function PhaseRowBody({ project, state, data, phase, expanded, onToggle, 
             if (await tick(project, 'plan', phase, e.currentTarget, setBusy)) await own.reloadPlanAndRender(project, state);
           }}
         />
-        <EditableText project={project} kind="plan" item={titleItem} className="ws-phase-title" noDoubleClick afterSave={() => own.reloadPlanAndRender(project, state)} />
+        <EditableText project={project} kind="plan" item={titleItem} className="ws-phase-title" noDoubleClick />
         <span className="ws-phase-meta">{phaseMetaText(phase, isNext)}</span>
         <LinkedBadge data={data} kind="plan" text={phase.title} />
         <span className="ws-flex"></span>

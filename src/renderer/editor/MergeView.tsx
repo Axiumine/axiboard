@@ -49,6 +49,8 @@ function MergeView(props: MergeViewProps) {
 
   useLayoutEffect(() => {
     const el = host.current;
+    // The div this component renders holds the ref before its layout effect runs: the guard only narrows the type.
+    /* v8 ignore if -- @preserve */
     if (!el) return undefined;
     const {
       original, modified, filename = '', layout = 'unified', readOnly, mergeControls, collapse, onReady,

@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The Vim add-on: its :w saves the way the editor's Cmd/Ctrl+S does (the panel around the editor hears cm-save).
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { EditorView } from '@codemirror/view';
+import { Vim } from '@replit/codemirror-vim';
+
+const defineEx = vi.spyOn(Vim, 'defineEx');
+type WriteCommand = (cm: { cm6?: EditorView }) => void;
+let addon: typeof import('./vim');
+let writeCommand: WriteCommand;
+
+beforeAll(async () => {
+  addon = await import('./vim');
+  // The call is read at once: the mocks are cleared between a hook and a test.
+  const call = defineEx.mock.calls.find(([name]) => name === 'write');
+  expect(call?.[1]).toBe('w');
+  writeCommand = call?.[2] as unknown as WriteCommand;
+});
+afterEach(() => { document.body.replaceChildren(); });
+
+describe('the :w command', () => {
+  test('tells the panel around the editor to save', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const view = new EditorView({ doc: 'text', extensions: [addon.vim()], parent: host });
+    const saved = vi.fn();
+    host.addEventListener('cm-save', saved);
+    writeCommand({ cm6: view });
+    expect(saved).toHaveBeenCalledTimes(1);
+    view.destroy();
+  });
+
+  test('does nothing for an editor that has no view', () => {
+    const view = new EditorView({ doc: 'text' });
+    const saved = vi.fn();
+    view.dom.addEventListener('cm-save', saved);
+    expect(() => writeCommand({})).not.toThrow();
+    expect(saved).not.toHaveBeenCalled();
+    view.destroy();
+  });
+
+  test('re-exports the Vim API and the way to reach the Vim state of an editor', () => {
+    const cm = addon.getCM(new EditorView({ doc: 'text', extensions: [addon.vim()] }));
+    expect(cm).not.toBeNull();
+    expect(addon.Vim).toBe(Vim);
+  });
+});

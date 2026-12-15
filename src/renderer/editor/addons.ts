@@ -51,6 +51,8 @@ function loadAddon<T = unknown>(name: string): Promise<T> {
       },
       (err: unknown) => {
         loading.delete(name);
+        // A rejection that is not an Error (the String(err) side) cannot be made in a test: vitest wraps what a module mock throws.
+        /* v8 ignore next -- @preserve */
         throw new Error(`Could not load the editor's ${name} (${err instanceof Error ? err.message : String(err)})`);
       },
     ));

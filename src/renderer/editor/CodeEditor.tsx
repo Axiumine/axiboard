@@ -110,6 +110,8 @@ function CodeEditor(props: CodeEditorProps) {
 
   useLayoutEffect(() => {
     const el = host.current;
+    // The div this component renders holds the ref before its layout effect runs: the guard only narrows the type.
+    /* v8 ignore if -- @preserve */
     if (!el) return undefined;
     const {
       doc: text = '', filename, language, readOnly, wrap, statusBar, compact, changeMarks, file, hooks, onReady,

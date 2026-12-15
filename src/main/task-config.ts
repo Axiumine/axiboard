@@ -121,7 +121,7 @@ export function expandString<T>(value: T, context: TaskContext): T | string {
     cwd: context.workspaceFolder,
   };
 
-  return value.replace(/\$\{([^}]+)\}/g, (match: string, name: string) => {
+  return value.replace(/\$\{([^}]+)}/g, (match: string, name: string) => {
     if (Object.prototype.hasOwnProperty.call(variables, name)) return variables[name];
     if (name.startsWith('env:')) return context.env?.[name.slice(4)] ?? '';
     const error: TaskError = new Error(`Unsupported task variable ${match}`);

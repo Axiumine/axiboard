@@ -207,7 +207,7 @@ export function editorconfigOptions(filePath: string, top: string | null | undef
     for (const raw of text.split(/\r?\n/)) {
       const line = raw.replace(/[#;].*$/, '').trim();
       if (!line) continue;
-      const section = /^\[(.+)\]$/.exec(line);
+      const section = /^\[(.+)]$/.exec(line);
       if (section) { applies = matchesFiles(section[1].startsWith('/') ? section[1].slice(1) : section[1], rel); continue; }
       const kv = /^([^=]+?)\s*=\s*(.*)$/.exec(line);
       if (kv && applies) props[kv[1].toLowerCase()] = kv[2].toLowerCase();

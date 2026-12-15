@@ -132,7 +132,7 @@ export function createWireSessionPty(get: WireSessionPtyDeps) {
 
       // Parse OSC sequences (title changes, progress, notifications, etc.)
       if (data.includes('\x1b]')) {
-        const oscMatches = data.matchAll(/\x1b\](\d+);([^\x07\x1b]*)(?:\x07|\x1b\\)/g);
+        const oscMatches = data.matchAll(/\x1b](\d+);([^\x07\x1b]*)(?:\x07|\x1b\\)/g);
         for (const m of oscMatches) {
           const code = m[1];
           const payload = m[2].slice(0, 120);
@@ -184,7 +184,7 @@ export function createWireSessionPty(get: WireSessionPtyDeps) {
           }
         }
         // Parse iTerm2 OSC 9 sequences (terminated by BEL \x07 or ST \x1b\\)
-        const osc9Matches = data.matchAll(/\x1b\]9;([^\x07\x1b]*)(?:\x07|\x1b\\)/g);
+        const osc9Matches = data.matchAll(/\x1b]9;([^\x07\x1b]*)(?:\x07|\x1b\\)/g);
         for (const osc9 of osc9Matches) {
           const payload = osc9[1];
           // OSC 9;4 progress: 4;0; = clear/done, 4;1;N = running at N%, 4;2;N = error, 4;3; = indeterminate

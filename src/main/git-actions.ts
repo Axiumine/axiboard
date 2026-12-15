@@ -165,7 +165,7 @@ function gitSpawnCtx(dir: string, ctx?: ActionContext | null): GitSpawnOptions {
 
 const HASH_RE = /^[0-9a-f]{4,40}$/;
 const REMOTE_NAME_RE = /^[A-Za-z0-9._-]+$/;
-const STASH_REF_RE = /^stash@\{\d+\}$/;
+const STASH_REF_RE = /^stash@\{\d+}$/;
 // Structural baseline for a ref short name: no control characters, no ".."
 // segment, no leading/trailing '/', no "@{" (git's own reflog-shorthand
 // syntax, which would let a "name" resolve to something other than itself),

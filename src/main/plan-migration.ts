@@ -202,7 +202,7 @@ export function readPlanSteps(text: string, fallbackTitle: string): FilePhase[] 
       continue;
     }
     if (fence) continue;
-    const heading = /^(#{1,6})\s+(?:\[( |x|X)\]\s+)?(.*?)(?:\s+#+)?\s*$/.exec(line);
+    const heading = /^(#{1,6})\s+(?:\[([ xX])]\s+)?(.*?)(?:\s+#+)?\s*$/.exec(line);
     if (heading) {
       const headingText = serializer.oneLine(heading[3]);
       if (heading[1].length === 1) {
@@ -214,7 +214,7 @@ export function readPlanSteps(text: string, fallbackTitle: string): FilePhase[] 
       }
       continue;
     }
-    const item = /^\s*(?:[-*+]|\d+[.)])\s+(?:\[( |x|X)\]\s+)?(.*)$/.exec(line);
+    const item = /^\s*(?:[-*+]|\d+[.)])\s+(?:\[([ xX])]\s+)?(.*)$/.exec(line);
     const itemText = item ? serializer.oneLine(item[2]) : '';
     if (!itemText) continue;
     (current ? current.items : loose).push({ text: itemText, done: item![1] ? item![1] !== ' ' : false });

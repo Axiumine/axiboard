@@ -5,7 +5,6 @@
 // checked now is that a member exists and how it is called (an on* takes a
 // callback and returns its unsubscribe). Made once from the legacy preload,
 // with API_TABLE (api-table.ts): keep both in step.
-
 import type { GenUiRecord } from '../genui-types';
 
 /** What every on* returns: removes the listener it added. */
@@ -49,6 +48,7 @@ export interface WindowApi {
   getActiveTerminals(): Promise<unknown>;
   stopSession(id?: unknown): Promise<unknown>;
   getProcessUsage(): Promise<unknown>;
+  getDiskFolderChildren(dir?: unknown, force?: unknown): Promise<unknown>;
   stopOwner(owner?: unknown): Promise<unknown>;
   killOwnedProcess(owner?: unknown, pid?: unknown, force?: unknown): Promise<unknown>;
   forceStopOwner(owner?: unknown): Promise<unknown>;

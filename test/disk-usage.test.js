@@ -109,3 +109,92 @@ test('du and the walk measure a real folder', async (t) => {
   assert.equal(await walkBytes(d), 96 * 1024);
   if (process.platform !== 'win32') assert.ok((await duBytes(d)) >= 96 * 1024);
 });
+
+test('the projects are measured several at a time, not one after the other', async (t) => {
+  const { dir } = fixture(t);
+  const roots = ['a', 'b', 'c', 'd'].map(name => dir('p', name));
+  let running = 0;
+  let peak = 0;
+  const usage = createDiskUsage({
+    listProjects: () => roots.map((root, i) => ({ id: `p${i}`, name: `P${i}`, root, folders: [] })),
+    measure: async () => { running++; peak = Math.max(peak, running); await new Promise(r => setTimeout(r, 15)); running--; return 1024; },
+    concurrency: 4,
+  });
+  usage.get();
+  await usage.idle();
+  assert.equal(peak, 4);
+  assert.equal(usage.get().totalBytes, 4 * 1024);
+});
+
+test('a measure that fails counts as unknown and is logged', async (t) => {
+  const { dir } = fixture(t);
+  const root = dir('p');
+  const warned = [];
+  const usage = createDiskUsage({
+    listProjects: () => [{ id: 'p', name: 'P', root, folders: [] }],
+    measure: async () => { throw new Error('no du'); },
+    log: { warn: (...args) => warned.push(args[0]) },
+  });
+  usage.get();
+  await usage.idle();
+  assert.equal(usage.get().projects[0].bytes, 0);
+  assert.deepEqual(warned, ['[disk-usage]']);
+});
+
+test('without a measure of its own, the real du measures the folders', async (t) => {
+  const { dir } = fixture(t);
+  const root = dir('p');
+  fs.writeFileSync(path.join(root, 'a.bin'), Buffer.alloc(128 * 1024));
+  const usage = createDiskUsage({ listProjects: () => [{ id: 'p', name: 'P', root }] });
+  usage.get();
+  await usage.idle();
+  assert.ok(usage.get().projects[0].bytes >= 128 * 1024);
+  const answer = await usage.children(root);
+  assert.equal(answer.ok, true);
+  assert.deepEqual(answer.entries.map(e => e.name), ['a.bin']);
+});
+
+test('measureMany gives the sizes of the entries a folder is opened to', async (t) => {
+  const { dir } = fixture(t);
+  const root = dir('p');
+  const sub = dir('p', 'sub');
+  const asked = [];
+  const usage = createDiskUsage({
+    listProjects: () => [{ id: 'p', name: 'P', root, folders: [] }],
+    measure: async () => 1,
+    measureMany: async (dirs) => { asked.push(dirs); return new Map(dirs.map(d => [d, 77])); },
+  });
+  const answer = await usage.children(root);
+  assert.deepEqual(asked, [[sub]]);
+  assert.equal(answer.entries[0].bytes, 77);
+});
+
+test('a new measurement forgets what was listed before', async (t) => {
+  const { dir } = fixture(t);
+  const root = dir('p');
+  const sub = dir('p', 'sub');
+  let size = 100;
+  const usage = createDiskUsage({
+    listProjects: () => [{ id: 'p', name: 'P', root, folders: [] }],
+    measure: async (d) => (d === sub ? size : 0),
+  });
+  assert.equal((await usage.children(root)).entries[0].bytes, 100);
+  size = 900;
+  usage.get({ force: true });
+  await usage.idle();
+  assert.equal((await usage.children(root)).entries[0].bytes, 900);
+});
+
+test('a disk is opened by its mount point', async (t) => {
+  const { dir } = fixture(t);
+  const disk = dir('disk');
+  const root = dir('disk', 'work', 'p');
+  const usage = createDiskUsage({
+    listProjects: () => [{ id: 'p', name: 'P', root, folders: [] }],
+    listMounts: () => [disk],
+    measure: async () => 5,
+  });
+  const answer = await usage.children(disk);
+  assert.equal(answer.ok, true);
+  assert.equal(answer.entries[0].hasProjects, true);
+});

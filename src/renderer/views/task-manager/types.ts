@@ -44,6 +44,19 @@ export type ProcessUsage = Omit<UsageData, 'owners' | 'disks'> & {
 
 export type ProjectDisk = ProjectDiskUsage;
 
+/** One entry of a folder opened in the disk legend (get-disk-folder-children). */
+export type DiskEntry = { path: string; name: string; bytes: number | null; isDir: boolean; hasProjects?: boolean };
+
+/** A folder of the disk legend: loading, or its largest entries. */
+export type DiskDirState = {
+  status: 'loading' | 'ready' | 'error';
+  entries: DiskEntry[];
+  /** The entries that are not listed. */
+  others: { count: number; bytes: number };
+  /** When the entries were read. */
+  at: number;
+};
+
 export type OwnerRef =
   | { kind: 'task'; projectPath: string | undefined; label: string | undefined }
   | { kind: 'session'; id: string };

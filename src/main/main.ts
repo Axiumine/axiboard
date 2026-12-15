@@ -1318,13 +1318,13 @@ require('./ipc/process-usage').register(ipcMain, () => ({ measureProcessUsage, d
 
 // How much disk each project takes with its attached folders (disk-usage.js):
 // measured in the background, kept for half an hour; the Task Manager's disk
-// ring asks while it is open, and "Measure again" forces a new measurement.
+// ring asks while it is open, and "Measure again" forces a new measurement; listMounts: what "Other files" opens.
 const { createDiskUsage } = require('./disk-usage') as typeof import('./disk-usage');
 const diskUsage = createDiskUsage({
   listProjects: () => dbModule.listProjects().map(p => ({
-    id: p.id, name: p.name, root: p.root, status: p.status,
-    folders: dbModule.listProjectFolders(p.id).map(f => f.path),
+    id: p.id, name: p.name, root: p.root, status: p.status, folders: dbModule.listProjectFolders(p.id).map(f => f.path),
   })),
+  listMounts: async () => (await readDisks()).map((disk: { mount: string }) => disk.mount),
   log,
 });
 

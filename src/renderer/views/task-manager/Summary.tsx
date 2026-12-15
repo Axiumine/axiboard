@@ -7,14 +7,14 @@
 import * as React from 'react';
 import { legacy } from './legacy';
 import { ownerKey, ownerTitle } from './controller';
+import { CHEVRON } from './chevron';
+import { diskDetails } from './DiskRows';
 import type * as UsageChartModule from '../../../../shared/src/usage-chart';
 import type { Snapshot } from './controller';
 import type { Disk, Owner, ProcessUsage, TaskManagerHost } from './types';
 import { usePainter } from '../../theme/react';
 
 type AnySlice = UsageChartModule.Slice<Owner> | UsageChartModule.Slice;
-
-export const CHEVRON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
 
 /** Disk sizes as the system shows them: 1000 bytes to the kilobyte on a Mac. */
 const formatDisk = (data: ProcessUsage, bytes: number) => legacy().UsageChart.formatDisk(bytes, data.platform);
@@ -98,31 +98,6 @@ function Ring({ ring, slices, snap, opts }: { ring: 'mem' | 'disk'; slices: AnyS
   );
 }
 
-/** A project's folders under its legend row; the projects behind "N other projects". */
-function diskDetails(data: ProcessUsage) {
-  return (slice: AnySlice): React.ReactElement[] | null => {
-    const row = (key: string, name: string, bytes: number | null, note: string, title: string) => (
-      <li key={key} className="pm-legend-sub" {...(title ? { title } : {})}>
-        <span></span>
-        <span className="pm-legend-name">{name}{note ? <span className="pm-legend-note">{note}</span> : null}</span>
-        <span className="pm-legend-value">{bytes == null ? '—' : formatDisk(data, bytes)}</span>
-        <span></span>
-      </li>
-    );
-    if (slice.project) {
-      return slice.project.folders.map((folder, i) => {
-        const notes: string[] = [];
-        if (folder.isRoot) notes.push('project folder');
-        if (folder.inside) notes.push(`inside ${folder.inside}`);
-        if (folder.alsoIn?.length) notes.push(`also in ${folder.alsoIn.join(', ')}`);
-        return row(`f${i}`, folder.name, folder.bytes, notes.join(' · '), folder.path);
-      });
-    }
-    if (slice.projects) return slice.projects.map((project, i) => row(`p${i}`, project.name, project.bytes, '', ''));
-    return null;
-  };
-}
-
 function MeasureLine({ snap }: { snap: Snapshot }) {
   const projectDisk = snap.projectDisk;
   if (!projectDisk) return null;
@@ -154,7 +129,7 @@ function DiskCard({ snap, data }: { snap: Snapshot; data: ProcessUsage }) {
         total: main.totalBytes,
         format: fmt,
         center: { big: UsageChart.formatPercent(used, main.totalBytes) || '—', small: 'used' },
-        details: diskDetails(data),
+        details: diskDetails(data, snap, bytes => formatDisk(data, bytes)),
       }} />
       <div className="pm-card-hint" title={main.mount}>{`${fmt(main.freeBytes)} free on ${main.name}`}{low}</div>
       <div className="pm-card-hint"><MeasureLine snap={snap} /></div>

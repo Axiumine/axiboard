@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- In the Task Manager's disk ring, every folder of a project, and **Other files**, opens to its ten largest entries (folders and files, with what the rest adds up to); every folder in them opens in turn. A folder that holds a project says so.
+
+### Changed
+
+- The disk ring measures the projects several at a time instead of one after the other, so the first measurement is faster.
+
 ### Fixed
 
 - The Node Knowledge tab downloads codebase-memory-mcp 0.13.0. With 0.12.1 on macOS, the nightly cleaning of `/tmp` could delete a lock file of its running daemon; after that no session could start it ("CBM daemon is active or starting but could not accept this client") until the daemon was stopped by hand. After the update, each project is indexed again in full once.

@@ -47,6 +47,7 @@ export const API_TABLE = {
   getActiveTerminals: { kind: 'invoke', channel: 'get-active-terminals', args: [] },
   stopSession: { kind: 'invoke', channel: 'stop-session', args: ['id'] },
   getProcessUsage: { kind: 'invoke', channel: 'get-process-usage', args: [] },
+  getDiskFolderChildren: { kind: 'invoke', channel: 'get-disk-folder-children', args: ['dir', 'force'] },
   stopOwner: { kind: 'invoke', channel: 'stop-owner', args: ['owner'] },
   killOwnedProcess: { kind: 'invoke', channel: 'kill-owned-process', args: ['owner', 'pid', 'force'] },
   forceStopOwner: { kind: 'invoke', channel: 'force-stop-owner', args: ['owner'] },

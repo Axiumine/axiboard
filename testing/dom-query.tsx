@@ -20,3 +20,9 @@ export function pickOf<T extends Element>(root: ParentNode, selector: string, ty
   if (!(found instanceof type)) throw new Error(`${selector} is not a ${type.name}`);
   return found;
 }
+
+/** `html` parsed and put in `parent` in place of what it holds: a test's markup, which lint only lets an innerHTML take as a literal. */
+export function setHtml(parent: Element, html: string): void {
+  const parsed = new DOMParser().parseFromString(html, 'text/html');
+  parent.replaceChildren(...Array.from(parsed.body.childNodes));
+}

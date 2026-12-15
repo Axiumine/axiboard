@@ -76,13 +76,12 @@ beforeEach(() => {
   mocks.fns.loadProjects.mockImplementation(() => Promise.resolve());
   mocks.fns.isSessionSeen.mockImplementation(() => false);
   sessionStates = () => Promise.resolve([]);
-  const api = new Proxy({}, {
+  (window as unknown as { api: unknown }).api = new Proxy({}, {
     get: (_target, name: string) => {
       if (name === 'getSessionStates') return () => sessionStates();
       return (callback: Callback) => { callbacks.set(name, callback); };
     },
   });
-  (window as unknown as { api: unknown }).api = api;
   app.activeSessionId = null;
   app.gridViewActive = false;
   app.windowOnScreen = true;

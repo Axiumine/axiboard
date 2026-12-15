@@ -31,12 +31,11 @@ beforeEach(() => {
   calls = [];
   answers = {};
   const target: Record<string, unknown> = {};
-  const api = new Proxy(target, {
+  win.api = new Proxy(target, {
     get: (_target, name: string) => {
       return name in answers ? (...args: unknown[]) => { calls.push({ name, args }); return need(answers[name], 'answer')(...args); } : undefined;
     },
   });
-  win.api = api;
 });
 afterEach(() => {
   delete win.api;

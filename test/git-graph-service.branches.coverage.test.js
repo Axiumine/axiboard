@@ -33,7 +33,7 @@ const commit = (hash, parents = []) => ({ hash, shortHash: hash.slice(0, 7), par
 /** A git whose answers are what `over` says; every call to run is noted in `calls`. */
 function fakeGit(over = {}) {
   const calls = [];
-  const git = {
+  return {
     calls,
     run: async (args) => {
       calls.push(args);
@@ -59,7 +59,6 @@ function fakeGit(over = {}) {
     gitCommonDir: async () => '/nowhere',
     ...over.methods,
   };
-  return git;
 }
 
 function setup(over = {}, ctx = {}) {

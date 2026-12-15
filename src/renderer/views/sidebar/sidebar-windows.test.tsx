@@ -146,8 +146,7 @@ test('lookups find in this page, then in the sidebar window, once each', () => {
 
 test('a sidebar whose window is this page\'s own adds nothing to the lookups', () => {
   document.body.innerHTML = '<div class="x"></div>';
-  const same = { window: () => window } as unknown as SidebarBridge;
-  g.sidebarBridge = same;
+  g.sidebarBridge = { window: () => window };
   expect(lookups.queryAllInPage('.x')).toHaveLength(1);
   expect(lookups.byIdInPage('nothing')).toBeNull();
 });
@@ -227,8 +226,7 @@ test('without a bridge a listener is on this window only', () => {
 
 test('a fake window without a document of its own falls back on the page\'s document', () => {
   const seen = vi.fn();
-  const fake = { window: () => ({ addEventListener: () => {}, removeEventListener: () => {} } as unknown as Window), subscribe: () => () => {} } as unknown as SidebarBridge;
-  g.sidebarBridge = fake;
+  g.sidebarBridge = { window: () => ({ addEventListener: () => {}, removeEventListener: () => {} } as unknown as Window), subscribe: () => () => {} };
   const stop = lookups.listenOnBothWindows('document', 'ping', seen);
   document.dispatchEvent(new Event('ping'));
   expect(seen).toHaveBeenCalledTimes(1);

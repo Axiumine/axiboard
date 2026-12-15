@@ -28,8 +28,7 @@ const account = (id: string): ClaudeAccount => ({ id, dir: `/home/${id}/.claude`
 const answer = (current: string, ids: string[]): ClaudeAccountsAnswer => ({ accounts: ids.map(account), current, pending: false });
 
 function body() {
-  const view = render(<StatsBody onReady={(fn) => { load = fn; }} />);
-  return view;
+  return render(<StatsBody onReady={(fn) => { load = fn; }} />);
 }
 
 /** One load, as the shell asks for it. */

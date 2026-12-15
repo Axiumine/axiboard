@@ -179,8 +179,7 @@ describe('the view', () => {
   });
 
   test('an architecture that was read without a schema is drawn without it', async () => {
-    const generation = ready('/work/api', 'api').index.indexed_at;
-    knViewData<KnOverviewData>(knState(P), 'overview', '/work/api').generation = generation;
+    knViewData<KnOverviewData>(knState(P), 'overview', '/work/api').generation = ready('/work/api', 'api').index.indexed_at;
     knViewData<KnOverviewData>(knState(P), 'overview', '/work/api').arch = { nodes: 1, edges: 1, sections: [{ id: 'languages', title: 'Languages', columns: ['language', 'files'], rows: [{ language: 'ts', files: 1 }] }], cycles: [], cyclesTotal: null };
     knViewData<KnOverviewData>(knState(P), 'overview', '/work/api').schema = null;
     const view = await draw();

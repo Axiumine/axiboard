@@ -266,8 +266,7 @@ test('a row without choices draws no buttons or options, and a form with every o
   const permission = model.fields.find(f => f.type === 'permission');
   const effort = model.fields.find(f => f.key === 'effort');
   if (!permission || !effort) throw new Error('rows missing');
-  const bare = [{ ...permission, choices: undefined }, { ...effort, choices: undefined, more: false }];
-  (model as { visible: unknown }).visible = bare;
+  (model as { visible: unknown }).visible = [{ ...permission, choices: undefined }, { ...effort, choices: undefined, more: false }];
   (model as { tucked: unknown }).tucked = [];
   const { container } = render(<SessionConfigForm model={model} uid={nextFormUid()} />);
   expect(container.querySelectorAll('.permission-option')).toHaveLength(1);

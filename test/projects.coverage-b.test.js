@@ -84,8 +84,7 @@ test('a task is renamed, given another prompt, another track or another CLI, and
 test('the tasks that were due while the app was closed, once, and not the one whose last run is still working', async (t) => {
   const { db, project } = await withSchedule(t);
   const missed = projects.createSchedule({ name: 'Catch up', prompt: 'x', projectId: project.id, every: 'day', atHour: 9, atMinute: 0, catchUp: true }).schedule;
-  const long = new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString();
-  db.rows.schedules.find((row) => row.id === missed.id).created = long;
+  db.rows.schedules.find((row) => row.id === missed.id).created = new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString();
   const now = new Date();
   assert.deepEqual(projects.missedSchedules(now), [missed.id]);
   db.rows.schedules.find((row) => row.id === missed.id).lastSessionId = 'running';
@@ -203,8 +202,7 @@ test('the project folder is put under git, once, with the block of its .gitignor
   assert.equal(projects.ensureProjectGitignore(env.db.getProject(project.id)), false);
   assert.ok(env.errors.some((line) => line.includes('could not write') && line.includes('.gitignore')));
   assert.match((await projects.excludeEnvFile(project.id, 'not a folder of the project')).error, /Not the project folder/);
-  const gone = path.join(project.root, 'vanished');
-  env.db.getProject(project.id).root = gone;
+  env.db.getProject(project.id).root = path.join(project.root, 'vanished');
   assert.match((await projects.initProjectGit(project.id)).error, /project folder is missing/);
 });
 

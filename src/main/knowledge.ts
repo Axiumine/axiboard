@@ -1586,8 +1586,7 @@ function stripBlock(text: unknown): string {
   if (start < 0) return String(text);
   let end = lines.findIndex((l, i) => i > start && l.trim() === IGNORE_END);
   if (end < 0) end = lines.length - 1;
-  const rest = [...lines.slice(0, start), ...lines.slice(end + 1)].join('\n').replace(/\n{3,}/g, '\n\n');
-  return rest;
+  return [...lines.slice(0, start), ...lines.slice(end + 1)].join('\n').replace(/\n{3,}/g, '\n\n');
 }
 
 function defaultRunGit(cwd: string, args: string[]): Promise<string | null> {

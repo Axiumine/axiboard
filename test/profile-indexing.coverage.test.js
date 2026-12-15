@@ -19,7 +19,7 @@ function profile(args, { preload = '', env = {}, data = true } = {}) {
   try {
     const home = path.join(dir, 'home');
     fs.mkdirSync(path.join(home, '.claude', 'projects'), { recursive: true });
-    const result = runScript({
+    return runScript({
       script: SCRIPT,
       args,
       preload,
@@ -27,7 +27,6 @@ function profile(args, { preload = '', env = {}, data = true } = {}) {
       electron: true,
       env: { HOME: home, USERPROFILE: home, AXIBOARD_DATA_DIR: data ? path.join(dir, 'data') : undefined, ...env },
     });
-    return result;
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

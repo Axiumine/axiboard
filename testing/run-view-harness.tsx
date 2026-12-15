@@ -77,7 +77,7 @@ export async function mountRunView(props: Partial<RunViewProps> = {}, host = mak
   const all: RunViewProps = { projectId: 'p1', repoPath: REPO_PATH, remote: null, canWrite: true, repo: REPO, page: RUN_PAGE, host, ...props };
   const view = render(<RunView {...all} />);
   await settle();
-  const mounted: Mounted = {
+  return {
     host,
     props: all,
     rerender: (next = {}) => { Object.assign(all, next); view.rerender(<RunView {...all} />); },
@@ -92,7 +92,6 @@ export async function mountRunView(props: Partial<RunViewProps> = {}, host = mak
     },
     unmount: () => view.unmount(),
   };
-  return mounted;
 }
 
 /** The items of the last menu the page opened. */

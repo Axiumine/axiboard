@@ -14,6 +14,8 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const WebSocket = require('ws');
 const ws = WebSocket;
+/** Makes `ws` export `value` as its server class: the member is read-only in its types, so it is defined, not assigned. */
+const exportServerClass = (value) => Object.defineProperty(ws, 'WebSocketServer', { value });
 const EventEmitter = require('node:events');
 const { waitUntil } = require('../testing/wait-until');
 
@@ -51,8 +53,7 @@ async function startBridge(where, extra = {}) {
 }
 
 function appClient(where) {
-  const client = createIdeBridgeClient({ dataDir: where.dataDir, version: '1.0.0', spawnBridge() {}, log: silent, onCall() {}, startTimeoutMs: 3000 });
-  return client;
+  return createIdeBridgeClient({ dataDir: where.dataDir, version: '1.0.0', spawnBridge() {}, log: silent, onCall() {}, startTimeoutMs: 3000 });
 }
 
 async function cli(port, token) {
@@ -318,7 +319,7 @@ test('a server socket that fails for another reason than a taken port is not tri
   const app = await rawApp(where);
   const real = ws.WebSocketServer;
   let made = 0;
-  ws.WebSocketServer = class extends EventEmitter {
+  exportServerClass(class extends EventEmitter {
     constructor() {
       super();
       made += 1;
@@ -326,12 +327,12 @@ test('a server socket that fails for another reason than a taken port is not tri
     }
 
     close() { throw new Error('cannot close'); }
-  };
+  });
   try {
     app.send({ t: 'open', rid: 1, key: 'k', folders: [], basePort: 40000 });
     await app.until(() => app.messages.some(m => m.t === 'failed'));
   } finally {
-    ws.WebSocketServer = real;
+    exportServerClass(real);
   }
   assert.deepEqual(app.messages.find(m => m.t === 'failed'), { t: 'failed', rid: 1, error: 'too many open files' });
   assert.equal(made, 1, 'the next port is not tried');

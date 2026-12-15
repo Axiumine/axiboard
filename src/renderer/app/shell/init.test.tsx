@@ -62,14 +62,13 @@ beforeEach(() => {
   mocks.fns.loadProjects.mockImplementation(() => Promise.resolve());
   getSetting = () => Promise.resolve({ sidebarWidth: 300, visibleSessionCount: 12, sessionMaxAgeDays: 7 });
   withFiles = true;
-  const api = new Proxy({}, {
+  (window as unknown as { api: unknown }).api = new Proxy({}, {
     get: (_target, name: string) => {
       if (name === 'getSetting') return () => getSetting();
       if (name === 'onOpenedFilesChanged' && !withFiles) return undefined;
       return (callback: Callback) => { callbacks.set(name, callback); };
     },
   });
-  (window as unknown as { api: unknown }).api = api;
   Object.assign(window, syncs);
   app.activeTab = 'sessions';
   app.activeSessionId = null;

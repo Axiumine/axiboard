@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The typed window.api: every member the preload exposes. Arguments and results are unknown until
-// a work package types the ones it uses; what is checked now is that a member exists and how it is
-// called (an on* takes a callback and returns its unsubscribe). Keep it in step with API_TABLE (api-table.ts).
+// The typed window.api: every member the preload exposes, in step with API_TABLE (api-table.ts). Arguments and results are unknown
+// until typed; what is checked is that a member exists and how it is called (an on* takes a callback and returns its unsubscribe).
 import type { GenUiRecord } from '../genui-types';
 
 /** What every on* returns: removes the listener it added. */

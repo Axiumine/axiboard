@@ -1268,7 +1268,7 @@
     },
     "src/main/worktrees.ts": {
       "lines": 40,
-      "branches": 99,
+      "branches": 100,
       "functions": 5
     },
     "src/preload/index.ts": {

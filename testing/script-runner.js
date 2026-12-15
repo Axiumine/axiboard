@@ -8,7 +8,7 @@
 // not. The child gets
 //   - a preload (--require) made of `preload`, after NO_WRITES unless `writes` is false: every
 //     write of a file is told to the parent instead of reaching the disk
-//     (`result.writes`: { file, text, bytes, head } in the order they were made, `head` the first bytes of a buffer);
+//     (`result.writes`: { file, text, bytes, head } in the order they were made, `head` the first bytes of a buffer, `utf8` a small buffer read as text);
 //   - for `stubs` (a map of module specifier to the source of an ES module),
 //     a loader that answers an import of that specifier with the stub.
 // The child's coverage counts for the script as for any other run: c8 reads
@@ -30,6 +30,7 @@ const NO_WRITES = `
     text: typeof data === 'string' ? data : null,
     bytes: data ? data.length : 0,
     head: data && typeof data !== 'string' ? [...data.subarray(0, 4)] : [],
+    utf8: Buffer.isBuffer(data) && data.length < 65536 ? data.toString('utf8') : null,
   }) + '\\n', { flag: 'a' });
   fs.writeFileSync = (file, data) => record(file, data);
   fs.mkdirSync = () => undefined;
@@ -50,7 +51,7 @@ export async function resolve(specifier, context, next) {
 /**
  * @typedef {{ script: string, args?: string[], preload?: string, stubs?: Record<string, string>, writes?: boolean, env?: Record<string, string | undefined>, cwd?: string, input?: string, nodeArgs?: string[] }} RunOptions
  * @param {RunOptions} options
- * @returns {{ status: number | null, stdout: string, stderr: string, writes: { file: string, text: string | null, bytes: number, head: number[] }[] }}
+ * @returns {{ status: number | null, stdout: string, stderr: string, writes: { file: string, text: string | null, bytes: number, head: number[], utf8: string | null }[] }}
  */
 function runScript({ script, args = [], preload = '', stubs = {}, writes = true, env = {}, cwd = undefined, input = undefined, nodeArgs = [] }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'script-runner-'));

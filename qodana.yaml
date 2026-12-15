@@ -27,6 +27,9 @@ bootstrap: npm ci --ignore-scripts --no-audit --no-fund
 # What nobody writes by hand, or that the other gates already own: the same list as eslint.config.mjs, knip.json and
 # scripts/check-code-caps.ts, plus the folders of the build output and of the scan's own results.
 exclude:
+  # Qodana's ESLint inspection runs eslint.config.mjs without eslint-suppressions.json, so it reports every finding
+  # the ESLint gate tolerates (12,806 on the first scan). ESLint is a gate of its own, in pre-push and CI.
+  - name: Eslint
   - name: All
     paths:
       - node_modules

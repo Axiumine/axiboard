@@ -19,7 +19,7 @@
 // Exit status: the one of `qodana scan` (255 when a failure condition of qodana.yaml is reached), 1 for a prerequisite
 // or a token that is missing.
 import { spawnSync } from 'node:child_process';
-import { cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -27,6 +27,7 @@ import { resolveQodanaToken, TokenError } from './qodana-token.mjs';
 import { run } from './run-program.mjs';
 
 const RESULTS = join('.qodana', 'results');
+export const BASELINE = '.qodana-baseline.sarif.json';
 const CACHE = join('.qodana', 'cache');
 // Never copied, whatever git says: git's own folder, the results of an earlier scan, and every .env file.
 const NEVER_COPIED = [/^\.git\//, /^\.qodana\//, /(^|\/)\.env($|\.)/];
@@ -115,6 +116,15 @@ export function scanEnvironment(env, token) {
   return { ...Object.fromEntries(kept), QODANA_TOKEN: token };
 }
 
+/**
+ * The findings of the baseline are tolerated, as in the release (release.yml): the scan reads it from its copy, where it
+ * is when it is committed. Arguments that name a baseline of their own win.
+ */
+export function withBaseline(root, extra) {
+  if (extra.includes('--baseline') || !existsSync(join(root, BASELINE))) return extra;
+  return ['--baseline', BASELINE, ...extra];
+}
+
 export function scanArguments({ project, results, cache, extra }) {
   return ['scan', '--project-dir', project, '--results-dir', results, '--cache-dir', cache, ...extra];
 }
@@ -172,7 +182,7 @@ export async function main(extra, given = {}) {
   if (found === undefined) return 1;
   console.error(`qodana: QODANA_TOKEN from ${SOURCES[found.source]}`);
 
-  return scanCopy({ root: deps.root, extra, token: found.token, deps });
+  return scanCopy({ root: deps.root, extra: withBaseline(deps.root, extra), token: found.token, deps });
 }
 
 /** A Ctrl-C ends the scan, and exiting through process.exit runs the 'exit' listener that removes the copy. */

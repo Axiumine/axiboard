@@ -128,7 +128,7 @@ test('Infisical first: its token beats the .env file and the environment', async
   assert.deepEqual(Object.fromEntries(folder.search), {
     projectId: 'project-1',
     environment: 'dev',
-    secretPath: '/axiboard',
+    secretPath: '/main',
     viewSecretValue: 'true',
     expandSecretReferences: 'true',
     includeImports: 'true',
@@ -160,7 +160,7 @@ test('the folder: its own value over an import, the last of a list, an empty one
   state.folder = folderOf([['QODANA_TOKEN', '']], [[['QODANA_TOKEN', 'imported']]]);
   assert.equal((await read()).token, 'imported');
   state.folder = folderOf([['QODANA_TOKEN', '']]);
-  await failsWith(read(), /Infisical holds no QODANA_TOKEN in \/axiboard/);
+  await failsWith(read(), /Infisical holds no QODANA_TOKEN in \/main/);
   state.folder = folderOf([['OTHER', 'qdn-file']]);
   await failsWith(read(), /holds no QODANA_TOKEN/);
   state.folder = ok({ secrets: [{ secretKey: 'QODANA_TOKEN', secretValue: 'qdn-infisical', secretValueHidden: true }] });

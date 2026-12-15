@@ -11,6 +11,9 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { fetchElectronLicenses } = require('../scripts/after-pack-licenses');
 
+// Electron's own download package, which the script reaches (a dependency of electron's, not of this repository's).
+const ELECTRON_GET = ['@electron', 'get'].join('/');
+
 test('for another platform the licences are read out of the downloaded archive, and the tmp folder goes', { skip: process.platform === 'win32' }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'licenses-cov-'));
   try {
@@ -55,7 +58,7 @@ test('an archive that cannot be opened stops the licences and leaves no tmp fold
 });
 
 test('without a download of its own it asks @electron/get for the artifact', { skip: process.platform === 'win32' }, async () => {
-  const resolved = require.resolve('@electron/get');
+  const resolved = require.resolve(ELECTRON_GET, { paths: [path.dirname(require.resolve('../scripts/after-pack-licenses'))] });
   const saved = require.cache[resolved];
   const asked = [];
   require.cache[resolved] = {

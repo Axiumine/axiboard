@@ -49,9 +49,12 @@ export const optional = (check: Check): Check => v => v === undefined || v === n
 export const arrayOf = (check: Check, max: number): Check => v => Array.isArray(v) && v.length <= max && v.every(check);
 export const oneOf = (...values: unknown[]): Check => v => values.includes(v);
 /** An object with only these keys, each passing its check; `required` keys must be there. */
-export const fields = (checks: Record<string, Check>, required: string[] = []): Check => v => isPlainObject(v)
-  && required.every(key => v[key] !== undefined)
-  && Object.keys(v).every(key => Object.hasOwn(checks, key) && checks[key](v[key]));
+export const fields = (checks: Record<string, Check>, required: string[] = []): Check => {
+  const allowed = Object.entries(checks);
+  return v => isPlainObject(v)
+    && required.every(key => v[key] !== undefined)
+    && Object.entries(v).every(([key, value]) => allowed.some(([name, check]) => name === key && check(value)));
+};
 
 // What names a path inside a folder in an answer, and the methods whose `path` is one too.
 const RELATIVE_KEYS = new Set(['relativePath', 'newRelativePath']);

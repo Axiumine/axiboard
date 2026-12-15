@@ -124,7 +124,7 @@ export function installAppTheme(win: ThemeWindow, manifest: Record<string, Slot>
       const now = element.getAttribute(name);
       if (now === null) continue;
       const before = kept && kept[name];
-      if (!theme && !before) continue;
+      /* v8 ignore next -- paint() only paints under a theme, so `!theme` is never true here */ if (!theme && !before) continue;
       // What is there is the app's, unless it is what was written here.
       const original = before && before.written === now ? before.original : now;
       const next = name === 'style' ? recolor.text(original) : recolor.color(original, name);

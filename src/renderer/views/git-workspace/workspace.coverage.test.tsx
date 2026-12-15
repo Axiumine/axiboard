@@ -169,15 +169,16 @@ describe('a diff in the editors\' colours', () => {
   const ADD_ONLY = ['@@ -0,0 +1,2 @@', '+one', '+two', '\\ No newline at end of file'].join('\n');
 
   test('a hunk that only adds has no old side to colour, and a highlighter that gives fewer lines leaves them empty', () => {
-    window.cmHighlightLines = vi.fn((text: string) => text.split('\n').slice(0, 1).map(l => `<b>${l}</b>`)) as never;
+    const highlight = vi.fn((text: string) => text.split('\n').slice(0, 1).map(l => `<b>${l}</b>`));
+    (window as unknown as Record<string, unknown>).cmHighlightLines = highlight;
     const out = gitDiffLines(ADD_ONLY, { filename: 'a.js' });
     expect(out).toContain('<span class="git-diff-sign">+</span><b>one</b>');
     expect(out).toContain('<span class="git-diff-line code add"><span class="git-diff-sign">+</span></span>');
-    expect(window.cmHighlightLines).toHaveBeenCalledTimes(1);
+    expect(highlight).toHaveBeenCalledTimes(1);
   });
 
   test('both sides of a hunk are coloured as wholes, the context on the new side', () => {
-    window.cmHighlightLines = vi.fn((text: string) => text.split('\n').map(l => `<i>${l}</i>`)) as never;
+    (window as unknown as Record<string, unknown>).cmHighlightLines = (text: string) => text.split('\n').map(l => `<i>${l}</i>`);
     const out = gitDiffLines(DIFF, { filename: 'a.js' });
     expect(out).toContain('<span class="git-diff-line code remove"><span class="git-diff-sign">-</span><i>gone</i></span>');
     expect(out).toContain('<span class="git-diff-line code"><span class="git-diff-sign"> </span><i>keep</i></span>');

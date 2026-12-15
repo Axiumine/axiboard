@@ -11,6 +11,7 @@ import {
   KN_LABELS, KnOpt, KnSymbolRow, knErrorText, knField, useAlive, useFullRedraw, useOnceAfterDraw, useRepaint, viewConnected,
 } from './explore-common';
 import { pageDeps } from './page-deps';
+import type { KnDialogOptions } from './state';
 import * as Overlay from '../../ui/overlay-target';
 import { knowledgeHarness, project } from './knowledge.scenarios';
 
@@ -181,14 +182,14 @@ describe('the Ask an agent button', () => {
 });
 
 describe('the dialogs of the agents', () => {
-  type Opened = { options: Parameters<typeof pageDeps.gitGraphOpenDialog>[0]; handle: { close: ReturnType<typeof vi.fn>; dialog: HTMLElement } };
+  type Opened = { options: KnDialogOptions; handle: { close: ReturnType<typeof vi.fn>; dialog: HTMLElement } };
   function captureDialogs(): Opened[] {
     const opened: Opened[] = [];
     vi.spyOn(pageDeps, 'gitGraphOpenDialog').mockImplementation((options) => {
       const dialog = document.createElement('div');
       dialog.replaceChildren(...new DOMParser().parseFromString(options.bodyHtml, 'text/html').body.childNodes);
       const handle = { close: vi.fn(), dialog };
-      opened.push({ options, handle });
+      opened.push({ options: options as KnDialogOptions, handle });
       return handle as never;
     });
     return opened;

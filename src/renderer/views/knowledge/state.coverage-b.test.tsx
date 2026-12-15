@@ -245,7 +245,7 @@ describe('the dialogs and the live updates', () => {
     knViewData(s, 'search', '/work/web').q = 2;
     const handle = { close: vi.fn(), dialog: document.createElement('div') };
     let options!: Parameters<typeof knOpenDialog>[0];
-    vi.spyOn(pageDeps, 'gitGraphOpenDialog').mockImplementation((o) => { options = o; return handle as never; });
+    vi.spyOn(pageDeps, 'gitGraphOpenDialog').mockImplementation((o) => { options = o as typeof options; return handle as never; });
     const render = vi.spyOn(knTabHooks, 'render').mockImplementation(() => undefined);
     knConfirmDelete(proj, '/work/api', body);
     expect(options.title).toBe('Delete the code graph of api?');

@@ -127,9 +127,6 @@ export function gitGraphDraggedColumns(state: GgState): Set<string> | undefined 
   return draggedColumns.get(state);
 }
 
-/** The header's listeners are its component's own (GitGraphHeader): nothing to wire after a draw. */
-export function gitGraphWireHeader(_project: GgProject, _state: GgState, _body: GgBody): void { /* React handlers */ }
-
 // --- Rows ---
 
 /** What the Repository column shows of one repository. */
@@ -586,9 +583,6 @@ export function gitGraphRowsDrawn(project: GgProject, state: GgState, body: GgBo
   avatars.forEach((repoPath, email) => gitGraphQueueAvatarFetch(project, state, body, email, repoPath));
 }
 
-/** The name the tab published for what follows a draw of the rows (it no longer adds listeners). */
-export const gitGraphWireRows = gitGraphRowsDrawn;
-
 /** Near the end of the table, the next commits load (unless the user turned it off): the table wrapper's scroll (GitGraphTableWrap). */
 export function gitGraphScrollAutoLoad(project: GgProject, state: GgState, body: GgBody, wrap: HTMLElement): void {
   if (state.loadingMore || !state.hasMore) return;
@@ -808,9 +802,6 @@ export function gitGraphToggleChecked(project: GgProject, state: GgState, body: 
 export function gitGraphRefreshChecks(_project: GgProject, state: GgState, _body: GgBody): void {
   gitGraphNotify(state, 'checks');
 }
-
-/** The Compare buttons' clicks are the slot's own handler (GitGraphCompareSlot): nothing to wire after a draw. */
-export function gitGraphWireCompareSlot(_project: GgProject, _state: GgState, _body: GgBody): void { /* React handler */ }
 
 /** What Compare compares: the ticked commits, oldest first, with their names and titles. */
 export interface GgCompareSpec {

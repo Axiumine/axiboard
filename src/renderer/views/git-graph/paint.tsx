@@ -402,9 +402,6 @@ export function gitGraphChangeSelection(project: GgProject, state: GgState, body
   return true;
 }
 
-/** The repository tabs' clicks are their components' own (GitGraphHistoryTabs): nothing to wire after a draw. */
-export function gitGraphWireRepoPicker(_project: GgProject, _state: GgState, _body: GgBody): void { /* React handlers */ }
-
 /** A repository that could not be read, over the table that shows the others: one line each, with Retry. */
 export function GitGraphSliceErrors({ state }: { state: GgState }) {
   const ctx = useGgDraw();
@@ -425,6 +422,3 @@ export function GitGraphSliceErrors({ state }: { state: GgState }) {
     </div>
   );
 }
-
-/** The Retry buttons are their component's own (GitGraphSliceErrors): nothing to wire after a draw. */
-export function gitGraphWireSliceErrors(_project: GgProject, _state: GgState, _body: GgBody): void { /* React handlers */ }

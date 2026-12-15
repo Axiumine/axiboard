@@ -8330,9 +8330,6 @@
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 2
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 6
-    },
     "@typescript-eslint/restrict-template-expressions": {
       "count": 4
     },
@@ -8605,7 +8602,7 @@
       "count": 4
     },
     "@typescript-eslint/no-unused-vars": {
-      "count": 10
+      "count": 4
     },
     "complexity": {
       "count": 4

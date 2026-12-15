@@ -258,9 +258,6 @@ export function gitGraphControlBarDrawn(project: GgProject, state: GgState, body
   if (branchesBtn && (state as GgMenuHost).branchesMenuOpen) gitGraphOpenBranchesMenu(project, state, body, branchesBtn);
 }
 
-/** The name the tab published for the bar's wiring: now only what follows its draw. */
-export const gitGraphWireControlBar = gitGraphControlBarDrawn;
-
 /** The dropdown's element shown or hidden (where it was), as the tab's draw `draw` holds it. */
 function gitGraphShowBranchesMenu(state: GgState, dom: GgMenuDom): void {
   (state as GgMenuHost).branchesMenuDom = dom;

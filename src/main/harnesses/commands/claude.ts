@@ -185,7 +185,7 @@ export function parseCliReference(md: string | undefined): CommandEntry[] {
       id: `${CLI}:cli:${slug(signature)}`,
       cli: CLI,
       kind: 'cli',
-      command: command || signature,
+      command,
       name: signature,
       inputArgs: args,
       argsRequired: needsArgs(args) || undefined,

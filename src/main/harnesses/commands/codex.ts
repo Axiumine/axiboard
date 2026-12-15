@@ -150,7 +150,7 @@ function debugOnly(source: string): Set<string> {
   return out;
 }
 
-const capital = (text: string): string => (text ? text[0].toUpperCase() + text.slice(1) : text);
+const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** The docs' table of slash commands: name → { purpose, when }. */
 function docsCommands(md: string): Record<string, { purpose: string; when: string }> {

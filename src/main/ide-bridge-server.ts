@@ -390,7 +390,7 @@ export function createIdeBridge(opts: BridgeOptions) {
         if (code !== 'EADDRINUSE' && code !== 'EACCES') throw err;
       }
     }
-    throw lastError ?? new Error('no port');
+    throw lastError; // `ports` is never empty (candidatePorts ends with 0), so every path here has failed once
   }
 
   /**

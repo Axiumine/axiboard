@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-15
+
+The first published version of 1.10: the release of 1.10.0 stopped at a security check (a false alarm, now marked as such), so this one brings its changes too.
+
 ## [1.10.0] - 2026-12-15
 
 ### Added

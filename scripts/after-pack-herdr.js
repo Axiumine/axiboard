@@ -333,6 +333,7 @@ async function fetchHerdrCore(target, { version = HC_VERSION, cache = cacheRoot(
  * @returns {string} the path of the program copied into the app
  */
 function copyHerdrCoreInto(context, platform, target, fetched) {
+  // nosemgrep: ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal -- the build's own output folder, from electron-builder's pack context: no user input
   const resources = resourcesDir({ platform, appOutDir: context.appOutDir, productFilename: context.packager.appInfo.productFilename });
   const dest = path.join(resources, 'bin', releaseLayout(target).program);
   const licenses = path.join(resources, 'licenses', 'herdr-core');

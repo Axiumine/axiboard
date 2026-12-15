@@ -135,6 +135,17 @@ describe('a click in GitHub\'s text', () => {
     expect(click(div.querySelector('a'), div)).toHaveBeenCalledTimes(1);
   });
 
+  test('a link the page cannot give an address for is read from its attribute, and opened only when that is a web address', () => {
+    const div = holder('<a href="https://example.com/attr">web</a><a href="relative/x">relative</a><a href="">empty</a>');
+    const [web, relative, empty] = [...div.querySelectorAll('a')] as [HTMLAnchorElement, HTMLAnchorElement, HTMLAnchorElement];
+    for (const link of [web, relative, empty]) Object.defineProperty(link, 'href', { value: '' });
+    expect(click(relative, div)).toHaveBeenCalledTimes(1);
+    expect(click(empty, div)).toHaveBeenCalledTimes(1);
+    expect(open).not.toHaveBeenCalled();
+    expect(click(web, div)).toHaveBeenCalledTimes(1);
+    expect(open).toHaveBeenCalledWith('https://example.com/attr');
+  });
+
   test('a click on something that cannot look for a link is left alone', () => {
     const div = holder('<p>text</p>');
     expect(click({} as Element, div)).not.toHaveBeenCalled();

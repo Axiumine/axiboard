@@ -15,10 +15,12 @@ name: Release
 #
 # The tag must be the version the app already carries (package.json): the
 # release is the commit that numbers it, so a tag that does not match stops
-# before any build. Every gate runs first (docs/quality-gates.md: the checks
-# of a pull request, then the release-only ones); a build starts only when
-# they pass. The release stays a draft until it is published on
-# GitHub. Local builds are untouched: they are made by hand, when wanted
+# before any build. The builds start at once, beside the gates, and wait for
+# none: they can be downloaded from the run (its artifacts) and tried as soon
+# as they are made. Every check and test runs here, and only here
+# (docs/quality-gates.md): the draft release, which is what can be published,
+# is made only when all of them pass. It stays a draft until it is published
+# on GitHub. Local builds are untouched: they are made by hand, when wanted
 # (npm run build:mac, build:win, build:linux).
 #
 # Run from the Actions tab, it builds the branch it is given and keeps the
@@ -38,12 +40,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  check:
-    name: version and tests
-    # Our private runners: the tests run on Linux (the fast suite does the same). It runs
-    # for a tag from a maintainer or by hand, never for a fork.
-    runs-on: [self-hosted, Linux, X64]
-    timeout-minutes: 60
+  version:
+    name: version
+    # GitHub-hosted on purpose: the builds wait for this job alone, and our runners can be busy for hours with the
+    # gates of a release (mutation testing). It reads two files and the tag, and installs nothing.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -59,11 +61,6 @@ jobs:
             echo "::error::Tag $GITHUB_REF_NAME is not on main. A release is tagged on main only."
             exit 1
           fi
-
-      # Every gate of a pull request (docs/quality-gates.md): the pre-push checks, actionlint, the tests with
-      # coverage, type coverage. It installs Node 24 on the runner, which carries none, and runs npm ci: the
-      # install fetches Electron and rebuilds better-sqlite3 for it (the database tests run under Electron as Node).
-      - uses: ./.github/actions/checks
 
       - name: The tag is the version of the app
         id: version
@@ -88,11 +85,38 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      # The gates that run only for a release (docs/quality-gates.md).
+  # The gates (docs/quality-gates.md): this job and the next ones. None holds a build; all hold the release.
+  check:
+    name: checks and tests
+    # Our private runners: the tests run on Linux. It runs for a tag from a maintainer or by hand, never for a fork.
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The static checks, actionlint, the tests with coverage, type coverage. It installs Node 24 on the runner,
+      # which carries none, and runs npm ci: the install fetches Electron and rebuilds better-sqlite3 for it (the
+      # database tests run under Electron as Node).
+      - uses: ./.github/actions/checks
+
       - name: Known vulnerabilities in what the app ships
         run: npm audit --omit=dev --audit-level=high
       - name: Registry signatures and provenance of the installed packages
         run: npm audit signatures
+
+  codeql:
+    name: codeql
+    uses: ./.github/workflows/codeql.yml
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+
+  dependency-review:
+    name: dependency-review
+    uses: ./.github/workflows/dependency-review.yml
+    permissions:
+      contents: read
 
   # Semgrep (scripts/semgrep.mjs): the registry rulesets p/typescript, p/javascript, p/react, p/nodejsscan and
   # p/secrets, on what changed since the previous release tag (it needs the tags and the history). A finding that is
@@ -241,7 +265,7 @@ jobs:
 
   desktop:
     name: ${{ matrix.name }}
-    needs: check
+    needs: version
     strategy:
       fail-fast: false
       matrix:
@@ -424,10 +448,30 @@ jobs:
           done
           exit $status
 
+      # What the app of this system is made of (scripts/third-party-notices.js).
+      - name: SBOM
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: cp build/licenses/sbom.cdx.json "dist/Axiboard-$VERSION-$RUNNER_OS.cdx.json"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ matrix.name }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.exe
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.pacman
+            dist/*.cdx.json
+          if-no-files-found: error
+
       # The end-to-end tests (e2e/, playwright.config.ts) on the packed Linux
       # app: it starts, draws its shell, opens its main screens and quits; its
       # screens keep no memory when closed; they look as their pictures
-      # (AXIBOARD_VISUAL, made by visual-baselines.yml on this same runner).
+      # (AXIBOARD_VISUAL, made by visual-baselines.yml on this same runner). After
+      # the upload: the package can be tried meanwhile, the release waits.
       - name: End-to-end tests of the Linux app
         if: runner.os == 'Linux'
         env:
@@ -445,29 +489,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
-      # What the app of this system is made of (scripts/third-party-notices.js).
-      - name: SBOM
-        env:
-          VERSION: ${{ needs.check.outputs.version }}
-        run: cp build/licenses/sbom.cdx.json "dist/Axiboard-$VERSION-$RUNNER_OS.cdx.json"
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: desktop-${{ matrix.name }}
-          path: |
-            dist/*.dmg
-            dist/*.zip
-            dist/*.exe
-            dist/*.AppImage
-            dist/*.deb
-            dist/*.pacman
-            dist/*.cdx.json
-          if-no-files-found: error
-
   release:
     name: draft release
     # Every gate of a release, and the builds: a draft release is made only when all of them pass.
-    needs: [check, semgrep, qodana, mutation, desktop]
+    needs: [version, check, codeql, dependency-review, semgrep, qodana, mutation, desktop]
     if: github.ref_type == 'tag'
     # GitHub-hosted on purpose: this job runs once per release and cannot be tried
     # without a tag (a v* tag cannot be deleted or moved), so it keeps the runner it
@@ -498,7 +523,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-          VERSION: ${{ needs.check.outputs.version }}
+          VERSION: ${{ needs.version.outputs.version }}
           REPO: ${{ github.repository }}
         run: |
           cat > notes.md <<NOTES

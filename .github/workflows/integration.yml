@@ -1,10 +1,9 @@
-# The integration suite: every push to main, on the commit a merged pull request
-# made, with the audit and the build a release packs.
+# The integration suite: the checks, the audit and the build a release packs, by hand from the Actions tab, to know
+# how main is before it is tagged. A tag runs the same, and the release waits for it (release.yml).
 name: Integration suite
 
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -21,18 +20,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-      # A push of Markdown files in the root and docs/ alone cannot break what the suite checks.
-      - id: scope
-        uses: ./.github/actions/docs-only
-        with:
-          base: ${{ github.event.before }}
-      - if: steps.scope.outputs.docs-only != 'true'
-        uses: ./.github/actions/checks
+      - uses: ./.github/actions/checks
       # Known vulnerabilities in what the app ships.
-      - if: steps.scope.outputs.docs-only != 'true'
-        run: npm audit --omit=dev --audit-level=high
+      - run: npm audit --omit=dev --audit-level=high
       # The build the release packs.
-      - if: steps.scope.outputs.docs-only != 'true'
-        run: npm run bundle
+      - run: npm run bundle

@@ -18,7 +18,7 @@
     "start": "npm run bundle && electron .",
     "test": "node testing/run-node-tests.mjs && vitest run --passWithNoTests",
     "typecheck": "node testing/build-classic.mjs && tsc -p tsconfig.json && tsc -p tsconfig.common.json && tsc -p tsconfig.preload.json && tsc -p tsconfig.renderer.json && tsc -p tsconfig.scripts.json && tsc -p shared && tsc -p e2e",
-    "check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/hooks.ts pre-push < /dev/null",
+    "check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/hooks.ts check",
     "lint": "eslint . --max-warnings 0 --concurrency auto --cache --cache-location node_modules/.cache/eslint/",
     "lint:prune": "eslint . --prune-suppressions --concurrency auto",
     "typecheck:strict": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-strict-types.ts",

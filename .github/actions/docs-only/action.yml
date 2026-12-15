@@ -1,9 +1,5 @@
 name: Docs only
-description: Says whether the change touches nothing but Markdown files in the root and in docs/, so that a suite which cannot be affected by them can skip its steps.
-inputs:
-  base:
-    description: The commit to compare with. Empty for a pull request, whose merge commit has the base as its first parent (checkout with fetch-depth 2).
-    default: ''
+description: Says whether a pull request touches nothing but Markdown files in the root and in docs/, so that a suite which cannot be affected by them can skip its steps.
 outputs:
   docs-only:
     description: '"true" when every changed file is a root *.md or under docs/; "false" otherwise, and whenever it cannot tell.'
@@ -13,19 +9,11 @@ runs:
   steps:
     - id: scope
       shell: bash
-      env:
-        BASE: ${{ inputs.base }}
       run: |
         docs_only=false
-        if [ -z "$BASE" ]; then
-          base=HEAD^1
-        elif git fetch --no-tags --depth=1 origin "$BASE" 2>/dev/null; then
-          base=$BASE
-        else
-          base=
-        fi
+        # The merge commit of a pull request has the base as its first parent (checkout with fetch-depth 2).
         # --no-renames: a file moved out of src/ into docs/ shows up as its old path too.
-        if [ -n "$base" ] && files=$(git diff --no-renames --name-only "$base" HEAD 2>/dev/null) && [ -n "$files" ]; then
+        if files=$(git diff --no-renames --name-only HEAD^1 HEAD 2>/dev/null) && [ -n "$files" ]; then
           if ! printf '%s\n' "$files" | grep -qvE '^(docs/|[^/]+\.md$)'; then
             docs_only=true
           fi

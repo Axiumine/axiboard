@@ -4,7 +4,7 @@
 // (app/shell/state.ts), filled from a golden's fixture and emptied after it.
 import { attentionSessions, openSessions, sessionBusyState, sessionMap } from '../../src/renderer/app/shell/state';
 
-export interface ShellMapsFixture {
+interface ShellMapsFixture {
   openSessions: Map<string, unknown>;
   sessionMap: Map<string, unknown>;
   attentionSessions: Set<string>;

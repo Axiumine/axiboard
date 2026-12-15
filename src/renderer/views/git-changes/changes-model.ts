@@ -99,15 +99,6 @@ export function gitSyncText(repo: GitRepo): string {
   return parts.join(' · ');
 }
 
-export function gitChangeMeta(change: GitChange): string {
-  if (change.status === 'untracked') return 'Untracked';
-  if (change.status === 'conflicted') return 'Conflicted';
-  const inIndex = change.indexStatus !== ' ' && change.indexStatus !== '?';
-  const inWorktree = change.worktreeStatus !== ' ' && change.worktreeStatus !== '?';
-  if (inIndex && inWorktree) return 'Staged + unstaged';
-  return inIndex ? 'Staged' : 'Unstaged';
-}
-
 export function gitChangeCode(change: GitChange): string {
   const codes: Record<string, string> = { conflicted: '!', untracked: '?', added: 'A', deleted: 'D', renamed: 'R', modified: 'M' };
   return codes[change.status] || 'M';

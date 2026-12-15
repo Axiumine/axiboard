@@ -85,7 +85,6 @@ const GLOBALS: Record<string, unknown> = {
     host.textContent = `${file}: ${oldText.length} -> ${newText.length}`;
   },
 };
-const OPTIONAL = ['buildGitChangeTree', 'gitTreeRows', 'gitGraphIcon', 'gitGraphFileStatusGlyph', 'gitGraphDiffStatHtml', 'gitGraphPlainHash'];
 
 function setGlobals(omit: readonly string[] = []) {
   for (const [name, value] of Object.entries(GLOBALS)) {
@@ -141,7 +140,7 @@ describe('Git Graph Compare goldens', () => {
   beforeAll(() => {
     setGlobals();
     target = compare as unknown as Target;
-    // The comparison asks the page through page-deps.ts: the scenario's window is the page. What it omits (OPTIONAL) is
+    // The comparison asks the page through page-deps.ts: the scenario's window is the page. What a scenario omits (setGlobals's `omit`) is
     // what the legacy code did without: the files as a flat list, no icons, the status's first letter, no stats, the hash as it is.
 const { bindPageDeps, pageLacking } = require('../../../../../testing/page-deps.js') as {
       bindPageDeps(deps: object, source?: () => unknown): () => void;

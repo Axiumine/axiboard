@@ -36,7 +36,6 @@ export const PROJECT = { id: 'p1', name: 'demo-shop', root: '/home/user/demo-sho
 
 type Results = Record<string, unknown>;
 const ok = (value: unknown) => () => Promise.resolve(value);
-const fail = (message: string) => () => Promise.reject(new Error(message));
 
 const repo = (canWrite: boolean, isAdmin = canWrite) => ({
   nameWithOwner: 'acme/widgets', url: 'https://github.com/acme/widgets', host: 'github.com', owner: 'acme', repo: 'widgets',

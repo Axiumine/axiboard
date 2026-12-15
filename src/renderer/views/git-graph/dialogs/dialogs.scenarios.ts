@@ -52,7 +52,6 @@ const call = (d: Dialogs, name: string, ...args: unknown[]): unknown => {
   return (fn as (...a: unknown[]) => unknown)(...args);
 };
 const show = (name: string, more: Record<string, unknown> = {}) => (d: Dialogs, ctx: Ctx) => call(d, name, ctx.params(more));
-const showWith = (name: string, more: Record<string, unknown>, ...rest: unknown[]) => (d: Dialogs, ctx: Ctx) => call(d, name, ctx.params(more), ...rest);
 
 const PRIMARY = '.gg-dialog-primary';
 const CANCEL = '.gg-dialog-cancel';

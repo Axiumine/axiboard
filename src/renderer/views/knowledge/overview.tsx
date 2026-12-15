@@ -12,7 +12,7 @@ import { AskAgentButton, knAskAgent } from './agents';
 import { KnBars, KnBusy, KnIcon, KnProjectTag, KnTable, KnWorktreeTag } from './components';
 import type { KnowledgeViewProps } from './registry';
 import {
-  knCall, knFolder, knFolderLabel, knFolders, knFolderStatus, knIndex, knNumber, knOpenInFiles, knShowSymbol, knState, knViewData, knVisible,
+  knCall, knFolder, knFolderLabel, knFolders, knFolderStatus, knIndex, knNumber, knOpenInFiles, knShowSymbol, knViewData, knVisible,
   renderKnowledgeTab,
 } from './state';
 import type { KnFolderRow, KnFolderStatus, KnProject, KnTabState } from './state';

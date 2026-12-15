@@ -45,12 +45,6 @@ export interface CommitResult {
   branch?: string;
 }
 
-interface DialogHandle {
-  dialog: HTMLElement;
-  close: () => void;
-  showError: (message: string) => void;
-}
-
 interface RepoInfo {
   path?: string;
   git?: boolean;

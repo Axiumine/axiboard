@@ -54,8 +54,7 @@ export function knWireAskAgent(project: KnProject, view: HTMLElement, folder: st
 /** A dialog: the question (or the change), the CLI; then the session starts with CBM's prompt. */
 export function knAskAgent(project: KnProject, folder: string, kind: string, defaults: KnAskDefaults = {}): void {
   const review = kind === 'review';
-  const clis: readonly string[] = LAUNCH_CLIS;
-  const cliOptions = clis.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(harnessLabel(c))}</option>`).join('');
+  const cliOptions = LAUNCH_CLIS.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(harnessLabel(c))}</option>`).join('');
   const fields = review
     ? `<label class="gg-field"><span class="gg-field-label">The change</span><input type="text" class="gg-field-input" data-kn-field="change" value="${escapeAttr(defaults.change || 'the uncommitted changes')}"></label>
        <label class="gg-field"><span class="gg-field-label">Base branch (empty: main or master)</span><input type="text" class="gg-field-input" data-kn-field="base" value="${escapeAttr(defaults.base_branch || '')}"></label>`

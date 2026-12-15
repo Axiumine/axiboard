@@ -176,7 +176,7 @@ const { bindPageDeps, pageLacking } = require('../../../../../testing/page-deps.
     expect(value).toBeTruthy();
   });
 
-  t('helpers-html', (m) => {
+  t('helpers-html', () => {
     const out: Json = {};
     out.field = [
       call(htmlOf, 'gitGraphSettingsField', 'id1', 'Label <b>', '<input id="id1">', 'A "hint" & more'), call(htmlOf, 'gitGraphSettingsField', 'id2', 'L', '<x>'),
@@ -300,7 +300,7 @@ const { bindPageDeps, pageLacking } = require('../../../../../testing/page-deps.
     const run = async (label: string, answer: unknown, state: Json, drawer = true) => {
       calls = [];
       apiAnswers = { exportGitGraphRepoConfig: answer };
-      const body = drawer ? withDrawer() : (document.body.innerHTML = '', document.body);
+      const body = drawer ? withDrawer() : Object.assign(document.body, { innerHTML: '' });
       await call(m, 'gitGraphExportRepoConfig', { id: 'p1' }, state, body);
       out[label] = { html: norm(drawer ? document.getElementById('gg-settings-drawer') : null), calls };
     };

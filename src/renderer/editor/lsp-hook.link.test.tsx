@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import { nth } from '../../../testing/nth';
 
 type Hook = typeof import('./lsp-hook');
 type Prefs = typeof import('./prefs');
@@ -87,7 +88,7 @@ describe('attaching to a server', () => {
     expect(hook.languageServerOf(view)?.connection).toBe(connection);
     expect(hook.languageServerOf(view)?.context).toMatchObject({ file: FILE });
     // What the server says of itself goes to the status bar.
-    const onState = connect.mock.calls[0][2].onState;
+    const onState = nth(connect.mock.calls, 0)[2].onState;
     onState({ state: 'running', message: 'ready' });
     await settle();
     expect(status(view)).toEqual({ ...SESSION, state: 'running', message: 'ready' });
@@ -98,7 +99,7 @@ describe('attaching to a server', () => {
     addons.registerLoadedAddon('lsp', { connect });
     open({ file: FILE, readOnly: true });
     await settle();
-    expect(connect.mock.calls[0][2]).toMatchObject({ readOnly: true });
+    expect(nth(connect.mock.calls, 0)[2]).toMatchObject({ readOnly: true });
   });
 
   test.each([
@@ -226,7 +227,7 @@ describe('an editor that is closed on the way', () => {
     addons.registerLoadedAddon('lsp', { connect });
     const view = open();
     await settle();
-    const onState = connect.mock.calls[0][2].onState;
+    const onState = nth(connect.mock.calls, 0)[2].onState;
     const dispatch = vi.spyOn(view, 'dispatch');
     onState({ state: 'closing' });
     view.destroy();

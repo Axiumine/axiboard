@@ -10,6 +10,7 @@ import {
   DEFAULT_INDENT, convertIndentationChanges, currentIndentation, detectEol, detectIndentation, eolField, indentCompartment,
   indentGuides, indentationConfig, leadingColumns, normalizeEol, setEol, textOf,
 } from './indentation';
+import { nth } from '../../../testing/nth';
 
 describe('detectIndentation', () => {
   test('text with no indented line gives the default, not detected', () => {
@@ -182,7 +183,7 @@ describe('the indentation guides', () => {
     expect(view.visibleRanges).toHaveLength(2);
     const marked = guides(view).filter(([, levels]) => levels !== null);
     expect(marked).toHaveLength(1);
-    expect(marked[0][1]).toBe(2);
+    expect(nth(marked, 0)[1]).toBe(2);
   });
 
   test('the same guide is made once for the same levels and unit', () => {

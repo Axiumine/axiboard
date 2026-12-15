@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createPreviewFind, domTarget } from './find';
 import { areaOf, count, part, press, type } from '../../../testing/editor/find-kit';
+import { nth } from '../../../testing/nth';
 
 /** Stand-ins for the page's highlights: what is set under each name, and the ranges of each. */
 const highlights = new Map<string, { ranges: Range[] }>();
@@ -200,7 +201,7 @@ describe('the target of a page', () => {
     target.setQuery(/foo/gim);
     expect(target.matches()).toHaveLength(3);
     expect(target.selection()).toEqual({ from: 0, to: 0 });
-    const second = target.matches()[1];
+    const second = nth(target.matches(), 1);
     target.reveal(second);
     expect(target.selection()).toBe(second);
     expect(target.activeIndex(target.matches())).toBe(1);

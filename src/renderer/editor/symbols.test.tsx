@@ -7,6 +7,7 @@ import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { getLanguageExt, languageNameField, languageName, setLanguageName } from './languages';
 import { documentSymbols, filterSymbols, matchScore, openSymbolPicker, symbolKeymap } from './symbols';
+import { nth } from '../../../testing/nth';
 
 type DocumentSymbol = ReturnType<typeof documentSymbols>[number];
 
@@ -40,7 +41,7 @@ describe('the symbols of code', () => {
     ]);
     expect(symbols[1]).toMatchObject({ container: 'Shape', depth: 1 });
     expect(symbols[3]).toMatchObject({ container: '', depth: 0 });
-    expect(symbols[0].from).toBe(0);
+    expect(nth(symbols, 0).from).toBe(0);
   });
 
   test('TypeScript: interfaces, types and enums, and what is nested inside a function', () => {
@@ -58,7 +59,7 @@ describe('the symbols of code', () => {
   test('Python: classes and functions', () => {
     const symbols = documentSymbols(fileState('a.py', 'class A:\n    def run(self):\n        pass\n\ndef main():\n    pass\n'));
     expect(brief(symbols)).toEqual([['A', 'class'], ['run', 'function'], ['main', 'function']]);
-    expect(symbols[1].container).toBe('A');
+    expect(nth(symbols, 1).container).toBe('A');
   });
 
   test('Rust: structs, enums, traits, impls, functions and modules', () => {
@@ -236,11 +237,11 @@ describe('the list of symbols', () => {
     expect(openSymbolPicker(view)).toBe(true);
     expect(picker(view)?.style.display).toBe('flex');
     expect(names(view)).toEqual(['Box', 'open', 'close', 'main']);
-    expect(rows(view)[1].style.paddingLeft).toBe('20px');
-    expect(rows(view)[0].style.paddingLeft).toBe('8px');
-    expect(rows(view)[1].querySelector('.cm-symbol-kind')?.textContent).toBe('m');
-    expect(rows(view)[1].querySelector('.cm-symbol-container')?.textContent).toBe('Box');
-    expect(rows(view)[0].querySelector('.cm-symbol-container')).toBeNull();
+    expect(nth(rows(view), 1).style.paddingLeft).toBe('20px');
+    expect(nth(rows(view), 0).style.paddingLeft).toBe('8px');
+    expect(nth(rows(view), 1).querySelector('.cm-symbol-kind')?.textContent).toBe('m');
+    expect(nth(rows(view), 1).querySelector('.cm-symbol-container')?.textContent).toBe('Box');
+    expect(nth(rows(view), 0).querySelector('.cm-symbol-container')).toBeNull();
     expect(document.activeElement).toBe(input(view));
     const kept = (view.dom.parentElement as HTMLElement & { _cmSymbolPicker?: { isOpen(): boolean } })._cmSymbolPicker;
     expect(kept?.isOpen()).toBe(true);
@@ -317,7 +318,7 @@ describe('the list of symbols', () => {
     const view = editor();
     openSymbolPicker(view);
     const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
-    rows(view)[3].dispatchEvent(press);
+    nth(rows(view), 3).dispatchEvent(press);
     expect(press.defaultPrevented).toBe(true);
     expect(view.state.selection.main.head).toBe(DOC.indexOf('function main'));
     expect(picker(view)?.style.display).toBe('none');

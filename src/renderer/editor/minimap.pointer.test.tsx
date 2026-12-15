@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { EditorView } from '@codemirror/view';
 import { MINIMAP_WIDTH, MinimapView } from './minimap';
 import { closeEditors, draw, installCanvas, open } from '../../../testing/editor/minimap-kit';
+import { nth } from '../../../testing/nth';
 
 const DOC = Array.from({ length: 10 }, (_, i) => `line ${i + 1}`).join('\n');
 
@@ -71,7 +72,7 @@ describe('the pointer', () => {
     plugin.dom.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
     const wanted = Math.floor((40 + (layout?.offset ?? 0)) / 2) + 1;
-    const effect = (dispatch.mock.calls[0][0] as { effects: { value: { range: { from: number } } } }).effects;
+    const effect = (nth(dispatch.mock.calls, 0)[0] as { effects: { value: { range: { from: number } } } }).effects;
     expect(effect.value.range.from).toBe(view.state.doc.line(wanted).from);
     expect(plugin.slider.classList.contains('cm-minimap-dragging')).toBe(true);
     expect(plugin.dom.setPointerCapture).toHaveBeenCalledWith(3);

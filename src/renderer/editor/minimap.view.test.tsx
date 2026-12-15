@@ -14,6 +14,7 @@ import { editorRegExp, searchState, setSearchQuery } from './find';
 import { MINIMAP_WIDTH } from './minimap';
 import { closeEditors, context, draw, fills, findPlugin, installCanvas, open, parsed } from '../../../testing/editor/minimap-kit';
 import { THEME_EVENT } from './theme';
+import { nth } from '../../../testing/nth';
 
 beforeEach(() => { installCanvas(); });
 afterEach(() => {
@@ -211,7 +212,7 @@ describe('the marks', () => {
     draw(view);
     const selection = fills.filter(f => f.style === 'rgba(255, 255, 255, 0.18)');
     expect(selection.map(f => f.rect)).toEqual([[4, 0, MINIMAP_WIDTH - 4, 6]]);
-    expect(fills.indexOf(selection[0])).toBe(0);
+    expect(fills.indexOf(nth(selection, 0))).toBe(0);
   });
 
   test('a cursor is no selection, and a selection past the window is not drawn', () => {

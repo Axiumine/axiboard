@@ -15,6 +15,7 @@ import type { EditorContext } from './prefs';
 import {
   JSONC_FILE, jsonDiagnostics, syntaxCheck, syntaxLint, syntaxLintCompartment, yamlDiagnostics,
 } from './syntax-lint';
+import { nth } from '../../../testing/nth';
 
 let views: EditorView[] = [];
 afterEach(() => {
@@ -56,7 +57,7 @@ describe('jsonDiagnostics', () => {
     const found = jsonDiagnostics(text);
     expect(found.length).toBeGreaterThan(0);
     expect(found[0]).toMatchObject({ severity: 'error', source: 'JSON', message: 'Comma expected' });
-    expect(text.slice(found[0].from, found[0].to).length).toBeGreaterThan(0);
+    expect(text.slice(nth(found, 0).from, nth(found, 0).to).length).toBeGreaterThan(0);
   });
 
   test('comments and trailing commas are errors in JSON and fine in JSON with comments', () => {
@@ -120,7 +121,7 @@ describe('yamlDiagnostics', () => {
 
   test('errors that touch are one diagnostic', () => {
     const found = diagnose('a: {x: 1\nb: [2\nc: ]]\n');
-    for (let i = 1; i < found.length; i++) expect(found[i].from).toBeGreaterThan(found[i - 1].to);
+    for (let i = 1; i < found.length; i++) expect(nth(found, i).from).toBeGreaterThan(nth(found, i - 1).to);
   });
 });
 
@@ -139,7 +140,7 @@ describe('the linter of an editor', () => {
     expect(yamlErrors.every(d => d.source === 'YAML')).toBe(true);
     const envErrors = await lintedBy('Env', 'GOOD=1\nnot a pair\n');
     expect(envErrors.map(d => d.message)).toEqual(['Expected KEY=value']);
-    expect(envErrors[0].source).toBe('Env');
+    expect(nth(envErrors, 0).source).toBe('Env');
   });
 
   test('says nothing for any other language', async () => {

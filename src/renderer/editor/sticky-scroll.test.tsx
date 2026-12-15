@@ -11,6 +11,7 @@ import { classHighlighter } from '@lezer/highlight';
 import { ensureSyntaxTree, syntaxHighlighting } from '@codemirror/language';
 import { getLanguageExt, languageName, languageNameField, setLanguageName } from './languages';
 import { STICKY_MAX_LINES, stickyScopeLines, stickyScroll } from './sticky-scroll';
+import { nth } from '../../../testing/nth';
 
 /** A state for a file `name`; its language known to the state, and its text parsed. */
 function fileState(name: string, doc: string, extensions: Extension[] = []): EditorState {
@@ -215,7 +216,7 @@ describe('the header', () => {
 
   test('the innermost line slides up as the end of its block reaches the header, by no more than a line', () => {
     // "after" ends on line 12, which is 240 px down: 8 px of it left above the header's bottom at 232.
-    const slid = (scrollTop: number) => header('a.js', JS, { scrollTop }).plugin.measure(views[views.length - 1]);
+    const slid = (scrollTop: number) => header('a.js', JS, { scrollTop }).plugin.measure(nth(views, -1));
     expect(slid(224)).toMatchObject({ lines: [10], slide: -4 });
     expect(slid(232)).toMatchObject({ lines: [10], slide: -12 });
     expect(slid(240)).toMatchObject({ lines: [10], slide: -20 });
@@ -263,13 +264,13 @@ describe('the header', () => {
     expect([dom.style.top, dom.style.width, dom.style.height]).toEqual(['5px', '300px', `${2 * LINE}px`]);
     const rows = rowsOf(dom);
     expect(rows.map(row => row.dataset.line)).toEqual(['1', '6']);
-    expect(rows[1].querySelector('.cm-sticky-number')?.textContent).toBe('6');
-    expect((rows[1].querySelector('.cm-sticky-number') as HTMLElement).style.width).toBe('30px');
-    expect(rows[1].querySelector('.cm-sticky-text')?.textContent).toBe('  perimeter() {');
-    expect((rows[1].querySelector('.cm-sticky-text') as HTMLElement).style.paddingLeft).toBe('12px');
-    expect(rows[0].style.height).toBe(`${LINE}px`);
+    expect(nth(rows, 1).querySelector('.cm-sticky-number')?.textContent).toBe('6');
+    expect((nth(rows, 1).querySelector('.cm-sticky-number') as HTMLElement).style.width).toBe('30px');
+    expect(nth(rows, 1).querySelector('.cm-sticky-text')?.textContent).toBe('  perimeter() {');
+    expect((nth(rows, 1).querySelector('.cm-sticky-text') as HTMLElement).style.paddingLeft).toBe('12px');
+    expect(nth(rows, 0).style.height).toBe(`${LINE}px`);
     // The code is coloured with the editor's classes: "class" is a keyword.
-    expect(rows[0].querySelector('.tok-keyword')?.textContent).toBe('class');
+    expect(nth(rows, 0).querySelector('.tok-keyword')?.textContent).toBe('class');
   });
 
   test('draws nothing for the blocks it drew already, the text following a sideways scroll', () => {
@@ -280,7 +281,7 @@ describe('the header', () => {
     const first = rowsOf(dom);
     plugin.draw({ ...measured, scrollLeft: 25 });
     expect(rowsOf(dom)).toEqual(first);
-    expect((rowsOf(dom)[0].querySelector('.cm-sticky-text') as HTMLElement).style.transform).toBe('translateX(-25px)');
+    expect((nth(rowsOf(dom), 0).querySelector('.cm-sticky-text') as HTMLElement).style.transform).toBe('translateX(-25px)');
     plugin.draw({ ...measured, gutterWidth: 40 });
     expect(rowsOf(dom)[0]).not.toBe(first[0]);
   });
@@ -331,7 +332,7 @@ describe('the header', () => {
     plugin.draw(measured);
     const focus = vi.spyOn(view, 'focus');
     const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 });
-    rowsOf(dom)[1].querySelector('.cm-sticky-text')?.dispatchEvent(press);
+    nth(rowsOf(dom), 1).querySelector('.cm-sticky-text')?.dispatchEvent(press);
     expect(press.defaultPrevented).toBe(true);
     expect(view.state.selection.main.head).toBe(JS.indexOf('perimeter'));
     expect(focus).toHaveBeenCalled();
@@ -343,7 +344,7 @@ describe('the header', () => {
     if (!measured) throw new Error('something to draw');
     plugin.draw(measured);
     const other = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 2 });
-    rowsOf(dom)[0].dispatchEvent(other);
+    nth(rowsOf(dom), 0).dispatchEvent(other);
     expect(other.defaultPrevented).toBe(false);
     const beside = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 });
     dom.dispatchEvent(beside);

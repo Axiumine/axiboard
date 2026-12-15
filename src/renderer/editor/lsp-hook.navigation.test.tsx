@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { EditorState } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import { nth } from '../../../testing/nth';
 
 // CodeMirror reads the platform once, as it loads: the keymap's win and linux bindings (Alt+Left, Alt+Right) are
 // the ones of a Linux computer.
@@ -116,7 +117,7 @@ describe('Go to Definition with a server', () => {
     expect(hooks.openLocation).not.toHaveBeenCalled();
     // The host's opener goes to the server, to open the files it jumps to.
     expect(connection.setOpener).toHaveBeenCalledTimes(1);
-    const opener = connection.setOpener.mock.calls[0][0] as (file: string) => unknown;
+    const opener = nth(connection.setOpener.mock.calls, 0)[0] as (file: string) => unknown;
     opener('/proj/other.ts');
     expect(hooks.openLocation).toHaveBeenCalledWith('/proj/other.ts', {});
   });
@@ -169,7 +170,7 @@ describe('Go to Definition with a server', () => {
     expect(document.querySelectorAll('.cm-editor-menu .ctx-hint')).toHaveLength(1);
     const menu = document.querySelector<HTMLElement>('.cm-editor-menu');
     expect([menu?.style.left, menu?.style.top]).toEqual(['30px', '54px']);
-    document.querySelectorAll<HTMLElement>('.cm-editor-menu .ctx-item')[0].click();
+    nth(document.querySelectorAll<HTMLElement>('.cm-editor-menu .ctx-item'), 0).click();
     await settle();
     expect(hooks.openLocation).toHaveBeenCalledWith('/proj/src/b.ts', { line: 3, column: 1 });
   });

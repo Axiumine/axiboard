@@ -23,7 +23,7 @@ interface BarOptions { readOnly?: boolean; replaceInSource?: (() => void) | null
 /** A find bar over a new editor, on a Mac's keyboard or another. */
 function barOver(doc: string, { readOnly = false, replaceInSource = null, selection, mac = false }: BarOptions = {}) {
   vi.spyOn(navigator, 'platform', 'get').mockReturnValue(mac ? 'MacIntel' : 'Linux x86_64');
-  const view = openEditor(doc, { readOnly, selection });
+  const view = openEditor(doc, { readOnly, ...(selection ? { selection } : {}) });
   const bar = createFindBar(view.dom.parentElement as HTMLElement, editorTarget(view), { onReplaceInSource: replaceInSource });
   const find = areaOf(bar.bar, '.cm-find-input');
   const replace = areaOf(bar.bar, '.cm-replace-input');

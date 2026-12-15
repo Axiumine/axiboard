@@ -23,7 +23,7 @@ export function openEditor(doc: string, { readOnly = false, extensions = [], sel
   const view = new EditorView({
     state: EditorState.create({
       doc,
-      selection,
+      ...(selection ? { selection } : {}),
       extensions: [findSupport, findKeymap(), frameKeys, EditorState.allowMultipleSelections.of(true), EditorView.editable.of(!readOnly), EditorState.readOnly.of(readOnly), ...extensions],
     }),
     parent: host,

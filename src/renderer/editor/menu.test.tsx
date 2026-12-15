@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { closeEditorMenu, showEditorMenu } from './menu';
 import type { MenuItem } from './menu';
+import { nth } from '../../../testing/nth';
 
 /** Let the menu's own timer (it listens from the next turn) run. */
 const listening = () => new Promise<void>(resolve => setTimeout(resolve, 0));
@@ -37,10 +38,10 @@ describe('the rows', () => {
     ], { x: 10, y: 20 });
     expect(menu.getAttribute('role')).toBe('menu');
     expect(labels()).toEqual(['Plain', 'With hint', 'On']);
-    expect(rows()[1].querySelector('.ctx-hint')?.textContent).toBe('Ctrl+K');
-    expect(rows()[0].querySelector('.ctx-hint')).toBeNull();
-    expect(rows()[2].querySelector('.ctx-icon')?.textContent).toBe('✓');
-    expect(rows()[0].querySelector('.ctx-icon')?.textContent).toBe('');
+    expect(nth(rows(), 1).querySelector('.ctx-hint')?.textContent).toBe('Ctrl+K');
+    expect(nth(rows(), 0).querySelector('.ctx-hint')).toBeNull();
+    expect(nth(rows(), 2).querySelector('.ctx-icon')?.textContent).toBe('✓');
+    expect(nth(rows(), 0).querySelector('.ctx-icon')?.textContent).toBe('');
     expect(rows().every(row => row.getAttribute('role') === 'menuitem')).toBe(true);
   });
 
@@ -57,7 +58,7 @@ describe('the rows', () => {
   test('a disabled row is marked, and does nothing when clicked', () => {
     const run = vi.fn();
     showEditorMenu([{ label: 'Off', disabled: true, run }], { x: 0, y: 0 });
-    const [row] = rows();
+    const row = nth(rows(), 0);
     expect(row.classList.contains('disabled')).toBe(true);
     expect(row.getAttribute('aria-disabled')).toBe('true');
     row.click();
@@ -70,9 +71,9 @@ describe('the rows', () => {
     const onClose = () => order.push('closed');
     showEditorMenu([{ label: 'Go', run: () => order.push(`run, menu in page: ${!!document.querySelector('.cm-editor-menu')}`) }], { x: 0, y: 0 }, { onClose });
     const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
-    rows()[0].dispatchEvent(press);
+    nth(rows(), 0).dispatchEvent(press);
     expect(press.defaultPrevented).toBe(true);
-    rows()[0].click();
+    nth(rows(), 0).click();
     expect(order).toEqual(['closed', 'run, menu in page: false']);
   });
 
@@ -175,7 +176,7 @@ describe('the keyboard and the pointer', () => {
 
   test('a press outside closes it, a press inside does not, and so does the window losing focus', async () => {
     await open();
-    const inside = rows()[0];
+    const inside = nth(rows(), 0);
     inside.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     expect(document.querySelector('.cm-editor-menu')).not.toBeNull();
     document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));

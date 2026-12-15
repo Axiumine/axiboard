@@ -60,7 +60,7 @@ describe('lineAtY', () => {
 describe('searchMarks', () => {
   /** A state whose find bar searches `query`, with `anchor` and `head` selected. */
   function searched(doc: string, query: string, selection?: { anchor: number; head: number }): EditorState {
-    const state = EditorState.create({ doc, selection, extensions: [searchState] });
+    const state = EditorState.create({ doc, ...(selection ? { selection } : {}), extensions: [searchState] });
     const regex = editorRegExp({ query, isRegex: false, matchCase: true, wholeWord: false });
     return state.update({ effects: setSearchQuery.of({ regex, scope: null }) }).state;
   }

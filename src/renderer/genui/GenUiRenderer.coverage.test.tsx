@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import GenUiRenderer from './GenUiRenderer';
+import { nth } from '../../../testing/nth';
 
 interface RendererProps {
   response: string;
@@ -68,9 +69,9 @@ describe('GenUiRenderer', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('This interface has problems');
     const items = container.querySelectorAll('.genui-error-item');
     expect(items).toHaveLength(2);
-    expect(items[0].querySelector('.genui-error-message')?.textContent).toBe(`${'x'.repeat(240)}…`);
-    expect(items[0].querySelector('.genui-error-hint')?.textContent).toBe('try this');
-    expect(items[1].querySelector('.genui-error-hint')).toBeNull();
+    expect(nth(items, 0).querySelector('.genui-error-message')?.textContent).toBe(`${'x'.repeat(240)}…`);
+    expect(nth(items, 0).querySelector('.genui-error-hint')?.textContent).toBe('try this');
+    expect(nth(items, 1).querySelector('.genui-error-hint')).toBeNull();
     expect(screen.queryByText('the source')).toBeNull();
     const toggle = screen.getByRole('button', { name: 'Source' });
     fireEvent.click(toggle);

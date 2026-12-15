@@ -125,8 +125,8 @@ export function scanOpencodeLocal({ cwd, home = os.homedir(), env = process.env,
   const configDir = path.join(env.XDG_CONFIG_HOME ? path.resolve(env.XDG_CONFIG_HOME) : path.join(home, '.config'), 'opencode');
   // From the project's root to the session's folder: the nearer replaces the farther.
   const dirs = projectDirs(cwd, fsImpl, { mainFallback: false }).reverse();
-  const projectDir = dirs[dirs.length - 1] || null;
-  const rel = (p: string): string => (projectDir ? path.relative(projectDir, p) || '.' : p);
+  const projectDir = dirs[dirs.length - 1] ?? ''; // rel() is only called for what is inside one of dirs
+  const rel = (p: string): string => path.relative(projectDir, p);
 
   // Commands, lower to higher precedence.
   const commands = new Map<string, CommandInfo>();

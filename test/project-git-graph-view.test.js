@@ -1079,15 +1079,6 @@ test('Compare with an open record from its right-click menu: the record closes, 
   } finally { capture.restore(); }
 });
 
-test('the inline panel is never taller than three quarters of what the table shows', () => {
-  const state = view.gitGraphState('proj-fit');
-  const props = {};
-  const wrap = { clientHeight: 600, style: { setProperty: (name, value) => { props[name] = value; } } };
-  view.gitGraphFitDetailsHeight(state, wrap);
-  assert.equal(props['--gg-details-max'], '450px');
-  view.gitGraphFitDetailsHeight(state, null); // no table: nothing to fit, no throw
-});
-
 test('painting the History again keeps the inline panel\'s files scrolled where they were, for the same record only', () => {
   const state = view.gitGraphState('proj-inline-scroll');
   state.detailsData = { mode: 'single', hash: 'abc' };

@@ -222,7 +222,7 @@ export function gitGraphOpenFileWindow(project: GgProject, state: GgState): Retu
   const file = gitGraphOpenFileFor(state);
   if (!file) return null;
   const spec = gitGraphFileWindowSpec(state, file);
-  gitGraphApi('openGitFileWindow', project.id, file.repoPath, spec);
+  void gitGraphApi('openGitFileWindow', project.id, file.repoPath, spec);
   return spec;
 }
 

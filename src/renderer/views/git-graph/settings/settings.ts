@@ -223,7 +223,7 @@ export async function gitGraphMaybePromptTrust(project: GgProject, state: Settin
   const decision = await gitGraphOptionalDialog('gitGraphShowTrustRepoConfigDialog', ctx, summary);
   if (decision === null || decision === undefined) return; // dismissed without a decision; asked once, leave it
   await gitGraphApi('trustGitGraphRepoConfig', project.id, repo.path, !!decision);
-  if (pageDeps.gitGraphStillActive(project) && body.isConnected) pageDeps.gitGraphLoadGraph(project, state, body, { reset: true });
+  if (pageDeps.gitGraphStillActive(project) && body.isConnected) await pageDeps.gitGraphLoadGraph(project, state, body, { reset: true });
 }
 
 // --- Applying loaded RepoConfig / GlobalPrefs onto the tab's working state ---
@@ -423,7 +423,7 @@ export async function gitGraphSetFileReviewed(project: GgProject, state: Setting
  * no-op whenever no review is active on the open commit/comparison. */
 export function gitGraphMarkFileReviewedIfActive(project: GgProject, state: SettingsState, body: Body, filePath: string): void {
   if (state.codeReview && filePath && !state.codeReview.reviewedPaths.has(filePath)) {
-    gitGraphSetFileReviewed(project, state, body, filePath, true);
+    void gitGraphSetFileReviewed(project, state, body, filePath, true);
   }
 }
 
@@ -431,8 +431,8 @@ export function gitGraphWireCodeReviewControls(project: GgProject, state: Settin
   const btn = container.querySelector<HTMLElement>('#gg-code-review-toggle');
   if (!btn) return;
   btn.onclick = () => {
-    if (state.codeReview) gitGraphEndCodeReview(project, state, body);
-    else gitGraphStartCodeReview(project, state, body);
+    if (state.codeReview) void gitGraphEndCodeReview(project, state, body);
+    else void gitGraphStartCodeReview(project, state, body);
   };
 }
 
@@ -556,7 +556,7 @@ export function gitGraphRepositoryActions(project: GgProject, state: SettingsSta
     remoteVisible: (name, checked) => {
       const current: Record<string, boolean> = { ...(state.repoConfig && state.repoConfig.perRemoteVisibility) };
       current[name] = checked;
-      gitGraphPatchRepoConfig(project, state, { perRemoteVisibility: current });
+      void gitGraphPatchRepoConfig(project, state, { perRemoteVisibility: current });
     },
     userDetails: () => {
       gitGraphApi('getGitGraphUserDetails', project.id, repo.path)
@@ -577,9 +577,9 @@ export function gitGraphRepositoryActions(project: GgProject, state: SettingsSta
         .then(result => result && gitGraphPatchRepoConfig(project, state, { pullRequestProvider: result }))
         .then(reloadDrawer);
     },
-    exportConfig: () => { gitGraphExportRepoConfig(project, state, body); },
+    exportConfig: () => { void gitGraphExportRepoConfig(project, state, body); },
     clearAvatars: () => { gitGraphClearAvatarCache(project, state, body).then(reloadDrawer); },
-    displayToggle: (key, checked) => { gitGraphPatchRepoConfig(project, state, { [key]: checked }); },
+    displayToggle: (key, checked) => { void gitGraphPatchRepoConfig(project, state, { [key]: checked }); },
     // The toggles below also drive the very next commit-graph query (or, for
     // "Show Uncommitted Changes", what gitGraphLoadGraph keeps from the reply
     // it already has). Each one sets its mirrored `state.*` field synchronously
@@ -588,17 +588,17 @@ export function gitGraphRepositoryActions(project: GgProject, state: SettingsSta
     // persists and reloads.
     reloadToggle: (repoConfigKey, stateKey, checked) => {
       state[stateKey] = checked;
-      gitGraphPatchRepoConfig(project, state, { [repoConfigKey]: checked });
-      pageDeps.gitGraphLoadGraph(project, state, body, { reset: true });
+      void gitGraphPatchRepoConfig(project, state, { [repoConfigKey]: checked });
+      void pageDeps.gitGraphLoadGraph(project, state, body, { reset: true });
     },
     // Mute rules affect rendering only (no query re-fetch needed), so they get
     // an immediate repaint instead of the plain-persist-only handling above.
-    muteMergeCommits: (checked) => { gitGraphPatchRepoConfig(project, state, { muteMergeCommits: checked }); state.muteMergeCommits = checked; pageDeps.gitGraphPaint(project, state, body); },
-    muteNonAncestors: (checked) => { gitGraphPatchRepoConfig(project, state, { muteNonAncestors: checked }); state.muteNonAncestors = checked; pageDeps.gitGraphPaint(project, state, body); },
-    order: (value) => { gitGraphPatchRepoConfig(project, state, { commitsOrder: value }); state.order = value; pageDeps.gitGraphLoadGraph(project, state, body, { reset: true }); },
+    muteMergeCommits: (checked) => { void gitGraphPatchRepoConfig(project, state, { muteMergeCommits: checked }); state.muteMergeCommits = checked; pageDeps.gitGraphPaint(project, state, body); },
+    muteNonAncestors: (checked) => { void gitGraphPatchRepoConfig(project, state, { muteNonAncestors: checked }); state.muteNonAncestors = checked; pageDeps.gitGraphPaint(project, state, body); },
+    order: (value) => { void gitGraphPatchRepoConfig(project, state, { commitsOrder: value }); state.order = value; void pageDeps.gitGraphLoadGraph(project, state, body, { reset: true }); },
     onLoadSpecific: (value) => {
       const list = value.split(',').map(s => s.trim()).filter(Boolean);
-      gitGraphPatchRepoConfig(project, state, { onLoadShowSpecificBranches: list });
+      void gitGraphPatchRepoConfig(project, state, { onLoadShowSpecificBranches: list });
     },
     fetchAvatars: (value) => {
       const fetched = value === 'on' ? true : value === 'off' ? false : null;
@@ -630,17 +630,17 @@ export function gitGraphGlobalActions(project: GgProject, state: SettingsState, 
     patch,
     colours: (value) => {
       const lines = value.split('\n').map(s => s.trim()).filter(Boolean);
-      if (lines.length) patch({ graphColours: lines });
+      if (lines.length) void patch({ graphColours: lines });
     },
-    column: (name, checked) => { patch({ columnVisibility: { ...(state.globalPrefs && state.globalPrefs.columnVisibility), [name]: checked } }); },
-    commitDetails: (field, value) => { patch({ commitDetailsView: { ...(state.globalPrefs && state.globalPrefs.commitDetailsView), [field]: value } }); },
-    count: (key, value, fallback) => { patch({ [key]: Math.max(1, Number(value) || fallback) }); },
+    column: (name, checked) => { void patch({ columnVisibility: { ...(state.globalPrefs && state.globalPrefs.columnVisibility), [name]: checked } }); },
+    commitDetails: (field, value) => { void patch({ commitDetailsView: { ...(state.globalPrefs && state.globalPrefs.commitDetailsView), [field]: value } }); },
+    count: (key, value, fallback) => { void patch({ [key]: Math.max(1, Number(value) || fallback) }); },
     clearAvatars: () => { gitGraphApi('clearGitGraphAvatarCache').then(() => { if (state.avatarCache) state.avatarCache.clear(); }); },
     saveAdvanced: (drawer, text) => {
       const hadError = gitGraphAdvancedError(drawer) !== null;
       try {
         const parsed = JSON.parse(text) as Record<string, unknown>;
-        patch(parsed);
+        void patch(parsed);
         if (hadError) gitGraphSetAdvancedError(drawer, null);
       } catch (err) {
         // The error under the textarea (drawn by the drawer's root) keeps its first message.

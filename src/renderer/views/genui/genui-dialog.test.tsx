@@ -59,7 +59,7 @@ describe('GenUiDialog', () => {
     let resolve!: (value: typeof RECORD) => void;
     api.getGenUi.mockReturnValue(new Promise(r => { resolve = r; }));
     mount();
-    act(() => store.open({ id: RECORD.id, sessionId: 's1' }));
+    act(() => { store.open({ id: RECORD.id, sessionId: 's1' }); });
     expect(screen.getByText('Loading…')).toBeInTheDocument();
     expect(api.getGenUi).toHaveBeenCalledWith(RECORD.id);
     await act(async () => { resolve(RECORD); });
@@ -88,8 +88,8 @@ describe('GenUiDialog', () => {
     let resolveFirst!: (value: typeof RECORD) => void;
     api.getGenUi.mockReturnValue(new Promise(r => { resolveFirst = r; }));
     mount();
-    act(() => store.open({ id: RECORD.id, sessionId: 's1' }));
-    act(() => store.open({ title: 'Other', source: 'other', sessionId: 's1' }));
+    act(() => { store.open({ id: RECORD.id, sessionId: 's1' }); });
+    act(() => { store.open({ title: 'Other', source: 'other', sessionId: 's1' }); });
     await act(async () => { resolveFirst(RECORD); });
     expect(screen.getByTestId('genui-view')).toHaveTextContent('other');
   });
@@ -118,7 +118,7 @@ describe('GenUiDialog', () => {
 
   test('Copy source puts the source on the clipboard', async () => {
     mount();
-    act(() => store.open({ title: 'T', source: 'root = Card()', sessionId: 's1' }));
+    act(() => { store.open({ title: 'T', source: 'root = Card()', sessionId: 's1' }); });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Copy source' })); });
     expect(api.writeClipboard).toHaveBeenCalledWith('root = Card()');
     expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();

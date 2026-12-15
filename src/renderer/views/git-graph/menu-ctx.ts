@@ -71,13 +71,13 @@ export function gitGraphToggleBranchKey(project: GgProject, state: GgState, body
   const current = view.branchSelection === 'all' ? new Set(gitGraphAllBranchKeys(view)) : new Set(view.branchSelection);
   if (select) current.add(key); else current.delete(key);
   if (slice) {
-    gitGraphCommitSelections(project, state, body, 'branches', [{ path: path as string, next: [...current] }]);
+    void gitGraphCommitSelections(project, state, body, 'branches', [{ path: path as string, next: [...current] }]);
     return;
   }
   state.branchSelection = [...current];
   gitGraphSaveUiPrefs(project.id, state);
-  pageDeps.gitGraphPatchRepoConfig(project, state, { branchDropdownSelection: state.branchSelection });
-  gitGraphLoadGraph(project, state, body, { reset: true });
+  void pageDeps.gitGraphPatchRepoConfig(project, state, { branchDropdownSelection: state.branchSelection });
+  void gitGraphLoadGraph(project, state, body, { reset: true });
 }
 
 /**
@@ -92,7 +92,7 @@ export function gitGraphCommitSelections(project: GgProject, state: GgState, bod
     const slice = state.slices.get(path);
     if (slice) slice[field] = next;
     if (path === state.selectedRepo) state[field] = next;
-    if (field === 'branchSelection') pageDeps.gitGraphPatchRepoConfigFor(project, state, path, { branchDropdownSelection: next });
+    if (field === 'branchSelection') void pageDeps.gitGraphPatchRepoConfigFor(project, state, path, { branchDropdownSelection: next });
   }
   gitGraphSaveUiPrefs(project.id, state);
   if (changes.length === 1) return gitGraphReloadSlice(project, state, body, changes[0].path, {});
@@ -216,13 +216,13 @@ export function gitGraphBuildMenuCtx(project: GgProject, state: GgState, body: G
     tags: ((view.refs && (view.refs.tags as unknown[])) || []).map(t => (typeof t === 'string' ? t : t && (t as { name?: string }).name)).filter(Boolean),
     onColumnVisibilityChange: (col: string, visible: boolean) => {
       state.columns[col] = visible;
-      pageDeps.gitGraphPatchGlobalPrefs(state, { columnVisibility: { ...state.columns } });
+      void pageDeps.gitGraphPatchGlobalPrefs(state, { columnVisibility: { ...state.columns } });
       gitGraphPaint(project, state, body);
     },
     onCommitsOrderChange: (order: string) => {
       state.order = order;
-      pageDeps.gitGraphPatchRepoConfig(project, state, { commitsOrder: order });
-      gitGraphLoadGraph(project, state, body, { reset: true });
+      void pageDeps.gitGraphPatchRepoConfig(project, state, { commitsOrder: order });
+      void gitGraphLoadGraph(project, state, body, { reset: true });
     },
     // The Changes have no view of their own any more (they are this row's
     // panel): the menu's item opens them in a window of their own.
@@ -300,18 +300,18 @@ export function gitGraphHandleDoubleClick(project: GgProject, state: GgState, bo
     : ctx.localBranchNames;
   if (data.kind === 'commit' && data.hash) {
     const row = state.rows.find(r => r.hash === data.hash);
-    pageDeps.gitGraphShowCheckoutCommitDialog({ projectId: ctx.projectId, folderPath: repoPath, refresh, commitHash: plainHash, commitShortHash: row && row.shortHash });
+    void pageDeps.gitGraphShowCheckoutCommitDialog({ projectId: ctx.projectId, folderPath: repoPath, refresh, commitHash: plainHash, commitShortHash: row && row.shortHash });
     return 'checkoutCommit';
   }
   if (data.kind === 'branch' && data.refName) {
-    pageDeps.gitGraphRunImmediateAction({ projectId: ctx.projectId, folderPath: repoPath, refresh, onActionError }, 'checkoutBranchImmediate', { name: data.refName });
+    void pageDeps.gitGraphRunImmediateAction({ projectId: ctx.projectId, folderPath: repoPath, refresh, onActionError }, 'checkoutBranchImmediate', { name: data.refName });
     return 'checkoutBranchImmediate';
   }
   // Either half of a combined local+remote pill checks out the local branch
   // (the remote half carries data-gg-kind="remote-branch"); a standalone
   // remote pill with no matching local branch has nothing to check out.
   if (data.kind === 'remote-branch' && data.refName && localBranchNames && localBranchNames.has(data.refName)) {
-    pageDeps.gitGraphRunImmediateAction({ projectId: ctx.projectId, folderPath: repoPath, refresh, onActionError }, 'checkoutBranchImmediate', { name: data.refName });
+    void pageDeps.gitGraphRunImmediateAction({ projectId: ctx.projectId, folderPath: repoPath, refresh, onActionError }, 'checkoutBranchImmediate', { name: data.refName });
     return 'checkoutBranchImmediate';
   }
   return null;

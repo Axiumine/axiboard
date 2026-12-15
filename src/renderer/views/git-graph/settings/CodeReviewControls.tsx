@@ -17,8 +17,8 @@ export function GitGraphCodeReviewControls({ state }: { state: SettingsState }) 
   const toggle = () => {
     if (!ctx) return;
     const current = ctx.state as unknown as SettingsState;
-    if (current.codeReview) gitGraphEndCodeReview(ctx.project, current, ctx.body);
-    else gitGraphStartCodeReview(ctx.project, current, ctx.body);
+    if (current.codeReview) void gitGraphEndCodeReview(ctx.project, current, ctx.body);
+    else void gitGraphStartCodeReview(ctx.project, current, ctx.body);
   };
   return <button type="button" className="gg-toggle-btn gg-code-review-btn" id="gg-code-review-toggle" onClick={toggle}>{label}</button>;
 }

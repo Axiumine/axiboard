@@ -21,7 +21,7 @@ import { mountIsland } from '../../app/mount';
 import { FilesList } from './FilesList';
 import type { FilesListActions, FilesListHelpers, GroupModel, FilesListView, Pins, ProjectGroup, RowKind, RowModel } from './FilesList';
 import {
-  buildFilesSections, filesSectionsEmpty, loadFilesFilter, pinnedDropIndex, pinnedShownStep, saveFilesFilter,
+  buildFilesSections, filesSectionsEmpty, loadFilesFilter, pinnedShownStep, saveFilesFilter,
   selectionAfterClick,
 } from './files-list';
 import type { AgentFiles, FileEntry, FilesFilter, FilesGroup, OpenedFiles } from './files-list';
@@ -311,8 +311,8 @@ function clickFileRow({ file, kind }: RowModel, groupKey: string, e: ReactMouseE
   if (e.ctrlKey || e.metaKey || e.shiftKey) { selectFileRow(file.filePath, groupKey, e.shiftKey); return; }
   clearFilesSelection();
   filesSelectionAnchor = file.filePath;
-  if (file.exists === false) { offerRemoveMissing(file, { opened: kind.opened, pinned: kind.pinned, listed: kind.listed }); return; }
-  openFileHere(file.filePath);
+  if (file.exists === false) { void offerRemoveMissing(file, { opened: kind.opened, pinned: kind.pinned, listed: kind.listed }); return; }
+  void openFileHere(file.filePath);
 }
 
 function contextFileRow({ file, kind }: RowModel, e: ReactMouseEvent<HTMLElement>): void {
@@ -507,7 +507,7 @@ function markActiveFile(filePath: string): HTMLElement | null {
 export function restoreFilesEditor(): void {
   if (page.el('placeholder').style.display === 'none' || !localStorage.getItem(FILES_TABS_KEY)) return;
   const tab = ensureFilesEditor().lastUsed();
-  if (tab) openFileHere(tab.path);
+  if (tab) void openFileHere(tab.path);
 }
 
 function ensureFilesEditor(): EditorTabsHandle {
@@ -609,7 +609,7 @@ async function popOutCurrentFile(panel: EditorTab['panel'] | undefined): Promise
   const filePath = panel?.filePath;
   if (!panel || !filePath) return;
   if (panel.isDirty()) await panel.flush();
-  openFileInWindow(filePath);
+  await openFileInWindow(filePath);
 }
 
 /** The editor's Save: agent files as before (save-memory), any other file as the file panel does. */

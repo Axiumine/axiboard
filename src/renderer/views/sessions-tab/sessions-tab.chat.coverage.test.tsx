@@ -4,18 +4,18 @@
 // goes away. The module keeps the host between calls, so each test loads a fresh copy of it.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-vi.mock('../../terminal/terminal-manager', async () => (await import('./sessions-tab.mocks')).factories.terminalManager());
-vi.mock('../../app/shell/sidebar-controls', async () => (await import('./sessions-tab.mocks')).factories.sidebarControls());
-vi.mock('../../ui/context-menu', async () => (await import('./sessions-tab.mocks')).factories.contextMenu());
-vi.mock('../plans/controller', async () => (await import('./sessions-tab.mocks')).factories.plansController());
-vi.mock('../project-page/routing', async () => (await import('./sessions-tab.mocks')).factories.routing());
-vi.mock('../tiles/tile-view', async () => (await import('./sessions-tab.mocks')).factories.tileView());
-vi.mock('../projects/helpers-island', async () => (await import('./sessions-tab.mocks')).factories.helpersIsland());
-vi.mock('../project-flows/island', async () => (await import('./sessions-tab.mocks')).factories.flowsIsland());
-vi.mock('../overview/overview', async () => (await import('./sessions-tab.mocks')).factories.overview());
-vi.mock('../overview/panel', async () => (await import('./sessions-tab.mocks')).factories.overviewPanel());
+vi.mock('../../terminal/terminal-manager', async () => (await import('./sessions-tab.scenarios')).factories.terminalManager());
+vi.mock('../../app/shell/sidebar-controls', async () => (await import('./sessions-tab.scenarios')).factories.sidebarControls());
+vi.mock('../../ui/context-menu', async () => (await import('./sessions-tab.scenarios')).factories.contextMenu());
+vi.mock('../plans/controller', async () => (await import('./sessions-tab.scenarios')).factories.plansController());
+vi.mock('../project-page/routing', async () => (await import('./sessions-tab.scenarios')).factories.routing());
+vi.mock('../tiles/tile-view', async () => (await import('./sessions-tab.scenarios')).factories.tileView());
+vi.mock('../projects/helpers-island', async () => (await import('./sessions-tab.scenarios')).factories.helpersIsland());
+vi.mock('../project-flows/island', async () => (await import('./sessions-tab.scenarios')).factories.flowsIsland());
+vi.mock('../overview/overview', async () => (await import('./sessions-tab.scenarios')).factories.overview());
+vi.mock('../overview/panel', async () => (await import('./sessions-tab.scenarios')).factories.overviewPanel());
 
-type World = typeof import('./sessions-tab.mocks');
+type World = typeof import('./sessions-tab.scenarios');
 type Tab = typeof import('./sessions-tab');
 let world: World;
 let tab: Tab;
@@ -23,7 +23,7 @@ let app: typeof import('../../app/shell/state').app;
 
 beforeEach(async () => {
   vi.resetModules();
-  world = await import('./sessions-tab.mocks');
+  world = await import('./sessions-tab.scenarios');
   tab = await import('./sessions-tab');
   app = (await import('../../app/shell/state')).app;
   world.resetWorld(tab.sessionsTab);

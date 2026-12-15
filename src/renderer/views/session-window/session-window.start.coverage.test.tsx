@@ -172,7 +172,7 @@ test('a start relayed to the main window resolves with the session it hands over
 test('a relay settles once, and an unknown one settles nothing', async () => {
   w.api = { sessionWindowRun: vi.fn().mockResolvedValue(true) };
   const done = sw.relayToMainWindow('x', []);
-  const relay = sw.sessionWindowRelays[0];
+  const relay = sw.sessionWindowRelays.at(0) as (typeof sw.sessionWindowRelays)[number];
   relay.settle('first');
   relay.settle('second');
   expect(await done).toBe('first');
@@ -380,9 +380,9 @@ test('without the preload\'s api only the body class is made', () => {
 });
 
 test('installing in a session window: the listeners of the window\'s own api and the replacements when the page is ready', async () => {
-  const handlers: Record<string, (...args: unknown[]) => void> = {};
+  const handlers = {} as Record<'onTerminalReplayed' | 'onMoveSessionToWindow' | 'onSessionOwnerChanged' | 'onProcessExited', (...args: unknown[]) => void>;
   const api: Api = {};
-  for (const name of ['onTerminalReplayed', 'onMoveSessionToWindow', 'onSessionOwnerChanged', 'onProcessExited']) {
+  for (const name of ['onTerminalReplayed', 'onMoveSessionToWindow', 'onSessionOwnerChanged', 'onProcessExited'] as const) {
     api[name] = vi.fn((cb: (...args: unknown[]) => void) => { handlers[name] = cb; });
   }
   w.api = api;

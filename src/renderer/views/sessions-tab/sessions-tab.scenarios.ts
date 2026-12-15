@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The neighbours of sessions-tab.ts as stand-ins, one set for the test files that drive it (each file mocks the modules
-// with these factories: `vi.mock(path, async () => (await import('./sessions-tab.mocks')).factories.name())`).
+// with these factories: `vi.mock(path, async () => (await import('./sessions-tab.scenarios')).factories.name())`).
 import { vi } from 'vitest';
 import { app, openSessions, sessionMap } from '../../app/shell/state';
 import { setProjectWindowInfo, setSessionWindowInfo } from '../../app/shell/window-mode';
@@ -95,9 +95,16 @@ export const SESSIONS: Record<string, S> = {
 export const P = { id: 'p', name: 'Demo' };
 export const Q = { id: 'q', name: 'Other' };
 
+export function sessionOf(id: string): S {
+  const session = SESSIONS[id] as S | undefined;
+  if (!session) throw new Error(`no session ${id}`);
+  return session;
+}
+
 export function openSession(id: string, extra: { closed?: boolean; shadow?: unknown } = {}): void {
-  openSessions.set(id, { session: SESSIONS[id], ...extra } as never);
-  sessionMap().set(id, SESSIONS[id]);
+  const session = sessionOf(id);
+  openSessions.set(id, { session, ...extra } as never);
+  sessionMap().set(id, session);
 }
 
 /** The parts of index.html the tab reads. */

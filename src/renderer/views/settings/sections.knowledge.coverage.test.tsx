@@ -4,10 +4,10 @@
 // say, saving each, following changes made elsewhere, and the buttons).
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { dropPage, flushAll, resetPage, stubs, w } from './settings.world';
-import type { Api } from './settings.world';
+import { dropPage, flushAll, nth, resetPage, stubs, w } from './settings.scenarios';
+import type { Api } from './settings.scenarios';
 
-vi.mock('../knowledge/agents', async () => (await import('./settings.world')).factories.agents());
+vi.mock('../knowledge/agents', async () => (await import('./settings.scenarios')).factories.agents());
 
 import { EditorFields, EditorSection, KnControl, KnowledgeSection, KnowledgeStore, knRenderGlobalSettings, knShowConfigValues } from './sections';
 
@@ -239,7 +239,8 @@ test('the Lens port defaults to 9749 and saves with the others', async () => {
 test('CBM\'s settings are put into the controls, all but the field being typed in', () => {
   const root = document.createElement('div');
   root.innerHTML = '<input type="checkbox" data-kn-key="a"><input type="text" data-kn-key="ui_port"><input type="text" data-kn-key="b"><select data-kn-key="c"><option value="x">x</option></select>';
-  const [a, port, b] = [...root.querySelectorAll('input')] as HTMLInputElement[];
+  const inputs = [...root.querySelectorAll('input')];
+  const [a, port, b] = [nth(inputs, 0), nth(inputs, 1), nth(inputs, 2)];
   b.value = 'typed';
   knShowConfigValues(root, { a: 'true', c: 'x' }, b);
   expect(a.checked).toBe(true);

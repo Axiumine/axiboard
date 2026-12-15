@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Dragging a session into the split: which drops are allowed, the drag's start, the hint over the half it would take, the drop,
-// the rows of the drawer made draggable for one press, and the listeners the page installs. Stand-ins: sessions-tab.mocks.ts.
+// the rows of the drawer made draggable for one press, and the listeners the page installs. Stand-ins: sessions-tab.scenarios.ts.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { m, openSession, resetWorld } from './sessions-tab.mocks';
+import { m, openSession, resetWorld } from './sessions-tab.scenarios';
 
-vi.mock('../../terminal/terminal-manager', async () => (await import('./sessions-tab.mocks')).factories.terminalManager());
-vi.mock('../../app/shell/sidebar-controls', async () => (await import('./sessions-tab.mocks')).factories.sidebarControls());
-vi.mock('../../ui/context-menu', async () => (await import('./sessions-tab.mocks')).factories.contextMenu());
-vi.mock('../plans/controller', async () => (await import('./sessions-tab.mocks')).factories.plansController());
-vi.mock('../project-page/routing', async () => (await import('./sessions-tab.mocks')).factories.routing());
-vi.mock('../tiles/tile-view', async () => (await import('./sessions-tab.mocks')).factories.tileView());
-vi.mock('../projects/helpers-island', async () => (await import('./sessions-tab.mocks')).factories.helpersIsland());
-vi.mock('../project-flows/island', async () => (await import('./sessions-tab.mocks')).factories.flowsIsland());
-vi.mock('../overview/overview', async () => (await import('./sessions-tab.mocks')).factories.overview());
-vi.mock('../overview/panel', async () => (await import('./sessions-tab.mocks')).factories.overviewPanel());
+vi.mock('../../terminal/terminal-manager', async () => (await import('./sessions-tab.scenarios')).factories.terminalManager());
+vi.mock('../../app/shell/sidebar-controls', async () => (await import('./sessions-tab.scenarios')).factories.sidebarControls());
+vi.mock('../../ui/context-menu', async () => (await import('./sessions-tab.scenarios')).factories.contextMenu());
+vi.mock('../plans/controller', async () => (await import('./sessions-tab.scenarios')).factories.plansController());
+vi.mock('../project-page/routing', async () => (await import('./sessions-tab.scenarios')).factories.routing());
+vi.mock('../tiles/tile-view', async () => (await import('./sessions-tab.scenarios')).factories.tileView());
+vi.mock('../projects/helpers-island', async () => (await import('./sessions-tab.scenarios')).factories.helpersIsland());
+vi.mock('../project-flows/island', async () => (await import('./sessions-tab.scenarios')).factories.flowsIsland());
+vi.mock('../overview/overview', async () => (await import('./sessions-tab.scenarios')).factories.overview());
+vi.mock('../overview/panel', async () => (await import('./sessions-tab.scenarios')).factories.overviewPanel());
 
 import * as tab from './sessions-tab';
 import { openSessions } from '../../app/shell/state';

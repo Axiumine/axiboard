@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Settings page in a jsdom test: the elements of index.html the page draws into, a window.api that answers like the
 // app's, the theme, accent and font objects of the head script, and the neighbours the page reaches as stand-ins. Each test
-// file mocks the modules with `factories` (vi.mock(path, async () => (await import('./settings.world')).factories.name())).
+// file mocks the modules with `factories` (vi.mock(path, async () => (await import('./settings.scenarios')).factories.name())).
 import { vi } from 'vitest';
 import { openSessions } from '../../app/shell/state';
 
@@ -128,4 +128,11 @@ export function flip(el: Element): void {
   const box = el as HTMLInputElement;
   box.checked = !box.checked;
   box.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+/** The item at `index`, or a failure that says so (a list read by position, in a form both type checks accept). */
+export function nth<T>(list: readonly T[], index: number): T {
+  const item = list.at(index);
+  if (item === undefined) throw new Error(`no item at ${index}`);
+  return item;
 }

@@ -4,13 +4,13 @@
 // engine and the templates the page reports, hiding a folder, and what the page lets go of when it is replaced.
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { body, dropPage, flip, flushAll, followers, q, qi, qs, resetPage, setValue, stubs, w } from './settings.world';
-import type { Api } from './settings.world';
+import { body, dropPage, flip, flushAll, followers, q, qi, qs, resetPage, setValue, stubs, w } from './settings.scenarios';
+import type { Api } from './settings.scenarios';
 
-vi.mock('../project-page/routing', async () => (await import('./settings.world')).factories.routing());
-vi.mock('../overview/overview', async () => (await import('./settings.world')).factories.overview());
-vi.mock('../../app/shell/projects', async () => (await import('./settings.world')).factories.projects());
-vi.mock('../knowledge/agents', async () => (await import('./settings.world')).factories.agents());
+vi.mock('../project-page/routing', async () => (await import('./settings.scenarios')).factories.routing());
+vi.mock('../overview/overview', async () => (await import('./settings.scenarios')).factories.overview());
+vi.mock('../../app/shell/projects', async () => (await import('./settings.scenarios')).factories.projects());
+vi.mock('../knowledge/agents', async () => (await import('./settings.scenarios')).factories.agents());
 
 import { SettingsController } from './SettingsPanel';
 

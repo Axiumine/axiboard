@@ -28,7 +28,7 @@ afterEach(() => {
 
 function form(options: FormOptions, host?: Element) {
   const model = new FormModel(options);
-  const view = render(<SessionConfigForm model={model} uid={nextFormUid()} host={host} />);
+  const view = render(host ? <SessionConfigForm model={model} uid={nextFormUid()} host={host} /> : <SessionConfigForm model={model} uid={nextFormUid()} />);
   return { model, ...view };
 }
 

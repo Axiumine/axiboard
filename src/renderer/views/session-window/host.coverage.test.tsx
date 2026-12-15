@@ -5,21 +5,21 @@
 import { fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-vi.mock('../../app/shell/open-session', async () => (await import('./host.mocks')).factories.openSession());
-vi.mock('../dialogs/session-launch', async () => (await import('./host.mocks')).factories.sessionLaunch());
-vi.mock('../../app/shell/projects', async () => (await import('./host.mocks')).factories.projects());
-vi.mock('../../terminal/terminal-gpu', async () => (await import('./host.mocks')).factories.terminalGpu());
-vi.mock('../../terminal/terminal-manager', async () => (await import('./host.mocks')).factories.terminalManager());
-vi.mock('../files/file-panel', async () => (await import('./host.mocks')).factories.filePanel());
-vi.mock('../overview/dock', async () => (await import('./host.mocks')).factories.dock());
-vi.mock('../overview/overview', async () => (await import('./host.mocks')).factories.overview());
-vi.mock('../tiles/tile-view', async () => (await import('./host.mocks')).factories.tileView());
-vi.mock('./session-window', async () => (await import('./host.mocks')).factories.sessionWindow());
+vi.mock('../../app/shell/open-session', async () => (await import('./host.scenarios')).factories.openSession());
+vi.mock('../dialogs/session-launch', async () => (await import('./host.scenarios')).factories.sessionLaunch());
+vi.mock('../../app/shell/projects', async () => (await import('./host.scenarios')).factories.projects());
+vi.mock('../../terminal/terminal-gpu', async () => (await import('./host.scenarios')).factories.terminalGpu());
+vi.mock('../../terminal/terminal-manager', async () => (await import('./host.scenarios')).factories.terminalManager());
+vi.mock('../files/file-panel', async () => (await import('./host.scenarios')).factories.filePanel());
+vi.mock('../overview/dock', async () => (await import('./host.scenarios')).factories.dock());
+vi.mock('../overview/overview', async () => (await import('./host.scenarios')).factories.overview());
+vi.mock('../tiles/tile-view', async () => (await import('./host.scenarios')).factories.tileView());
+vi.mock('./session-window', async () => (await import('./host.scenarios')).factories.sessionWindow());
 
 import * as host from './host';
 import { app, openSessions, sessionMap } from '../../app/shell/state';
 import { setProjectWindowInfo, setSessionWindowInfo } from '../../app/shell/window-mode';
-import { api, entry, resetHostWorld, stubs, terminal, w } from './host.mocks';
+import { api, entry, resetHostWorld, stubs, terminal, w } from './host.scenarios';
 
 beforeEach(resetHostWorld);
 
@@ -91,7 +91,7 @@ test('the menu items: Open in new window, or Show window and Bring back for a se
   setProjectWindowInfo(null);
 
   sessionMap().set('a', { sessionId: 'a' });
-  const [open] = host.sessionWindowMenuItems({ sessionId: 'a' });
+  const open = host.sessionWindowMenuItems({ sessionId: 'a' }).at(0) as { label: string; icon?: string; onClick(): unknown };
   expect(open.label).toBe('Open in new window');
   expect(open.icon).toContain('svg');
   open.onClick();

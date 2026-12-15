@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The neighbours of host.ts as stand-ins, shared by the test files that drive it (each file mocks the modules with these
-// factories: `vi.mock(path, async () => (await import('./host.mocks')).factories.name())`).
+// factories: `vi.mock(path, async () => (await import('./host.scenarios')).factories.name())`).
 import { vi } from 'vitest';
 import { app, openSessions, sessionMap } from '../../app/shell/state';
 import { setProjectWindowInfo, setSessionWindowInfo } from '../../app/shell/window-mode';
@@ -64,8 +64,9 @@ export const factories = {
 };
 
 export type Fn = ReturnType<typeof vi.fn>;
-export const w = window as unknown as { api?: Record<string, Fn> };
-export const api = (): Record<string, Fn> => w.api as Record<string, Fn>;
+export type HostApi = Record<'openSessionWindow' | 'focusSessionWindow' | 'closeSessionWindow' | 'openTerminal' | 'resizeTerminal' | 'moveSessionToWindow', Fn> & Record<string, Fn | undefined>;
+export const w = window as unknown as { api?: HostApi };
+export const api = (): HostApi => w.api as HostApi;
 export type HostEntry = Parameters<typeof Host.markPoppedOut>[0];
 
 export function terminal(extra: Record<string, unknown> = {}) {

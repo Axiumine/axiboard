@@ -12,7 +12,8 @@ import { showScheduleDialog } from './ScheduleDialog';
 import { unmountIsland } from '../../app/mount';
 
 type Fn = ReturnType<typeof vi.fn>;
-const w = window as unknown as { api?: Record<string, Fn> };
+type DialogApi = Record<'getHarnesses' | 'getScheduleContext' | 'getEffectiveSettings' | 'createSchedule' | 'updateSchedule', Fn> & Record<string, Fn | undefined>;
+const w = window as unknown as { api?: DialogApi };
 
 const CONTEXT = { target: { projectPath: '/work/demo' }, runtime: 'claude' };
 const HARNESSES = [{ id: 'claude', label: 'Claude', enabled: true }, { id: 'codex', label: 'Codex', enabled: true }];
@@ -24,8 +25,8 @@ function deferred<T = unknown>() {
   return { promise, resolve, reject };
 }
 
-function api(extra: Record<string, Fn> = {}): Record<string, Fn> {
-  const value: Record<string, Fn> = {
+function api(extra: Partial<DialogApi> = {}): DialogApi {
+  const value = {
     getHarnesses: vi.fn().mockResolvedValue(HARNESSES),
     getScheduleContext: vi.fn().mockResolvedValue(CONTEXT),
     getEffectiveSettings: vi.fn().mockResolvedValue({}),

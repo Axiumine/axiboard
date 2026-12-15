@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The search box of the Settings page: what it finds, where a result leads, how it moves the focus and what its keys do.
-// Run over the real page (settings.world.ts), a folder's page too.
+// Run over the real page (settings.scenarios.ts), a folder's page too.
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { body, dropPage, flip, flushAll, q, qi, resetPage } from './settings.world';
-import type { Api } from './settings.world';
+import { body, dropPage, flip, flushAll, nth, q, qi, resetPage } from './settings.scenarios';
+import type { Api } from './settings.scenarios';
 
-vi.mock('../project-page/routing', async () => (await import('./settings.world')).factories.routing());
-vi.mock('../overview/overview', async () => (await import('./settings.world')).factories.overview());
-vi.mock('../../app/shell/projects', async () => (await import('./settings.world')).factories.projects());
-vi.mock('../knowledge/agents', async () => (await import('./settings.world')).factories.agents());
+vi.mock('../project-page/routing', async () => (await import('./settings.scenarios')).factories.routing());
+vi.mock('../overview/overview', async () => (await import('./settings.scenarios')).factories.overview());
+vi.mock('../../app/shell/projects', async () => (await import('./settings.scenarios')).factories.projects());
+vi.mock('../knowledge/agents', async () => (await import('./settings.scenarios')).factories.agents());
 
 import { SettingsController } from './SettingsPanel';
 import { settingsSearchMark, settingsSearchResultsHtml } from './search';
@@ -82,8 +82,7 @@ test('a result leads to its setting, in its tab, marked for a moment; the search
   vi.useFakeTimers();
   await open();
   type('worktree');
-  const first = buttons()[0];
-  first.click();
+  nth(buttons(), 0).click();
   expect(q('.settings-form').classList.contains('searching')).toBe(false);
   expect(search().value).toBe('');
   expect(q('#sv-tab-agents').classList.contains('active')).toBe(true);
@@ -92,7 +91,7 @@ test('a result leads to its setting, in its tab, marked for a moment; the search
   expect(document.activeElement).toBe(field);
   vi.advanceTimersByTime(1000);
   type('worktree');
-  buttons()[0]?.click();
+  nth(buttons(), 0).click();
   vi.advanceTimersByTime(1500);
   expect(field.classList.contains('settings-field-found')).toBe(true);
   vi.advanceTimersByTime(600);
@@ -108,7 +107,7 @@ test('Enter goes to the first result and ArrowDown to the first button; other ke
   expect(key(search(), 'a').defaultPrevented).toBe(false);
   const down = key(search(), 'ArrowDown');
   expect(down.defaultPrevented).toBe(true);
-  expect(document.activeElement).toBe(buttons()[0]);
+  expect(document.activeElement).toBe(nth(buttons(), 0));
   const enter = key(search(), 'Enter');
   expect(enter.defaultPrevented).toBe(true);
   expect(q('.settings-form').classList.contains('searching')).toBe(false);
@@ -130,12 +129,12 @@ test('in the results the arrows move between them, the ends stay, Escape goes ba
   type('theme');
   const all = buttons();
   expect(all.length).toBeGreaterThan(1);
-  all[0]?.focus();
-  expect(key(all[0], 'ArrowDown').defaultPrevented).toBe(true);
-  expect(document.activeElement).toBe(all[1]);
-  key(all[1], 'ArrowUp');
-  expect(document.activeElement).toBe(all[0]);
-  key(all[0], 'ArrowUp');
+  nth(all, 0).focus();
+  expect(key(nth(all, 0), 'ArrowDown').defaultPrevented).toBe(true);
+  expect(document.activeElement).toBe(nth(all, 1));
+  key(nth(all, 1), 'ArrowUp');
+  expect(document.activeElement).toBe(nth(all, 0));
+  key(nth(all, 0), 'ArrowUp');
   expect(document.activeElement).toBe(search());
   const last = all.at(-1) as HTMLElement;
   last.focus();
@@ -163,7 +162,7 @@ test('a click in the results that is not on a result does nothing', async () => 
 test('the result in focus stays in focus when the list is drawn again, or the nearest one does, or the box takes the focus', async () => {
   await open();
   type('theme');
-  const second = buttons()[1];
+  const second = nth(buttons(), 1);
   const title = second.querySelector('.settings-label')?.textContent ?? '';
   second.focus();
   // The page changes under the search: a locked toggle's text, which draws the list again.
@@ -175,7 +174,7 @@ test('the result in focus stays in focus when the list is drawn again, or the ne
   buttons().at(-1)?.focus();
   type('themes');
   expect(document.activeElement === search() || buttons().includes(document.activeElement as HTMLElement)).toBe(true);
-  buttons()[0]?.focus();
+  buttons().at(0)?.focus();
   type('qqqzz');
   expect(document.activeElement).toBe(search());
 });
@@ -224,10 +223,10 @@ test('a folder\'s page is searched without tabs, and a result leads to its setti
   await open('project', '/home/u/demo');
   type('chrome');
   expect(buttons().length).toBeGreaterThan(0);
-  buttons()[0]?.click();
+  nth(buttons(), 0).click();
   expect(q('#sv-chrome').closest('.settings-field')?.classList.contains('settings-field-found')).toBe(true);
   type('chrome');
-  expect(buttons()[0]?.querySelector('.settings-search-where')?.textContent).not.toBe('');
+  expect(nth(buttons(), 0).querySelector('.settings-search-where')?.textContent).not.toBe('');
 });
 
 test('a tab bar scrolled so that the chosen tab is out of sight is moved to it', async () => {
@@ -237,7 +236,7 @@ test('a tab bar scrolled so that the chosen tab is out of sight is moved to it',
   vi.spyOn(bar, 'getBoundingClientRect').mockReturnValue({ left: 0, right: 400, top: 0, bottom: 20, width: 400, height: 20, x: 0, y: 0, toJSON: () => ({}) });
   type('improver');
   const hit = buttons().find(b => b.querySelector('.settings-search-where')?.textContent.includes('Prompt improver'));
-  (hit ?? buttons()[0]).click();
+  (hit ?? nth(buttons(), 0)).click();
   expect(bar.scrollLeft).toBeGreaterThanOrEqual(0);
 });
 

@@ -4,7 +4,7 @@
 // the fallback), the engine and the folder, and a form that makes its own state of what is saved.
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { dropPage, resetPage } from './settings.world';
+import { dropPage, resetPage } from './settings.scenarios';
 
 import { FALLBACKS, SettingsForm, valuesOf } from './SettingsForm';
 import type { FormData } from './SettingsForm';

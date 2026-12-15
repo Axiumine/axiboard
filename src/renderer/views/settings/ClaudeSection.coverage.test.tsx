@@ -126,7 +126,8 @@ test('a change that arrives before Claude\'s settings were read has nothing to s
   render(<ClaudeSection />);
   const input = box();
   const key = Object.keys(input).find((name) => name.startsWith('__reactProps'));
-  const props = (input as unknown as Record<string, { onChange(event: unknown): void }>)[key ?? ''];
+  const props = (input as unknown as Record<string, { onChange(event: unknown): void }>)[key ?? ''] as { onChange(event: unknown): void } | undefined;
+  if (!props) throw new Error('no props');
   props.onChange({ target: { checked: true } });
   await waitFor(() => expect(api.setSideAnswers).toHaveBeenCalledWith(true));
   await waitFor(() => expect(box().disabled).toBe(true));

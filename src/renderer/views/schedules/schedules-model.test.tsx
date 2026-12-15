@@ -22,15 +22,16 @@ vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: stubs.alertOnTarget, 
 import * as model from './schedules-model';
 import type { Schedule, ScheduleLaunch, ScheduleMenuItem } from './schedules-model';
 
-type Api = Record<string, ReturnType<typeof vi.fn>>;
+type Fn = ReturnType<typeof vi.fn>;
+type Api = Record<'listSchedules' | 'getEffectiveSettings' | 'resolveScheduleLaunch' | 'updateSchedule' | 'deleteSchedule' | 'onScheduleDue', Fn> & Record<string, Fn | undefined>;
 const w = window as unknown as { api?: Api };
 
 const A: Schedule = { id: 'a', name: 'Alpha', enabled: true, every: '15m', projectId: 'p', trackId: null };
 const B: Schedule = { id: 'b', name: 'Beta', enabled: false, every: '15m', projectId: 'p', trackId: 't1' };
 const C: Schedule = { id: 'c', name: 'Gamma', enabled: true, every: '15m', cwd: '/work/dir' };
 
-function useApi(extra: Api = {}): Api {
-  const api: Api = {
+function useApi(extra: Partial<Api> = {}): Api {
+  const api = {
     listSchedules: vi.fn().mockResolvedValue([A, B, C]),
     getEffectiveSettings: vi.fn().mockResolvedValue({ model: 'x' }),
     resolveScheduleLaunch: vi.fn(),
@@ -303,7 +304,7 @@ test('main\'s schedule-due starts the session, unattended; a failure is logged',
 
 test('a page without the due event subscribes to nothing', () => {
   const api = useApi();
-  delete api.onScheduleDue;
+  delete (api as Record<string, unknown>).onScheduleDue;
   expect(() => model.subscribeScheduleDue()).not.toThrow();
   delete w.api;
   expect(() => model.subscribeScheduleDue()).not.toThrow();

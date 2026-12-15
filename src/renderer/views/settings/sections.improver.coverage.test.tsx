@@ -4,8 +4,8 @@
 // made elsewhere) and the window that edits the improver prompt, with the Markdown editor or a textarea.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { dropPage, flushAll, resetPage, w } from './settings.world';
-import type { Api } from './settings.world';
+import { dropPage, flushAll, nth, resetPage, w } from './settings.scenarios';
+import type { Api } from './settings.scenarios';
 
 import { ImproverSection, ImproverStore } from './sections';
 import * as ImproverModel from '../../../../shared/src/prompt-improver-model';
@@ -132,7 +132,7 @@ test('a change made elsewhere while a setting is being edited keeps the focus on
   const view = await draw();
   document.body.appendChild(view.container);
   const rows = [...view.container.querySelectorAll<HTMLElement>('.settings-field')];
-  const row = rows[3];
+  const row = nth(rows, 3);
   row.tabIndex = -1;
   row.focus();
   act(() => { on.cb(NEXT); });

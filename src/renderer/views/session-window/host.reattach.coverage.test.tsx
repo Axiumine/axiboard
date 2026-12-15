@@ -4,21 +4,21 @@
 // of its window, the starts a session window asks for and what main tells the page.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-vi.mock('../../app/shell/open-session', async () => (await import('./host.mocks')).factories.openSession());
-vi.mock('../dialogs/session-launch', async () => (await import('./host.mocks')).factories.sessionLaunch());
-vi.mock('../../app/shell/projects', async () => (await import('./host.mocks')).factories.projects());
-vi.mock('../../terminal/terminal-gpu', async () => (await import('./host.mocks')).factories.terminalGpu());
-vi.mock('../../terminal/terminal-manager', async () => (await import('./host.mocks')).factories.terminalManager());
-vi.mock('../files/file-panel', async () => (await import('./host.mocks')).factories.filePanel());
-vi.mock('../overview/dock', async () => (await import('./host.mocks')).factories.dock());
-vi.mock('../overview/overview', async () => (await import('./host.mocks')).factories.overview());
-vi.mock('../tiles/tile-view', async () => (await import('./host.mocks')).factories.tileView());
-vi.mock('./session-window', async () => (await import('./host.mocks')).factories.sessionWindow());
+vi.mock('../../app/shell/open-session', async () => (await import('./host.scenarios')).factories.openSession());
+vi.mock('../dialogs/session-launch', async () => (await import('./host.scenarios')).factories.sessionLaunch());
+vi.mock('../../app/shell/projects', async () => (await import('./host.scenarios')).factories.projects());
+vi.mock('../../terminal/terminal-gpu', async () => (await import('./host.scenarios')).factories.terminalGpu());
+vi.mock('../../terminal/terminal-manager', async () => (await import('./host.scenarios')).factories.terminalManager());
+vi.mock('../files/file-panel', async () => (await import('./host.scenarios')).factories.filePanel());
+vi.mock('../overview/dock', async () => (await import('./host.scenarios')).factories.dock());
+vi.mock('../overview/overview', async () => (await import('./host.scenarios')).factories.overview());
+vi.mock('../tiles/tile-view', async () => (await import('./host.scenarios')).factories.tileView());
+vi.mock('./session-window', async () => (await import('./host.scenarios')).factories.sessionWindow());
 
 import * as host from './host';
 import { app, openSessions } from '../../app/shell/state';
 import { setProjectWindowInfo } from '../../app/shell/window-mode';
-import { api, entry, resetHostWorld, stubs, w } from './host.mocks';
+import { api, entry, resetHostWorld, stubs, w } from './host.scenarios';
 
 beforeEach(resetHostWorld);
 
@@ -305,8 +305,8 @@ test('the main window registers what main tells it, and nothing in another windo
   expect(stubs.dropStaleWindowLayouts).not.toHaveBeenCalled();
   setProjectWindowInfo(null);
 
-  const handlers: Record<string, (...args: unknown[]) => unknown> = {};
-  for (const name of ['onSessionOwnerChanged', 'onSessionWindowRun', 'onProcessExited', 'onSessionDetected', 'onSessionForked']) {
+  const handlers = {} as Record<'onSessionOwnerChanged' | 'onSessionWindowRun' | 'onProcessExited' | 'onSessionDetected' | 'onSessionForked', (...args: unknown[]) => unknown>;
+  for (const name of ['onSessionOwnerChanged', 'onSessionWindowRun', 'onProcessExited', 'onSessionDetected', 'onSessionForked'] as const) {
     mainApi[name] = vi.fn((cb: (...args: unknown[]) => unknown) => { handlers[name] = cb; });
   }
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

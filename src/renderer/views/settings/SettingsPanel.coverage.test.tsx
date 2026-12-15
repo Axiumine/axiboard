@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Settings page's controller: what opening it hides and shows, what closing it gives back, the answers it can do
-// without, and what it follows. The neighbours are stand-ins (settings.world.ts).
+// without, and what it follows. The neighbours are stand-ins (settings.scenarios.ts).
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { body, dropPage, flushAll, resetPage, stubs, w } from './settings.world';
+import { body, dropPage, flushAll, resetPage, stubs, w } from './settings.scenarios';
 
-vi.mock('../project-page/routing', async () => (await import('./settings.world')).factories.routing());
-vi.mock('../overview/overview', async () => (await import('./settings.world')).factories.overview());
-vi.mock('../../app/shell/projects', async () => (await import('./settings.world')).factories.projects());
-vi.mock('../knowledge/agents', async () => (await import('./settings.world')).factories.agents());
+vi.mock('../project-page/routing', async () => (await import('./settings.scenarios')).factories.routing());
+vi.mock('../overview/overview', async () => (await import('./settings.scenarios')).factories.overview());
+vi.mock('../../app/shell/projects', async () => (await import('./settings.scenarios')).factories.projects());
+vi.mock('../knowledge/agents', async () => (await import('./settings.scenarios')).factories.agents());
 
 import { SettingsController, setupSettings, settingsMain } from './SettingsPanel';
 import { openSessions } from '../../app/shell/state';

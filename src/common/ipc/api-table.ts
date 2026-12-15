@@ -377,6 +377,8 @@ export const API_TABLE = {
   onFileChanged: { kind: 'on', channel: 'file-changed', args: ['filePath'] },
   // A file opened with Axiboard from the system went into the opened files (app/open-with.ts).
   onOpenedFilesChanged: { kind: 'on', channel: 'opened-files-changed', args: [] },
+  // The loader maps the `0 && (module.exports = ...)` it adds onto the closing line, which no test can run.
+  /* c8 ignore next */
 } as const satisfies Record<string, IpcMember>;
 
 export type ApiTable = typeof API_TABLE;

@@ -5,7 +5,6 @@
 // its project, its shell and its Claude account. Run by test/main-process-improver.test.js.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const h = require('./boot');
@@ -127,7 +126,7 @@ test('a WSL shell is replaced by the automatic one, and the improver runs in the
   const plain = await options.getContext('x', 'claude');
   assert.equal(wsl.launch.shell, require(h.src('shell-profiles.ts')).resolveShell('auto').path);
   assert.equal(typeof plain.launch.shell, 'string');
-  const other = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-account-'));
+  const other = h.tmp('account');
   const accounts = ctx.first('createClaudeAccounts').result;
   assert.equal((await options.getContext('x', 'claude')).launch.accountPrefix, '');
   accounts.remember(other);

@@ -171,8 +171,8 @@ test('a plan move or a brief sync that fails is logged with its message, or with
 test('the trust of folders is recorded in the config of every Claude account that has one', async () => {
   const files = [];
   const ctx = await fresh({ 'claude-trust.recordTrust': async (folders, options) => { files.push(options.file); return { ok: true, keys: [] }; } });
-  const withConfig = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-acct-with-'));
-  const without = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-acct-without-'));
+  const withConfig = h.tmp('acct-with');
+  const without = h.tmp('acct-without');
   fs.writeFileSync(path.join(withConfig, '.claude.json'), '{}');
   const accounts = ctx.first('createClaudeAccounts').result;
   accounts.remember(withConfig);
@@ -265,7 +265,7 @@ test('the disks and the shell wrappers a session needs are read from the app fol
   const listed = ctx.first('createDiskUsage').args[0].listProjects();
   const mine = listed.find((p) => p.name === 'Disk project');
   assert.deepEqual(mine.folders, []);
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-disk-'));
+  const folder = h.tmp('disk');
   db().upsertProjectFolder({ projectId: mine.id, path: folder });
   assert.deepEqual(ctx.first('createDiskUsage').args[0].listProjects().find((p) => p.id === mine.id).folders, [folder]);
   const { shellEnvWrapperDir } = ctx.first('register', 'app/open-terminal').args[1]();

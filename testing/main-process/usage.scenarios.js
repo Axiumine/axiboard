@@ -20,7 +20,7 @@ const stubs = {
 };
 const fresh = (extra = {}) => h.bootMain({ before: () => db().setSetting('global', {}), stubs: { ...stubs, ...extra } });
 const sessionsOf = (ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
-const tmpDir = (name) => fs.mkdtempSync(path.join(os.tmpdir(), `axiboard-${name}-`));
+const tmpDir = (name) => h.tmp(name);
 
 test('a live session is found by its id or by the real id a fork gave it, until it exits', async () => {
   const ctx = await fresh();

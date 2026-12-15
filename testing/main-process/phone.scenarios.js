@@ -15,7 +15,7 @@ const db = () => require(h.src('db.ts'));
 const fresh = (extra = {}) => h.bootMain({ before: () => db().setSetting('global', {}), stubs: extra });
 const methodsOf = (ctx) => ctx.first('createRemoteApi').args[0].localMethods;
 const sessionsOf = (ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
-const tmpDir = (name) => fs.mkdtempSync(path.join(os.tmpdir(), `axiboard-${name}-`));
+const tmpDir = (name) => h.tmp(name);
 const client = { id: 'phone-1' };
 
 /** Replaces the methods of `target` with ones that note their arguments and answer with a marker. */

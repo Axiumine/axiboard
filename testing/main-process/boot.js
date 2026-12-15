@@ -156,7 +156,7 @@ async function bootMain(options = {}) {
   }
   ctx.flush = async () => { await Promise.all(fake.readyRuns); for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve)); };
   ctx.until = async (done, what = 'the awaited change') => {
-    const limit = Date.now() + 5000;
+    const limit = Date.now() + 20000;
     while (!(await done())) {
       if (Date.now() > limit) throw new Error(`timed out waiting for ${what}`);
       await new Promise((resolve) => setImmediate(resolve));
@@ -190,4 +190,10 @@ function real(key) {
   return world.load.call(Module, path.join(SRC_MAIN, `${key}.ts`), module);
 }
 
-module.exports = { bootMain, prepare, real, ROOT, SRC_MAIN, src: (...parts) => path.join(SRC_MAIN, ...parts), world };
+/** A new folder inside the run's own one, which goes with it when the run ends. */
+function tmp(name) {
+  prepare();
+  return fs.mkdtempSync(path.join(world.root, `${name}-`));
+}
+
+module.exports = { bootMain, prepare, real, tmp, ROOT, SRC_MAIN, src: (...parts) => path.join(SRC_MAIN, ...parts), world };

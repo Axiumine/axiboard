@@ -15,7 +15,7 @@ const db = () => require(h.src('db.ts'));
 const fresh = (options = {}) => h.bootMain({ before: () => db().setSetting('global', {}), ...options });
 const sessionsOf = (ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
 const mainOf = (ctx) => ctx.windows.find((w) => w.loaded.some((f) => String(f).endsWith('index.html')));
-const tmpDir = (name) => fs.mkdtempSync(path.join(os.tmpdir(), `axiboard-${name}-`));
+const tmpDir = (name) => h.tmp(name);
 const claudeConfig = () => path.join(os.homedir(), '.claude.json');
 const seedConfig = () => fs.writeFileSync(claudeConfig(), '{"projects":{}}');
 const readTrust = () => JSON.parse(fs.readFileSync(claudeConfig(), 'utf8')).projects || {};

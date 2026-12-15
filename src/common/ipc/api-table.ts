@@ -381,8 +381,3 @@ export const API_TABLE = {
 
 export type ApiTable = typeof API_TABLE;
 export type TableMemberName = keyof ApiTable;
-
-/** The channel of a member of the table. */
-export function channelOf(name: TableMemberName): string {
-  return API_TABLE[name].channel;
-}

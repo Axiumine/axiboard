@@ -408,8 +408,8 @@ function loadGitActions(): GraphGitActions {
 const HASH_RE = /^[0-9a-f]{4,40}$/i;
 const REF_BASELINE_INVALID_RE = /[\x00-\x1f\x7f]|\.\.|@\{|(^\/)|(\/$)|(\.lock$)/;
 
-function localAssertSafePositionalArg(value: unknown, kind?: string): string {
-  const label = kind || 'value';
+function localAssertSafePositionalArg(value: unknown, kind: string): string {
+  const label = kind;
   if (typeof value !== 'string' || value.length === 0) throw new Error(`${label}: a value is required`);
   if (value.includes('\0')) throw new Error(`${label}: must not contain a NUL byte`);
   if (value.startsWith('-')) throw new Error(`${label}: must not start with '-'`);
@@ -421,7 +421,7 @@ function localAssertSafePositionalArg(value: unknown, kind?: string): string {
   return value;
 }
 
-function assertSafePositionalArg(value: unknown, kind?: string): string {
+function assertSafePositionalArg(value: unknown, kind: string): string {
   try {
     const shared = loadGitActions().assertSafePositionalArg;
     if (typeof shared === 'function') return shared(value, kind);

@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+'use strict';
+// main.ts's main window: how it is made, what its page may do, how it keeps its
+// place, and what closing it does. Run by test/main-process-window.test.js.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const h = require('./boot');
+
+const db = () => require(h.src('db.ts'));
+const seedGlobal = (value) => () => db().setSetting('global', value);
+const mainOf = (ctx) => ctx.windows.find((w) => w.loaded.some((f) => String(f).endsWith('index.html')));
+const key = (extra) => ({ type: 'keyDown', ...extra });
+
+test('the main window opens at its default size with a locked-down page', async () => {
+  const ctx = await h.bootMain({ before: seedGlobal({}) });
+  await ctx.flush();
+  const win = mainOf(ctx);
+  assert.equal(win.options.title, 'Axiboard');
+  assert.deepEqual([win.options.width, win.options.height, win.options.minWidth, win.options.minHeight], [1400, 900, 800, 500]);
+  assert.deepEqual(win.options.webPreferences, {
+    preload: win.options.webPreferences.preload, nodeIntegration: false, nodeIntegrationInSubFrames: false, contextIsolation: true, webviewTag: true,
+  });
+  assert.match(win.options.webPreferences.preload, /preload/);
+  assert.equal(win.setBoundsCalls, undefined);
+  assert.equal(ctx.menu.template.template.length, 3);
+  assert.equal(ctx.app.about.applicationName, 'Axiboard');
+  assert.equal(typeof ctx.protocol.handled[ctx.protocol.schemes[0].scheme], 'function');
+});
+
+test('a saved size and a position on a display are restored, a position off every display is not', async () => {
+  const saved = { windowBounds: { x: 100, y: 120, width: 1000, height: 700 } };
+  const ctx = await h.bootMain({ before: seedGlobal(saved) });
+  const win = mainOf(ctx);
+  assert.deepEqual([win.options.width, win.options.height], [1000, 700]);
+  assert.deepEqual(win.getBounds(), { x: 100, y: 120, width: 1000, height: 700 });
+  const off = await h.bootMain({ before: seedGlobal({ windowBounds: { x: 9000, y: 9000, width: 900, height: 600 } }) });
+  assert.equal(mainOf(off).setBoundsCalls, undefined);
+  assert.deepEqual([mainOf(off).options.width, mainOf(off).options.height], [900, 600]);
+  const sizeOnly = await h.bootMain({ before: seedGlobal({ windowBounds: { width: 900, height: 600 } }) });
+  assert.equal(mainOf(sizeOnly).setBoundsCalls, undefined);
+  const noSize = await h.bootMain({ before: seedGlobal({ windowBounds: { x: 1, y: 2 } }) });
+  assert.equal(mainOf(noSize).options.width, 1400);
+});
+
+test('a build with a name of its own keeps it as the window title', async () => {
+  const ctx = await h.bootMain({ before: (c) => { seedGlobal({})(); c.app.name = 'Axiboard-Test'; } });
+  const win = mainOf(ctx);
+  assert.equal(win.options.title, 'Axiboard-Test');
+  let prevented = 0;
+  win.emit('page-title-updated', { preventDefault() { prevented += 1; } });
+  assert.equal(prevented, 1);
+  const plain = await h.bootMain({ before: seedGlobal({}) });
+  let kept = 0;
+  mainOf(plain).emit('page-title-updated', { preventDefault() { kept += 1; } });
+  assert.equal(kept, 0);
+});
+
+test('the page may open only the sidebar window, and links go to the browser', async () => {
+  const ctx = await h.bootMain({ before: seedGlobal({}) });
+  const { webContents } = mainOf(ctx);
+  assert.deepEqual(webContents.openHandler({ url: 'https://example.test/a', frameName: '' }), { action: 'deny' });
+  assert.deepEqual(webContents.openHandler({ url: 'ftp://example.test/a', frameName: '' }), { action: 'deny' });
+  assert.deepEqual(ctx.electron.shell.opened, ['https://example.test/a']);
+  const sidebar = webContents.openHandler({ url: 'about:blank', frameName: 'axiboard-sidebar' });
+  assert.equal(sidebar.action, 'allow');
+  assert.match(sidebar.overrideBrowserWindowOptions.title, /Sidebar$/);
+  const child = new ctx.electron.BrowserWindow({ width: 380, height: 820 });
+  webContents.emit('did-create-window', child, { frameName: 'axiboard-sidebar' });
+  webContents.emit('did-start-navigation', { isMainFrame: false, isSameDocument: false });
+  assert.equal(child.state.destroyed, false);
+  webContents.emit('did-start-navigation', { isMainFrame: true, isSameDocument: true });
+  assert.equal(child.state.destroyed, false);
+  webContents.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false });
+  assert.equal(child.state.destroyed, true);
+});
+
+test('the page cannot navigate away, and window.open is routed through the app', async () => {
+  const ctx = await h.bootMain({ before: seedGlobal({}) });
+  const { webContents } = mainOf(ctx);
+  const navigate = (url) => { const event = { prevented: false, preventDefault() { event.prevented = true; } }; webContents.emit('will-navigate', event, url); return event.prevented; };
+  assert.equal(navigate(webContents.getURL()), false);
+  assert.equal(navigate('https://example.test/x'), true);
+  assert.equal(navigate('file:///elsewhere.html'), true);
+  assert.deepEqual(ctx.electron.shell.opened, ['https://example.test/x']);
+  webContents.emit('did-finish-load');
+  assert.match(webContents.scripts.at(-1), /window\.open = function/);
+  assert.match(webContents.scripts.at(-1), /window\.api\.openExternal/);
+});
+
+test('a reload shortcut is stopped, the other keys go through', async () => {
+  const ctx = await h.bootMain({ before: seedGlobal({}) });
+  const { webContents } = mainOf(ctx);
+  const press = (input) => { const event = { prevented: false, preventDefault() { event.prevented = true; } }; webContents.emit('before-input-event', event, input); return event.prevented; };
+  assert.equal(press(key({ key: 'R', meta: true })), true);
+  assert.equal(press(key({ key: 'r', control: true, shift: true })), true);
+  assert.equal(press(key({ key: 'r', control: true })), false);
+  assert.equal(press(key({ key: 'x', meta: true })), false);
+  assert.equal(press({ type: 'keyUp', key: 'r', meta: true }), false);
+});
+
+test('the window saves its bounds after a move, unless it is minimized, and at close', async () => {
+  const ctx = await h.bootMain({ before: seedGlobal({}) });
+  const win = mainOf(ctx);
+  win.bounds = { x: 5, y: 6, width: 1111, height: 777 };
+  win.emit('resize');
+  win.emit('move');
+  assert.equal(ctx.timers.filter((t) => t.ms === 500 && !t.cleared).length, 1);
+  await ctx.fire(500);
+  assert.deepEqual(db().getSetting('global').windowBounds, { x: 5, y: 6, width: 1111, height: 777 });
+  win.bounds = { x: 1, y: 1, width: 1200, height: 800 };
+  win.state.minimized = true;
+  win.emit('move');
+  await ctx.fire(500);
+  assert.equal(db().getSetting('global').windowBounds.width, 1111);
+  win.state.destroyed = true;
+  win.emit('move');
+  await ctx.fire(500);
+  win.state.destroyed = false;
+  win.emit('close', { preventDefault() {} });
+  assert.equal(db().getSetting('global').windowBounds.width, 1111);
+  win.state.minimized = false;
+  win.emit('move');
+  win.emit('close', { preventDefault() {} });
+  assert.equal(ctx.timers.filter((t) => t.ms === 500 && !t.cleared).length, 0);
+  assert.equal(db().getSetting('global').windowBounds.width, 1200);
+});
+
+test('on macOS closing the window hides it while remote access runs', async () => {
+  const ctx = await h.bootMain({ platform: 'darwin', before: seedGlobal({}) });
+  const win = mainOf(ctx);
+  const closeEvent = () => { const event = { prevented: false, preventDefault() { event.prevented = true; } }; win.emit('close', event); return event.prevented; };
+  assert.equal(closeEvent(), false);
+  ctx.fakes.remote.running = true;
+  assert.equal(closeEvent(), true);
+  assert.equal(win.state.visible, false);
+  assert.deepEqual(ctx.fakes.remote.events.filter(([channel]) => channel === 'window-visibility'), [['window-visibility', false]]);
+  const seen = [];
+  const { addSink } = require(h.src('broadcast.ts'));
+  addSink((channel, args) => { if (channel === 'window-visibility') seen.push(args[0]); });
+  win.emit('restore');
+  assert.equal(seen.at(-1), true);
+});
+
+test('closing the main window ends the sessions it started and its other windows', async () => {
+  const ctx = await h.bootMain({ before: seedGlobal({}) });
+  await ctx.flush();
+  const win = mainOf(ctx);
+  const { activeSessions } = ctx.first('init', 'session-cache').args[0];
+  const killed = [];
+  const session = (id, extra = {}) => ({ id, exited: false, pty: { kill: () => killed.push(id) }, ...extra });
+  activeSessions.set('running', session('running'));
+  activeSessions.set('kept', session('kept', { pty: { detach: true, kill: () => killed.push('kept') } }));
+  activeSessions.set('gone', session('gone', { exited: true }));
+  activeSessions.set('broken', session('broken', { pty: { kill() { throw new Error('already dead'); } } }));
+  const sidebar = new ctx.electron.BrowserWindow({ width: 380, height: 820 });
+  win.webContents.emit('did-create-window', sidebar, { frameName: 'axiboard-sidebar' });
+  win.emit('closed');
+  assert.deepEqual(killed, ['running']);
+  assert.deepEqual([...activeSessions.keys()], ['kept']);
+  assert.equal(sidebar.state.destroyed, true);
+  activeSessions.clear();
+  assert.equal(ctx.first('createTaskManager').result.listProcesses().length, 0);
+});

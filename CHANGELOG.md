@@ -9,10 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- In the Task Manager's disk ring, every folder of a project, and **Other files**, opens to its ten largest entries (folders and files, with what the rest adds up to); every folder in them opens in turn. A folder that holds a project says so. The projects behind "N other projects" open to their folders, too.
+- In the Task Manager's disk ring, every folder of a project, and **Other files**, opens to its ten largest entries, folders and files; every folder in them opens in turn, and **N more** opens to the next hundred. A folder that holds a project says so. The projects behind "N other projects" open to their folders, too.
 - The Task Manager shows how much disk the code graphs of codebase-memory-mcp take: in the disk's ring, and in a table of their own, in all, for each project, and those nothing uses any more, because their folder is gone or is in no project. **Free** deletes the graphs whose folder is gone; any other can be deleted or indexed again one by one.
 - In the Task Manager, a button at the top right of each card gives it the whole page (Esc goes back).
 - A terminal that runs has a **Stop** button on its row in a project's list, where a session has Archive. It asks first, as the Stop of the right-click menu does.
+- A paired phone can open the folders of the Task Manager's disk ring, see how much disk the code graphs take, delete them and index them again (Axiboard Mobile of the same version).
 
 ### Changed
 

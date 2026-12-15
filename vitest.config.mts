@@ -41,7 +41,8 @@ export default defineConfig({
     // npm run test:coverage (vitest run --coverage); scripts/check-coverage.ts reads the summary.
     coverage: {
       provider: 'v8',
-      include: ['src/renderer/**/*.{ts,tsx}'],
+      // The shared modules too: the renderer's tests run them, without what tsx adds to a module in the other suite.
+      include: ['src/renderer/**/*.{ts,tsx}', 'shared/src/**/*.ts'],
       exclude: ['**/*.test.tsx', '**/*.scenarios.ts', '**/*.generated.*', 'src/renderer/legacy/**', 'src/renderer/test-setup.ts'],
       reporter: ['json-summary', 'json', 'text-summary'],
       reportsDirectory: 'coverage/vitest',

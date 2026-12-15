@@ -8490,10 +8490,14 @@
       "              <span class=\"pm-legend-value\">4 KB</span>",
       "              <span></span>",
       "            </li>",
-      "            <li class=\"pm-legend-sub\" style=\"padding-left: 36px\">",
+      "            <li aria-expanded=\"false\" class=\"pm-legend-dir pm-legend-sub\" data-expand=\"more:10:/home/user/demo-shop\" style=\"padding-left: 36px\" tabindex=\"0\">",
       "              <span></span>",
       "              <span class=\"pm-legend-name\">",
-      "                <span class=\"pm-legend-chevron pm-legend-chevron-none\"></span>",
+      "                <span class=\"pm-legend-chevron\">",
+      "                  <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "                    <path d=\"m9 18 6-6-6-6\"></path>",
+      "                  </svg>",
+      "                </span>",
       "                2 more",
       "              </span>",
       "              <span class=\"pm-legend-value\">1 KB</span>",
@@ -8592,7 +8596,8 @@
         "method": "getDiskFolderChildren",
         "args": [
           "/home/user/demo-shop",
-          false
+          false,
+          10
         ]
       }
     ]
@@ -8753,10 +8758,14 @@
       "              <span class=\"pm-legend-value\">4 KB</span>",
       "              <span></span>",
       "            </li>",
-      "            <li class=\"pm-legend-sub\" style=\"padding-left: 36px\">",
+      "            <li aria-expanded=\"false\" class=\"pm-legend-dir pm-legend-sub\" data-expand=\"more:10:/home/user/demo-shop\" style=\"padding-left: 36px\" tabindex=\"0\">",
       "              <span></span>",
       "              <span class=\"pm-legend-name\">",
-      "                <span class=\"pm-legend-chevron pm-legend-chevron-none\"></span>",
+      "                <span class=\"pm-legend-chevron\">",
+      "                  <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\" width=\"12\">",
+      "                    <path d=\"m9 18 6-6-6-6\"></path>",
+      "                  </svg>",
+      "                </span>",
       "                2 more",
       "              </span>",
       "              <span class=\"pm-legend-value\">1 KB</span>",

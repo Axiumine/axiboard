@@ -11,7 +11,7 @@ import type { IpcMainLike } from './handler-types';
 
 export interface ProcessUsageDeps {
   measureProcessUsage(): Promise<unknown>;
-  diskUsage: { get(options: { force: boolean }): unknown; children(dir: unknown, options: { force: boolean }): Promise<unknown> };
+  diskUsage: { get(options: { force: boolean }): unknown; children(dir: unknown, options: { force: boolean; limit: unknown }): Promise<unknown> };
 }
 
 interface Measurement {
@@ -33,7 +33,7 @@ export function register(ipcMain: IpcMainLike, get: () => ProcessUsageDeps): voi
   });
   // How much disk each project takes with its attached folders (disk-usage.js):
   // measured in the background, kept for half an hour; the Task Manager's disk
-  // ring asks while it is open, "Measure again" forces a new measurement, and a folder opens to its ten largest entries.
+  // ring asks while it is open, "Measure again" forces a new measurement, and a folder opens to its ten largest entries, or as many as asked.
   ipcMain.handle('get-project-disk-usage', (_event: unknown, force: unknown) => get().diskUsage.get({ force: force === true }));
-  ipcMain.handle('get-disk-folder-children', (_event: unknown, dir: unknown, force: unknown) => get().diskUsage.children(dir, { force: force === true }));
+  ipcMain.handle('get-disk-folder-children', (_event: unknown, dir: unknown, force: unknown, limit: unknown) => get().diskUsage.children(dir, { force: force === true, limit }));
 }

@@ -202,7 +202,7 @@ class GraphUsage implements GraphUsageService {
 
 const createGraphUsage = (options: GraphUsageOptions): GraphUsageService => new GraphUsage(options);
 
-/** What the Task Manager asks for, for the desktop's windows only: a paired phone may not call it (remote-api.ts). */
+/** What the Task Manager asks for, from a window or from a paired phone (remote-process-usage.ts checks what a phone sends). */
 function registerGraphUsage(ipcMain: IpcMainLike, options: GraphUsageOptions): void {
   const usage = createGraphUsage(options);
   ipcMain.handle('get-graph-usage', (_event: unknown, force: unknown) => usage.get({ force: force === true }));

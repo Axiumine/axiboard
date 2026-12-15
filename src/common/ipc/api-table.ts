@@ -47,7 +47,7 @@ export const API_TABLE = {
   getActiveTerminals: { kind: 'invoke', channel: 'get-active-terminals', args: [] },
   stopSession: { kind: 'invoke', channel: 'stop-session', args: ['id'] },
   getProcessUsage: { kind: 'invoke', channel: 'get-process-usage', args: [] },
-  getDiskFolderChildren: { kind: 'invoke', channel: 'get-disk-folder-children', args: ['dir', 'force'] },
+  getDiskFolderChildren: { kind: 'invoke', channel: 'get-disk-folder-children', args: ['dir', 'force', 'limit'] },
   getGraphUsage: { kind: 'invoke', channel: 'get-graph-usage', args: ['force'] },
   deleteGraphs: { kind: 'invoke', channel: 'delete-graphs', args: ['state', 'names'] },
   reindexGraph: { kind: 'invoke', channel: 'reindex-graph', args: ['name'] },

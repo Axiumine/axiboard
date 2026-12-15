@@ -9,8 +9,9 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { TaskManagerController } from './controller';
 import { TaskManagerBody } from './TaskManager';
-import { graphTitle, groupGraphs, indexedTwice, withGraphs } from './graph-model';
-import type { Graph, GraphUsage, TaskManagerHost } from './types';
+import { deleteQuestion, graphTitle, groupGraphs, indexedTwice, notDeleted, withGraphs } from '../../../../shared/src/graph-groups';
+import type { Graph, GraphUsage } from '../../../../shared/src/graph-groups';
+import type { TaskManagerHost } from './types';
 
 const GB = 1e9;
 const graph = (name: string, path: string, bytes: number, extra: Partial<Graph> = {}): Graph => ({
@@ -383,4 +384,19 @@ test('in the ring the graphs come first, out of the files that are in no project
   expect(brief(withGraphs([slice('used', 800, 'Used'), slice('free', 200)], 100)), 'the projects are still being measured').toEqual([['graphs', 'Code graphs', 100], ['used', 'Other files', 700], ['free', 'free', 200]]);
   expect(brief(withGraphs([slice('other-files', 40), slice('free', 60)], 100))[0], 'never more than there is').toEqual(['graphs', 'Code graphs', 40]);
   expect(withGraphs(rings, null)).toBe(rings);
+});
+
+test('a delete says what goes, for one graph and for more, and what it could not do', () => {
+  const format = (bytes: number) => `${bytes}B`;
+  const graph = (name: string, bytes: number): Graph => ({ name, path: `/work/${name}`, bytes, state: 'gone', projectId: null, projectName: null, folder: null });
+  const one = deleteQuestion([graph('shop', 5)], 'loose', format);
+  expect(one.title).toBe('Delete the code graph of “shop” and free 5B?');
+  expect(one.text).toMatch(/^It comes back when the folder is indexed again\.\n\nThe index goes, .* Your files are not touched\.$/);
+  const two = deleteQuestion([graph('shop', 5), graph('blog', 7)], 'gone', format);
+  expect(two.title).toBe('Delete 2 code graphs and free 12B?');
+  expect(two.text).toContain('Their folders are no longer on this computer');
+  expect(notDeleted({ ok: false, error: 'It is busy' }, 2)).toBe('It is busy');
+  expect(notDeleted({ ok: true, deleted: ['a', 'b'], freedBytes: 12, failed: [], skipped: [] }, 2)).toBe('');
+  expect(notDeleted({ ok: true, deleted: [], freedBytes: 0, failed: [{ name: 'a', error: 'locked' }], skipped: ['b'] }, 2))
+    .toBe('2 of 2 code graphs could not be deleted.\n\na: locked\nb: it changed in the meantime');
 });

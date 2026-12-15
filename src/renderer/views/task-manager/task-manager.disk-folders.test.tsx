@@ -10,6 +10,7 @@ process.env.TZ = 'UTC';
 import { expect, test } from 'vitest';
 import { createRequire } from 'node:module';
 import type * as React from 'react';
+import type { DiskEntry } from '../../../../shared/src/disk-tree';
 import { renderTaskManagerWindow } from './TaskManager';
 
 type View = {
@@ -47,7 +48,8 @@ const projectDisk = {
 
 const entry = (dir: string, name: string, bytes: number, isDir = true) => ({ path: `${dir}/${name}`, name, bytes, isDir });
 const none = { count: 0, bytes: 0 };
-const listing: Record<string, unknown> = {
+type Listing = { ok: boolean; entries: DiskEntry[]; others: typeof none };
+const listing: Partial<Record<string, Listing>> = {
   '/work/demo': {
     ok: true,
     entries: [entry('/work/demo', 'node_modules', 2 * GB), entry('/work/demo', 'dump.sql', 400 * MB, false), entry('/work/demo', 'src', 100 * MB)],
@@ -58,18 +60,25 @@ const listing: Record<string, unknown> = {
   '/': { ok: true, entries: [entry('', 'usr', 20 * GB), { ...entry('', 'work', 3 * GB), hasProjects: true }], others: none },
 };
 
+/** A folder's answer, as main cuts it at the limit. */
+function upTo({ ok, entries, others }: Listing, limit: number): Listing {
+  const rest = entries.slice(limit);
+  return { ok, entries: entries.slice(0, limit), others: { count: others.count + rest.length, bytes: others.bytes + rest.length * MB } };
+}
+
 /** The window, whose folders answer from `listing`; `asked` collects every question. */
 async function open() {
-  const asked: [string, boolean][] = [];
+  const asked: [string, boolean, number][] = [];
   const view = await renderTaskManagerWindow<View>(golden, {
     time: NOW,
     results: {
       getProjects: () => Promise.resolve([]),
       getProcessUsage: () => Promise.resolve(usage),
       getProjectDiskUsage: () => Promise.resolve(projectDisk),
-      getDiskFolderChildren: (dir: string, again: boolean) => {
-        asked.push([dir, again]);
-        return Promise.resolve(listing[dir] ?? { ok: false });
+      getDiskFolderChildren: (dir: string, again: boolean, limit: number) => {
+        asked.push([dir, again, limit]);
+        const all = listing[dir];
+        return Promise.resolve(all ? upTo(all, limit) : { ok: false });
       },
     },
   });
@@ -85,7 +94,7 @@ test('a folder of the disk legend opens to its largest entries, and those open t
   expect(asked).toEqual([]);
 
   await view.click('[data-expand="dir:/work/demo"]');
-  expect(asked).toEqual([['/work/demo', false]]);
+  expect(asked).toEqual([['/work/demo', false, 10]]);
   expect(rows()).toEqual(['demoproject folder', 'node_modules', 'dump.sql', 'src', '7 more']);
   expect(row('/work/demo')?.getAttribute('aria-expanded')).toBe('true');
   expect(row('/work/demo/dump.sql'), 'a file does not open').toBeNull();
@@ -119,7 +128,7 @@ test('"Other files" opens the disk, and a folder with projects in it says so', {
   const { view, asked, rows } = await open();
   expect(view.document.querySelector('[data-expand="disk:other-files"]')?.getAttribute('aria-expanded')).toBe('false');
   await view.click('[data-expand="disk:other-files"]');
-  expect(asked).toEqual([['/', false]]);
+  expect(asked).toEqual([['/', false, 10]]);
   expect(rows()).toEqual(['usr', 'workincludes projects']);
   await view.click('[data-expand="dir:/work"]');
   expect(asked.map(question => question[0])).toEqual(['/', '/work']);
@@ -137,8 +146,29 @@ test('"Measure again" reads the open folders again and forgets the closed ones',
   asked.length = 0;
   await view.click('[data-disk-action="measure"]');
   await view.tick(0);
-  expect(asked).toEqual([['/work/demo', true]]);
+  expect(asked).toEqual([['/work/demo', true, 10]]);
   await view.click('[data-expand="dir:/work/demo/node_modules"]');
-  expect(asked).toEqual([['/work/demo', true], ['/work/demo/node_modules', false]]);
+  expect(asked).toEqual([['/work/demo', true, 10], ['/work/demo/node_modules', false, 10]]);
+  await view.unmount();
+});
+
+test('"N more" opens to the next entries, closes again, and stays open when measured again', { skip, timeout: TIMEOUT }, async () => {
+  listing['/work/demo'] = { ok: true, entries: Array.from({ length: 130 }, (_, i) => entry('/work/demo', `f${i}`, MB, false)), others: none };
+  const { view, asked, rows } = await open();
+  await view.click('[data-expand^="disk:project"]');
+  await view.click('[data-expand="dir:/work/demo"]');
+  expect(rows().slice(-2)).toEqual(['f9', '120 more']);
+  await view.click('[data-expand="more:10:/work/demo"]');
+  expect(asked.at(-1)).toEqual(['/work/demo', false, 110]);
+  expect(rows().slice(10, 13)).toEqual(['f9', '120 more', 'f10']);
+  expect(rows().at(-1)).toBe('20 more');
+  await view.click('[data-expand="more:110:/work/demo"]');
+  expect(rows().at(-1)).toBe('f129');
+  asked.length = 0;
+  await view.click('[data-disk-action="measure"]');
+  await view.tick(0);
+  expect(asked).toEqual([['/work/demo', true, 210]]);
+  await view.click('[data-expand="more:10:/work/demo"]');
+  expect(rows().at(-1)).toBe('120 more');
   await view.unmount();
 });

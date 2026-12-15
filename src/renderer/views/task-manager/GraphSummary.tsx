@@ -3,9 +3,9 @@
 // The code graphs' card, over their list (GraphList.tsx): how much they take
 // together, whose they are, and the button that frees what nothing uses.
 import * as React from 'react';
-import { bytesOf, countOf, groupGraphs } from './graph-model';
+import { bytesOf, countOf, groupGraphs } from '../../../../shared/src/graph-groups';
+import type { Graph, GraphState, GraphUsage } from '../../../../shared/src/graph-groups';
 import type { GraphsSnapshot } from './graph-store';
-import type { Graph, GraphState, GraphUsage } from './types';
 
 export type GraphActions = {
   format: (bytes: number) => string;

@@ -44,49 +44,6 @@ export type ProcessUsage = Omit<UsageData, 'owners' | 'disks'> & {
 
 export type ProjectDisk = ProjectDiskUsage;
 
-/** One entry of a folder opened in the disk legend (get-disk-folder-children). */
-export type DiskEntry = { path: string; name: string; bytes: number | null; isDir: boolean; hasProjects?: boolean };
-
-/** A folder of the disk legend: loading, or its largest entries. */
-export type DiskDirState = {
-  status: 'loading' | 'ready' | 'error';
-  entries: DiskEntry[];
-  /** The entries that are not listed. */
-  others: { count: number; bytes: number };
-  /** When the entries were read. */
-  at: number;
-};
-
-/** Whose a code graph is (src/main/graph-usage.ts): a project's, of a folder in no project, or of a folder that is gone. */
-export type GraphState = 'project' | 'loose' | 'gone';
-
-/** One code graph of codebase-memory-mcp, as get-graph-usage gives it. */
-export type Graph = {
-  name: string;
-  path: string;
-  bytes: number;
-  state: GraphState;
-  projectId: string | null;
-  projectName: string | null;
-  /** The project's folder it is of; null when it is only inside one. */
-  folder: string | null;
-};
-
-/** The answer of get-graph-usage. `graphs` is null until they were measured once. */
-export type GraphUsage = {
-  ok: boolean;
-  measuring: boolean;
-  measuredAt: number | null;
-  graphs: Graph[] | null;
-  totalBytes: number | null;
-  error: { code: string | null; message: string } | null;
-};
-
-/** The answer of delete-graphs. */
-export type GraphsDeleted =
-  | { ok: true; deleted: string[]; freedBytes: number; failed: { name: string; error: string }[]; skipped: string[] }
-  | { ok: false; error: string };
-
 export type OwnerRef =
   | { kind: 'task'; projectPath: string | undefined; label: string | undefined }
   | { kind: 'session'; id: string };

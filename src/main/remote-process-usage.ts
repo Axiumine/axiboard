@@ -7,7 +7,10 @@
 // Parameters are positional, in the order of the IPC handlers in main.js.
 //
 // A paired phone can already stop sessions and run any command in a terminal,
-// so stopping or killing what a session started gives it nothing new.
+// so stopping or killing what a session started gives it nothing new. Nor does
+// deleting a code graph, which an index makes again: graph-usage.ts deletes
+// only the graphs that still are in the state the phone showed, and
+// disk-usage.ts opens only the folders of a project or of a disk.
 
 import { allow } from './remote-api';
 
@@ -28,10 +31,19 @@ function isOwner(v: unknown): boolean {
 }
 
 const isPid = (v: unknown): boolean => Number.isInteger(v) && (v as number) > 0 && (v as number) < 2 ** 31;
+const isName = isString(1000);
+const isNames = (v: unknown): boolean => Array.isArray(v) && v.length > 0 && v.length <= 1000 && v.every(isName);
+const isGraphState = (v: unknown): boolean => v === 'project' || v === 'loose' || v === 'gone';
+/** How many entries of a folder to list. */
+const isOptionalLimit = (v: unknown): boolean => v === undefined || v === null || (Number.isInteger(v) && (v as number) > 0 && (v as number) <= 100_000);
 const isOptionalBool = (v: unknown): boolean => v === undefined || v === null || typeof v === 'boolean';
 
 allow('get-process-usage');
 allow('get-project-disk-usage', [isOptionalBool]);
+allow('get-disk-folder-children', [isString(4096), isOptionalBool, isOptionalLimit]);
+allow('get-graph-usage', [isOptionalBool]);
+allow('delete-graphs', [isGraphState, isNames]);
+allow('reindex-graph', [isName]);
 allow('stop-owner', [isOwner]);
 allow('kill-owned-process', [isOwner, isPid, isOptionalBool]);
 allow('force-stop-owner', [isOwner]);

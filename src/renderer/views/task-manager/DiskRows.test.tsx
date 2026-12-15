@@ -7,7 +7,8 @@ import { expect, test } from 'vitest';
 import { diskDetails } from './DiskRows';
 import type { Snapshot } from './controller';
 import type { ProjectFolderSize, ProjectSize } from '../../../../shared/src/usage-chart';
-import type { DiskDirState, ProcessUsage } from './types';
+import type { DiskDirState } from '../../../../shared/src/disk-tree';
+import type { ProcessUsage } from './types';
 
 const format = (bytes: number) => `${bytes}B`;
 const data = { disks: [{ name: 'Root', mount: '/', totalBytes: 100, freeBytes: 50 }] } as ProcessUsage;
@@ -17,7 +18,7 @@ const folder = (path: string, extra: Partial<ProjectFolderSize> = {}): ProjectFo
 });
 const project = (folders: ProjectFolderSize[]): ProjectSize => ({ id: 'p', name: 'demo', status: null, bytes: 10, ringBytes: 10, folders });
 
-const dirState = (state: Partial<DiskDirState>): DiskDirState => ({ status: 'ready', entries: [], others: { count: 0, bytes: 0 }, at: 0, ...state });
+const dirState = (state: Partial<DiskDirState>): DiskDirState => ({ status: 'ready', entries: [], others: { count: 0, bytes: 0 }, limit: 10, at: 0, ...state });
 
 function snap(open: string[], dirs: Record<string, DiskDirState>): Snapshot {
   return {
@@ -49,7 +50,7 @@ test('a project lists its folders, with what each is, and the ones that open', (
   expect(rows[0]?.querySelector('.pm-legend-chevron.open')).toBeNull();
 });
 
-test('an open folder lists its largest entries, the opened ones inside it, and the rest in one line', () => {
+test('an open folder lists its largest entries, the opened ones inside it, and the rest behind a row that opens', () => {
   const slice = { kind: 'project' as const, project: project([folder('/work/demo')]) };
   const dirs = {
     '/work/demo': dirState({
@@ -69,7 +70,8 @@ test('an open folder lists its largest entries, the opened ones inside it, and t
   expect(rows[2]?.style.paddingLeft).toBe('50px');
   expect(rows[3]?.querySelector('.pm-legend-chevron-none'), 'a file has room for the chevron').not.toBeNull();
   expect(rows[3]?.getAttribute('data-expand'), 'a file does not open').toBeNull();
-  expect(rows[5]?.getAttribute('data-expand'), 'nor does the line of the rest').toBeNull();
+  expect(rows[5]?.getAttribute('data-expand')).toBe('more:10:/work/demo');
+  expect(rows[5]?.getAttribute('aria-expanded')).toBe('false');
 });
 
 test('a folder being read, unreadable or empty says so; one never asked lists nothing', () => {

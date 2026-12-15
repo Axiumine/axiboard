@@ -71,6 +71,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "delete-graphs": {
+  "params": 2,
+  "kind": "channel"
+ },
  "delete-project": {
   "params": 1,
   "kind": "channel"
@@ -207,6 +211,10 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-disk-folder-children": {
+  "params": 3,
+  "kind": "channel"
+ },
  "get-effective-settings": {
   "params": 1,
   "kind": "channel"
@@ -261,6 +269,10 @@
  },
  "get-global-settings": {
   "params": 0,
+  "kind": "channel"
+ },
+ "get-graph-usage": {
+  "params": 1,
   "kind": "channel"
  },
  "get-harnesses": {
@@ -589,6 +601,10 @@
  },
  "read-session-tail": {
   "params": 2,
+  "kind": "channel"
+ },
+ "reindex-graph": {
+  "params": 1,
   "kind": "channel"
  },
  "remove-opened-file": {

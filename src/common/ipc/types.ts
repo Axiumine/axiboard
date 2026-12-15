@@ -46,7 +46,7 @@ export interface WindowApi {
   getActiveTerminals(): Promise<unknown>;
   stopSession(id?: unknown): Promise<unknown>;
   getProcessUsage(): Promise<unknown>;
-  getDiskFolderChildren(dir?: unknown, force?: unknown): Promise<unknown>;
+  getDiskFolderChildren(dir?: unknown, force?: unknown, limit?: unknown): Promise<unknown>;
   getGraphUsage(force?: unknown): Promise<unknown>;
   deleteGraphs(state?: unknown, names?: unknown): Promise<unknown>; reindexGraph(name?: unknown): Promise<unknown>;
   stopOwner(owner?: unknown): Promise<unknown>;

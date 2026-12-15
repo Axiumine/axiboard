@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The code graphs of the Task Manager, one row per group (graph-model.ts) that
+// The code graphs of the Task Manager, one row per group (graph-groups.ts) that
 // opens on its graphs: first what to review, then each project with a bar
 // against the largest one.
 import * as React from 'react';
 import { CHEVRON } from './chevron';
-import { countOf, graphTitle, groupGraphs, indexedTwice } from './graph-model';
-import type { GraphGroup } from './graph-model';
+import { countOf, graphTitle, groupGraphs, indexedTwice } from '../../../../shared/src/graph-groups';
+import type { Graph, GraphGroup } from '../../../../shared/src/graph-groups';
 import type { GraphsSnapshot } from './graph-store';
 import type { GraphActions } from './GraphSummary';
-import type { Graph } from './types';
 
 export type GraphListActions = GraphActions & {
   toggle: (key: string) => void;

@@ -20,8 +20,9 @@ function fixture(t) {
 }
 
 /** A lister over `folders` whose du says what `sizes` says; `clock.now` is the time. */
-function lister({ folders, mounts, sizes = new Map(), clock = { now: 1000 }, calls = [] }) {
+function lister({ folders, mounts, sizes = new Map(), clock = { now: 1000 }, calls = [], maxEntries }) {
   return createChildren({
+    maxEntries,
     folders: () => folders,
     mounts,
     sizesOf: async (dirs) => { calls.push(dirs); return new Map(dirs.map(d => [d, sizes.get(d) ?? 0])); },
@@ -47,6 +48,44 @@ test('the ten largest entries, folders and files, with the rest summed up', asyn
   assert.equal(answer.entries[1].isDir, true);
   assert.equal(answer.entries[1].hasProjects, undefined);
   assert.deepEqual(answer.others, { count: 3, bytes: 3000 + 2000 + 1000 });
+});
+
+test('asked for more, a folder lists as many entries as asked, from the same measurement', async (t) => {
+  const { dir } = fixture(t);
+  const root = dir('p');
+  const sizes = new Map();
+  for (let i = 1; i <= 25; i++) sizes.set(dir('p', `d${String(i).padStart(2, '0')}`), i * 1000);
+  const calls = [];
+  const { children } = lister({ folders: [root], sizes, calls });
+  assert.deepEqual((await children(root)).others, { count: 15, bytes: 120_000 });
+  const more = await children(root, { limit: 22 });
+  assert.equal(more.entries.length, 22);
+  assert.deepEqual(more.entries.slice(9, 12).map(e => e.name), ['d16', 'd15', 'd14']);
+  assert.deepEqual(more.others, { count: 3, bytes: 6000 });
+  const all = await children(root, { limit: 500 });
+  assert.equal(all.entries.length, 25);
+  assert.deepEqual(all.others, { count: 0, bytes: 0 });
+  assert.equal(calls.length, 1, 'measured once');
+  for (const bad of [0, -1, 1.5, Number.NaN, '50', null, undefined]) {
+    assert.equal((await children(root, { limit: bad })).entries.length, 10, String(bad));
+  }
+});
+
+test('folders with a great many entries do not pile up in the kept answers', async (t) => {
+  const { dir } = fixture(t);
+  const root = dir('p');
+  const [a, b] = [dir('p', 'a'), dir('p', 'b')];
+  for (let i = 0; i < 4; i++) { fs.writeFileSync(path.join(a, `f${i}`), 'x'); fs.writeFileSync(path.join(b, `f${i}`), 'x'); }
+  const calls = [];
+  const { children } = lister({ folders: [root], calls, maxEntries: 6 });
+  await children(a);
+  await children(a);
+  assert.equal(calls.length, 1, 'kept');
+  await children(b);
+  await children(b);
+  assert.equal(calls.length, 2, 'kept too');
+  await children(a);
+  assert.equal(calls.length, 3, 'the first made room for the second');
 });
 
 test('entries of the same size come in the order of their names, and links are left out', async (t) => {
@@ -139,14 +178,15 @@ test('answers are kept for ten minutes, and force measures again', async (t) => 
   const clock = { now: 1000 };
   const calls = [];
   const { children, forget } = lister({ folders: [root], clock, calls });
-  const first = await children(root);
-  assert.equal(await children(root), first, 'kept');
-  assert.equal(calls.length, 1);
+  await children(root);
+  await children(root);
+  assert.equal(calls.length, 1, 'kept');
   clock.now += 9 * 60 * 1000;
-  assert.equal(await children(root), first, 'still fresh');
+  await children(root);
+  assert.equal(calls.length, 1, 'still fresh');
   clock.now += 2 * 60 * 1000;
-  assert.notEqual(await children(root), first, 'old');
-  assert.equal(calls.length, 2);
+  await children(root);
+  assert.equal(calls.length, 2, 'old');
   await children(root, { force: true });
   assert.equal(calls.length, 3, 'force');
   await children(root, { force: false });
@@ -162,8 +202,8 @@ test('two questions for the same folder at once are one measurement', async (t) 
   dir('p', 'sub');
   const calls = [];
   const { children } = lister({ folders: [root], calls });
-  const [a, b] = await Promise.all([children(root), children(root)]);
-  assert.equal(a, b);
+  const [a, b] = await Promise.all([children(root), children(root, { limit: 50 })]);
+  assert.deepEqual(a, b);
   assert.equal(calls.length, 1);
 });
 
@@ -193,4 +233,15 @@ test('entries with no size are unknown, sort by name, and add up to nothing in t
   assert.ok(answer.entries.every(e => e.bytes === null));
   assert.deepEqual(answer.entries.map(e => e.name).slice(0, 3), ['f00.bin', 'f01.bin', 'f02.bin']);
   assert.deepEqual(answer.others, { count: 3, bytes: 0 });
+});
+
+test('the window\'s question reaches children() with its folder, its force and its limit', async () => {
+  const { register } = require(srcPaths.file('ipc/process-usage'));
+  const handlers = new Map();
+  const asked = [];
+  register({ handle: (channel, fn) => handlers.set(channel, fn) }, () => ({ diskUsage: { children: async (...args) => { asked.push(args); return 'answer'; } } }));
+  const ask = handlers.get('get-disk-folder-children');
+  assert.equal(await ask(null, '/work/demo', true, 110), 'answer');
+  await ask(null, '/work/demo', 'yes');
+  assert.deepEqual(asked, [['/work/demo', { force: true, limit: 110 }], ['/work/demo', { force: false, limit: undefined }]]);
 });

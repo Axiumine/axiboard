@@ -1579,15 +1579,15 @@ function ignorePattern(rel: string) {
   return `/${escaped}/`;
 }
 
-/** The text without this module's block, and whether it had one. */
-function stripBlock(text: unknown) {
+/** The text without this module's block. */
+function stripBlock(text: unknown): string {
   const lines = String(text).split('\n');
   const start = lines.findIndex(l => l.trim() === IGNORE_START);
-  if (start < 0) return { text: String(text), had: false };
+  if (start < 0) return String(text);
   let end = lines.findIndex((l, i) => i > start && l.trim() === IGNORE_END);
   if (end < 0) end = lines.length - 1;
   const rest = [...lines.slice(0, start), ...lines.slice(end + 1)].join('\n').replace(/\n{3,}/g, '\n\n');
-  return { text: rest, had: true };
+  return rest;
 }
 
 function defaultRunGit(cwd: string, args: string[]): Promise<string | null> {
@@ -1629,17 +1629,15 @@ async function reconcileFolder(folderPath: string, known?: Map<string, FolderEnt
   if (stat) {
     try { text = fs.readFileSync(file, 'utf8'); } catch { return { changed: false }; }
   }
-  const { text: rest, had } = stripBlock(text);
+  const rest = stripBlock(text);
   const block = inside.length ? [IGNORE_START, ...inside.map(ignorePattern), IGNORE_END].join('\n') : '';
   const next = block ? `${rest.trimEnd() ? `${rest.trimEnd()}\n\n` : ''}${block}\n` : rest;
   if (next === text) { exclusionIssues.delete(folderPath); return { changed: false }; }
-  if (!block && !had) { exclusionIssues.delete(folderPath); return { changed: false }; }
   const isRepo = fs.existsSync(path.join(folderPath, '.git'));
   if (stat && isRepo && (await runGit(folderPath, ['ls-files', '--error-unmatch', '--', IGNORE_FILE])) != null) {
     if (inside.length) exclusionIssues.set(folderPath, { reason: 'tracked', inside }); else exclusionIssues.delete(folderPath);
     return { changed: false };
   }
-  if (!next.trim() && !stat) { exclusionIssues.delete(folderPath); return { changed: false }; }
   if (!next.trim()) fs.rmSync(file, { force: true });
   else fs.writeFileSync(file, next, 'utf8');
   if (!stat && isRepo) await keepOutOfGit(folderPath).catch(() => {});
@@ -2192,7 +2190,7 @@ function sessionLaunch(projectId: string | null | undefined, harnessId: string, 
     if (claudeConfigFile ? locator.registeredServer({ configPath: claudeConfigFile }) : agents.claude === 'global') return {};
     const dir = typeof cbmDir === 'function' ? cbmDir() : cbmDir;
     if (!dir) return {};
-    const file = path.join(dir, `mcp-${s.toolProfile || 'all'}.json`);
+    const file = path.join(dir, `mcp-${s.toolProfile}.json`);
     const config = { mcpServers: { [locator.SERVER_NAME]: { type: 'stdio', command: found.path, args } } };
     const text = JSON.stringify(config, null, 2) + '\n';
     try {

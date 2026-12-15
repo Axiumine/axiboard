@@ -7,12 +7,6 @@
 const HEADER_END = Buffer.from('\r\n\r\n');
 export const MAX_MESSAGE = 64 * 1024 * 1024;
 
-/** A message (a JSON string or an object) as the bytes to write to a server. */
-export function encodeMessage(message: string | object): Buffer {
-  const body = Buffer.from(typeof message === 'string' ? message : JSON.stringify(message), 'utf8');
-  return Buffer.concat([Buffer.from(`Content-Length: ${body.length}\r\n\r\n`, 'ascii'), body]);
-}
-
 /**
  * Reads a server's output: push() takes each chunk as it comes and returns
  * the whole messages it completes, as JSON strings. A header without a
@@ -47,4 +41,10 @@ export class MessageReader {
     }
     return messages;
   }
+}
+
+/** A message (a JSON string or an object) as the bytes to write to a server. */
+export function encodeMessage(message: string | object): Buffer {
+  const body = Buffer.from(typeof message === 'string' ? message : JSON.stringify(message), 'utf8');
+  return Buffer.concat([Buffer.from(`Content-Length: ${body.length}\r\n\r\n`, 'ascii'), body]);
 }

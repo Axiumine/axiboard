@@ -176,6 +176,11 @@ describe('openFormDialog', () => {
     expect(handle.dialog.getAttribute('aria-busy')).toBeNull();
   });
 
+  test('focuses an element that has no text to select', () => {
+    const handle = openFormDialog({ title: 'T', bodyHtml: '<button id="go" type="button">Go</button>', focusSelector: '#go' });
+    expect(document.activeElement).toBe(handle.dialog.querySelector('#go'));
+  });
+
   test('focuses what the selector names, and selects its text', () => {
     const handle = openFormDialog({ title: 'T', bodyHtml: '<input id="a" value="abc"><input id="b" value="xyz">', focusSelector: '#b' });
     expect(document.activeElement).toBe(handle.dialog.querySelector('#b'));

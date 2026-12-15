@@ -150,6 +150,13 @@ describe('off macOS', () => {
 });
 
 describe('the bar', () => {
+  test('the close button closes the bar', () => {
+    const { controller, calls } = recordingController();
+    render(<FindWidget controller={controller} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(calls).toEqual([['close']]);
+  });
+
   test('the option and step buttons keep the focus in the field when pressed', () => {
     const { controller } = recordingController();
     render(<FindWidget controller={controller} className="in-chat" />);

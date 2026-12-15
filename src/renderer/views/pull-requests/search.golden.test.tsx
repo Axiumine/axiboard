@@ -11,9 +11,7 @@
 /// <reference types="node" />
 import '../../../../testing/pull-requests-page-setup';
 import { test, expect } from 'vitest';
-import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as search from './search';

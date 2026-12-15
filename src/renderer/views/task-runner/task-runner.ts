@@ -27,7 +27,6 @@ import { WebLinksAddon } from '@xterm/addon-web-links';
 import { WebglAddon } from '@xterm/addon-webgl';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { terminalContrast, terminalTheme } from '../../terminal/terminal-themes';
-import type { TerminalTheme } from '../../terminal/terminal-themes';
 import { closeOnMenu } from '../../ui/context-menu';
 import { placeOverlay } from '../../ui/overlay-target';
 import { listenOnBothWindows, listenOnThisWindow, queryAllInPage } from '../sidebar/owner-document';

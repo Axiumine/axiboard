@@ -19,7 +19,7 @@ import '../../../../testing/pull-requests-page-setup';
 import { describe, expect, test } from 'vitest';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { Fragment, createElement } from 'react';
+import { createElement } from 'react';
 import { PrEditor } from './pr-editor';
 import type { EditorButton, PrEditorPreviewResult } from './pr-editor';
 

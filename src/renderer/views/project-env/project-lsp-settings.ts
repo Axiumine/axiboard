@@ -78,7 +78,7 @@ async function renderProjectLanguageServers(project: { id: string }, el: HTMLEle
       off,
       onSwitchOn: async () => {
         await api().setLanguageServers(true);
-        renderProjectLanguageServers(project, el, detectBtn);
+        await renderProjectLanguageServers(project, el, detectBtn);
       },
       onToggle: async (serverId, on) => {
         const result = await api().setProjectLspServer(project.id, serverId, on);

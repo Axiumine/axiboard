@@ -240,16 +240,16 @@ export function bindPanel(c: Ctx): () => void {
   for (const toggle of harnessToggles()) {
     toggle.addEventListener('change', () => {
       syncHarnessLock();
-      saveField('disabledHarnesses', readControl('disabledHarnesses'), `harness:${toggle.dataset.harness}`);
+      void saveField('disabledHarnesses', readControl('disabledHarnesses'), `harness:${toggle.dataset.harness}`);
     });
   }
   body.querySelectorAll<HTMLInputElement>('.use-global-cb').forEach(cb => {
     cb.addEventListener('change', () => {
       const key = cb.dataset.field!;
       controlOf(key)!.disabled = cb.checked;
-      if (!cb.checked) { saveField(key, readControl(key), key); return; }
+      if (!cb.checked) { void saveField(key, readControl(key), key); return; }
       writeControl(key, values.inheritedValue(key));
-      saveField(key, null, key);
+      void saveField(key, null, key);
     });
   });
   const themeSelect = controlOf('appTheme');
@@ -266,7 +266,7 @@ export function bindPanel(c: Ctx): () => void {
     const picker = accentGroup.querySelector<HTMLInputElement>('#sv-accent-color')!;
     const choose = (color: unknown) => {
       showAccent(w().AccentColor!.apply(color));
-      saveField('accentColor', readControl('accentColor'), 'accentColor');
+      void saveField('accentColor', readControl('accentColor'), 'accentColor');
     };
     accentGroup.querySelectorAll<HTMLElement>('.sv-accent-swatch').forEach(b => { b.onclick = () => choose(b.dataset.accent); });
     picker.addEventListener('input', () => { w().AccentColor!.apply(picker.value); });

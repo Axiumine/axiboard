@@ -21,8 +21,7 @@ export function styleObject(text: string): CSSProperties {
     if (at < 0) continue;
     const name = declaration.slice(0, at).trim();
     if (!name) continue;
-    const value = declaration.slice(at + 1).trim();
-    out[name.startsWith('--') ? name : name.toLowerCase().replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())] = value;
+    out[name.startsWith('--') ? name : name.toLowerCase().replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())] = declaration.slice(at + 1).trim();
   }
   return out as CSSProperties;
 }

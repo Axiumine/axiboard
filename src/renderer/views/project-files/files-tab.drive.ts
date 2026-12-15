@@ -501,7 +501,7 @@ export interface Driver {
 
 export function makeDriver(view: View, log: unknown[], project: Project): Driver {
   const rec = new Recorder(view, log);
-  const d: Driver = {
+  return {
     view, project, rec,
     snap: step => { rec.snap(step); },
     draw: async () => {
@@ -530,15 +530,12 @@ export function makeDriver(view: View, log: unknown[], project: Project): Driver
     emit: (method, ...args) => view.emit(method, ...args),
     setResult: (method, result) => view.fake.setResult(method, result),
   };
-  return d;
 }
 
 type Step = (d: Driver) => Promise<void>;
 /** The page's clock (the fake one), not the test's. */
 const pageNow = (win: Win): number => (win as unknown as { Date: DateConstructor }).Date.now();
 const sleepTick = async (d: Driver) => { for (let i = 0; i < 3; i++) await d.view.settle(); };
-
-const mac = { platform: 'darwin' };
 
 /** A scenario: the page it opens and the interactions it runs. */
 export interface Scenario { page?: PageOpts; draw?: boolean; run: Step }
@@ -1002,7 +999,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       await sleepTick(d);
       await d.tick(20000);
       d.snap('the mention is typed at the deadline');
-      d.view.run(win => { (win.sendChatPrefill as Fn)('unknown'); });
+      await d.view.run(win => { (win.sendChatPrefill as Fn)('unknown'); });
       d.snap('nothing waits for an unknown chat');
     },
   },

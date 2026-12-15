@@ -9,7 +9,7 @@
 // other classic scripts, read when used. The functions call each other through the returned
 // object, so a test can stand in for one of them as it stubbed the global.
 import { ICONS } from '../../ui/icons';
-import { cleanDisplayName, cliCanFork, escapeAttr, escapeHtml, formatDate, harnessIcon, harnessLabel } from '../../ui/utils';
+import { cleanDisplayName, escapeAttr, escapeHtml, harnessIcon, harnessLabel } from '../../ui/utils';
 import type { HelpersEnv } from './env';
 import { createHoverPreview } from './hover-preview';
 import type { HoverPreview } from './hover-preview';
@@ -449,7 +449,7 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
       row.dataset.sessionId = id;
       mountIsland(row, createElement(views.SessionRowParts, { model, handlers: views.sessionRowHandlers(session, model, hoverPreview) }), { sync: true });
       // After the root's listeners: a button that stopped the click (React) keeps it from the row.
-      row.onclick = (e) => { if (e.cancelBubble) return; if (hoverPreview) hover.hideSessionHoverPreview(id); env.selectSession(session); };
+      row.onclick = (e) => { if ((e as unknown as { cancelBubble: boolean }).cancelBubble) return; if (hoverPreview) hover.hideSessionHoverPreview(id); env.selectSession(session); };
       row.oncontextmenu = (e) => {
         e.preventDefault();
         e.stopPropagation();

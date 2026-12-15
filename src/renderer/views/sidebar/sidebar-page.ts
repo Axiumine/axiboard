@@ -43,6 +43,7 @@ export interface SidebarPage {
 export function buildSidebarPage(target: Document, source: Document = document, win: Window = window): SidebarPage {
   // With a doctype, as index.html: about:blank alone renders in quirks mode.
   target.open();
+  // noinspection JSDeprecatedSymbols: document.write is the only way to give an about:blank document a doctype (a DOM insert leaves quirks mode on).
   target.write('<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"></head><body></body></html>');
   target.close();
   const base = target.createElement('base');

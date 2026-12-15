@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { createWorktreeActions, wtApi, wtHomeDir, wtTabState } from './worktrees-actions';
 import type { WtPageDeps } from './page-deps';
-import { pagePart, pointPage, resetWorktreesPage } from '../../../../testing/worktrees-page';
+import { pagePart, pointPage } from '../../../../testing/worktrees-page';
 import type { WtActionProject, WtActions, WtApiResult, WtDialogOptions, WtTabState } from './worktrees-actions';
 import type { Worktree, WorktreeRepo, WtNotice } from './worktrees-list';
 

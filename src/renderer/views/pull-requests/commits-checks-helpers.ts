@@ -185,9 +185,9 @@ export function day(iso: string | null | undefined): string {
 export function logHtml(text: string | null | undefined): string {
   const marks: Record<string, string> = { error: 'pr-log-error', warning: 'pr-log-warning', notice: 'pr-log-command', command: 'pr-log-command', debug: '' };
   return String(text || '').split('\n').filter(line => !line.startsWith('##[endgroup]')).map((line) => {
-    const group = /^##\[group\](.*)$/.exec(line);
+    const group = /^##\[group](.*)$/.exec(line);
     if (group) return `<span class="pr-log-group">▸ ${escapeHtml(group[1])}</span>`;
-    const mark = /^##\[(error|warning|notice|command|debug)\](.*)$/.exec(line);
+    const mark = /^##\[(error|warning|notice|command|debug)](.*)$/.exec(line);
     if (mark) {
       const cls = marks[mark[1] as string];
       return cls ? `<span class="${cls}">${escapeHtml(mark[2])}</span>` : escapeHtml(mark[2]);

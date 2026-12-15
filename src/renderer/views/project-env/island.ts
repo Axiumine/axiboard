@@ -15,6 +15,5 @@ export function repoWebLinks(): ReturnType<typeof pageRepoWebLinks> {
 }
 
 export function installRepoWebLinks(): void {
-  const links = pageRepoWebLinks();
-  installed = links;
+  installed = pageRepoWebLinks();
 }

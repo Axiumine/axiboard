@@ -56,9 +56,9 @@ export function LogText({ text }: { text?: string | null }): ReactElement {
   const marks: Record<string, string> = { error: 'pr-log-error', warning: 'pr-log-warning', notice: 'pr-log-command', command: 'pr-log-command', debug: '' };
   const lines = String(text || '').split('\n').filter(line => !line.startsWith('##[endgroup]'));
   const nodes: ReactNode[] = lines.map((line, i) => {
-    const group = /^##\[group\](.*)$/.exec(line);
+    const group = /^##\[group](.*)$/.exec(line);
     if (group) return <span key={i} className="pr-log-group">▸ {group[1]}</span>;
-    const mark = /^##\[(error|warning|notice|command|debug)\](.*)$/.exec(line);
+    const mark = /^##\[(error|warning|notice|command|debug)](.*)$/.exec(line);
     if (mark) {
       const cls = marks[mark[1] as string];
       return cls ? <span key={i} className={cls}>{mark[2]}</span> : mark[2];

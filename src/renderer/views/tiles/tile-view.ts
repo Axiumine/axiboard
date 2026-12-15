@@ -79,7 +79,7 @@ import { activeTaskView } from '../task-runner/task-runner';
 import { pageGpu } from '../../terminal/terminal-gpu';
 import { activeElementInPage, queryAllInPage, queryInPage } from '../sidebar/owner-document';
 import { registerKeys } from '../../app/keymap/keymap';
-import { TILE_EDGE, TILE_GAP, mountTileTree, tileHasLeaf } from './tile-tree';
+import { mountTileTree, tileHasLeaf } from './tile-tree';
 import type { TileMount } from './tile-tree';
 import { claimTilePaneTerminal, mountTilePane, releaseTilePaneTerminal, renderTilePane, unmountTilePane } from './TilePane';
 import type { TilePaneIcons } from './TilePane';
@@ -558,7 +558,7 @@ export function tilePaneButtons(
 
 /** A pane's Open in new window: Show window for a session in a window of its own already, as the menus say. */
 export function popOutTilePane(id: string): void {
-  if (tileOpen().get(id)?.shadow) showSessionWindow(id);
+  if (tileOpen().get(id)?.shadow) void showSessionWindow(id);
   else popOutSession(id);
 }
 
@@ -746,7 +746,7 @@ export function focusTilePane(id: string, { focusTerminal = true }: { focusTermi
     queryAllInPage('.session-item.active').forEach(el => el.classList.remove('active'));
     queryInPage(`.session-item[data-session-id="${CSS.escape(id)}"]`)?.classList.add('active');
     const session = own.tileSessionOf(id) || (entry.session as TileSession);
-    showTerminalHeader(session);
+    void showTerminalHeader(session);
     const info = typeof helpers().projectForSession === 'function' ? helpers().projectForSession!(session) : null;
     if (info && typeof helpers().rememberProjectSession === 'function') {
       helpers().rememberProjectSession!(info.project, id);
@@ -1013,7 +1013,7 @@ export function tileHeaderSessionAway(): boolean {
 /** #terminal-header's Open in new window, or Show window for a session in a window of its own already, as the menus say. */
 export function popOutFromHeader(): void {
   if (!own.tileHeaderSession()) return;
-  if (own.tileHeaderSessionAway()) showSessionWindow(app.activeSessionId as string);
+  if (own.tileHeaderSessionAway()) void showSessionWindow(app.activeSessionId as string);
   else popOutSession(app.activeSessionId as string);
 }
 
@@ -1038,7 +1038,7 @@ export function rekeyTile(oldId: unknown, newId: unknown): void {
   // The shell (ipc.ts) writes the new id into #terminal-header even when another pane has the focus.
   if (app.activeSessionId !== newId && app.activeSessionId && tileState.panes.has(app.activeSessionId) && own.tileViewOnScreen()) {
     const active = own.tileSessionOf(app.activeSessionId);
-    if (active) showTerminalHeader(active);
+    if (active) void showTerminalHeader(active);
   }
   own.refreshTileHeaderButtons();
 }

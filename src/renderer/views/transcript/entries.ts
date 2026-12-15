@@ -345,7 +345,7 @@ export function extractImages(data: unknown): { src: string; alt?: string }[] {
   // String result — may contain JSON with image data
   if (typeof data === 'string') {
     // Look for {"type":"image","source":... } JSON in the string
-    const imgMatches = data.matchAll(/\{"type"\s*:\s*"image"\s*,\s*"source"\s*:\s*\{[^}]*"data"\s*:\s*"([^"]+)"[^}]*\}/g);
+    const imgMatches = data.matchAll(/\{"type"\s*:\s*"image"\s*,\s*"source"\s*:\s*\{[^}]*"data"\s*:\s*"([^"]+)"[^}]*}/g);
     for (const m of imgMatches) {
       const base64 = m[1];
       // Detect media type from the JSON or default to jpeg
@@ -372,7 +372,7 @@ export function extractResultText(data: unknown): string | null {
   if (!data) return null;
   if (typeof data === 'string') {
     // Strip the image JSON blobs from the display text
-    const cleaned = data.replace(/\{"type"\s*:\s*"image"\s*,\s*"source"\s*:\s*\{[^}]*\}\s*\}/g, '').trim();
+    const cleaned = data.replace(/\{"type"\s*:\s*"image"\s*,\s*"source"\s*:\s*\{[^}]*}\s*}/g, '').trim();
     return cleaned || null;
   }
   if (Array.isArray(data)) {
@@ -465,7 +465,7 @@ export function describeEntry(entry: JsonlEntry, toolResultMap?: ToolResultMap |
         continue;
       }
       // Render [Image: source: /path] as an inline image if the entire block is just that
-      const imgMatch = block.text.trim().match(/^\[Image:\s*source:\s*([^\]]+)\]$/);
+      const imgMatch = block.text.trim().match(/^\[Image:\s*source:\s*([^\]]+)]$/);
       if (imgMatch) {
         items.push({ kind: 'image', src: 'file://' + imgMatch[1].trim() });
         continue;

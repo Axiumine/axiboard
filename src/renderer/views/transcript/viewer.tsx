@@ -111,8 +111,7 @@ export function openJsonlViewer(session: TranscriptSession): number {
   el('terminalArea').style.display = 'none';
   el('jsonlViewer').style.display = 'flex';
 
-  const displayName = session.name || session.aiTitle || session.summary || session.sessionId;
-  el('jsonlViewerTitle').textContent = displayName;
+  el('jsonlViewerTitle').textContent = session.name || session.aiTitle || session.summary || session.sessionId;
   el('jsonlViewerSessionId').textContent = session.sessionId;
   setBodyMessage('Loading messages…');
   onMessagesShown(session as unknown as Parameters<typeof onMessagesShown>[0]);

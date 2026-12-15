@@ -5,6 +5,7 @@
 // goes through the page's functions by name, as the handlers did.
 import { confirmOnTarget } from '../../../ui/overlay-target';
 import { shortProjectPath } from '../../../ui/utils';
+import { toggleSessionArchive } from '../../projects/archive-session';
 import type { SidebarSession } from '../types';
 import { env } from './env';
 
@@ -77,16 +78,8 @@ export async function archiveOlderSessions(sessionIds: string[]): Promise<void> 
 }
 
 /** Archive or unarchive one session (the row's archive button). */
-export async function toggleArchive(session: SidebarSession): Promise<void> {
-  const newVal = session.archived ? 0 : 1;
-  if (newVal && env.activePtyIds.has(session.sessionId)) {
-    await window.api.stopSession(session.sessionId);
-    env.pollActiveSessions();
-  }
-  await window.api.archiveSession(session.sessionId, newVal);
-  if (newVal) env.forgetTerminalHistory(session.sessionId);
-  session.archived = newVal;
-  env.loadProjects();
+export function toggleArchive(session: SidebarSession): Promise<void> {
+  return toggleSessionArchive(session, env);
 }
 
 /**

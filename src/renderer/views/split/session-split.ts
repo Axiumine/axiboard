@@ -84,7 +84,6 @@ export interface SplitMenuItem {
   onClick?: () => unknown;
   [key: string]: unknown;
 }
-type IconFn = (size?: number) => string;
 
 
 export const SESSION_LAUNCH_SPECS_KEY = 'sessionLaunchSpecs.v1';

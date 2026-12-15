@@ -21,9 +21,8 @@ test('opens, fills the lists, creates', async () => {
   });
   const repo = { id: 'r', name: 'shop', mainPath: '/w/shop', attachedFolders: ['/w/shop'], worktrees: [] };
   const state = { repositories: [repo], settings: { startAfterCreate: 'none' }, dialogOpen: false, selectedRepos: ['/w/shop'] };
-  const notices: unknown[] = [];
   const host = {
-    tabState: () => state, setNotice: (_p: unknown, n: unknown) => { notices.push(n); }, reload: async () => {}, sessionsByWorktree: () => new Map(), startSession: async () => {},
+    tabState: () => state, setNotice: () => {}, reload: async () => {}, sessionsByWorktree: () => new Map(), startSession: async () => {},
   } as unknown as WtCreateHost;
   const done = wtCreateDialog({ id: 'p' }, null, host, '/w');
   await tick();

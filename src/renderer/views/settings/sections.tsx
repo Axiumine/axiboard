@@ -78,10 +78,9 @@ export function EditorSection(): React.ReactElement {
   const ref = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     if (!prefs) return undefined;
-    const off = prefs.onChange(() => {
+    return prefs.onChange(() => {
       ref.current?.querySelectorAll<HTMLInputElement>('.sv-editor-pref').forEach((input) => { input.checked = prefs.get(input.dataset.pref!); });
     });
-    return off;
   }, [prefs]);
   if (!prefs) return <div className="settings-section" id="sv-editor" ref={ref}></div>;
   const list = prefs.names().map(name => ({ name, label: prefs.label(name), on: prefs.get(name) }));

@@ -15,7 +15,7 @@ import { commitListModel, listModel, renderDetached, renderProjectList } from '.
 import { applyProjectSubline } from './list-rows';
 import { resetOrderRowMarks } from './order-row';
 import { OtherSessionsList, SessionPaneList } from './ProjectList';
-import type { PProject, PSession } from './types';
+import type { PProject } from './types';
 import { byIdInPage, queryAllInPage } from '../sidebar/owner-document';
 
 

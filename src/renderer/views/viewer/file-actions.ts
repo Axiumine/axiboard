@@ -99,7 +99,7 @@ export async function openUnsupportedFile(result: { code?: string } | null | und
   if (result?.code !== 'PREVIEW_UNAVAILABLE') return false;
   try {
     const opened = await window.api.openFileExternally(filePath, projectRoot) as OpenResult | null | undefined;
-    if (!opened?.ok) throw new Error(opened?.error || 'Could not open the file in its default application.');
+    if (!opened?.ok) alertOnTarget(opened?.error || 'Could not open the file in its default application.');
   } catch (error) {
     alertOnTarget((error as Error).message || 'Could not open the file in its default application.');
   }
@@ -124,7 +124,7 @@ export function fileEntryMenuItems(root: string, entry: FileEntry, open?: () => 
         if (!name || name === entry.name) return;
       }
       const result = await window.api.manageProjectEntry(root, entry.relativePath, action, name) as ManageResult | null | undefined;
-      if (!result?.ok) throw new Error(result?.error || 'Could not complete the file action.');
+      if (!result?.ok) { alertOnTarget(result?.error || 'Could not complete the file action.'); return; }
       if (result.cancelled || (action !== 'rename' && action !== 'trash')) return;
       if (viewerPageHooks.applyProjectFileAction) await viewerPageHooks.applyProjectFileAction(result as never);
       if (viewerPageHooks.applyBrowserFileAction) await viewerPageHooks.applyBrowserFileAction(result as never);

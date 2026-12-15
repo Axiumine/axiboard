@@ -387,6 +387,7 @@ export function readCreateForm(dialog: HTMLElement): CreateFormValues {
 export function wireCreateForm(ui: CreateFormUi, ctx: CreateFormContext): CreateFormHandle {
   const { dialog } = ui;
   const $ = <T extends Element = HTMLInputElement>(sel: string) => dialog.querySelector(sel) as T;
+  const branchInput = $('#wt-c-branch'), pathInput = $('#wt-c-path');
   let current = ctx.start;
   let branches: WtBranches | null = null;
   let envFiles: string[] = [];
@@ -405,10 +406,9 @@ export function wireCreateForm(ui: CreateFormUi, ctx: CreateFormContext): Create
       const mine = ++latest.suggest;
       const result = await ctx.api('suggestWorktreePath', ctx.projectId, current.mainPath, refFor());
       if (mine !== latest.suggest || !result?.ok || pathEdited) return;
-      const input = $('#wt-c-path');
-      input.value = result.path as string;
+      pathInput.value = result.path as string;
       // The end of the path is the part that changes; keep it in view.
-      input.scrollLeft = input.scrollWidth;
+      pathInput.scrollLeft = pathInput.scrollWidth;
     }, 150);
   };
   const syncRemoteLocal = () => {
@@ -450,16 +450,16 @@ export function wireCreateForm(ui: CreateFormUi, ctx: CreateFormContext): Create
       suggest();
     };
   });
-  $('#wt-c-branch').oninput = () => suggest();
+  branchInput.oninput = () => suggest();
   $('#wt-c-existing').onchange = () => suggest();
   $('#wt-c-remote').onchange = () => { syncRemoteLocal(); suggest(); };
   $('#wt-c-local').oninput = () => suggest();
   $('#wt-c-detach').onchange = () => suggest();
-  $('#wt-c-path').oninput = () => { pathEdited = !!$('#wt-c-path').value.trim(); };
+  pathInput.oninput = () => { pathEdited = !!pathInput.value.trim(); };
   $('#wt-c-browse').onclick = async () => {
     const parent = await ctx.api('browseFolder');
     if (!parent || typeof parent !== 'string') return;
-    $('#wt-c-path').value = createBrowsePath(parent, refFor(), $('#wt-c-path').value);
+    pathInput.value = createBrowsePath(parent, refFor(), pathInput.value);
     pathEdited = true;
   };
   const repoSelect = dialog.querySelector<HTMLSelectElement>('#wt-c-repo');
@@ -473,7 +473,7 @@ export function wireCreateForm(ui: CreateFormUi, ctx: CreateFormContext): Create
   }
   void fillBranches();
   void fillEnv();
-  $('#wt-c-branch').focus();
+  branchInput.focus();
 
   return {
     async submit() {

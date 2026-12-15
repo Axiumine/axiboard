@@ -94,10 +94,6 @@ interface TabProject {
   [key: string]: unknown;
 }
 type ProjectOrId = TabProject | string | null | undefined;
-interface MenuItem {
-  label: string;
-  onClick: () => void;
-}
 interface RunningWork {
   sessions: TabSession[];
   tasks: unknown[];

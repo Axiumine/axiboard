@@ -545,7 +545,7 @@ export class EditorTabs {
       this.opts.onActivate?.(null);
       this.opts.onEmpty?.();
     } else if (wasActive && select) {
-      this.select(this.tabs[Math.min(at, this.tabs.length - 1)]);
+      void this.select(this.tabs[Math.min(at, this.tabs.length - 1)]);
     }
   }
 

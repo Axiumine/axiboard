@@ -207,8 +207,8 @@ export function wtCommitRowHtml(commit: WtCommit): string {
 export function wtCommitsSectionParts(info: WtChangesInfo): { unpushed: WtUnpushed; meta: string; empty: string; commits: WtCommit[] } {
   const unpushed: WtUnpushed = info.unpushed || { kind: 'none', total: 0, commits: [] };
   const base = wtUnpushedBase(unpushed);
-  let meta = '';
-  let empty = '';
+  let meta: string;
+  let empty: string;
   if (unpushed.kind === 'none') {
     meta = 'no remote';
     empty = 'There is no remote to compare with.';

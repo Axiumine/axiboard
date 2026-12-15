@@ -170,7 +170,7 @@ function ScheduleDialog(props: DialogProps): ReactElement {
         : { cwd: editing ? schedule.cwd : cwd };
       const context = await window.api.getScheduleContext({ ...place, cli: cliRef.current?.value || null }) as ScheduleContext;
       if (version !== configVersion.current || closed.current) return;
-      if (context?.error) throw new Error(context.error);
+      if (context?.error) { setDefaultsText('Could not load session settings'); showError(context.error); return; }
       const defaults = await window.api.getEffectiveSettings(context.target.projectPath) as Record<string, unknown>;
       if (version !== configVersion.current || closed.current) return;
       configRuntime.current = context.runtime || 'claude';

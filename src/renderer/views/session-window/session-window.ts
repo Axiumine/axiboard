@@ -60,7 +60,7 @@ import type { LaunchNewSessionFn } from '../../app/shell/open-session';
 import { destroySession, flushTerminalBuffer, persistedTerminalSessions, showSession, wrapShowSession } from '../../terminal/terminal-manager';
 import { wrapNavigateSession } from '../grid/grid-view';
 import { setupWindowPin } from '../../ui/tool-window';
-import { placeTileSplit, removeFromSplit, tileCurrentId, tileState, tileStore, tileViewState } from '../tiles/tile-view';
+import { placeTileSplit, removeFromSplit, tileCurrentId, tileStore, tileViewState } from '../tiles/tile-view';
 
 // ---- Types ----
 
@@ -361,7 +361,7 @@ export function relayToMainWindow(name: string, args: unknown[], id: string | nu
 export async function launchFromSessionWindow(
   project: unknown,
   sessionOptions: unknown,
-  { focus = true, ...rest }: { focus?: boolean; [key: string]: unknown } = {},
+  { focus = true, ...rest }: { focus?: boolean } & Record<string, unknown> = {},
 ): Promise<string | undefined> {
   const id = await calls.relayToMainWindow('launchNewSession', [project, sessionOptions || null, { ...rest, focus: false }]);
   if (id && focus) showSessionNow(id);

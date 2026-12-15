@@ -338,8 +338,8 @@ export function mergeLocalCommandBlocks(blocks: JsonlBlock[]): JsonlBlock[] {
 
 // ---- Tool results ----
 
-export function extractImages(data: unknown): { src: string; alt?: string }[] {
-  const images: { src: string; alt?: string }[] = [];
+export function extractImages(data: unknown): { src: string }[] {
+  const images: { src: string }[] = [];
   if (!data) return images;
 
   // String result — may contain JSON with image data
@@ -388,7 +388,7 @@ function toolResultParts(resultData: unknown): ContentView[] {
   const images = extractImages(resultData);
   const textParts = extractResultText(resultData);
   if (textParts) parts.push(makeInlineContent('jsonl-tool-result', textParts));
-  for (const img of images) parts.push({ kind: 'screenshot', src: img.src, ...(img.alt ? { alt: img.alt } : {}) });
+  for (const img of images) parts.push({ kind: 'screenshot', src: img.src });
   return parts;
 }
 
@@ -423,7 +423,7 @@ export function describeEntry(entry: JsonlEntry, toolResultMap?: ToolResultMap |
     if (!data || typeof data !== 'object') return null;
     if (data.type === 'bash_progress') {
       const elapsed = data.elapsedTimeSeconds ? ` (${data.elapsedTimeSeconds}s, ${data.totalLines || 0} lines)` : '';
-      const output = data.output || data.fullOutput ? data.fullOutput || data.output || '' : null;
+      const output = data.fullOutput || data.output || null;
       return { kind: 'meta', meta: { kind: 'bash', elapsed, output } };
     }
     // Skip noisy progress types

@@ -136,8 +136,8 @@ export function Sidebar({ data }: { data: RepoData }): React.ReactElement {
 }
 
 /** The sidebar of a run's pages: back, Summary, the jobs, Run details. */
-function RunSidebar({ data, page }: { data: RepoData; page: Page }): React.ReactElement {
-  const key = page.kind === 'run' || page.kind === 'job' ? `run:${page.runId}@${page.attempt || ''}` : '';
+function RunSidebar({ data, page }: { data: RepoData; page: Extract<Page, { kind: 'run' | 'job' }> }): React.ReactElement {
+  const key = `run:${page.runId}@${page.attempt || ''}`;
   const entry = data.extra.get(key) as Entry<{ run: Run & { workflow: string }; jobs: { id: number; name: string; status: string | null; conclusion: string | null }[] }> | undefined;
   const run = entry?.data?.run;
   const jobs = entry?.data?.jobs || [];

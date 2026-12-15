@@ -4,7 +4,6 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 // The ES modules of @codemirror/state and view, the same instances the editor's modules import.
 const codemirror = async () => ({ ...(await import('@codemirror/state')), ...(await import('@codemirror/view')) });

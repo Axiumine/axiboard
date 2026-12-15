@@ -3,7 +3,6 @@
 const srcPaths = require('../testing/paths');
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 // A window and its localStorage, as the editor's modules find them in the app.

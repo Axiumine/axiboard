@@ -168,7 +168,7 @@ test('a style sheet: only colours in values change', () => {
   ];
   for (const css of kept) assert.equal(recolor.text(css), css);
   const out = recolor.text('@media (max-width: 1px) { a:hover { color: #d0d0e8 !important; box-shadow: 0 0 2px rgba(0,0,0,.4) } }');
-  assert.match(out, /^@media \(max-width: 1px\) \{ a:hover \{ color: #[0-9a-f]{6} !important; box-shadow: 0 0 2px rgba\(0, 0, 0, 0\.18\) \} \}$/);
+  assert.match(out, /^@media \(max-width: 1px\) \{ a:hover \{ color: #[0-9a-f]{6} !important; box-shadow: 0 0 2px rgba\(0, 0, 0, 0\.18\) } }$/);
   assert.equal(recolor.text('a { color: color-mix(in srgb, var(--accent) 70%, white); }'),
     `a { color: color-mix(in srgb, var(--accent) 70%, ${recolor.color('white')}); }`);
   assert.equal(recolor.text('color: #d0d0e8; background: #111118'), `color: ${recolor.color('#d0d0e8')}; background: #ffffff`);

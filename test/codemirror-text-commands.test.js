@@ -3,7 +3,6 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 // The commands on lines and case (public/editor/text-commands.mjs), on real editor states.

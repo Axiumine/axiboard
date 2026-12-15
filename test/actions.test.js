@@ -431,10 +431,10 @@ test('a page of caches comes with what they take together; the sort and the bran
 });
 
 test('the self-hosted runners are read only for an admin, each Idle, Active or Offline', async () => {
-  let calls = setup(() => graphql({ repository: REPO }));
+  const calls = setup(() => graphql({ repository: REPO }));
   const notAdmin = await actions.runners(DIR, {});
   assert.deepEqual([notAdmin.ok, notAdmin.admin, notAdmin.runners, calls.length], [true, false, [], 1]);
-  calls = setup(args => (isGraphql(args) ? graphql({ repository: { ...REPO, viewerPermission: 'ADMIN' } }) : http(200, { total_count: 3, runners: [
+  setup(args => (isGraphql(args) ? graphql({ repository: { ...REPO, viewerPermission: 'ADMIN' } }) : http(200, { total_count: 3, runners: [
     { id: 1, name: 'mac-mini', os: 'macOS', status: 'online', busy: false, labels: [{ name: 'self-hosted', type: 'read-only' }, { name: 'gpu', type: 'custom' }] },
     { id: 2, name: 'linux-box', os: 'Linux', status: 'online', busy: true, labels: [] },
     { id: 3, name: 'old', os: 'Linux', status: 'offline', busy: false, labels: [] },

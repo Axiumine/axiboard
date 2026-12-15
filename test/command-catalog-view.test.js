@@ -88,7 +88,7 @@ test('the session state the rules use', { skip }, async () => {
 });
 
 test('the target is the session in front, by its id now', { skip }, async () => {
-  const { fns, env, view } = await setup({ sessions: { s1: { sessionId: 'real-1', runtime: 'claude' } } });
+  const { fns, view } = await setup({ sessions: { s1: { sessionId: 'real-1', runtime: 'claude' } } });
   const target = fns.commandCatalogTarget();
   assert.equal(target.sessionId, 'real-1');
   require('../src/renderer/app/shell/state.ts').app.activeSessionId = null;

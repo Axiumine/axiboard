@@ -14236,9 +14236,6 @@
     }
   },
   "test/accent-color.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    },
     "sonarjs/regex-complexity": {
       "count": 1
     },
@@ -14262,12 +14259,6 @@
     }
   },
   "test/actions.test.js": {
-    "no-useless-assignment": {
-      "count": 1
-    },
-    "sonarjs/no-dead-store": {
-      "count": 1
-    },
     "sonarjs/no-nested-conditional": {
       "count": 1
     }
@@ -14291,9 +14282,6 @@
     }
   },
   "test/agent-sessions-settings.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    },
     "security/detect-non-literal-regexp": {
       "count": 1
     }
@@ -14309,9 +14297,6 @@
     }
   },
   "test/app-theme.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    },
     "security/detect-non-literal-regexp": {
       "count": 1
     },
@@ -14334,11 +14319,6 @@
     },
     "sonarjs/super-linear-regex": {
       "count": 1
-    }
-  },
-  "test/archive-folder-sessions.test.js": {
-    "no-unused-vars": {
-      "count": 2
     }
   },
   "test/cbm-locator.test.js": {
@@ -14375,16 +14355,6 @@
       "count": 1
     }
   },
-  "test/cli-flags.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "test/cli-labels.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "test/codemirror-change-marks.test.js": {
     "no-unsanitized/method": {
       "count": 1
@@ -14397,9 +14367,6 @@
     "no-unsanitized/method": {
       "count": 1
     },
-    "no-unused-vars": {
-      "count": 1
-    },
     "security/detect-non-literal-regexp": {
       "count": 1
     }
@@ -14408,18 +14375,12 @@
     "no-unsanitized/method": {
       "count": 1
     },
-    "no-unused-vars": {
-      "count": 1
-    },
     "security/detect-non-literal-regexp": {
       "count": 1
     }
   },
   "test/codemirror-format.test.js": {
     "no-unsanitized/method": {
-      "count": 1
-    },
-    "no-unused-vars": {
       "count": 1
     }
   },
@@ -14431,40 +14392,25 @@
   "test/codemirror-lsp.test.js": {
     "no-unsanitized/method": {
       "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
     }
   },
   "test/codemirror-minimap.test.js": {
     "no-unsanitized/method": {
-      "count": 1
-    },
-    "no-unused-vars": {
       "count": 1
     }
   },
   "test/codemirror-multicursor.test.js": {
     "no-unsanitized/method": {
       "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
     }
   },
   "test/codemirror-prefs.test.js": {
     "no-unsanitized/method": {
       "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
     }
   },
   "test/codemirror-sticky-scroll.test.js": {
     "no-unsanitized/method": {
-      "count": 1
-    },
-    "no-unused-vars": {
       "count": 1
     },
     "sonarjs/no-nested-template-literals": {
@@ -14474,48 +14420,20 @@
   "test/codemirror-symbols.test.js": {
     "no-unsanitized/method": {
       "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
     }
   },
   "test/codemirror-syntax-lint.test.js": {
     "no-unsanitized/method": {
-      "count": 1
-    },
-    "no-unused-vars": {
       "count": 1
     }
   },
   "test/codemirror-text-commands.test.js": {
     "no-unsanitized/method": {
       "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
     }
   },
   "test/codemirror-vim.test.js": {
     "no-unsanitized/method": {
-      "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "test/command-catalog-snapshot.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "test/command-catalog-view.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    },
-    "sonarjs/no-dead-store": {
-      "count": 1
-    },
-    "sonarjs/no-unused-vars": {
       "count": 1
     }
   },
@@ -14562,23 +14480,12 @@
       "count": 1
     },
     "no-unused-vars": {
-      "count": 2
-    },
-    "no-useless-assignment": {
       "count": 1
     }
   },
   "test/env-syntax.test.js": {
     "no-unsanitized/method": {
       "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "test/file-actions.test.js": {
-    "no-unused-vars": {
-      "count": 3
     }
   },
   "test/file-timeline.test.js": {

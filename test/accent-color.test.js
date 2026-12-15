@@ -4,7 +4,6 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 
 // The pages, out of public/ (src/renderer/legacy) since R24: src/renderer/<page>.html.
 const PAGES = srcPaths.file('src/renderer');
@@ -88,9 +87,9 @@ const sheet = file => fs.readFileSync(srcPaths.file('public/' + file), 'utf8').r
 test('the stylesheets draw the accent from --accent, not from its old values', () => {
   const old = /#8088ff|#a6abff|rgba?\(\s*(120\s*,\s*130|122\s*,\s*132|128\s*,\s*136)\s*,\s*255\b/gi;
   for (const file of ['style.css', 'git-graph.css', 'pull-requests.css', 'web-page.css']) {
-    const css = sheet(file).replace(/:root\s*\{[^}]*\}/, '');
+    const css = sheet(file).replace(/:root\s*\{[^}]*}/, '');
     const left = css.match(old) || [];
     assert.deepEqual(left, [], `${file}: use var(--accent) (see the top of style.css)`);
   }
-  assert.match(sheet('style.css'), /:root \{ --accent: #8088ff; \}/);
+  assert.match(sheet('style.css'), /:root \{ --accent: #8088ff; }/);
 });

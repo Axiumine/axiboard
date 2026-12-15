@@ -3,7 +3,6 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const jsonc = require('jsonc-parser');
 
@@ -49,7 +48,7 @@ test('YAML: what its parser could not read', async () => {
 test('every editor that is not a small box has the check', async () => {
   const fs = require('node:fs');
   const core = fs.readFileSync(srcPaths.file('public/editor/core.mjs'), 'utf8');
-  assert.match(core, /syntaxLintCompartment\.of\(compact \? \[\] : syntaxLint\(\)\)/);
+  assert.match(core, /syntaxLintCompartment\.of\(compact \? \[] : syntaxLint\(\)\)/);
   const hook = fs.readFileSync(srcPaths.file('public/editor/lsp-hook.mjs'), 'utf8');
-  assert.match(hook, /syntaxLintCompartment\.reconfigure\(\[\]\)/, 'off while a language server gives its own');
+  assert.match(hook, /syntaxLintCompartment\.reconfigure\(\[]\)/, 'off while a language server gives its own');
 });

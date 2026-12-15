@@ -11,7 +11,7 @@ const electronBin = require('electron');
 
 /** @param {string} file the scenarios file's name in testing/main-process */
 function runScenarios(file) {
-  const result = spawnSync(electronBin, [path.join(__dirname, file)], {
+  const result = spawnSync(electronBin, ['--test', '--test-force-exit', path.join(__dirname, file)], {
     cwd: path.join(__dirname, '..', '..'),
     env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
     encoding: 'utf8',

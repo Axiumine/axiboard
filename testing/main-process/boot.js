@@ -24,7 +24,7 @@ const MAIN = path.join(SRC_MAIN, 'main.ts');
 // What of the modules main wires is recorded: factories, registrations and the hooks it adds.
 const SPIED = /^(create[A-Z]\w*|register|init|add[A-Z]\w*|on[A-Z]\w*|apply[A-Z]\w*)$/;
 
-const world = { prepared: false, current: null };
+const world = { prepared: false, current: null, load: null };
 
 /** The folders of the run, the loader of the sources and the timers: once per process. */
 function prepare() {
@@ -82,6 +82,7 @@ function keyOf(filename) {
 /** Hands back what a module exports, patched and recorded where the test asks. */
 function installLoadHook() {
   const original = Module._load;
+  world.load = original;
   Module._load = function load(request, parent, isMain) {
     const ctx = world.current;
     if (ctx && Object.hasOwn(ctx.leaf, request)) return ctx.leaf[request];
@@ -183,4 +184,9 @@ async function bootMain(options = {}) {
   return ctx;
 }
 
-module.exports = { bootMain, prepare, ROOT, SRC_MAIN, src: (...parts) => path.join(SRC_MAIN, ...parts), world };
+/** The real exports of a module of src/main (by its path under it, without the extension), past the stubs and the recording. */
+function real(key) {
+  return world.load.call(Module, path.join(SRC_MAIN, `${key}.ts`), module);
+}
+
+module.exports = { bootMain, prepare, real, ROOT, SRC_MAIN, src: (...parts) => path.join(SRC_MAIN, ...parts), world };

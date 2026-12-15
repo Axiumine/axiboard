@@ -6,8 +6,11 @@
 //
 //   node scripts/merge-lcov.mjs [report.info ...]     (npm run coverage:lcov)
 //
-// A file in both reports is covered where either report covers it: hit counts add up, lines, functions and branches are
-// the union. Paths are made relative to the repository, with a forward slash, as Qodana wants them.
+// A file in both reports is covered where either report covers it: hit counts add up. The LAST report decides which lines,
+// functions and branches the file has: vitest lists the executable lines of the source, c8 also its comments, blank lines
+// and the wrapper esbuild adds around a renderer file. A file c8 lists as not loaded at all (one `(empty-report)`
+// function, every line unhit) gives way to the other report's data. Paths are made relative to the repository, with a
+// forward slash, as Qodana wants them.
 // Exit status: 0 written, 2 when no report could be read.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -44,23 +47,60 @@ export function normalize(file, root) {
   return inside.split(sep).join('/');
 }
 
+/** c8 (`all: true`) writes a file no test loaded as one function with this name, and EVERY line of the file as unhit. */
+const EMPTY_REPORT = '(empty-report)';
+const isEmptyReport = (record) => record.fn.size === 1 && record.fn.has(EMPTY_REPORT);
+
+/**
+ * Two records of one file: the later one decides which lines, functions and branches exist, the earlier one only adds its
+ * hits to those. Two readers list a file differently: vitest lists the executable lines of the source it ran, c8 the lines
+ * of the code it ran, which for a renderer file is the CommonJS wrapper esbuild made of it (a `DA:1`, `get`, `__name`
+ * that are no line of the source). The vitest report comes last, so the figure is the one of the source.
+ */
+function overlay(base, top) {
+  const merged = emptyRecord();
+  for (const [line, hit] of top.da) merged.da.set(line, add(base.da.get(line), hit));
+  for (const [name, line] of top.fn) {
+    merged.fn.set(name, line);
+    merged.fnda.set(name, add(base.fnda.get(name), top.fnda.get(name) ?? 0));
+  }
+  for (const [key, taken] of top.brda) merged.brda.set(key, add(base.brda.get(key), taken));
+  return merged;
+}
+
+/**
+ * Keeps `record` among `files`. An empty report counts comments, imports and blank lines as unhit, which the other
+ * reader never lists: it gives way to a report with data, in either order.
+ */
+function store(files, file, record) {
+  const kept = files.get(file);
+  if (kept === undefined || isEmptyReport(kept)) files.set(file, record);
+  else if (!isEmptyReport(record)) files.set(file, overlay(kept, record));
+}
+
+/** The field and the value of a line of a report: `SF:src/a.ts` is `['SF', 'src/a.ts']`, `end_of_record` has no value. */
+function splitLine(line) {
+  const colon = line.indexOf(':');
+  return colon < 0 ? [line.trim(), ''] : [line.slice(0, colon), line.slice(colon + 1).trim()];
+}
+
 /** Reads the text of an lcov report into `files` (a Map of file to record), adding to what is there. */
 export function parseLcov(text, root, files = new Map()) {
+  let file;
   let record;
   for (const line of text.split('\n')) {
-    const colon = line.indexOf(':');
-    const name = colon < 0 ? line.trim() : line.slice(0, colon);
-    const value = colon < 0 ? '' : line.slice(colon + 1).trim();
+    const [name, value] = splitLine(line);
     if (name === 'SF') {
-      const file = normalize(value, root);
-      record = files.get(file) ?? emptyRecord();
-      files.set(file, record);
+      file = normalize(value, root);
+      record = emptyRecord();
     } else if (name === 'end_of_record') {
+      if (record !== undefined) store(files, file, record);
       record = undefined;
     } else if (record !== undefined && name in FIELDS) {
       FIELDS[name](record, value.split(','));
     }
   }
+  if (record !== undefined) store(files, file, record);
   return files;
 }
 

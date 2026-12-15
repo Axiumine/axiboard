@@ -33,9 +33,10 @@ test('parseLcov and normalize: absolute paths become relative with forward slash
   const a = files.get('src/a.ts');
   assert.equal(a.da.get('3'), 5, 'hits add up');
   assert.equal(a.da.get('9'), 1);
+  assert.equal(a.da.has('1'), false, 'a line only the earlier report lists is no line of the source');
   assert.equal(a.fnda.get('f'), 2);
   assert.equal(a.brda.get('3,0,1'), 4, 'a branch one report reached is reached');
-  assert.equal(a.brda.get('3,0,0'), 1);
+  assert.equal(a.brda.has('3,0,0'), false, 'a branch only the earlier report lists is dropped');
 });
 
 test('formatLcov writes totals that count what was hit, in a fixed order', async () => {
@@ -45,8 +46,8 @@ test('formatLcov writes totals that count what was hit, in a fixed order', async
     text,
     [
       'TN:', 'SF:src/a.ts', 'FN:1,f', 'FNDA:2,f', 'FNF:1', 'FNH:1',
-      'BRDA:3,0,0,1', 'BRDA:3,0,1,4', 'BRF:2', 'BRH:2',
-      'DA:1,2', 'DA:3,5', 'DA:9,1', 'LF:3', 'LH:3', 'end_of_record',
+      'BRDA:3,0,1,4', 'BRF:1', 'BRH:1',
+      'DA:3,5', 'DA:9,1', 'LF:2', 'LH:2', 'end_of_record',
       'TN:', 'SF:src/b.ts', 'FNF:0', 'FNH:0', 'BRF:0', 'BRH:0', 'DA:2,0', 'LF:1', 'LH:0', 'end_of_record', '',
     ].join('\n'),
   );
@@ -62,6 +63,33 @@ test('formatLcov writes totals that count what was hit, in a fixed order', async
   const reached = parseLcov('SF:y.ts\nBRDA:5,0,0,2\nend_of_record\n', '/repo');
   parseLcov('SF:y.ts\nBRDA:5,0,0,-\nend_of_record\n', '/repo', reached);
   assert.equal(reached.get('y.ts').brda.get('5,0,0'), 2, 'a report that did not reach a branch takes nothing from it');
+});
+
+test('a file no test loaded (c8 "all") gives way to a report that has data, in either order', async () => {
+  const { parseLcov } = await load();
+  const unloaded = 'SF:src/c.ts\nFN:1,(empty-report)\nFNDA:0,(empty-report)\nDA:1,0\nDA:2,0\nDA:3,0\nend_of_record\n';
+  const loaded = 'SF:src/c.ts\nFN:2,g\nFNDA:3,g\nDA:2,3\nend_of_record\n';
+  const lines = (...reports) => [...parseLcov(reports.join(''), '/repo').get('src/c.ts').da.keys()];
+
+  assert.deepEqual(lines(unloaded, loaded), ['2']);
+  assert.deepEqual(lines(loaded, unloaded), ['2']);
+  assert.deepEqual(lines(unloaded, unloaded), ['1', '2', '3'], 'no report has data: the file stays unhit');
+  assert.deepEqual(lines('SF:src/c.ts\nDA:7,1\n'), ['7'], 'a report cut before end_of_record keeps its last file');
+});
+
+test('the later report decides which items a file has, the earlier one adds its hits to them', async () => {
+  const { parseLcov } = await load();
+  const node = 'SF:src/d.tsx\nFN:1,get\nFN:4,run\nFNDA:0,get\nFNDA:2,run\nBRDA:4,0,0,1\nDA:1,0\nDA:2,0\nDA:4,3\nend_of_record\n';
+  const vitest = 'SF:src/d.tsx\nFN:4,run\nFN:8,idle\nFNDA:5,run\nBRDA:4,0,0,0\nDA:4,5\nDA:5,0\nend_of_record\n';
+  const d = parseLcov(`${node}${vitest}`, '/repo').get('src/d.tsx');
+
+  assert.deepEqual([...d.da], [['4', 8], ['5', 0]], 'the wrapper line of the first report is gone, a shared line adds');
+  assert.deepEqual([...d.fn], [['run', '4'], ['idle', '8']]);
+  assert.deepEqual([...d.fnda], [['run', 7], ['idle', 0]], 'a function the later report never saw called has no hit');
+  assert.deepEqual([...d.brda], [['4,0,0', 1]]);
+
+  const typesOnly = parseLcov(`${node}SF:src/d.tsx\nend_of_record\n`, '/repo').get('src/d.tsx');
+  assert.equal(typesOnly.da.size, 0, 'a source with no executable line has none, whatever the first report lists');
 });
 
 test('mergeReports skips a report that is missing and writes none when all are', async (t) => {

@@ -261,7 +261,7 @@ function filtersActive(filters: SessionFilters): boolean {
 
 /** Whether closed sessions are listed: when asked for, and always for "Not running", which is made of them. */
 function includesClosed(view: SessionView): boolean {
-  return !!view.includeClosed || view.filters.status === 'stopped';
+  return view.includeClosed || view.filters.status === 'stopped';
 }
 
 /**
@@ -272,7 +272,7 @@ function includesClosed(view: SessionView): boolean {
 function isListed(session: ViewSession, view: SessionView, { isOpen = false, searching = false }: { isOpen?: boolean; searching?: boolean } = {}): boolean {
   if (isOpen || searching) return true;
   if (!includesClosed(view)) return false;
-  return !session.archived || !!view.showArchived;
+  return !session.archived || view.showArchived;
 }
 
 // ---- Reading a session ----
@@ -360,8 +360,7 @@ function passesFilters<S extends ViewSession>(session: S, filters: SessionFilter
   if (clis.length > 0 && !clis.includes(cliOf(session))) return false;
   if (period !== 'any' && !passesPeriod(ctx.timeOf(session), period, ctx.now)) return false;
   if (place?.kind === 'folder' && ctx.folderOf(session).key !== place.path) return false;
-  if (place?.kind === 'project' && ctx.projectOf(session)?.id !== place.id) return false;
-  return true;
+  return place?.kind !== 'project' || ctx.projectOf(session)?.id === place.id;
 }
 
 // ---- Cards and order ----
@@ -381,7 +380,7 @@ function sessionCard<S extends ViewSession>(session: S, ctx: CardContext<S>): Se
     state: liveStateOf(id, ctx),
     sortTime: ctx.timeOf(session),
     pinned: !!session.starred,
-    running: !!ctx.isRunning(id),
+    running: ctx.isRunning(id),
     placeLabel: project?.name || ctx.folderOf(session).label || '',
   };
 }
@@ -501,7 +500,7 @@ function buildSessionGroups<S extends ViewSession>(
   const searching = !!ctx.searchIds;
   const cards = sessions
     .filter(session => (!searching || ctx.searchIds!.has(session.sessionId))
-      && isListed(session, applied, { isOpen: !!ctx.isOpen(session.sessionId), searching })
+      && isListed(session, applied, { isOpen: ctx.isOpen(session.sessionId), searching })
       && passesFilters(session, applied.filters, ctx))
     .map(session => sessionCard(session, ctx));
   return {

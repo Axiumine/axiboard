@@ -10,7 +10,8 @@
  *               headers, code caps, shellcheck and actionlint (when installed).
  *   pre-push    the static checks of the whole tree side by side (typecheck, the strict-types ratchet, ESLint,
  *               Knip, dependency-cruiser, code caps, secrets, the phone app when shared/ changed), then the
- *               tests. CI runs the same checks again, plus coverage and type coverage.
+ *               tests with coverage and the coverage gate (every file at 100%, the baseline lists what is
+ *               not yet). CI runs the same checks again, plus type coverage.
  *
  *   node scripts/hooks.ts pre-commit|pre-push
  *
@@ -114,7 +115,8 @@ function prePushTasks(refs: string, root: string = ROOT): Task[][] {
     { name: 'secrets', command: bin(root, 'secretlint'), args: ['--maskSecrets', ...tracked] },
     { name: 'phone app (shared/)', command: NODE, args: ['scripts/pre-push-shared.mjs'], input: refs },
   ];
-  return [statics, [{ name: 'tests', command: 'npm', args: ['test', '--silent'] }]];
+  // The tests are measured, and the coverage gate (the ratchet while .coverage-baseline.json lists files, 100% of every file when it lists none) reads the result.
+  return [statics, [{ name: 'tests with coverage', command: 'npm', args: ['run', '--silent', 'test:coverage'] }], [script('check-coverage.ts')]];
 }
 
 /**

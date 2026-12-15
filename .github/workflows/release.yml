@@ -65,6 +65,12 @@ jobs:
       # install fetches Electron and rebuilds better-sqlite3 for it (the database tests run under Electron as Node).
       - uses: ./.github/actions/checks
 
+      # A release is of code whose every file is at 100% of its lines, branches and functions: no baseline,
+      # whatever .coverage-baseline.json still lists (scripts/check-coverage.ts --strict). It reads the
+      # reports the tests above wrote in coverage/.
+      - name: Coverage, every file at 100% (strict)
+        run: npm run coverage:strict
+
       - name: The tag is the version of the app
         id: version
         env:

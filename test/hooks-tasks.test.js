@@ -122,7 +122,7 @@ test('pre-commit asks the real PATH for the optional tools when it is not told',
   assert.equal(shell[1].command, path.join(path.resolve(__dirname, '..'), 'node_modules', '.bin', 'secretlint'));
 });
 
-test('pre-push runs the static checks side by side, then the tests, with the tracked files and git\'s refs', async (t) => {
+test('pre-push runs the static checks side by side, then the tests with coverage, then the coverage gate, with the tracked files and git\'s refs', async (t) => {
   isolateGit(t);
   const { prePushTasks } = await load();
   const root = tempDir(t);
@@ -132,7 +132,7 @@ test('pre-push runs the static checks side by side, then the tests, with the tra
   put(root, 'untracked.txt', 'u');
   git(root, 'add', 'b.txt', 'a dir/a.txt');
   const refs = 'refs/heads/x 1111 refs/heads/x 2222\n';
-  const [statics, tests] = prePushTasks(refs, root);
+  const [statics, tests, coverage] = prePushTasks(refs, root);
   assert.deepEqual(statics, [
     { name: 'typecheck', command: 'npm', args: ['run', '--silent', 'typecheck'] },
     { name: 'check-strict-types.ts', command: NODE, args: [TS, 'scripts/check-strict-types.ts'] },
@@ -147,7 +147,8 @@ test('pre-push runs the static checks side by side, then the tests, with the tra
     { name: 'secrets', command: bin(root, 'secretlint'), args: ['--maskSecrets', 'a dir/a.txt', 'b.txt'] },
     { name: 'phone app (shared/)', command: NODE, args: ['scripts/pre-push-shared.mjs'], input: refs },
   ]);
-  assert.deepEqual(tests, [{ name: 'tests', command: 'npm', args: ['test', '--silent'] }]);
+  assert.deepEqual(tests, [{ name: 'tests with coverage', command: 'npm', args: ['run', '--silent', 'test:coverage'] }]);
+  assert.deepEqual(coverage, [{ name: 'check-coverage.ts', command: NODE, args: [TS, 'scripts/check-coverage.ts'] }]);
 });
 
 test('pre-push in a repository with no tracked file hands secretlint no file', async (t) => {

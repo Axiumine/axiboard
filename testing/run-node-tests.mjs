@@ -28,7 +28,9 @@ const require = createRequire(join(root, 'package.json'));
 const loader = pathToFileURL(require.resolve('tsx')).href;
 
 const importFlag = `--import=${loader}`;
-const nodeOptions = [process.env.NODE_OPTIONS, importFlag].filter(Boolean).join(' ');
+// Blanks the export line esbuild adds to a module, which V8 counts as a branch never taken.
+const blankExports = `--require=${join(root, 'testing', 'blank-export-annotation.cjs')}`;
+const nodeOptions = [process.env.NODE_OPTIONS, importFlag, blankExports].filter(Boolean).join(' ');
 // tsx compiles with this tsconfig (renderer .tsx included, JSX automatic).
 const tsconfig = join(root, 'testing', 'tsconfig.node-tests.json');
 const env = { ...process.env, ...TEST_ENV, NODE_OPTIONS: nodeOptions, TSX_TSCONFIG_PATH: tsconfig, AXIBOARD_GUARD_FROM_SOURCE: '1' };

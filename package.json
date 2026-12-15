@@ -30,6 +30,7 @@
     "secrets": "git ls-files -z | xargs -0 secretlint --maskSecrets",
     "test:coverage": "c8 node testing/run-node-tests.mjs && vitest run --coverage",
     "coverage:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-coverage.ts",
+    "coverage:strict": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-coverage.ts --strict",
     "test:e2e": "playwright test",
     "test:mutation": "stryker run",
     "qodana": "node scripts/qodana.mjs",

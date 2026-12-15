@@ -35,6 +35,8 @@ function CheckMenuShell({ button, className, content }: Omit<Open, 'id'>): React
   const menu = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const node = menu.current;
+    // Never null: a layout effect runs after the commit, when the portal's div and its ref are there.
+    /* v8 ignore next */
     if (!node) return undefined;
     element = node;
     place(node, button);
@@ -81,6 +83,8 @@ export function openCheckMenu(button: HTMLElement, className: string, content: R
   current = { id: ++seq, button, className, content };
   paintHost();
   const menu = element;
+  // Never null: paintHost mounts with sync: true, so the layout effect has set `element`.
+  /* v8 ignore next */
   if (!menu) return null;
   if (fill) {
     fill(menu);

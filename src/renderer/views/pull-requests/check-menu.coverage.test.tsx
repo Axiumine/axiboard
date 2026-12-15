@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The menu of checkboxes under a button (check-menu.tsx): where it opens, how it closes, what takes the focus.
 import { act, cleanup } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { closeCheckMenu, openCheckMenu } from './check-menu';
 
 let button: HTMLButtonElement;
@@ -52,6 +52,20 @@ describe('opening', () => {
     button.getBoundingClientRect = () => ({ bottom: 10, left: 5000, top: 0, right: 5050, width: 50, height: 10 }) as DOMRect;
     act(() => { openCheckMenu(button, '', content); });
     expect(Number.parseInt(menu()?.style.left ?? '0', 10)).toBeLessThan(window.innerWidth);
+  });
+
+  test('a menu in a document with no window of its own is placed by this window\'s size', async () => {
+    const inert = document.implementation.createHTMLDocument('inert');
+    vi.resetModules();
+    vi.doMock('../../ui/overlay-target', () => ({ useOverlayTarget: () => ({ body: inert.body, document: inert }) }));
+    const fresh = await import('./check-menu');
+    act(() => { fresh.openCheckMenu(button, '', content); });
+    const placed = inert.querySelector<HTMLElement>('.pr-filter-menu');
+    expect(placed?.style.top).toBe('104px');
+    expect(placed?.style.left).toBe('40px');
+    act(() => { fresh.closeCheckMenu(); });
+    vi.doUnmock('../../ui/overlay-target');
+    vi.resetModules();
   });
 
   test('a caller with a root of its own fills the menu itself, and the menu is placed again', () => {

@@ -135,6 +135,12 @@ describe('a click in GitHub\'s text', () => {
     expect(click(div.querySelector('a'), div)).toHaveBeenCalledTimes(1);
   });
 
+  test('a click on something that cannot look for a link is left alone', () => {
+    const div = holder('<p>text</p>');
+    expect(click({} as Element, div)).not.toHaveBeenCalled();
+    expect(click(document as unknown as Element, div)).not.toHaveBeenCalled();
+  });
+
   test('a click that is not in a link, or in a link outside the holder, is left alone', () => {
     const div = holder('<p>text</p>');
     expect(click(div.querySelector('p'), div)).not.toHaveBeenCalled();

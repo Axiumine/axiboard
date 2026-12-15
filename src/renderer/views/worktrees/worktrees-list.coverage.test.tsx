@@ -54,14 +54,14 @@ describe('the file manager and the group selection', () => {
 
   test('the summary counts repositories and worktrees, and says nothing for no data', () => {
     expect(wtSummaryText(null)).toBe('0 repositories · 0 worktrees');
-    expect(wtSummaryText([repo({ worktrees: undefined })])).toBe('1 repository · 0 worktrees');
+    expect(wtSummaryText([{ id: 'x', name: 'app', mainPath: '/code/app' }])).toBe('1 repository · 0 worktrees');
     expect(wtSummaryText([repo({ worktrees: [wt()] }), repo({ id: 'b', worktrees: [wt(), wt({ path: '/x' })] })])).toBe('2 repositories · 3 worktrees');
   });
 });
 
 describe('badges and times', () => {
   test('a kind with a label but no help still gets its badge', () => {
-    const saved = WT_KIND_HELP.claude;
+    const saved = must(WT_KIND_HELP.claude);
     Reflect.deleteProperty(WT_KIND_HELP, 'claude');
     try {
       expect(wtBadges(wt({ kind: 'claude' }))[0]).toEqual({ className: 'wt-badge wt-badge--claude', title: '', text: 'Claude' });
@@ -123,7 +123,9 @@ describe('the list model', () => {
       return model.kind === 'groups' ? must(model.groups[0]).closed : null;
     };
     expect(closedOf(base)).toBe(true);
-    expect(closedOf({ ...base, filter: undefined })).toBe(true);
+    const noFilter = { ...base };
+    Reflect.deleteProperty(noFilter, 'filter');
+    expect(closedOf(noFilter)).toBe(true);
     expect(closedOf({ ...base, query: 'app' })).toBe(false);
     expect(closedOf({ ...base, filter: 'changes' })).toBeNull();
     expect(closedOf({ ...base, filter: 'bogus' })).toBe(false);

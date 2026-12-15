@@ -210,6 +210,7 @@ export function TrackCard({ project, track }: { project: ShellProject; track: Sh
   const card = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const el = card.current;
+    /* v8 ignore if -- the card is attached before its layout effect runs */
     if (!el) return undefined;
     cardRedraws.set(el, () => flushSync(() => redraw(n => n + 1)));
     return () => { cardRedraws.delete(el); };

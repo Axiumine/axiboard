@@ -6,6 +6,8 @@ import { vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { pageDeps } from '../src/renderer/views/actions/page-deps';
 import type { ActionsPageDeps } from '../src/renderer/views/actions/page-deps';
+import { ActionsTabController } from '../src/renderer/views/actions/tab/controller';
+import type { Workflow } from '../src/renderer/views/actions/tab/types';
 
 export type Api = Record<string, Mock>;
 export interface Project { id: string; name: string; root: string; folders: { path: string }[] }
@@ -74,4 +76,28 @@ export function installKit(project: Project, results: Record<string, unknown> = 
     for (const menu of kit.filterMenus) menu.remove();
   };
   return kit;
+}
+
+export const REPO_PATH = '/home/user/demo-shop';
+let controllers = 0;
+
+export const ciWorkflow = (extra: Partial<Workflow> = {}): Workflow => ({
+  id: 11, name: 'CI', path: '.github/workflows/ci.yml', file: 'ci.yml', state: 'active', dynamic: false, url: 'https://github.com/acme/widgets/blob/main/.github/workflows/ci.yml', ...extra,
+});
+
+/**
+ * A tab controller on one repository whose workflows were read, that never reads by itself (the tab is not "on screen"),
+ * as the dialogs and the menus need it.
+ */
+export function readyController(options: { canWrite?: boolean; workflows?: Workflow[] } = {}): ActionsTabController {
+  const { canWrite = true, workflows = [ciWorkflow()] } = options;
+  const ctl = new ActionsTabController({ id: `ready-${++controllers}`, folders: [{ path: REPO_PATH }] });
+  ctl.state.repositories = [{ path: REPO_PATH }];
+  ctl.state.selectedRepo = REPO_PATH;
+  ctl.mounted = true;
+  ctl.isActive = () => false;
+  const data = ctl.repoData(REPO_PATH);
+  data.repo = { nameWithOwner: 'acme/widgets', host: 'github.com', owner: 'acme', repo: 'widgets', canWrite, isAdmin: false, defaultBranch: 'main' };
+  data.workflows.data = { workflows, lockfile: false };
+  return ctl;
 }

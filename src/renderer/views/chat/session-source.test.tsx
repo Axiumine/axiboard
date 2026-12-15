@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the Chat knows of a session (session-source.ts): its CLI and whether it runs from the shell's state, and
 // whether it works or waits from the events of the main process; and sendLine / sendEscape (send-line.ts).
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const { openSessions, attentionSessions, sessionBusyState, sessions } = vi.hoisted(() => ({
@@ -16,19 +16,15 @@ vi.mock('../projects/helpers-island', () => ({
   projectHelpers: () => ({ projectForSession: () => ({ project: { root: '/proj', folders: [{ path: '/proj/a' }] } }) }),
 }));
 
+import { chatEventHub } from './chat-test-events';
 import { sendEscape, sendLine } from './send-line';
 import { cliLabel, fileContextOf, useChatSession } from './session-source';
 
-type Listener = (...args: unknown[]) => void;
-let listeners: Record<string, Listener[]>;
-const on = (name: string) => vi.fn((callback: Listener) => {
-  (listeners[name] ||= []).push(callback);
-  return () => { listeners[name] = (listeners[name] || []).filter((l) => l !== callback); };
-});
-const emit = (name: string, ...args: unknown[]) => act(() => { for (const l of listeners[name] || []) l(...args); });
+const hub = chatEventHub();
+const { on, emit } = hub;
 
 beforeEach(() => {
-  listeners = {};
+  hub.reset();
   openSessions.clear(); attentionSessions.clear(); sessionBusyState.clear(); sessions.clear();
   (window as unknown as { api: unknown }).api = {
     onCliBusyState: on('busy'), onTerminalNotification: on('notice'), onProcessExited: on('exit'), onSessionDetected: on('detected'),

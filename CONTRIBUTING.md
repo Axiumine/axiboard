@@ -1,7 +1,7 @@
 # Contributing to Axiboard
 
 1. Accept the [Contributor License Agreement](CLA.md): write the sentence it gives in a comment on your first pull request.
-2. Start your branch from `main` and open the pull request into `main`. It is merged with "Squash and merge" once `fast` and CodeQL pass and a code owner has reviewed it.
+2. Start your branch from `main` and open the pull request into `main`. It is merged, by "Squash and merge" or "Create a merge commit", once `fast` and CodeQL pass and a code owner has reviewed it.
 3. Run `npm run typecheck` and `npm test` before you push. `npm ci` sets up the pre-push hook.
 4. Commit messages look like `feat(scope): subject` (types `feat`, `fix`, `chore`, `docs`, `refactor`, `ci`; the scope is optional) and are at most 150 characters in all. The `commit-msg` hook checks it.
 5. A change a user would notice adds a line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md).

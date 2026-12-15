@@ -9,14 +9,17 @@ type Listener = (...args: unknown[]) => void;
 
 /** A set of listeners by event name: `on(name)` is an `on…` function of the fake api, `emit` calls what listens. */
 export function chatEventHub() {
-  const listeners = new Map<string, Listener[]>();
+  const listeners = new Set<{ name: string; callback: Listener }>();
   return {
     /** Forgets every listener (for a test's beforeEach). */
     reset: (): void => { listeners.clear(); },
     on: (name: string) => vi.fn((callback: Listener) => {
-      listeners.set(name, [...(listeners.get(name) ?? []), callback]);
-      return () => { listeners.set(name, (listeners.get(name) ?? []).filter((l) => l !== callback)); };
+      const entry = { name, callback };
+      listeners.add(entry);
+      return () => { listeners.delete(entry); };
     }),
-    emit: (name: string, ...args: unknown[]) => act(() => { for (const l of listeners.get(name) ?? []) l(...args); }),
+    emit: (name: string, ...args: unknown[]) => act(() => {
+      for (const entry of [...listeners]) if (entry.name === name) entry.callback(...args);
+    }),
   };
 }

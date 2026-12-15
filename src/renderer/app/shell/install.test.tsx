@@ -62,7 +62,7 @@ describe('the containers of the page', () => {
     const { installAppContainers } = await import('./install');
     installAppContainers();
     expect(mocks.mountIsland).toHaveBeenCalledTimes(1);
-    const [host, , options] = mocks.mountIsland.mock.calls[0];
+    const [host, , options] = mocks.mountIsland.mock.calls.at(0) ?? [];
     expect(host).toBeInstanceOf(HTMLDivElement);
     expect(options).toEqual({ sync: true });
     document.body.innerHTML = '<div id="app-container"></div>';

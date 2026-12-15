@@ -262,8 +262,8 @@ describe('a process that exits', () => {
     expect((document.getElementById('terminal-header') as HTMLElement).style.display).toBe('none');
     expect((document.getElementById('placeholder') as HTMLElement).style.display).toBe('');
     expect(pendingSessions.has('s1')).toBe(false);
-    expect(app.cachedProjects[0].sessions.map((s) => s.sessionId)).toEqual(['s2']);
-    expect(app.cachedAllProjects[0].sessions).toEqual([]);
+    expect(app.cachedProjects.at(0)?.sessions.map((s) => s.sessionId)).toEqual(['s2']);
+    expect(app.cachedAllProjects.at(0)?.sessions).toEqual([]);
     expect(mocks.fns.removeSessionFromTrees).toHaveBeenCalledWith('s1');
     expect(sessionMap().has('s1')).toBe(false);
     expect(mocks.fns.refreshSidebar).toHaveBeenCalledTimes(1);

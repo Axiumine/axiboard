@@ -28,15 +28,19 @@ import {
 const publishSessionNotices = vi.fn();
 const NOW = Date.parse('2026-06-01T10:00:00.000Z');
 
-function rows(id: string): HTMLElement[] {
+/** The rows of a session as the sidebar draws them (two copies), and another session's row. */
+function rows(id: string): readonly [HTMLElement, HTMLElement] {
   document.body.replaceChildren();
-  for (const [className, sessionId] of [['session-item', id], ['pane-session', id], ['session-item', 'other']]) {
+  const make = (className: string, sessionId: string): HTMLElement => {
     const row = document.createElement('div');
     row.className = className;
     row.dataset.sessionId = sessionId;
     document.body.append(row);
-  }
-  return [...document.body.querySelectorAll<HTMLElement>('div')].filter((row) => row.dataset.sessionId === id);
+    return row;
+  };
+  const copies = [make('session-item', id), make('pane-session', id)] as const;
+  make('session-item', 'other');
+  return copies;
 }
 
 beforeEach(() => {

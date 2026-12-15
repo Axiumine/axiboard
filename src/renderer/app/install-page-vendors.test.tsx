@@ -24,14 +24,14 @@ describe('installPageVendors', () => {
   test('gives the page the editor, the Markdown parser and the sanitizer', () => {
     installPageVendors();
     expect(mocks.set).toHaveBeenCalledTimes(1);
-    expect(mocks.set.mock.calls[0][0]).toEqual({ editor: mocks.editor, marked, domPurify: DOMPurify });
+    expect(mocks.set.mock.calls.at(0)?.[0]).toEqual({ editor: mocks.editor, marked, domPurify: DOMPurify });
   });
 
   test("the main window also gives its project switch, a file window does not", () => {
     const selectProject = () => {};
     installPageVendors({ selectProject });
-    expect(mocks.set.mock.calls[0][0]).toEqual({ editor: mocks.editor, marked, domPurify: DOMPurify, selectProject });
+    expect(mocks.set.mock.calls.at(0)?.[0]).toEqual({ editor: mocks.editor, marked, domPurify: DOMPurify, selectProject });
     installPageVendors({});
-    expect('selectProject' in mocks.set.mock.calls[1][0]).toBe(false);
+    expect(mocks.set.mock.calls.at(1)?.[0]).not.toHaveProperty('selectProject');
   });
 });

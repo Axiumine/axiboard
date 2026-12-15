@@ -100,14 +100,14 @@ describe('the status bar', () => {
     expect(container.querySelector('.quota-account')?.getAttribute('title')).toBe('Claude account: /home/me/.claude-work');
     expect(container.querySelector('.quota-note')?.getAttribute('title')).toBe('Sign in again');
     const items = [...container.querySelectorAll<HTMLElement>('.quota-item')];
-    expect(items[0].title).toBe('Claude — Session: 85% — resets in 2 h');
-    expect(items[0].querySelector('.quota-fill')?.className).toBe('quota-fill quota-high');
-    expect(items[1].querySelector('.quota-fill')?.className).toBe('quota-fill quota-mid');
-    expect(items[2].className).toBe('quota-item');
-    expect(items[2].querySelector('.quota-fill')?.className).toBe('quota-fill');
-    expect(items[3].title).toBe('Codex — Odd: 0%');
-    expect((items[3].querySelector('.quota-fill') as HTMLElement).style.width).toBe('1%');
-    expect((items[4].querySelector('.quota-fill') as HTMLElement).style.width).toBe('100%');
+    expect(items.at(0)?.title).toBe('Claude — Session: 85% — resets in 2 h');
+    expect(items.at(0)?.querySelector('.quota-fill')?.className).toBe('quota-fill quota-high');
+    expect(items.at(1)?.querySelector('.quota-fill')?.className).toBe('quota-fill quota-mid');
+    expect(items.at(2)?.className).toBe('quota-item');
+    expect(items.at(2)?.querySelector('.quota-fill')?.className).toBe('quota-fill');
+    expect(items.at(3)?.title).toBe('Codex — Odd: 0%');
+    expect((items.at(3)?.querySelector('.quota-fill') as HTMLElement).style.width).toBe('1%');
+    expect((items.at(4)?.querySelector('.quota-fill') as HTMLElement).style.width).toBe('100%');
     expect(container.querySelector('.quota-group-codex .quota-runtime-icon')?.getAttribute('title')).toBe('Codex');
     expect(container.querySelector('.quota-group-claude .quota-runtime-icon')?.getAttribute('title')).toBe('Claude');
     fireEvent.click(quota);
@@ -147,7 +147,7 @@ describe('the update toast', () => {
   test('a release name that is only the version is not shown twice', () => {
     const { container } = render(<UpdateToast host={host()} onRestart={() => {}} onDismiss={() => {}} />);
     for (const releaseName of ['v1.2.3', '1.2.3', undefined]) {
-      act(() => { updateToastView.set({ version: '1.2.3', releaseName, shown: true }); });
+      act(() => { updateToastView.set({ version: '1.2.3', ...(releaseName === undefined ? {} : { releaseName }), shown: true }); });
       expect(container.querySelector('.update-summary')).toBeNull();
     }
   });

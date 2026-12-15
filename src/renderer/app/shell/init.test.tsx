@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   editorSync: vi.fn(),
   editor: { value: true },
-  taskView: { value: null },
+  taskView: { value: null as object | null },
   fns: {
     showProjectWindow: vi.fn(), startSessionWindow: vi.fn(() => Promise.resolve()), setActiveSession: vi.fn(), saveExpandedSlugs: vi.fn(),
     restoreActiveTaskView: vi.fn(() => Promise.resolve()), showGridView: vi.fn(), onAppRestored: vi.fn(), revealSessionInProjects: vi.fn(),

@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The registry of the libraries a page has (page-vendors.ts), loaded by its file name: vitest.config.mts gives every import
-// by the module's own name the stand-in that reads a test's window, which is not what is tested here.
-import { afterEach, describe, expect, test } from 'vitest';
-import { bindPageVendors, pageDomPurify, pageEditor, pageMarked, pageProjectOpener, setPageVendors } from './page-vendors.ts';
+// The registry of the libraries a page has (page-vendors.ts). vitest.config.mts gives every import of it the stand-in that
+// binds it to a test's window and re-exports the real functions: each test here puts the registry in the state it tests.
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { bindPageVendors, pageDomPurify, pageEditor, pageMarked, pageProjectOpener, setPageVendors } from './page-vendors';
+
+beforeEach(() => {
+  bindPageVendors(null);
+});
 
 afterEach(() => {
   bindPageVendors(null);

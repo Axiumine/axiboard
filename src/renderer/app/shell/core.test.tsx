@@ -17,8 +17,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../../views/viewer/viewer-panel', () => ({
-  ViewerPanel: class {
-    constructor(public element: unknown, public options: Record<string, unknown>) { mocks.panels.push({ element, options }); }
+  // Called with new: a function that returns an object makes that object.
+  ViewerPanel: function ViewerPanel(element: unknown, options: Record<string, unknown>) {
+    mocks.panels.push({ element, options });
+    return { element, options };
   },
 }));
 vi.mock('../../views/files/files-view', () => ({ openFileHere: mocks.openFileHere, openDroppedFiles: vi.fn() }));
@@ -131,7 +133,8 @@ describe('startCore', () => {
     localStorage.setItem('gridViewActive', 'true');
     expect(planPanel()).toBeNull();
     startCore();
-    const [made] = mocks.panels;
+    const made = mocks.panels.at(0);
+    if (!made) throw new Error('the plan viewer was not made');
     expect(planPanel()).not.toBeNull();
     expect(made.element).toBe(document.getElementById('plan-viewer'));
     expect(made.options).toMatchObject({ copyPath: true, language: 'markdown', storageKey: 'markdownPreviewMode', previewByDefault: true });

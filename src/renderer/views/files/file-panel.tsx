@@ -306,12 +306,13 @@ function addHeaderControls(): void {
   header = { mcpDisplay: 'none', explorerOn: false };
   paintHeader();
 
-  const stopBtn = document.getElementById('terminal-stop-btn');
-  if (mcpIndicatorEl) {
-    if (stopBtn) controls.insertBefore(mcpIndicatorEl, stopBtn);
-    else controls.appendChild(mcpIndicatorEl);
+  // The IDE Emulation mark goes before the stop button (at the end without one), the browser button before the mark.
+  let before = document.getElementById('terminal-stop-btn');
+  for (const control of [mcpIndicatorEl, projectBrowserToggleEl]) {
+    if (!control) continue;
+    controls.insertBefore(control, before);
+    before = control;
   }
-  if (projectBrowserToggleEl) controls.insertBefore(projectBrowserToggleEl, mcpIndicatorEl || stopBtn || null);
 }
 
 // ── Handlers ───────────────────────────────────────────────────────
@@ -694,10 +695,8 @@ function destroyCurrentTab(state: SessionState): void {
   tab.editorView.destroy();
   tab.editorView = null;
   // Clear stale search/goto-line bar references
-  if (diffBodyEl) {
-    delete diffBodyEl._cmSearchBar;
-    delete diffBodyEl._cmGotoLine;
-  }
+  delete diffBodyEl?._cmSearchBar;
+  delete diffBodyEl?._cmGotoLine;
 }
 
 export async function openFileInPanel(sessionId: string, filePath: string, location: { line?: number; column?: number } = {}): Promise<EditorTabPanel | null> {
@@ -847,14 +846,12 @@ export function switchPanel(sessionId: string | null): void {
 }
 
 function updateMcpIndicator(): void {
-  if (!headerControlsEl) return;
   const state = currentSessionId ? filePanelState.get(currentSessionId) : undefined;
   header.mcpDisplay = (currentSessionId && state && state.mcpActive) ? '' : 'none';
   paintHeader();
 }
 
 function updateProjectBrowserToggle(): void {
-  if (!headerControlsEl) return;
   const state = currentSessionId ? filePanelState.get(currentSessionId) : null;
   header.explorerOn = !!state?.explorerVisible;
   paintHeader();
@@ -866,7 +863,6 @@ function renderPanel(sessionId: string): void {
   if (!filePanelEl || currentSessionId !== sessionId) return;
 
   const state = getSessionState(sessionId);
-  if (!state) return;
 
   renderProjectBrowser(sessionId);
   renderTabContent(sessionId, state.currentTab);
@@ -1183,14 +1179,13 @@ function startPanelResize(e: MouseEvent): void {
     (filePanelEl as HTMLElement).style.width = dragSize(startWidth, startX, move.clientX, MIN_PANEL_WIDTH, 'end') + 'px';
   };
 
-  let stopMove: () => void = () => {};
-  let stopUp: () => void = () => {};
+  // What stops listening to the pointer once it is released.
+  const stops: (() => void)[] = [];
   const onMouseUp = (): void => {
     handle.classList.remove('dragging');
     document.body.style.cursor = '';
     document.body.style.userSelect = '';
-    stopMove();
-    stopUp();
+    for (const stop of stops) stop();
 
     const w = (filePanelEl as HTMLElement).offsetWidth;
     localStorage.setItem(PANEL_WIDTH_KEY, String(w));
@@ -1205,8 +1200,10 @@ function startPanelResize(e: MouseEvent): void {
   handle.classList.add('dragging');
   document.body.style.cursor = 'col-resize';
   document.body.style.userSelect = 'none';
-  stopMove = listenOnBothWindows('document', 'mousemove', (event) => onMouseMove(event as MouseEvent));
-  stopUp = listenOnBothWindows('document', 'mouseup', () => onMouseUp());
+  stops.push(
+    listenOnBothWindows('document', 'mousemove', (event) => onMouseMove(event as MouseEvent)),
+    listenOnBothWindows('document', 'mouseup', () => onMouseUp()),
+  );
 }
 
 // ── Terminal refit ─────────────────────────────────────────────────

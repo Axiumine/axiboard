@@ -153,10 +153,8 @@ function SearchBox({ ctl, value }: { ctl: PrTabCtl; value: string }): ReactEleme
   };
   // The field's own clear button says so with an event React has no prop for.
   useLayoutEffect(() => {
-    const input = field.current;
-    // Never null: React sets a ref before it runs the layout effects.
-    /* v8 ignore next */
-    if (!input) return undefined;
+    // React sets a ref before it runs the layout effects.
+    const input = field.current as HTMLInputElement;
     const onSearch = (): void => apply(input);
     input.addEventListener('search', onSearch);
     return () => input.removeEventListener('search', onSearch);

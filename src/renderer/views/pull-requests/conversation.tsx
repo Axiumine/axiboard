@@ -45,8 +45,7 @@ const defaultRelative = (iso: string | null | undefined, now: Date): string => {
 
 const DEFAULT_DEPS: PrDeps = {
   icons: {}, relative: defaultRelative,
-  /* v8 ignore next -- the only caller (PrdMessage) gives a body that has text, so `|| ''` never takes its right side */
-  safeHtml: (_html, fallback) => `<p class="pr-md-plain">${String(fallback || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>`,
+  safeHtml: (_html, fallback) => `<p class="pr-md-plain">${String(fallback).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>`,
 };
 
 const PrDepsContext = createContext<PrDeps>(DEFAULT_DEPS);

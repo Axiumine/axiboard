@@ -1333,8 +1333,7 @@ export function renderProjectPullRequestsTab(project: Project, body: HTMLElement
     state.selectedRepo = history || changes || null;
   }
   // Folders attached since the list was read show up, as in History.
-  /* v8 ignore next -- the `|| []` cannot run: `!!state.repositories &&` rules out null (kept so the lint baseline holds) */
-  const stale = !!state.repositories && !prSameSet((state.repositories || []).map(r => r.path), prRepoPaths(project));
+  const stale = !!state.repositories && !prSameSet(state.repositories.map(r => r.path), prRepoPaths(project));
   if (state.repositories && !stale) {
     prPaint(project, state, body);
     prEnsureLoaded(project, state);

@@ -10894,7 +10894,7 @@
       "count": 3
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 2
+      "count": 1
     },
     "complexity": {
       "count": 8
@@ -11337,7 +11337,7 @@
       "count": 13
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 48
+      "count": 47
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 13

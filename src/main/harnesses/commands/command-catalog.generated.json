@@ -3,7 +3,7 @@
   "clis": {
     "claude": {
       "generatedAt": "2026-11-25T06:35:13.115Z",
-      "parser": "821eaf1f31143a8030c79fc62974b1829701a2ab99275862bb8608f9d1b4ba5f",
+      "parser": "d28ab0983fbf242b2e8934057f0fea45c9e7f6c740a69e9e722461c9c03ae910",
       "sources": {"commands":{"url":"https://code.claude.com/docs/en/commands.md","sha256":"5a93368682edf9e360ca714723adae0de52b976d2b3258fb4f24078552462fe0","lastModified":"Wed, 25 Nov 2026 06:33:28 GMT"},"cli-reference":{"url":"https://code.claude.com/docs/en/cli-reference.md","sha256":"6f14dee1b0d15f83910653e82fe01c11cf688dc6d3c31790c3a4cd187bac367a","lastModified":"Wed, 25 Nov 2026 06:31:45 GMT"},"interactive-mode":{"url":"https://code.claude.com/docs/en/interactive-mode.md","sha256":"ede53ee41dde202ce6c180ac3fb0be6b6ca245a5e667b2854ada03a3d3c32353","lastModified":"Wed, 25 Nov 2026 06:33:28 GMT"}},
       "entries": [
         {"id":"claude:slash:add-dir","cli":"claude","kind":"slash","command":"/add-dir","name":"add-dir","inputArgs":"<path>","argsRequired":true,"description":"Add a working directory for file access. Type a partial path to see matching directory suggestions; press Tab to accept one.","source":"official-docs","docUrl":"https://code.claude.com/docs/en/commands#all-commands"},
@@ -306,7 +306,7 @@
     },
     "codex": {
       "generatedAt": "2026-11-25T07:02:14.175Z",
-      "parser": "5f1c53378ba86ddcac4907fcfad04abb740bba67727cf7c6af1f131f02ebe6b8",
+      "parser": "3e85e5a9ffdd362ec91b8552a2e23a59a1d8cddae8b88ceb8c9998ef6020a7ea",
       "cliVersion": "0.167.0",
       "sources": {"slash-commands":{"url":"https://raw.githubusercontent.com/openai/codex/rust-v0.167.0/codex-rs/tui/src/slash_command.rs","sha256":"38f7b149fa54d62bbe6f99fad6bd6faed1c697663e75abe65379c27f4ff6bff2"},"developer-commands":{"url":"https://learn.chatgpt.com/docs/developer-commands.md?surface=cli","sha256":"a2e422b2d83943ed8dd2980dbdd1f18cf8f3ff809b5c36ce64eb357f89865035"},"completion":{"run":"codex completion fish","sha256":"08a39b7f36232747f6822084db7d5d7d7c3c4275ac95e24aa3e1039ab2d7d5b5"}},
       "entries": [

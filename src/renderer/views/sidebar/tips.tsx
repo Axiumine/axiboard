@@ -135,10 +135,11 @@ export function SidebarTips({ strip }: { strip: HTMLElement }) {
   useGlobalEvent('window', 'blur', hide);
   useGlobalEvent('window', 'resize', hide);
 
+  const { kind } = state;
   const style = state.left === null || state.top === null ? undefined : { left: `${state.left}px`, top: `${state.top}px` };
   return createPortal(
     <div
-      className={state.kind ? 'sidebar-tip with-action' : 'sidebar-tip'}
+      className={kind ? 'sidebar-tip with-action' : 'sidebar-tip'}
       role="tooltip"
       id={state.named ? TIP_ID : undefined}
       hidden={state.hidden}
@@ -146,7 +147,7 @@ export function SidebarTips({ strip }: { strip: HTMLElement }) {
       ref={tipRef}
     >
       {state.named && <span className="sidebar-tip-label">{state.label}</span>}
-      {state.named && state.kind && (
+      {state.named && kind && (
         <button
           type="button"
           className="sidebar-tip-window"
@@ -154,9 +155,8 @@ export function SidebarTips({ strip }: { strip: HTMLElement }) {
           aria-label={`Open ${state.label} in a window of its own`}
           onClick={(event) => {
             event.stopPropagation();
-            const kind = state.kind;
             hide();
-            if (kind) void window.api.openToolWindow(kind);
+            void window.api.openToolWindow(kind);
           }}
         >
           {svgElements(ICONS.popOut(13))}

@@ -15,8 +15,6 @@ import { escapeHtml, shellEscape } from '../../ui/utils';
 
 const require = createRequire(import.meta.url);
 const { normalizeHtml } = require('../../../../testing/golden/index.js') as { normalizeHtml(node: Node, opts?: object): string };
-const { viewerScriptViaNode } = require('../../../../testing/viewer-classic.js') as { viewerScriptViaNode(opts: object): string };
-const vm = require('node:vm') as typeof import('node:vm');
 // project-window.js is TypeScript now (R20b, views/project-page/project-window.ts): once the file is gone, its part of the
 // islands bundle gives the page PROJECT_WINDOW (from the page's address) before the other scripts.
 const { r20bInstallProjectWindow, r20bScripts } = require('../../../../testing/r20b-islands-classic.js') as {
@@ -311,7 +309,7 @@ export function pageGlobals(opts: PageOpts, log: unknown[]): Record<string, unkn
   const { FakePanel, FakeEditorTabs } = fakeClasses(log);
   // A DOM node is logged as {} (what its own enumerable properties were when the page's HTML was strings): React keeps its bookkeeping on the nodes it owns, which is no part of what was asked of the stand-in.
   const logged = (a: unknown) => (typeof a === 'function' ? '[fn]' : a && typeof a === 'object' && 'nodeType' in a ? {} : a);
-  const rec = (name: string, result?: unknown) => (...args: unknown[]) => { log.push([name, ...args.map(logged)]); return typeof result === 'function' ? (result as Fn)(...args) : result; };
+  const rec = (name: string) => (...args: unknown[]): void => { log.push([name, ...args.map(logged)]); };
   const gitState: Record<string, unknown> = { selectedRepos: [], rows: [], repositories: null };
   return {
     projectsUi: { files: new Map() },
@@ -389,14 +387,14 @@ export const BARE_NAMES = [
   'FileSelection', 'showContextMenu', 'showPromptDialog', 'projectEntryPath', 'remapFileActionPath', 'remapFileActionRelative', 'openUnsupportedFile',
 ];
 
-/** The classic scripts of index.html the tab runs with, and the viewer helpers of file-actions.ts for the legacy file (the module imports them). */
+/** The classic scripts of index.html the tab runs with. */
 export const SCRIPTS = r20bScripts(['project-window.js', 'file-selection.js']);
 
 /**
- * index.html with the page stand-ins, the viewer helpers and, for the legacy
- * tab, project-files-view.js; `projectViewer` holds an empty #ws-body.
+ * index.html with the page stand-ins and the TypeScript tab installed over it;
+ * `projectViewer` holds an empty #ws-body.
  */
-export async function openPage(golden: Golden, opts: PageOpts & { legacy: boolean; install?: () => Promise<void> }): Promise<{ view: View; log: unknown[]; project: Project; fsModel: FsModel }> {
+export async function openPage(golden: Golden, opts: PageOpts & { install?: () => Promise<void> }): Promise<{ view: View; log: unknown[]; project: Project; fsModel: FsModel }> {
   const log: unknown[] = [];
   const project = opts.project ?? makeProject(true, opts.sessions ? SESSIONS : []);
   const fsModel = opts.fsModel ?? makeFs();
@@ -406,19 +404,14 @@ export async function openPage(golden: Golden, opts: PageOpts & { legacy: boolea
     url: `http://localhost/index.html${opts.windowQuery ?? ''}`,
     results: apiResults(fsModel, opts.results),
     time: NOW,
-    scripts: [...SCRIPTS, ...(opts.legacy ? ['project-files-view.js'] : [])],
+    scripts: SCRIPTS,
     globals: {
       ...pageGlobals({ ...opts, project }, log),
       CSS: { escape: (s: string) => String(s).replace(/["\\]/g, '\\$&') },
     },
     onScriptError: 'collect',
     beforeScripts: (env: View) => {
-      const context = env.dom.getInternalVMContext();
       r20bInstallProjectWindow(env.window as unknown as { eval(code: string): unknown });
-      // The viewer helpers (projectEntryPath, remapFileAction*, openUnsupportedFile) as the page's globals, for the legacy file.
-      if (opts.legacy) {
-        vm.runInContext(viewerScriptViaNode({ names: ['projectEntryPath', 'remapFileActionPath', 'remapFileActionRelative', 'openUnsupportedFile', 'editorRelativePath', 'editorProjectRoot', 'editorProjectName'] }), context);
-      }
     },
   });
   const api = view.window.api as unknown as Record<string, unknown>;
@@ -428,15 +421,12 @@ export async function openPage(golden: Golden, opts: PageOpts & { legacy: boolea
   const viewer = view.document.getElementById('project-viewer') || view.document.body.appendChild(Object.assign(view.document.createElement('div'), { id: 'project-viewer' }));
   viewer.innerHTML = '<div id="ws-body"></div>';
   Object.defineProperty(view.window, 'projectViewer', { configurable: true, writable: true, value: viewer });
-  let page: View = view;
-  if (!opts.legacy) {
-    // The TypeScript module over the page: renderReact installs the page's globals (window, document, the fake clock) for it,
-    // the page's lexical names are read at call time as bare names, and the island publishes the old names.
-    page = await golden.renderReact(React.createElement(React.Fragment), { env: view, lexical: BARE_NAMES });
-    await opts.install?.();
-    // R23e: the tab imports what it called by bare name; the world's stand-ins are what it calls.
-    (await import('./files-tab-world')).pointFilesEnvAt(name => (globalThis as unknown as Record<string, unknown>)[name]);
-  }
+  // The TypeScript module over the page: renderReact installs the page's globals (window, document, the fake clock) for it,
+  // the page's lexical names are read at call time as bare names, and the island publishes the old names.
+  const page: View = await golden.renderReact(React.createElement(React.Fragment), { env: view, lexical: BARE_NAMES });
+  await opts.install?.();
+  // R23e: the tab imports what it called by bare name; the world's stand-ins are what it calls.
+  (await import('./files-tab-world')).pointFilesEnvAt(name => (globalThis as unknown as Record<string, unknown>)[name]);
   page.fake.take();
   return { view: page, log, project, fsModel };
 }
@@ -1146,7 +1136,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       await d.draw();
       await d.view.run((win) => {
         const container = win.document.querySelector('.ws-files') as HTMLElement;
-        const rect = (w: number) => () => ({ width: w, height: 400, left: 0, top: 0, right: w, bottom: 400, x: 0, y: 0, toJSON() { return this; } });
+        const rect = (w: number) => () => ({ width: w, height: 400, left: 0, top: 0, right: w, bottom: 400, x: 0, y: 0 });
         container.getBoundingClientRect = rect(1000) as never;
         (container.firstElementChild as HTMLElement).getBoundingClientRect = rect(260) as never;
         const handle = win.document.querySelector('.ws-files-divider') as HTMLElement & Record<string, unknown>;

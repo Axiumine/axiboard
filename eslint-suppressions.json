@@ -9649,7 +9649,7 @@
       "count": 20
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 7
+      "count": 5
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 3
@@ -9667,7 +9667,7 @@
       "count": 1
     },
     "@typescript-eslint/unbound-method": {
-      "count": 4
+      "count": 3
     },
     "complexity": {
       "count": 2

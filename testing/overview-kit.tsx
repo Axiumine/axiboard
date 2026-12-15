@@ -319,13 +319,19 @@ export function resetWorld(): void {
   ]);
 }
 
+/** One of the page variables the tests' worlds read and write (accessors bound to the overview module's own `let`s). */
+export function pageVariable(name: 'overviewPrefs' | 'overviewScope' | 'overviewLifecycle' | 'sessionOverviewReady'): { get(): unknown; set(value: unknown): void } {
+  const found = (overviewPage.variables as Record<string, { get(): unknown; set(value: unknown): void } | undefined>)[name];
+  if (!found) throw new Error(`No page variable ${name}`);
+  return found;
+}
+
 /** The overview modules' own variables back to a page that was never opened (call after closing the page). */
 export function resetOverviewModules(): void {
-  const { overviewPrefs, overviewScope, overviewLifecycle, sessionOverviewReady } = overviewPage.variables;
-  overviewPrefs.set(null);
-  overviewScope.set(null);
-  overviewLifecycle.set(null);
-  sessionOverviewReady.set(false);
+  pageVariable('overviewPrefs').set(null);
+  pageVariable('overviewScope').set(null);
+  pageVariable('overviewLifecycle').set(null);
+  pageVariable('sessionOverviewReady').set(false);
   ovScopes.key = 'all';
   ovScopes.saved = {};
   ovScopes.projectId = null;

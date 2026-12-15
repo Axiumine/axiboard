@@ -345,7 +345,7 @@ describe('the folders and projects of sessions', () => {
     expect(ov.overviewFolderLabel(null)).toBe('No folder');
     expect(ov.overviewFolderLabel('')).toBe('No folder');
     expect(ov.overviewFolderOf(makeSession(2))).toEqual({ key: '/demo/alpha/.claude/worktrees/spike', label: 'Alpha root · worktree spike' });
-    expect(ov.overviewFolderOf({ ...makeSession(0), projectPath: undefined })).toEqual({ key: '', label: 'No folder' });
+    expect(ov.overviewFolderOf(makeSession(0, { projectPath: undefined }) as never)).toEqual({ key: '', label: 'No folder' });
     withoutHelper('projectRootLabel', () => expect(ov.overviewFolderLabel('/demo/alpha')).toBe('demo/alpha'));
   });
 

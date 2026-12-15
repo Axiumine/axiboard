@@ -3,10 +3,11 @@
 // The Session Overview's keys: Cmd/Ctrl+Arrows between cards (and past the edge to the next page), Cmd/Ctrl+Shift+[ ]
 // through them in order, and Esc to put a maximized card back; and the page variables the tests' worlds read.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { demoSessions, installBrowserParts, mocks, resetOverviewModules, resetWorld } from '../../../../testing/overview-kit';
+import { demoSessions, installBrowserParts, mocks, pageVariable, resetOverviewModules, resetWorld } from '../../../../testing/overview-kit';
 import { app } from '../../app/shell/state';
 import * as ov from './overview';
 
+type PageVar = ReturnType<typeof pageVariable>;
 const lastFocus = (): string | undefined => mocks.setActiveSession.mock.calls.at(-1)?.[0] as string | undefined;
 /** The key as the page hears it: on the window, in the capture phase. */
 function press(init: KeyboardEventInit, target: EventTarget = document.body): KeyboardEvent {
@@ -178,7 +179,7 @@ describe('Esc', () => {
 
 describe('the page variables of the tests\' worlds', () => {
   test('read and write the module\'s own variables', () => {
-    const { overviewPrefs, overviewScope, sessionOverviewReady, overviewLifecycle } = ov.overviewPage.variables;
+    const [overviewPrefs, overviewScope, sessionOverviewReady, overviewLifecycle] = (['overviewPrefs', 'overviewScope', 'sessionOverviewReady', 'overviewLifecycle'] as const).map(pageVariable) as [PageVar, PageVar, PageVar, PageVar];
     expect(overviewPrefs.get()).toBeNull();
     expect(overviewScope.get()).toBeNull();
     expect(sessionOverviewReady.get()).toBe(false);

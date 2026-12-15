@@ -12,6 +12,11 @@ beforeAll(installBrowserParts);
 beforeEach(() => { resetWorld(); resetOverviewModules(); });
 afterEach(() => { ov.closeSessionOverview(); resetOverviewModules(); });
 
+const firstCard = (): HTMLElement => {
+  const found = cards().at(0);
+  if (!found) throw new Error('No card on the page');
+  return found;
+};
 const cards = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('#session-overview .ov-card')];
 const idsOf = (list: HTMLElement[]): string[] => list.map(card => card.dataset.sessionId ?? '').sort((a, b) => a.localeCompare(b));
 
@@ -96,7 +101,7 @@ describe('the cards', () => {
   test('a card shows the title, the folder and the project of its session, and the footer its time', () => {
     demoSessions(1);
     ov.openSessionOverview();
-    const card = cards()[0];
+    const card = firstCard();
     expect(card.querySelector('.grid-card-name')?.textContent).toBe('Session 1');
     expect(card.querySelector('.ov-chip-folder')?.textContent).toBe('demo/alpha');
     expect(card.querySelector<HTMLElement>('.ov-chip-folder')?.title).toBe('/demo/alpha');
@@ -119,7 +124,7 @@ describe('the cards', () => {
     mocks.sessionHasCommandCatalog.mockReturnValue(false);
     mocks.promptImproverMade.mockReturnValue(false);
     ov.openSessionOverview();
-    const card = cards()[0];
+    const card = firstCard();
     expect(card.querySelector<HTMLElement>('.grid-card-stop-btn')?.style.display).toBe('none');
     expect(card.querySelector('.grid-card-commands-btn')).toBeNull();
     expect(card.querySelector('.grid-card-improve-btn')).toBeNull();
@@ -128,7 +133,7 @@ describe('the cards', () => {
   test('a session that is re-keyed keeps its card under the new id', () => {
     const [session] = demoSessions(1);
     ov.openSessionOverview();
-    const card = cards()[0];
+    const card = firstCard();
     const entry = openSessions.get('S1-0000') as unknown as { session: { sessionId: string } };
     openSessions.delete('S1-0000');
     openSessions.set('S1-new', entry as never);

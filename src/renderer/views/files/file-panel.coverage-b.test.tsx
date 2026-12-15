@@ -226,7 +226,8 @@ describe('what the tabs and the viewers call back', () => {
 describe('reading a tab\'s file', () => {
   test('a tab shown is read when it was not, and activated once it is loaded', async () => {
     ready();
-    const tabs = (panel.openFileTab('s1', { filePath: '/p/a.ts', content: 'x' }), tabsOf());
+    panel.openFileTab('s1', { filePath: '/p/a.ts', content: 'x' });
+    const tabs = tabsOf();
     await settle();
     const tab = must(tabs.add('/p/b.ts'));
     api.readFileForPanel.mockResolvedValueOnce({ ok: true, content: 'from disk' });

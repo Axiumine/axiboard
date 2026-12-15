@@ -40,6 +40,11 @@ export const serialize = (hashes) => `${JSON.stringify(hashes, null, 2)}\n`;
 /**
  * The command line: write the file, or with --check only compare. Returns the exit code.
  * @param {string[]} args
+ * @param {object} [options] Where the hashes are written and what is compared with them; the defaults are the real file and the real hashes.
+ * @param {string} [options.hashFile] The file the hashes are in.
+ * @param {string} [options.text] The hashes as the file should hold them.
+ * @param {(line: string) => void} [options.log] Where the "Wrote" line goes.
+ * @param {(line: string) => void} [options.error] Where the "stale" line goes.
  */
 export function main(args, { hashFile = HASH_FILE, text = serialize(computeParserHashes()), log = console.log, error = console.error } = {}) {
   if (args.includes('--check')) {

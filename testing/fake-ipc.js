@@ -18,7 +18,10 @@ function fakeIpc() {
     handle: (/** @type {string} */ channel, /** @type {(...args: any[]) => any} */ fn) => { handlers.set(channel, fn); },
     on: (/** @type {string} */ channel, /** @type {(...args: any[]) => any} */ fn) => { listeners.set(channel, fn); },
   };
-  /** @param {string} channel @param {any[]} args */
+  /**
+   * @param {string} channel
+   * @param {any[]} args
+   */
   const invoke = (channel, ...args) => {
     const handler = handlers.get(channel);
     if (!handler) throw new Error(`no handler for ${channel}`);

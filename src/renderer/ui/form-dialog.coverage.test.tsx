@@ -39,8 +39,8 @@ describe('isSubmitKey', () => {
     expect(isSubmitKey(new KeyboardEvent('keydown', { key: 'a' }))).toBe(false);
     expect(isSubmitKey(event({}))).toBe(true);
     expect(isSubmitKey(event({ isComposing: true }))).toBe(false);
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- keyCode 229 is how an IME composition's Enter is told
-    expect(isSubmitKey(event({ keyCode: 229 }))).toBe(false);
+    // keyCode 229 is how an IME composition's Enter is told: a plain object, as `keyCode` is deprecated in the event's init
+    expect(isSubmitKey({ key: 'Enter', isComposing: false, keyCode: 229, target: null } as unknown as KeyboardEvent)).toBe(false);
     expect(isSubmitKey(event({}), true)).toBe(false);
     expect(isSubmitKey(event({ ctrlKey: true }), true)).toBe(true);
     expect(isSubmitKey(event({ metaKey: true }), true)).toBe(true);

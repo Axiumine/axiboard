@@ -116,7 +116,7 @@ test('a read that ends after the dialog closed shows nothing', async () => {
   const store = new LicensesStore();
   render(<LicensesDialog store={store} />);
   await act(() => store.open());
-  act(() => store.close());
+  await act(async () => { store.close(); await Promise.resolve(); });
   await act(async () => { late({ text: 'too late' }); await Promise.resolve(); });
   expect(store.snap).toEqual({ open: false });
   expect(document.querySelector('.licenses-dialog')).toBeNull();
@@ -137,7 +137,7 @@ test('an opener that cannot take the focus back is left alone', async () => {
   const store = new LicensesStore();
   render(<LicensesDialog store={store} />);
   await act(() => store.open());
-  act(() => store.close());
+  await act(async () => { store.close(); await Promise.resolve(); });
   expect(store.snap).toEqual({ open: false });
   vi.restoreAllMocks();
 });

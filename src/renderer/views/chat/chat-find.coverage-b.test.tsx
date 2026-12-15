@@ -84,7 +84,7 @@ describe('scrolling to the current match', () => {
     expect(scrollBy).not.toHaveBeenCalled();
     engine.step(-1);
     engine.step(1);
-    expect(scrollBy).toHaveBeenCalledWith({ top: 500 - 0 - 150, behavior: 'instant' });
+    expect(scrollBy).toHaveBeenCalledWith({ top: 500 - 150, behavior: 'instant' });
   });
 
   test('a scroller that cannot scroll, or none at all, is left alone', () => {

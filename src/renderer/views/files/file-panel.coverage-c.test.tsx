@@ -128,7 +128,8 @@ describe('openFileInPanel', () => {
 
   test('a file whose tab cannot be found after opening gives nothing', async () => {
     ready();
-    const tabs = (panel.openFileTab('s1', { filePath: '/p/a.ts', content: 'a' }), tabsOf());
+    panel.openFileTab('s1', { filePath: '/p/a.ts', content: 'a' });
+    const tabs = tabsOf();
     await settle();
     const find = vi.spyOn(tabs, 'find');
     find.mockImplementation((path: string) => (path === '/p/z.ts' ? null : tabs.tabs.find((tab) => tab.path === path) ?? null));

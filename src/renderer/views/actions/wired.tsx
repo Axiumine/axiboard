@@ -43,8 +43,8 @@ function ensureFile(controller: ActionsTabController, data: RepoData, filePath: 
 }
 
 /** The run's entry the sidebar, the polling and the menus read (actRunKey in data.run). */
-function runEntry(data: RepoData, page: Page): RunEntry | undefined {
-  return page.kind === 'run' || page.kind === 'job' ? data.extra.get(`run:${runKey(page.runId, page.attempt)}`) as RunEntry | undefined : undefined;
+function runEntry(data: RepoData, page: Extract<Page, { kind: 'run' | 'job' }>): RunEntry | undefined {
+  return data.extra.get(`run:${runKey(page.runId, page.attempt)}`) as RunEntry | undefined;
 }
 
 /** The sidebar's Summary, Usage and Workflow file (actOnRunClick "run-tab"): the page changes in place, without a step on the stack. */

@@ -199,7 +199,7 @@ export class ActionsTabController {
       state.selectedRepo = pulls || history || changes || null;
     }
     const paths = pageDeps.prRepoPaths(this.project);
-    const stale = !!state.repositories && !pageDeps.prSameSet((state.repositories || []).map(r => r.path), paths);
+    const stale = !!state.repositories && !pageDeps.prSameSet(state.repositories.map(r => r.path), paths);
     if (state.repositories && !stale) {
       this.ready = true;
       this.paint();
@@ -248,7 +248,7 @@ export class ActionsTabController {
     if (!current) return;
     const page = current.data.page;
     this.summary = this.summaryText(current.data);
-    const active = typeof document !== 'undefined' ? document.activeElement : null;
+    const active = document.activeElement;
     const typing = !!active && active.id === 'act-query' && !!document.getElementById('act-main')?.contains(active);
     this.mainError = null;
     if (!(!force && typing && page.kind === 'runs' && document.getElementById('act-runs-list'))) this.epoch++;
@@ -460,7 +460,7 @@ export class ActionsTabController {
     const current = this.current();
     if (!current || !this.mounted || !this.isActive()) return;
     const { data } = current;
-    const focused = typeof document !== 'undefined' && typeof document.hasFocus === 'function' ? document.hasFocus() : true;
+    const focused = document.hasFocus();
     const delay = actPollDelay(data, { focused });
     if (data.rate && data.rate.remaining < ACT_LOW_BUDGET && !state.notice) {
       const at = data.rate.resetAt ? new Date(data.rate.resetAt).toTimeString().slice(0, 5) : 'within the hour';

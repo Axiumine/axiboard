@@ -217,7 +217,7 @@ describe('the view', () => {
     const view = renderKnowledgeView(KnowledgeLens);
     await settle();
     expect(view.container.querySelector('.ws-help')?.textContent).toMatch(/^This folder is not indexed yet/);
-    const { webview } = { webview: knLens.webview };
+    const webview = knLens.webview as unknown as { reload: () => void };
     webview.reload = vi.fn();
     fireEvent.click(view.container.querySelector('[data-kn-act="reload"]') as HTMLElement);
     expect(webview.reload).toHaveBeenCalledTimes(1);

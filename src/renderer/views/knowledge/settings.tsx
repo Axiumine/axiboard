@@ -14,10 +14,10 @@ import {
 } from './state';
 import type { KnFolderStatus, KnResult, KnSettings } from './state';
 
-function KnSwitch({ id, on, label, onChange }: { id: string; on: boolean | undefined; label?: string; onChange: (checked: boolean) => void }) {
+function KnSwitch({ id, on, onChange }: { id: string; on: boolean | undefined; onChange: (checked: boolean) => void }) {
   return (
     <label className="ws-check ws-check--switch">
-      <input type="checkbox" className="ws-switch-input" id={id} defaultChecked={!!on} onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.checked)} /><span className="ws-switch" />{label || null}
+      <input type="checkbox" className="ws-switch-input" id={id} defaultChecked={!!on} onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.checked)} /><span className="ws-switch" />
     </label>
   );
 }

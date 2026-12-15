@@ -63,9 +63,9 @@ describe('running the analysis', () => {
     await knRunImpact(P, '/work/api', d, { more: true });
     expect(queries().at(-1)).not.toHaveProperty('impact_cursor');
     expect((d.result as { impacted: unknown[] }).impacted).toHaveLength(1);
-    d.result = null;
+    Object.assign(d, { result: null });
     await knRunImpact(P, '/work/api', d, { more: true });
-    expect((d.result as { impacted: unknown[] }).impacted).toHaveLength(1);
+    expect((d as { result: { impacted: unknown[] } }).result.impacted).toHaveLength(1);
   });
 });
 

@@ -78,3 +78,20 @@ export const openuiPromptOptions = { ...real.openuiPromptOptions, examples: ['Ex
   assert.match(run.stderr, /^An example of the guide does not parse:\nExample 1 broken\nroot = Nope\(\n/);
   assert.deepEqual(run.writes, []);
 });
+
+test('libraries that arrive as transpiled CommonJS (a default export that is the module) make the same guide', () => {
+  const asDefault = (specifier) => {
+    const url = pathToFileURL(require.resolve(specifier).replace(/\.cjs$/, '.mjs')).href;
+    return `import * as real from ${JSON.stringify(url)};\nexport * from ${JSON.stringify(url)};\nexport default { ...real, __esModule: true };\n`;
+  };
+  const plain = runScript({ script: SCRIPT });
+  const wrapped = runScript({
+    script: SCRIPT,
+    stubs: { '@openuidev/react-ui/genui-lib': asDefault('@openuidev/react-ui/genui-lib'), '@openuidev/lang-core': asDefault('@openuidev/lang-core') },
+  });
+  assert.equal(plain.status, 0, plain.stderr);
+  assert.equal(wrapped.status, 0, wrapped.stderr);
+  assert.match(plain.stdout, /^Wrote .*: guide of \d+ characters\n$/);
+  assert.equal(wrapped.stdout, plain.stdout);
+  assert.deepEqual(wrapped.writes, plain.writes);
+});

@@ -142,6 +142,25 @@ test('the spawn helpers of node-pty are made executable, and a folder without th
   });
 });
 
+test('a spawn helper that cannot be made executable (a link to nothing) does not fail the install', {
+  skip: process.platform === 'win32',
+}, () => {
+  withTempDir((root) => {
+    const helper = path.join(root, 'node_modules', 'node-pty', 'prebuilds', 'linux-x64', 'spawn-helper');
+    fs.mkdirSync(path.dirname(helper), { recursive: true });
+    fs.symlinkSync(path.join(root, 'gone'), helper);
+    const { mod, events, restore } = load();
+    try {
+      assert.doesNotThrow(() => mod.prepareNativeModules(root));
+    } finally {
+      restore();
+    }
+    assert.deepEqual(events, []);
+    assert.equal(fs.existsSync(helper), false);
+    assert.equal(fs.lstatSync(helper).isSymbolicLink(), true);
+  });
+});
+
 test('run as a command it installs, then signs the modules, through the stubs of a preload', {
   skip: process.platform === 'win32',
 }, () => {

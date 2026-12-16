@@ -33,15 +33,12 @@ function installNativeDependencies() {
  * @param {string} [root] the folder whose node_modules to go through
  */
 function prepareNativeModules(root = path.join(__dirname, '..')) {
-  // Ad-hoc codesign all .node files so macOS doesn't block them
-  try {
-    const nodeModules = path.join(root, 'node_modules');
-    findFiles(nodeModules, '.node').forEach(file => {
-      try {
-        codesignFile(file);
-      } catch {}
-    });
-  } catch {}
+  // Ad-hoc codesign all .node files so macOS doesn't block them (findFiles never throws)
+  findFiles(path.join(root, 'node_modules'), '.node').forEach(file => {
+    try {
+      codesignFile(file);
+    } catch {}
+  });
 
   // Ensure node-pty spawn-helper is executable
   const spawnHelperGlob = path.join(

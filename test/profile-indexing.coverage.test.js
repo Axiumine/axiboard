@@ -71,6 +71,19 @@ test('without tsx loaded the script starts itself again with it, and passes on t
   assert.equal(report(run).mode, 'warm');
 });
 
+test('when the run it started again is killed by a signal, it has no exit code to pass on and ends with 1', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'profile-kill-'));
+  try {
+    const kill = path.join(dir, 'kill.cjs');
+    fs.writeFileSync(kill, "if (process.env.AXIBOARD_PROFILE_TSX) process.kill(process.pid, 'SIGKILL');\n");
+    const run = profile(['warm'], { env: { NODE_OPTIONS: `--require ${kill}` } });
+    assert.equal(run.status, 1);
+    assert.equal(run.stdout, '');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('an error of the indexer, or a result with an error, stops the run with its message', () => {
   const stub = (body) => `
 const Module = require('node:module');

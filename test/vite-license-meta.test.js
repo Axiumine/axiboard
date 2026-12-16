@@ -77,3 +77,34 @@ test('the plugin writes the metafile, with the files copied beside the bundle, e
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a chunk without modules, a module without a size, an asset of bytes or without source files are told as they are', async () => {
+  const { bundleMeta } = await load();
+  const outDir = path.join(APP, 'out', 'renderer');
+  const meta = bundleMeta({
+    'empty.js': { type: 'chunk', fileName: 'empty.js', code: '' },
+    'sized.js': { type: 'chunk', fileName: 'sized.js', code: 'ab', modules: { [path.join(APP, 'src', 'a.ts')]: {} } },
+    'font.woff2': { type: 'asset', fileName: 'font.woff2', source: new Uint8Array([1, 2, 3, 4]), originalFileNames: ['node_modules/f/font.woff2'] },
+    'made.txt': { type: 'asset', fileName: 'made.txt', source: 'text' },
+  }, { appDir: APP, outDir });
+  assert.deepEqual(meta.outputs['out/renderer/empty.js'], { inputs: {}, bytes: 0 });
+  assert.deepEqual(meta.outputs['out/renderer/sized.js'].inputs, { 'src/a.ts': { bytesInOutput: 0 } });
+  assert.deepEqual(meta.outputs['out/renderer/font.woff2'], { inputs: { 'node_modules/f/font.woff2': { bytesInOutput: 4 } }, bytes: 4 });
+  assert.deepEqual(meta.outputs['out/renderer/made.txt'], { inputs: {}, bytes: 4 });
+});
+
+test('the plugin writes nothing when no bundle was made, and needs no list of copied files', async () => {
+  const { default: licenseMeta } = await load();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vite-license-meta-'));
+  try {
+    const metaFile = path.join(dir, 'meta', 'renderer.json');
+    const plugin = licenseMeta({ appDir: dir, outDir: path.join(dir, 'out'), metaFile });
+    plugin.closeBundle.call(null);
+    assert.equal(fs.existsSync(metaFile), false);
+    plugin.generateBundle.call(null, {}, { 'a.js': { type: 'chunk', fileName: 'a.js', code: 'x', modules: {} } });
+    plugin.closeBundle.call(null);
+    assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(metaFile, 'utf8')).outputs), ['out/a.js']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -105,15 +105,20 @@ test('its window coming to the front reads it', (t) => {
   assert.equal(h.popups[0].closed, true);
 });
 
-test('a click on the system notification opens the session where it is, and reads it', (t) => {
-  const h = harness(t);
-  h.finish('a');
-  h.popups[0].click();
-  assert.deepEqual(h.state.main.sent, [['open-session-alert', 'a']]);
-  assert.ok(h.did.includes('show the main window'));
-  assert.equal(h.did.includes('focus the app'), process.platform === 'darwin');
-  assert.equal(h.unread().length, 0);
-});
+for (const platform of ['darwin', 'linux']) {
+  test(`a click on the system notification opens the session where it is, and reads it (${platform})`, (t) => {
+    const real = Object.getOwnPropertyDescriptor(process, 'platform');
+    Object.defineProperty(process, 'platform', { ...real, value: platform });
+    t.after(() => Object.defineProperty(process, 'platform', real));
+    const h = harness(t);
+    h.finish('a');
+    h.popups[0].click();
+    assert.deepEqual(h.state.main.sent, [['open-session-alert', 'a']]);
+    assert.ok(h.did.includes('show the main window'));
+    assert.equal(h.did.includes('focus the app'), platform === 'darwin');
+    assert.equal(h.unread().length, 0);
+  });
+}
 
 test('the session may be in a window of its own, or the main window closed', (t) => {
   const h = harness(t);

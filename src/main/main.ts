@@ -6,7 +6,7 @@
 // helpers that stayed here. Modules are required, not imported, so that they
 // load in this order and when they are needed.
 import os from 'os';
-import type { AlertSettings } from './app/session-alert-wiring';
+import type { AlertSettings } from './app/session-alert-wiring-types';
 import type { BrowserWindow as BrowserWindowType, MenuItemConstructorOptions, WindowOpenHandlerResponse } from 'electron';
 import type { HcEngine } from './hc-engine';
 import type { ClientHandle } from './remote-server';
@@ -55,7 +55,8 @@ const { startSquad } = require('./squad-launch') as typeof import('./squad-launc
 const { isTokenVar, newLaunchId, sessionMcpOptions, removeSessionMcpFiles, removeLaunchFiles, withoutToken } = require('./session-mcp-config') as typeof import('./session-mcp-config');
 const { launchedClaudeSettings, guardHooks, writeGuardRules, followGuardRules } = require('./launched-settings') as typeof import('./launched-settings');
 const { createSessionNotices } = require('./session-notices') as typeof import('./session-notices');
-const { createAlertCentre } = require('./app/session-alert-wiring') as typeof import('./app/session-alert-wiring');
+const { createAlertCentre } = require('./app/session-alert-wiring') as import('./app/session-alert-wiring-types').AlertWiringModule;
+const { NotificationCenter, NotificationStore, registerNotifications } = require('./notification-center') as import('./notification-center-types').NotificationCenterModule;
 const { createSessionWindows } = require('./session-windows') as typeof import('./session-windows');
 const { createSidebarWindow } = require('./sidebar-window') as typeof import('./sidebar-window');
 const { listFoldersForPhone, createFolder, createPhoneFiles } = require('./remote-files') as typeof import('./remote-files');
@@ -1492,10 +1493,10 @@ addSink(sessionWindows.windowSink);
 
 // A session that needs you, or finishes, while nobody looks at it, and what an agent
 // tells you: a system notification here, one on each paired phone, and the list that
-// keeps them (session-alerts.ts, user-notifications.ts, app/session-alert-wiring.ts).
+// keeps them (session-alerts.ts, notification-center.ts, app/session-alert-wiring.ts).
 let frontSessionId: string | null = null; // the session in front in the main window
 const { sessionAlerts, notifications: userNotifications } = createAlertCentre({
-  app, ipcMain, Notification, powerMonitor, emit, addSink, log, store: dbModule.notifications,
+  app, Notification, powerMonitor, emit, addSink, log, createCenter: deps => new NotificationCenter({ ...deps, store: new NotificationStore(dbModule.database) }),
   settings: () => SettingsModel.effectiveGlobalValues(getSetting('global') as GlobalSettings | null, SETTING_DEFAULTS) as unknown as AlertSettings,
   windows: {
     // The sidebar's own window is part of the main one.
@@ -1509,6 +1510,7 @@ const { sessionAlerts, notifications: userNotifications } = createAlertCentre({
   sessions: { front: () => frontSessionId, onPhone: sessionNotices.viewedByPhone, live: liveSession, row: getCachedSession, meta: getMeta },
   projects: { byId: id => dbModule.getProject(id), ofFolder: folder => projects.projectForCwd(folder) },
 });
+registerNotifications(ipcMain, () => userNotifications);
 
 // A phone's change to a line of the plan, only if the line still holds the
 // text the phone saw there (remote-plan.js), checked and made in one go on

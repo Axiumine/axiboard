@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The notification centre for a paired phone: which of its channels a phone may
-// call (ipc/notifications.ts has the handlers), and the event it hears when
+// call (notification-center.ts has the handlers), and the event it hears when
 // something in it changes. Opening one is the phone's own: it shows the session
 // on its screen, so 'open-notification' stays the desktop's.
 

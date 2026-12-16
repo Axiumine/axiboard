@@ -101,7 +101,7 @@ function createApp({ settings = {}, folders = {}, projectRows = PROJECTS, genUi 
     squadsDir: path.join(SQUADS, String(++apps)),
     shown: [], // what show_ui asked to keep
     woken: [], // the wake lines given to squad-delivery.js
-    notified: [], // what the user was told (user-notifications.js)
+    notified: [], // what the user was told (notification-center.ts)
     noTools: new Set(), // running sessions that do not have Axiboard's tools
     worktrees: [], // what worktrees.js's createWorktree was asked to make
     carried: [], // [from, to, launches made before] of each answer of Claude Code carried to a new session's folder

@@ -121,7 +121,7 @@ function createMarksFollower(gone: (id: string) => void) {
  *   show(alert)             the computer's notification
  *   close(sessionId)        takes that notification back
  *   wanted(kind)            the user wants this kind of alert (Settings)
- *   record(alert)           the notification centre keeps it (user-notifications.ts)
+ *   record(alert)           the notification centre keeps it (notification-center.ts)
  *   seen(sessionId)         someone saw the session: what the centre has of it is read
  *   unreadSessions()        the sessions the centre has something unread of
  */

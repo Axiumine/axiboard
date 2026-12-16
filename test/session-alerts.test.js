@@ -202,7 +202,7 @@ test('a session with no name yet is "A session"', () => {
   assert.equal(h.said()[0].title, 'A session');
 });
 
-// --- The notification centre (user-notifications.ts) ---
+// --- The notification centre (notification-center.ts) ---
 
 test('each alert is kept once, as it was said', () => {
   const h = harness();

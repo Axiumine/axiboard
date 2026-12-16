@@ -2,67 +2,17 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The alerts of the sessions (session-alerts.ts), the computer's notifications
 // (desktop-notifications.ts) and the notification centre that keeps them
-// (user-notifications.ts), put together from what main.ts has: which windows
+// (notification-center.ts), put together from what main.ts has: which windows
 // there are and what they show, the sessions' names and projects, the settings.
-// The windows and the phones reach the centre through ipc/notifications.ts and
-// remote-notifications.ts.
 // main.ts's state is read through the functions of `deps` when it is needed.
 
-import type { App, BrowserWindow, Notification, PowerMonitor } from 'electron';
 import { createDesktopNotifications, createLookingCheck } from '../desktop-notifications';
-import type { NotificationStore } from '../notification-store';
-import type { IpcMainLike } from '../ipc/handler-types';
-import { register } from '../ipc/notifications';
 import { createSessionAlerts } from '../session-alerts';
 import '../remote-notifications';
-import { UserNotifications } from '../user-notifications';
-import type { NotificationSettings } from '../user-notifications';
+import type { AlertWiringDeps } from './session-alert-wiring-types';
 
 /** How often what is too old leaves the notification centre. */
-export const SWEEP_MS = 24 * 60 * 60 * 1000;
-
-/** The settings of the Notifications tab (settings-model.ts). */
-export interface AlertSettings extends NotificationSettings {
-  desktopNotifications: boolean;
-  notifyAttention: boolean;
-  notifyFinished: boolean;
-}
-
-export interface AlertWiringDeps {
-  app: Pick<App, 'on' | 'focus'>;
-  ipcMain: IpcMainLike;
-  Notification: typeof Notification;
-  powerMonitor: Pick<PowerMonitor, 'getSystemIdleState'>;
-  emit: (channel: string, ...args: unknown[]) => void;
-  addSink: (sink: (channel: string, args: unknown[]) => void) => unknown;
-  log: { warn(message: string): void };
-  store: NotificationStore;
-  settings: () => AlertSettings;
-  windows: {
-    /** The window in use; the sidebar's own counts as the main one. */
-    focused: () => BrowserWindow | null;
-    main: () => BrowserWindow | null;
-    ofSession: (sessionId: string) => BrowserWindow | null | undefined;
-    /** The notification centre in a window of its own, while it is open. */
-    ofNotifications: () => BrowserWindow | undefined;
-    bringForward: (win: BrowserWindow) => void;
-    showMain: (win: BrowserWindow) => void;
-    createMain: () => void;
-  };
-  sessions: {
-    /** The one in front in the main window. */
-    front: () => string | null;
-    onPhone: (sessionId: string) => boolean;
-    /** What is known of it: while it runs, from its transcript, and from what the user set. */
-    live: (sessionId: string) => { _cliTitle?: string | null; projectPath?: string | null } | null | undefined;
-    row: (sessionId: string) => { aiTitle?: string | null; summary?: string | null; projectPath?: string | null } | null | undefined;
-    meta: (sessionId: string) => { name?: string | null; projectId?: string | null } | null | undefined;
-  };
-  projects: {
-    byId: (projectId: string) => { name: string } | null | undefined;
-    ofFolder: (folder: string | null | undefined) => { name: string } | null | undefined;
-  };
-}
+const SWEEP_MS = 24 * 60 * 60 * 1000;
 
 /** A session's name as the lists show it, on one short line; '' without one. */
 function titleIn({ live, row, meta }: AlertWiringDeps['sessions'], sessionId: string): string {
@@ -97,8 +47,8 @@ function sessionOpener({ app, windows }: Pick<AlertWiringDeps, 'app' | 'windows'
   };
 }
 
-export function createAlertCentre(deps: AlertWiringDeps) {
-  const { app, emit, addSink, log, store, settings, windows, sessions } = deps;
+function createAlertCentre(deps: AlertWiringDeps) {
+  const { app, emit, addSink, log, settings, windows, sessions } = deps;
   const bringSession = sessionOpener(deps);
   const titleOf = (sessionId: string) => titleIn(sessions, sessionId);
   const isLooking = createLookingCheck({
@@ -115,8 +65,8 @@ export function createAlertCentre(deps: AlertWiringDeps) {
     seen: sessionId => notifications.seen(sessionId),
     unreadSessions: () => notifications.unreadSessions(),
   });
-  const notifications = new UserNotifications({
-    store, emit, settings, show: desktop.show, close: desktop.close,
+  const notifications = deps.createCenter({
+    emit, settings, show: desktop.show, close: desktop.close,
     about: sessionId => ({ session: titleOf(sessionId), project: projectIn(deps, sessionId) }),
     isSeen: sessionId => isLooking(sessionId) || sessions.onPhone(sessionId),
     alerts: { standing: () => sessionAlerts.snapshot().map(alert => alert.sessionId), read: sessionAlerts.read },
@@ -133,9 +83,10 @@ export function createAlertCentre(deps: AlertWiringDeps) {
     const win = channel === 'notifications-changed' ? windows.ofNotifications() : undefined;
     if (win && !win.isDestroyed()) win.webContents.send(channel, ...args);
   });
-  register(deps.ipcMain, () => notifications);
   app.on('browser-window-focus', () => sessionAlerts.refresh());
   notifications.sweep();
   setInterval(() => { notifications.sweep(); }, SWEEP_MS).unref();
   return { sessionAlerts, notifications };
 }
+
+module.exports = { createAlertCentre, SWEEP_MS };

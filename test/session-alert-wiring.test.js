@@ -8,7 +8,7 @@ const paths = require('../testing/paths');
 const { memoryDatabase } = require('../testing/memory-sqlite');
 
 const { createAlertCentre, SWEEP_MS } = require(paths.file('app/session-alert-wiring'));
-const { NotificationStore } = require(paths.file('notification-store'));
+const { NotificationCenter, NotificationStore } = require(paths.file('notification-center'));
 const { FINISHED_DELAY_MS, ATTENTION_DELAY_MS } = require(paths.file('session-alerts'));
 
 const aWindow = () => {
@@ -34,11 +34,9 @@ function harness(t, { settings = {} } = {}) {
   }
   const emit = (channel, ...args) => { heard.push([channel, ...args]); for (const sink of sinks) sink(channel, args); };
   const store = new NotificationStore(memoryDatabase());
-  const handlers = {};
   const centre = createAlertCentre({
-    ipcMain: { handle: (channel, fn) => { handlers[channel] = fn; } },
     app: { on: (name, fn) => { listeners[name] = fn; }, focus: () => did.push('focus the app') },
-    Notification, powerMonitor: { getSystemIdleState: () => 'active' }, emit, addSink: sink => sinks.push(sink), log: { warn() {} }, store,
+    Notification, powerMonitor: { getSystemIdleState: () => 'active' }, emit, addSink: sink => sinks.push(sink), log: { warn() {} }, createCenter: deps => new NotificationCenter({ ...deps, store }),
     settings: () => state.settings,
     windows: {
       focused: () => state.focused, main: () => state.main, ofSession: id => state.own.get(id), ofNotifications: () => state.list,
@@ -51,7 +49,7 @@ function harness(t, { settings = {} } = {}) {
     projects: { byId: id => (id === 'p1' ? { name: 'Filed' } : null), ofFolder: folder => (folder === '/shop' ? { name: 'Shop' } : null) },
   });
   const finish = (id) => { emit('cli-busy-state', id, true); emit('cli-busy-state', id, false); t.mock.timers.tick(FINISHED_DELAY_MS); };
-  const unread = () => handlers['get-notifications'](null, 'unread').items;
+  const unread = () => centre.notifications.page('unread').items;
   return { ...centre, state, store, heard, did, popups, listeners, emit, finish, unread, tick: ms => t.mock.timers.tick(ms) };
 }
 

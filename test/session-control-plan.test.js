@@ -57,7 +57,7 @@ test('read_plan takes 1 to 20 phases to read', () => {
 });
 
 test('without the plans, or with one that cannot be read, the agent is told', () => {
-  const { createPlanControl } = require(srcPaths.file('session-control-plan'));
+  const { createPlanControl } = require(srcPaths.file('session-control-tools'));
   const refuse = (message) => { throw new Error(message); };
   const project = { id: 'p1', name: 'App' };
   const control = plans => createPlanControl({ plans, listProjects: () => [project], projectOf: () => project, refuse });

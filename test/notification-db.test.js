@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The notifications in the app's own database: the store (notification-store.ts,
+// The notifications in the app's own database: the store (notification-center.ts,
 // tested whole in notification-store.test.js) on better-sqlite3, through db.ts.
 const srcPaths = require('../testing/paths');
 const test = require('node:test');
@@ -14,7 +14,8 @@ const path = require('node:path');
 const electronBin = require('electron');
 
 function run(code, dataDir) {
-  const r = spawnSync(electronBin, ['-e', `const db = require(${JSON.stringify(srcPaths.file('db.js'))}).notifications;\n${code}`], {
+  const r = spawnSync(electronBin, ['-e', `const { NotificationStore } = require(${JSON.stringify(srcPaths.file('notification-center'))});
+const db = new NotificationStore(require(${JSON.stringify(srcPaths.file('db.js'))}).database);\n${code}`], {
     cwd: path.join(__dirname, '..'),
     env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dataDir },
     encoding: 'utf8',

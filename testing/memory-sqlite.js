@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A database in memory for a store that takes one (src/main/notification-store.ts):
+// A database in memory for a store that takes one (src/main/notification-center.ts):
 // Node's own SQLite behind the part of better-sqlite3 the store uses, which is
 // built for Electron and does not load in the tests. test/notification-db.test.js
 // runs the store on the real one.

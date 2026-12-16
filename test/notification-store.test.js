@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The notifications in the database (notification-store.ts): one unread line for a
+// The notifications in the database (notification-center.ts): one unread line for a
 // session's own alerts, which counts, a line for each the agents send, the moves
 // between the boxes, and what goes by age.
 const { test } = require('node:test');
@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
 const { memoryDatabase } = require('../testing/memory-sqlite');
 
-const { NotificationStore, PAGE_SIZE } = require(paths.file('notification-store'));
+const { NotificationStore, PAGE_SIZE } = require(paths.file('notification-center'));
 
 const DAY = 24 * 60 * 60 * 1000;
 const alert = (sessionId, extra = {}) => ({ sessionId, kind: 'finished', title: 'Fix the build', body: 'Finished', session: 'Fix the build', project: 'Shop', at: 1000, ...extra });

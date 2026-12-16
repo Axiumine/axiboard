@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The notification centre's handlers (ipc/notifications.ts), and what a phone may
+// The notification centre's handlers (notification-center.ts), and what a phone may
 // ask of them (remote-notifications.ts): a wrong box or id reaches nothing.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
 
-const { register } = require(paths.file('ipc/notifications'));
+const { registerNotifications } = require(paths.file('notification-center'));
 const { createRemoteApi } = require(paths.file('remote-api'));
 require(paths.file('remote-notifications'));
 
@@ -14,7 +14,7 @@ function setup() {
   const calls = [];
   const handlers = {};
   const centre = new Proxy({}, { get: (_, name) => (...args) => { calls.push([name, ...args]); return { did: name }; } });
-  register({ handle: (channel, fn) => { handlers[channel] = fn; } }, () => centre);
+  registerNotifications({ handle: (channel, fn) => { handlers[channel] = fn; } }, () => centre);
   const ask = (channel, ...args) => handlers[channel](null, ...args);
   const remote = createRemoteApi({ getHandler: channel => (handlers[channel] ? { fn: handlers[channel] } : null) });
   return { calls, ask, remote, handlers };

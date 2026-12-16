@@ -22,14 +22,13 @@ import path from 'path';
 import { turnOf, COMMAND_TEXT } from './prompt-improver';
 import type { FollowedSession, LiveSessionState } from './session-control-live';
 import { createLiveSessions } from './session-control-live';
-import { createPlanControl } from './session-control-plan';
-import type { PlanTools } from './session-control-plan';
-import { TOOLS, readArguments } from './session-control-tools';
+import type { PlanTools } from './session-control-tools';
+import { TOOLS, createPlanControl, readArguments } from './session-control-tools';
 import { checkUiSource, uiGuide } from './genui-source';
 import * as genUiStore from './genui-store';
 import type { GenUiRecord } from '../common/genui-types';
 import type { SquadMember, SquadStore } from './squad-store';
-import type { SentNotification } from './user-notifications';
+import type { SentNotification } from './notification-center-types';
 
 // A legacy page module (UMD, still JavaScript), so a local type of what is used here.
 interface SessionConfig {
@@ -338,7 +337,7 @@ const sameFolder = (a: string | null | undefined, b: string | null | undefined):
  *   hasTools(id)            whether a running session has Axiboard's tools now, so
  *                           that it can read its messages
  *   notify(id, sent)        what a session's agent tells the user, kept in the notification
- *                           centre (user-notifications.ts send): { id }, or { error } for the agent
+ *                           centre (notification-center.ts send): { id }, or { error } for the agent
  *   createWorktree(projectId, spec)  worktrees.js's createWorktree, as the Worktrees tab
  *                           calls it: resolves { ok, worktree: { path } } or { error },
  *                           and throws for a folder that is not a repository of the project

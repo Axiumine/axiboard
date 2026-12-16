@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The notification center as the user sees it: in the bubble the bell opens, with
 // its number, and in its own window. The main process is a fake one that keeps
-// the boxes and tells every change, as user-notifications.ts does.
+// the boxes and tells every change, as notification-center.ts does.
 import { act } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { NotificationBox, NotificationCounts, UserNotification } from '../../../../shared/src/notifications-model';

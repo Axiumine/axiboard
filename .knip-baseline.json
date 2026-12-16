@@ -357,7 +357,6 @@
     "src/renderer/ui/RepoTabs.tsx::types::RepoTabRepo": 1,
     "src/renderer/ui/RepoTabs.tsx::types::RepoTabsOpts": 1,
     "src/renderer/ui/RepoTabs.tsx::types::RepoTabsProps": 1,
-    "src/renderer/ui/WindowPin.tsx::files::src/renderer/ui/WindowPin.tsx": 1,
     "src/renderer/ui/icons.ts::types::ProjectIconName": 1,
     "src/renderer/views/actions/run/run-scenarios.ts::exports::PROJECT": 1,
     "src/renderer/views/actions/tab/dialogs.tsx::exports::actWorkflow": 1,

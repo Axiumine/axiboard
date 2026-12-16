@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The notification centre in the main process (user-notifications.ts): what it
+// The notification centre in the main process (notification-center.ts): what it
 // keeps, what agents may send, what the user may do with it, and who hears of it.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
 const { memoryDatabase } = require('../testing/memory-sqlite');
 
-const { NotificationStore } = require(paths.file('notification-store'));
-const { UserNotifications, MAX_UNREAD_SENT } = require(paths.file('user-notifications'));
+const { NotificationCenter, NotificationStore, MAX_UNREAD_SENT } = require(paths.file('notification-center'));
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -20,7 +19,7 @@ function harness({ settings = {}, looking = new Set(), gone = new Set() } = {}) 
   const readAlerts = [];
   const openedSessions = [];
   const store = new NotificationStore(memoryDatabase());
-  const centre = new UserNotifications({
+  const centre = new NotificationCenter({
     store,
     emit: (...event) => events.push(event),
     settings: () => state.settings,

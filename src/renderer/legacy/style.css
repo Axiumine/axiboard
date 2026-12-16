@@ -2313,11 +2313,14 @@ button.cm-status-item:disabled { cursor: default; }
 }
 
 .viewer-toolbar-copy-path svg {
-  width: 10px;
-  height: 10px;
+  width: 13px;
+  height: 13px;
 }
 
-.viewer-toolbar-copy-path:hover {
+/* The pointer on the name or the path lights it up. */
+.viewer-toolbar-info:hover .viewer-toolbar-copy-path { color: var(--axc-plain-b0b0c4); }
+
+.viewer-toolbar-info .viewer-toolbar-copy-path:hover {
   color: var(--accent);
   background: rgb(from var(--accent) r g b / 0.1);
 }
@@ -10329,11 +10332,11 @@ body.tm-window #stats-viewer { position: fixed; inset: 0; display: flex; }
 .note-float-bar .viewer-toolbar-info { flex: 1 1 100%; min-width: 0; overflow: hidden; }
 /* The project's name first; the long path gives way to it. */
 .note-float-bar .viewer-toolbar-title { flex-shrink: 0; max-width: 70%; }
-.note-float-bar .viewer-toolbar-path { flex: 1 1 0; min-width: 0; }
+.note-float-bar .viewer-toolbar-path { min-width: 0; }
 .note-float-bar .viewer-toolbar-controls { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .note-float--moving, .note-float--moving .note-float-bar { cursor: grabbing; }
-/* While it moves, the page under it must not catch the pointer or select text. */
-.note-float--moving .note-float-body { pointer-events: none; }
+/* While it moves, the text in it must not catch the pointer; the bar, with its buttons, still does. */
+.note-float--moving .note-float-body > :not(.note-float-bar) { pointer-events: none; }
 .note-float-resize {
   position: absolute;
   right: 0;

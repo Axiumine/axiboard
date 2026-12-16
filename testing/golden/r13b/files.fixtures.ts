@@ -879,7 +879,7 @@ export const NOTE_SCENARIOS: Record<string, () => Scenario> = {
       const pointer = async (selector: string, type: string, x: number, y: number): Promise<void> => {
         await d.env.run((win) => {
           const el = win.document.querySelector(selector) as HTMLElement;
-          el.dispatchEvent(new (win as unknown as { MouseEvent: typeof MouseEvent }).MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+          el.dispatchEvent(new (win as unknown as { MouseEvent: typeof MouseEvent }).MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, buttons: type === 'pointermove' ? 1 : 0 }));
         });
       };
       await press('.note-float-bar', 10, 10);

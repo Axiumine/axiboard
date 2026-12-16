@@ -92,6 +92,7 @@ describe('the controls', () => {
     controller.pickTab('cli');
     controller.pickCli('codex');
     controller.clickRow(1);
+    controller.select(1);
     controller.togglePin();
     controller.closeTool();
     controller.openInWindow();

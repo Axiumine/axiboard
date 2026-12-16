@@ -8,7 +8,7 @@ import { publishPalette } from './CommandPalette';
 
 /** The functions called by name: the shell, the terminal manager, tiles, grid, overview. */
 const CALLED_BY_NAME = [
-  'initCommandCatalog', 'updateCommandCatalogButton', 'isCommandPaletteKey', 'sessionHasCommandCatalog',
+  'initCommandCatalog', 'updateCommandCatalogButton', 'sessionHasCommandCatalog',
   'openCommandPalette', 'closeCommandPalette',
 ] as const;
 

@@ -6,8 +6,8 @@
 // The app's state (openSessions, activeSessionId, gridViewActive, sessionMap,
 // activePtyIds, the elements) is app/shell/state.ts's; the grid, the shell, the
 // plans, the files panel, the tiles, the task runner and the project page are
-// imported (R23c), and so are gridCards (the grid), the palette's and the
-// improver's key tests (commandsMain(), improverMain()) and the project helpers'
+// imported (R23c), and so are gridCards (the grid), the app's shortcuts
+// (app/shortcuts/bindings.ts) and the project helpers'
 // projectForSession and forgetProjectSessionState (R23g). xterm and its add-ons
 // are imported from their packages. Nothing is published on window: the other
 // modules import isMac, terminalWriteBuffers, createTerminalEntry, showSession...
@@ -27,6 +27,7 @@ import {
 import type { FileTarget, LinkEvent, TooltipContainer } from '../../../shared/src/terminal-links';
 import { appTerminalTheme, appTheme, terminalContrast, terminalTheme } from './terminal-themes';
 import { isMac } from './platform';
+import { commandOf, isShortcut } from '../app/shortcuts/bindings';
 import { createTerminalZoomAddon, setTerminalFit, terminalFontSize, terminalInitialRows } from './terminal-zoom';
 import { replaceable } from '../app/shell/replaceable';
 import { pageGpu } from './terminal-gpu';
@@ -51,9 +52,7 @@ import { leaveTaskLogView } from '../views/task-runner/task-runner';
 import { syncTileLayout } from '../views/tiles/tile-view';
 import { onSessionShown } from '../views/project-page/routing';
 import { noteScreen } from '../app/nav/nav-back';
-import { commandsMain } from '../views/commands/CommandPalette';
 import { projectHelpers } from '../views/projects/helpers-island';
-import { improverMain } from '../views/prompt-improver/PromptImproverMain';
 type Position = { x: number; y: number };
 type MenuItem = { head?: string; label?: string; hint?: string; onClick?: () => void };
 
@@ -157,14 +156,8 @@ export function setupTerminalKeyBindings(
       return false;
     }
 
-    // Cmd/Ctrl+Shift+K → the Commands palette (command-catalog-view.js opens
-    // it from the document's keydown); the terminal does not type it.
-    if (commandsMain()?.isCommandPaletteKey?.(e)) return false;
-    // Cmd/Ctrl+Shift+P → the prompt improver (prompt-improver-view.js), likewise.
-    if (improverMain()?.isPromptImproverKey?.(e)) return false;
-
-    // Cmd/Ctrl+Shift+G → toggle grid view
-    if (e.key === 'g' && (isMac() ? e.metaKey : e.ctrlKey) && e.shiftKey && !e.altKey) {
+    // Cmd/Ctrl+Shift+G, until the user changes it → toggle grid view
+    if (isShortcut('session-overview', e)) {
       if (e.type === 'keydown') { e._handled = true; toggleGridView(); }
       return false;
     }
@@ -179,11 +172,15 @@ export function setupTerminalKeyBindings(
       return false;
     }
 
-    // Session navigation: Cmd+Shift+[/], Cmd+Up/Down (and Cmd+Arrow in the grid)
+    // Session navigation: Previous and Next session, Cmd+Up/Down (and Cmd+Arrow in the grid)
     if (isSessionNavKey(e)) {
       if (e.type === 'keydown') { e._handled = true; handleSessionNavKey(e); }
       return false;
     }
+
+    // Any other shortcut of the app (Settings › Shortcuts): the page runs it
+    // from the document's keydown; the terminal does not type it.
+    if (commandOf(e)) return false;
 
     // Shift+Enter → newline (kitty protocol CSI 13;2u) so Claude Code treats it as newline, not submit.
     if (e.key === 'Enter' && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {

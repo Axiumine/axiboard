@@ -4304,6 +4304,23 @@ button.cm-status-item:disabled { cursor: default; }
   cursor: default;
 }
 
+/* ========== SETTINGS › SHORTCUTS (ShortcutsSection.tsx) ========== */
+.shortcut-keys {
+  min-width: 64px;
+  padding: 4px 10px;
+  border: 1px solid var(--axc-border-ffffff1a-2);
+  border-radius: 6px;
+  background: var(--axc-plain-ffffff0f);
+  color: var(--axc-plain-e0e0f0);
+  font-family: inherit;
+  font-size: 12.5px;
+  text-align: center;
+  white-space: nowrap;
+}
+.shortcut-keys.none { border-color: transparent; background: none; color: var(--axc-plain-7a7a90); }
+.shortcut-keys.recording { border-color: var(--accent); }
+.shortcut-row .settings-field-note { margin: 4px 0 0; }
+
 /* ========== NEW SESSION DIALOG ========== */
 .new-session-overlay {
   position: fixed;
@@ -4574,7 +4591,7 @@ button.cm-status-item:disabled { cursor: default; }
   text-align: left;
 }
 
-.popover-option:hover {
+.popover-option:hover, .popover-option:focus-visible {
   background: var(--axc-plain-ffffff0f);
   color: var(--axc-plain-d0d0e8);
 }
@@ -7387,7 +7404,8 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
   user-select: none;
 }
 
-.ctx-item:hover, .ctx-item.open { background: var(--axc-plain-ffffff0f); color: var(--axc-plain-e6e6f4); }
+.ctx-item:focus { outline: none; }
+.ctx-item:hover, .ctx-item:focus, .ctx-item.open { background: var(--axc-plain-ffffff0f); color: var(--axc-plain-e6e6f4); }
 .ctx-item.danger { color: var(--axc-plain-e05070); }
 .ctx-item.danger:hover { background: var(--axc-plain-e050701a); }
 .ctx-item.disabled { color: var(--axc-plain-5a5a72); cursor: default; }

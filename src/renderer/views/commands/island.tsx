@@ -6,6 +6,7 @@
 // testing/page-names/views/commands/island.ts.)
 import * as React from 'react';
 import { mountIsland } from '../../app/mount';
+import { startShortcuts } from '../../app/shortcuts/bindings';
 import { CommandPaletteHooked, CommandsWindow, setupCommandsMain } from './CommandPalette';
 import { appendToPageBody } from '../../ui/overlay-target';
 
@@ -25,5 +26,6 @@ export function installCommandsIsland(): void {
 
 /** commands.html: the window, for the session in its address. */
 export function installCommandsWindow(): void {
+  void startShortcuts(); // the Commands shortcut, as the user has it
   mountIsland(container(), <CommandsWindow />);
 }

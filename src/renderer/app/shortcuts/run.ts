@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What each command of Settings › Shortcuts does. A session's is the row of its
+// menu, so it is done only where the menu offers it; the app's are the buttons
+// of the sidebar, which only the main window has.
+import type { CommandId } from '../../../common/shortcuts/commands';
+import type { MenuItem } from '../../ui/menu-model';
+import { selectProject } from '../../views/projects/drawers-render';
+import { E } from '../../views/projects/list-env';
+import { sessionMenuItems } from '../../views/projects/menus-items';
+import type { PProject } from '../../views/projects/types';
+import { byIdInPage, queryInPage } from '../../views/sidebar/page-lookups';
+import { withReveal } from '../../views/sidebar/reveal';
+import { currentNavBack } from '../nav/nav-back';
+import { currentPlace } from '../nav/current-place';
+import { projectWindow, sessionWindow } from '../shell/window-mode';
+import { newHere, newTerminal, openNewMenu, projectOf, startCli } from './new-here';
+
+type Run = () => unknown;
+
+const onScreen = (el: HTMLElement | null): el is HTMLElement => !!el && el.getClientRects().length > 0;
+
+/** A row of the session's menu; one with a submenu, its first row. */
+const inSession = (label: RegExp): Run => () => {
+  const place = currentPlace();
+  if (place?.kind !== 'session') return;
+  const row = sessionMenuItems(place.session).find((item: MenuItem) => label.test(String(item.label)));
+  const first = row?.submenu?.[0] || row;
+  if (first) first.onClick?.();
+};
+
+const inProject = (run: (project: PProject) => unknown): Run => () => {
+  const project = projectOf(currentPlace());
+  if (project) run(project);
+};
+
+const projectTab = (tab: string): Run => inProject((project) => {
+  const button = (): HTMLElement | null => queryInPage(`.ws-tab[data-tab="${tab}"]`);
+  // No page of the project on screen: it opens on the tab, or, for its sessions, on the one it was left on.
+  if (!onScreen(button()) && !projectWindow() && !sessionWindow()) {
+    withReveal('selectProject', selectProject)(project.id, tab === 'session' ? {} : { tab });
+    if (tab !== 'session') return;
+  }
+  button()?.click();
+});
+
+const inMainWindow = (run: Run): Run => () => { if (!projectWindow() && !sessionWindow()) run(); };
+const press = (selector: string): Run => inMainWindow(() => { queryInPage<HTMLElement>(selector)?.click(); });
+
+const sidebarHidden = (): boolean => !!byIdInPage('sidebar')?.classList.contains('collapsed');
+
+function search(): void {
+  if (sidebarHidden()) byIdInPage('sidebar-expand-btn')?.click();
+  const field = [queryInPage<HTMLElement>('.ovp-search-input'), byIdInPage('search-input')].find(onScreen);
+  if (!field) return;
+  if (field.ownerDocument !== document) void window.api.focusSidebarWindow();
+  field.focus();
+}
+
+/** Run where they always were: the main process (a new untitled file), the shell's keys, the palette's and the improver's. */
+export const RUN_ELSEWHERE: readonly CommandId[] = ['new-untitled-file', 'session-overview', 'previous-session', 'next-session', 'commands', 'improve-prompt'];
+
+export const RUN: Partial<Record<CommandId, Run>> = {
+  new: newHere,
+  'new-menu': openNewMenu,
+  'new-project': inMainWindow(() => E.showNewProjectDialog()),
+  'new-claude-session': () => { startCli('claude'); },
+  'new-codex-session': () => { startCli('codex'); },
+  'new-opencode-session': () => { startCli('opencode'); },
+  'new-terminal': newTerminal,
+
+  'split-right': inSession(/^Split right$/),
+  'split-down': inSession(/^Split down$/),
+  fork: inSession(/^Fork$/),
+  'session-window': inSession(/^(Open in new window|Show window)$/),
+  stop: inSession(/^Stop$/),
+  rename: inSession(/^Rename…$/),
+  star: inSession(/^(Star|Unstar) session$/),
+  archive: inSession(/^(Archive|Unarchive)$/),
+  unread: inSession(/^Mark as unread$/),
+  messages: inSession(/^View messages$/),
+
+  'new-track': inProject(project => E.promptNewTrack(project)),
+  'new-schedule': inProject(project => E.showScheduleDialog({ projectId: project.id, trackId: null, project })),
+  'new-squad': inProject(project => E.showSquadDialog(project)),
+  'project-note': inProject(project => E.openProjectNote(project)),
+
+  'project-overview': projectTab('overview'),
+  'project-sessions': projectTab('session'),
+  'project-plan': projectTab('plan'),
+  'project-todos': projectTab('todos'),
+  'project-files': projectTab('files'),
+  'project-git': projectTab('git'),
+
+  'toggle-sidebar': inMainWindow(() => { byIdInPage(sidebarHidden() ? 'sidebar-expand-btn' : 'sidebar-collapse-btn')?.click(); }),
+  'detach-sidebar': press('#sidebar-detach-btn'),
+  'tab-sessions': press('.sidebar-tab[data-tab="sessions"]'),
+  'tab-projects': press('.sidebar-tab[data-tab="projects"]'),
+  'tab-plans': press('.sidebar-tab[data-tab="plans"]'),
+  'tab-files': press('.sidebar-tab[data-tab="memory"]'),
+  'tab-stats': press('.sidebar-tab[data-tab="stats"]'),
+  search: inMainWindow(search),
+  notifications: press('#notifications-btn'),
+  'task-manager': press('#task-manager-tab'),
+  settings: press('#global-settings-btn'),
+  back: () => currentNavBack()?.goBack(),
+};

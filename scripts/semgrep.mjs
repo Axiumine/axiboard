@@ -77,7 +77,8 @@ export function previousRelease(root, runProgram) {
 /** The arguments of `semgrep`; with a `baseline`, a run that fails (--error) on what is new since it. */
 export function semgrepArguments({ baseline, jsonOutput, target }) {
   const rulesets = RULESETS.flatMap((ruleset) => ['--config', ruleset]);
-  const args = ['scan', ...rulesets, '--metrics', 'off', '--disable-version-check', '--quiet', '--json-output', jsonOutput];
+  // Not --quiet: it hides why a scan stopped (exit status 2, no result), and the log of a runner is all there is to read.
+  const args = ['scan', ...rulesets, '--metrics', 'off', '--disable-version-check', '--json-output', jsonOutput];
 
   if (baseline !== undefined) args.push('--error', '--baseline-commit', baseline);
   return [...args, target];

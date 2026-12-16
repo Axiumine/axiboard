@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const {
   validFilesFilter, loadFilesFilter, saveFilesFilter, FILES_FILTER_KEY,
   buildFilesSections, filesSectionsEmpty, pinnedStep, pinnedDropIndex,
-  pinnedShownStep, selectionAfterClick,
+  pinnedShownStep, selectionAfterClick, FILES_FILTERS,
 } = require(srcPaths.file('public/files-list'));
 
 const file = (filePath, extra = {}) => ({ filePath, filename: filePath.split('/').pop(), ...extra });
@@ -305,4 +305,31 @@ test('a search finds an open file by its path', () => {
     agents, opened: none, filter: 'opened', projects, open, matchIds: new Set(), query: 'UTIL',
   });
   assert.deepEqual(sections.groups.map(g => paths(g.files)), [['/demo/lib/util.js']]);
+});
+
+test('two open files of one name and no project are listed by their path', () => {
+  const twins = [{ filePath: '/demo/loose/z/a.txt' }, { filePath: '/demo/loose/b/a.txt' }];
+  const sections = buildFilesSections({ opened: none, open: twins, projects });
+  assert.deepEqual(paths(sections.opened), ['/demo/loose/b/a.txt', '/demo/loose/z/a.txt']);
+});
+
+test('an agent group with no list of files still takes a pinned file of its folder', () => {
+  const bare = { projects: [{ folder: '-demo-empty', shortName: 'demo/empty', projectPath: '/demo/empty' }] };
+  const sections = buildFilesSections({ agents: bare, opened: { opened: [], pinned: [file('/demo/empty/x.md')] } });
+  assert.deepEqual(groupPaths(sections.groups), [['-demo-empty', ['/demo/empty/x.md']]]);
+  assert.deepEqual(sections.pinned, []);
+});
+
+test('a pinned file open in another project\'s Files tab stays with the agent files of the folder around it', () => {
+  const withSite = { projects: [{ folder: '-demo-site', shortName: 'demo/site', projectPath: '/demo/site', files: [] }] };
+  const sections = buildFilesSections({
+    agents: withSite, opened: { opened: [], pinned: [file('/demo/site/notes.md')] },
+    projects, open: [{ filePath: '/demo/site/notes.md', projectId: 1 }], filter: 'agents',
+  });
+  assert.deepEqual(groupPaths(sections.groups), [['-demo-site', ['/demo/site/notes.md']]]);
+});
+
+test('the filter combo offers the three filters, each one accepted', () => {
+  assert.deepEqual(FILES_FILTERS, [['all', 'All files'], ['agents', 'Agent files'], ['opened', 'Opened files']]);
+  for (const [value] of FILES_FILTERS) assert.equal(validFilesFilter(value), value);
 });

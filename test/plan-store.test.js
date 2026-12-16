@@ -258,3 +258,14 @@ test('an import keeps the tick of a phase that has open items, and the lines cou
   assert.equal(parsePlan(store.markdown('p', 'P')['plan-tracker.md']).phases.length, 2, 'the export has the archive too');
   assert.equal(store.entryAtLine('p', 'plan', item.line), item.id);
 });
+
+test('a plan with no lists, ids or text is still written, each line without an id', () => {
+  assert.deepEqual(renderTracker(null), { text: '', ids: [] });
+  assert.deepEqual(renderTodos(undefined), { text: '', ids: [] });
+  assert.equal(renderTracker(null, 'Demo tracker').text, '# Demo tracker\n\n');
+  assert.deepEqual(renderTracker([{ text: null, done: null }, { text: 'Two', done: false, items: [{ text: undefined, done: true }] }]), {
+    text: '## \n\n## [ ] Two\n- [x] \n',
+    ids: [null, null, null, null],
+  });
+  assert.deepEqual(renderTodos([{ text: 'No id', done: false }]), { text: '- [ ] No id\n', ids: [null] });
+});

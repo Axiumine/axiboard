@@ -256,9 +256,6 @@
     }
   },
   "shared/src/app-themes.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
     "@typescript-eslint/no-misused-spread": {
       "count": 1
     },

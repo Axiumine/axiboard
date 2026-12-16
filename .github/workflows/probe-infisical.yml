@@ -5,7 +5,8 @@ on:
   push:
     branches: [ci/probe-infisical]
 
-permissions: {}
+permissions:
+  id-token: write
 
 jobs:
   probe:
@@ -27,3 +28,26 @@ jobs:
           echo "runner: $RUNNER_NAME"
           printf '%s\n' "$CA" > "$RUNNER_TEMP/ca.pem"
           NODE_EXTRA_CA_CERTS="$RUNNER_TEMP/ca.pem" node -e 'fetch(process.env.URL + "/api/status", { signal: AbortSignal.timeout(15000) }).then(r => { console.log("http", r.status); process.exit(r.ok ? 0 : 1); }).catch(e => { console.log("failed:", e.cause?.code || e.name); process.exit(1); })'
+      # A branch is not a v* tag: the login must be refused for the subject, which proves the rest up to there.
+      - name: OIDC login
+        if: always()
+        env:
+          URL: ${{ secrets.INFISICAL_URL }}
+          IDENTITY: ${{ vars.INFISICAL_IDENTITY_ID }}
+        run: |
+          echo "::add-mask::${URL#https://}"
+          cat > "$RUNNER_TEMP/oidc.mjs" <<'JS'
+          const { URL: base, IDENTITY, ACTIONS_ID_TOKEN_REQUEST_URL: ask, ACTIONS_ID_TOKEN_REQUEST_TOKEN: key } = process.env;
+          try {
+            const jwt = (await (await fetch(ask, { headers: { authorization: `bearer ${key}` } })).json()).value;
+            const c = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url'));
+            console.log('iss', c.iss, '| sub', c.sub, '| aud', c.aud);
+            const r = await fetch(`${base}/api/v1/auth/oidc-auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ identityId: IDENTITY, jwt }), signal: AbortSignal.timeout(30000) });
+            const body = await r.json().catch(() => ({}));
+            console.log('login http', r.status, r.ok ? 'token received' : body.message);
+          } catch (e) {
+            console.log('failed:', e.cause?.code || e.name);
+            process.exit(1);
+          }
+          JS
+          NODE_EXTRA_CA_CERTS="$RUNNER_TEMP/ca.pem" node "$RUNNER_TEMP/oidc.mjs"

@@ -147,3 +147,74 @@ test('ngrok taken away is stopped and forgotten; a server on another port restar
   assert.equal(children[1].killed, true);
   tunnels.stop();
 });
+
+// --- what Cloudflare says when a call fails ---
+
+test('a failed call is told by its status, its code, or its message, and by its status alone when it has none', async () => {
+  const failures = [
+    [401, [], /Cloudflare refused reading the domain: the token needs the permission Zone › DNS › Edit\./],
+    [403, [{ code: 1 }], /Cloudflare refused reading the domain/],
+    [400, [{ code: 10000 }], /Cloudflare refused reading the domain/],
+    [400, [{ code: 9109 }], /Cloudflare refused reading the domain/],
+    [500, [{ code: 7003, message: 'The zone is asleep' }], /^Error: Cloudflare: The zone is asleep$/],
+    [500, [], /^Error: Cloudflare: HTTP 500$/],
+  ];
+  for (const [status, errors, expected] of failures) {
+    const cf = fakeCloudflare({ 'GET /zones?name=example.com': { status, body: { success: false, errors } } });
+    const { tunnels } = setup({ fetch: cf.fetch });
+    await assert.rejects(tunnels.setupCloudflare({ apiToken: 't', domain: 'example.com', name: 'ax' }), expected);
+  }
+});
+
+test('a Cloudflare answer that is not JSON is told by its status', async () => {
+  const fetch = async () => ({ status: 502, ok: false, json: async () => { throw new Error('not JSON'); } });
+  const { tunnels } = setup({ fetch });
+  await assert.rejects(tunnels.setupCloudflare({ apiToken: 't', domain: 'example.com', name: 'ax' }), /^Error: Cloudflare: HTTP 502$/);
+});
+
+test('a setup that is not complete says what is missing, in the order it is needed', async () => {
+  const { tunnels } = setup();
+  await assert.rejects(tunnels.setupCloudflare({}), /Paste a Cloudflare API token\./);
+  await assert.rejects(tunnels.setupCloudflare({ apiToken: 't' }), /Write the domain, like example\.com\./);
+  await assert.rejects(tunnels.setupCloudflare({ apiToken: 't', domain: 'not a domain' }), /Write the domain, like example\.com\./);
+  await assert.rejects(tunnels.setupCloudflare({ apiToken: 't', domain: 'example.com' }), /The name must be one word/);
+  assert.throws(() => tunnels.setupNgrok({}), /Paste your ngrok authtoken\./);
+  assert.throws(() => tunnels.setupNgrok({ authtoken: ' ' }), /Paste your ngrok authtoken\./);
+  assert.throws(() => tunnels.setupNgrok({ authtoken: 't', domain: 'not a domain' }), /Write the domain alone/);
+});
+
+test('a Cloudflare tunnel set up while remote access is on starts at once', async () => {
+  const cf = fakeCloudflare({
+    ...ZONE, [TUNNEL_NAME]: ok([]), [RECORDS]: ok([]), 'POST /accounts/acc1/cfd_tunnel': ok({ id: 'tun1', token: 'tunnel-token' }),
+    ...CONFIG, 'POST /zones/zone1/dns_records': ok({ id: 'rec1' }),
+  });
+  const { tunnels, children } = setup({ fetch: cf.fetch });
+  tunnels.start();
+  assert.equal(children.length, 0);
+  await tunnels.setupCloudflare({ apiToken: 't', domain: 'example.com', name: 'ax' });
+  await tick();
+  assert.equal(children.length, 1);
+  assert.equal(children[0].bin, '/opt/bin/cloudflared');
+  tunnels.stop();
+});
+
+// --- what ngrok says ---
+
+test('ngrok lines that are not JSON, not errors or no error are ignored, and its errors are told with their code unless the code is all', async () => {
+  const { tunnels, children } = setup();
+  tunnels.setupNgrok({ authtoken: 't' });
+  tunnels.start();
+  const say = (entry) => children[0].print(`${typeof entry === 'string' ? entry : JSON.stringify(entry)}\n`);
+  for (const ignored of ['not json at all', { lvl: 'info', msg: 'a message' }, { lvl: 'eror', err: '<nil>' }, { lvl: 'eror' }]) say(ignored);
+  assert.equal(tunnels.status().ngrok.error, null);
+  say({ lvl: 'eror', err: 'tunnel session failed' });
+  assert.equal(tunnels.status().ngrok.error, 'tunnel session failed');
+  say({ lvl: 'eror', err: 'ERR_NGROK_8012' });
+  assert.equal(tunnels.status().ngrok.error, 'ERR_NGROK_8012');
+  say({ lvl: 'eror', err: 'authentication failed: the token is wrong\nERR_NGROK_105' });
+  assert.equal(tunnels.status().ngrok.error, 'authentication failed: the token is wrong (ERR_NGROK_105)');
+  children[0].emit('exit', 1, null);
+  await tick();
+  assert.equal(children.length, 1, 'a token that is refused is not tried again');
+  tunnels.stop();
+});

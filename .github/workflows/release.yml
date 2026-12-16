@@ -749,7 +749,7 @@ jobs:
           cat > notes.md <<NOTES
           ### Axiboard ${VERSION}
 
-          The desktop app: \`Axiboard-${VERSION}…\`. An installed copy says when there is a new version and installs it: Settings › Application › Updates. Axiboard 1.16 and older do not: install this version over them.
+          The desktop app: \`Axiboard-${VERSION}…\`. An installed copy says when there is a new version and installs it: Settings › Application › Updates. Axiboard 1.15 and older do not: install this version over them.
 
           - **macOS**: the dmg for Apple silicon (arm64) or Intel (x64). The app is not signed with an Apple Developer ID: the first time, open it with right-click › Open, or run \`xattr -dr com.apple.quarantine "/Applications/Axiboard.app"\`.
           - **Windows**: the installer for x64 or arm64. It is not signed: on the SmartScreen warning choose More info › Run anyway.

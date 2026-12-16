@@ -2,16 +2,16 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { create } from 'zustand';
 
-import type { SessionAlert } from './model';
+import type { CenterAlert } from './center';
 
 // The alert the system cannot show (no permission, or the web build): while
 // the app is open, a banner at the top of the screen says it instead
 // (components/AttentionToast.tsx).
 
 type AlertBanner = {
-  alert: SessionAlert | null;
+  alert: CenterAlert | null;
   /** Show it; a newer alert takes the place of the one shown. */
-  show(alert: SessionAlert): void;
+  show(alert: CenterAlert): void;
   /** Take the banner away; with a session, only if the banner is about it. */
   hide(sessionId?: string): void;
 };

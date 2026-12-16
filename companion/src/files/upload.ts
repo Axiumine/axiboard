@@ -4,6 +4,7 @@ import * as Crypto from 'expo-crypto';
 import * as DocumentPicker from 'expo-document-picker';
 import { File, FileMode } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
+import { Platform } from 'react-native';
 
 import { ConnectionError } from '@/remote/client';
 import { attachmentName } from '@/sessions/attachments';
@@ -27,11 +28,11 @@ type Request = <T = any>(method: string, params?: unknown[], options?: { timeout
 /** One piece's bytes; in base64 it stays well under the computer's 8 MB a message. */
 export const UPLOAD_CHUNK_BYTES = 2 * 1024 * 1024;
 // One piece over a slow network.
-const CHUNK_TIMEOUT_MS = 60_000;
-const ABORT_TIMEOUT_MS = 5_000;
+export const CHUNK_TIMEOUT_MS = 60_000;
+export const ABORT_TIMEOUT_MS = 5_000;
 
-/** A file picked on the phone, to upload. */
-export type UploadItem = { uri: string; name: string };
+/** A file picked on the phone, to upload; its size when the picker knows it. */
+export type UploadItem = { uri: string; name: string; size?: number };
 
 /** What becomes of an entry of the same name already in the folder: replaced (the old one to the Trash), or kept beside the new one. */
 export type UploadConflict = 'replace' | 'keep-both';
@@ -45,23 +46,29 @@ export type PieceReader = { size: number; read(length: number): Promise<Uint8Arr
 /** Where an uploaded file lands, as the computer named it there. */
 export type Uploaded = { relativePath: string; name: string };
 
+/** One piece of a file on its way: where it goes in the file, its bytes, and whether they are the last. */
+export type Outgoing = { offset: number; base64: string; last: boolean };
+
+/** How a transfer is followed: what it moved so far, whether to stop, and what to do while the computer is out of reach. */
+export type Following = {
+  onProgress?: (moved: number, size: number) => void;
+  cancelled?: () => boolean;
+  waitForConnection?: () => Promise<void>;
+  onWaiting?: (waiting: boolean) => void;
+};
+
 /**
- * Send one file to the computer, piece by piece, into `folder` of `root` as
- * `name`. A piece that got no answer (ConnectionError) is sent again once
- * `waitForConnection` resolves; an error the computer sent back stops it.
- * Stops with DownloadCancelled once `cancelled()` says so.
+ * Give a file to the computer piece by piece: `put` sends one and resolves
+ * with the computer's answer. A piece that got no answer (ConnectionError) is
+ * sent again once `waitForConnection` resolves; an error the computer sent back
+ * stops it. Stops with DownloadCancelled once `cancelled()` says so. Resolves
+ * with the answer to the last piece.
  */
-export async function sendFile(
+export async function sendPieces<A extends { ok?: boolean; error?: string }>(
   reader: PieceReader,
-  { root, folder, name, conflict, upload }: { root: string; folder: string; name: string; conflict: UploadConflict; upload: string },
-  { request, onProgress, cancelled = () => false, waitForConnection, onWaiting }: {
-    request: Request;
-    onProgress?: (sent: number, size: number) => void;
-    cancelled?: () => boolean;
-    waitForConnection?: () => Promise<void>;
-    onWaiting?: (waiting: boolean) => void;
-  },
-): Promise<Uploaded> {
+  put: (piece: Outgoing) => Promise<A>,
+  { onProgress, cancelled = () => false, waitForConnection, onWaiting }: Following,
+): Promise<A> {
   let offset = 0;
   for (;;) {
     if (cancelled()) throw new DownloadCancelled();
@@ -69,12 +76,12 @@ export async function sendFile(
     const last = offset + bytes.length >= reader.size;
     // Nothing more to read before the end: the file got shorter.
     if (!bytes.length && !last) throw new Error(`The file changed on the ${DEVICE} while it uploaded.`);
-    const piece = { upload, offset, base64: toBase64(bytes), ...(last ? { last: true, conflict } : {}) };
-    let answer: Answer;
+    const piece = { offset, base64: toBase64(bytes), last };
+    let answer: A;
     for (;;) {
       if (cancelled()) throw new DownloadCancelled();
       try {
-        answer = await request('upload-project-file-chunk', [root, folder, name, piece], { timeoutMs: CHUNK_TIMEOUT_MS });
+        answer = await put(piece);
         break;
       } catch (err) {
         if (!(err instanceof ConnectionError) || !waitForConnection) throw err;
@@ -85,7 +92,28 @@ export async function sendFile(
     if (!answer?.ok) throw new Error(answer?.error || 'The computer did not take the file');
     offset += bytes.length;
     onProgress?.(offset, reader.size);
-    if (last) return { relativePath: answer.relativePath ?? name, name: answer.name ?? name };
+    if (last) return answer;
+  }
+}
+
+/** Send one file to the computer, piece by piece, into `folder` of `root` as `name` (sendPieces). */
+export async function sendFile(
+  reader: PieceReader,
+  { root, folder, name, conflict, upload }: { root: string; folder: string; name: string; conflict: UploadConflict; upload: string },
+  { request, ...following }: Following & { request: Request },
+): Promise<Uploaded> {
+  const answer = await sendPieces<Answer>(reader, ({ offset, base64, last }) => (
+    request('upload-project-file-chunk', [root, folder, name, { upload, offset, base64, ...(last ? { last: true, conflict } : {}) }], { timeoutMs: CHUNK_TIMEOUT_MS })), following);
+  return { relativePath: answer.relativePath ?? name, name: answer.name ?? name };
+}
+
+/** Run `fn` with a file of the phone open, read a piece at a time. */
+export async function withFile<T>(uri: string, fn: (reader: PieceReader) => Promise<T>): Promise<T> {
+  const handle = new File(uri).open(FileMode.ReadOnly);
+  try {
+    return await fn({ size: handle.size ?? 0, read: (length) => handle.readBytes(length) });
+  } finally {
+    try { handle.close(); } catch {}
   }
 }
 
@@ -102,12 +130,8 @@ export function uploadFiles(root: string, folder: string, items: UploadItem[], c
       if (barProgress.cancelled()) { outcome.cancelled = true; break; }
       showInBar(item.name, { upload: true, index: i + 1, count: items.length });
       const upload = Crypto.randomUUID();
-      let handle: ReturnType<File['open']> | null = null;
       try {
-        handle = new File(item.uri).open(FileMode.ReadOnly);
-        const opened = handle;
-        const reader: PieceReader = { size: opened.size ?? 0, read: (length) => opened.readBytes(length) };
-        outcome.uploaded.push(await sendFile(reader, { root, folder, name: item.name, conflict, upload }, { request, ...barProgress }));
+        outcome.uploaded.push(await withFile(item.uri, (reader) => sendFile(reader, { root, folder, name: item.name, conflict, upload }, { request, ...barProgress })));
         outcome.done++;
       } catch (err: any) {
         if (err instanceof DownloadCancelled) {
@@ -116,8 +140,6 @@ export function uploadFiles(root: string, folder: string, items: UploadItem[], c
           break;
         }
         outcome.failed.push({ rel: item.name, error: err?.message || String(err) });
-      } finally {
-        try { handle?.close(); } catch {}
       }
     }
     return outcome;
@@ -134,20 +156,31 @@ function photoName(uri: string): string {
 }
 
 /**
- * Let the user pick files (the system's file picker) or photos (the photo
- * library, as they are, not made smaller), several at once. Cancelling gives
- * an empty list. Names come cleaned for the computer (no slashes).
+ * What the photo library shows. Its videos as they are need the permission for
+ * photos on iOS, asked for before the picker opens: without it, photos alone.
  */
-export async function pickUploads(source: UploadSource): Promise<UploadItem[]> {
+async function libraryMedia(videos: boolean): Promise<ImagePicker.MediaType[]> {
+  if (!videos) return ['images'];
+  const allowed = Platform.OS !== 'ios' || (await ImagePicker.requestMediaLibraryPermissionsAsync()).granted;
+  return allowed ? ['images', 'videos'] : ['images'];
+}
+
+/**
+ * Let the user pick files (the system's file picker) or photos (the photo
+ * library, as they are, not made smaller; with `videos`, those too), several at
+ * once. Cancelling gives an empty list. Names come cleaned for the computer (no
+ * slashes).
+ */
+export async function pickUploads(source: UploadSource, { videos = false }: { videos?: boolean } = {}): Promise<UploadItem[]> {
   if (source === 'files') {
     // Copied to the cache, where expo-file-system reads it a piece at a time.
     const result = await DocumentPicker.getDocumentAsync({ type: '*/*', multiple: true, copyToCacheDirectory: true });
     if (result.canceled) return [];
-    return result.assets.map((asset) => ({ uri: asset.uri, name: attachmentName(asset.name) }));
+    return result.assets.map((asset) => ({ uri: asset.uri, name: attachmentName(asset.name), size: asset.size }));
   }
   // The system photo picker needs no permission for photos.
   const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ['images'],
+    mediaTypes: await libraryMedia(videos),
     allowsMultipleSelection: true,
     selectionLimit: 0,
     quality: 1,
@@ -155,5 +188,5 @@ export async function pickUploads(source: UploadSource): Promise<UploadItem[]> {
     preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Current,
   });
   if (result.canceled) return [];
-  return result.assets.map((asset) => ({ uri: asset.uri, name: attachmentName(asset.fileName || photoName(asset.uri)) }));
+  return result.assets.map((asset) => ({ uri: asset.uri, name: attachmentName(asset.fileName || photoName(asset.uri)), size: asset.fileSize }));
 }

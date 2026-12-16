@@ -108,7 +108,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Axiboard Mobile lets you attach photos to a session; they are saved on your computer.",
+          "photosPermission": "Axiboard Mobile lets you attach photos to a session, and send photos and videos to your other devices; they are saved on your computer.",
           "cameraPermission": "Axiboard Mobile uses the camera to scan the pairing code shown on your computer and to take photos you attach to a session.",
           "microphonePermission": false
         }

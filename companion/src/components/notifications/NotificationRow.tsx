@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { aboutText, actionsFor, countText, kindLabel, type NotificationAction, type NotificationKind, type UserNotification } from '@axiboard/shared/notifications-model';
+import { filesText } from '@axiboard/shared/send-model';
 
 import { NumberIcon } from '@/components/NumberIcon';
 import { relativeTime } from '@/sessions/model';
@@ -20,7 +21,7 @@ const ACTION_ICONS: Record<NotificationAction['to'], Icon> = {
 
 /**
  * One notification, as the desktop lists it: its icon, with how many times it
- * was raised in it, what it says, when and from where. A tap opens its session;
+ * was raised in it, what it says, when and from where. A tap opens its session, or what another device sent;
  * the buttons at its right are what its box offers.
  */
 export function NotificationRow({ item, now, onOpen, onAction }: {
@@ -30,7 +31,7 @@ export function NotificationRow({ item, now, onOpen, onAction }: {
   onAction: (action: NotificationAction, id: number) => void;
 }) {
   const unread = item.box === 'unread';
-  const about = aboutText(item);
+  const about = aboutText(item) || filesText(item.files ?? []);
   const when = relativeTime(new Date(item.lastAt).toISOString(), now);
   const times = countText(item.count);
   const color = !unread ? colors.textFaint : item.kind === 'attention' ? colors.attention : colors.accent;

@@ -5,6 +5,7 @@
 3. Run `npm run check` (the static checks and the tests) before you push: the pre-push hook, which `npm ci` sets up, runs the static checks alone.
 4. Commit messages look like `feat(scope): subject` (types `feat`, `fix`, `chore`, `docs`, `refactor`, `ci`; the scope is optional) and are at most 150 characters in all. The `commit-msg` hook checks it.
 5. A change a user would notice adds a line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
-6. Every new `.ts`, `.tsx`, `.js`, `.mjs`, `.mts` or `.cjs` file starts with the two licence lines of the other files (`test/license-headers.test.js` checks it).
+6. The phone app and Axiboard Remote are in `companion/`, with packages, tests and lint of their own: run `npm ci` and `npm run desktop:install` there, and `npm run check` in the root checks them too. A change of `shared/` reaches both apps.
+7. Every new `.ts`, `.tsx`, `.js`, `.mjs`, `.mts` or `.cjs` file (in `companion/`, `.kt` and `.swift` too) starts with the two licence lines of the other files (`test/license-headers.test.js` checks it).
 
 Axiboard is licensed under the GNU General Public License, version 3: see [LICENSE](LICENSE).

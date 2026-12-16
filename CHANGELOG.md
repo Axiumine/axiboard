@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Axiboard Mobile, the companion app for Android and iOS, and Axiboard Remote, the same app for another Windows, macOS or Linux computer, are in this repository, in `companion/`. Every release has their files beside the desktop app's: an APK for Android, and the installers of Axiboard Remote. They are not in the app stores yet.
+
+### Changed
+
+- Axiboard, Axiboard Mobile and Axiboard Remote have one version number, and come out together.
+- Axiboard Mobile and Axiboard Remote are under the GNU General Public License, version 3, as Axiboard is.
+- The Contributor License Agreement, now version 1.1, names the three apps.
+
 ## [1.15.0] - 2026-12-16
 
 ### Added

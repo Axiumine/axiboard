@@ -8,9 +8,9 @@ https://github.com/user-attachments/assets/7d19e2b6-4d05-4579-9714-dd11db761af1
 
 Run and manage your coding-agent sessions (Claude Code, Codex, OpenCode) across every project.
 
-Downloads: **[the latest release](https://github.com/Axiumine/axiboard/releases/latest)** (macOS, Windows, Linux).
+Downloads: **[the latest release](https://github.com/Axiumine/axiboard/releases/latest)** (macOS, Windows, Linux, and Android for the phone app).
 
-Axiboard is a desktop app (macOS, Windows, Linux). Its companion, Axiboard Mobile (Android, iOS), is a separate paid app that is not available yet.
+Axiboard is a desktop app (macOS, Windows, Linux). Its companion is in this repository too: [Axiboard Mobile](companion/README.md) for Android and iOS, and Axiboard Remote, the same app for another computer. It is open source, and not in the app stores yet.
 
 What Axiboard gives you:
 
@@ -26,7 +26,7 @@ What Axiboard gives you:
 - **Installers**: a list of skills, plugins and frameworks for your agents, which you can add to; the session's agent installs the one you pick, in the session or in the background.
 - **The Node Knowledge tab**: the project's repositories as code graphs, with codebase-memory-mcp.
 - **The Preload tab**: a `local.sh` for the project and for each attached folder, sourced before every session.
-- **Your phone as a second seat** (with Axiboard Mobile, not available yet): see which session needs you, answer it, start new ones, review diffs, stage and commit. The phone talks to your computer over your local network or Tailscale, encrypted end to end, with no cloud relay. Cloudflare or ngrok tunnels are optional.
+- **Your phone as a second seat** (with Axiboard Mobile): see which session needs you, answer it, start new ones, review diffs, stage and commit. The phone talks to your computer over your local network or Tailscale, encrypted end to end, with no cloud relay. Cloudflare or ngrok tunnels are optional.
 
 Everything the app does, and how to work on it: [docs/guide.md](docs/guide.md).
 
@@ -34,7 +34,8 @@ Everything the app does, and how to work on it: [docs/guide.md](docs/guide.md).
 
 ```
 src/        the Electron app: main, workers, preload, common, renderer (React), built into out/
-shared/     modules the phone app uses too (@axiboard/shared)
+shared/     modules both apps use (@axiboard/shared)
+companion/  Axiboard Mobile (Expo) and Axiboard Remote (companion/desktop)
 test/       node:test suite; testing/ has its helpers and the golden harness
 scripts/    build, packaging and maintenance scripts
 templates/  the built-in project templates
@@ -43,7 +44,7 @@ docs/       the guide
 
 ## Build and run
 
-The version is the one of `package.json`, tagged `vX.Y.Z` when it is released. A version tag builds the app for macOS, Windows and Linux on GitHub Actions, into a draft release. Locally:
+All the apps carry one version, tagged `vX.Y.Z` when it is released. A version tag builds Axiboard, the Android app and Axiboard Remote on GitHub Actions, into one draft release. The desktop app, locally (for the others, see [companion/README.md](companion/README.md)):
 
 ```bash
 npm ci
@@ -57,7 +58,7 @@ The app keeps its data in `~/.axiboard` and its projects in `~/Axiboard`.
 
 Every build carries herdr-core (`scripts/after-pack-herdr.js`), which keeps sessions running when the app quits and lets a new version pick them up; a build that cannot fetch it stops rather than ship without it. The Windows build for Arm is the exception: herdr-core has none for it, so that app runs its sessions inside itself. Every build, Windows too, also carries the GitHub CLI (`scripts/after-pack-gh.js`) for the Git tab's Pull Requests and Actions views: a `gh` installed on the computer comes first, and the one in the app is used when there is none. A Mac build makes a dmg for Apple silicon (`-arm64`) and one for Intel (`-x64`): on an Apple silicon Mac install the arm64 one, as the Intel one runs under Rosetta, slower.
 
-When Axiboard Mobile is available: turn on **Mobile app access** in the app, choose **Add a device** and scan the QR code with Axiboard Mobile to pair. On another computer, **Copy link** gives the same code as a link, to paste in Axiboard Remote. The app listens on port 47200 by default, only while the switch is on.
+To use your phone: turn on **Mobile app access** in the app, choose **Add a device** and scan the QR code with Axiboard Mobile to pair. On another computer, **Copy link** gives the same code as a link, to paste in Axiboard Remote. The app listens on port 47200 by default, only while the switch is on.
 
 ## Verify a download
 
@@ -65,7 +66,7 @@ Every file of a release carries a signed build provenance (SLSA, Sigstore). Chec
 
 ## Axiboard Mobile
 
-Axiboard Mobile, the companion app for Android and iOS, is a separate, paid product, and it is not available yet. It is closed source and not part of this repository, which holds the desktop app. The desktop app works without it; with it you will follow and drive your sessions from your phone.
+Axiboard Mobile, the companion app for Android and iOS, follows and drives your sessions from your phone; Axiboard Remote is the same app for a Windows, macOS or Linux computer. Both are in [companion/](companion/README.md), and the desktop app works without them. They are not in the app stores yet: the [latest release](https://github.com/Axiumine/axiboard/releases/latest) has an APK for Android (`Axiboard-Mobile-…apk`) and the installers of Axiboard Remote, and on an iPhone you [build it yourself](companion/README.md#install-it-on-a-phone).
 
 ## Contributing
 
@@ -73,4 +74,4 @@ A contribution needs the [Contributor License Agreement](CLA.md) accepted first.
 
 ## License
 
-GNU General Public License, version 3. See [LICENSE](LICENSE). It covers this repository; Axiboard Mobile is not part of it and has its own licence. Every build carries the licences of the software it includes: in the app, Settings › About & licenses.
+GNU General Public License, version 3. See [LICENSE](LICENSE). It covers everything in this repository: the desktop app, Axiboard Mobile and Axiboard Remote. Every build carries the licences of the software it includes: Settings › About & licenses in Axiboard, Settings › Computer › Licenses in the other two.

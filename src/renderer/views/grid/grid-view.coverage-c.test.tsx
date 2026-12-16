@@ -27,6 +27,8 @@ vi.mock('../../app/shell/core', () => ({ setActiveSession: mocks.setActiveSessio
 vi.mock('../../app/shell/activity', () => ({ clearNotifications: mocks.clearNotifications }));
 vi.mock('../../app/shell/running', () => ({ confirmAndStopSession: mocks.confirmAndStopSession, updateRunningIndicators: mocks.updateRunningIndicators }));
 vi.mock('../../terminal/terminal-manager', () => ({ fitAndScroll: mocks.fitAndScroll, platformIsMac: mocks.platformIsMac, showSession: mocks.showSession }));
+// The shortcuts (app/shortcuts/bindings.ts) read the platform here, the grid's own keys from the terminal manager's double.
+vi.mock('../../terminal/platform', async (original) => ({ ...await original<object>(), platformIsMac: mocks.platformIsMac }));
 vi.mock('../commands/page-calls', () => ({
   commandPaletteOpenAt: mocks.commandPaletteOpenAt,
   closeCommandPalette: mocks.closeCommandPalette,
@@ -228,7 +230,7 @@ describe('session navigation', () => {
 
   test('which key combinations are session navigation', () => {
     expect(isSessionNavKey(key({ key: 'ArrowDown', metaKey: true }))).toBe(true);
-    expect(isSessionNavKey(key({ key: 'x', code: 'BracketLeft', metaKey: true, shiftKey: true }))).toBe(true);
+    expect(isSessionNavKey(key({ key: '{', code: 'BracketLeft', metaKey: true, shiftKey: true }))).toBe(true);
     expect(isSessionNavKey(key({ key: 'ArrowDown', metaKey: true, shiftKey: true }))).toBe(false);
     expect(isSessionNavKey(key({ key: 'ArrowDown', metaKey: true, altKey: true }))).toBe(false);
     expect(isSessionNavKey(key({ key: 'ArrowDown' }))).toBe(false);
@@ -239,6 +241,8 @@ describe('session navigation', () => {
     mocks.platformIsMac.mockReturnValue(false);
     expect(isSessionNavKey(key({ key: 'ArrowDown', ctrlKey: true }))).toBe(true);
     expect(isSessionNavKey(key({ key: 'ArrowDown', metaKey: true }))).toBe(false);
+    expect(isSessionNavKey(key({ key: '{', code: 'BracketLeft', ctrlKey: true, shiftKey: true }))).toBe(true);
+    expect(isSessionNavKey(key({ key: '{', code: 'BracketLeft', metaKey: true, shiftKey: true }))).toBe(false);
     const go = vi.spyOn(gridCalls, 'navigateSession').mockImplementation(() => undefined);
     expect(handleSessionNavKey(key({ key: 'ArrowRight', ctrlKey: true }))).toBe(true);
     expect(go).toHaveBeenCalledWith(1);
@@ -246,7 +250,7 @@ describe('session navigation', () => {
   });
 
   describe('handleSessionNavKey', () => {
-    test('Cmd+Shift+[ and ] go to the previous and next session, on keydown only', () => {
+    test('Cmd+Shift+[ and ] (Ctrl off the Mac) go to the previous and next session, on keydown only', () => {
       const go = vi.spyOn(gridCalls, 'navigateSession').mockImplementation(() => undefined);
       const left = key({ key: '{', code: 'BracketLeft', metaKey: true, shiftKey: true });
       expect(handleSessionNavKey(left)).toBe(true);
@@ -254,8 +258,13 @@ describe('session navigation', () => {
       expect(go).toHaveBeenLastCalledWith(-1);
       expect(handleSessionNavKey(key({ key: '}', code: 'BracketRight', metaKey: true, shiftKey: true }))).toBe(true);
       expect(go).toHaveBeenLastCalledWith(1);
+      mocks.platformIsMac.mockReturnValue(false);
+      expect(handleSessionNavKey(key({ key: '{', code: 'BracketLeft', ctrlKey: true, shiftKey: true }))).toBe(true);
+      expect(go).toHaveBeenLastCalledWith(-1);
+      expect(handleSessionNavKey(key({ key: '{', code: 'BracketLeft', metaKey: true, shiftKey: true }))).toBe(false);
+      mocks.platformIsMac.mockReturnValue(true);
       expect(handleSessionNavKey(key({ type: 'keyup', key: '}', code: 'BracketRight', metaKey: true, shiftKey: true }))).toBe(true);
-      expect(go).toHaveBeenCalledTimes(2);
+      expect(go).toHaveBeenCalledTimes(3);
     });
 
     test('Cmd+Arrow cycles the sessions in the single view and moves in two dimensions in the grid', () => {

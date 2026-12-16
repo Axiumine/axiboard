@@ -83,6 +83,13 @@ describe('every language makes its support', () => {
     const loaded = await addons.loadAddon<{ support(name: string): unknown }>('languages');
     expect(loaded.support('noSuchLanguage')).toBeNull();
   });
+
+  test('the add-on makes the support of a language once, and gives the same one again', async () => {
+    const loaded = await addons.loadAddon<{ support(name: string): unknown }>('languages');
+    const first = loaded.support('lua');
+    expect(first).toBeInstanceOf(LanguageSupport);
+    expect(loaded.support('lua')).toBe(first);
+  });
 });
 
 describe('the languages of a Markdown code block', () => {

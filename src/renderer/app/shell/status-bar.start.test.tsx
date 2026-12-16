@@ -26,6 +26,7 @@ const api = {
   getUsage: vi.fn(),
   getCodexUsage: vi.fn(),
   getClaudeAccounts: vi.fn(),
+  getSidebarCounts: vi.fn(),
   updaterInstall: vi.fn(),
   onStatusUpdate: vi.fn((handler: Handler) => { handlers.status = handler; }),
   onUpdaterEvent: vi.fn((handler: Handler) => { handlers.updater = handler; }),
@@ -56,6 +57,7 @@ beforeEach(() => {
   api.getUsage.mockReset().mockResolvedValue({ session: 10 });
   api.getCodexUsage.mockReset().mockResolvedValue({});
   api.getClaudeAccounts.mockReset().mockResolvedValue(oneAccount);
+  api.getSidebarCounts.mockReset().mockResolvedValue({ plans: 0, openedFiles: [] });
   const add = document.addEventListener.bind(document);
   vi.spyOn(document, 'addEventListener').mockImplementation((type: string, listener: EventListenerOrEventListenerObject) => { listeners.push([type, listener]); add(type, listener); });
   doubles.loadProjects.mockReset();
@@ -144,8 +146,10 @@ describe('the timers', () => {
     sb.startStatusBar();
     await flush();
     expect(api.getProcessUsage).toHaveBeenCalledTimes(1);
+    expect(api.getSidebarCounts).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(15000);
     expect(api.getProcessUsage).toHaveBeenCalledTimes(2);
+    expect(api.getSidebarCounts).toHaveBeenCalledTimes(2);
 
     vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
     document.dispatchEvent(new Event('visibilitychange'));

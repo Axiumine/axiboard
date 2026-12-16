@@ -166,7 +166,7 @@ export function gitWireRepoTabs(container: ParentNode | null | undefined, repos:
     const repo = (repos || [])[Number(box.dataset.index)];
     if (!repo) return;
     box.onclick = (event) => {
-      if (event && event.stopPropagation) event.stopPropagation();
+      event.stopPropagation();
       const changed = handlers.onToggle ? handlers.onToggle(repo) : false;
       if (changed === false) box.checked = !box.checked;
     };

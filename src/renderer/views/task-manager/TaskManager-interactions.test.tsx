@@ -259,6 +259,6 @@ describe('the measure line and the folders of the disk legend', () => {
   test('"Other files" opens the disk and reads its mount point', async () => {
     const { container } = await drawn(usage([]), measured(projects));
     await act(async () => { fireEvent.click(q(container, '.pm-legend-row[data-expand="disk:other-files"]') as HTMLElement); await vi.advanceTimersByTimeAsync(0); });
-    expect(api.getDiskFolderChildren).toHaveBeenCalledWith('/', false);
+    expect(api.getDiskFolderChildren).toHaveBeenCalledWith('/', false, 10);
   });
 });

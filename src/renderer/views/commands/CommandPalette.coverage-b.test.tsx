@@ -39,6 +39,9 @@ beforeEach(() => {
     writeClipboard: vi.fn().mockResolvedValue(undefined),
     getWindowOnTop: vi.fn().mockResolvedValue(false),
     setWindowOnTop: vi.fn().mockResolvedValue(false),
+    pauseShortcuts: vi.fn().mockResolvedValue(undefined),
+    onShortcutsChanged: vi.fn(),
+    getShortcuts: vi.fn().mockResolvedValue({}),
   };
   (window as unknown as { api: unknown }).api = api;
   localStorage.clear();
@@ -55,8 +58,9 @@ afterEach(() => {
 
 describe('commandsWindowSession', () => {
   test('reads the session, its CLI, type, title and shell CLI from the address', () => {
-    expect(commandsWindowSession('?session=s1&runtime=codex&type=terminal&title=Fix%20it&cli=claude')).toEqual({ sessionId: 's1', runtime: 'codex', type: 'terminal', title: 'Fix it', cli: 'claude' });
-    expect(commandsWindowSession('?session=s1')).toEqual({ sessionId: 's1', runtime: null, type: null, title: '', cli: null });
+    expect(commandsWindowSession('?session=s1&runtime=codex&type=terminal&title=Fix%20it&cli=claude&folder=%2Fwork%2Fshop'))
+      .toEqual({ sessionId: 's1', runtime: 'codex', type: 'terminal', title: 'Fix it', cli: 'claude', folder: '/work/shop' });
+    expect(commandsWindowSession('?session=s1')).toEqual({ sessionId: 's1', runtime: null, type: null, title: '', cli: null, folder: '' });
   });
 
   test('none without a session, or from a query that cannot be read', () => {
@@ -304,6 +308,9 @@ describe('the islands', () => {
     useAddress('?session=s1&runtime=claude');
     const before = document.body.children.length;
     installCommandsWindow();
+    // The user's shortcuts are asked for, so the palette's own key is the one they chose.
+    expect(api.pauseShortcuts).toHaveBeenCalledWith(false);
+    expect(api.getShortcuts).toHaveBeenCalledOnce();
     const container = must(document.body.children[before]) as HTMLElement;
     expect(container.hidden).toBe(true);
     expect(isMounted(container)).toBe(true);

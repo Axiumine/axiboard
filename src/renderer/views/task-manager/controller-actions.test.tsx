@@ -180,7 +180,7 @@ describe('the rows and the legend', () => {
     controller.toggleLegend('dir:/work/a');
     expect(controller.getSnapshot().openLegend.has('dir:/work/a')).toBe(true);
     await vi.advanceTimersByTimeAsync(0);
-    expect(api.getDiskFolderChildren).toHaveBeenCalledWith('/work/a', false);
+    expect(api.getDiskFolderChildren).toHaveBeenCalledWith('/work/a', false, 10);
     expect(controller.getSnapshot().diskDirs.get('/work/a')?.status).toBe('ready');
     controller.toggleLegend('dir:/work/a');
     expect(controller.getSnapshot().openLegend.size).toBe(0);
@@ -192,7 +192,7 @@ describe('the rows and the legend', () => {
     await controller.refresh();
     controller.toggleLegend('disk:other-files');
     await vi.advanceTimersByTimeAsync(0);
-    expect(api.getDiskFolderChildren).toHaveBeenCalledWith('/', false);
+    expect(api.getDiskFolderChildren).toHaveBeenCalledWith('/', false, 10);
     controller.toggleLegend('mem:s1');
     expect(api.getDiskFolderChildren).toHaveBeenCalledTimes(1);
   });
@@ -219,7 +219,7 @@ describe('measureDisks', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(diskUsage).toHaveBeenLastCalledWith(true);
     expect(controller.getSnapshot().projectDisk?.totalBytes).toBe(5 * MB);
-    expect(api.getDiskFolderChildren).toHaveBeenCalledWith('/work/a', true);
+    expect(api.getDiskFolderChildren).toHaveBeenCalledWith('/work/a', true, 10);
     expect(api.getDiskFolderChildren).toHaveBeenCalledTimes(1);
   });
 

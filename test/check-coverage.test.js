@@ -267,14 +267,14 @@ test('the command line, in a root of its own: --init, then a check, then a file 
   assert.match(bad.stderr, /coverage FAILED/);
 });
 
-/** A file of coverage-final.json: whether it ran, its branches (`[count, line]`) and its functions (`[name, count]`). */
+/** A file of coverage-final.json: whether it ran, its branches (`[count, line]`) and its functions (`[name, count, line]`, line 10 by default). */
 function detail({ ran = true, branches = [], functions = [] } = {}) {
   return {
     s: { 0: ran ? 1 : 0 },
     b: Object.fromEntries(branches.map(([count], i) => [String(i), [count]])),
     branchMap: Object.fromEntries(branches.map(([, line], i) => [String(i), { locations: [{ start: { line } }] }])),
     f: Object.fromEntries(functions.map(([, count], i) => [String(i), count])),
-    fnMap: Object.fromEntries(functions.map(([name], i) => [String(i), { name }])),
+    fnMap: Object.fromEntries(functions.map(([name, , line = 10], i) => [String(i), { name, loc: { start: { line } } }])),
   };
 }
 
@@ -288,10 +288,21 @@ test('loaderNoise counts, in a file that ran, the branches at line 1 and the loa
   const dir = tempDir(t);
   assert.deepEqual([...loaderNoise(dir)], [], 'no coverage-final.json, no noise');
   writeDetail(dir, {
-    'src/a.ts': detail({ branches: [[0, 1], [0, 1], [3, 1], [0, 40]], functions: [['__copyProps', 0], ['__toESM', 0], ['__export', 2], ['own', 0]] }),
+    'src/a.ts': detail({ branches: [[0, 1], [0, 1], [3, 1], [0, 40]], functions: [['__copyProps', 0], ['__toESM', 0], ['__export', 2], ['own', 0], ['get', 0, 1], ['get', 0, 12], ['get', 5, 1]] }),
     'src/never.ts': detail({ ran: false, branches: [[0, 1]], functions: [['__copyProps', 0]] }),
   });
-  assert.deepEqual([...loaderNoise(dir)], [[path.join(dir, 'src/a.ts'), misses(0, 2, 2)]]);
+  assert.deepEqual([...loaderNoise(dir)], [[path.join(dir, 'src/a.ts'), misses(0, 2, 3)]], 'a `get` at line 1 that never ran is the loader\'s; a `get` of the source, or one that ran, is not');
+});
+
+test('loaderNoise also counts what the helpers are mapped to at the first import of a file with no export statement', async (t) => {
+  const { loaderNoise } = await load();
+  const dir = tempDir(t);
+  put(dir, 'src/b.ts', 'const x = 1;\nimport fs from \'node:fs\';\nexport {};\n');
+  writeDetail(dir, {
+    'src/b.ts': detail({ branches: [[0, 2], [0, 2], [0, 2], [0, 3], [7, 2]], functions: [['get', 0, 2], ['get', 0, 3], ['own', 0, 2]] }),
+    'src/gone.ts': detail({ branches: [[0, 2]], functions: [['get', 0, 2]] }),
+  });
+  assert.deepEqual([...loaderNoise(dir)], [[path.join(dir, 'src/b.ts'), misses(0, 3, 1)], [path.join(dir, 'src/gone.ts'), misses(0, 0, 0)]], 'an import line is the helpers\'; line 3 and a source that is gone are not');
 });
 
 test('loaderNoise skips what a damaged file leaves out: a branch with no place, a count with no location, a function with no name', async (t) => {

@@ -35,7 +35,7 @@ test('one measurement serves the requests that arrive while it runs and for 1.5 
   }
 });
 
-test('the disk numbers are forced only by a literal true', () => {
+test('the disk numbers are forced only by a literal true, and a folder opens to as many entries as asked', () => {
   const ipc = fakeIpc();
   const calls = [];
   processUsage.register(ipc.ipcMain, () => ({
@@ -49,11 +49,11 @@ test('the disk numbers are forced only by a literal true', () => {
   ipc.invoke('get-project-disk-usage', 'yes');
   ipc.invoke('get-disk-folder-children', '/d', true);
   ipc.invoke('get-disk-folder-children', '/d');
-  ipc.invoke('get-disk-folder-children', '/d', false, 25);
+  ipc.invoke('get-disk-folder-children', '/d', false, 110);
   assert.deepEqual(calls, [
     ['get', { force: true }], ['get', { force: false }],
     ['children', '/d', { force: true, limit: undefined }], ['children', '/d', { force: false, limit: undefined }],
-    ['children', '/d', { force: false, limit: 25 }],
+    ['children', '/d', { force: false, limit: 110 }],
   ]);
 });
 

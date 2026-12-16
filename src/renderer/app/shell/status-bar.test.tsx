@@ -25,6 +25,7 @@ const api = {
   getUsage: vi.fn(),
   getCodexUsage: vi.fn(),
   getClaudeAccounts: vi.fn(),
+  getSidebarCounts: vi.fn(),
 };
 
 /** A fresh copy of the module and of the stores it shares with the bar (they hold module state). */
@@ -35,7 +36,8 @@ async function load() {
   const view = await import('./StatusBar');
   const accounts = await import('../../state/claude-accounts');
   const state = await import('./state');
-  return { sb, view, accounts, state };
+  const figures = await import('../../views/sidebar/tab-figures');
+  return { sb, view, accounts, state, figures };
 }
 
 const usage = (extra: Record<string, unknown> = {}) => ({
@@ -50,6 +52,7 @@ const usage = (extra: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   for (const fn of Object.values(doubles)) fn.mockReset();
   for (const fn of Object.values(api)) fn.mockReset();
+  api.getSidebarCounts.mockResolvedValue({ plans: 2, openedFiles: ['/a', '/b'] });
   (window as unknown as { api: unknown }).api = api;
 });
 
@@ -63,18 +66,20 @@ afterEach(() => {
 
 describe('renderDefaultStatus', () => {
   it('counts the sessions and the folders, the running ones and the active projects', async () => {
-    const { sb, view, state } = await load();
+    const { sb, view, state, figures } = await load();
     state.app.cachedAllProjects = [{ projectPath: '/a', sessions: [{ sessionId: '1' }, { sessionId: '2' }] }, { projectPath: '/b', sessions: [] }];
     state.app.activePtyIds = new Set(['1']);
     state.app.cachedProjectTreeAll = { projects: [{ status: 'active' }, { status: 'active' }, { status: 'archived' }] };
     sb.renderDefaultStatus();
     expect(view.statusBarView.get().info).toBe('1 running · 2 sessions · 2 folders · 2 projects');
+    expect(figures.tabFigures.get().projects).toBe('2');
   });
 
   it('leaves out what is zero, and says "1 project"', async () => {
-    const { sb, view, state } = await load();
+    const { sb, view, state, figures } = await load();
     sb.renderDefaultStatus();
     expect(view.statusBarView.get().info).toBe('0 sessions · 0 folders');
+    expect(figures.tabFigures.get().projects).toBe('0');
     state.app.cachedProjectTreeAll = { projects: [{ status: 'active' }] };
     sb.renderDefaultStatus();
     expect(view.statusBarView.get().info).toBe('0 sessions · 0 folders · 1 project');
@@ -173,6 +178,17 @@ describe('refreshResourceStatus', () => {
     expect(resources(view)).toEqual({ parts: [], title: 'Open the Task Manager' });
   });
 
+  it('numbers the Tasks icon with the share of the memory in use, and counts the plans and the open files again', async () => {
+    const { sb, figures } = await load();
+    page();
+    api.getProcessUsage.mockResolvedValue(usage());
+    await sb.refreshResourceStatus();
+    expect(figures.tabFigures.get().tasks).toBe('19%');
+    expect(api.getSidebarCounts).toHaveBeenCalledOnce();
+    expect(figures.tabFigures.get().plans).toBe('2');
+    expect(figures.tabFigures.get().files).toBe('2');
+  });
+
   it('paints the rows but shows no status in a window without the bar, a project window or a session window', async () => {
     const { sb, view, state } = await load();
     page(false);
@@ -189,6 +205,8 @@ describe('refreshResourceStatus', () => {
     state.setSessionWindowInfo({ sessionId: 's' });
     await sb.refreshResourceStatus();
     expect(resources(view)).toBeNull();
+    // The sidebar's counts are asked where the bar is shown only.
+    expect(api.getSidebarCounts).not.toHaveBeenCalled();
   });
 
   it('swallows a measurement that fails', async () => {

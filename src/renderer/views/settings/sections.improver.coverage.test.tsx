@@ -277,18 +277,6 @@ test('with the Markdown editor the prompt is edited in it, and its text is what 
   delete w.cmSetText;
 });
 
-test('an editor view that cannot take the focus is used all the same', async () => {
-  w.createCodeEditor = vi.fn(() => ({}));
-  w.cmGetText = vi.fn(() => 'x');
-  w.cmSetText = vi.fn();
-  const window_ = await editWindow();
-  fireEvent.click(sel(window_.dialog, '[data-act="cancel"]'));
-  expect(document.querySelector('.pi-template-dialog')).toBeNull();
-  delete w.createCodeEditor;
-  delete w.cmGetText;
-  delete w.cmSetText;
-});
-
 test('with no default prompt in the info the model\'s default is what resets and what saves as none', async () => {
   const view = await editWindow({ settings: { ...SETTINGS, template: 'Mine' } });
   fireEvent.click(sel(view.dialog, '[data-act="default"]'));

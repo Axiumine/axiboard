@@ -201,7 +201,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     mainWindow: null, appIsQuitting: false, freezeOpenWindows: nothing,
     remoteTunnels: { stop: nothing }, remoteServer: { stop() { steps.push('remote access stops'); } },
     knowledge: { startWatching: nothing, stopWatching: nothing }, cbmClient: { stop: nothing },
-    lspManager: { stopAll: nothing }, shutdownAllMcp: nothing, taskManager: { shutdown: nothing },
+    lspManager: { stopAll: nothing }, shutdownAllMcp: nothing, taskManager: { shutdown: nothing }, installerRunner: { stopAll: nothing },
     startIdeBridge: nothing, reconcileMcpServers: async () => {},
     stopProjectsWatcher: nothing, hcEngine: null,
   });

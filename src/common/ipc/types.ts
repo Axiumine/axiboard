@@ -3,6 +3,7 @@
 // The typed window.api: every member the preload exposes, in step with API_TABLE (api-table.ts). Arguments and results are unknown
 // until typed; what is checked is that a member exists and how it is called (an on* takes a callback and returns its unsubscribe).
 import type { GenUiRecord } from '../genui-types';
+import type { CommandsApi } from './commands-api';
 import type { NotificationsApi } from './notifications-api';
 
 export type Unsubscribe = () => void; // what every on* returns: removes the listener it added
@@ -14,7 +15,7 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi extends NotificationsApi {
+export interface WindowApi extends CommandsApi, NotificationsApi {
   getPlans(): Promise<unknown>;
   getSidebarCounts(): Promise<unknown>;
   readPlan(filename?: unknown, dir?: unknown): Promise<unknown>;
@@ -341,9 +342,6 @@ export interface WindowApi extends NotificationsApi {
   shareFile(filePath?: unknown): Promise<unknown>;
   resolveTerminalFiles(references?: unknown, context?: unknown): Promise<unknown>;
   resolveDocumentLink(reference?: unknown, fromFile?: unknown): Promise<unknown>;
-  getCommandCatalogClis(): Promise<unknown>;
-  getCommandCatalog(sessionId?: unknown, options?: unknown): Promise<unknown>;
-  onCommandCatalogUpdated(callback: (info: unknown) => void): Unsubscribe;
   improvePrompt(sessionId?: unknown, prompt?: unknown, options?: unknown): Promise<unknown>;
   cancelPromptImprovement(sessionId?: unknown): Promise<unknown>;
   getPromptImproverSettings(): Promise<unknown>;

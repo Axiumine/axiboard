@@ -11,6 +11,7 @@ import * as SessionConfig from '../../../../shared/src/session-config';
 import * as SettingsModel from '../../../../shared/src/settings-model';
 import * as AppThemes from '../../../../shared/src/app-themes';
 import { EditorSection, ImproverSection, KnowledgeSection } from './sections';
+import { InstallersSection } from './InstallersSection';
 import { FieldState } from './field-state';
 import type { SectionStores } from './sections';
 
@@ -357,8 +358,8 @@ function NotificationsSections() {
   );
 }
 
-// The phone's Settings have the shared tabs; this one more is the desktop's alone.
-const TABS = [SettingsModel.DESKTOP_TABS[0]!, { key: 'claude', label: 'Claude Code' }, ...SettingsModel.DESKTOP_TABS.slice(1)];
+// The phone's Settings have the shared tabs; these two more are the desktop's alone.
+const TABS = [SettingsModel.DESKTOP_TABS[0]!, { key: 'claude', label: 'Claude Code' }, ...SettingsModel.DESKTOP_TABS.slice(1), { key: 'installers', label: 'Installers' }];
 
 function TabBar() {
   return (
@@ -401,6 +402,7 @@ export function SettingsForm({ data, repositoryUrl, stores, fields }: { data: Fo
             <div className="settings-pane" data-tab="improver" id="sv-pane-improver" role="tabpanel" aria-labelledby="sv-tab-improver" hidden>
               <ImproverSection store={stores.improver} />
             </div>
+            <div className="settings-pane" data-tab="installers" id="sv-pane-installers" role="tabpanel" aria-labelledby="sv-tab-installers" hidden><InstallersSection /></div>
           </>
         )}
         <div className="settings-btn-row">

@@ -253,7 +253,6 @@ export type CommandCatalogOptions = NonNullable<Parameters<typeof import('./comm
 export type CatalogLocalScanner = NonNullable<NonNullable<CommandCatalogOptions['localScanners']>[string]>;
 
 /** What command-catalog.ts's `version` holds once main.ts reads it (session-version.ts). */
-export interface CatalogVersion { session?: string; installed?: string }
 
 /** A 'project:<path>' setting, as main.ts reads it. */
 export interface ProjectSettings {

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Installers, the last tab of a session's Commands: a list of skills, plugins and frameworks an agent can install, by category. Insert the install prompt in the session, run it there, or run it in the background with no session; how it ended is kept and goes to the notification center. Add, change and delete entries; the first six come with the app, from a JSON file that pull requests can add to.
+- Settings › Installers: whether to ask first, where to install, the CLI and the time limit of the installs in the background, the install prompt, import and export of your entries, and the way back to the app's.
+
+### Changed
+
+- The tabs of Settings go to a second row when there is no room for all of them, instead of scrolling out of sight.
+
+### Fixed
+
+- The prompt improver no longer takes a menu of Codex 0.177 ("Trust this folder?", "Hooks need review") for the prompt you are writing.
+
 ## [1.13.0] - 2026-12-16
 
 ### Added

@@ -1028,6 +1028,16 @@
           "args": []
         },
         {
+          "method": "onInstallersChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getInstallers",
+          "args": []
+        },
+        {
           "method": "onGlobalSettingsChanged",
           "args": [
             "[fn]"

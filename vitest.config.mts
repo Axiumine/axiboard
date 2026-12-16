@@ -42,7 +42,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       // The shared modules too: the renderer's tests run them, without what tsx adds to a module in the other suite.
-      include: ['src/renderer/**/*.{ts,tsx}', 'shared/src/**/*.ts'],
+      include: ['src/renderer/**/*.{ts,tsx}', 'shared/src/**/*.ts', 'src/common/installers/*.ts'],
       exclude: ['**/*.test.tsx', '**/*.scenarios.ts', '**/*.generated.*', 'src/renderer/legacy/**', 'src/renderer/test-setup.ts'],
       reporter: ['json-summary', 'json', 'text-summary'],
       reportsDirectory: 'coverage/vitest',

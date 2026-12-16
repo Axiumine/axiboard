@@ -220,13 +220,15 @@ test('the bar moves the panel and the corner resizes it, each kept where it was 
   const bar = panel.toolbar.el;
   const button = document.createElement('button');
   bar.appendChild(button);
+  // The drag follows the window: the bar is in the page, as it is in the app.
+  document.body.append(bar);
   // A press on a button of the bar, or with another button, moves nothing.
   button.dispatchEvent(pointer('pointerdown', { button: 0 }));
   bar.dispatchEvent(pointer('pointerdown', { button: 2 }));
   expect(floating().classList.contains('note-float--moving')).toBe(false);
   bar.dispatchEvent(pointer('pointerdown', { button: 0, clientX: 100, clientY: 100 }));
   expect(floating().classList.contains('note-float--moving')).toBe(true);
-  bar.dispatchEvent(pointer('pointermove', { clientX: 130, clientY: 140 }));
+  bar.dispatchEvent(pointer('pointermove', { clientX: 130, clientY: 140, buttons: 1 }));
   bar.dispatchEvent(pointer('pointerup', {}));
   expect(floating().classList.contains('note-float--moving')).toBe(false);
   expect(localStorage.getItem('notePanelBounds')).not.toBeNull();
@@ -236,7 +238,7 @@ test('the bar moves the panel and the corner resizes it, each kept where it was 
   expect(floating().classList.contains('note-float--moving')).toBe(false);
   grip.dispatchEvent(pointer('pointerdown', { button: 0, clientX: 10, clientY: 10 }));
   expect(floating().classList.contains('note-float--moving')).toBe(true);
-  grip.dispatchEvent(pointer('pointermove', { clientX: 60, clientY: 70 }));
+  grip.dispatchEvent(pointer('pointermove', { clientX: 60, clientY: 70, buttons: 1 }));
   const grown = floating().style.width;
   expect(grown).not.toBe('');
   grip.dispatchEvent(pointer('pointercancel', {}));

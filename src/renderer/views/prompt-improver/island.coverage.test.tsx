@@ -9,14 +9,26 @@ vi.mock('./PromptImprover', () => ({ PromptImproverWindow: () => <p>the improver
 
 import { installPromptImproverWindow } from './island';
 
-beforeEach(() => { document.body.innerHTML = ''; });
-afterEach(() => { document.body.innerHTML = ''; });
+const api = { pauseShortcuts: vi.fn(() => Promise.resolve()), onShortcutsChanged: vi.fn(), getShortcuts: vi.fn(() => Promise.resolve({})) };
+
+beforeEach(() => {
+  document.body.innerHTML = '';
+  vi.clearAllMocks();
+  window.api = api as unknown as typeof window.api;
+});
+afterEach(() => {
+  document.body.innerHTML = '';
+  delete (window as unknown as { api?: unknown }).api;
+});
 
 describe('installPromptImproverWindow', () => {
   test('the window is mounted in the page\'s root', async () => {
     document.body.insertAdjacentHTML('beforeend', '<div id="pi-window-root"></div>');
     await act(async () => { installPromptImproverWindow(); await Promise.resolve(); });
     expect(document.getElementById('pi-window-root')?.textContent).toBe('the improver window');
+    // The user's shortcuts are asked for, so the improver's own key is the one they chose.
+    expect(api.pauseShortcuts).toHaveBeenCalledWith(false);
+    expect(api.getShortcuts).toHaveBeenCalledOnce();
   });
 
   test('a page without the root gets nothing', () => {

@@ -120,7 +120,7 @@ describe('the rows and the table body', () => {
     const state = makeState([]);
     const { container } = render(<GitGraphRows project={project} state={state} />);
     expect(container.textContent).toBe('No commits yet.');
-    expect(render(<GitGraphNoRows />).container.querySelector('.gg-empty-row')).not.toBeNull();
+    expect(render(<GitGraphNoRows state={state} />).container.querySelector('.gg-empty-row')).not.toBeNull();
   });
 
   test('the inline record goes under the row it belongs to, for a comparison under the row clicked first, else at the end', () => {

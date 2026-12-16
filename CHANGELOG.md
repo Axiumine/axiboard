@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Git › History: every change in the Branches dropdown shows in the graph at once. A branch or tag taken out loses its label, also where another branch keeps its commits in sight, and so do the remote branches with Show Remote off. Deselect All on the branches empties the graph, where the release tags used to bring the whole history back; tags picked one by one still show what they reach. Ticks made quickly one after the other are no longer lost, and a branch deleted since it was selected no longer leaves the graph empty.
+
 ## [1.16.0] - 2026-12-16
 
 ### Added

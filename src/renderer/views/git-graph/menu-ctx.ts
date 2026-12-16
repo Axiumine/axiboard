@@ -64,6 +64,15 @@ export function gitGraphAllBranchKeys(state: GgView): string[] {
   return [...heads, ...remotes];
 }
 
+/**
+ * Every branch or tag of a repository (`names`) taken in: 'all', which also
+ * takes the ones to come. With no branch selected the tags are named instead:
+ * 'all' only puts their labels on the commits the branches reach.
+ */
+export function gitGraphEverySelected(view: GgView, tab: string, names: string[]): 'all' | string[] {
+  return tab === 'tags' && Array.isArray(view.branchSelection) && !view.branchSelection.length ? [...names] : 'all';
+}
+
 /** `path`: the repository the branch is of, when several are shown (its slice holds the selection). */
 export function gitGraphToggleBranchKey(project: GgProject, state: GgState, body: GgBody, key: string, select: boolean, path?: string | null): void {
   const slice = path && gitGraphIsMulti(state) ? state.slices.get(path) : null;

@@ -278,7 +278,7 @@
     "src/renderer/editor/symbols.ts::function::documentSymbols": 51,
     "src/renderer/terminal/terminal-find.tsx::function::createTerminalFindEngine": 54,
     "src/renderer/terminal/terminal-gpu.ts::function::createGpuBudget": 144,
-    "src/renderer/terminal/terminal-manager.ts::file::-": 852,
+    "src/renderer/terminal/terminal-manager.ts::file::-": 849,
     "src/renderer/terminal/terminal-manager.ts::function::createTerminalEntry": 188,
     "src/renderer/terminal/terminal-manager.ts::function::setupTerminalKeyBindings": 104,
     "src/renderer/terminal/terminal-manager.ts::function::setupTerminalKeyBindings.terminal.attachCustomKeyEventHandler()": 88,

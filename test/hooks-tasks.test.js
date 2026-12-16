@@ -182,6 +182,22 @@ test('pre-push runs the static checks side by side, then the tests with coverage
   ]);
 });
 
+test('pre-push without the slow checks runs the other static ones alone, and asks the one of companion/ to leave its lint out', async (t) => {
+  isolateGit(t);
+  const { prePushTasks } = await load();
+  const root = tempDir(t);
+  initRepo(root);
+  const refs = 'refs/heads/x 1111 refs/heads/x 2222\n';
+  const [all] = prePushTasks(refs, root);
+  const [without, ...rest] = prePushTasks(refs, root, { slow: false });
+  assert.deepEqual(rest, [], 'no test, and no coverage to gate');
+  assert.deepEqual(without, [
+    ...all.slice(0, -1).filter((task) => task.name !== 'eslint'),
+    { name: 'check-companion.ts', command: NODE, args: [TS, 'scripts/check-companion.ts', '--no-lint'], input: refs },
+  ]);
+  assert.equal(without.length, all.length - 1);
+});
+
 test('pre-push in a repository with no tracked file hands secretlint no file', async (t) => {
   isolateGit(t);
   const { prePushTasks } = await load();

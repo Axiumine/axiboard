@@ -8,6 +8,7 @@
 // give a stand-in (a World, testing/golden/r20a/list-world.ts) with `setListEnv`.
 import type { ComponentType, ReactNode } from 'react';
 import type { MenuEntry, MenuItem, MenuPosition } from '../../ui/menu-model';
+import type { SplitLayout } from './split-groups';
 import type { LaunchGroup, LaunchIndex, LaunchTarget, PProject, PSession, PTrack, ProjectTree, ProjectsUi } from './types';
 
 /** A folder of the Sessions tab's list: the sessions that run in it. */
@@ -171,6 +172,8 @@ export interface ListEnv {
   /** session-launches.js and session-split.js: absent in a window without them. */
   readonly launchMenuItems: ((session: PSession, index: LaunchIndex, open: (session: PSession) => unknown) => MenuItem[]) | undefined;
   readonly splitMenuItems: ((session: PSession) => MenuItem[]) | undefined;
+  /** The layouts of the sessions split in this window's page; absent in a window without splits. */
+  readonly splitLayouts: (() => SplitLayout[]) | undefined;
   launchTerminalSession(target: LaunchTarget & { projectPath: string }): unknown;
   resolveDefaultSessionOptions(target: LaunchTarget): Promise<Record<string, unknown>>;
   launchNewSession(target: LaunchTarget, options: Record<string, unknown>): unknown;

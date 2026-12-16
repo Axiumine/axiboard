@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { call: spyBag('groupSessions', 'paneGroupMode', 'projectForSession', 'refreshProjectDrawer', 'refreshProjectDrawers', 'renderProjectList', 'saveProjectsUi', 'sessionsWithoutProject', 'setSessionGroupMode'), state: spyBag('projectsContent', 'visibleSessionCount'), own: spyBag('trackGroupIndex') };
+  return { call: spyBag('groupSessions', 'paneGroupMode', 'projectForSession', 'refreshProjectDrawer', 'refreshProjectDrawers', 'renderProjectList', 'saveProjectsUi', 'sessionEventTime', 'sessionsWithoutProject', 'setSessionGroupMode'), state: spyBag('projectsContent', 'visibleSessionCount'), own: spyBag('trackGroupIndex') };
 });
 const mocks = vi.hoisted(() => ({
   ui: Object.create(null) as Record<string, unknown>,
@@ -18,6 +18,7 @@ vi.mock('./shell-calls', () => ({ own: bags.own }));
 vi.mock('./shell-state', () => ({ ui: () => mocks.ui, asSession: (session: unknown) => session }));
 vi.mock('../../app/shell/state', () => ({ sessionMap: () => mocks.sessions }));
 
+import { foldSplit, splitFolded } from '../projects/split-folds';
 import { revealSessionInProjects, showTrackInDrawer, trackGroupIndex } from './reveal';
 import type { ShellProject } from './shell-state';
 
@@ -173,5 +174,45 @@ describe('revealSessionInProjects', () => {
     expect(mocks.ui.otherOpen).toBe(true);
     expect(mocks.ui.otherFolders).toEqual({});
     expect(mocks.ui.expandedLists).toEqual({});
+  });
+
+  describe('a session split in one page with others', () => {
+    const at = (sessionId: string, time: number): { sessionId: string; time: number } => ({ sessionId, time });
+    const page = (id: string, ...sessions: { sessionId: string }[]): object => ({ id, head: sessions[0], sessions });
+
+    beforeEach(() => {
+      sessionStorage.clear();
+      call.sessionEventTime.mockImplementation((session: unknown) => (session as { time: number }).time);
+      call.paneGroupMode.mockReturnValue('track');
+      call.projectForSession.mockReturnValue({ project });
+    });
+
+    test('its folded group opens, the others stay as they are', () => {
+      const [a, b, c, d] = [at('a', 9), at('b', 8), at('c', 7), at('d', 6)];
+      mocks.sessions.set('d', d);
+      call.groupSessions.mockReturnValue([{ key: 't1', unlimited: true, sessions: [a, b, c, d], splits: [page('L1', a, b), page('L2', c, d)] }]);
+      foldSplit('L1', true);
+      foldSplit('L2', true);
+      revealSessionInProjects('d');
+      expect([splitFolded('L1'), splitFolded('L2')]).toEqual([true, false]);
+    });
+
+    test('its page is listed for another of its sessions: the list needs no more rows', () => {
+      const [newest, b, c, old] = [at('newest', 10), at('b', 9), at('c', 8), at('old', 1)];
+      mocks.sessions.set('old', old);
+      call.groupSessions.mockReturnValue([{ key: 't1', sessions: [b, c, old, newest], splits: [page('L1', old, newest)] }]);
+      revealSessionInProjects('old');
+      expect(mocks.ui.expandedLists).toEqual({});
+    });
+
+    test('outside every project its folded group opens too, and the list past the limit', () => {
+      const [a, b, c, d] = [at('a', 9), at('b', 8), at('c', 7), at('d', 6)];
+      mocks.sessions.set('d', { ...d, projectPath: '/demo/loose' });
+      call.projectForSession.mockReturnValue(null);
+      call.sessionsWithoutProject.mockReturnValue([{ folder: { projectPath: '/demo/loose' }, sessions: [a, b, c, d], splits: [page('L1', c, d)] }]);
+      foldSplit('L1', true);
+      revealSessionInProjects('d');
+      expect([splitFolded('L1'), mocks.ui.expandedLists]).toEqual([false, { 'other:/demo/loose': true }]);
+    });
   });
 });

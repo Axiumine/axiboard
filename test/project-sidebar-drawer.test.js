@@ -244,6 +244,28 @@ test('archived sessions follow the Archive switch, and a search narrows the list
   assert.equal(others().otherSessionsOpen(), false, 'closed by default');
 });
 
+test('the sessions of a page are one group outside every project too, but not among the matches of a search', () => {
+  const layouts = () => [{ id: 'L1', tree: { split: 'row', ratio: 0.5, a: { session: 'a1' }, b: { session: 'a4' } } }];
+  const split = (options) => {
+    const context = others(options);
+    context.splitLayouts = layouts;
+    context.cachedProjects[1].sessions.push({ sessionId: 'a4', t: 60 });
+    return plain(context.sessionsWithoutProject()).map(g => [g.folder.projectPath, g.sessions.map(s => s.sessionId), (g.splits || []).map(x => x.head.sessionId)]);
+  };
+  assert.deepEqual(split(), [['/w/app', ['a3', 'a1', 'a4'], ['a1']], ['/w/old', ['o1'], []]]);
+  assert.deepEqual(split({ matches: ['a1', 'a4'] }), [['/w/app', ['a4', 'a1'], []]]);
+});
+
+test("a folder is as recent as its newest session, also when that one is in another's group", () => {
+  const context = others();
+  const day = 86400000;
+  Object.assign(context, { sessionMaxAgeDays: 3, projectsUi: { otherFolders: {} } });
+  const folder = { projectPath: '/w/app', sessions: [] };
+  const now = Date.now();
+  assert.equal(context.otherFolderOpen(folder, [{ t: now - 9 * day }, { t: now }]), true);
+  assert.equal(context.otherFolderOpen(folder, [{ t: now - 9 * day }, { t: now - 8 * day }]), false);
+});
+
 // --- Cmd+Shift+[ / ] while a session is open ---
 
 function navRows({ drawerOpen }) {

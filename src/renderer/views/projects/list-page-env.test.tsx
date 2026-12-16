@@ -49,7 +49,7 @@ vi.mock('../sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) =
 vi.mock('../sidebar/search-results', () => stand.module('projectSearchResults'));
 vi.mock('../sidebar/sessions/actions', () => stand.module('toggleSessionStar'));
 vi.mock('../sidebar/sessions/model', () => stand.module('isSessionRunning', 'starIconSvg'));
-vi.mock('../split/session-split', () => stand.module('splitMenuItems'));
+vi.mock('../split/session-split', () => stand.module('splitLayouts', 'splitMenuItems'));
 vi.mock('../transcript/viewer', () => stand.module('showJsonlViewer'));
 vi.mock('../stopped-session/stopped-session', () => stand.module('selectSession'));
 vi.mock('./env', () => ({ noteScreenOfThisWindow: () => 'note-screen' }));

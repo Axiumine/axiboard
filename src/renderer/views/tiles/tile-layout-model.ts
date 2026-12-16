@@ -458,3 +458,23 @@ export function createTileStore(storage: TileStorage): TileStore {
     },
   };
 }
+
+// `store` that calls `changed` after a write that gave a layout other sessions,
+// or another order of them: the sidebar lists the sessions of a layout as one
+// group. A ratio is not a change (a divider is dragged many times a second).
+export function watchTileStore(store: TileStore, changed: () => void): TileStore {
+  const listed = (): string => JSON.stringify(store.all().map(l => [l.id, l.scope, tileIds(l.tree)]));
+  const telling = (write: () => void): void => {
+    const before = listed();
+    write();
+    if (listed() !== before) changed();
+  };
+  return {
+    layoutOf: (id, scope) => store.layoutOf(id, scope),
+    all: () => store.all(),
+    set: (layoutId, tree, scope) => { telling(() => { store.set(layoutId, tree, scope); }); },
+    drop: layoutId => { telling(() => { store.drop(layoutId); }); },
+    rekey: (oldId, newId) => { telling(() => { store.rekey(oldId, newId); }); },
+    forget: id => { telling(() => { store.forget(id); }); },
+  };
+}

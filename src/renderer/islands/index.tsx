@@ -15,7 +15,7 @@ import { withReveal } from '../views/sidebar/reveal';
 
 import { installCommandsIsland } from '../views/commands/island';
 import { installPromptImproverIsland } from '../views/prompt-improver/island';
-import { installDonateIsland } from '../views/donate/island';
+import { installStarIsland } from '../views/star/island';
 import { installEnvTab } from '../views/project-env/env-island';
 import { installRemoteAccessIsland } from '../views/remote-access/island';
 import { installRepoWebLinks } from '../views/project-env/island';
@@ -85,8 +85,8 @@ installPromptImproverIsland();
 installSettingsIsland();
 // The Generative UI dialog's host (openGenUiDialog), once per page: the main window and the session windows.
 installGenUiDialog();
-// R6: the donation box (buildDonateBox).
-installDonateIsland();
+// The box under the projects list that asks for a star on GitHub.
+installStarIsland();
 // R14: the repository page button of the folder chips and the folder groups.
 installRepoWebLinks();
 // R6: mobile app access (the phone button of the sidebar header and its dialog).

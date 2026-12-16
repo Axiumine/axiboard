@@ -61,6 +61,7 @@ function isolatedEnv(dataDir: string, home: string): Record<string, string> {
   return {
     ...env,
     AXIBOARD_DATA_DIR: dataDir,
+    AXIBOARD_UPDATES: 'off',
     ...(process.platform === 'win32' ? {} : { PATH: '/usr/local/bin:/usr/bin:/bin' }),
     HOME: home,
     USERPROFILE: home,

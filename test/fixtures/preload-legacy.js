@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 contextBridge.exposeInMainWorld('api', {
   // Invoke (request-response)
   getPlans: () => ipcRenderer.invoke('get-plans'),
+  getGithubStar: () => ipcRenderer.invoke('get-github-star'),
   getSidebarCounts: () => ipcRenderer.invoke('get-sidebar-counts'),
   readPlan: (filename, dir) => ipcRenderer.invoke('read-plan', filename, dir),
   savePlan: (filePath, content) => ipcRenderer.invoke('save-plan', filePath, content),
@@ -445,11 +446,12 @@ contextBridge.exposeInMainWorld('api', {
   },
 
   // Auto-updater
+  getUpdaterState: () => ipcRenderer.invoke('updater-state'),
   updaterCheck: () => ipcRenderer.invoke('updater-check'),
   updaterDownload: () => ipcRenderer.invoke('updater-download'),
   updaterInstall: () => ipcRenderer.invoke('updater-install'),
   onUpdaterEvent: (callback) => {
-    ipcRenderer.on('updater-event', (_event, type, data) => callback(type, data));
+    ipcRenderer.on('updater-event', (_event, state) => callback(state));
   },
 
   // MCP bridge (main → renderer)

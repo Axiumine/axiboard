@@ -1028,6 +1028,20 @@
           "args": []
         },
         {
+          "method": "onUpdaterEvent",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAppVersion",
+          "args": []
+        },
+        {
+          "method": "getUpdaterState",
+          "args": []
+        },
+        {
           "method": "onInstallersChanged",
           "args": [
             "[fn]"
@@ -1058,16 +1072,6 @@
         {
           "method": "getPromptImproverSettings",
           "args": []
-        },
-        {
-          "method": "getAppVersion",
-          "args": []
-        },
-        {
-          "method": "onUpdaterEvent",
-          "args": [
-            "[fn]"
-          ]
         },
         {
           "method": "onKnowledgeChanged",

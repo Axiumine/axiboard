@@ -18,6 +18,7 @@ export interface IpcMember {
 
 export const API_TABLE = {
   getPlans: { kind: 'invoke', channel: 'get-plans', args: [] },
+  getGithubStar: { kind: 'invoke', channel: 'get-github-star', args: [] },
   getSidebarCounts: { kind: 'invoke', channel: 'get-sidebar-counts', args: [] },
   readPlan: { kind: 'invoke', channel: 'read-plan', args: ['filename', 'dir'] },
   savePlan: { kind: 'invoke', channel: 'save-plan', args: ['filePath', 'content'] },
@@ -324,10 +325,11 @@ export const API_TABLE = {
   onTaskStateChanged: { kind: 'on', channel: 'task-state-changed', args: ['run'] },
   onProjectTasksChanged: { kind: 'on', channel: 'project-tasks-changed', args: ['projectPath'] },
   getAppVersion: { kind: 'invoke', channel: 'get-app-version', args: [] },
+  getUpdaterState: { kind: 'invoke', channel: 'updater-state', args: [] },
   updaterCheck: { kind: 'invoke', channel: 'updater-check', args: [] },
   updaterDownload: { kind: 'invoke', channel: 'updater-download', args: [] },
   updaterInstall: { kind: 'invoke', channel: 'updater-install', args: [] },
-  onUpdaterEvent: { kind: 'on', channel: 'updater-event', args: ['type', 'data'] },
+  onUpdaterEvent: { kind: 'on', channel: 'updater-event', args: ['state'] },
   onMcpOpenDiff: { kind: 'on', channel: 'mcp-open-diff', args: ['sessionId', 'diffId', 'data'] },
   onMcpOpenFile: { kind: 'on', channel: 'mcp-open-file', args: ['sessionId', 'data'] },
   onMcpCloseAllDiffs: { kind: 'on', channel: 'mcp-close-all-diffs', args: ['sessionId'] },

@@ -102,7 +102,7 @@ test('a saved state that is missing or broken starts over', () => {
   assert.deepEqual(donateState({ usageMs: 5, showAtMs: 7, donated: false }), { usageMs: 5, showAtMs: 7, hiddenUntil: 0, donated: false }, 'a state saved before the month');
 });
 
-test('the box sits below the projects list, outside it, and only the Projects tab shows it', () => {
+test('the box that asks for a star sits below the projects list, outside it, and only the Projects tab shows it', () => {
   // index.html's containers are React since R22a (app/shell/Containers.tsx): the page's markup is index.html with them
   // where they were (the frozen markup test/app-containers.test.js pins to the component).
   // R24: the page's module entry as the classic tag of its bundle, its vendor tags where they were (testing/classic/pages.js).
@@ -110,11 +110,11 @@ test('the box sits below the projects list, outside it, and only the Projects ta
   const list = html.indexOf('<div id="projects-content" style="display:none;"></div>');
   const box = html.indexOf('<div id="donate-bar" hidden></div>');
   assert.ok(list >= 0 && box > list, 'the box comes after the list, not inside it');
-  // The box is React now (src/renderer/views/donate): the islands bundle mounts it once the page has
-  // loaded, after project-window.js and session-window.js, as donate-box.js ran at the end of the body.
+  // The desktop asks for a star there (src/renderer/views/star), not for a donation: the islands bundle mounts it
+  // once the page has loaded, after project-window.js and session-window.js.
   assert.ok(!html.includes('<script src="donate-box.js"></script>'));
   assert.ok(html.includes('<script src="islands-index.js"></script>'));
-  const island = fs.readFileSync(path.join(__dirname, '../src/renderer/views/donate/island.tsx'), 'utf8');
+  const island = fs.readFileSync(path.join(__dirname, '../src/renderer/views/star/island.tsx'), 'utf8');
   assert.match(island, /document\.readyState === 'loading'\) document\.addEventListener\('DOMContentLoaded', mount/);
 
   // The tab handlers are src/renderer/app/shell/tabs.ts since R22a (they were in app.js).
@@ -122,7 +122,7 @@ test('the box sits below the projects list, outside it, and only the Projects ta
   assert.match(app, /donateBar\.hidden = tabName !== 'projects'/);
 });
 
-test('the global Settings end their Application tab with the same box, without its X', () => {
+test('the global Settings end their Application tab with the donation box', () => {
   // React now: the form (SettingsForm.tsx) and what it does once drawn (behaviour.ts).
   const read = f => fs.readFileSync(path.join(__dirname, '../src/renderer/views/settings', f), 'utf8');
   const panel = read('SettingsForm.tsx');
@@ -130,7 +130,7 @@ test('the global Settings end their Application tab with the same box, without i
   assert.match(read('behaviour.ts'), /donateSlot\.appendChild\(buildDonateBox\(\)\)/);
   assert.ok(panel.indexOf('id="sv-donate"') < panel.indexOf('className="settings-btn-row"'), 'the last section, before Close');
 
-  const box = fs.readFileSync(path.join(__dirname, '../src/renderer/views/donate/DonateBox.tsx'), 'utf8');
-  assert.match(box, /<DonateBox closable \/>/, 'only the sidebar box has the X');
-  assert.match(fs.readFileSync(path.join(__dirname, '../src/renderer/views/donate/island.tsx'), 'utf8'), /export function buildDonateBox\(\{ closable = false }/);
+  const index = fs.readFileSync(path.join(__dirname, '../src/renderer/islands/index.tsx'), 'utf8');
+  assert.match(index, /^installStarIsland\(\);$/m);
+  assert.doesNotMatch(index, /donate/i, 'the Settings are the only place of the donation box');
 });

@@ -13,6 +13,7 @@ import * as AppThemes from '../../../../shared/src/app-themes';
 import { EditorSection, ImproverSection, KnowledgeSection } from './sections';
 import { InstallersSection } from './InstallersSection';
 import { ShortcutsSection } from './ShortcutsSection';
+import { UpdateField } from './UpdateField';
 import { FieldState } from './field-state';
 import type { SectionStores } from './sections';
 
@@ -310,19 +311,17 @@ function ApplicationSections({ repositoryUrl }: { repositoryUrl: string }) {
       </div>
 
       <div className="settings-section">
-        <div className="settings-section-title">Updates</div>
-        <Field label="Version" description={<><span id="sv-current-version"></span> <span id="sv-update-status"></span></>}>
-          <button className="settings-check-updates-btn" id="sv-check-updates-btn">Check for Updates</button>
-        </Field>
-        <Field label="Source code" description="Axiboard on GitHub: the code, the releases and the issues.">
-          <button className="settings-check-updates-btn" id="sv-github-btn" title={repositoryUrl}>Open on GitHub</button>
+        <div className="settings-section-title">About &amp; licenses</div>
+        <Field label="Licenses" description="The licence of Axiboard and of the software it ships.">
+          <button className="settings-check-updates-btn" id="sv-licenses-btn" type="button">View Licenses</button>
         </Field>
       </div>
 
       <div className="settings-section">
-        <div className="settings-section-title">About &amp; licenses</div>
-        <Field label="Licenses" description="The licence of Axiboard and of the software it ships.">
-          <button className="settings-check-updates-btn" id="sv-licenses-btn" type="button">View Licenses</button>
+        <div className="settings-section-title">Updates</div>
+        <UpdateField />
+        <Field label="Source code" description="Axiboard on GitHub: the code, the releases and the issues.">
+          <button className="settings-check-updates-btn" id="sv-github-btn" title={repositoryUrl}>Open on GitHub</button>
         </Field>
       </div>
 

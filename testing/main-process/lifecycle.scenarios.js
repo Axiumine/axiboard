@@ -17,41 +17,70 @@ const sessionsOf = (ctx) => ctx.first('init', 'session-cache').args[0].activeSes
 // The last one asked for: the schedule clock's first timer, which depends on the second of the minute, may have the same delay as another.
 const timer = (ctx, match) => ctx.timers.findLast((t) => (typeof match === 'function' ? match(t) : t.ms === match));
 
-test('a packaged build with an update feed checks for updates and tells the windows what it finds', async () => {
-  const ctx = await fresh({}, { packaged: true, before: (c) => { fs.mkdirSync(path.join(c.root, 'resources'), { recursive: true }); fs.writeFileSync(path.join(c.root, 'resources', 'app-update.yml'), 'provider: generic'); } });
+/** A packaged build with an update feed, at its start; on Linux, so that the computer's own codesign is not asked. */
+const released = async (stubs = {}, more = {}) => {
+  const ctx = await fresh(stubs, { packaged: true, platform: 'linux', before: (c) => { fs.mkdirSync(path.join(c.root, 'resources'), { recursive: true }); fs.writeFileSync(path.join(c.root, 'resources', 'app-update.yml'), 'provider: generic'); }, ...more });
+  await ctx.flush();
+  return ctx;
+};
+const updaterEvents = (ctx) => ctx.fakes.remote.events.filter(([channel]) => channel === 'updater-event').map(([, state]) => state);
+
+test('a packaged build with an update feed looks for a new version and tells the windows what it finds', async () => {
+  const ctx = await released();
   const { updater } = ctx.fakes;
-  assert.equal(updater.autoDownload, true);
-  assert.equal(updater.autoInstallOnAppQuit, true);
+  assert.equal(updater.autoDownload, false);
+  assert.equal(updater.autoInstallOnAppQuit, false);
   assert.equal(updater.forceDevUpdateConfig, undefined);
-  const events = ctx.fakes.remote.events;
-  updater.emit('checking-for-update');
-  updater.emit('update-available', { version: '2' });
-  updater.emit('update-not-available', { version: '1' });
-  updater.emit('download-progress', { percent: 5 });
-  updater.emit('update-downloaded', { version: '2' });
-  updater.emit('error', new Error('feed down'));
-  updater.emit('error', null);
-  assert.deepEqual(events.filter(([channel]) => channel === 'updater-event').map(([, type, data]) => [type, data]), [
-    ['checking', undefined], ['update-available', { version: '2' }], ['update-not-available', { version: '1' }],
-    ['download-progress', { percent: 5 }], ['update-downloaded', { version: '2' }], ['error', { message: 'feed down' }], ['error', { message: 'null' }],
-  ]);
-  assert.deepEqual(ctx.logCalls.filter(([, tag]) => tag === '[updater] Error:').map(([, , text]) => text), ['feed down', 'null']);
-  assert.ok(ctx.logCalls.some(([level, text, data]) => level === 'info' && text === '[updater] update-available' && data.version === '2'));
-  assert.ok(ctx.logCalls.some(([level, text, data]) => level === 'info' && text === '[updater] checking' && data === ''));
   timer(ctx, 5000).fn();
   assert.equal(updater.checks, 1);
-  const every = timer(ctx, (t) => t.repeat && t.ms === 4 * 60 * 60 * 1000);
-  every.fn();
+  timer(ctx, (t) => t.repeat && t.ms === 4 * 60 * 60 * 1000).fn();
   assert.equal(updater.checks, 2);
-  updater.checkError = new Error('offline');
-  every.fn();
-  timer(ctx, 5000).fn();
-  await ctx.flush();
-  updater.checkForUpdates = () => Promise.reject(null);
-  every.fn();
-  timer(ctx, 5000).fn();
-  await ctx.flush();
-  assert.deepEqual(ctx.logCalls.filter(([, tag]) => tag === '[updater] check failed:').map(([, , text]) => text), ['offline', 'offline', 'null', 'null']);
+  updater.emit('checking-for-update');
+  updater.emit('update-available', { version: '2.0.0' });
+  updater.emit('error', new Error('feed down'));
+  assert.deepEqual(updaterEvents(ctx), [
+    { mode: 'auto', phase: 'checking' }, { mode: 'auto', phase: 'available', version: '2.0.0' },
+    { mode: 'auto', phase: 'failed', version: '2.0.0', problem: 'feed down' },
+  ]);
+  assert.ok(ctx.logCalls.some(([level, tag, text]) => level === 'error' && tag === '[updater]' && text === 'feed down'));
+  assert.ok(ctx.logCalls.some(([level, tag, phase, version]) => level === 'info' && tag === '[updater]' && phase === 'available' && version === '2.0.0'));
+});
+
+test('a restart for an update asks about the sessions that stop with the app, over the main window when there is one', async () => {
+  const ctx = await released();
+  const { updater } = ctx.fakes;
+  const installs = [];
+  updater.quitAndInstall = (...args) => installs.push(args);
+  const install = () => ctx.invoke('updater-install');
+  updater.emit('update-downloaded', { version: '2.0.0' });
+  const sessions = sessionsOf(ctx);
+  sessions.set('in-hc', { exited: false, pty: { detach: true } });
+  sessions.set('exited', { exited: true, pty: {} });
+  const inside = { exited: false, pty: {} };
+  sessions.set('inside', inside);
+  sessions.set('inside-by-its-other-id', inside);
+  ctx.dialog.answer = 1;
+  await install();
+  assert.equal(ctx.dialog.calls.at(-1)[1], mainOf(ctx));
+  assert.equal(ctx.dialog.calls.at(-1)[2].message, 'Restart and stop 1 running session?');
+  assert.deepEqual(installs, []);
+  ctx.dialog.answer = 0;
+  mainOf(ctx).state.destroyed = true;
+  await install();
+  assert.equal(ctx.dialog.calls.at(-1)[1].message, 'Restart and stop 1 running session?');
+  assert.deepEqual(installs, [[true, true]]);
+  assert.equal(updaterEvents(ctx).at(-1).phase, 'installing');
+  for (const id of ['in-hc', 'exited', 'inside', 'inside-by-its-other-id']) sessions.delete(id);
+});
+
+test('a Mac build without a certificate opens the page of the new version; one with it, and every other system, download it', async () => {
+  const manual = await released({ 'app-updates.hasCertificate': async () => false }, { platform: 'darwin' });
+  assert.deepEqual(updaterEvents(manual), [{ mode: 'manual', phase: 'idle' }]);
+  manual.fakes.updater.emit('update-available', { version: '2.0.0' });
+  await manual.invoke('updater-download');
+  assert.deepEqual(manual.electron.shell.opened.slice(-1), ['https://github.com/Axiumine/axiboard/releases/tag/v2.0.0']);
+  const signed = await released({ 'app-updates.hasCertificate': async () => true }, { platform: 'darwin' });
+  assert.deepEqual(updaterEvents(signed), []);
 });
 
 test('a development build skips the updater unless it is forced, and a forced one reads the dev config', async () => {

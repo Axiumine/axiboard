@@ -157,7 +157,7 @@ Menu items (`ui/menu-model.ts`): `{ label, icon, hint, danger, disabled, muted, 
 | `views/knowledge/` | The Knowledge tab (the code graph) |
 | `views/project-env/` | The Preload tab, language servers, repository web links |
 | `views/schedules/` | Scheduled tasks and the New squad dialog |
-| `views/settings/`, `views/remote-access/`, `views/donate/` | Settings and Licenses, phone access, the donation box |
+| `views/settings/`, `views/remote-access/`, `views/donate/`, `views/star/` | Settings and Licenses, phone access, the Settings' donation box, the box under the projects list that asks for a star |
 | `views/notifications/` | The notification center: the bell of the sidebar's strip (`install.tsx`), its bubble (`NotificationsBubble.tsx`), the window of its own (`notifications.html`) and what both show (`NotificationCenter.tsx`, over `store.ts`); Send (`SendDialog.tsx`, `send-files.ts`) and what another device sent (`SentDialog.tsx`), drawn beside the bubble by `NotificationDialogs.tsx`; its rules are shared with the phone (`shared/src/notifications-model.ts`, `send-model.ts`) |
 | `views/commands/`, `views/prompt-improver/`, `views/stats/`, `views/task-manager/`, `views/web/` | The tool windows and their in-page versions |
 

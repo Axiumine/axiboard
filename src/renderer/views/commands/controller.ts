@@ -13,12 +13,15 @@ import { listenOnBothWindows, activeElementInPage } from '../sidebar/owner-docum
 import { ICONS } from '../../ui/icons';
 import { cleanDisplayName } from '../../ui/utils';
 import { flashButtonText } from '../viewer/viewer-toolbar';
+import { INSTALLERS_TAB, InstallersController } from './installers-controller';
+import { paletteKey } from './palette-keys';
 
 const ENTER_AFTER_MS = 80;
 const COMMAND_PALETTE_PIN_KEY = 'commandPalette.pinned';
 
-export type Session = { sessionId?: string; runtime?: string; type?: string; name?: string; aiTitle?: string; summary?: string };
-export type TerminalEntry = { session?: Session; terminal?: { focus(): void } };
+export type Session = { sessionId?: string; runtime?: string; type?: string; name?: string; aiTitle?: string; summary?: string; projectPath?: string };
+/** `shadow`: the session is in a window of its own, and its terminal here is not the one the user sees. */
+export type TerminalEntry = { session?: Session; terminal?: { focus(): void }; shadow?: boolean };
 
 /** Where the palette gets the session in front and its state: the shell's globals, or commands-window.js's. */
 export interface PaletteHost {
@@ -37,7 +40,7 @@ interface CatalogApi {
   sendInput(sessionId: string, text: string): void;
   writeClipboard(text: string): Promise<unknown>;
   openExternal(url: string): void;
-  openCommandsWindow(info: { sessionId: string; runtime: string | null; type: string | null; title: string; cli: string | null }): void;
+  openCommandsWindow(info: { sessionId: string; runtime: string | null; type: string | null; title: string; cli: string | null; folder?: string }): void;
   onCommandCatalogUpdated?: (listener: (info: { cli?: string } | null) => void) => unknown;
 }
 
@@ -45,7 +48,7 @@ const api = (): CatalogApi => (window as unknown as { api: CatalogApi }).api;
 /** The shared catalog model (command-catalog-model.ts), as the phone uses it. */
 const model = (): typeof CatalogModel => CatalogModel;
 
-export type Confirm = { id: string; action: 'run' | 'insert'; question: string | null; done?: boolean };
+export type Confirm = { id: string; action: 'run' | 'insert' | 'background' | 'delete'; question: string | null; done?: boolean };
 
 export type Palette = {
   sessionId: string;
@@ -82,8 +85,22 @@ function setCommandPalettePinned(pinned: boolean): void {
   } catch { /* as the legacy view */ }
 }
 
+/** Under the button, its right edge on the button's, inside the window. */
+function placeUnder(el: HTMLElement, button: HTMLElement | null): void {
+  const anchor = button && button.offsetParent ? button.getBoundingClientRect() : null;
+  const width = Math.min(720, window.innerWidth - 16);
+  const height = el.offsetHeight || Math.min(560, window.innerHeight - 72);
+  el.style.width = `${width}px`;
+  const right = anchor ? anchor.right : window.innerWidth - 8;
+  el.style.left = `${Math.max(8, Math.min(right - width, window.innerWidth - width - 8))}px`;
+  const below = anchor ? anchor.bottom + 6 : 48;
+  el.style.top = `${Math.max(8, Math.min(below, window.innerHeight - height - 8))}px`;
+}
+
 export class CommandPaletteController {
   readonly host: PaletteHost;
+  /** The last tab, which has a list of its own (installers-controller.ts). */
+  readonly installers = new InstallersController(this);
   clis: string[] = [];
   button: HTMLButtonElement | null = null;
   palette: Palette | null = null;
@@ -110,6 +127,11 @@ export class CommandPaletteController {
   private emit(focus: Snapshot['focus']): void {
     this.snapshot = { palette: this.palette ? { ...this.palette } : null, clis: [...this.clis], focus, seq: this.snapshot.seq + 1 };
     for (const listener of [...this.listeners]) listener();
+  }
+
+  /** Draws again and leaves the focus where it is. */
+  redraw(): void {
+    this.emit(null);
   }
 
   /** The session in front: its id now, the session, its terminal entry. */
@@ -225,6 +247,7 @@ export class CommandPaletteController {
     if (!this.palette) return;
     this.palette = null;
     this.el = null;
+    this.installers.leave();
     this.emit(null);
     this.stopListening.forEach((stop) => stop());
     this.stopListening = [];
@@ -244,26 +267,29 @@ export class CommandPaletteController {
     this.close();
   }
 
-  /** Under the button, its right edge on the button's, inside the window. */
   place(): void {
     const p = this.palette;
-    const el = this.el;
-    if (!p || p.window || !el) return;
-    const button = p.anchor || this.button;
-    const anchor = button && button.offsetParent ? button.getBoundingClientRect() : null;
-    const width = Math.min(720, window.innerWidth - 16);
-    const height = el.offsetHeight || Math.min(560, window.innerHeight - 72);
-    el.style.width = `${width}px`;
-    const right = anchor ? anchor.right : window.innerWidth - 8;
-    el.style.left = `${Math.max(8, Math.min(right - width, window.innerWidth - width - 8))}px`;
-    const below = anchor ? anchor.bottom + 6 : 48;
-    el.style.top = `${Math.max(8, Math.min(below, window.innerHeight - height - 8))}px`;
+    if (p && !p.window && this.el) placeUnder(this.el, p.anchor || this.button);
   }
 
-  /** The entries shown: the tab's, matching the search. */
+  /** The tabs of the catalog, and the installers'. */
+  tabs(): { id: string; label: string }[] {
+    return [...model().tabsFor(this.palette?.catalog), { id: INSTALLERS_TAB, label: 'Installers' }];
+  }
+
+  onInstallers(): boolean {
+    return this.palette?.tab === INSTALLERS_TAB;
+  }
+
+  /** How many rows the list has, whichever the tab. */
+  count(): number {
+    return this.onInstallers() ? this.installers.shown().length : this.entries().length;
+  }
+
+  /** The commands shown: the tab's, matching the search. */
   entries(): CommandDoc[] {
     const p = this.palette;
-    if (!p || !p.catalog) return [];
+    if (!p || !p.catalog || this.onInstallers()) return [];
     const M = model();
     return M.searchCommands(p.catalog.entries, p.query, {
       tab: (p.query ? null : p.tab) as never,
@@ -275,9 +301,11 @@ export class CommandPaletteController {
   render(focusSearch = false): void {
     const p = this.palette;
     if (!p || !p.catalog) return;
-    const entries = this.entries();
-    if (p.selected >= entries.length) p.selected = Math.max(0, entries.length - 1);
-    this.emit(focusSearch ? 'search' : 'drop');
+    const count = this.count();
+    if (p.selected >= count) p.selected = Math.max(0, count - 1);
+    // What is being written in the installers' form keeps the focus.
+    if (focusSearch) this.emit('search');
+    else this.emit(this.onInstallers() ? null : 'drop');
   }
 
   // --- What the palette's controls do ---
@@ -294,6 +322,7 @@ export class CommandPaletteController {
     if (!p) return;
     p.tab = tab; p.selected = 0; p.confirm = null;
     this.render(true);
+    if (this.onInstallers()) void this.installers.open();
   }
 
   pickCli(cli: string): void {
@@ -305,7 +334,14 @@ export class CommandPaletteController {
   clickRow(index: number): void {
     const p = this.palette;
     if (!p) return;
-    if (index === p.selected) { void this.act('primary'); return; }
+    if (index === p.selected && !this.installers.draft) { void this.act('primary'); return; }
+    this.select(index);
+  }
+
+  select(index: number): void {
+    const p = this.palette;
+    if (!p) return;
+    this.installers.leave();
     p.selected = index; p.confirm = null;
     this.render(true);
   }
@@ -340,42 +376,13 @@ export class CommandPaletteController {
       type: session.type || null,
       title: title || '',
       cli: p.catalog && p.catalog.target === 'terminal' ? p.catalog.cli : null,
+      ...(session.projectPath && { folder: session.projectPath }),
     });
     this.close();
   }
 
   key(event: KeyboardEvent): void {
-    const p = this.palette;
-    if (!p) return;
-    const mod = this.host.isMac() ? event.metaKey : event.ctrlKey;
-    const entries = this.entries();
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      if (p.confirm) { p.confirm = null; this.render(true); return; }
-      if (p.window) {
-        if (p.query) { p.query = ''; p.selected = 0; this.render(true); }
-        return;
-      }
-      const sessionId = p.sessionId;
-      this.close();
-      this.focusTerminal(sessionId);
-    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      if (!entries.length) return;
-      const step = event.key === 'ArrowDown' ? 1 : -1;
-      p.selected = (p.selected + step + entries.length) % entries.length;
-      p.confirm = null;
-      this.render(true);
-    } else if (event.key === 'Enter') {
-      event.preventDefault();
-      void this.act(p.confirm ? 'confirm' : mod ? 'run' : 'primary');
-    } else if (event.key === 'Tab' && !p.query) {
-      event.preventDefault();
-      const tabs = model().tabsFor(p.catalog);
-      const at = tabs.findIndex((t) => t.id === p.tab);
-      const next = tabs[(at + (event.shiftKey ? -1 : 1) + tabs.length) % tabs.length];
-      if (next) { p.tab = next.id; p.selected = 0; p.confirm = null; this.render(true); }
-    }
+    paletteKey(this, event);
   }
 
   focusTerminal(sessionId: string): void {
@@ -387,6 +394,7 @@ export class CommandPaletteController {
   async act(requested: string): Promise<void> {
     const p = this.palette;
     if (!p || !p.catalog) return;
+    if (this.onInstallers()) { await this.installers.act(requested); return; }
     const M = model();
     const entry = this.entries()[p.selected];
     if (!entry) return;
@@ -447,6 +455,7 @@ export class CommandPaletteController {
       return;
     }
     if (this.palette !== p || !catalog) return;
+    if (this.onInstallers()) { p.catalog = catalog; this.redraw(); return; }
     const selectedId = (this.entries()[p.selected] || { id: undefined }).id;
     p.catalog = catalog;
     const at = this.entries().findIndex((e) => e.id === selectedId);

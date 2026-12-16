@@ -441,11 +441,12 @@ contextBridge.exposeInMainWorld('api', {
   },
 
   // Auto-updater
+  getUpdaterState: () => ipcRenderer.invoke('updater-state'),
   updaterCheck: () => ipcRenderer.invoke('updater-check'),
   updaterDownload: () => ipcRenderer.invoke('updater-download'),
   updaterInstall: () => ipcRenderer.invoke('updater-install'),
   onUpdaterEvent: (callback) => {
-    ipcRenderer.on('updater-event', (_event, type, data) => callback(type, data));
+    ipcRenderer.on('updater-event', (_event, state) => callback(state));
   },
 
   // MCP bridge (main → renderer)

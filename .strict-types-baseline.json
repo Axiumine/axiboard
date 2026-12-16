@@ -269,7 +269,6 @@
     "src/renderer/app/shell/sidebar-controls.ts::TS2488": 1,
     "src/renderer/app/shell/status-bar.ts::TS2322": 2,
     "src/renderer/app/shell/status-bar.ts::TS2375": 1,
-    "src/renderer/app/shell/status-bar.ts::TS2379": 1,
     "src/renderer/app/shell/status-bar.ts::TS2769": 1,
     "src/renderer/editor/CodeEditor.test.tsx::TS18048": 6,
     "src/renderer/editor/CodeEditor.test.tsx::TS2488": 1,

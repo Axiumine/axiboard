@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The status bar: the default counts, RAM and disk (and the memory each live
-// session uses on its row), the activity text main sends, the auto-update
-// status and toast, the quota gauges, and the two initialisers that end the
-// page's boot (the file panel, the command catalog).
+// session uses on its row), the activity text main sends, the quota gauges, and
+// the two initialisers that end the page's boot (the file panel, the command
+// catalog). What an update says is update-notice.tsx's.
 //
 // Was legacy app.js lines 1719-1985 (R22a). app.js's state (the caches,
 // sessionMemoryById, the status bar elements, the window's mode) is state.ts's;
@@ -18,11 +18,12 @@ import { queryInPage, queryAllInPage } from '../../views/sidebar/page-lookups';
 import { refreshSidebarCounts } from '../../views/sidebar/sidebar-counts';
 import { setTabFigure } from '../../views/sidebar/tab-figures';
 import {
-  StatusBar, UpdateToast, updateStatusBar, updateToastView,
+  StatusBar, updateStatusBar,
   type QuotaGroupView, type QuotaRow,
 } from './StatusBar';
 import { RESOURCE_STATUS_MS, app, el, projectWindow, sessionWindow } from './state';
 import { loadProjects } from './projects';
+import { followUpdates } from './update-notice';
 import { initFilePanel } from '../../views/files/file-panel';
 import { claudeAccounts, loadClaudeAccounts, sessionInFront, severalAccounts } from '../../state/claude-accounts';
 import type { ClaudeAccountsAnswer } from '../../state/claude-accounts';
@@ -48,13 +49,6 @@ interface QuotaUsage {
   _error?: boolean;
   _rateLimited?: boolean;
   message?: string;
-}
-
-/** The data of an auto-updater event (the fields the handler reads). */
-interface UpdaterData {
-  version: string;
-  percent: number;
-  releaseName?: string;
 }
 
 
@@ -139,44 +133,6 @@ export async function refreshResourceStatus(): Promise<void> {
   } catch {}
 }
 
-// --- Auto-update status + toast ---
-let updaterStatusTimer: ReturnType<typeof setTimeout> | null = null;
-export function setUpdaterStatus(text: string, duration?: number): void {
-  if (updaterStatusTimer) clearTimeout(updaterStatusTimer);
-  updateStatusBar({ updater: text });
-  if (duration) {
-    updaterStatusTimer = setTimeout(() => { updateStatusBar({ updater: '' }); }, duration);
-  }
-}
-const updaterHandler = (type: unknown, payload: unknown): void => {
-  const data = payload as UpdaterData;
-  switch (type) {
-    case 'checking':
-      setUpdaterStatus('Checking for updates…');
-      break;
-    case 'update-available':
-      setUpdaterStatus(`Downloading v${data.version}…`);
-      break;
-    case 'update-not-available':
-      setUpdaterStatus('Up to date', 3000);
-      break;
-    case 'download-progress':
-      setUpdaterStatus(`Updating… ${Math.round(data.percent)}%`);
-      break;
-    case 'update-downloaded': {
-      setUpdaterStatus(`v${data.version} ready — restart to update`);
-      const dismissed = localStorage.getItem('update-dismissed');
-      if (dismissed === data.version) return;
-      // The toast (StatusBar.tsx UpdateToast): the version, the release's name when it says more, Restart and Later.
-      updateToastView.set({ version: data.version, releaseName: data.releaseName, shown: true });
-      break;
-    }
-    case 'error':
-      setUpdaterStatus('Update check failed', 5000);
-      break;
-  }
-};
-
 // --- Quota gauges in status bar ---
 // One bar per limit window the usage API reports — a 5-hour session window, a
 // weekly all-models window, and a weekly window per model. Which one bites
@@ -256,7 +212,7 @@ export const globals = { sessionMemoryElement, paintSessionMemory };
  * interval, harness listener, click), initFilePanel and initCommandCatalog.
  */
 export function startStatusBar(): void {
-  // The status bar and the update toast are React (StatusBar.tsx), drawn now in their containers. The resources open the
+  // The status bar is React (StatusBar.tsx), drawn now in its container. The resources open the
   // Task Manager on a click or Enter/Space in the main window only (a project's window shows no status); the gauge opens
   // the Stats tab.
   const mainWindow = !projectWindow() && !sessionWindow();
@@ -265,18 +221,6 @@ export function startStatusBar(): void {
     mountIsland(bar, createElement(StatusBar, {
       onOpenResources: mainWindow ? () => openProcessViewer() : undefined,
       onOpenQuota: () => { queryInPage<HTMLElement>('.sidebar-tab[data-tab="stats"]')?.click(); },
-    }), { sync: true });
-  }
-  const toast = document.getElementById('update-toast');
-  if (toast) {
-    mountIsland(toast, createElement(UpdateToast, {
-      host: toast,
-      onRestart: () => { window.api.updaterInstall(); },
-      onDismiss: (version: string) => {
-        const now = updateToastView.get();
-        if (now) updateToastView.set({ ...now, shown: false });
-        localStorage.setItem('update-dismissed', version);
-      },
     }), { sync: true });
   }
   void refreshResourceStatus();
@@ -293,7 +237,7 @@ export function startStatusBar(): void {
     }
   });
 
-  window.api.onUpdaterEvent(updaterHandler);
+  followUpdates();
 
   void refreshQuotaGauge();
   every('quota', 5 * 60 * 1000, refreshQuotaGauge);

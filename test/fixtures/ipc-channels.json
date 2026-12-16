@@ -157,6 +157,7 @@
   "getStats": "invoke get-stats",
   "getTaskRun": "invoke get-task-run",
   "getTerminalEngine": "invoke get-terminal-engine",
+  "getUpdaterState": "invoke updater-state",
   "getUsage": "invoke get-usage",
   "getWindowOnTop": "invoke get-window-on-top",
   "getWorktreeChanges": "invoke worktree-changes",

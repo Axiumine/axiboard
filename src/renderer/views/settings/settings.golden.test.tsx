@@ -77,7 +77,7 @@ export function results(overrides: Record<string, unknown> = {}) {
     getShellProfiles: ok([{ id: 'zsh', name: 'zsh' }, { id: 'bash', name: 'bash <login>' }]),
     listTemplates: ok({ dir: '/home/user/Axiboard/templates' }),
     getTerminalEngine: ok({ engine: 'hc', version: '0.5.0', source: 'bundled', session: 'ax' }),
-    getAppVersion: ok('1.29.1'),
+    getAppVersion: ok('1.29.1'), getUpdaterState: ok({ mode: 'auto', phase: 'idle' }),
     patchSetting: (_key: string, patch: Record<string, unknown>) => Promise.resolve(
       'visibleSessionCount' in patch && (patch.visibleSessionCount as number) > 100
         ? { ok: false, error: 'At most 100.' }
@@ -190,9 +190,10 @@ export async function globalScenario(view: View, log: unknown[][]) {
   await view.tick(8000);
   await view.emit('onGlobalSettingsChanged', { settings: { visibleSessionCount: 40, chrome: true }, changed: ['visibleSessionCount', 'chrome', 'unknownKey'] });
   out.changedElsewhere = shot(view, log);
-  await view.emit('onUpdaterEvent', 'checking');
   await view.click('#sv-check-updates-btn');
-  await view.emit('onUpdaterEvent', 'download-progress', { percent: 41.6 });
+  await view.emit('onUpdaterEvent', { mode: 'auto', phase: 'available', version: '1.30.0' });
+  await view.click('#sv-check-updates-btn');
+  await view.emit('onUpdaterEvent', { mode: 'auto', phase: 'downloading', version: '1.30.0', percent: 41.6 });
   out.updater = shot(view, log);
   await view.click('#sv-github-btn');
   await view.click('#sv-open-templates');

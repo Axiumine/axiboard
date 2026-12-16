@@ -64,6 +64,7 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 - **Sessions that start sessions** — Sessions get tools to start other sessions in your projects, wait for them, read them and message them as a squad, and **New squad…** starts a lead, developers and a reviewer on a goal ([details, limits and risks](#sessions-that-start-sessions)).
 - **Plans and memory** (Claude only) — Browse and edit plan files and `CLAUDE.md` in one place. Plans can be grouped by project, folder or date, filtered by project, folder, date or session, and sorted by edit date, creation date or title.
 - **Open Markdown files from the system** — Axiboard is among the apps Finder, Explorer and the Linux file managers offer for `.md` and `.markdown` files (Open With), without becoming the default app for them. A file opened that way goes at the top of the sidebar's Files tab, under Opened, and opens in a file window of its own, formatted the first time (afterwards as you last left Preview or Source); the main window stays as it is. The same file opened again brings its window to the front. macOS: `mac.extendInfo` in `package.json` (an Alternate handler for `net.daringfireball.markdown`); Windows: `build/installer.nsh` (Open With only, removed on uninstall); Linux: `MimeType=text/markdown` in the `.desktop` file of the deb and pacman packages (an AppImage registers nothing by itself). The main process takes the paths from `open-file` (macOS) and from the command line of the first or a second launch (`src/main/app/open-with.ts`).
+- **Updates** — Axiboard looks for a new version by itself and says so, in the status bar and in a small notice. Nothing is downloaded before you press Download, nor installed before you press Restart: in the notice, or in Settings › Application › Updates. Sessions in herdr-core keep running through the restart. On Linux the AppImage replaces itself, and the deb and pacman packages ask for your password.
 - **Activity stats** — Heatmap of your coding activity across all projects.
 
 ## Sessions
@@ -636,13 +637,18 @@ sudo pacman -S libxcrypt-compat
 
 ### Code signing
 
-Set these environment variables for signed distribution builds:
+**macOS.** A release is signed with Axiboard's own certificate, self-signed and the same for every version: macOS then takes each release as the same app, so the updater can put it in place of the one before, and the app's permissions and Keychain access stay. It is not an Apple Developer ID, so Gatekeeper still asks about a first download. `scripts/sign-mac.mjs` signs, and holds the fingerprint of the certificate; a build that has another one stops.
 
-| Platform | Variables |
+| Variable | What it is |
 |---|---|
-| macOS | `CSC_LINK` (p12 certificate) and `CSC_KEY_PASSWORD`, or sign via Keychain |
-| Windows | `CSC_LINK` and `CSC_KEY_PASSWORD` for EV/OV code signing |
-| Any | `CSC_IDENTITY_AUTO_DISCOVERY=false` to skip signing (CI artifact builds) |
+| `CSC_LINK` | The certificate with its key: the path of the `.p12` file, or its content in base64 |
+| `CSC_KEY_PASSWORD` | The password of the `.p12` file |
+
+Without them the app is signed ad hoc. It runs, and says when there is a new version, but macOS would not let it replace itself: it opens the download page.
+
+The release workflow has them as the secrets `MACOS_CERTIFICATE_BASE64` and `MACOS_CERTIFICATE_PASSWORD` of the `macos-signing` environment, which gives them to `main` and to the `v*` tags only; a tag without them stops. Keep a copy of the certificate and its password in a safe place: with another certificate, everybody installs the next version by hand.
+
+**Windows and Linux** packages are not signed.
 
 The macOS build uses custom entitlements in `build/entitlements.mac.plist` to allow JIT and unsigned memory execution, which the native modules require.
 
@@ -655,11 +661,11 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-To release locally instead, set `GH_TOKEN` to a GitHub personal access token with `repo` scope and run:
+Beside the packages, a release has what installed copies update from: `latest.yml`, `latest-mac.yml` and `latest-linux.yml`, which name each file with its SHA-512, and the `.blockmap` files, which let a copy download only what changed. electron-builder writes them, and `scripts/check-update-feed.mjs` checks them after each build. Never rename or replace a file of a published release: the copies that update would refuse it.
 
-```bash
-npm run release
-```
+### Updates of the app
+
+`src/main/app-updates.ts` runs [electron-updater](https://www.electron.build/auto-update) over the releases of this repository. It looks for a new version 5 seconds after the launch and every 4 hours, and downloads and installs only when asked. A copy run from its source and a [test package](../AGENTS.md#test-packages) do not update. `AXIBOARD_UPDATES=off` switches it off; `FORCE_UPDATER=1` tries it in a copy that has none (from the source it reads `dev-app-update.yml`).
 
 ### Project structure
 

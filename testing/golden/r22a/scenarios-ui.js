@@ -258,26 +258,32 @@ scenario('ui-status-activity', () => ({ folders: SESSIONS_ONE() }), async (page,
   add('an empty text clears at once', [STATUS]);
 });
 
-scenario('ui-updater', () => ({ folders: SESSIONS_ONE(), localStorage: { 'update-dismissed': '1.0.0' } }), async (page, add) => {
-  await page.emit('onUpdaterEvent', 'checking');
+scenario('ui-updater', () => ({ folders: SESSIONS_ONE(), localStorage: { 'update-dismissed': 'available 1.0.0' } }), async (page, add) => {
+  /** @param {string} phase @param {object} [more] */
+  const say = (phase, more = {}) => page.emit('onUpdaterEvent', { mode: 'auto', phase, ...more });
+  await say('checking');
   add('checking', [STATUS, '#update-toast']);
-  await page.emit('onUpdaterEvent', 'update-available', { version: '2.0.0' });
-  await page.emit('onUpdaterEvent', 'download-progress', { percent: 42.6 });
-  add('downloading', [STATUS]);
-  await page.emit('onUpdaterEvent', 'update-not-available');
+  await say('current');
   add('up to date, for 3 s', [STATUS]);
   await page.tick(3000);
-  await page.emit('onUpdaterEvent', 'error');
+  await say('failed', { problem: 'GitHub did not answer.' });
   add('failed, for 5 s', [STATUS]);
   await page.tick(5000);
-  await page.emit('onUpdaterEvent', 'update-downloaded', { version: '1.0.0' });
-  add('downloaded, but this version was dismissed: no toast', [STATUS, '#update-toast']);
-  await page.emit('onUpdaterEvent', 'update-downloaded', { version: '2.0.0', releaseName: 'Spring <b>release</b>' });
-  add('downloaded: the toast with the release name', [STATUS, '#update-toast']);
+  await say('available', { version: '1.0.0' });
+  add('available, but this version was put off: no toast', [STATUS, '#update-toast']);
+  await say('available', { version: '2.0.0' });
+  add('available: the toast', [STATUS, '#update-toast']);
   await page.env.click('#update-restart-btn');
-  add('Restart installs', []);
+  add('Download downloads it, and the toast goes', ['#update-toast']);
+  await say('downloading', { version: '2.0.0', percent: 42.6 });
+  add('downloading', [STATUS]);
+  await say('ready', { version: '2.0.0' });
+  add('ready: the toast', [STATUS, '#update-toast']);
   await page.env.click('#update-dismiss-btn');
-  add('Dismiss hides it and remembers the version', ['#update-toast']);
+  add('Later hides it and remembers the version', ['#update-toast']);
+  await say('ready', { version: '2.0.1' });
+  await page.env.click('#update-restart-btn');
+  add('Restart installs', ['#update-toast']);
 });
 
 const PROCESS_USAGE = {

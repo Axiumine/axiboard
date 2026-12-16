@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The box under the projects list asks for a star on GitHub, no longer for a donation. It stays away when the GitHub account in use, gh's or the one Git keeps for github.com, has already starred the repository. The donation box is only at the end of Settings › Application.
+
 ## [1.16.0] - 2026-12-16
 
 ### Added
@@ -15,7 +19,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The box under the projects list asks for a star on GitHub, no longer for a donation. It stays away when the GitHub account in use, gh's or the one Git keeps for github.com, has already starred the repository. The donation box is only at the end of Settings › Application.
 - Axiboard, Axiboard Mobile and Axiboard Remote have one version number, and come out together.
 - Axiboard Mobile and Axiboard Remote are under the GNU General Public License, version 3, as Axiboard is.
 - The Contributor License Agreement, now version 1.1, names the three apps.

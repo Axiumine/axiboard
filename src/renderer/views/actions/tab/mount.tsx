@@ -4,7 +4,6 @@
 // body) draws it into the Git workspace's body, openActionsRun(project, ...)
 // opens a run or a job in it (from a pull request's checks, a deployment's
 // log). The island publishes both (views/actions/island.ts).
-import * as React from 'react';
 import { pageDeps } from '../page-deps';
 import { mountIsland, unmountIsland } from '../../../app/mount';
 import { WiredActionsTab } from '../wired';

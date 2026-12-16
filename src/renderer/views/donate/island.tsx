@@ -5,7 +5,6 @@
 // put at their end (they import it). Mounted when the page has loaded, as donate-box.js ran at
 // the end of the body (after project-window.js and session-window.js set
 // PROJECT_WINDOW and SESSION_WINDOW).
-import * as React from 'react';
 import { mountIsland } from '../../app/mount';
 import { byIdInPage } from '../sidebar/owner-document';
 import { DonateBar, DonateBoxContent } from './DonateBox';

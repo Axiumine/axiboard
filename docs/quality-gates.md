@@ -20,6 +20,7 @@ CI never trusts the hooks: a hook can be skipped (`git push --no-verify` exists,
 | pre-push | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` | `scripts/check-strict-types.ts` | ratchet, `.strict-types-baseline.json` |
 | pre-push | lint of the whole tree | ESLint | zero findings outside `eslint-suppressions.json` |
 | pre-push | unused files, exports, types, dependencies | Knip via `scripts/check-knip.ts` | ratchet, `.knip-baseline.json` |
+| pre-push | unused locals, private members and imports | `noUnusedLocals` in `tsconfig.base.json` (typecheck), and ESLint `no-unused-vars` | none: no new one |
 | pre-push | import rules and cycles | dependency-cruiser (`.dependency-cruiser.cjs`) | zero new, `.dependency-cruiser-known-violations.json` |
 | pre-push | code caps, secrets of the whole tree | as above | as above |
 | pre-push | the phone app, when `shared/` changed | `scripts/pre-push-shared.mjs` | as before |

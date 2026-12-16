@@ -3529,7 +3529,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unused-vars": {
-      "count": 3
+      "count": 2
     },
     "@typescript-eslint/require-await": {
       "count": 1
@@ -5053,9 +5053,6 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "complexity": {
       "count": 1
     },
@@ -5066,9 +5063,6 @@
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-dead-store": {
       "count": 1
     }
   },
@@ -6836,9 +6830,6 @@
     }
   },
   "src/renderer/views/actions/tab/mount.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "complexity": {
       "count": 1
     }
@@ -7194,11 +7185,6 @@
       "count": 1
     }
   },
-  "src/renderer/views/commands/island.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/renderer/views/commands/page-calls.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
@@ -7323,11 +7309,6 @@
       "count": 1
     },
     "@typescript-eslint/require-await": {
-      "count": 1
-    }
-  },
-  "src/renderer/views/donate/island.tsx": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
@@ -7510,9 +7491,6 @@
     }
   },
   "src/renderer/views/genui/genui-dialog.test.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "@typescript-eslint/require-await": {
       "count": 6
     }
@@ -9511,11 +9489,6 @@
       "count": 4
     }
   },
-  "src/renderer/views/project-env/env-island.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/renderer/views/project-env/env.golden.test.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
@@ -10726,11 +10699,6 @@
       "count": 1
     }
   },
-  "src/renderer/views/prompt-improver/island.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/renderer/views/prompt-improver/prompt-improver.golden.test.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 8
@@ -11416,11 +11384,6 @@
       "count": 5
     }
   },
-  "src/renderer/views/remote-access/island.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/renderer/views/remote-access/remote-access.golden.test.tsx": {
     "@typescript-eslint/no-unsafe-argument": {
       "count": 1
@@ -11694,9 +11657,6 @@
   "src/renderer/views/settings/ClaudeSection.test.tsx": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "src/renderer/views/settings/ClaudeSection.tsx": {
@@ -11759,9 +11719,6 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "@typescript-eslint/restrict-plus-operands": {
       "count": 1
     },
@@ -11803,11 +11760,6 @@
   },
   "src/renderer/views/settings/field-state.ts": {
     "security/detect-possible-timing-attacks": {
-      "count": 1
-    }
-  },
-  "src/renderer/views/settings/island.tsx": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
@@ -12204,11 +12156,6 @@
       "count": 1
     }
   },
-  "src/renderer/views/stats/island.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/renderer/views/stats/stats.golden.test.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
@@ -12343,11 +12290,6 @@
       "count": 2
     },
     "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
-  "src/renderer/views/task-manager/island.tsx": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },

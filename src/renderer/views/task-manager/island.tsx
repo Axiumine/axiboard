@@ -3,7 +3,6 @@
 // The Task Manager's islands: in index.html the body of #process-viewer, and processViewerMain(), which opens and
 // closes it for the app shell, nav-back.ts and the status bar (their names on a test page are
 // testing/page-names/views/task-manager/island.ts); in task-manager.html the whole window (TaskManagerWindow).
-import * as React from 'react';
 import { withReveal } from '../sidebar/reveal';
 import { mountIsland } from '../../app/mount';
 import { ProcessViewerBody, setupProcessViewer } from './ProcessViewer';

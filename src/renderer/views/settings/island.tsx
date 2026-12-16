@@ -3,7 +3,6 @@
 // The Settings page's island in index.html: the page drawn in #settings-viewer-body at each open, and the licenses
 // dialog. openSettingsViewer, closeSettingsViewer and openLicensesDialog are settingsMain()'s (the callers import it);
 // their names on a test page are testing/page-names/views/settings/island.ts.
-import * as React from 'react';
 import { mountIsland } from '../../app/mount';
 import { appendToPageBody } from '../../ui/overlay-target';
 import { LicensesDialog } from './LicensesDialog';

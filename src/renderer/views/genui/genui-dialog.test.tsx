@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Generative UI dialog (views/genui/genui-dialog.tsx): it opens with a source, loads a record by id, says so when
 // the id is unknown, sends an action to the session it was opened from, copies the source and closes on Escape.
-import * as React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 

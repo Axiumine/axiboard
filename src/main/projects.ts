@@ -2519,16 +2519,14 @@ const STRAGGLER_FILES = new Set<string>(PLAN_FILES);
 
 let planStore: PlanStore | null = null;
 let planMigration: PlanMigration | null = null;
-let planTables: PlanDb | null = null;
 // The sessions already named once as still writing the plan files.
 const stragglerSessions = new Set<string>();
 
 /** The store and the move, made by init() from a db that has the plan tables. */
 function startPlans(planDb: ProjectsDb) {
   const full = planDb as ProjectsDb & Partial<PlanDb>;
-  if (typeof full.planTransaction !== 'function') { planStore = null; planMigration = null; planTables = null; return; }
+  if (typeof full.planTransaction !== 'function') { planStore = null; planMigration = null; return; }
   const tables = full as ProjectsDb & PlanDb;
-  planTables = tables;
   planStore = createPlanStore({ db: tables, onChange: id => planCtx?.send?.('project-plan-changed', id) });
   planMigration = createPlanMigration({
     db: tables as PlanDb & { getProject(id: string): ProjectRow | null; listProjects(): ProjectRow[] },

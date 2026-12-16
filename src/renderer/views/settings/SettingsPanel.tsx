@@ -8,7 +8,6 @@
 // elsewhere followed. It publishes openSettingsViewer, closeSettingsViewer and
 // openLicensesDialog (settingsMain() gives them to the page). Its goldens
 // (testing/golden/r5/__goldens__/settings-*.json) pin it.
-import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { SettingsForm } from './SettingsForm';

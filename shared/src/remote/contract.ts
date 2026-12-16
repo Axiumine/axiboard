@@ -470,8 +470,10 @@ const REMOTE_METHODS = [
 // Every method is listed, and only methods.
 type Listed = (typeof REMOTE_METHODS)[number];
 // A type check only, nothing reads it: it fails to compile while a method is missing from the list.
-// noinspection JSUnusedLocalSymbols
-const everyMethodListed: [RemoteMethod] extends [Listed] ? true : false = true; // eslint-disable-line @typescript-eslint/no-unused-vars
+const everyMethodListed: [RemoteMethod] extends [Listed] ? true : false = true;
+// Reading the constant is all that keeps `noUnusedLocals` quiet about a type check.
+// eslint-disable-next-line sonarjs/void-use, @typescript-eslint/no-meaningless-void-operator
+void everyMethodListed;
 
 export { REMOTE_METHODS };
 export type { RemoteMethods, RemoteMethod, Params, Result };

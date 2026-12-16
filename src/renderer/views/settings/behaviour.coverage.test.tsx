@@ -218,8 +218,8 @@ test('the tabs: a key that goes nowhere does nothing; the arrows wrap', async ()
   const ev = new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true });
   first.dispatchEvent(ev);
   expect(ev.defaultPrevented).toBe(true);
-  expect(body().querySelector('.settings-tab.active')?.id).toBe('sv-tab-improver');
-  expect(q('#sv-pane-improver').hidden).toBe(false);
+  expect(body().querySelector('.settings-tab.active')?.id).toBe('sv-tab-shortcuts');
+  expect(q('#sv-pane-shortcuts').hidden).toBe(false);
   expect(q('#sv-pane-application').hidden).toBe(true);
 });
 

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-16
+
 ### Added
 
 - A new untitled file, with `Cmd+Shift+N` on macOS and `Ctrl+Shift+N` on Windows and Linux, from any window of Axiboard, a terminal included: an empty editor in a window of its own, for a text to paste. It is in no file until you save it: Save asks where, starting in the folder of the session or project you are in (else the projects' folder), and suggests `.md`; any extension will do. Closing it, or quitting, with text in it asks first.

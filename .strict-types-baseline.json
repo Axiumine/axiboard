@@ -462,7 +462,7 @@
     "src/renderer/views/project-page/PlanRows.tsx::TS2412": 1,
     "src/renderer/views/project-page/SideCards.tsx::TS2322": 1,
     "src/renderer/views/projects/ProjectList.tsx::TS2769": 1,
-    "src/renderer/views/projects/drawers-model.ts::TS2345": 3,
+    "src/renderer/views/projects/drawers-model.ts::TS2345": 2,
     "src/renderer/views/projects/helpers.golden.test.tsx::TS2722": 2,
     "src/renderer/views/projects/helpers.ts::TS18048": 4,
     "src/renderer/views/projects/helpers.ts::TS2345": 1,

@@ -31,7 +31,7 @@ const ENV_NAMES = [
   'armProjectWakeTimer', 'isProjectSnoozed', 'showNewProjectDialog', 'leaveOutOfSearch', 'chooseProjectIcon', 'showNewSessionPopover',
   'selectSession', 'saveProjectsUi', 'projectForSession', 'selectedProject', 'setActiveSession', 'updateProjectStatusDots',
   'setProjectTab', 'rememberProjectOverview', 'showRememberedProjectView', 'noteScreen', 'trackColors', 'launchFromTrack',
-  'launchTargetFor', 'currentLaunchIndex', 'launchGroupOf', 'launchMenuItems', 'splitMenuItems', 'launchTerminalSession',
+  'launchTargetFor', 'currentLaunchIndex', 'launchGroupOf', 'launchMenuItems', 'splitMenuItems', 'splitLayouts', 'launchTerminalSession',
   'resolveDefaultSessionOptions', 'launchNewSession', 'showNewSessionDialog', 'openProjectTabWindow', 'promptNewTrack',
   'showSquadDialog', 'openProjectNote', 'renameProjectFlow', 'showScheduleDialog', 'snoozeMenuItems', 'stopAllInProject',
   'toggleProjectDone', 'removeProjectFlow', 'runningWorkInProject', 'anyRunningWork', 'sessionsOfTrack', 'openSession',

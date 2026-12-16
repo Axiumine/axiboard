@@ -39,7 +39,8 @@ import { projectHelpers } from '../projects/helpers-island';
 import { terminalFolders } from '../projects/terminal-folders';
 import { sessionWindowMenuItems } from '../session-window/host';
 import { withReveal } from '../sidebar/reveal';
-import { TILE_ICONS, placeTileSplit, tileState } from '../tiles/tile-view';
+import type { TileLayout } from '../tiles/tile-layout-model';
+import { TILE_ICONS, placeTileSplit, tileState, tileStore } from '../tiles/tile-view';
 
 /** Where a session runs: its folder, project and track. */
 export interface LaunchTarget { projectPath: string; projectId: string | null; trackId: string | null }
@@ -184,6 +185,11 @@ export function defaultSplitPlace(targetId: string, { direction, scope }: { dire
   return newId => {
     placeTileSplit(targetId, newId, { direction, scope });
   };
+}
+
+/** The layouts of this window's page: the sidebar lists the sessions of each as one group (projects/split-groups.ts). */
+export function splitLayouts(): TileLayout[] {
+  return tileStore().all().filter(layout => layout.scope === tileState.scope);
 }
 
 /** Where a split of `session` runs: its folder, project and track (the folder it was launched in when it has none). */

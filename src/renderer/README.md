@@ -138,7 +138,7 @@ Menu items (`ui/menu-model.ts`): `{ label, icon, hint, danger, disabled, muted, 
 
 | Folder | Area |
 |---|---|
-| `views/projects/` | The sidebar's project list: rows, drag order, session drawers, menus, `selectProject` (one live tree in `#projects-content`) |
+| `views/projects/` | The sidebar's project list: rows, drag order, session drawers, menus, `selectProject` (one live tree in `#projects-content`). The sessions split in one page are a group of a drawer, read from the saved layouts at each render (`split-groups.ts`) |
 | `views/project-page/` | A project's page: routing of the main area, header, Overview tab and track cards, Plan and Todos, side cards, Settings tab, project window mode |
 | `views/project-flows/`, `views/new-project/` | Track and project flows (rename, attach, snooze, remove …) and their dialogs; New project |
 | `views/sidebar/` | The sidebar in two windows, the Sessions tab's list (`sessions/`), the drop zone, tab tooltips |

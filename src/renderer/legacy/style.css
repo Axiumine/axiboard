@@ -5399,6 +5399,26 @@ button.cm-status-item:disabled { cursor: default; }
    (1px border, 4px padding), the same gap at the sides and at the foot. */
 .proj-drawer .pane-session { margin: 0; padding: 6px 8px; border-radius: 3px; }
 .proj-drawer .pane-more { padding: 3px 8px 5px; }
+/* The sessions split in one page: a heading with the name of the one at the top
+   left of the page, then their rows, indented along a line. */
+.pane-split { min-width: 0; margin-bottom: 2px; }
+.pane-split-head { display: flex; align-items: center; padding-right: 8px; border-radius: 3px; transition: background 0.12s; }
+.pane-split-head:hover { background: var(--axc-plain-ffffff0d); }
+.pane-split-head.here { background: rgb(from var(--accent) r g b / 0.14); }
+.pane-split-fold,
+.pane-split-open { height: 24px; padding: 0; border: none; border-radius: 3px; background: none; color: var(--axc-plain-7a7a90); font-family: inherit; cursor: pointer; }
+.pane-split-fold { flex: none; width: 20px; display: inline-flex; align-items: center; justify-content: center; }
+.pane-split-fold:hover { color: var(--axc-plain-c0c0d8); }
+.pane-split-fold svg { transition: transform 0.15s; }
+.pane-split-fold[aria-expanded="true"] svg { transform: rotate(90deg); }
+.pane-split-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; text-align: left; font-size: 11.5px; }
+.pane-split-open svg { flex: none; color: var(--accent); }
+.pane-split-title { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; color: var(--axc-plain-9090a8); }
+.pane-split-head:hover .pane-split-title { color: var(--axc-plain-c0c0d8); }
+.pane-split-count { flex: none; font-size: 10px; color: var(--axc-plain-6a6a80); }
+.pane-split-fold:focus-visible,
+.pane-split-open:focus-visible { outline: 2px solid rgb(from var(--accent) r g b / 0.5); outline-offset: -2px; }
+.pane-split-rows { margin-left: 10px; padding-left: 4px; border-left: 1px solid rgb(from var(--accent) r g b / 0.35); }
 .proj-drawer .pane-empty { padding: 6px 8px 8px; }
 .proj-drawer .pane-scroll > .archived-sec { margin: 0 8px; padding-top: 8px; }
 

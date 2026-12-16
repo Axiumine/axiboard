@@ -3,11 +3,14 @@
 // What the sidebar's drawers list and in which groups (legacy projects-view.js, "Sidebar: a project's
 // sessions drawer", "Sidebar: sessions that belong to no project" and "Session lists"): whether a
 // drawer is open, the plan and todo counts, the sessions that belong to no project, the groupings
-// (time, track, state, launcher) with their Pinned group. No DOM here.
+// (time, track, state, launcher) with their Pinned group, and the sessions split in one page as one
+// group (split-groups.ts). No DOM here.
 import { compareByRank } from '../../../../shared/src/pinned-order';
 import { parsePlan, parseTodos } from '../../../../shared/src/plan-parser';
 import { E } from './list-env';
 import type { SessionFolder, SessionRowProject } from './list-env';
+import { keepSplitsWhole, splitsOf } from './split-groups';
+import type { SplitGroup } from './split-groups';
 import type { PProject, PSession, PTrack } from './types';
 
 /** A stand-in project for session rows outside every project: no tracks, so no track tag. */
@@ -27,7 +30,16 @@ export interface SessionGroup {
   done?: boolean;
   unlimited?: boolean;
   ordered?: boolean;
+  /** The sessions split in one page, a group each: they are one after the other in `sessions`. */
+  splits?: SplitGroup[];
 }
+
+/** The sessions of one folder that no project claims. */
+interface FolderSessions { folder: SessionFolder; sessions: PSession[]; splits?: SplitGroup[] }
+
+/** The groups the saved layouts make of `sessions` (a window without splits has no layouts). */
+const pageSplits = (sessions: PSession[]): SplitGroup[] => splitsOf(E.splitLayouts?.() ?? [], sessions);
+const eventTime = (session: PSession): number => E.sessionEventTime(session);
 
 /** The project's sessions that match the sidebar search, active and archived. */
 export function projectSearchMatches(project: PProject): PSession[] {
@@ -64,19 +76,20 @@ export function projectDrawerStats(project: PProject): { planDone: number; planT
   };
 }
 
-/** The Sessions tab's folders, each with the sessions no project claims; newest folder first. */
-export function sessionsWithoutProject(): Array<{ folder: SessionFolder; sessions: PSession[] }> {
+/** The Sessions tab's folders, each with the sessions no project claims; newest folder first. The matches of a search are not grouped by page. */
+export function sessionsWithoutProject(): FolderSessions[] {
   const matchIds = E.searchMatchIds;
   const searching = matchIds !== null;
   const folders = (searching || E.showArchived) ? E.cachedAllProjects : E.cachedProjects;
-  const groups: Array<{ folder: SessionFolder; sessions: PSession[] }> = [];
+  const groups: FolderSessions[] = [];
   for (const folder of folders || []) {
     const sessions = (folder.sessions || [])
       .filter(s => !E.projectForSession(s) && (!searching || (matchIds.has(s.sessionId) && !E.searchExcluded.sessions.has(s.sessionId))))
       .sort((a, b) => E.sessionEventTime(b) - E.sessionEventTime(a));
     if (sessions.length) groups.push({ folder, sessions });
   }
-  return groups.sort((a, b) => E.sessionEventTime(b.sessions[0]) - E.sessionEventTime(a.sessions[0]));
+  groups.sort((a, b) => E.sessionEventTime(b.sessions[0]) - E.sessionEventTime(a.sessions[0]));
+  return searching ? groups : groups.flatMap(group => keepSplitsWhole([group], pageSplits(group.sessions), eventTime));
 }
 
 /** The "No project" row is open by its own toggle, or while a search finds sessions under it. */
@@ -97,7 +110,8 @@ export function otherFolderOpen(folder: SessionFolder, sessions: PSession[]): bo
   if (E.searchMatchIds !== null) return true;
   const chosen = E.projectsUi.otherFolders[folder.projectPath];
   if (chosen !== undefined) return chosen;
-  const newest = E.sessionEventTime(sessions[0]);
+  // A group stands where its first session would: the first row may not be the newest.
+  const newest = Math.max(...sessions.map(eventTime));
   return !newest || Date.now() - newest <= E.sessionMaxAgeDays * 86400000;
 }
 
@@ -130,71 +144,78 @@ export function timeBucket(session: PSession, now: number): 'today' | 'yesterday
   return 'older';
 }
 
-/**
- * The same rows, grouped three ways. Each group: { key, title, color, sessions,
- * track (Track view), plus (Track view) }. Whatever the grouping, the pinned
- * sessions come first, in a Pinned group of their own in the order they were
- * dragged into (pinned-order.js), and the groups under it leave them out.
- */
-export function groupSessions(project: PProject, mode: string): SessionGroup[] {
-  // One rule everywhere: the session with the latest event comes first.
-  const newestFirst = (a: PSession, b: PSession): number => E.sessionEventTime(b) - E.sessionEventTime(a);
-  const byEvent = (list: PSession[]): PSession[] => list.filter(s => !s.archived && !s.starred).sort(newestFirst);
-  const all = byEvent(E.projectSessionsAll(project));
-  const byRunningFirst = byEvent;
-  const pinned = E.projectSessionsAll(project).filter(s => !s.archived && s.starred)
-    .sort(compareByRank((s: PSession) => s.pinRank as number | null | undefined, newestFirst));
-  const pinnedGroup: SessionGroup[] = pinned.length ? [{ key: 'pinned', title: 'Pinned', sessions: pinned, unlimited: true, ordered: true }] : [];
+/** A session of a list before its groups: every grouping has the newest event first. */
+const newestFirst = (a: PSession, b: PSession): number => E.sessionEventTime(b) - E.sessionEventTime(a);
+/** The sessions the groupings list: not archived, not pinned (those have a group of their own), newest first. */
+const byEvent = (list: PSession[]): PSession[] => list.filter(s => !s.archived && !s.starred).sort(newestFirst);
 
-  if (mode === 'track') {
-    const groups: SessionGroup[] = (project.tracks || []).map(track => ({
-      key: track.id, title: track.name, color: E.trackColors(project, track).fg, track,
-      sessions: byRunningFirst(track.sessions || []), plus: true, done: track.status === 'done',
-    }));
-    if (project.sessions.length || !groups.length) {
-      groups.push({ key: 'general', title: 'General', color: E.trackColors(project, null).fg, track: null, sessions: byRunningFirst(project.sessions), plus: true });
-    }
-    return [...pinnedGroup, ...groups];
+/** One group per track, General last; each with its +, also when it is empty. */
+function trackGroups(project: PProject): SessionGroup[] {
+  const groups: SessionGroup[] = (project.tracks || []).map(track => ({
+    key: track.id, title: track.name, color: E.trackColors(project, track).fg, track,
+    sessions: byEvent(track.sessions || []), plus: true, done: track.status === 'done',
+  }));
+  if (project.sessions.length || !groups.length) {
+    groups.push({ key: 'general', title: 'General', color: E.trackColors(project, null).fg, track: null, sessions: byEvent(project.sessions), plus: true });
   }
+  return groups;
+}
 
-  if (mode === 'launcher') {
-    // Who launched them (session-launches.js): in the order of their newest session, the others last.
-    const index = E.currentLaunchIndex();
-    const groups = new Map<string, SessionGroup>();
-    let others: SessionGroup | null = null;
-    for (const s of all) {
-      const group = E.launchGroupOf(s, index);
-      if (!groups.has(group.key)) groups.set(group.key, { key: group.key, title: group.label, sessions: [] });
-      (groups.get(group.key) as SessionGroup).sessions.push(s);
-      if (group.last) others = groups.get(group.key) as SessionGroup;
-    }
-    return [...pinnedGroup, ...[...groups.values()].filter(g => g !== others), ...(others ? [others] : [])];
+/** Who launched them (session-launches.js): in the order of their newest session, the others last. */
+function launcherGroups(all: PSession[]): SessionGroup[] {
+  const index = E.currentLaunchIndex();
+  const groups = new Map<string, SessionGroup>();
+  let others: SessionGroup | null = null;
+  for (const s of all) {
+    const group = E.launchGroupOf(s, index);
+    if (!groups.has(group.key)) groups.set(group.key, { key: group.key, title: group.label, sessions: [] });
+    (groups.get(group.key) as SessionGroup).sessions.push(s);
+    if (group.last) others = groups.get(group.key) as SessionGroup;
   }
+  return [...[...groups.values()].filter(g => g !== others), ...(others ? [others] : [])];
+}
 
-  if (mode === 'state') {
-    const attention = all.filter(s => E.sessionState(s) === 'attention');
-    const running = all.filter(s => E.sessionState(s) === 'running');
-    const idle = all.filter(s => !E.sessionState(s));
-    return [
-      ...pinnedGroup,
-      { key: 'attention', title: 'Needs input', color: '#f0b060', sessions: attention },
-      { key: 'running', title: 'Running', color: '#59d46d', sessions: running },
-      { key: 'idle', title: 'Idle', sessions: idle },
-    ].filter(g => g.sessions.length);
-  }
-
-  const now = Date.now();
-  const live = all.filter(s => E.sessionState(s));
-  const rest = all.filter(s => !E.sessionState(s));
-  const buckets: Record<'today' | 'yesterday' | 'week' | 'month' | 'older', PSession[]> = { today: [], yesterday: [], week: [], month: [], older: [] };
-  for (const s of rest) buckets[timeBucket(s, now)].push(s);
+function stateGroups(all: PSession[]): SessionGroup[] {
   return [
-    ...pinnedGroup,
-    { key: 'now', title: 'Now', sessions: live, unlimited: true },
+    { key: 'attention', title: 'Needs input', color: '#f0b060', sessions: all.filter(s => E.sessionState(s) === 'attention') },
+    { key: 'running', title: 'Running', color: '#59d46d', sessions: all.filter(s => E.sessionState(s) === 'running') },
+    { key: 'idle', title: 'Idle', sessions: all.filter(s => !E.sessionState(s)) },
+  ];
+}
+
+function timeGroups(all: PSession[]): SessionGroup[] {
+  const now = Date.now();
+  const buckets: Record<'today' | 'yesterday' | 'week' | 'month' | 'older', PSession[]> = { today: [], yesterday: [], week: [], month: [], older: [] };
+  for (const s of all) if (!E.sessionState(s)) buckets[timeBucket(s, now)].push(s);
+  return [
+    { key: 'now', title: 'Now', sessions: all.filter(s => E.sessionState(s)), unlimited: true },
     { key: 'today', title: 'Today', sessions: buckets.today },
     { key: 'yesterday', title: 'Yesterday', sessions: buckets.yesterday },
     { key: 'week', title: 'Earlier this week', sessions: buckets.week },
     { key: 'month', title: 'Earlier this month', sessions: buckets.month },
     { key: 'older', title: 'Older', sessions: buckets.older },
-  ].filter(g => g.sessions.length);
+  ];
+}
+
+function groupsOfMode(project: PProject, mode: string): SessionGroup[] {
+  if (mode === 'track') return trackGroups(project);
+  const all = byEvent(E.projectSessionsAll(project));
+  if (mode === 'launcher') return launcherGroups(all);
+  return mode === 'state' ? stateGroups(all) : timeGroups(all);
+}
+
+/**
+ * The same rows, grouped four ways. Each group: { key, title, color, sessions,
+ * splits, track (Track view), plus (Track view) }. Whatever the grouping, the pinned
+ * sessions come first, in a Pinned group of their own in the order they were
+ * dragged into (pinned-order.js), and the groups under it leave them out. The
+ * sessions split in one page stay together, in the first group that has one of them.
+ */
+export function groupSessions(project: PProject, mode: string): SessionGroup[] {
+  const listed = E.projectSessionsAll(project);
+  const pinned = listed.filter(s => !s.archived && s.starred)
+    .sort(compareByRank((s: PSession) => s.pinRank as number | null | undefined, newestFirst));
+  const groups: SessionGroup[] = [{ key: 'pinned', title: 'Pinned', sessions: pinned, unlimited: true, ordered: true }, ...groupsOfMode(project, mode)];
+  // A track keeps its heading when it is empty, with the + of a session in it.
+  return keepSplitsWhole(groups, pageSplits(listed), eventTime).filter(g => g.sessions.length || g.plus);
 }

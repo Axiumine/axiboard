@@ -150,11 +150,6 @@
       "count": 2
     }
   },
-  "scripts/pre-push-shared.mjs": {
-    "sonarjs/no-os-command-from-path": {
-      "count": 2
-    }
-  },
   "scripts/profile-indexing.js": {
     "complexity": {
       "count": 1

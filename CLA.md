@@ -1,6 +1,6 @@
 # Axiboard Contributor License Agreement
 
-Version 1.0, 2026-12-08
+Version 1.1, 2026-12-16
 
 Thank you for contributing to Axiboard. This agreement is between **You**, the person submitting a Contribution (or the legal entity on whose behalf You do), and **the Maintainers**: Vincenzo Favara and Giovanni Manzoni, together with anyone to whom they transfer their rights in Axiboard.
 
@@ -8,7 +8,7 @@ You keep the copyright in Your Contributions. This agreement gives the Maintaine
 
 ## 1. Definitions
 
-- **Project**: Axiboard, including its source code, documentation, tests and the modules in `shared/`, in every version and every repository where the Maintainers keep it.
+- **Project**: Axiboard, including the desktop app, Axiboard Mobile and Axiboard Remote (in `companion/`), their source code, documentation and tests, and the modules in `shared/`, in every version and every repository where the Maintainers keep it.
 - **Contribution**: any work of authorship, including code, documentation, translations, designs and tests, that You intentionally submit to the Project, for example by a pull request, a patch, an issue or an email, and that is not marked in writing by You as "Not a Contribution".
 
 ## 2. Copyright licence
@@ -42,7 +42,7 @@ Nothing here transfers Your ownership of Your Contributions. You may use them in
 
 You accept this agreement by writing the following sentence in a comment on Your first pull request, or by signing it by any other way the Maintainers offer:
 
-> I have read the Axiboard Contributor License Agreement, version 1.0, and I agree to it for my Contributions to Axiboard.
+> I have read the Axiboard Contributor License Agreement, version 1.1, and I agree to it for my Contributions to Axiboard.
 
 Your acceptance covers every later Contribution You make, unless the Maintainers publish a new version of this agreement and ask You to accept it. If You contribute for a company, an individual authorised to bind that company must accept for it.
 

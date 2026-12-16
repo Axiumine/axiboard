@@ -1,6 +1,6 @@
 name: Release
 
-# A version tag builds the app and puts the builds in a draft GitHub release:
+# A version tag builds Axiboard, Axiboard Mobile and Axiboard Remote, and puts the builds in one draft GitHub release:
 #
 #   git tag v1.2.3 && git push origin v1.2.3
 #
@@ -12,9 +12,14 @@ name: Release
 #   CLI (scripts/after-pack-gh.js) for the Pull Requests view.
 # - Windows: an installer for x64 and for arm64, unsigned.
 # - Linux: an AppImage, a deb and a pacman package, x64.
+# - Axiboard Mobile (companion/): an Android APK for arm64, made as companion/scripts/build-apk.sh makes it on a
+#   computer (expo prebuild and Gradle, no EAS), signed with the key of the android-signing environment. No iOS:
+#   without an Apple Developer account there is nothing to sign it.
+# - Axiboard Remote (companion/desktop): a dmg and a zip for Macs, signed ad hoc, an installer for Windows, unsigned,
+#   and an AppImage, a deb and a pacman package for Linux.
 #
-# The tag must be the version the app already carries (package.json): the
-# release is the commit that numbers it, so a tag that does not match stops
+# The tag must be the version the apps already carry (scripts/version.mjs, seven files): the
+# release is the commit that numbers them, so a tag that does not match stops
 # before any build. The builds start at once, beside the gates, and wait for
 # none: they can be downloaded from the run (its artifacts) and tried as soon
 # as they are made. Every check and test runs here, and only here
@@ -43,7 +48,7 @@ jobs:
   version:
     name: version
     # GitHub-hosted on purpose: the builds wait for this job alone, and our runners can be busy for hours with the
-    # gates of a release (mutation testing). It reads two files and the tag, and installs nothing.
+    # gates of a release (mutation testing). It reads the files that carry the version and the tag, and installs nothing.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -67,10 +72,8 @@ jobs:
         env:
           TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
-          version=$(node -p 'require("./package.json").version')
-          lock=$(node -p 'require("./package-lock.json").version')
-          if [ "$lock" != "$version" ]; then
-            echo "::error::package.json carries $version and package-lock.json $lock."
+          if ! version=$(node scripts/version.mjs --check); then
+            echo "::error::The files that carry the version do not agree: npm run version:set writes it in all of them."
             exit 1
           fi
           if [ -n "$TAG" ]; then
@@ -103,6 +106,15 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - name: Registry signatures and provenance of the installed packages
         run: npm audit signatures
+
+  companion:
+    name: checks and tests (companion)
+    # Our private runners, as the checks of the desktop app.
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/companion-checks
 
   codeql:
     name: codeql
@@ -489,10 +501,145 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+  companion-android:
+    name: Axiboard Mobile (Android)
+    needs: version
+    # GitHub-hosted on purpose: our runners carry no Android SDK, and the signing key never lands on a machine that
+    # other jobs use.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # The signing key: the environment gives it to main and to the v* tags only.
+    environment: android-signing
+    defaults:
+      run:
+        working-directory: companion
+    steps:
+      # All of the history: the version code is the number of commits, as in
+      # a local build, so a newer APK installs over an older one.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
+            echo "::error::The ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets of the android-signing environment are missing. See the one-time setup in companion/docs/releasing.md."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          check-latest: true
+          cache: npm
+          cache-dependency-path: companion/package-lock.json
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - run: npm ci
+
+      # Where scripts/build-apk.sh looks for the key, so it signs with it
+      # rather than making a new one.
+      - name: Put the signing key in place
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          keys="$RUNNER_TEMP/config/axiboard-companion"
+          mkdir -p "$keys"
+          chmod 700 "$keys"
+          printf '%s' "$KEYSTORE" | base64 -d > "$keys/android-apk.keystore"
+          (umask 077 && printf '%s' "$PASSWORD" > "$keys/android-apk.password")
+          echo "XDG_CONFIG_HOME=$RUNNER_TEMP/config" >> "$GITHUB_ENV"
+
+      - name: Build
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          export JAVA_HOME_17="$JAVA_HOME"
+          bash scripts/build-apk.sh "$VERSION"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: companion-android
+          path: companion/dist/*.apk
+          if-no-files-found: error
+
+  companion-remote:
+    name: Axiboard Remote (${{ matrix.name }})
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Windows' installer too: on Linux electron-builder needs wine for it.
+          - name: macOS and Windows
+            os: macos-latest
+            builds: mac win
+          # Nothing in it is compiled, so any Ubuntu does.
+          - name: Linux
+            os: ubuntu-latest
+            builds: linux
+    # GitHub-hosted, as the builds of the desktop app: the Mac's needs a Mac, and the Linux one installs system packages.
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+        working-directory: companion
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          check-latest: true
+          cache: npm
+          cache-dependency-path: |
+            companion/package-lock.json
+            companion/desktop/package-lock.json
+
+      # The pacman package is made with bsdtar.
+      - name: Linux packaging tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libarchive-tools
+
+      - run: npm ci
+      - run: npm run desktop:install
+
+      - name: Build
+        env:
+          BUILDS: ${{ matrix.builds }}
+        run: |
+          args=()
+          for build in $BUILDS; do args+=("--$build"); done
+          node desktop/scripts/pack.mjs "${args[@]}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: companion-remote-${{ runner.os }}
+          path: |
+            companion/dist/desktop/*.dmg
+            companion/dist/desktop/*.zip
+            companion/dist/desktop/*.exe
+            companion/dist/desktop/*.AppImage
+            companion/dist/desktop/*.deb
+            companion/dist/desktop/*.pacman
+          if-no-files-found: error
+
   release:
     name: draft release
     # Every gate of a release, and the builds: a draft release is made only when all of them pass.
-    needs: [version, check, codeql, dependency-review, semgrep, qodana, mutation, desktop]
+    needs: [version, check, companion, codeql, dependency-review, semgrep, qodana, mutation, desktop, companion-android, companion-remote]
     if: github.ref_type == 'tag'
     # GitHub-hosted on purpose: this job runs once per release and cannot be tried
     # without a tag (a v* tag cannot be deleted or moved), so it keeps the runner it
@@ -504,12 +651,17 @@ jobs:
       attestations: write
       artifact-metadata: write
     steps:
-      # The builds only (desktop-macOS, desktop-Windows, desktop-Linux): the gates' reports (Semgrep, mutation
-      # testing, the end-to-end tests) stay with the run, not among the files people download.
+      # The builds only (desktop-macOS, desktop-Windows, desktop-Linux, then companion-*): the gates' reports (Semgrep,
+      # mutation testing, the end-to-end tests) stay with the run, not among the files people download.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
           pattern: desktop-*
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          pattern: companion-*
           merge-multiple: true
 
       # A signed build provenance (SLSA, Sigstore) for every file of the release:
@@ -527,12 +679,25 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           cat > notes.md <<NOTES
-          Axiboard ${VERSION}.
+          ### Axiboard ${VERSION}
+
+          The desktop app: \`Axiboard-${VERSION}…\`.
 
           - **macOS**: the dmg for Apple silicon (arm64) or Intel (x64). The app is not signed with an Apple Developer ID: the first time, open it with right-click › Open, or run \`xattr -dr com.apple.quarantine "/Applications/Axiboard.app"\`.
           - **Windows**: the installer for x64 or arm64. It is not signed: on the SmartScreen warning choose More info › Run anyway.
           - **Linux**: the AppImage, the deb or the pacman package.
-          - The \`.cdx.json\` files list what each system's app is made of (a CycloneDX SBOM); the licences are in the app, in Settings › About & licenses.
+
+          ### Axiboard Mobile ${VERSION}, for Android
+
+          Axiboard on your phone: \`Axiboard-Mobile-${VERSION}.apk\`. Install the APK on the phone (allow installs from this source when asked). It installs over an older one and keeps the pairing.
+
+          ### Axiboard Remote ${VERSION}
+
+          For a computer that drives Axiboard on another one: \`Axiboard-Remote-${VERSION}…\`. The files and the first-time warnings are as for the desktop app (on a Mac, \`xattr -dr com.apple.quarantine "/Applications/Axiboard Remote.app"\`).
+
+          ### Licences
+
+          The apps are under the GNU General Public License, version 3: the source is this repository at this tag. The licences of what is in them are in the apps: Settings › About & licenses in Axiboard, Settings › Computer › Licenses in the other two. The \`.cdx.json\` files list what each system's desktop app is made of (a CycloneDX SBOM).
           NOTES
           gh release create "$TAG" --repo "$REPO" --draft --verify-tag \
             --title "Axiboard $VERSION" --notes-file notes.md dist/*

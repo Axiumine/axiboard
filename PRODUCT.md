@@ -6,7 +6,7 @@
 
 web
 
-The desktop app (Electron) is the primary surface and is built with web technology. Its companion is the phone app, Axiboard Mobile (Android and iOS), a separate paid product, not available yet.
+The desktop app (Electron) is the primary surface and is built with web technology. Its companion is the phone app, Axiboard Mobile (Android and iOS), open source too and not in the app stores yet; the same app for another computer is Axiboard Remote (Windows, macOS, Linux). Both are in `companion/`.
 
 ## Users
 

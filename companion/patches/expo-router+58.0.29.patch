@@ -1,0 +1,99 @@
+diff --git a/node_modules/expo-router/build/react-navigation/stack/views/Header/Header.js b/node_modules/expo-router/build/react-navigation/stack/views/Header/Header.js
+index 310c71c..27ba30d 100644
+--- a/node_modules/expo-router/build/react-navigation/stack/views/Header/Header.js
++++ b/node_modules/expo-router/build/react-navigation/stack/views/Header/Header.js
+@@ -97,7 +97,10 @@ const Header = /*#__PURE__*/ _react().memo(function Header({ back, layout, progr
+     }
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+     const goBack = _react().useCallback((0, _throttle.throttle)(()=>{
+-        if (navigation.isFocused() && navigation.canGoBack()) {
++        // Axiboard Mobile: back from a screen with another one over it too. On a
++        // Surface Duo that is the left screen, whose back takes both screens away
++        // (AppStack); on one screen the next one covers its header.
++        if (navigation.canGoBack()) {
+             navigation.dispatchSync({
+                 ..._native.StackActions.pop(),
+                 source: route.key
+diff --git a/node_modules/expo-router/build/react-navigation/stack/views/Header/HeaderContainer.js b/node_modules/expo-router/build/react-navigation/stack/views/Header/HeaderContainer.js
+index 328213f..bb1f984 100644
+--- a/node_modules/expo-router/build/react-navigation/stack/views/Header/HeaderContainer.js
++++ b/node_modules/expo-router/build/react-navigation/stack/views/Header/HeaderContainer.js
+@@ -103,7 +103,11 @@ function HeaderContainer({ mode, scenes, layout, getPreviousScene, getFocusedRou
+                     "aria-hidden": !isFocused,
+                     style: [
+                         {
+-                            pointerEvents: isFocused ? 'box-none' : 'none'
++                            // Axiboard Mobile: a screen's own header stays touchable with
++                            // another screen over it, like the screen (see CardContainer). On
++                            // a Surface Duo that screen is the left one; on one screen the
++                            // next one covers it.
++                            pointerEvents: isFocused || mode === 'screen' ? 'box-none' : 'none'
+                         },
+                         // Otherwise accessibility tools don't seem to be able to find it
+                         mode === 'float' && !isFocused || headerTransparent ? styles.header : null
+diff --git a/node_modules/expo-router/build/react-navigation/stack/views/Stack/CardA11yWrapper.js b/node_modules/expo-router/build/react-navigation/stack/views/Stack/CardA11yWrapper.js
+index fe7b0f1..e41099e 100644
+--- a/node_modules/expo-router/build/react-navigation/stack/views/Stack/CardA11yWrapper.js
++++ b/node_modules/expo-router/build/react-navigation/stack/views/Stack/CardA11yWrapper.js
+@@ -71,7 +71,15 @@ function _interop_require_wildcard(obj, nodeInterop) {
+     }
+     return newObj;
+ }
+-const CardA11yWrapper = ({ ref, focused, active, animated, isNextScreenTransparent, detachCurrentScreen, children })=>{
++const pointerEvents = _reactnative().StyleSheet.create({
++    none: {
++        pointerEvents: 'none'
++    },
++    boxNone: {
++        pointerEvents: 'box-none'
++    }
++});
++const CardA11yWrapper = ({ ref, focused, active, animated, isNextScreenTransparent, detachCurrentScreen, root, children })=>{
+     // Manage this in separate component to avoid re-rendering card during gestures
+     // Otherwise the gesture animation will be interrupted as state hasn't updated yet
+     const [inert, setInert] = _react().useState(false);
+@@ -80,11 +88,15 @@ const CardA11yWrapper = ({ ref, focused, active, animated, isNextScreenTranspare
+         }), []);
+     const isHidden = !animated && isNextScreenTransparent === false && detachCurrentScreen !== false && !focused;
+     return /*#__PURE__*/ (0, _jsxruntime().jsx)(_reactnative().View, {
+-        "aria-hidden": !focused,
++        // Axiboard Mobile: on a computer the first screen is the sidebar, in sight with another one open beside it.
++        "aria-hidden": !focused && !(root && _reactnative().Platform.OS === 'web'),
+         style: [
+             _reactnative().StyleSheet.absoluteFill,
++            // Axiboard Mobile: from StyleSheet.create, as react-native-web drops a
++            // 'box-none' written in place. Without it, beside the sidebar the card
++            // on the right took every click on the one on the left.
++            (animated ? inert : !focused) ? pointerEvents.none : pointerEvents.boxNone,
+             {
+-                pointerEvents: (animated ? inert : !focused) ? 'none' : 'box-none',
+                 // This is necessary to avoid unfocused larger pages increasing scroll area
+                 // The issue can be seen on the web when a smaller screen is pushed over a larger one
+                 overflow: active ? undefined : 'hidden',
+diff --git a/node_modules/expo-router/build/react-navigation/stack/views/Stack/CardContainer.js b/node_modules/expo-router/build/react-navigation/stack/views/Stack/CardContainer.js
+index fa47a5f..79429ad 100644
+--- a/node_modules/expo-router/build/react-navigation/stack/views/Stack/CardContainer.js
++++ b/node_modules/expo-router/build/react-navigation/stack/views/Stack/CardContainer.js
+@@ -146,8 +146,12 @@ function CardContainerInner({ interpolationIndex, index, active, opening, closin
+     };
+     const { colors } = (0, _native.useTheme)();
+     _react().useEffect(()=>{
+-        const listener = scene.progress.next?.addListener?.(({ value })=>{
+-            wrapperRef.current?.setInert(value > EPSILON);
++        // Axiboard Mobile: a screen with another one over it stays touchable.
++        // On a Surface Duo the stack shows the two side by side (AppStack), and
++        // the one on the left must take touches; on one screen it is hidden
++        // under the next one anyway.
++        const listener = scene.progress.next?.addListener?.(()=>{
++            wrapperRef.current?.setInert(false);
+         });
+         return ()=>{
+             if (listener) {
+@@ -186,6 +190,7 @@ function CardContainerInner({ interpolationIndex, index, active, opening, closin
+     ]);
+     const animated = animation !== 'none';
+     return /*#__PURE__*/ (0, _jsxruntime().jsx)(_CardA11yWrapper.CardA11yWrapper, {
++        root: index === 0,
+         ref: wrapperRef,
+         focused: focused,
+         active: active,

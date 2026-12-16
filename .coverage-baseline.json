@@ -96,11 +96,6 @@
       "branches": 4,
       "functions": 0
     },
-    "scripts/pre-push-shared.mjs": {
-      "lines": 56,
-      "branches": 1,
-      "functions": 1
-    },
     "scripts/profile-indexing.js": {
       "lines": 144,
       "branches": 1,

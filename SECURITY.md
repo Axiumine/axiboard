@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release of Axiboard gets security fixes.
+Only the latest release gets security fixes: Axiboard, Axiboard Mobile and Axiboard Remote are released together, with one version.
 
 ## Reporting a vulnerability
 

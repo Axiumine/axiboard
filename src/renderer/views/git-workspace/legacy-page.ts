@@ -9,7 +9,6 @@
 /// <reference types="node" />
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import * as workspaceModule from './workspace';
 
 const require = createRequire(import.meta.url);
 const { installGitWorkspace } = require('../../../../testing/git-workspace-vm.js') as {
@@ -23,9 +22,4 @@ let instance = 0;
 export async function gitWorkspaceBeforeScripts(): Promise<(env: { window: unknown }) => void> {
   const workspace: unknown = await import(/* @vite-ignore */ `${WORKSPACE}?page=${++instance}`);
   return (env) => { installGitWorkspace(env.window, workspace); };
-}
-
-/** For tests that run legacy sources in a vm context: the helpers, installed in that context. */
-export function installGitWorkspaceInContext(context: object): void {
-  installGitWorkspace(context, workspaceModule);
 }

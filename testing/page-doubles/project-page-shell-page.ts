@@ -20,10 +20,6 @@ const legacyFn = <F extends LegacyAnyFn = (...args: unknown[]) => unknown>(name:
   const value = (window as unknown as Record<string, unknown>)[name];
   return typeof value === 'function' ? (value as F) : undefined;
 };
-const legacy = {
-  activeTab: (): string | undefined => (window as unknown as { activeTab?: string }).activeTab,
-  sessionMap: (): Map<string, unknown> | undefined => (window as unknown as { sessionMap?: Map<string, unknown> }).sessionMap,
-};
 import { archivedCounts } from '../../src/renderer/views/project-page/project-files';
 import type { PFolder, PProject, PSession, PTrack, ProjectNavigation } from '../../src/renderer/views/projects/types';
 

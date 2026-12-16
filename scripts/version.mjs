@@ -33,7 +33,7 @@ const readJson = (root, file) => JSON.parse(readFileSync(join(root, file), 'utf8
 
 /** Writes `version` in every file. @param {string} version @param {string} [root] */
 export function setVersion(version, root = ROOT) {
-  if (!VERSION.test(version)) throw new Error(`"${version}" is not MAJOR.MINOR.PATCH`);
+  if (!VERSION.test(version)) throw new Error(`"${version}" is not MAJOR.MINOR.PATCH`); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored digits and dots, nothing to backtrack
   for (const [file, holders] of FILES) {
     const json = readJson(root, file);
     for (const holder of holders(json)) holder.version = version;

@@ -14,6 +14,7 @@ import * as RepoSelection from '../../../../shared/src/repo-selection';
 import type { GgLayoutEntry, GgRefs, GgRow } from './types';
 
 import { pageDeps } from './page-deps';
+import { formatRelative } from '../pull-requests/commits-checks-helpers';
 
 type Escape = (value: unknown) => string;
 /** The page's escapeAttr, looked up when the markup is built. */
@@ -52,22 +53,7 @@ export function gitGraphPad2(n: number): string { return String(n).padStart(2, '
 
 const GG_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-export function gitGraphFormatRelative(date: Date, now: Date = new Date()): string {
-  const diffMs = now.getTime() - date.getTime();
-  const abs = Math.abs(diffMs);
-  const mins = Math.round(abs / 60000);
-  const hours = Math.round(abs / 3600000);
-  const days = Math.round(abs / 86400000);
-  const suffix = diffMs >= 0 ? 'ago' : 'from now';
-  if (abs < 45000) return 'just now';
-  if (mins < 60) return `${mins} minute${mins === 1 ? '' : 's'} ${suffix}`;
-  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ${suffix}`;
-  if (days < 30) return `${days} day${days === 1 ? '' : 's'} ${suffix}`;
-  const months = Math.round(days / 30.4);
-  if (months < 12) return `${months} month${months === 1 ? '' : 's'} ${suffix}`;
-  const years = Math.round(days / 365);
-  return `${years} year${years === 1 ? '' : 's'} ${suffix}`;
-}
+export const gitGraphFormatRelative = formatRelative;
 
 /** format: 'date-time'|'date-only'|'iso'|'iso-date-only'|'relative'. */
 export function gitGraphFormatDate(isoValue: string | number | Date | null | undefined, format = 'date-time', now: Date = new Date()): string {

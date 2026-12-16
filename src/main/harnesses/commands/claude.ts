@@ -12,7 +12,7 @@
 // only their first sentences, with a link to the page: the catalog points to
 // the documentation, it does not copy it.
 
-import { findTable, tables, codeSpans, inlineText, sentences, firstSentences, slug } from './markdown';
+import { findTable, tables, codeSpans, inlineText, sentences, firstSentences, slug, compact, entryProblems } from './markdown';
 import type { CommandEntry, CommandFlags, SourceSpec, Pages } from './types';
 
 const CLI = 'claude';
@@ -112,22 +112,12 @@ export function valuesFromProse(md: string | undefined): string[] | undefined {
 
 /** Values written in the signature itself: "[on|off]", "[classic|fullscreen]". */
 function valuesFromArgs(args: string | undefined): string[] | undefined {
-  const m = /^\[([\w-]+(?:\|[\w-]+)+)\]$/.exec(String(args || '').trim());
+  const m = /^\[([\w-]+(?:\|[\w-]+)+)]$/.exec(String(args || '').trim());
   return m ? m[1].split('|') : undefined;
 }
 
-const MARKER = /^\*\*\[(Skill|Workflow)\]\([^)]*\)\.?\*\*\.?\s*/;
+const MARKER = /^\*\*\[(Skill|Workflow)]\([^)]*\)\.?\*\*\.?\s*/;
 const ALIASES = /(?:^|[.;]\s+)(?:Alias|Aliases|Also available as)\s*:?\s+((?:`\/[^`]+`(?:\s*,\s*|\s+or\s+|\s+and\s+)?)+)/;
-
-/** The entry without its empty fields (undefined, '' or an empty list). */
-function compact(entry: CommandEntry): CommandEntry {
-  const fields = entry as unknown as Record<string, unknown>;
-  for (const key of Object.keys(fields)) {
-    const value = fields[key];
-    if (value === undefined || value === '' || (Array.isArray(value) && !value.length)) delete fields[key];
-  }
-  return entry;
-}
 
 /** The slash commands of commands.md ("All commands"), each with its aliases, flags and version. */
 export function parseCommands(md: string | undefined): CommandEntry[] {
@@ -195,7 +185,7 @@ export function parseCliReference(md: string | undefined): CommandEntry[] {
       id: `${CLI}:cli:${slug(signature)}`,
       cli: CLI,
       kind: 'cli',
-      command: command || signature,
+      command,
       name: signature,
       inputArgs: args,
       argsRequired: needsArgs(args) || undefined,
@@ -290,26 +280,12 @@ export function parseDocs(pages: Pages): CommandEntry[] {
  * far fewer entries, and its result is not used.
  */
 export function sanity(entries: CommandEntry[]): string[] {
-  const problems: string[] = [];
-  const of = (kind: string) => entries.filter((e) => e.kind === kind);
-  const names = (kind: string) => new Set(of(kind).flatMap((e) => [e.name, ...(e.aliases || [])]));
-  const expect = (kind: string, min: number, required: string[]) => {
-    const list = of(kind);
-    if (list.length < min) problems.push(`${kind}: ${list.length} entries, expected at least ${min}`);
-    const have = names(kind);
-    for (const name of required) if (!have.has(name)) problems.push(`${kind}: ${name} is missing`);
-  };
-  expect('slash', 80, ['clear', 'compact', 'help', 'model', 'exit']);
-  expect('cli', 15, ['claude', 'claude -p "query"']);
-  expect('flag', 40, ['--print', '--model', '--output-format', '--permission-mode']);
-  expect('shortcut', 10, []);
-  const ids = new Set();
-  for (const e of entries) {
-    if (ids.has(e.id)) problems.push(`duplicate id ${e.id}`);
-    ids.add(e.id);
-    if (!e.description) problems.push(`${e.id}: no description`);
-  }
-  return problems;
+  return entryProblems(entries, [
+    ['slash', 80, ['clear', 'compact', 'help', 'model', 'exit']],
+    ['cli', 15, ['claude', 'claude -p "query"']],
+    ['flag', 40, ['--print', '--model', '--output-format', '--permission-mode']],
+    ['shortcut', 10, []],
+  ]);
 }
 
 export { CLI as id };

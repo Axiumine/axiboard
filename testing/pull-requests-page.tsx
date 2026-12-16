@@ -55,8 +55,7 @@ function point(page: () => Rec, seams: Seams): void {
     defaultsOf.set(seams.prDeps, defaults);
   }
   const { pr: prDefaults, actions: actionsDefaults } = defaults;
-  const piconsOf = (): Rec => ((win.PICONS ?? (globalThis as Rec).PICONS) as Rec | undefined) ?? {};
-  (seams.prDeps as Rec).PICONS = piconsOf;
+  (seams.prDeps as Rec).PICONS = (): Rec => ((win.PICONS ?? (globalThis as Rec).PICONS) as Rec | undefined) ?? {};
   for (const name of PR_CALLS) {
     const real = prDefaults[name] as Fn;
     (seams.prDeps as Rec)[name] = (...args: unknown[]) => (typeof win[name] === 'function' ? (win[name] as Fn)(...args) : real(...args));

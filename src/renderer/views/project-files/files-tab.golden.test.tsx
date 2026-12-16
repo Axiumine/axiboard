@@ -36,7 +36,6 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
   test(`project Files tab TypeScript equals legacy: ${name}`, { skip, timeout: TIMEOUT }, async () => {
     const { view, log, project } = await openPage(golden, {
       ...scenario.page,
-      legacy: false,
       install: async () => {
         const { installProjectFilesTab } = await import('./island');
         installProjectFilesTab();

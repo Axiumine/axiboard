@@ -63,7 +63,7 @@ const envMode: StreamParser<EnvState> = {
       state.quote = ch;
       return quotedToken(stream, state);
     }
-    if (stream.match(/^\$\{[^}]*\}?/) || stream.match(/^\$[A-Za-z_]\w*/)) return 'variable-2';
+    if (stream.match(/^\$\{[^}]*}?/) || stream.match(/^\$[A-Za-z_]\w*/)) return 'variable-2';
     // A plain value runs to the end of the line, or to a " #" that starts a comment.
     while (!stream.eol()) {
       const c = stream.peek();
@@ -80,7 +80,7 @@ const envMode: StreamParser<EnvState> = {
 function quotedToken(stream: StringStream, state: EnvState): string {
   const quote = state.quote;
   if (quote === '"') {
-    if (stream.match(/^\$\{[^}"]*\}?/) || stream.match(/^\$[A-Za-z_]\w*/)) return 'variable-2';
+    if (stream.match(/^\$\{[^}"]*}?/) || stream.match(/^\$[A-Za-z_]\w*/)) return 'variable-2';
     if (stream.match(/^\\./)) return 'string-2';
   }
   while (!stream.eol()) {

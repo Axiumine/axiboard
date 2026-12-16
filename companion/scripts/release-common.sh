@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+# shellcheck shell=bash
 # Shared by release-android.sh, release-ios.sh and build-apk.sh, which source
 # it.
 #

@@ -88,11 +88,8 @@ const folder = (/** @type {string} */ projectPath, /** @type {any[]} */ sessions
   sessions: sessions.map(s => ({ projectPath, ...s })),
 });
 
-/**
- * A project of the project tree (getProjectTree).
- * @param {string} id @param {string} name @param {string} root @param {Record<string, any>} [o]
- */
-function project(id, name, root, o = {}) {
+/** A project of the project tree (getProjectTree). */
+function project(/** @type {string} */ id, /** @type {string} */ name, /** @type {string} */ root, /** @type {Record<string, any>} */ o = {}) {
   return { id, name, slug: id, root, status: 'active', folders: [], sessions: [], tracks: [], ...o };
 }
 
@@ -201,8 +198,7 @@ function defaultConfig(/** @type {Record<string, any>} */ opts) {
 
 // ---- The window modes ----
 
-/** @param {string} mode @param {Record<string, any>} opts */
-function urlFor(mode, opts) {
+function urlFor(/** @type {string} */ mode, /** @type {Record<string, any>} */ opts) {
   const base = 'http://localhost/index.html';
   const q = (/** @type {Record<string, string>} */ o) => '?' + Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
   const projectId = opts.projectId || 'p1';
@@ -283,8 +279,8 @@ function xtermFakes(note) {
       el.className = 'xterm';
       el.innerHTML = '<div class="xterm-screen"></div><textarea class="xterm-helper-textarea"></textarea>';
       container.appendChild(el);
-      this.element = el;
-      this.textarea = el.querySelector('textarea');
+      // xterm's own types make these two read-only: the fake sets them on itself, as a plain assignment would.
+      Object.assign(this, { element: el, textarea: el.querySelector('textarea') });
     }
     attachCustomKeyEventHandler(/** @type {Function} */ fn) { this.keyHandler = fn; }
     onData(/** @type {Function} */ fn) { this.handlers.data.push(fn); return disposable(); }
@@ -607,7 +603,9 @@ async function loadAppPage(golden, opts = {}) {
   /**
    * A key press in the main window or in the sidebar's window (created in the window it is dispatched in).
    * Returns what the page did to it: whether the event was cancelled.
-   * @param {'main' | 'child'} where  @param {string} k  @param {any} [init]
+   * @param {'main' | 'child'} where
+   * @param {string} k
+   * @param {any} [init]
    * @param {string | Element | null} [target]  a selector looked up in that window, or an element; default its body
    */
   const press = async (where, k, init = {}, target = null) => {

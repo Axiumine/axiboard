@@ -6,8 +6,6 @@
 const { rendererScript } = require('../testing/renderer-classic');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 // R22a: the shell's running.ts, as a classic script (it reads the page's globals by bare name, so the stubs below are what it finds).

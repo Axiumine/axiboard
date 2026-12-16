@@ -113,7 +113,8 @@ export function createDocsRefresher({
     return part;
   }
 
-  async function fetchText(url: string): Promise<string> {
+  async function fetchText(url: string | null | undefined): Promise<string> {
+    if (!url) throw new Error('no version for this source');
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
@@ -125,9 +126,7 @@ export function createDocsRefresher({
     }
   }
 
-  async function refresh(cli: string): Promise<RefreshResult> {
-    const mod = catalog.commandsOf(cli);
-    if (!mod) return 'skipped';
+  async function refresh(cli: string, mod: CliModule): Promise<RefreshResult> {
     const known = load(cli);
     const pages: Record<string, string> = {};
     const base = current(cli) || packed(cli);
@@ -135,9 +134,7 @@ export function createDocsRefresher({
     try {
       for (const source of mod.SOURCES) {
         if (source.buildOnly || !source.url) continue;
-        const url = catalog.sourceUrl(cli, source, version);
-        if (!url) throw new Error(`no version for ${source.id}`);
-        pages[source.id] = await fetchText(url);
+        pages[source.id] = await fetchText(catalog.sourceUrl(cli, source, version));
       }
     } catch {
       // Offline or refused: try again tomorrow, not at every opening.
@@ -172,11 +169,12 @@ export function createDocsRefresher({
    * One refresh per CLI at a time.
    */
   function maybeRefresh(cli: string): Promise<RefreshResult> {
-    if (!catalog.commandsOf(cli)) return Promise.resolve('skipped');
+    const mod = catalog.commandsOf(cli);
+    if (!mod) return Promise.resolve('skipped');
     const active = running.get(cli);
     if (active) return active;
     if (now() - load(cli).checkedAt < ttlMs) return Promise.resolve('fresh');
-    const job = refresh(cli).catch((): RefreshResult => 'failed').finally(() => running.delete(cli));
+    const job = refresh(cli, mod).catch((): RefreshResult => 'failed').finally(() => running.delete(cli));
     running.set(cli, job);
     return job;
   }

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { parentPort, workerData } from 'worker_threads';
-import fs from 'fs';
-import path from 'path';
+import { readdirSync } from 'fs';
+import { join } from 'path';
 import { getFolderIndexMtimeMs } from '../main/folder-index-state';
 // What this worker uses of the default harness (Claude's reads the folder key too).
 interface ScanHarness {
@@ -31,16 +31,16 @@ const { deriveProjectPath, readSessionFile } = getHarness(DEFAULT_HARNESS);
 const PROJECTS_DIR = data.projectsDir;
 
 function readFolderFromFilesystem(folder: string): FolderResult | null {
-  const folderPath = path.join(PROJECTS_DIR, folder);
+  const folderPath = join(PROJECTS_DIR, folder);
   const projectPath = deriveProjectPath(folderPath, folder);
   if (!projectPath) return null;
   const sessions: unknown[] = [];
   const indexMtimeMs = getFolderIndexMtimeMs(folderPath);
 
   try {
-    const jsonlFiles = fs.readdirSync(folderPath).filter(f => f.endsWith('.jsonl'));
+    const jsonlFiles = readdirSync(folderPath).filter(f => f.endsWith('.jsonl'));
     for (const file of jsonlFiles) {
-      const s = readSessionFile(path.join(folderPath, file), folder, projectPath);
+      const s = readSessionFile(join(folderPath, file), folder, projectPath);
       if (s) sessions.push(s);
     }
   } catch {}
@@ -50,7 +50,7 @@ function readFolderFromFilesystem(folder: string): FolderResult | null {
 
 // Scan all folders
 try {
-  const folders = fs.readdirSync(PROJECTS_DIR, { withFileTypes: true })
+  const folders = readdirSync(PROJECTS_DIR, { withFileTypes: true })
     .filter(d => d.isDirectory() && d.name !== '.git')
     .map(d => d.name);
 

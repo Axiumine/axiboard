@@ -31,6 +31,8 @@ export function gitCommitTypeMessage(context: Pick<CommitInputContext, 'input' |
   if (input.value !== message) {
     input.select?.();
     // insertText fires `input`, which the dialog takes as typing.
+    // execCommand is the only way to type text that the field's own undo covers.
+    // noinspection JSDeprecatedSymbols
     const typed = typeof document.execCommand === 'function' && document.execCommand('insertText', false, message);
     if (!typed || input.value !== message) context.setMessage(message);
   }

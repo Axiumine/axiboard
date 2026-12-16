@@ -18,6 +18,7 @@
 # Needs a paid Apple Developer Program membership: EAS signs the build with a
 # distribution certificate, which a free Apple ID cannot have. Needs Xcode,
 # CocoaPods and fastlane on this Mac. See docs/releasing.md.
+# shellcheck source=/dev/null
 source "$(dirname "$0")/release-common.sh"
 release_args "$@"
 
@@ -28,6 +29,7 @@ command -v fastlane >/dev/null 2>&1 || fail "fastlane not found: brew install fa
 
 release_prepare
 
+# shellcheck disable=SC2154 # version is set by release-common.sh, sourced above
 out="dist/Axiboard-Mobile-$version.ipa"
 eas_cli build --platform ios --profile production --local --output "$out"
 release_submit ios "$out"

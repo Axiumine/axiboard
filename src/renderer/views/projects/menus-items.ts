@@ -232,7 +232,7 @@ export function sessionMoveItems(session: PSession, { inMenu = false }: { inMenu
       if (!name) return;
       const created = await window.api.createTrack(project.id, { name, cwd: null }) as { error?: string; track: { id: string } };
       if (created?.error) { alertOnTarget(created.error); return; }
-      move(project.id, created.track.id);
+      await move(project.id, created.track.id);
     } });
   }
   const others = (E.cachedProjectTreeAll?.projects || []).filter(p => p.status !== 'done' && p.id !== project?.id);
@@ -254,7 +254,7 @@ export function sessionMoveItems(session: PSession, { inMenu = false }: { inMenu
     onClick: () => {
       const name = project ? project.name : 'its project';
       if (!confirmOnTarget(`Remove ${E.sessionTitle(session)} from ${name}?\n\nThe session stays in the Sessions tab under its folder.`)) return;
-      move(null, null);
+      void move(null, null);
     },
   });
   else if (info?.byCwd) addGroup({ label: 'Filed by its folder', disabled: true });

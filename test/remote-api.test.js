@@ -356,9 +356,9 @@ test('a phone asks for the command catalog of a session by its id, and nothing e
 
 test('a phone reads the Env tab\'s list, makes a local.sh and keeps it out of Git, with checked parameters', async () => {
   const { api, calls } = setup({
-    'project-env-files': (id) => ({ ok: true, fileName: 'local.sh', entries: [{ path: '/work/p', kind: 'project', exists: true, gitIgnored: null }] }),
+    'project-env-files': () => ({ ok: true, fileName: 'local.sh', entries: [{ path: '/work/p', kind: 'project', exists: true, gitIgnored: null }] }),
     'create-project-env-file': (id, folder) => ({ ok: true, filePath: `${folder}/local.sh` }),
-    'exclude-project-env-file': (id, folder) => ({ ok: true, pattern: '/local.sh' }),
+    'exclude-project-env-file': () => ({ ok: true, pattern: '/local.sh' }),
   });
   assert.equal((await api.call('project-env-files', ['p1'])).result.entries[0].kind, 'project');
   assert.deepEqual((await api.call('create-project-env-file', ['p1', '/work/app'])).result, { ok: true, filePath: '/work/app/local.sh' });

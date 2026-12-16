@@ -607,7 +607,7 @@ function setSettings(projectId: string, patch: unknown) {
   }
   // Turned on: the folders without a graph are read now, the project folder first.
   if (!current.enabled && settings.enabled) {
-    for (const f of knowledgeFolders(projectId)) if (!settings.indexed[f.path]) autoIndex(projectId, f.path);
+    for (const f of knowledgeFolders(projectId)) if (!settings.indexed[f.path]) void autoIndex(projectId, f.path);
   }
   emit('knowledge-changed', { projectId, reason: 'settings' });
   return { ok: true, settings };
@@ -622,7 +622,7 @@ function projectCreated({ projectId }: { projectId?: string } = {}) {
   saveSettings(projectId, { ...settingsFor(projectId), enabled: true });
   emit('knowledge-changed', { projectId, reason: 'settings' });
   const root = projectFolder(projectId);
-  if (root) autoIndex(projectId, root.path);
+  if (root) void autoIndex(projectId, root.path);
 }
 
 /**
@@ -814,7 +814,7 @@ function knownName(projectId: string, folderPath: string): string {
 function markIndexed(folderPath: string, on: boolean) {
   for (const id of projectsWithFolder(folderPath)) {
     const s = settingsFor(id);
-    if (!!s.indexed[folderPath] === on) continue;
+    if ((s.indexed[folderPath] ?? false) === on) continue;
     if (on) s.indexed[folderPath] = true; else delete s.indexed[folderPath];
     saveSettings(id, s);
   }
@@ -866,7 +866,7 @@ async function status(projectId: string) {
     sourcePath: f.mode === 'worktree' ? f.sourcePath || null : null,
     branch: f.mode === 'worktree' ? f.branch || null : null,
     name: settings.names[f.path] || null,
-    shared: !!settings.share[f.path],
+    shared: settings.share[f.path] ?? false,
     indexed: false,
     index: null,
     job: jobFor(f.path),
@@ -1154,7 +1154,7 @@ async function index(projectId: string, folderPath: string, opts: IndexOpts = {}
       else { finished.state = 'failed'; finished.error = 'codebase-memory-mcp indexed the folder but lists no graph of it'; announceJob(folderPath); }
     }
     if (finished.state === 'succeeded') {
-      const wasIndexed = !!settingsFor(projectId).indexed[folderPath];
+      const wasIndexed = settingsFor(projectId).indexed[folderPath] ?? false;
       markIndexed(folderPath, true);
       watchEnabledFolders();
       // The brief names the folder once its first graph is there; a folder inside
@@ -1402,7 +1402,7 @@ function folderChanged({ projectId, folder, change }: FolderChange = {}) {
     reconcileSoon();
     return;
   }
-  if (change === 'attached' && settingsFor(projectId).enabled) autoIndex(projectId, folder.path);
+  if (change === 'attached' && settingsFor(projectId).enabled) void autoIndex(projectId, folder.path);
 }
 
 /** The folder sits inside another folder of the tab (of any project). */
@@ -1579,15 +1579,14 @@ function ignorePattern(rel: string) {
   return `/${escaped}/`;
 }
 
-/** The text without this module's block, and whether it had one. */
-function stripBlock(text: unknown) {
+/** The text without this module's block. */
+function stripBlock(text: unknown): string {
   const lines = String(text).split('\n');
   const start = lines.findIndex(l => l.trim() === IGNORE_START);
-  if (start < 0) return { text: String(text), had: false };
+  if (start < 0) return String(text);
   let end = lines.findIndex((l, i) => i > start && l.trim() === IGNORE_END);
   if (end < 0) end = lines.length - 1;
-  const rest = [...lines.slice(0, start), ...lines.slice(end + 1)].join('\n').replace(/\n{3,}/g, '\n\n');
-  return { text: rest, had: true };
+  return [...lines.slice(0, start), ...lines.slice(end + 1)].join('\n').replace(/\n{3,}/g, '\n\n');
 }
 
 function defaultRunGit(cwd: string, args: string[]): Promise<string | null> {
@@ -1629,17 +1628,15 @@ async function reconcileFolder(folderPath: string, known?: Map<string, FolderEnt
   if (stat) {
     try { text = fs.readFileSync(file, 'utf8'); } catch { return { changed: false }; }
   }
-  const { text: rest, had } = stripBlock(text);
+  const rest = stripBlock(text);
   const block = inside.length ? [IGNORE_START, ...inside.map(ignorePattern), IGNORE_END].join('\n') : '';
   const next = block ? `${rest.trimEnd() ? `${rest.trimEnd()}\n\n` : ''}${block}\n` : rest;
   if (next === text) { exclusionIssues.delete(folderPath); return { changed: false }; }
-  if (!block && !had) { exclusionIssues.delete(folderPath); return { changed: false }; }
   const isRepo = fs.existsSync(path.join(folderPath, '.git'));
   if (stat && isRepo && (await runGit(folderPath, ['ls-files', '--error-unmatch', '--', IGNORE_FILE])) != null) {
     if (inside.length) exclusionIssues.set(folderPath, { reason: 'tracked', inside }); else exclusionIssues.delete(folderPath);
     return { changed: false };
   }
-  if (!next.trim() && !stat) { exclusionIssues.delete(folderPath); return { changed: false }; }
   if (!next.trim()) fs.rmSync(file, { force: true });
   else fs.writeFileSync(file, next, 'utf8');
   if (!stat && isRepo) await keepOutOfGit(folderPath).catch(() => {});
@@ -1664,7 +1661,7 @@ async function keepOutOfGit(repo: string) {
 function overlapping(a: string, b: string): boolean {
   const ra = realOrResolved(a);
   const rb = realOrResolved(b);
-  const [outer, inner, innerReal, outerReal]: (string | null)[] = isInsidePath(rb, ra) ? [a, b, rb, ra] : isInsidePath(ra, rb) ? [b, a, ra, rb] : [null];
+  const [outer, innerReal, outerReal]: (string | null)[] = isInsidePath(rb, ra) ? [a, rb, ra] : isInsidePath(ra, rb) ? [b, ra, rb] : [null];
   if (!outer) return false;
   const issue = exclusionIssues.get(outer);
   if (!issue) return false;
@@ -2192,7 +2189,7 @@ function sessionLaunch(projectId: string | null | undefined, harnessId: string, 
     if (claudeConfigFile ? locator.registeredServer({ configPath: claudeConfigFile }) : agents.claude === 'global') return {};
     const dir = typeof cbmDir === 'function' ? cbmDir() : cbmDir;
     if (!dir) return {};
-    const file = path.join(dir, `mcp-${s.toolProfile || 'all'}.json`);
+    const file = path.join(dir, `mcp-${s.toolProfile}.json`);
     const config = { mcpServers: { [locator.SERVER_NAME]: { type: 'stdio', command: found.path, args } } };
     const text = JSON.stringify(config, null, 2) + '\n';
     try {

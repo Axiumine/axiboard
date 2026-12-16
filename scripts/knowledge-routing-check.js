@@ -36,8 +36,10 @@ const path = require('path');
 /** @typedef {Record<string | number, unknown>} EdgeType */
 
 // The main-process modules are TypeScript: run on its own (`node scripts/...`),
-// the script registers tsx for require(); under the tsx test runner it is there.
-if (!require.extensions['.ts']) require('tsx/cjs/api').register();
+// the script registers tsx for require(); under the tsx test runner it is there
+// already (the run was started with it: --import, in NODE_OPTIONS or the arguments).
+const tsxLoaded = /(^|[\s=/\\])tsx([\s/\\]|$)/.test([...process.execArgv, process.env.NODE_OPTIONS].join(' '));
+if (!tsxLoaded) require('tsx/cjs/api').register();
 
 // The two modules are TypeScript ending in `module.exports = api`, which a
 // checked script cannot see through: they are typed here by what it uses.
@@ -117,8 +119,9 @@ async function allRows(client, project, query) {
   return rows;
 }
 
-async function main() {
-  const folder = process.argv[2] ? path.resolve(process.argv[2]) : null;
+/** @param {string[]} [args] the command line after the script's name */
+async function main(args = process.argv.slice(2)) {
+  const folder = args[0] ? path.resolve(args[0]) : null;
   if (!folder) {
     console.error('Usage: node scripts/knowledge-routing-check.js <project folder>');
     process.exit(2);
@@ -187,4 +190,4 @@ if (require.main === module) {
   main().catch((err) => { console.error(err.message); process.exit(2); });
 }
 
-module.exports = { parseTable };
+module.exports = { parseTable, readBrief, inside, allRows, main };

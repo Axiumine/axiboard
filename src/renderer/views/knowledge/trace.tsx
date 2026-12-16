@@ -5,7 +5,7 @@
 // tree that opens one node at a time, since CBM gives the hops of a trace but not the links
 // between them, or as two lists.
 import { memo, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, FormEvent, MouseEvent } from 'react';
+import type { CSSProperties, SubmitEvent, MouseEvent } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import { KnIcon } from './components';
 import { KnOpt, KnSymbolRow, knErrorText, knField, useFullRedraw, useOnceAfterDraw, useRepaint, viewConnected } from './explore-common';
@@ -27,7 +27,7 @@ function NodeBar({ project, folder, d, byId, api }: { project: KnProject; folder
   const repaint = useRepaint();
   useLayoutEffect(() => {
     api.paint = repaint;
-    return () => { if (api.paint === repaint) api.paint = null; };
+    return () => { api.paint = null; };
   }, [api, repaint]);
   const n = d.selected ? byId.get(d.selected) : undefined;
   if (!n) return null;
@@ -54,8 +54,7 @@ export function TraceGraph({ project, folder, d, hostRef, full }: { project: KnP
   const bar = useRef<{ paint: (() => void) | null }>({ paint: null });
   const onNode = async (e: MouseEvent<HTMLButtonElement>, id: string) => {
     const btn = e.currentTarget;
-    const n = byId.get(id);
-    if (!n) return;
+    const n = byId.get(id) as TraceNode;
     d.selected = n.id;
     if (n.expandable && n.side !== 'root') {
       btn.classList.add('loading');
@@ -75,9 +74,8 @@ export function TraceGraph({ project, folder, d, hostRef, full }: { project: KnP
           <svg className="kn-graph-svg" width={width} height={height} aria-hidden="true">
             <defs><marker id="kn-arrowhead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" className="kn-arrowhead" /></marker></defs>
             {layout.edges.map((edge, i) => {
-              const a = byId.get(edge.from);
-              const b = byId.get(edge.to);
-              if (!a || !b) return null;
+              const a = byId.get(edge.from) as TraceNode;
+              const b = byId.get(edge.to) as TraceNode;
               const x1 = a.x + ox + KN_NODE_W;
               const y1 = a.y + pad + KN_NODE_H / 2;
               const x2 = b.x + ox;
@@ -144,7 +142,7 @@ const TracePageView = memo(function TracePageView({ project, folder, state: s, h
     await pending;
     if (viewConnected(hostRef)) full();
   };
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); void run(); };
+  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => { e.preventDefault(); void run(); };
   const onImport = async () => {
     const r = await knCall<{ canceled?: boolean; error?: unknown; sent: number; skipped: number; label: string }>('knowledgeImportTracesFile', project.id, folder, null);
     if (r?.canceled) return;

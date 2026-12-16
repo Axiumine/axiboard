@@ -13,7 +13,7 @@
 export const MESSAGE_WINDOW = 20;
 export const MESSAGE_TEXT_MAX = 8000;
 // Under this many characters a query finds no message, as with the trigram index.
-export const MESSAGE_SEARCH_MIN = 3;
+const MESSAGE_SEARCH_MIN = 3;
 
 /** The first and last texts of a conversation. */
 export interface MessageWindows {

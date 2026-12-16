@@ -23,6 +23,7 @@ import * as TextSearchLib from '../../../shared/src/text-search';
 import type { SearchOptions, DocumentMatch } from '../../../shared/src/text-search';
 import { readHistory, pushHistory } from '../ui/find/find-history';
 import { FIND_OPTION_ICONS } from '../ui/find/find-icons';
+import { rangesOfMatches } from '../ui/find/text-node-ranges';
 
 /** What is searched for in an editor: the regular expression, and the ranges it is limited to (Find in Selection). */
 interface SearchQuery { regex: RegExp; scope?: DocumentMatch[] | null }
@@ -290,16 +291,7 @@ function domTarget(root: HTMLElement): FindTarget & { clear(): void } {
         nodes.push({ node, start: text.length });
         text += node.nodeValue!;
       }
-      let first = 0;
-      for (const { from, to } of findMatches(text, regex)) {
-        while (first + 1 < nodes.length && nodes[first + 1].start <= from) first++;
-        let last = first;
-        while (last + 1 < nodes.length && nodes[last + 1].start < to) last++;
-        const range = document.createRange();
-        range.setStart(nodes[first].node, from - nodes[first].start);
-        range.setEnd(nodes[last].node, to - nodes[last].start);
-        matches.push({ from, to, range });
-      }
+      matches.push(...rangesOfMatches(nodes, findMatches(text, regex)));
       if (matches.length && typeof Highlight !== 'undefined') {
         CSS.highlights.set('editor-preview-find', new Highlight(...matches.map(m => m.range)));
       }
@@ -439,9 +431,9 @@ function createFindBar(parent: HTMLElement, target: FindTarget, { onReplaceInSou
     countEl.textContent = countText();
   }
 
+  /** Go to match `idx` of a list that has matches (step and goToFrom check). */
   function goTo(idx: number) {
     const list = matches();
-    if (!list.length) { countEl.textContent = countText(list); return; }
     const i = ((idx % list.length) + list.length) % list.length;
     target.reveal(list[i]);
     countEl.textContent = countText();
@@ -839,5 +831,5 @@ export {
   MATCH_LIMIT, KEY_SCOPE, editorRegExp, findMatches, nextMatchIndex, firstMatchAfter, parseLineTarget,
   searchState, setSearchQuery, findSupport, frameKeys, findKeymap, runEditorKeys,
   openSearch, closeSearch, openGotoLine, findNext, findPrevious, useSelectionForFind, saveCommand,
-  createFindBar, editorTarget, createPreviewFind, pushHistory, readHistory,
+  createFindBar, editorTarget, domTarget, createPreviewFind, pushHistory, readHistory,
 };

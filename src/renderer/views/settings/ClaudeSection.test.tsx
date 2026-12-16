@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Settings › Claude Code: the switch that adds the hook saving /btw answers to
 // Claude's settings (main/ipc/claude-hooks.ts), as the app says it stands.
-import * as React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { ClaudeSection } from './ClaudeSection';

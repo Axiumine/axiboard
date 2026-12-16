@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const claude = require(srcPaths.file('harnesses/claude'));
-const { getHarness, DEFAULT_HARNESS, availableHarnesses } = require(srcPaths.file('harnesses'));
+const { getHarness, DEFAULT_HARNESS } = require(srcPaths.file('harnesses'));
 
 // buildLaunchArgs was lifted out of main.js's open-terminal handler. These pin
 // the exact argv it used to build, so the move stays a move.

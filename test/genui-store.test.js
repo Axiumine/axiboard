@@ -100,6 +100,43 @@ test('prune without a folder does nothing', () => {
   assert.equal(store.prune(), 0);
 });
 
+test('a record that is gone while the folder is read is left out, and one that cannot be deleted stays for the next start', (t) => {
+  const old = store.save(input());
+  const stuck = store.save(input());
+  const gone = store.save(input());
+  age(old.id, 31);
+  age(stuck.id, 31);
+  const stat = fs.statSync;
+  const unlink = fs.unlinkSync;
+  t.mock.method(fs, 'statSync', (file, ...rest) => {
+    if (String(file).endsWith(`${gone.id}.json`)) throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+    return stat.call(fs, file, ...rest);
+  });
+  t.mock.method(fs, 'unlinkSync', (file, ...rest) => {
+    if (String(file).endsWith(`${stuck.id}.json`)) throw Object.assign(new Error('EACCES'), { code: 'EACCES' });
+    return unlink.call(fs, file, ...rest);
+  });
+  assert.equal(store.prune(), 1);
+  assert.equal(fs.existsSync(path.join(dir(), `${stuck.id}.json`)), true);
+  assert.equal(fs.existsSync(path.join(dir(), `${old.id}.json`)), false);
+  assert.equal(fs.existsSync(path.join(dir(), `${gone.id}.json`)), true);
+});
+
+test('with no data folder named the records are kept in the .axiboard folder of the home folder', (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'genui-home-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const saved = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
+  t.after(() => {
+    for (const [key, value] of Object.entries(saved)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+  });
+  delete process.env.AXIBOARD_DATA_DIR;
+  process.env.HOME = home;
+  process.env.USERPROFILE = home;
+  const record = store.save(input());
+  assert.equal(fs.existsSync(path.join(home, '.axiboard', 'genui', `${record.id}.json`)), true);
+  assert.deepEqual(store.get(record.id), record);
+});
+
 test('getGenUi: the handler of get-gen-ui answers the record, or null', () => {
   const handlers = new Map();
   ipc.register({ handle: (channel, fn) => handlers.set(channel, fn), on() {} }, { get: store.get });

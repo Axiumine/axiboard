@@ -388,7 +388,7 @@ test('a wait that is over before it starts leaves nothing behind either', async 
 });
 
 test('a wait that cannot read the states fails alone, and cleans up', async () => {
-  const sessions = new Map([['good', { busy: true }], ['bad', { busy: true }]]);
+  const sessions = /** @type {Map<string, any>} */ (new Map([['good', { busy: true }], ['bad', { busy: true }]]));
   const timers = new Set();
   const live = createLiveSessions({
     liveState: (id) => {

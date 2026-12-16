@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   LIST_MAX, isWithin, selectAll, invertSelection, togglePicked, topLevelPicks, trashQuestion, remapAfterTrash, failuresText, collectFolders,
-} = require(srcPaths.file('public/file-selection'));
+} = require('../shared/src/file-selection.ts');
 
 const sorted = set => [...set].sort();
 
@@ -76,4 +75,28 @@ test('Expand All opens folders level by level, without node_modules or .git, up 
   assert.deepEqual(await collectFolders(listDir, { maxFolders: 2 }), ['src', 'src/lib']);
   assert.deepEqual(await collectFolders(listDir, { maxDepth: 1 }), ['src']);
   assert.deepEqual(await collectFolders(async () => { throw new Error('gone'); }), []);
+});
+
+test('missing lists count as empty, and entries that are no path are left out', () => {
+  assert.deepEqual(topLevelPicks(null), []);
+  assert.deepEqual(topLevelPicks(['a', '', '/', null, 5]), ['a']);
+  assert.equal(isWithin('', ''), true);
+  assert.equal(isWithin(null, 'a'), false);
+  assert.deepEqual(remapAfterTrash(null, null), []);
+  assert.deepEqual(remapAfterTrash(['a', '', 'b'], undefined), ['a', 'b']);
+  assert.equal(trashQuestion(null).title, 'Move 0 items to the Trash?');
+  assert.equal(failuresText(null), '');
+});
+
+test('the count past the list says one folder or one file in the singular, and leaves out what there is none of', () => {
+  const entry = (rel, isDir) => ({ rel, isDir });
+  assert.match(trashQuestion([entry('a', true), entry('b', false)], { max: 1 }).detail, /^1 folder and 1 file\.\n\n/);
+  assert.match(trashQuestion([entry('a', true), entry('b', true)], { max: 1 }).detail, /^2 folders\.\n\n/);
+  assert.match(trashQuestion([entry('a', false), entry('b', false)], { max: 1 }).detail, /^2 files\.\n\n/);
+});
+
+test('Expand All takes a folder that answers nothing for a folder with nothing in it', async () => {
+  const listDir = async (rel) => (rel === '' ? [{ name: 'a', relativePath: 'a', type: 'directory' }, { name: 'x', relativePath: 'x', type: 'file' }] : null);
+  assert.deepEqual(await collectFolders(listDir), ['a']);
+  assert.deepEqual(await collectFolders(() => undefined), []);
 });

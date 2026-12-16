@@ -58,11 +58,12 @@ export function formDialogHtml({ title, bodyHtml, primaryLabel = 'OK', cancelLab
 /** Should this keydown submit the dialog (Enter, not composing, Cmd/Ctrl where needed, not a textarea's newline)? */
 export function isSubmitKey(e: KeyboardEvent, modifierEnterOnly = false): boolean {
   if (e.key !== 'Enter') return false;
+  // keyCode 229 is how Safari and Chromium mark the Enter that ends an IME composition: no other event field says it.
+  // noinspection JSDeprecatedSymbols
   if (e.isComposing || e.keyCode === 229) return false;
   if (modifierEnterOnly && !(e.metaKey || e.ctrlKey)) return false;
   const target = e.target as HTMLElement | null;
-  if (target && target.tagName === 'TEXTAREA' && !(e.metaKey || e.ctrlKey)) return false;
-  return true;
+  return !(target && target.tagName === 'TEXTAREA' && !(e.metaKey || e.ctrlKey));
 }
 
 export function openFormDialog(options: FormDialogOptions): FormDialogHandle {

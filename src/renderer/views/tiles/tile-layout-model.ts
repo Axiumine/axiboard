@@ -176,10 +176,10 @@ export const TILE_DROP_SIDES: readonly TileSide[] = Object.freeze(['left', 'righ
 export function placeTile(tree: MaybeNode, targetId: unknown, id: string, side: unknown): TileNode | null {
   if (!tree) return null;
   if (targetId === id || !TILE_DROP_SIDES.includes(side as TileSide) || !tileHasSession(tree, targetId)) return tileCopy(tree);
+  // Taking `id` out never takes `targetId` with it (they differ and the tree holds the target), so `rest` always holds the target.
   const rest = tileHasSession(tree, id) ? removeTile(tree, id) : tileCopy(tree);
-  if (!rest || !tileHasSession(rest, targetId)) return tileCopy(tree);
   const first = side === 'left' || side === 'up';
-  return tileReplaceLeaf(
+  return rest && tileReplaceLeaf(
     rest,
     node => sessionOf(node) === targetId,
     () => ({

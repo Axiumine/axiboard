@@ -7,6 +7,11 @@
  * renderer's vitest suite, vitest.config.mts) and, for every file, takes the better of the two for each of lines,
  * branches and functions.
  *
+ * The node suite runs through tsx, which puts esbuild's helpers (__copyProps, __toESM...) at the top of every file it
+ * turns to CommonJS; V8 counts their branches, mapped to line 1 of the file (or, in a file with no `export` statement
+ * of its own that imports a default or a namespace, to its first import), as never taken, and they are not code of
+ * ours. They are taken off a file that ran (coverage/node/coverage-final.json, from c8's json reporter).
+ *
  * What is held is the number of uncovered lines, branches and functions of each file, not a percentage: V8 counts
  * some branches only when the code around them has run in a given way, so a file's total moves a little from one run
  * to the next while what is left uncovered does not (60 branches with 8 uncovered on one run, 58 with 8 on the next).
@@ -21,6 +26,9 @@
  *   node scripts/check-coverage.ts                    check (npm run coverage:check)
  *   node scripts/check-coverage.ts --update-baseline  lower the counts
  *   node scripts/check-coverage.ts --init [--force]   write the counts from today's values
+ *   node scripts/check-coverage.ts --strict           no baseline: every file at 100% (npm run coverage:strict; the release)
+ *
+ * With no file in the baseline the gate is strict by itself; --strict is that, whatever the baseline lists.
  *
  * Exit 0: no file over its count. 1: one over. 2: a summary or the baseline is missing or unreadable.
  */
@@ -31,7 +39,11 @@ import { byCodePoint, parseFlags, STDIO, type Flags, type Io } from './gates/rat
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE_NAME = '.coverage-baseline.json';
-const SUMMARIES = ['coverage/node/coverage-summary.json', 'coverage/vitest/coverage-summary.json'];
+const NODE_SUMMARY = 'coverage/node/coverage-summary.json';
+const VITEST_SUMMARY = 'coverage/vitest/coverage-summary.json';
+const NODE_DETAIL = 'coverage/node/coverage-final.json';
+/** What esbuild's CommonJS output defines at the top of a file (tsx). */
+const LOADER_HELPERS = new Set(['__defProp', '__getOwnPropDesc', '__getOwnPropNames', '__hasOwnProp', '__export', '__copyProps', '__toCommonJS', '__toESM', '__create', '__getProtoOf', '__reExport', '__name']);
 const METRICS = ['lines', 'branches', 'functions'] as const;
 
 type Metric = (typeof METRICS)[number];
@@ -45,6 +57,15 @@ interface Count {
 }
 
 type Summary = Readonly<Record<string, Readonly<Record<Metric, Count>>>>;
+
+/** What c8 writes of a file in coverage-final.json (istanbul): the hit counts and where each branch and function is. */
+interface Detail {
+  readonly s: Readonly<Record<string, number>>;
+  readonly b: Readonly<Record<string, readonly number[]>>;
+  readonly branchMap: Readonly<Record<string, { readonly locations: readonly { readonly start: { readonly line: number } }[] }>>;
+  readonly f: Readonly<Record<string, number>>;
+  readonly fnMap: Readonly<Record<string, { readonly name: string; readonly loc: { readonly start: { readonly line: number } } }>>;
+}
 
 const NONE: Misses = { lines: 0, branches: 0, functions: 0 };
 
@@ -79,12 +100,73 @@ function mergeSummaries(root: string, summaries: readonly Summary[]): Record<str
   return Object.fromEntries([...files].sort(([a], [b]) => byCodePoint(a, b)));
 }
 
-function readSummaries(root: string): Summary[] {
-  return SUMMARIES.map((name) => {
-    const path = join(root, name);
-    if (!existsSync(path)) throw new Error(`${name} is missing: run npm run test:coverage first`);
-    return JSON.parse(readFileSync(path, 'utf8')) as Summary;
-  });
+function readSummary(root: string, name: string): Summary {
+  const path = join(root, name);
+  if (!existsSync(path)) throw new Error(`${name} is missing: run npm run test:coverage first`);
+  return JSON.parse(readFileSync(path, 'utf8')) as Summary;
+}
+
+/** The lines of a source file, or none when it is gone (a path in the report of another computer). */
+function sourceLines(file: string): readonly string[] {
+  return existsSync(file) ? readFileSync(file, 'utf8').split('\n') : [];
+}
+
+/**
+ * Whether esbuild's helpers are mapped to this line of a file: line 1, or, in a file that has no `export` statement of its
+ * own but imports a default or a namespace, its first import (an import has no branch of ours, so what is counted there is
+ * the helper's).
+ */
+function loaderLine(lines: readonly string[], line: number): boolean {
+  return line === 1 || (lines.at(line - 1) ?? '').startsWith('import ');
+}
+
+/** The branches the loader put at its lines of a file, which never run. */
+function loaderBranches(detail: Detail, lines: readonly string[]): number {
+  const maps = new Map(Object.entries(detail.branchMap));
+  return Object.entries(detail.b).reduce((sum, [id, counts]) => {
+    const locations = maps.get(id)?.locations ?? [];
+    return sum + counts.filter((count, i) => count === 0 && loaderLine(lines, locations.at(i)?.start.line ?? 0)).length;
+  }, 0);
+}
+
+/** The helper functions of the loader that never ran: the named ones, and the `get` of `__copyProps` (unnamed in the source). */
+function loaderFunctions(detail: Detail, lines: readonly string[]): number {
+  const fns = new Map(Object.entries(detail.fnMap));
+  const isHelper = (id: string): boolean => {
+    const fn = fns.get(id);
+    return fn !== undefined && (LOADER_HELPERS.has(fn.name) || (fn.name === 'get' && loaderLine(lines, fn.loc.start.line)));
+  };
+  return Object.entries(detail.f).filter(([id, count]) => count === 0 && isHelper(id)).length;
+}
+
+/** For each file of the node suite that ran: the loader's branches and functions that did not (see the head of this file). */
+function loaderNoise(root: string): ReadonlyMap<string, Misses> {
+  const path = join(root, NODE_DETAIL);
+  if (!existsSync(path)) return new Map();
+  const details = JSON.parse(readFileSync(path, 'utf8')) as Record<string, Detail>;
+  const ran = Object.entries(details).filter(([, detail]) => Object.values(detail.s).some((count) => count > 0));
+  return new Map(ran.map(([file, detail]): [string, Misses] => {
+    const lines = sourceLines(file);
+    return [file, { lines: 0, branches: loaderBranches(detail, lines), functions: loaderFunctions(detail, lines) }];
+  }));
+}
+
+const shrunk = (count: Count, noise: number): Count => ({ total: Math.max(count.total - noise, count.covered), covered: count.covered });
+
+/** The summary with the loader's branches and functions taken off the totals of the files that ran. */
+function withoutNoise(summary: Summary, noise: ReadonlyMap<string, Misses>): Summary {
+  return Object.fromEntries(
+    Object.entries(summary).map(([file, entry]) => {
+      const found = noise.get(file);
+      return [file, found === undefined ? entry : { ...entry, branches: shrunk(entry.branches, found.branches), functions: shrunk(entry.functions, found.functions) }];
+    }),
+  );
+}
+
+/** Every file's misses over the two suites, the node one without the loader's. */
+function measured(root: string): Record<string, Misses> {
+  const node = withoutNoise(readSummary(root, NODE_SUMMARY), loaderNoise(root));
+  return mergeSummaries(root, [node, readSummary(root, VITEST_SUMMARY)]);
 }
 
 function isFiles(value: unknown): value is Record<string, Misses> {
@@ -150,21 +232,31 @@ function totals(current: Files): string {
   return `${String(values.length)} files, ${String(full)} at 100%; uncovered ${sums}`;
 }
 
-function run(path: string, current: Files, flags: Flags, io: Io): number {
-  if (flags.init) {
-    if (existsSync(path) && !flags.force) {
-      io.err(`coverage: ${BASELINE_NAME} exists: use --force to overwrite`);
-      return 2;
-    }
-    writeCeilings(path, Object.fromEntries(Object.entries(current).filter(([, misses]) => !isFull(misses))));
-    io.out(`coverage: wrote ${BASELINE_NAME}; ${totals(current)}`);
-    return 0;
+/** --init: the baseline from today's values; it exists already, only --force replaces it. */
+function runInit(path: string, current: Files, flags: Flags, io: Io): number {
+  if (existsSync(path) && !flags.force) {
+    io.err(`coverage: ${BASELINE_NAME} exists: use --force to overwrite`);
+    return 2;
   }
-  const ceilings = loadCeilings(path);
+  writeCeilings(path, Object.fromEntries(Object.entries(current).filter(([, misses]) => !isFull(misses))));
+  io.out(`coverage: wrote ${BASELINE_NAME}; ${totals(current)}`);
+  return 0;
+}
+
+/** What a failed check says: strict, every file below 100%; else the files over their count. */
+function failure(strict: boolean, over: number): string {
+  if (strict) return `coverage FAILED (strict): ${String(over)} file(s) below 100% (see above). coverage/ has the reports.`;
+  return 'coverage FAILED: a new file below 100% or a file with more uncovered than before (see above). coverage/ has the reports.';
+}
+
+/** The check; strict reads no baseline. */
+function runCheck(path: string, current: Files, mode: { flags: Flags; strict: boolean }, io: Io): number {
+  const { flags, strict } = mode;
+  const ceilings = strict ? {} : loadCeilings(path);
   const verdict = compare(current, ceilings);
   for (const line of verdict.over) io.err(line);
   if (verdict.over.length > 0) {
-    io.err('coverage FAILED: a new file below 100% or a file with more uncovered than before (see above). coverage/ has the reports.');
+    io.err(failure(strict, verdict.over.length));
     return 1;
   }
   if (flags.update) {
@@ -177,21 +269,30 @@ function run(path: string, current: Files, flags: Flags, io: Io): number {
   return 0;
 }
 
+function run(path: string, current: Files, mode: { flags: Flags; strict: boolean }, io: Io): number {
+  const { flags, strict } = mode;
+  if (strict && (flags.init || flags.update)) {
+    io.err('coverage: --strict reads no baseline: it cannot go with --init or --update-baseline');
+    return 2;
+  }
+  return flags.init ? runInit(path, current, flags, io) : runCheck(path, current, mode, io);
+}
+
 function main(argv: readonly string[], io: Io = STDIO, root: string = ROOT): number {
-  const { flags, unknown } = parseFlags(argv);
+  const { flags, unknown } = parseFlags(argv.filter((arg) => arg !== '--strict'));
   if (flags === undefined) {
     io.err(`coverage: unknown argument: ${unknown}`);
     return 2;
   }
   try {
-    return run(join(root, BASELINE_NAME), mergeSummaries(root, readSummaries(root)), flags, io);
+    return run(join(root, BASELINE_NAME), measured(root), { flags, strict: argv.includes('--strict') }, io);
   } catch (error) {
     io.err(`coverage: ${error instanceof Error ? error.message : String(error)}`);
     return 2;
   }
 }
 
-export { compare, lowered, main, mergeSummaries, missed };
+export { compare, loaderNoise, lowered, main, mergeSummaries, missed, withoutNoise };
 
 const entry = process.argv.at(1);
 if (entry !== undefined && import.meta.url === pathToFileURL(resolve(entry)).href) {

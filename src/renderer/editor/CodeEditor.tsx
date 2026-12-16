@@ -109,8 +109,8 @@ function CodeEditor(props: CodeEditorProps) {
   const madeWith = useRef<string | undefined>(undefined);
 
   useLayoutEffect(() => {
-    const el = host.current;
-    if (!el) return undefined;
+    // The div this component renders holds the ref before its layout effect runs.
+    const el = host.current as HTMLDivElement;
     const {
       doc: text = '', filename, language, readOnly, wrap, statusBar, compact, changeMarks, file, hooks, onReady,
     } = initial.current;

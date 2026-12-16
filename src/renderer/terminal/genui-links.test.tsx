@@ -65,6 +65,16 @@ const provide = (provider: ReturnType<typeof createGenUiLinkProvider>, y: number
   return got;
 };
 
+/** A provider with one link on its first row and spy tooltips, the link, and a mouse event over it. */
+const hoverFixture = () => {
+  const showTooltip = vi.fn();
+  const hideTooltip = vi.fn();
+  const provider = createGenUiLinkProvider(fakeTerminal([[`axiboard-ui://${ID}`, false]], 40), vi.fn(), { showTooltip, hideTooltip });
+  const link = provide(provider, 1)![0]!;
+  const event = { clientX: 1, clientY: 2 } as MouseEvent;
+  return { showTooltip, hideTooltip, provider, link, event };
+};
+
 describe('createGenUiLinkProvider', () => {
   test('gives the link of a row with its range, and opens the id on activate', () => {
     const open = vi.fn();
@@ -105,11 +115,7 @@ describe('createGenUiLinkProvider', () => {
   });
 
   test('shows the hint on hover and hides it on leave, and gives nothing once disposed', () => {
-    const showTooltip = vi.fn();
-    const hideTooltip = vi.fn();
-    const provider = createGenUiLinkProvider(fakeTerminal([[`axiboard-ui://${ID}`, false]], 40), vi.fn(), { showTooltip, hideTooltip });
-    const link = provide(provider, 1)![0]!;
-    const event = { clientX: 1, clientY: 2 } as MouseEvent;
+    const { showTooltip, hideTooltip, provider, link, event } = hoverFixture();
     link.hover!(event, link.text);
     expect(showTooltip).toHaveBeenCalledWith(event, GENUI_LINK_HINT);
     expect(GENUI_LINK_HINT).toBe('Open the interface');
@@ -120,11 +126,7 @@ describe('createGenUiLinkProvider', () => {
   });
 
   test('a hover after the click (a slower provider answering late) shows no hint, until the mouse leaves', () => {
-    const showTooltip = vi.fn();
-    const hideTooltip = vi.fn();
-    const provider = createGenUiLinkProvider(fakeTerminal([[`axiboard-ui://${ID}`, false]], 40), vi.fn(), { showTooltip, hideTooltip });
-    const link = provide(provider, 1)![0]!;
-    const event = { clientX: 1, clientY: 2 } as MouseEvent;
+    const { showTooltip, hideTooltip, link, event } = hoverFixture();
     link.hover!(event, link.text);
     link.activate({} as MouseEvent, link.text);
     expect(hideTooltip).toHaveBeenCalled();

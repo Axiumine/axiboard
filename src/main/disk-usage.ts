@@ -453,7 +453,7 @@ export function createDiskUsage({ listProjects, measure, measureMany, listMounts
   }
 
   function get({ force = false }: { force?: boolean } = {}) {
-    if (force || !result || now() - measuredAt > maxAgeMs) start();
+    if (force || !result || now() - measuredAt > maxAgeMs) void start();
     return {
       ok: true,
       measuring: !!running,

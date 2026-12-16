@@ -8,7 +8,6 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 const { SQUAD_PRESETS, squadLaunchPlan } = require(srcPaths.file('public/squad-presets'));
@@ -33,7 +32,7 @@ const REVIEWER = [
   'Read the repository\'s instructions, then end your turn. When a message line arrives, run read_messages. Review what each "Review:" message names, and answer its sender with send_message (subject starting with "Review:"): each finding with file and line, or "no findings". You do not edit files.',
 ].join('\n');
 
-const filled = (text, values) => text.replace(/\{(\w+)\}/g, (_match, key) => values[key]);
+const filled = (text, values) => text.replace(/\{(\w+)}/g, (_match, key) => values[key]);
 
 test('pair: the lead first, on Claude, then the reviewer, on Codex; both prompts have the goal and the squad', () => {
   const plan = squadLaunchPlan('pair', 'Fix the parser');

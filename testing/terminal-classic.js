@@ -35,7 +35,7 @@ let built = null;
 /** The IIFE that sets `__axTerminalModules` to the modules' exports (built once). */
 function modulesScript() {
   if (built) return built;
-  const text = buildWithShims({
+  built = buildWithShims({
     stdin: {
       contents: [
         "export * from './index';",
@@ -64,7 +64,6 @@ function modulesScript() {
     define: { 'process.env.NODE_ENV': '"production"' },
     logLevel: 'silent',
   }, SHIMMED);
-  built = text;
   return built;
 }
 

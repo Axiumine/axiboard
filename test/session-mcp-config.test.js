@@ -140,7 +140,7 @@ test('OpenCode gets no HTTP server', (t) => {
 // --- Claude's file ---
 
 test('the folder and the file are for this user only, whatever the umask, also when the folder was there', onPosix, (t) => {
-  const before = process.umask();
+  const before = process.umask(0o077);
   t.after(() => process.umask(before));
   for (const umask of [0, 0o022, 0o277]) {
     for (const there of [null, 0o755, 0o777, 0o500]) {
@@ -202,9 +202,21 @@ test('a file that cannot be written is an error, and leaves nothing', (t) => {
     mock.mock.restore();
     assert.ok(calls > 0, `${step} is used`);
     assert.equal(error?.code, 'ENOSPC', step);
-    assert.ok(!String(error.message).includes('t1'), step);
+    assert.ok(!String(error?.message).includes('t1'), step);
     assert.deepEqual(fs.readdirSync(dir), ['b.json'], step);
   }
+});
+
+test('when the temporary file cannot be removed either, the first error is the one thrown', onPosix, (t) => {
+  const dir = newFolder(t);
+  const rename = t.mock.method(fs, 'renameSync', () => { throw Object.assign(new Error('rename failed'), { code: 'ENOSPC' }); });
+  const remove = t.mock.method(fs, 'rmSync', () => { throw Object.assign(new Error('rm failed'), { code: 'EACCES' }); });
+  assert.throws(() => forClaude(dir), { code: 'ENOSPC' });
+  const removed = remove.mock.callCount();
+  rename.mock.restore();
+  remove.mock.restore();
+  assert.equal(removed, 1);
+  assert.equal(fs.readdirSync(dir).length, 1, 'it stays for the next clean-up');
 });
 
 test('a temporary file of somebody else is neither used nor removed', onPosix, (t) => {
@@ -378,7 +390,7 @@ test('what herdr-core says is shown without tokens, what looks like one, names o
   // From before the app was started again: its value is not known any more.
   for (const text of [`Bearer ${token}`, `${name}=${token}`, `"${token}"`, token, `\\"${token}\\"`]) {
     assert.equal(withoutSecrets(text, []).includes(token), false, text);
-    assert.match(withoutSecrets(text), /\[token\]/);
+    assert.match(withoutSecrets(text), /\[token]/);
   }
   const kept = `${'a'.repeat(42)} ${'b'.repeat(44)} /Users/demo/app/src.js 0f3c-11 ${'d4'.repeat(31)}d`;
   assert.equal(shown(kept), kept);

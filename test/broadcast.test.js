@@ -49,6 +49,20 @@ test('a destination that throws does not stop the others', () => {
   assert.match(errors[0], /file-changed: socket closed/);
 });
 
+test('a destination that throws something that is not an Error is said as it is', () => {
+  const originalError = console.error;
+  const errors = [];
+  console.error = (msg) => errors.push(msg);
+  const removers = [addSink(() => { throw 'out of sockets'; }), addSink(() => { throw null; })];
+  try {
+    emit('file-changed', '/tmp/a.md');
+  } finally {
+    for (const remove of removers) remove();
+    console.error = originalError;
+  }
+  assert.deepEqual(errors, ['[broadcast] file-changed: out of sockets', '[broadcast] file-changed: null']);
+});
+
 test('with no destination an event is dropped quietly', () => {
   assert.doesNotThrow(() => emit('status-update', 'Indexing…', 'info'));
 });

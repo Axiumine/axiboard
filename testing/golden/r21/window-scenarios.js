@@ -24,8 +24,7 @@ const { runScenario, OPENERS } = require('./window-page');
 /** @type {Record<string, (golden: any) => Promise<object>>} */
 const SCENARIOS = {};
 
-/** @param {string} name @param {import('./window-page').WindowPageOptions} opts @param {(page: any, add: (label: string, more?: object) => void) => Promise<void>} body */
-const scenario = (name, opts, body) => { SCENARIOS[name] = golden => runScenario(golden, opts, body); };
+const scenario = (/** @type {string} */ name, /** @type {import('./window-page').WindowPageOptions} */ opts, /** @type {(page: any, add: (label: string, more?: object) => void) => Promise<void>} */ body) => { SCENARIOS[name] = golden => runScenario(golden, opts, body); };
 
 /** The styles in the head of a document, in order (kind and what tells them apart). @param {any} doc */
 const heads = doc => [...doc.head.children].map((/** @type {any} */ c) => `${c.localName}${c.getAttribute('href') ? ' ' + c.getAttribute('href') : ''}${c.localName === 'style' ? ' ' + c.textContent : ''}`);
@@ -304,8 +303,7 @@ const KINDS = /** @type {Array<[string, (w: any) => any]>} */ ([
   ['react-owned x-overlay', w => { const n = div(w, 'x-overlay'); n.setAttribute('data-react-owned', ''); return n; }],
   ['classless div', w => div(w, '')],
 ]);
-/** @param {any} w @param {string} className */
-function div(w, className) {
+function div(/** @type {any} */ w, /** @type {string} */ className) {
   const node = w.document.createElement('div');
   if (className) node.className = className;
   return node;
@@ -317,9 +315,8 @@ function div(w, className) {
  * put it (nothing moves it any more), any other node through appendToPageBody; once for each of the two
  * ways the legacy page appended them (appendChild, append), as the goldens were written: the window it landed in
  * and whether the main window was asked to come forward (in `calls`).
- * @param {any} p @param {(label: string, more?: object) => void} add @param {string} state
  */
-async function appendEach(p, add, state) {
+async function appendEach(/** @type {any} */ p, /** @type {(label: string, more?: object) => void} */ add, /** @type {string} */ state) {
   const put = (/** @type {any} */ w, /** @type {any} */ node) => {
     const pw = w.__pageWindows;
     const kind = pw.overlayKindOf(node);
@@ -368,7 +365,7 @@ scenario('routing-redocked', {}, async (p, add) => {
 
 scenario('routing-last-input', {}, async (p, add) => {
   await p.detach();
-  for (const type of /** @type {const} */ (['pointerdown', 'keydown', 'contextmenu'])) {
+  for (const type of /** @type {Array<'pointerdown' | 'keydown' | 'contextmenu'>} */ (['pointerdown', 'keydown', 'contextmenu'])) {
     const node = div(p.w, 'ctx-menu');
     await p.press('child', type);
     await p.run((/** @type {any} */ w) => w.__pageWindows.placeOverlay(node));

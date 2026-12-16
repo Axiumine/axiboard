@@ -9,13 +9,17 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { installProjectList } = require('../testing/project-list-vm');
 
-const { pickerStartFolder } = require(srcPaths.file('folder-picker'));
+const { pickerStartFolder, LAST_ADDED_FOLDER_KEY } = require(srcPaths.file('folder-picker'));
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ax-picker-'));
 test.after(() => fs.rmSync(root, { recursive: true, force: true }));
 const repo = path.join(root, 'code', 'api');
 const other = path.join(root, 'docs', 'site');
 for (const dir of [repo, other]) fs.mkdirSync(dir, { recursive: true });
+
+test('the folder added last is kept under a settings key of its own', () => {
+  assert.equal(LAST_ADDED_FOLDER_KEY, 'lastAddedFolder');
+});
 
 test('the picker starts in the parent of the first folder given', () => {
   assert.equal(pickerStartFolder([repo, other]), path.join(root, 'code'));

@@ -51,8 +51,7 @@ const legacySessionWindow = () => legacyExists('session-window.js');
 /** @type {Record<string, (golden: any) => Promise<object>>} */
 const SCENARIOS = {};
 
-/** @param {any} golden @param {any} opts @param {(page: any, add: any) => Promise<void>} body */
-const run = (golden, opts, body) => runPage(golden, loadSessionWindowPage(golden, opts), body);
+const run = (/** @type {any} */ golden, /** @type {any} */ opts, /** @type {(page: any, add: any) => Promise<void>} */ body) => runPage(golden, loadSessionWindowPage(golden, opts), body);
 /** A session window for S1. @param {any} golden @param {any} opts @param {(page: any, add: any) => Promise<void>} body */
 const runWindow = (golden, opts, body) => run(golden, { window: 'session', sessionId: 'S1', ...opts }, body);
 

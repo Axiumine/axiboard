@@ -54,7 +54,7 @@ export function createFileWindow(
   function openWindow(title: string, query: Record<string, string>): BrowserWindow {
     const win = get().createPageWindow('file', { ...FILE_WINDOW_SPEC, title }, { offset: 24 * viewerFileWindows.size });
     viewerFileWindows.add(win);
-    win.loadFile(get().appPaths.page('file-window.html'), { query });
+    void win.loadFile(get().appPaths.page('file-window.html'), { query });
     win.on('closed', () => { viewerFileWindows.delete(win); fileOf.delete(win); });
     return win;
   }

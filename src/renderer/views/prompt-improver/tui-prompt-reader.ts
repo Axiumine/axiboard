@@ -102,8 +102,7 @@ const firstNonSpace = (row: Row): number => row.chars.findIndex((c) => c !== ' '
 // The last row with something on it: a TUI that has just started draws at
 // the top, with empty rows under it.
 function lastFilled(rows: Row[]): number {
-  for (let i = rows.length - 1; i >= 0; i--) if (rowText(rows[i]).trim()) return i;
-  return -1;
+  return rows.findLastIndex((row) => rowText(row).trim() !== '');
 }
 
 /**

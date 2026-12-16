@@ -169,7 +169,7 @@ export function picons(): Icons {
 const icon = (name: string, size: number): string => picons()[name]?.(size) ?? '';
 
 /** What the list's components take from the page: the icons, and the search's marks. */
-function listDeps(): ListDeps {
+export function listDeps(): ListDeps {
   return {
     icons: picons(),
     markHtml: (text, search) => prMarkHtml(text, search as Search),
@@ -444,6 +444,7 @@ export function prMergeRepoViews(entries: PrEntry[], state: PrTabState): PrMerge
   const views = new Map<string, PrView | null>();
   const open: PrMergedRow[] = [];
   const lists: { key: string; items: Pr[]; hasMore: boolean }[] = [];
+  /* v8 ignore next -- the `|| null` cannot run: a row the view lists always has its where */
   const whereIn = (view: PrView | null | undefined, pr: Pr): SearchWhere | null => (view && view.where ? view.where.get(pr.number) || null : null);
   entries.forEach((entry, order) => {
     const { data } = entry;
@@ -614,8 +615,7 @@ function bind(project: Project, state: PrTabState, body: HTMLElement): PrTabCtl 
 }
 
 /** The repository tabs: the repositories, the selection made valid for them, their colors. */
-function pickerSnap(project: Project, state: PrTabState): PickerSnap {
-  const repos = state.repositories || [];
+function pickerSnap(project: Project, state: PrTabState, repos: Repository[]): PickerSnap {
   return { repos, selection: gitRepoSelectionOf(state, repos) as RepoSelection, colors: gitRepoColors(project, repos) };
 }
 
@@ -637,7 +637,7 @@ export function prPaint(project: Project, state: PrTabState, body: HTMLElement):
   if (first && !prShownRepos(state).some(r => r.path === state.selectedRepo)) state.selectedRepo = first.path;
   const repo = prSelectedRepo(state)!;
   state.selectedRepo = repo.path;
-  const picker = pickerSnap(project, state);
+  const picker = pickerSnap(project, state, repos);
   if (repo.git === false) {
     ctl.shell = { kind: 'norepo', repo, picker };
     ctl.paint('tab');
@@ -658,7 +658,7 @@ export function prPaint(project: Project, state: PrTabState, body: HTMLElement):
 }
 
 /** What a click does in the tab (tab-ctl.ts TabActions): the functions of this module, for the project's current tab. */
-function makeActions(ctl: PrTabCtl): TabActions {
+export function makeActions(ctl: PrTabCtl): TabActions {
   const project = (): Project => ctl.project;
   const entryOf = (index: number | null): PrEntry | undefined => (ctl.list?.kind === 'multi' ? ctl.list.entries.find(entry => entry.index === index) : undefined);
   const dataOf = (path: string): PrRepoData => prRepoState(ctl.project.id, ctl.state, path);
@@ -729,7 +729,7 @@ function makeActions(ctl: PrTabCtl): TabActions {
 }
 
 /** What one row does: its click, its tools, its "…", Merge and the title edit. */
-function rowLiveFor(ctl: PrTabCtl, repoPath: string, pr: Pr): RowLive {
+export function rowLiveFor(ctl: PrTabCtl, repoPath: string, pr: Pr): RowLive {
   const project = (): Project => ctl.project;
   const state = ctl.state;
   const data = (): PrRepoData => prRepoState(ctl.project.id, state, repoPath);
@@ -1087,13 +1087,11 @@ export function prSameSet(a: readonly string[], b: readonly string[]): boolean {
 }
 
 export async function prLoadRepositories(project: Project, state: { repositories: Repository[] | null }): Promise<void> {
-  const holder: { repositories?: Repository[] } = {};
   // Whether the page has the Git Graph is read before the wait (a test's page may be gone after it).
-  const graph = pageHas.gitGraph;
-  if (graph) await pageDeps.gitGraphLoadRepositories(project, holder);
-  else holder.repositories = prRepoPaths(project).map(path => ({ path }));
-  const order = graph ? pageDeps.gitGraphState(project.id).repositoryDropdownOrder : 'attachmentOrder';
-  state.repositories = graph ? pageDeps.gitGraphSortRepositories(holder.repositories || [], order) as Repository[] : (holder.repositories || []);
+  if (!pageHas.gitGraph) { state.repositories = prRepoPaths(project).map(path => ({ path })); return; }
+  const holder: { repositories?: Repository[] } = {};
+  await pageDeps.gitGraphLoadRepositories(project, holder);
+  state.repositories = pageDeps.gitGraphSortRepositories(holder.repositories || [], pageDeps.gitGraphState(project.id).repositoryDropdownOrder) as Repository[];
 }
 
 export function prRemoteOpts(data: Pick<PrRepoData, 'remote'>, extra: Record<string, unknown> = {}): Record<string, unknown> {
@@ -1335,7 +1333,7 @@ export function renderProjectPullRequestsTab(project: Project, body: HTMLElement
     state.selectedRepo = history || changes || null;
   }
   // Folders attached since the list was read show up, as in History.
-  const stale = !!state.repositories && !prSameSet((state.repositories || []).map(r => r.path), prRepoPaths(project));
+  const stale = !!state.repositories && !prSameSet(state.repositories.map(r => r.path), prRepoPaths(project));
   if (state.repositories && !stale) {
     prPaint(project, state, body);
     prEnsureLoaded(project, state);

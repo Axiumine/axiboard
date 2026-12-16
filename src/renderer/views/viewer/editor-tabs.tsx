@@ -545,7 +545,7 @@ export class EditorTabs {
       this.opts.onActivate?.(null);
       this.opts.onEmpty?.();
     } else if (wasActive && select) {
-      this.select(this.tabs[Math.min(at, this.tabs.length - 1)]);
+      void this.select(this.tabs[Math.min(at, this.tabs.length - 1)]);
     }
   }
 
@@ -571,7 +571,6 @@ export class EditorTabs {
     const platform = window.api.platform;
     const reveal = platform === 'darwin' ? 'Reveal in Finder'
       : platform === 'win32' ? 'Reveal in File Explorer' : 'Open Containing Folder';
-    const icon = (name: string): string => { const draw = (ICONS as Record<string, ((size: number) => string) | undefined>)[name]; return draw ? draw(14) : ''; };
     const toClose = (action: string): EditorTab[] => editorTabsToClose(this.tabs, action, tab, other => this.isDirty(other));
     const closing = (label: string, action: string): EditorTabMenuItem => ({
       label, disabled: !toClose(action).length, onClick: () => this.closeSeveral(toClose(action), { keep: tab }),
@@ -589,11 +588,11 @@ export class EditorTabs {
       { label: 'Copy Path', onClick: () => window.api.writeClipboard(tab.path) },
       { label: 'Copy Relative Path', disabled: relative === null, onClick: () => window.api.writeClipboard(relative) },
       { sep: true },
-      { label: reveal, icon: icon('folderOpen'), onClick: () => this._revealInSystem(tab) },
-      { label: 'Reveal in Explorer View', icon: icon('folderSearch'), disabled: !inTree, onClick: () => inTree?.() },
+      { label: reveal, icon: ICONS.folderOpen(14), onClick: () => this._revealInSystem(tab) },
+      { label: 'Reveal in Explorer View', icon: ICONS.folderSearch(14), disabled: !inTree, onClick: () => inTree?.() },
       { sep: true },
-      { label: tab.pinned ? 'Unpin' : 'Pin', icon: icon('pin'), onClick: () => this.setPinned(tab, !tab.pinned) },
-      { label: 'Open in New Window', icon: icon('popOut'), onClick: () => this.openInWindow(tab) },
+      { label: tab.pinned ? 'Unpin' : 'Pin', icon: ICONS.pin(14), onClick: () => this.setPinned(tab, !tab.pinned) },
+      { label: 'Open in New Window', icon: ICONS.popOut(14), onClick: () => this.openInWindow(tab) },
     ];
   }
 

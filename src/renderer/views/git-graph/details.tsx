@@ -669,16 +669,6 @@ export function gitGraphDetailsDrawn(_project: GgProject, state: GgState, _body:
   gitGraphPlaceFileView(container, state);
 }
 
-/** Kept under the legacy name: the listeners are handlers of the components now, so only the part after the draw is left. */
-export function gitGraphWireDetailsPanel(project: GgProject, state: GgState, body: GgBody, container: HTMLElement): void {
-  gitGraphDetailsDrawn(project, state, body, container);
-}
-
-/** Kept under the legacy name (see gitGraphWireDetailsPanel): the open file's viewer back in its place. */
-export function gitGraphWireOpenFile(project: GgProject, state: GgState, body: GgBody, container: HTMLElement): void {
-  gitGraphDetailsDrawn(project, state, body, container);
-}
-
 export function gitGraphCloseDetails(project: GgProject, state: GgState, body: GgBody): void {
   const wasMaximized = !!state.uncommittedMaximized;
   state.uncommittedMaximized = false;

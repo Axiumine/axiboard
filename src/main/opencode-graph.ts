@@ -235,7 +235,7 @@ export function createOpencodeGraph({ service, registered, realpath, timers, log
     const found = await service.discover();
     if (found.ok) {
       for (const entry of folders.values()) {
-        if (!entry.running && (entry.checkedIn !== found.id || timers.now() >= entry.dueAt)) check(entry, found);
+        if (!entry.running && (entry.checkedIn !== found.id || timers.now() >= entry.dueAt)) void check(entry, found);
       }
     }
     watch();

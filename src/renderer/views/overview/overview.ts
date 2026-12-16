@@ -516,7 +516,7 @@ export function openSessionNormally(id: string | null): void {
   } finally {
     ovState.exit = null;
   }
-  if (away) loadProjects();
+  if (away) void loadProjects();
   if (!exit.shown) (ovState.originalShowSession || showSessionNow)(id);
 }
 

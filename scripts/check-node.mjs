@@ -49,9 +49,10 @@ export function requiredNode() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const range = requiredNode();
   if (!satisfies(process.version, range)) {
-    const major = (RANGE.exec(range) || [])[1]?.split('.')[0] || '';
+    // satisfies() has thrown already for a range that RANGE does not match.
+    const major = /** @type {RegExpExecArray} */ (RANGE.exec(range))[1].split('.')[0];
     console.error(`Axiboard needs Node ${range}; this is Node ${process.version.replace(/^v/, '')}.`);
-    if (major) console.error(`Install Node ${major} (nvm install ${major}, fnm install ${major}, or nodejs.org) and run the command again.`);
+    console.error(`Install Node ${major} (nvm install ${major}, fnm install ${major}, or nodejs.org) and run the command again.`);
     process.exit(1);
   }
 }

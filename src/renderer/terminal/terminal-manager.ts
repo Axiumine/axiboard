@@ -31,7 +31,6 @@ import { commandOf, isShortcut } from '../app/shortcuts/bindings';
 import { createTerminalZoomAddon, setTerminalFit, terminalFontSize, terminalInitialRows } from './terminal-zoom';
 import { replaceable } from '../app/shell/replaceable';
 import { pageGpu } from './terminal-gpu';
-import type { TerminalTheme } from './terminal-themes';
 import { listenOnBothWindows, queryAllInPage, queryInPage } from '../views/sidebar/owner-document';
 import { app, el, openSessions, sessionMap } from '../app/shell/state';
 import { focusGridCard, gridCards, handleSessionNavKey, isLineJumpKey, isSessionNavKey, showGridView, toggleGridView, wrapInGridCard } from '../views/grid/grid-view';
@@ -53,8 +52,6 @@ import { syncTileLayout } from '../views/tiles/tile-view';
 import { onSessionShown } from '../views/project-page/routing';
 import { noteScreen } from '../app/nav/nav-back';
 import { projectHelpers } from '../views/projects/helpers-island';
-type Position = { x: number; y: number };
-type MenuItem = { head?: string; label?: string; hint?: string; onClick?: () => void };
 
 /** A session row, as the app shell keeps it (the fields the terminals read). */
 export interface TerminalSession {
@@ -364,8 +361,7 @@ export function forgetTerminalHistory(sessionId: string | null | undefined): voi
   writeTerminalHistoryStore(store);
 }
 
-function saveTerminalHistory(entry: TerminalEntry | null | undefined): void {
-  if (!entry) return;
+function saveTerminalHistory(entry: TerminalEntry): void {
   clearTimeout(entry.historySaveTimer ?? undefined);
   entry.historySaveTimer = null;
   const sessionId = entry.session?.sessionId;
@@ -383,8 +379,7 @@ function saveTerminalHistory(entry: TerminalEntry | null | undefined): void {
   writeTerminalHistoryStore(Object.fromEntries(keep));
 }
 
-function scheduleTerminalHistorySave(entry: TerminalEntry | null | undefined): void {
-  if (!entry) return;
+function scheduleTerminalHistorySave(entry: TerminalEntry): void {
   if (entry.session?.archived) {
     forgetTerminalHistory(entry.session.sessionId);
     return;
@@ -393,8 +388,7 @@ function scheduleTerminalHistorySave(entry: TerminalEntry | null | undefined): v
   entry.historySaveTimer = setTimeout(() => saveTerminalHistory(entry), TERMINAL_HISTORY_SAVE_DELAY);
 }
 
-function restoreTerminalHistory(entry: TerminalEntry | null | undefined): void {
-  if (!entry) return;
+function restoreTerminalHistory(entry: TerminalEntry): void {
   // A renderer reload reattaches to a still-live main-process PTY, whose own
   // buffer is replayed in full. Only add the persisted tail when a new PTY is
   // about to resume the session, otherwise the same output appears twice.
@@ -780,7 +774,7 @@ function showSessionNow(sessionId: string): void {
     document.querySelectorAll('.terminal-container').forEach(el => el.classList.remove('visible'));
     el('placeholder').style.display = 'none';
     hidePlanViewer();
-    if (session) showTerminalHeader(session);
+    if (session) void showTerminalHeader(session);
     if (entry) {
       entry.element.classList.add('visible');
       entry.terminal.focus();

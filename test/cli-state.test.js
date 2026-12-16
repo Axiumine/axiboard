@@ -64,3 +64,16 @@ test("only a session's own status records count, and the TUI's idle one", () => 
   assert.equal(isOwnStatusReport(record('idle'), null), true);
   assert.equal(isOwnStatusReport(record('busy'), null), false);
 });
+
+test('a report that needs attention without words asks for input in its own', () => {
+  const session = {};
+  assert.deepEqual(applyStatusReport(session, { state: 'attention' }), [['terminal-notification', 'Needs your input', 'attention']]);
+});
+
+test('status records are taken out of the output, and a start that never ends is carried only while it can still be a record', () => {
+  const { takeStatusRecords } = require(srcPaths.file('cli-state'));
+  assert.deepEqual(takeStatusRecords('a\x1b]7501;busy\x07b\x1b]7501;idle\x1b\\c'), { reports: ['busy', 'idle'], rest: '' });
+  assert.deepEqual(takeStatusRecords('out\x1b]7501;bus'), { reports: [], rest: '\x1b]7501;bus' });
+  assert.deepEqual(takeStatusRecords('out\x1b]75'), { reports: [], rest: '\x1b]75' });
+  assert.deepEqual(takeStatusRecords(`\x1b]7501;${'x'.repeat(5000)}`), { reports: [], rest: '' });
+});

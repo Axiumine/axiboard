@@ -2,15 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The split layout model: a binary tree of panes (dwindle tiling, as in Hyprland
 // and bspwm). public/tile-layout-model.js is pure: no DOM, no storage.
-const srcPaths = require('../testing/paths');
 const { legacyScript } = require('../testing/renderer-classic');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
-const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
 // Objects made inside the vm have its prototypes; compare plain copies.
 const plain = value => JSON.parse(JSON.stringify(value));
 

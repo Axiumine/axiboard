@@ -17,7 +17,6 @@ process.env.TZ = 'UTC';
 import '../../../../testing/pull-requests-page-setup';
 import { test } from 'vitest';
 import path from 'node:path';
-import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as gitGraphRender from '../git-graph/render';
 import * as Workspace from '../git-workspace/workspace';

@@ -53,7 +53,7 @@ async function paste(view: EditorView) {
 function cut(view: EditorView) {
   const text = selectedText(view);
   if (!text) return;
-  writeClipboard(text);
+  void writeClipboard(text);
   view.dispatch(view.state.replaceSelection(''), { userEvent: 'delete.cut', scrollIntoView: true });
   view.focus();
 }
@@ -76,7 +76,7 @@ function menuItems(view: EditorView): MenuItem[] {
     { label: 'Change All Occurrences', hint: keyHint('⇧⌘L', 'Ctrl+Shift+L'), run: run(selectAllOccurrences) },
     { sep: true },
     editable ? { label: 'Cut', hint: keyHint('⌘X', 'Ctrl+X'), disabled: !hasSelection, run: () => cut(view) } : null,
-    { label: 'Copy', hint: keyHint('⌘C', 'Ctrl+C'), disabled: !hasSelection, run: () => { writeClipboard(selectedText(view)); view.focus(); } },
+    { label: 'Copy', hint: keyHint('⌘C', 'Ctrl+C'), disabled: !hasSelection, run: () => { void writeClipboard(selectedText(view)); view.focus(); } },
     editable ? { label: 'Paste', hint: keyHint('⌘V', 'Ctrl+V'), run: () => paste(view) } : null,
   ];
   if (editable) {

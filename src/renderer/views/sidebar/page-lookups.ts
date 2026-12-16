@@ -48,8 +48,8 @@ export function queryAllInPage<E extends Element = Element>(selector: string): E
   const found = Array.from(document.querySelectorAll(selector)) as E[];
   const other = otherDocument();
   if (!other) return found;
-  const seen = new Set<Element>(found);
-  for (const element of Array.from(other.querySelectorAll(selector))) if (!seen.has(element)) found.push(element as E);
+  // The two documents hold different nodes: nothing is found twice.
+  for (const element of Array.from(other.querySelectorAll(selector))) found.push(element as E);
   return found;
 }
 

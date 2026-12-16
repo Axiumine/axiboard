@@ -12,10 +12,10 @@
 // Nothing outside this file should assume any of that. See harnesses/index.js
 // for the shape every harness implements.
 
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import crypto from 'node:crypto';
+import { closeSync, existsSync, fstatSync, openSync, readSync, readdirSync, type Stats } from 'node:fs';
+import { homedir } from 'node:os';
+import { basename, join } from 'node:path';
+import { createHash } from 'node:crypto';
 import { scanLines } from '../jsonl-scan';
 import { claudeFolderPath } from '../claude-accounts';
 import { encodeProjectPath } from '../encode-project-path';
@@ -81,7 +81,7 @@ const groupsByProject = true;
 // --- Layout ---
 
 function sessionsRoot(): string {
-  return path.join(os.homedir(), '.claude', 'projects');
+  return join(homedir(), '.claude', 'projects');
 }
 
 /**
@@ -95,13 +95,13 @@ function sessionsRoot(): string {
  * surfaces the shell's own error.
  */
 function available(): boolean {
-  return fs.existsSync(sessionsRoot());
+  return existsSync(sessionsRoot());
 }
 
 /** Folder keys under sessionsRoot(). For Claude these are encoded project paths. */
 function listFolders(): string[] {
   try {
-    return fs.readdirSync(sessionsRoot(), { withFileTypes: true })
+    return readdirSync(sessionsRoot(), { withFileTypes: true })
       .filter(d => d.isDirectory() && d.name !== '.git')
       .map(d => d.name);
   } catch {
@@ -122,9 +122,9 @@ function folderForProject(projectPath: string): string | null {
 /** Transcript files inside a folder directory, as absolute paths. */
 function listTranscripts(dir: string): string[] {
   try {
-    return fs.readdirSync(dir)
+    return readdirSync(dir)
       .filter(f => f.endsWith('.jsonl'))
-      .map(f => path.join(dir, f));
+      .map(f => join(dir, f));
   } catch {
     return [];
   }
@@ -137,12 +137,12 @@ function listTranscripts(dir: string): string[] {
  */
 /** Claude names each transcript after its session id. */
 function sessionIdFromPath(filePath: string): string {
-  return path.basename(filePath, '.jsonl');
+  return basename(filePath, '.jsonl');
 }
 
 function transcriptPath({ sessionId, folder, sessionFile }: { sessionId: string; folder: string; sessionFile?: string | null }): string {
   if (sessionFile) return sessionFile;
-  return path.join(folderPath(folder), sessionId + '.jsonl');
+  return join(folderPath(folder), sessionId + '.jsonl');
 }
 
 // --- Project path derivation ---
@@ -165,27 +165,27 @@ function extractCwdFromJsonl(filePath: string): string | null {
 /** The project a folder belongs to, read out of any transcript it contains. */
 function deriveProjectPath(folderPath: string): string | null {
   try {
-    const entries = fs.readdirSync(folderPath, { withFileTypes: true });
+    const entries = readdirSync(folderPath, { withFileTypes: true });
     // Check direct .jsonl files first
     for (const e of entries) {
       if (e.isFile() && e.name.endsWith('.jsonl')) {
-        const cwd = extractCwdFromJsonl(path.join(folderPath, e.name));
+        const cwd = extractCwdFromJsonl(join(folderPath, e.name));
         if (cwd) return cwd;
       }
     }
     // Check session subdirectories (UUID folders with subagent .jsonl files)
     for (const e of entries) {
       if (!e.isDirectory()) continue;
-      const subDir = path.join(folderPath, e.name);
+      const subDir = join(folderPath, e.name);
       try {
-        const subFiles = fs.readdirSync(subDir, { withFileTypes: true });
+        const subFiles = readdirSync(subDir, { withFileTypes: true });
         for (const sf of subFiles) {
           let jsonlPath: string | undefined;
           if (sf.isFile() && sf.name.endsWith('.jsonl')) {
-            jsonlPath = path.join(subDir, sf.name);
+            jsonlPath = join(subDir, sf.name);
           } else if (sf.isDirectory() && sf.name === 'subagents') {
-            const agentFiles = fs.readdirSync(path.join(subDir, 'subagents')).filter(f => f.endsWith('.jsonl'));
-            if (agentFiles.length > 0) jsonlPath = path.join(subDir, 'subagents', agentFiles[0]);
+            const agentFiles = readdirSync(join(subDir, 'subagents')).filter(f => f.endsWith('.jsonl'));
+            if (agentFiles.length > 0) jsonlPath = join(subDir, 'subagents', agentFiles[0]);
           }
           if (jsonlPath) {
             const cwd = extractCwdFromJsonl(jsonlPath);
@@ -221,13 +221,13 @@ function needsIdDetection(): boolean {
 function readLaunchSignals(filePath: string): LaunchSignals | null {
   let head: string;
   try {
-    const fd = fs.openSync(filePath, 'r');
+    const fd = openSync(filePath, 'r');
     try {
       const buf = Buffer.alloc(524288);
-      const bytes = fs.readSync(fd, buf, 0, buf.length, 0);
+      const bytes = readSync(fd, buf, 0, buf.length, 0);
       head = buf.toString('utf8', 0, bytes);
     } finally {
-      fs.closeSync(fd);
+      closeSync(fd);
     }
   } catch { return null; }
 
@@ -278,15 +278,15 @@ function matchesLaunch(signals: LaunchSignals | null, { forkFrom, spawnedAt }: P
 
 const HEAD_BYTES = 4096;          // guard window for append-only transcripts
 
-function hashHead(fd: number, stat: fs.Stats): string {
+function hashHead(fd: number, stat: Stats): string {
   const n = Math.min(HEAD_BYTES, stat.size);
   if (n === 0) return '';
   const buf = Buffer.allocUnsafe(n);
-  if (fs.readSync(fd, buf, 0, n, 0) !== n) throw new Error('JSONL head changed during read');
+  if (readSync(fd, buf, 0, n, 0) !== n) throw new Error('JSONL head changed during read');
   // Version the state: v2 cached capped text and included non-conversation records.
   // Rebuild those rows only when their transcript next changes.
   // Include file identity so an atomic replacement with the same prefix resets.
-  return 'v3:' + crypto.createHash('sha1')
+  return 'v3:' + createHash('sha1') // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- a short content fingerprint to tell versions apart, not a security use
     .update(`${stat.dev}:${stat.ino}:`).update(buf).digest('hex');
 }
 
@@ -361,11 +361,11 @@ function applyLine(line: string, st: ParseState): void {
  * are outside this append-only contract; a full re-index is needed for those.
  */
 function readSessionFile(filePath: string, folder: string, projectPath: string | null, prev: SessionRow | null = null): SessionRow | null {
-  const sessionId = path.basename(filePath, '.jsonl');
+  const sessionId = basename(filePath, '.jsonl');
   let fd: number | null = null;
   try {
-    fd = fs.openSync(filePath, 'r');
-    const stat = fs.fstatSync(fd);
+    fd = openSync(filePath, 'r');
+    const stat = fstatSync(fd);
     const fileMtime = stat.mtime.toISOString();
     const headHash = hashHead(fd, stat);
     const canResume = !!prev && !!headHash
@@ -384,7 +384,7 @@ function readSessionFile(filePath: string, folder: string, projectPath: string |
     // rather than saving partial metadata under a supposedly up-to-date mtime.
     const { consumed, read, tail } = scanLines(fd, start, (line: string) => applyLine(line, st), stat.size);
     if (tail) applyLine(tail, st);
-    const after = fs.fstatSync(fd);
+    const after = fstatSync(fd);
     if (after.size < stat.size || (after.size === stat.size && after.mtimeMs !== stat.mtimeMs)) return null;
     if (!st.summary || st.messageCount < 1) return null;
     return {
@@ -406,7 +406,7 @@ function readSessionFile(filePath: string, folder: string, projectPath: string |
   } catch {
     return null;
   } finally {
-    if (fd !== null) { try { fs.closeSync(fd); } catch {} }
+    if (fd !== null) { try { closeSync(fd); } catch {} }
   }
 }
 
@@ -564,6 +564,4 @@ const harness = {
 
 // Checked against the interface without the excess-property check: each
 // harness also exports helpers of its own.
-harness satisfies Harness;
-
-module.exports = harness;
+module.exports = harness satisfies Harness;

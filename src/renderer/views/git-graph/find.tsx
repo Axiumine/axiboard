@@ -7,7 +7,7 @@
 // settings/; the toggle here only opens and closes it. The widget is a React
 // component drawn in the tab's live root (paint.tsx), with its own handlers.
 import { useMemo } from 'react';
-import type { FormEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactElement } from 'react';
+import type { ChangeEvent, InputEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactElement } from 'react';
 import type { GgBody, GgProject, GgState } from './types';
 import { pageDeps } from './page-deps';
 import { gitGraphFindMatches } from './helpers';
@@ -37,17 +37,17 @@ export function GgFindWidget({ state }: { state: GgState }): ReactElement | null
   if (!state.findOpen) return null;
   const { findMatches, findIndex } = found(state);
   const run = ctx ? (input: HTMLInputElement) => gitGraphFindRun(ctx.project, ctx.state, ctx.body, input) : null;
-  const onInput = run ? (e: FormEvent<HTMLInputElement>) => run(e.currentTarget) : undefined;
+  const onInput = run ? (e: InputEvent<HTMLInputElement>) => run(e.currentTarget) : undefined;
   const onKeyDown = ctx ? (e: ReactKeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') { e.preventDefault(); gitGraphFindStep(ctx.project, ctx.state, ctx.body, e.shiftKey ? -1 : 1); }
   } : undefined;
-  const findInput = (e: { currentTarget: HTMLElement }) => e.currentTarget.closest('.gg-find-widget')?.querySelector<HTMLInputElement>('#gg-find-input');
-  const onCase = run && ctx ? (e: ReactMouseEvent<HTMLInputElement> | FormEvent<HTMLInputElement>) => {
+  // The widget's own search box: the checkbox is drawn inside the widget that holds it.
+  const findInput = (e: { currentTarget: HTMLElement }) => (e.currentTarget.closest('.gg-find-widget') as HTMLElement).querySelector('#gg-find-input') as HTMLInputElement;
+  const onCase = run && ctx ? (e: ReactMouseEvent<HTMLInputElement> | ChangeEvent<HTMLInputElement>) => {
     ctx.state.findCaseSensitive = e.currentTarget.checked;
-    const input = findInput(e);
-    if (input) run(input);
+    run(findInput(e));
   } : undefined;
-  const onOpenDetails = ctx ? (e: FormEvent<HTMLInputElement>) => { ctx.state.findAlsoOpenDetails = e.currentTarget.checked; } : undefined;
+  const onOpenDetails = ctx ? (e: ChangeEvent<HTMLInputElement>) => { ctx.state.findAlsoOpenDetails = e.currentTarget.checked; } : undefined;
   const step = (dir: number) => (ctx ? () => gitGraphFindStep(ctx.project, ctx.state, ctx.body, dir) : undefined);
   const close = ctx ? () => { ctx.state.findOpen = false; gitGraphPaint(ctx.project, ctx.state, ctx.body); } : undefined;
   return (
@@ -76,11 +76,6 @@ export function gitGraphFindRun(project: GgProject, state: GgState, body: GgBody
 export function gitGraphFindDrawn(_state: GgState, body: GgBody): void {
   const input = body.querySelector<HTMLInputElement>('#gg-find-input');
   if (input) input.focus();
-}
-
-/** The name the tab published for Find's wiring: now only the focus after a draw. */
-export function gitGraphWireFindWidget(_project: GgProject, state: GgState, body: GgBody): void {
-  gitGraphFindDrawn(state, body);
 }
 
 export function gitGraphFindStep(project: GgProject, state: GgState, body: GgBody, dir: number): void {

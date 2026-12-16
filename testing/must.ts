@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// For the tests that read an element of a list or a record they know is there: it hands back the value, or stops the
+// test with a plain message, so no `!`, no `as` and no guard that a lint rule calls needless is needed.
+
+/** `value`, or an Error naming what was not there. */
+export function must<T>(value: T | null | undefined, what = 'a value the test needs'): T {
+  if (value === undefined || value === null) throw new Error(`${what} is missing`);
+  return value;
+}
+
+/** A handler React gave a DOM element it drew (`onClick`, `onInput`, `ref`...), for a test that calls it by hand. */
+export function reactHandler(el: Element, name: string): (...args: unknown[]) => unknown {
+  const entry = Object.entries(el).find(([key]) => key.startsWith('__reactProps'));
+  const props = must(entry, 'the React props of the element')[1] as Record<string, (...args: unknown[]) => unknown>;
+  return must(props[name], `the ${name} handler of the element`);
+}
+
+/** Argument `arg` of call `call` of a mock, for a test that checks what a method was given. */
+export function callArg(fn: { mock: { calls: unknown[][] } }, call: number, arg: number): unknown {
+  return must(fn.mock.calls[call], `call ${call} of the mock`)[arg];
+}
+
+/** The element of the page with this id. */
+export function byId(id: string): HTMLElement {
+  return must(document.getElementById(id), `#${id}`);
+}
+
+/** The first element under `root` that matches the selector. */
+export function first(root: ParentNode, selector: string): HTMLElement {
+  return must(root.querySelector<HTMLElement>(selector), selector);
+}

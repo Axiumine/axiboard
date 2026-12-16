@@ -2,14 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The tabs of the editors (public/editor-tabs.js): their labels, what stays
 // open behind them, and a session's file panel built on them (views/files/file-panel.ts).
-const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
-
-const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
 
 // The tabs are React (EditorTabsView.tsx): they run in a jsdom window. Its
 // element lists answer as the arrays of the fake DOM this test had did
@@ -652,11 +647,9 @@ test('a right click on a tab opens its menu without showing the tab', () => {
   const menus = [];
   context.showContextMenu = (items, position) => menus.push({ items, position });
   tabs.activate(b);
-  let prevented = false;
   const click = new context.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 6 });
   tabs.bar.children[0].dispatchEvent(click);
-  prevented = click.defaultPrevented;
-  assert.equal(prevented, true);
+  assert.equal(click.defaultPrevented, true);
   assert.equal(tabs.active, b);
   assert.deepEqual({ ...menus[0].position }, { x: 5, y: 6 });
   assert.deepEqual(Array.from(menus[0].items).filter(item => !item.sep).map(item => item.label), [

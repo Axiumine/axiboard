@@ -22,20 +22,9 @@
 // as data instead.
 
 import { allow, allowEvent } from './remote-api';
-import { isPath, type Check } from './remote-checks';
+import { arrayOf, fields, isBool, isInt, isPath, isPlainObject, isString, isText, oneOf, optional, type Check } from './remote-checks';
 
-const isString = (max: number): Check => v => typeof v === 'string' && v.length > 0 && v.length <= max;
-const isText = (max: number): Check => v => typeof v === 'string' && v.length <= max;
 const isId = isString(200);
-const isBool: Check = v => typeof v === 'boolean';
-const isInt = (min: number, max: number): Check => v => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
-const optional = (check: Check): Check => v => v === undefined || v === null || check(v);
-const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const arrayOf = (check: Check, max: number): Check => v => Array.isArray(v) && v.length <= max && v.every(check);
-const oneOf = (...values: unknown[]): Check => v => values.includes(v);
-const fields = (checks: Record<string, Check>, required: string[] = []): Check => v => isPlainObject(v)
-  && required.every(key => v[key] !== undefined)
-  && Object.keys(v).every(key => Object.hasOwn(checks, key) && checks[key](v[key]));
 /** A JSON value no larger than `max` bytes (a tool's arguments, a trace). */
 const smallJson = (max: number): Check => v => {
   try { return Buffer.byteLength(JSON.stringify(v)) <= max; } catch { return false; }

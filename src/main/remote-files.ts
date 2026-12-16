@@ -301,9 +301,8 @@ const UPLOAD_ID = /^[A-Za-z0-9_-]{16,64}$/;
 const STALE_UPLOAD_MS = 24 * 60 * 60 * 1000;
 const UPLOAD_INTERRUPTED = 'The upload was interrupted. Try again.';
 
-/** `name`, or "name (1).ext", "name (2).ext"… when `folder` has an entry of that name already. */
+/** For a `name` that `folder` has an entry of already: "name (1).ext", "name (2).ext"… the first that is free. */
 function freeEntryName(folder: string, name: string): string {
-  if (!entryExists(path.join(folder, name))) return name;
   // extname is '' for ".env", so a dotfile keeps its whole name as the stem.
   const ext = path.extname(name);
   const stem = ext ? name.slice(0, -ext.length) : name;
@@ -369,7 +368,7 @@ export async function uploadProjectFileChunk(projectPath: string, folderRelative
         fd = fs.openSync(part, 'r+');
       } catch (err) {
         if (errorCode(err) === 'ENOENT') return { ok: false, error: UPLOAD_INTERRUPTED };
-        throw err;
+        return { ok: false, error: errorMessage(err) };
       }
       try {
         if (fs.fstatSync(fd).size < offset) return { ok: false, error: UPLOAD_INTERRUPTED };
@@ -385,7 +384,7 @@ export async function uploadProjectFileChunk(projectPath: string, folderRelative
     let target = path.join(folder, name);
     if (entryExists(target)) {
       if (conflict === 'replace') {
-        if (fs.lstatSync(target).isDirectory()) throw new Error(`A folder called "${name}" is already there`);
+        if (fs.lstatSync(target).isDirectory()) return { ok: false, error: `A folder called "${name}" is already there` };
         await trash(target);
       } else {
         target = path.join(folder, freeEntryName(folder, name));
@@ -417,6 +416,39 @@ export function createPhoneFiles({ roots, readRoots = () => [], shell, uploadsDi
   const finishedUploads = new Map<unknown, UploadResult>();
   const known = (projectPath: unknown): projectPath is string => typeof projectPath === 'string' && roots().includes(projectPath);
   const readable = (projectPath: unknown): projectPath is string => known(projectPath) || (typeof projectPath === 'string' && readRoots().includes(projectPath));
+  /**
+   * The files of the folders whose path ends with `name`, as { root,
+   * relativePath }: the session's folder first (when it is one of them or
+   * inside one), then the folders in the order they are listed.
+   */
+  async function locateByName(name: string, cwd: unknown, folders: RealFolder[]): Promise<LocatedFile[]> {
+    const listed = [...roots(), ...readRoots()];
+    const searched: string[] = [];
+    if (typeof cwd === 'string' && path.isAbsolute(cwd)) {
+      try {
+        const real = fs.realpathSync(cwd);
+        if (folders.some(({ real: folder }) => isInside(folder, real))) searched.push(cwd);
+      } catch {}
+    }
+    for (const folder of listed) if (folders.some(entry => entry.folder === folder)) searched.push(folder);
+    const placed: LocatedFile[] = [];
+    for (const match of await findFilesByName(name, searched)) {
+      let real: string;
+      try { real = fs.realpathSync(match.filePath); } catch { continue; }
+      const owner = folders.find(({ real: folder }) => isInside(folder, real));
+      if (owner) placed.push({ root: owner.folder, relativePath: path.relative(owner.real, real) });
+    }
+    return placed;
+  }
+  async function guard<T extends object>(paths: unknown[], fn: () => T | Promise<T>): Promise<Failure | ({ ok: true } & T)> {
+    if (!paths.every(known)) return refused;
+    try {
+      return { ok: true, ...await fn() };
+    } catch (err) {
+      return { ok: false, error: errorMessage(err) };
+    }
+  }
+
   return {
     list(projectPath, relativePath) {
       if (!known(projectPath)) return refused;
@@ -516,38 +548,4 @@ export function createPhoneFiles({ roots, readRoots = () => [], shell, uploadsDi
       ? projectSearch.search(projectPath, options, { caller: `phone:${client?.device?.id || 'phone'}` }) : refused),
     replace: (projectPath, options) => (known(projectPath) ? projectSearch.replace(projectPath, options) : refused),
   };
-
-  /**
-   * The files of the folders whose path ends with `name`, as { root,
-   * relativePath }: the session's folder first (when it is one of them or
-   * inside one), then the folders in the order they are listed.
-   */
-  async function locateByName(name: string, cwd: unknown, folders: RealFolder[]): Promise<LocatedFile[]> {
-    const listed = [...roots(), ...readRoots()];
-    const searched: string[] = [];
-    if (typeof cwd === 'string' && path.isAbsolute(cwd)) {
-      try {
-        const real = fs.realpathSync(cwd);
-        if (folders.some(({ real: folder }) => isInside(folder, real))) searched.push(cwd);
-      } catch {}
-    }
-    for (const folder of listed) if (folders.some(entry => entry.folder === folder)) searched.push(folder);
-    const placed: LocatedFile[] = [];
-    for (const match of await findFilesByName(name, searched)) {
-      let real: string;
-      try { real = fs.realpathSync(match.filePath); } catch { continue; }
-      const owner = folders.find(({ real: folder }) => isInside(folder, real));
-      if (owner) placed.push({ root: owner.folder, relativePath: path.relative(owner.real, real) });
-    }
-    return placed;
-  }
-
-  async function guard<T extends object>(paths: unknown[], fn: () => T | Promise<T>): Promise<Failure | ({ ok: true } & T)> {
-    if (!paths.every(known)) return refused;
-    try {
-      return { ok: true, ...await fn() };
-    } catch (err) {
-      return { ok: false, error: errorMessage(err) };
-    }
-  }
 }

@@ -1249,14 +1249,14 @@ test("a phone opens the plan's files by their paths: the tracker and the todos r
 
     const tracker = await call('read-project-file', [project.root, './plan-tracker.md']);
     assert.equal(tracker.readOnly, true);
-    assert.match(tracker.content, /^- \[x\] one$/m);
-    assert.match((await call('read-project-file', [project.root, 'todos.md'])).content, /^- \[ \] Call back$/m);
+    assert.match(tracker.content, /^- \[x] one$/m);
+    assert.match((await call('read-project-file', [project.root, 'todos.md'])).content, /^- \[ ] Call back$/m);
     const refused = await call('save-project-file', [project.root, 'todos.md', '- [ ] other\n']);
     assert.equal(refused.ok, false);
     assert.match(refused.error, /cannot be saved as text/);
 
     const chunk = await call('read-project-file-chunk', [project.root, 'plan-tracker.md', 0]);
-    assert.match(Buffer.from(chunk.base64, 'base64').toString('utf8'), /^- \[x\] one$/m);
+    assert.match(Buffer.from(chunk.base64, 'base64').toString('utf8'), /^- \[x] one$/m);
     assert.equal((await call('read-project-file-chunk', [project.root, 'plan-tracker.md', 9999])).ok, false);
 
     assert.deepEqual(await call('locate-file', [path.join(project.root, 'plan-tracker.md')]), { ok: true, root: project.root, relativePath: 'plan-tracker.md', type: 'file' });

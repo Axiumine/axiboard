@@ -167,8 +167,6 @@ async function loadSessionsPage(golden, opts = {}) {
   };
   /** @type {any[] | null} */
   let lastMenu = null;
-  /** @type {Array<{ el: any }>} */
-  const terminals = [];
 
   const env = await golden.loadLegacy({
     html,
@@ -206,7 +204,12 @@ async function loadSessionsPage(golden, opts = {}) {
       // The two caches of app.js hold the same session objects.
       w.cachedAllProjects = opts.allFolders ? JSON.parse(JSON.stringify(allFolders)) : w.cachedProjects;
       for (const folder of w.cachedAllProjects) {
-        folder.sessions = folder.sessions.map((/** @type {any} */ s) => w.sessionMap.get(s.sessionId) || (w.sessionMap.set(s.sessionId, s), s));
+        folder.sessions = folder.sessions.map((/** @type {any} */ s) => {
+          const known = w.sessionMap.get(s.sessionId);
+          if (known) return known;
+          w.sessionMap.set(s.sessionId, s);
+          return s;
+        });
       }
       w.showArchived = false;
       w.activeTab = 'sessions';
@@ -228,7 +231,6 @@ async function loadSessionsPage(golden, opts = {}) {
       w.__openTerminal = (/** @type {string} */ id) => {
         const el = doc.createElement('div');
         w.openSessions.set(id, { terminal: { focus: () => log.push(`terminal.focus ${id}`) }, element: el });
-        terminals.push({ el });
       };
 
       // ---- app.js: slug state, refreshSidebar, the search exclusions, the unread marks ----

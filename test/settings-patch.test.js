@@ -108,12 +108,21 @@ test('a side effect that rejects does not stop the next one', async () => {
 test('the settings announced and returned are the ones stored after the side effects', async () => {
   // Another patch saved while the language servers were stopping.
   const ctx = setup(undefined, {
-    onLanguageServers: async () => { await null; ctx.store.global.visibleSessionCount = 7; },
+    onLanguageServers: async () => { await Promise.resolve(); ctx.store.global.visibleSessionCount = 7; },
   });
   const result = await ctx.patcher.patch('global', { languageServers: false });
   const expected = { sidebarWidth: 340, languageServers: false, visibleSessionCount: 7 };
   assert.deepEqual(result, { ok: true, settings: expected });
   assert.deepEqual(ctx.events, [['global-settings-changed', { settings: expected, changed: ['languageServers'] }]]);
+});
+
+test('a patch of editorPrefs with none stored yet, or stored as something else, becomes the editor preferences', async () => {
+  const fresh = setup();
+  assert.equal((await fresh.patcher.patch('global', { editorPrefs: { vim: true } })).ok, true);
+  assert.deepEqual(fresh.store.global.editorPrefs, { vim: true });
+  const odd = setup({ global: { editorPrefs: 'broken' } });
+  assert.equal((await odd.patcher.patch('global', { editorPrefs: { minimap: false } })).ok, true);
+  assert.deepEqual(odd.store.global.editorPrefs, { minimap: false });
 });
 
 test('a patch of editorPrefs is merged into the stored ones', async () => {

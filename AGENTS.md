@@ -108,9 +108,10 @@ Tests: `node:test` with tsx for `test/**/*.test.js` (`testing/run-node-tests.mjs
 npm ci               # the packages (Node 24, 24.23.0 or newer: scripts/check-node.mjs stops any other), and the hooks (core.hooksPath = .githooks)
 npm test             # the node:test suite (with tsx), then vitest
 npm run typecheck    # tsc over each tsconfig, shared/ included
-npm run check        # the static checks of the whole tree (what the pre-push hook runs), then the tests
+npm run check        # what the pre-push hook runs: the static checks of the whole tree, then the tests with coverage and the coverage gate
 npm run lint         # ESLint, zero findings outside eslint-suppressions.json
-npm run test:coverage && npm run coverage:check  # coverage per file (Linux): new files at 100%
+npm run test:coverage && npm run coverage:check  # coverage per file (Linux): new files at 100%, the rest at their baseline
+npm run coverage:strict  # after test:coverage: every file at 100%, no baseline (the release runs it)
 npm run bundle       # builds out/
 npm run electron-dev # builds, then runs the app with ~/.axiboard-dev
 ```

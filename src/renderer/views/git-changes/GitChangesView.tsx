@@ -15,8 +15,8 @@ import * as ChangeActions from '../../../../shared/src/git-change-actions';
 import type { ChangeTarget } from '../../../../shared/src/git-change-actions';
 import { GICONS, PICONS, htmlNodes } from './changes-html';
 import {
-  GIT_SIDES, buildGitChangeTree, gitChangeMeta, gitCodeClass, gitDiffKey, gitDiffNote, gitDiffSide, gitDiffSideLabel, gitEditKey,
-  gitRepoName, gitSelectedItem, gitSelectionKey, gitSideCode, gitSideItems, gitSideLists, gitSyncText, gitTreeRows, gitWarnings, pathBasename, gitChangeCode,
+  GIT_SIDES, buildGitChangeTree, gitCodeClass, gitDiffKey, gitDiffNote, gitDiffSideLabel, gitEditKey,
+  gitRepoName, gitSelectedItem, gitSelectionKey, gitSideCode, gitSideItems, gitSideLists, gitSyncText, gitTreeRows, gitWarnings, pathBasename,
 } from './changes-model';
 import type { DiffEntry, EditSession, GitChange, GitRepo, GitTabState, Item, Side } from './changes-model';
 import {
@@ -37,8 +37,8 @@ const ico = (html: string): React.ReactNode => htmlNodes(html);
 const rowActs = (children: React.ReactNode): React.ReactElement => <span className="git-row-acts">{children}</span>;
 
 function closestAct(event: React.MouseEvent): HTMLElement | null {
-  const target = event.target as Element | null;
-  return target && target.closest ? target.closest<HTMLElement>('.git-row-act') : null;
+  // React hands a click on a text node over as a click on the element around it.
+  return (event.target as Element).closest<HTMLElement>('.git-row-act');
 }
 
 function fileIcon(name: string, opts?: { dir: boolean; open: boolean }): string {
@@ -64,10 +64,9 @@ interface FileRowProps {
   tree: boolean;
   depth?: number;
   name?: string;
-  listRef: React.RefObject<HTMLDivElement | null>;
 }
 
-function FileRow({ store, repo, side, change, selected, tree, depth = 0, name: treeName, listRef }: FileRowProps): React.ReactElement {
+function FileRow({ store, repo, side, change, selected, tree, depth = 0, name: treeName }: FileRowProps): React.ReactElement {
   const state = tabState(store.project.id);
   const key = gitSelectionKey(side, change.path);
   const renamed = change.oldPath ? `${change.oldPath} → ${change.path}` : change.path;
@@ -113,7 +112,7 @@ function FileRow({ store, repo, side, change, selected, tree, depth = 0, name: t
         if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(); return; }
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault();
-          const rows = [...(listRef.current?.querySelectorAll<HTMLElement>('.git-file-row, .git-folder-row') ?? [])];
+          const rows = [...store.body.querySelectorAll<HTMLElement>('.git-file-row, .git-folder-row')];
           const next = rows[rows.indexOf(event.currentTarget) + (event.key === 'ArrowDown' ? 1 : -1)];
           if (next) { next.focus(); if (next.classList.contains('git-file-row')) next.click(); }
         }
@@ -141,7 +140,7 @@ interface FolderRowProps {
 
 function FolderRow({ store, repo, side, collapsedSet, row, folderPath, holdsSelected }: FolderRowProps): React.ReactElement {
   const state = tabState(store.project.id);
-  const name = row.name.split('/').pop() || row.name;
+  const name = row.name.slice(row.name.lastIndexOf('/') + 1);
   const iconHtml = fileIcon(name, { dir: true, open: !row.collapsed });
   const target: ChangeTarget = { path: folderPath, dir: true };
   const toggle = (): void => {
@@ -173,7 +172,7 @@ function FolderRow({ store, repo, side, collapsedSet, row, folderPath, holdsSele
         if (act) {
           event.stopPropagation();
           if (act.dataset.act === 'discard') { void gitDiscard(store, repo, target); return; }
-          const inside = (gitSideLists(repo.changes)[side] || []).filter(change => ChangeActions.inTarget(change.path, target));
+          const inside = gitSideLists(repo.changes)[side].filter(change => ChangeActions.inTarget(change.path, target));
           void gitStageFiles(store, repo, inside, act.dataset.act === 'stage');
           return;
         }
@@ -188,7 +187,7 @@ function FolderRow({ store, repo, side, collapsedSet, row, folderPath, holdsSele
       <span className="git-folder-chevron">{ico(row.collapsed ? PICONS.chevronRight(11) : PICONS.chevronDown(11))}</span>
       {ico(iconHtml)}
       <span className="git-folder-name mono">{row.name}</span>
-      {row.count ? <span className="git-folder-count">{row.count}</span> : null}
+      <span className="git-folder-count">{row.count}</span>
       {actions}
     </div>
   );
@@ -247,7 +246,6 @@ function SaveEditButton({ store, repo, item, session }: { store: GitTabStore; re
 function DiffHead({ store, repo, item, cached, pickable, picked, edit }: {
   store: GitTabStore; repo: GitRepo; item: Item; cached: DiffEntry | null; pickable: boolean; picked: Set<number>; edit: EditSession | null;
 }): React.ReactElement {
-  const state = tabState(store.project.id);
   const { side, change } = item;
   const renamed = change.oldPath ? `${change.oldPath} → ${change.path}` : change.path;
   const verb = side === 'staged' ? 'Unstage' : 'Stage';
@@ -379,7 +377,7 @@ export function diffMenuItems(store: GitTabStore, repo: GitRepo, item: Item, cac
     if (hunkLines.length) items.push({ label: `${verb} Hunk`, icon, onClick: () => { void gitStageLines(store, repo, item, cached, hunkLines); } });
   }
   if (picked.size) {
-    if (items.length) items.push({ sep: true });
+    items.push({ sep: true });
     items.push({ label: 'Clear Selection', onClick: () => { picked.clear(); store.emit(); } });
   }
   return items;
@@ -490,7 +488,7 @@ function DiffPane({ store, repo, item }: { store: GitTabStore; repo: GitRepo; it
 
 // --- The list ---
 
-function ChangesList({ store, repo, selected, listRef }: { store: GitTabStore; repo: GitRepo; selected: Item | null; listRef: React.RefObject<HTMLDivElement | null> }): React.ReactElement {
+function ChangesList({ store, repo, selected }: { store: GitTabStore; repo: GitRepo; selected: Item | null }): React.ReactElement {
   const state = tabState(store.project.id);
   const tree = gitChangesViewMode() === 'tree';
   const lists = gitSideLists(repo.changes);
@@ -507,7 +505,7 @@ function ChangesList({ store, repo, selected, listRef }: { store: GitTabStore; r
     out.push(<GroupRow key={`group:${side}`} store={store} repo={repo} side={side} label={label} changes={changes} />);
     if (!tree) {
       for (const change of changes) {
-        out.push(<FileRow key={`file:${side}:${change.path}`} store={store} repo={repo} side={side} change={change} selected={isSelected(side, change)} tree={false} listRef={listRef} />);
+        out.push(<FileRow key={`file:${side}:${change.path}`} store={store} repo={repo} side={side} change={change} selected={isSelected(side, change)} tree={false} />);
       }
       continue;
     }
@@ -518,11 +516,11 @@ function ChangesList({ store, repo, selected, listRef }: { store: GitTabStore; r
         const holdsSelected = row.collapsed && selected?.side === side && selected.change.path.startsWith(`${folderPath}/`);
         out.push(<FolderRow key={`folder:${row.key}`} store={store} repo={repo} side={side} collapsedSet={collapsedSet} row={row} folderPath={folderPath} holdsSelected={!!holdsSelected} />);
       } else {
-        out.push(<FileRow key={`file:${side}:${row.change.path}`} store={store} repo={repo} side={side} change={row.change} selected={isSelected(side, row.change)} tree depth={row.depth} name={row.name} listRef={listRef} />);
+        out.push(<FileRow key={`file:${side}:${row.change.path}`} store={store} repo={repo} side={side} change={row.change} selected={isSelected(side, row.change)} tree depth={row.depth} name={row.name} />);
       }
     }
   }
-  return <div className="git-file-list" id="git-file-list" role="tree" aria-label="Changed files" ref={listRef}>{out}</div>;
+  return <div className="git-file-list" id="git-file-list" role="tree" aria-label="Changed files">{out}</div>;
 }
 
 // --- The tab ---
@@ -631,7 +629,6 @@ function RefreshButton({ store }: { store: GitTabStore }): React.ReactElement {
 
 function ChangesSection({ store, repo }: { store: GitTabStore; repo: GitRepo }): React.ReactElement {
   const state = tabState(store.project.id);
-  const listRef = React.useRef<HTMLDivElement | null>(null);
   const changed = repo.changes.length;
   const attached = (): boolean => !!changed && !!pageDeps.knIsAttached(store.project, repo.path);
   const impact = attached() ? htmlNodes(pageDeps.knImpactButtonHtml()) : null;
@@ -644,7 +641,7 @@ function ChangesSection({ store, repo }: { store: GitTabStore; repo: GitRepo }):
           className="git-heading-right"
           onClick={(event) => {
             const target = (event.target as Element).closest('[data-kn-act="git-impact"]');
-            if (target && changed && pageDeps.knIsAttached(store.project, repo.path)) pageDeps.knOpenImpact(store.project, repo.path, 'uncommitted');
+            if (target && pageDeps.knIsAttached(store.project, repo.path)) pageDeps.knOpenImpact(store.project, repo.path, 'uncommitted');
           }}
         >
           {impact}
@@ -655,7 +652,7 @@ function ChangesSection({ store, repo }: { store: GitTabStore; repo: GitRepo }):
       </div>
       {changed ? (
         <div className="git-changes">
-          <ChangesList store={store} repo={repo} selected={selected} listRef={listRef} />
+          <ChangesList store={store} repo={repo} selected={selected} />
           <DiffPane store={store} repo={repo} item={selected} />
         </div>
       ) : <div className="git-empty-row">There are no staged, unstaged, or untracked files.</div>}

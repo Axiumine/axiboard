@@ -104,7 +104,6 @@ const ALLOWED_ASSET_HOSTS = new Set(['gravatar.com', 'secure.gravatar.com']);
 const REQUEST_TIMEOUT_MS = 8_000;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const MAX_REDIRECTS = 3;
-const CACHE_MAX_AGE_ENTRIES_TO_KEEP = null; // cleared manually; entries do not expire
 
 let dataDir: string | null = null;
 let log: AvatarLogger = console;
@@ -139,7 +138,7 @@ function isPrivateIPv4(address: string): boolean {
   if (parts.some(p => p > 255)) return false;
   const value = ipv4ToInt(parts);
   const inRange = (base: number[], maskBits: number): boolean => {
-    const mask = maskBits === 0 ? 0 : (~0 << (32 - maskBits)) >>> 0;
+    const mask = (~0 << (32 - maskBits)) >>> 0;
     return (value & mask) === (ipv4ToInt(base) & mask);
   };
   return (
@@ -194,7 +193,7 @@ function rawDnsLookup(hostname: string): Promise<string[]> {
     });
   }
   return new Promise<string[]>((resolve, reject) => {
-    dns.lookup(hostname, { all: true, verbatim: true }, (err, addresses) => {
+    dns.lookup(hostname, { all: true, order: 'verbatim' }, (err, addresses) => {
       if (err) { reject(err); return; }
       if (!addresses || !addresses.length) { reject(new Error(`No DNS records for ${hostname}`)); return; }
       resolve(addresses.map(a => a.address));
@@ -355,7 +354,8 @@ function toPreviewUrl(filePath: string): string {
 // --- Provider lookups (email -> image bytes), each host-gated ---
 
 async function lookupGravatar(email: string): Promise<LookedUpAvatar | null> {
-  const hash = crypto.createHash('md5').update(String(email || '').trim().toLowerCase()).digest('hex');
+  // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_md5 -- Gravatar identifies an address by its MD5: the protocol, not a security use
+  const hash = crypto.createHash('md5').update(String(email).trim().toLowerCase()).digest('hex');
   const res = await fetchSafely('gravatar.com', `/avatar/${hash}?s=80&d=404`);
   if (res.statusCode !== 200) return null;
   return { buffer: res.body, contentType: res.headers['content-type'] };

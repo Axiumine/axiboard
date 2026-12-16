@@ -9,8 +9,10 @@
  *   pre-commit  what the staged files can break, in seconds: secrets, ESLint on the staged files (companion/
  *               has its own), licence headers, code caps, shellcheck and actionlint (when installed).
  *   pre-push    the static checks of the whole tree side by side (typecheck, the strict-types ratchet, ESLint,
- *               Knip, dependency-cruiser, code caps, secrets, and companion/'s own when it or shared/ changed).
- *   check       no hook (npm run check, by hand): the checks of pre-push, then the tests, companion/'s too.
+ *               Knip, dependency-cruiser, code caps, secrets, and companion/'s own when it or shared/ changed), then
+ *               the tests with coverage and the coverage gate (every file at 100%, the baseline lists what is not
+ *               yet). CI runs the same checks again, plus type coverage.
+ *   check       no hook (npm run check, by hand): the same tasks as pre-push, companion/ checked whatever changed.
  *
  *   node scripts/hooks.ts pre-commit|pre-push|check
  *
@@ -136,13 +138,18 @@ function staticTasks(companion: Task, root: string): Task[] {
   ];
 }
 
+/** The static checks, then the tests with coverage, then the coverage gate (the ratchet while .coverage-baseline.json lists files, 100% of every file when it lists none). */
+function gated(statics: Task[]): Task[][] {
+  return [statics, [{ name: 'tests with coverage', command: 'npm', args: ['run', '--silent', 'test:coverage'] }], [script('check-coverage.ts')]];
+}
+
 function prePushTasks(refs: string, root: string = ROOT): Task[][] {
-  return [staticTasks({ ...script('check-companion.ts'), input: refs }, root)];
+  return gated(staticTasks({ ...script('check-companion.ts'), input: refs }, root));
 }
 
 /** What `npm run check` runs: nothing is being pushed, so companion/ is checked whatever changed, its tests too. */
 function checkTasks(root: string = ROOT): Task[][] {
-  return [staticTasks(script('check-companion.ts', '--all'), root), [{ name: 'tests', command: 'npm', args: ['test', '--silent'] }]];
+  return gated(staticTasks(script('check-companion.ts', '--all'), root));
 }
 
 /**

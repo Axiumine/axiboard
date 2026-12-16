@@ -4,7 +4,6 @@ const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 // The pages, out of public/ (src/renderer/legacy) since R24: src/renderer/<page>.html.

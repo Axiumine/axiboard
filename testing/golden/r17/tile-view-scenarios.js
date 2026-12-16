@@ -156,7 +156,9 @@ async function loadTilePage(golden, { sessions = 4, running, extra = {} } = {}) 
 
 /**
  * A tree of `ids`, split the way repeated Splits of the last pane make it (dwindle), saved as one layout.
- * @param {any} page @param {string[]} ids @param {string[]} [directions]
+ * @param {any} page
+ * @param {string[]} ids
+ * @param {string[]} [directions]
  */
 function saveLayout(page, ids, directions = []) {
   const { w } = page;
@@ -168,25 +170,42 @@ function saveLayout(page, ids, directions = []) {
 
 /**
  * Events, as a user makes them.
- * @param {any} page @param {any} el @param {string} type @param {object} [init]
+ * @param {any} page
+ * @param {any} el
+ * @param {string} type
+ * @param {object} [init]
  */
 function mouse(page, el, type, init = {}) {
   const { w } = page;
   el.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...init }));
 }
-/** @param {any} page @param {any} el @param {string} type @param {object} [init] */
+/**
+ * @param {any} page
+ * @param {any} el
+ * @param {string} type
+ * @param {object} [init]
+ */
 function pointer(page, el, type, init = {}) {
   const { w } = page;
   const event = new w.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...init });
   Object.defineProperty(event, 'pointerId', { value: 1 });
   el.dispatchEvent(event);
 }
-/** @param {any} page @param {any} target @param {string} keyName @param {object} [mods] */
+/**
+ * @param {any} page
+ * @param {any} target
+ * @param {string} keyName
+ * @param {object} [mods]
+ */
 function key(page, target, keyName, mods = {}) {
   const { w } = page;
   target.dispatchEvent(new w.KeyboardEvent('keydown', { key: keyName, bubbles: true, cancelable: true, ...mods }));
 }
-/** @param {any} page @param {string} id @returns {any} */
+/**
+ * @param {any} page
+ * @param {string} id
+ * @returns {any}
+ */
 const pane = (page, id) => page.env.document.querySelector(`.tile-pane[data-session-id="${id}"]`);
 
 /** @type {Record<string, (golden: any) => Promise<object>>} */

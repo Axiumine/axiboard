@@ -105,7 +105,7 @@ for (const cli of catalog.catalogClis()) {
     if (needsVersion) {
       const said = from ? readFrom(from, cli, 'version') : runCommand(mod.VERSION_COMMAND);
       version = (/(\d+\.\d+\.\d+)/.exec(said) || [])[1];
-      if (!version) throw new Error(`${cli}: no version in "${said.trim()}"`);
+      if (!version) fail(`${cli}: no version in "${said.trim()}"`);
     }
     for (const source of mod.SOURCES) {
       if (from) {

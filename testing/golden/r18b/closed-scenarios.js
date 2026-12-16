@@ -46,8 +46,7 @@ const closedOpts = (/** @type {object} */ more = {}) => ({
   ...more,
 });
 
-/** @param {any} golden @param {any} opts @param {(page: any, add: any) => Promise<void>} body */
-const run = (golden, opts, body) => runPage(golden, loadOverviewPage(golden, opts), body, CARDS);
+const run = (/** @type {any} */ golden, /** @type {any} */ opts, /** @type {(page: any, add: any) => Promise<void>} */ body) => runPage(golden, loadOverviewPage(golden, opts), body, CARDS);
 
 /** The IntersectionObserver the closed cards are watched by (the last one made). @param {any} page */
 const closedObserver = page => {

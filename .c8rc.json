@@ -12,6 +12,6 @@
   ],
   "extension": [".js", ".mjs", ".cjs", ".ts", ".tsx", ".mts"],
   "exclude-after-remap": true,
-  "reporter": ["json-summary", "text-summary"],
+  "reporter": ["json-summary", "json", "text-summary", "lcovonly"],
   "reports-dir": "coverage/node"
 }

@@ -79,7 +79,7 @@ const header = (name) =>
  * @returns {string[][]}
  */
 function exportsOf(name, source) {
-  const lists = [...source.matchAll(/^export\s*\{([^}]*)\};?\s*$/gm)];
+  const lists = [...source.matchAll(/^export\s*\{([^}]*)};?\s*$/gm)];
   if (lists.length !== 1) throw new Error(`${name}.ts: needs exactly one "export { … };" statement`);
   if (/^export\s+(?!type\b|interface\b|\{)/m.test(source)) throw new Error(`${name}.ts: export values through the one "export { … };" statement`);
   return lists[0][1].split(',').map((s) => s.trim()).filter(Boolean).map((entry) => {
@@ -99,7 +99,7 @@ function classicCode(esbuild, name, source) {
   /** @type {string} */
   let code = esbuild.transformSync(source, { loader: 'ts', format: 'esm', sourcefile: `${name}.ts` }).code;
   // Its own export statement goes: the API object below takes its place.
-  code = code.replace(/^export\s*\{[^}]*\};\n?/m, '');
+  code = code.replace(/^export\s*\{[^}]*};\n?/m, '');
   // A module it needs: required, or read from the global its classic script sets.
   code = code.replace(/^import (.+?) from "\.\/([a-z-]+)";$/gm, (_, what, dep) => {
     const global = GLOBALS[dep];

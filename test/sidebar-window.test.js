@@ -174,3 +174,46 @@ test('only the main window\'s page may drive it', () => {
   handlers.get('sidebar-window-close')(page);
   assert.equal(win.state.destroyed, true);
 });
+
+test('without a main window the first place is the saved one, and nothing is revealed or followed', () => {
+  const { sidebar, main, log, open } = setup();
+  main.state.destroyed = true;
+  const answer = sidebar.openHandler({ url: 'about:blank', frameName: FRAME_NAME });
+  assert.equal(answer.action, 'allow');
+  assert.equal(log.placed[0].fallback, null);
+  assert.equal(sidebar.revealMain(true), false);
+  assert.deepEqual(log.brought, []);
+  const win = open();
+  sidebar.followMainWindow();
+  assert.deepEqual(win.state.calls, ['removeMenu']);
+  const event = closeEvent();
+  win.fire('close', event);
+  assert.equal(event.prevented, false, 'with no page to ask, it closes');
+});
+
+test('without a sidebar nothing follows the main window or takes a pin', () => {
+  const { sidebar, main, log } = setup();
+  main.state.visible = false;
+  assert.equal(sidebar.followMainWindow(), undefined);
+  assert.equal(sidebar.setOnTop(true), false);
+  assert.deepEqual(log.saved, []);
+  assert.equal(sidebar.isOnTop(), false);
+});
+
+test('a key that is only let go of, or typed in the sidebar, reloads nothing, and an old sidebar that closes late leaves the new one', () => {
+  const { sidebar, main, open } = setup();
+  const first = open();
+  const up = closeEvent();
+  first.webContents.fire('before-input-event', up, { type: 'keyUp', key: 'F5' });
+  assert.equal(up.prevented, false);
+  const typing = closeEvent();
+  first.webContents.fire('before-input-event', typing, { type: 'keyDown', key: 'a' });
+  assert.equal(typing.prevented, false);
+  const second = open();
+  first.fire('closed');
+  assert.equal(sidebar.isSidebarWindow(second), true);
+  assert.equal(main.state.calls.includes('throttling:true'), false, 'the new sidebar still runs');
+  second.fire('closed');
+  assert.equal(sidebar.isSidebarWindow(second), false);
+  assert.equal(main.state.calls.at(-1), 'throttling:true');
+});

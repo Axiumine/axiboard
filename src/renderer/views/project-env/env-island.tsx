@@ -3,7 +3,6 @@
 // The Preload tab: renderEnvTab(project, body), which the project page calls when the tab shows (imported by it). Each
 // call draws the tab anew in `body` (the legacy innerHTML): a root left from before, whose DOM another tab may have
 // replaced since, is dropped first. (Its name on a test page is testing/page-names/views/project-env/env-island.ts.)
-import * as React from 'react';
 import { isMounted, mountIsland, unmountIsland } from '../../app/mount';
 import { EnvTab } from './EnvTab';
 import type { Project } from './EnvTab';

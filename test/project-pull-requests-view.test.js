@@ -9,8 +9,6 @@ const srcPaths = require('../testing/paths');
 const { installGitWorkspace } = require('../testing/git-workspace-vm');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 const { loadPullRequests } = require('../testing/pull-requests-vm');

@@ -37,16 +37,27 @@ export function computeParserHashes() {
 
 export const serialize = (hashes) => `${JSON.stringify(hashes, null, 2)}\n`;
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const text = serialize(computeParserHashes());
-  if (process.argv.includes('--check')) {
-    const now = existsSync(HASH_FILE) ? readFileSync(HASH_FILE, 'utf8') : '';
+/**
+ * The command line: write the file, or with --check only compare. Returns the exit code.
+ * @param {string[]} args
+ * @param {object} [options] Where the hashes are written and what is compared with them; the defaults are the real file and the real hashes.
+ * @param {string} [options.hashFile] The file the hashes are in.
+ * @param {string} [options.text] The hashes as the file should hold them.
+ * @param {(line: string) => void} [options.log] Where the "Wrote" line goes.
+ * @param {(line: string) => void} [options.error] Where the "stale" line goes.
+ */
+export function main(args, { hashFile = HASH_FILE, text = serialize(computeParserHashes()), log = console.log, error = console.error } = {}) {
+  if (args.includes('--check')) {
+    const now = existsSync(hashFile) ? readFileSync(hashFile, 'utf8') : '';
     if (now !== text) {
-      console.error('parser-hash.generated.json is stale: run node scripts/gen-parser-hash.mjs');
-      process.exit(1);
+      error('parser-hash.generated.json is stale: run node scripts/gen-parser-hash.mjs');
+      return 1;
     }
-  } else {
-    writeFileSync(HASH_FILE, text);
-    console.log(`Wrote ${HASH_FILE}`);
+    return 0;
   }
+  writeFileSync(hashFile, text);
+  log(`Wrote ${hashFile}`);
+  return 0;
 }
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2));

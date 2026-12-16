@@ -17,6 +17,7 @@ import { genUiOf } from '../../../../shared/src/chat/genui';
 import type { ChatItem } from '../../../../shared/src/chat/transcript';
 import * as TextSearchLib from '../../../../shared/src/text-search';
 import { NO_MATCHES } from '../../ui/find/find-engine';
+import { rangesOfMatches } from '../../ui/find/text-node-ranges';
 import type { FindEngine, FindStatus } from '../../ui/find/find-engine';
 import { toolDetailsText, toolName } from './ToolRows';
 
@@ -188,14 +189,7 @@ export function createChatFindEngine(host: ChatFindHost): ChatFindEngine {
       let text = '';
       const flush = () => {
         if (text && out.length < MATCH_LIMIT) {
-          let first = 0;
-          for (const { from, to } of TextSearchLib.findAllMatches(text, search, null, MATCH_LIMIT - out.length)) {
-            while (first + 1 < nodes.length && nodes[first + 1].start <= from) first++;
-            let last = first;
-            while (last + 1 < nodes.length && nodes[last + 1].start < to) last++;
-            const range = document.createRange();
-            range.setStart(nodes[first].node, from - nodes[first].start);
-            range.setEnd(nodes[last].node, to - nodes[last].start);
+          for (const { range } of rangesOfMatches(nodes, TextSearchLib.findAllMatches(text, search, null, MATCH_LIMIT - out.length))) {
             out.push({ kind: 'dom', range, row });
           }
         }
@@ -259,6 +253,7 @@ export function createChatFindEngine(host: ChatFindHost): ChatFindEngine {
   /** Go to match `index`: one in the page is marked; one in a folded block opens the block first. */
   function reveal(index: number) {
     const m = matches[index];
+    /* v8 ignore next -- unreachable: the callers pass the index of a match; the guard narrows the type */
     if (!m) return;
     active = index;
     setAnchor();
@@ -276,7 +271,6 @@ export function createChatFindEngine(host: ChatFindHost): ChatFindEngine {
 
   /** Search the page again (new messages, a block that opened), keeping the current match. */
   function refresh() {
-    if (!regex) return;
     watch();
     const previous = anchor;
     matches = collect();

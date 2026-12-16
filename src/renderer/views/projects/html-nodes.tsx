@@ -21,8 +21,7 @@ export function styleObject(text: string): CSSProperties {
     if (at < 0) continue;
     const name = declaration.slice(0, at).trim();
     if (!name) continue;
-    const value = declaration.slice(at + 1).trim();
-    out[name.startsWith('--') ? name : name.toLowerCase().replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())] = value;
+    out[name.startsWith('--') ? name : name.toLowerCase().replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())] = declaration.slice(at + 1).trim();
   }
   return out as CSSProperties;
 }
@@ -37,8 +36,7 @@ function propName(name: string, svg: boolean): string {
 export function propsOf(el: Element): Record<string, unknown> {
   const svg = el.namespaceURI === SVG_NS;
   const props: Record<string, unknown> = {};
-  for (const name of el.getAttributeNames()) {
-    const value = el.getAttribute(name) ?? '';
+  for (const { name, value } of Array.from(el.attributes)) {
     if (name === 'style') props.style = styleObject(value);
     else if (!svg && BOOLEAN_ATTRIBUTES.has(name)) props[propName(name, svg)] = true;
     else props[propName(name, svg)] = value;

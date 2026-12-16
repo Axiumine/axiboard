@@ -138,7 +138,7 @@ export function createProjectServers({ db, detect = detectLanguages, locate = nu
    */
   async function isEnabled(projectId: string, serverId: string): Promise<boolean> {
     const current = await ensureDetected(projectId);
-    return current.enabled[serverId] === true;
+    return current.enabled[serverId] ?? false;
   }
 
   function setEnabled(projectId: string, serverId: string, on: unknown): { ok: true } | { error: string } {
@@ -162,13 +162,13 @@ export function createProjectServers({ db, detect = detectLanguages, locate = nu
         id: server.id,
         label: server.label,
         languages: server.languages.map(l => l.id),
-        enabled: current.enabled[server.id] === true,
+        enabled: current.enabled[server.id] ?? false,
         found: current.found[server.id] || null,
         installed: !!located,
         path: located ? located.path : null,
         command: located ? located.bin : server.commands[0].bin,
         install: server.install,
-        runsProjectCode: !!server.runsProjectCode,
+        runsProjectCode: server.runsProjectCode,
         weight: server.weight,
       };
     }));

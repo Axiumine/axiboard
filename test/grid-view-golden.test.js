@@ -177,7 +177,6 @@ function scenario(title, name, body) {
   });
 }
 
-const ALL = ['a1', 'a2', 'b1', 'b2', 'c1', 'c2', 'd1', 'd2', 'n1', 'n2', 'e1', 'e2'];
 const ORDER = ['/work/delta', '/work/beta', '/work/alpha', '/work/gamma'];
 
 const show = async (env) => { await env.run(win => win.showGridView()); await env.tick(40); };
@@ -438,7 +437,7 @@ scenario('navigateSession and the order of the rows', 'nav-session', async (mode
   })) {
     const env = await makePage(mode, { open: ['a1', 'b1', 'c1', '!c2', 'd1'], sidebar: ['c1', 'a1', 'c2', 'a1', 'x9', 'd1', 'b1'], active: 'a1', ...opts });
     env.eval(`document.body.insertAdjacentHTML('beforeend', '<div id="projects-rows"><div class="session-item" data-session-id="d1"></div><div class="session-item" data-session-id="b1"></div><div class="session-item" data-session-id="a1"></div></div>')`);
-    const run = async (fn) => { const r = await env.run(fn); return r; };
+    const run = (fn) => env.run(fn);
     const steps = {};
     steps.ids = await run(win => win.getOrderedOpenSessionIds());
     steps.rows = await run(win => [...win.sessionNavRows()].map(el => el.dataset.sessionId));

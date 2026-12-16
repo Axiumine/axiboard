@@ -26,7 +26,7 @@ function makeMemoryPlanDb(shared = {}) {
   };
   const copy = (value) => JSON.parse(JSON.stringify(value));
   const kindOrder = { phase: 0, item: 1, todo: 2 };
-  const db = {
+  return {
     planRows: rows,
     getPlanDoc: (projectId) => (rows.docs.has(projectId) ? { ...rows.docs.get(projectId) } : null),
     savePlanDoc: (row) => {
@@ -90,7 +90,6 @@ function makeMemoryPlanDb(shared = {}) {
       }
     },
   };
-  return db;
 }
 
 module.exports = { makeMemoryPlanDb };

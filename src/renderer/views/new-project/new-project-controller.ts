@@ -258,12 +258,12 @@ export class NewProjectController {
   /** The first folder is searched for the repositories inside it, all ticked. */
   async findInside(folder: NpFolder): Promise<void> {
     folder.scanning = true;
-    let result: FindAnswer | null = null;
-    try { result = (await window.api.findFolderRepositories(folder.path)) as FindAnswer | null; } catch { /* a note below says so */ }
+    let result: FindAnswer = {};
+    try { result = ((await window.api.findFolderRepositories(folder.path)) as FindAnswer | null) ?? {}; } catch { /* a note below says so */ }
     folder.scanning = false;
-    folder.found = result?.repos || [];
+    folder.found = result.repos || [];
     folder.foundSelected = new Set(folder.found.map(repo => repo.path));
-    if (!result?.repos) folder.foundNote = 'Could not look for repositories inside this folder.';
+    if (!result.repos) folder.foundNote = 'Could not look for repositories inside this folder.';
     else if (result.limited) folder.foundNote = 'The search stopped early: some repositories may be missing.';
     this.repaint(folder);
   }

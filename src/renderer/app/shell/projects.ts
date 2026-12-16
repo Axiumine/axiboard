@@ -116,13 +116,11 @@ export async function loadProjects({ resort = false, reason = 'project' }: { res
   dedupTree(app.cachedProjectTreeAll);
 
   // Reconcile pending sessions: remove ones that now have real data
-  let hasReinjected = false;
   for (const [sid, pending] of [...pendingSessions]) {
     const realExists = allProjects.some(p => p.sessions.some(s => s.sessionId === sid));
     if (realExists) {
       pendingSessions.delete(sid);
     } else {
-      hasReinjected = true;
       // Still pending — re-inject into cached data
       for (const projList of [app.cachedProjects, app.cachedAllProjects]) {
         let proj = projList.find(p => p.projectPath === pending.projectPath);

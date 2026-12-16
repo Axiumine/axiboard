@@ -104,9 +104,9 @@ interface GitStatus {
   changed?: string[];
 }
 
-interface GitSnapshot {
-  git: boolean;
-  changes?: unknown[];
+type GitSnapshot = { git: false } | {
+  git: true;
+  changes: unknown[];
   branch: string;
   detached: boolean;
   head: string;
@@ -114,8 +114,8 @@ interface GitSnapshot {
   ahead: number | null;
   behind: number | null;
   stats: unknown;
-  commits?: unknown[];
-}
+  commits: unknown[];
+};
 
 interface GitBranches {
   local: Array<{ name: string; head: string; upstream: string }>;
@@ -518,7 +518,7 @@ async function describeRepository(project: ProjectRow, folders: ProjectFolder[],
     name: isProject ? PROJECT_REPO_NAME : repositoryName(mainPath),
     ...(isProject ? { project: true } : {}),
     mainPath,
-    bare: !!list[0].bare,
+    bare: list[0].bare,
     nested: group.nested,
     attachedFolders: group.attachedFolders,
     worktrees,
@@ -975,7 +975,7 @@ export async function deleteBranch(projectId: string, repoPath: unknown, branch:
   const holder = context.list.find(item => item.branch === name);
   if (holder) return { error: `${name} is checked out in ${holder.path}` };
   try {
-    await git.deleteBranch(context.mainPath, name, { force: !!force });
+    await git.deleteBranch(context.mainPath, name, { force });
   } catch (err) {
     return { error: messageOf(err), unmerged: git.isUnmergedBranchError(err) };
   }
@@ -1158,7 +1158,7 @@ export async function worktreeChanges(projectId: string, worktreePath: unknown) 
     git.unpushedCommits(worktree.path, { fallbackBase }),
   ]);
   if (!snap.git) throw new Error('That folder is not a git checkout');
-  const changes = snap.changes || [];
+  const changes = snap.changes;
   return {
     ok: true,
     path: worktree.path,
@@ -1166,14 +1166,14 @@ export async function worktreeChanges(projectId: string, worktreePath: unknown) 
     branch: snap.branch,
     detached: snap.detached,
     head: snap.head,
-    locked: !!worktree.locked,
+    locked: worktree.locked,
     operation: snap.operation,
     ahead: snap.ahead,
     behind: snap.behind,
     changes: changes.slice(0, CHANGES_LIST_LIMIT),
     changesTotal: changes.length,
     stats: snap.stats,
-    lastCommit: snap.commits?.[0] || null,
+    lastCommit: snap.commits[0] || null,
     unpushed,
   };
 }

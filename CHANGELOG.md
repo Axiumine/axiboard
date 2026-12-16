@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-16
+
 ### Added
 
 - Axiboard Mobile, the companion app for Android and iOS, and Axiboard Remote, the same app for another Windows, macOS or Linux computer, are in this repository, in `companion/`. Every release has their files beside the desktop app's: an APK for Android, and the installers of Axiboard Remote. They are not in the app stores yet.
@@ -16,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard, Axiboard Mobile and Axiboard Remote have one version number, and come out together.
 - Axiboard Mobile and Axiboard Remote are under the GNU General Public License, version 3, as Axiboard is.
 - The Contributor License Agreement, now version 1.1, names the three apps.
+- For who builds Axiboard: a release is built only when the tests cover every line, branch and function of every file (`npm run coverage:strict`), and a change may not add an unused local or private member (`noUnusedLocals`). The tests now cover all of it, and code that nothing could reach was removed; what the app does is unchanged.
 
 ## [1.15.0] - 2026-12-16
 

@@ -70,7 +70,9 @@ function cjsLoader(context, resolveFile) {
     const module = { exports: {} };
     cache.set(file, module);
     const code = typeof resolveFile.code === 'function' ? resolveFile.code(file) : fs.readFileSync(file, 'utf8');
-    const fn = vm.runInContext(`(function (exports, require, module, __filename, __dirname) {${code}\n})`, context, { filename: file });
+    // Not under `file`'s own name: for a TypeScript source, `code` is esbuild's output, which has no source map, so V8's
+    // coverage of it would be laid over the lines of the TypeScript file and counted as its own.
+    const fn = vm.runInContext(`(function (exports, require, module, __filename, __dirname) {${code}\n})`, context, { filename: `${file}#shared-golden` });
     const req = (spec) => {
       if (!spec.startsWith('./')) throw new Error(`unexpected require ${spec}`);
       return load(resolveFile(path.dirname(file), spec.slice(2)));

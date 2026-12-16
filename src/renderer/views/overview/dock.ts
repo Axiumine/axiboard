@@ -359,7 +359,8 @@ export function releaseOverviewDockPane(id: string): void {
 
 export function saveOverviewDockRatio(path: string[], ratio: number): void {
   const dock = own.overviewDock();
-  if (dock) ovDock.tree = own.saveOverviewDock(setTileRatio(dock, path, ratio)) || TILE_CARDS;
+  // setTileRatio of a dock gives a dock back, so what is saved is one too.
+  if (dock) ovDock.tree = own.saveOverviewDock(setTileRatio(dock, path, ratio));
 }
 
 // ---- Focus and Maximize ----

@@ -69,8 +69,7 @@ function replaceLines({ state, dispatch }: CommandTarget, spans: [number, number
   return true;
 }
 
-const collator = typeof Intl !== 'undefined' ? new Intl.Collator() : null;
-const compareLines = (a: string, b: string): number => (collator ? collator.compare(a, b) : a < b ? -1 : a > b ? 1 : 0);
+const compareLines = new Intl.Collator().compare;
 
 function sortLines(descending: boolean): Command {
   return (target) => {
@@ -89,7 +88,11 @@ const sortLinesDescending = sortLines(true);
 function deleteDuplicateLines(target: CommandTarget): boolean {
   return replaceLines(target, lineSpansOrDocument(target.state), lines => {
     const seen = new Set<string>();
-    return lines.filter(line => (seen.has(line) ? false : (seen.add(line), true)));
+    return lines.filter((line) => {
+      if (seen.has(line)) return false;
+      seen.add(line);
+      return true;
+    });
   }, 'delete.dedupe');
 }
 

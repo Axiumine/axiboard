@@ -54,9 +54,6 @@ export interface WtActionDialogsEnv {
   patternsText(list: string[] | null | undefined): string;
 }
 
-const wtAttr = (value: unknown): string =>
-  String(value ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
 export const defaultDialogEnv: WtActionDialogsEnv = {
   formDialog: (options) => wtFormDialog(options as unknown as WtFormOptions),
   async withDialog(project, open) {

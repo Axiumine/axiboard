@@ -78,6 +78,25 @@ test('the texts are the licences, notices and third-party notices, in folders to
   ]);
 });
 
+test('the texts of a package are in the order of their names, whatever order the folder lists them in', (t) => {
+  const appDir = fakeApp(t, { 'node_modules/a': { license: 'MIT', files: { LICENSE: 'a', NOTICE: 'b', 'docs/LICENSE': 'c' } } });
+  const list = fs.readdirSync;
+  const expected = ['LICENSE', 'NOTICE', 'docs/LICENSE'];
+  for (const order of [(a, b) => (a.name < b.name ? -1 : 1), (a, b) => (a.name < b.name ? 1 : -1)]) {
+    const mocked = t.mock.method(fs, 'readdirSync', (dir, options) => list.call(fs, dir, options).sort(order));
+    assert.deepEqual(licenseTexts(path.join(appDir, 'node_modules/a')).map(f => f.file), expected);
+    mocked.mock.restore();
+  }
+});
+
+test('the licence of a package may be written as an object with a type, or not at all', (t) => {
+  const appDir = fakeApp(t, { 'node_modules/a': { license: { type: 'MIT', url: 'https://example.com/mit' } }, 'node_modules/b': { license: 'MIT' } });
+  const components = describePackages({ appDir, places: ['node_modules/a'], extra: noExtra });
+  assert.deepEqual(components.map(c => [c.name, c.license, c.used]), [['a', 'MIT', 'MIT']]);
+  fs.writeFileSync(path.join(appDir, 'node_modules/b/package.json'), JSON.stringify({ name: 'b', version: '1.0.0' }));
+  assert.throws(() => describePackages({ appDir, places: ['node_modules/b'], extra: noExtra }), /b: /);
+});
+
 test('the packages of a bundle come from its metafile, nested, scoped and behind a linked node_modules', () => {
   assert.deepEqual([...bundledPackages([metafile('public/a-bundle.js',
     'public/a.js', 'node_modules/b/dist/i.js', 'node_modules/@s/c/i.js', 'node_modules/b/node_modules/d/i.js',
@@ -191,6 +210,13 @@ test('a bundle without a metafile stops the build, and leaves no older notices b
   fs.writeFileSync(path.join(appDir, 'out', 'renderer', 'new-bundle.js'), '');
   assert.throws(() => buildNotices({ appDir, outDir, extra: noExtra, programs: [] }), /new-bundle\.js.*metafile/);
   for (const file of ['THIRD-PARTY-NOTICES.txt', 'packages.json', 'sbom.cdx.json']) assert.equal(fs.existsSync(path.join(outDir, file)), false, file);
+});
+
+test('the files of out/ that are not scripts or styles need no metafile', (t) => {
+  const { appDir, outDir } = builtApp(t);
+  fs.mkdirSync(path.join(appDir, 'out', 'renderer'), { recursive: true });
+  for (const file of ['index.html', 'bundle.js.map', 'icon.png']) fs.writeFileSync(path.join(appDir, 'out', 'renderer', file), '');
+  assert.equal(buildNotices({ appDir, outDir, extra: noExtra, programs: [] }).length, 2);
 });
 
 test('every production package of the app has an accepted licence and its text', () => {

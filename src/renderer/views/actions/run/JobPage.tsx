@@ -47,7 +47,6 @@ function Marked({ text, search }: { text: string; search: string }): React.React
   const out: React.ReactNode[] = [];
   let last = 0;
   for (const m of text.matchAll(re)) {
-    if (m.index === undefined || !m[0]) continue;
     if (m.index > last) out.push(text.slice(last, m.index));
     out.push(<mark key={m.index} className="act-hit">{m[0]}</mark>);
     last = m.index + m[0].length;

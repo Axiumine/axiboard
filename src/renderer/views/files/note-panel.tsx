@@ -230,10 +230,9 @@ function ensureNotePanel(): FloatingNote {
         <NoteFloatParts
           onHost={(slot) => { if (slot) host = slot; }}
           onGripDown={(e) => {
-            const current = notePanel;
-            if (e.button !== 0 || !current) return;
+            if (e.button !== 0) return;
             // Growing stops at the window's edge rather than pushing the panel back.
-            trackNotePointer(current, e.nativeEvent, e.currentTarget, (start, dx, dy) => ({
+            trackNotePointer(note, e.nativeEvent, e.currentTarget, (start, dx, dy) => ({
               ...start,
               width: Math.min(start.width + dx, window.innerWidth - start.x),
               height: Math.min(start.height + dy, window.innerHeight - start.y),
@@ -275,7 +274,7 @@ function ensureNotePanel(): FloatingNote {
     if (!panelEl.hidden) placeNotePanel(note, fitNoteBounds(readNoteBounds() || currentNoteBounds(note)));
   });
   // Typing in the last second before the window goes: write it out.
-  window.addEventListener('beforeunload', () => { if (note.projectId) note.panel.flush(); });
+  window.addEventListener('beforeunload', () => { if (note.projectId) void note.panel.flush(); });
   return note;
 }
 

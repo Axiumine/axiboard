@@ -20,9 +20,9 @@
 // as rows, an experimental option). A 1.x database has none of them and lists
 // nothing.
 
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import { existsSync, statSync, type Stats } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, isAbsolute, join, normalize, resolve } from 'node:path';
 import { messageWindowsOf, messageWindowColumns } from '../message-windows';
 import type { Harness, LaunchArgsInput, PendingLaunch, TitleState, EntriesSince, SessionRow } from './types';
 
@@ -126,9 +126,9 @@ const groupsByProject = false;
 
 function dataDir(): string {
   const base = process.env.XDG_DATA_HOME
-    ? path.resolve(process.env.XDG_DATA_HOME)
-    : path.join(os.homedir(), '.local', 'share');
-  return path.join(base, 'opencode');
+    ? resolve(process.env.XDG_DATA_HOME)
+    : join(homedir(), '.local', 'share');
+  return join(base, 'opencode');
 }
 
 /**
@@ -138,18 +138,18 @@ function dataDir(): string {
 function dbPath(): string {
   const override = process.env.OPENCODE_DB;
   if (override && override !== ':memory:') {
-    return path.isAbsolute(override) ? override : path.join(dataDir(), override);
+    return isAbsolute(override) ? override : join(dataDir(), override);
   }
-  return path.join(dataDir(), 'opencode.db');
+  return join(dataDir(), 'opencode.db');
 }
 
 /** Whether there is anything to read. See codex.available() for why the binary is not probed. */
 function available(): boolean {
-  return fs.existsSync(dbPath());
+  return existsSync(dbPath());
 }
 
 function sessionsRoot(): string {
-  return path.dirname(dbPath());
+  return dirname(dbPath());
 }
 
 /**
@@ -214,8 +214,8 @@ function readTables(c: Conn): void {
  */
 function getDb(): Conn | null {
   const file = dbPath();
-  let stat: fs.Stats;
-  try { stat = fs.statSync(file); } catch { closeDb(); return null; }
+  let stat: Stats;
+  try { stat = statSync(file); } catch { closeDb(); return null; }
   if (conn && (conn.file !== file || conn.ino !== stat.ino)) closeDb();
   if (!conn) {
     conn = { file, ino: stat.ino, db: openDatabase(file), schema: null, hasTables: false, hasParts: false, stmts: new Map() };
@@ -361,7 +361,7 @@ function realTitle(title: unknown): string | null {
 
 function projectPathOf(directory: string): string {
   // OpenCode stores paths with forward slashes on every platform.
-  return process.platform === 'win32' ? path.normalize(directory) : directory;
+  return process.platform === 'win32' ? normalize(directory) : directory;
 }
 
 /**
@@ -596,7 +596,7 @@ function parseTitleState(): TitleState | null {
 /** The session title from "OC | <title>", for the lists before the session is indexed. */
 function titleFromTerminal(title: unknown): string | null {
   const m = TITLE_RE.exec(String(title || '').trim());
-  return m ? m[1].trim() || null : null;
+  return m ? m[1].trim() : null; // the title was trimmed: (.+) ends in a non-blank, so it is never empty
 }
 
 /**
@@ -758,6 +758,4 @@ const harness = {
 
 // Checked against the interface without the excess-property check: each
 // harness also exports helpers of its own.
-harness satisfies Harness;
-
-module.exports = harness;
+module.exports = harness satisfies Harness;

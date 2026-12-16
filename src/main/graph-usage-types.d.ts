@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The types of graph-usage.ts, which stays CommonJS (see main-types.ts): an
+// The types of graph-usage.ts, which stays CommonJS (see main-types.d.ts): an
 // `export type` there would make esbuild treat it as an ES module.
 
 import type { IpcMainLike } from './ipc/handler-types';

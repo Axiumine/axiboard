@@ -132,11 +132,10 @@ function createRpc(overrides) {
     resolveCaller: async () => { asked.push(true); return { ok: true, callerId: 's1' }; },
     signal,
   };
-  const rpc = {
+  return {
     control, log, asked, signal,
     handle: (message, changes) => handleRpc(message, { ...context, ...changes }),
   };
-  return rpc;
 }
 
 test("initialize answers with the server's instructions, in a protocol version it knows", async () => {

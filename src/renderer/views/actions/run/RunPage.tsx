@@ -279,7 +279,7 @@ export function Annotations({ byJob, jobs, sha = '', title = 'Annotations', onAc
         <div key={g.job.id} className="act-ann-group">
           {g.items.map((a, i) => (
             <div key={i} className={`act-ann act-ann--${a.level}`}>
-              <span className="act-ann-icon">{(icon[a.level] || icon.notice)(13)}</span>
+              <span className="act-ann-icon">{icon[a.level](13)}</span>
               <div className="act-ann-body">
                 <div className="act-ann-title"><button type="button" className="act-link" data-act="open-job" data-id={g.job.id} onClick={onAct}>{g.job.name}</button>{a.title ? ` · ${a.title}` : ''}</div>
                 <div className="act-ann-msg">{a.message}</div>
@@ -322,7 +322,7 @@ export function Usage({ answer, now }: { answer: RunAnswer; now: Date }): React.
       <div className="act-table act-usage" role="table">
         <div className="act-tr act-th" role="row"><span role="columnheader">Job</span><span role="columnheader">Run time</span></div>
         {usage.rows.map(r => <div key={r.id} className="act-tr" role="row"><span role="cell"><StateIcon state={r.state} size={12} /> {r.name}</span><span role="cell">{r.ms === null ? '–' : AM.formatDuration(r.ms)}</span></div>)}
-        <div className="act-tr act-tfoot" role="row"><span role="cell" /><span role="cell">{AM.formatDuration(usage.total) || '0s'}</span></div>
+        <div className="act-tr act-tfoot" role="row"><span role="cell" /><span role="cell">{AM.formatDuration(usage.total)}</span></div>
       </div>
       <p className="act-subtle">GitHub no longer gives billable minutes through its API: this is each job's run time, from its start to its end.</p>
     </div>

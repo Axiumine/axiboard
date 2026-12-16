@@ -4,7 +4,7 @@
 // project-knowledge-explore.js): search_graph (names, BM25 text, meaning) or search_code (text
 // in the source), with the symbol panel beside the results.
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { SubmitEvent } from 'react';
 import { KnIcon } from './components';
 import { KN_LABELS, KnOpt, KnSymbolRow, knErrorText, useFullRedraw, useOnceAfterDraw, useRepaint, viewConnected, knField } from './explore-common';
 import { knOpenSymbolPanel, knRunSearch, knSearch } from './explore-state';
@@ -26,7 +26,7 @@ function SearchResults({ project, folder, d, api, run }: { project: KnProject; f
   const repaint = useRepaint();
   useLayoutEffect(() => {
     api.paint = repaint;
-    return () => { if (api.paint === repaint) api.paint = null; };
+    return () => { api.paint = null; };
   }, [api, repaint]);
   const open = (qn: string) => knOpenSymbolPanel(project, folder, qn);
   if (d.error) return <div className="kn-notice-error">{knErrorText(d.error)}</div>;
@@ -89,7 +89,7 @@ function SearchPageView({ project, folder, state: s, hostRef, api, full }: Knowl
     await pending;
     if (viewConnected(hostRef)) api.paint?.();
   };
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); void run(); };
+  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => { e.preventDefault(); void run(); };
   const pickKind = (kind: string) => () => {
     if (d.kind === kind) return;
     read();

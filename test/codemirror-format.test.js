@@ -3,7 +3,6 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const jsonc = require('jsonc-parser');
 
@@ -27,7 +26,7 @@ test('Format Selection formats only the selected part', async () => {
   const from = text.indexOf('"fix"');
   const out = formatJson(text, { range: { from, to: text.length - 1 } }, jsonc);
   assert.ok(out.startsWith('{"keep":   1,'), out);
-  assert.match(out, /"fix": \{\n\s+"x": 2\n\s*\}/);
+  assert.match(out, /"fix": \{\n\s+"x": 2\n\s*}/);
 });
 
 test('the change is the smallest one: the part that differs', async () => {

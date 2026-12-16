@@ -14,7 +14,8 @@ import { test } from 'vitest';
 import path from 'node:path';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import { app, attentionSessions, openSessions, sessionBusyState, sessionMap } from '../../app/shell/state';
+import { app } from '../../app/shell/state';
+import { fillShellMaps } from '../../../../testing/page-doubles/shell-maps';
 
 const require = createRequire(import.meta.url);
 const golden = require('../../../../testing/golden/index.js');
@@ -219,9 +220,9 @@ export function mainGlobals(log: unknown[][]) {
       ['s1', { session: { sessionId: 's1', runtime: 'claude', name: 'Fix the <cart>' }, terminal: terminal('s1') }],
       ['s2', { session: { sessionId: 's2', runtime: 'opencode' }, terminal: terminal('s2') }],
     ]),
-    sessionMap: new Map(),
-    attentionSessions: new Set(),
-    sessionBusyState: new Map(),
+    sessionMap: new Map<string, unknown>(),
+    attentionSessions: new Set<string>(),
+    sessionBusyState: new Map<string, boolean>(),
   };
 }
 
@@ -229,17 +230,10 @@ export function mainGlobals(log: unknown[][]) {
 function pointMainWindow(globals: ReturnType<typeof mainGlobals>): () => void {
   const active = app.activeSessionId;
   app.activeSessionId = globals.activeSessionId;
-  const fill = <K, V>(map: Map<K, V>, from: Map<K, V>) => { map.clear(); for (const [k, v] of from) map.set(k, v); };
-  fill(openSessions as Map<string, unknown>, globals.openSessions);
-  fill(sessionMap() as Map<string, unknown>, globals.sessionMap as Map<string, unknown>);
-  for (const id of globals.attentionSessions as Set<string>) attentionSessions.add(id);
-  fill(sessionBusyState, globals.sessionBusyState as Map<string, boolean>);
+  const emptyMaps = fillShellMaps(globals);
   return () => {
     app.activeSessionId = active;
-    openSessions.clear();
-    sessionMap().clear();
-    attentionSessions.clear();
-    sessionBusyState.clear();
+    emptyMaps();
   };
 }
 

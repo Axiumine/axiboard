@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// helpers-island.ts: the page's project helpers, installed once and read when called: the environment they read, the state of the
+// Projects view, and the one object the other modules call.
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { must } from '../../../../testing/must';
+
+const mocks = vi.hoisted(() => ({
+  createHoverPreview: vi.fn(),
+  createProjectHelpers: vi.fn(),
+  sessionRowViewsOf: vi.fn(),
+  setSessionRowViews: vi.fn(),
+  createSessionLaunches: vi.fn(),
+  createProjectsUi: vi.fn(),
+}));
+
+vi.mock('./hover-preview', () => ({ createHoverPreview: mocks.createHoverPreview }));
+vi.mock('./helpers', () => ({ createProjectHelpers: mocks.createProjectHelpers, sessionRowViewsOf: mocks.sessionRowViewsOf }));
+vi.mock('./list-env', () => ({ setSessionRowViews: mocks.setSessionRowViews }));
+vi.mock('./session-launches', () => ({ createSessionLaunches: mocks.createSessionLaunches }));
+vi.mock('./ui-state', () => ({ createProjectsUi: mocks.createProjectsUi }));
+
+type Island = typeof import('./helpers-island');
+const load = async (): Promise<Island> => {
+  vi.resetModules();
+  return import('./helpers-island');
+};
+
+const ui = { selectedProjectId: null };
+const launches = { launch: vi.fn() };
+const hover = { hover: vi.fn() };
+const helpers = { find: vi.fn() };
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.createProjectsUi.mockReturnValue(ui);
+  mocks.createSessionLaunches.mockReturnValue(launches);
+  mocks.createHoverPreview.mockReturnValue(hover);
+  mocks.createProjectHelpers.mockReturnValue(helpers);
+  mocks.sessionRowViewsOf.mockReturnValue({ SessionRow: 'row' });
+});
+
+describe('before the page installs the helpers', () => {
+  test('the state of the Projects view and the helpers cannot be read', async () => {
+    const island = await load();
+    expect(() => island.projectsUi()).toThrow(ReferenceError);
+    expect(() => island.projectHelpers()).toThrow('projectHelpers is not installed');
+  });
+});
+
+describe('installProjectHelpers', () => {
+  test('builds the state, the launches, the hover preview and the helpers, and hands the row components to the list', async () => {
+    const island = await load();
+    expect(island.installProjectHelpers()).toBe(helpers);
+    expect(island.projectsUi()).toBe(ui);
+    expect(island.projectHelpers()).toEqual({ ...helpers, ...launches, ...hover });
+    const env: unknown = must(mocks.createSessionLaunches.mock.calls[0])[0];
+    // The environment is a proxy that throws until the page sets its own: compare by identity only (a failing `toBe` would read it).
+    expect(must(mocks.createHoverPreview.mock.calls[0])[0]).toBe(env);
+    const [helpersEnv, givenLaunches, givenHover] = must(mocks.createProjectHelpers.mock.calls[0]) as unknown[];
+    expect(helpersEnv).toBe(env);
+    expect(givenLaunches).toBe(launches);
+    expect(givenHover).toBe(hover);
+    expect(mocks.sessionRowViewsOf).toHaveBeenCalledWith(helpers);
+    expect(mocks.setSessionRowViews).toHaveBeenCalledWith({ SessionRow: 'row' });
+  });
+
+  test('gives the helpers an environment that is read from the page\'s own, when they use it', async () => {
+    const island = await load();
+    island.installProjectHelpers();
+    const env = must(mocks.createSessionLaunches.mock.calls[0])[0] as Record<string, unknown>;
+    expect(() => env.showArchived).toThrow('the project helpers environment is not installed');
+    island.setPageHelpersEnv({ showArchived: true, refreshProjectViews: 'refresh' } as never);
+    expect(env.showArchived).toBe(true);
+    expect(env.refreshProjectViews).toBe('refresh');
+  });
+});

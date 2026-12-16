@@ -3,7 +3,7 @@
 // The Node Knowledge tab's Impact view (legacy renderKnowledgeImpact, knImpactResultHtml in
 // project-knowledge-analysis.js): detect_changes, what a change touches and what depends on it.
 import { memo, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { SubmitEvent } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { Impact, TestImpact } from '../../../../shared/src/knowledge-model';
 import { AskAgentButton, knAskAgent } from './agents';
@@ -129,7 +129,7 @@ const ImpactPageView = memo(function ImpactPageView({ project, folder, state: s,
     await pending;
     if (viewConnected(hostRef)) full();
   };
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); void run(); };
+  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => { e.preventDefault(); void run(); };
   const pickScope = (scope: string) => () => { read(); d.scope = scope; d.result = null; void run(); };
 
   useOnceAfterDraw(() => {

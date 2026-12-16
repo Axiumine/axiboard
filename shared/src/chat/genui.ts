@@ -38,7 +38,7 @@ const GENUI_ID_PATTERN = 'axiboard-ui://([A-Za-z0-9]{10})';
  *                names the server in a separate namespace field, which the
  *                desktop's mapping does not carry over
  */
-const SHOW_UI = /^(?:(?:mcp__axiboard__|axiboard_(?:app_)?)?show_ui)$/;
+const SHOW_UI = /^(?:mcp__axiboard__|axiboard_(?:app_)?)?show_ui$/;
 
 /** Whether a tool name is a show_ui call of the axiboard server, in any CLI's naming. */
 function isShowUiName(name: string): boolean {

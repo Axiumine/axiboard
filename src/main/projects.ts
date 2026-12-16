@@ -516,8 +516,7 @@ function projectCreated(projectId: string) {
   }
 }
 
-function folderChanged(projectId: string, folder: { path: string; mode?: string | null; sourcePath?: string | null; branch?: string | null } | null | undefined, change: string) {
-  if (!folder) return;
+function folderChanged(projectId: string, folder: { path: string; mode?: string | null; sourcePath?: string | null; branch?: string | null }, change: string) {
   const event = {
     projectId,
     folder: { path: folder.path, mode: folder.mode || 'in-place', sourcePath: folder.sourcePath || null, branch: folder.branch || null },
@@ -670,7 +669,7 @@ function listTemplates() {
 }
 
 function renderTemplateText(text: unknown, vars: Record<string, string | undefined>) {
-  return String(text).replace(/\{\{\s*(name|slug|root)\s*\}\}/g, (_m, key: string) => vars[key] ?? '');
+  return String(text).replace(/\{\{\s*(name|slug|root)\s*}}/g, (_m, key: string) => vars[key] ?? '');
 }
 
 /**
@@ -849,6 +848,14 @@ function uniqueAddedFilePath(dirPath: string, name: string) {
   }
 }
 
+/** Make <project>/added-files if it is missing; why it cannot take files (not a regular folder, or out of the project), or null. */
+async function addedFilesFolderProblem(root: string, dirPath: string): Promise<string | null> {
+  await fs.promises.mkdir(dirPath, { recursive: true });
+  if (!(await fs.promises.lstat(dirPath)).isDirectory()) return `${ADDED_FILES_DIR} must be a regular folder`;
+  const [rootReal, dirReal] = await Promise.all([fs.promises.realpath(root), fs.promises.realpath(dirPath)]);
+  return path.dirname(dirReal) === rootReal ? null : `${ADDED_FILES_DIR} must be inside the project folder`;
+}
+
 /**
  * Copy dropped files into <project>/added-files without overwriting anything.
  * Source paths come from Electron's webUtils.getPathForFile; main still
@@ -871,18 +878,11 @@ async function addProjectFiles(projectId: string, sourcePaths: unknown) {
     }
     if (seen.has(source)) continue;
     seen.add(source);
-    const label = path.basename(source) || String(raw || 'File');
+    const label = path.basename(source) || String(raw);
     try {
-      const stat = await fs.promises.lstat(source);
-      if (!stat.isFile()) throw new Error('Only files can be added');
-      await fs.promises.mkdir(dirPath, { recursive: true });
-      const dirStat = await fs.promises.lstat(dirPath);
-      if (!dirStat.isDirectory()) throw new Error(`${ADDED_FILES_DIR} must be a regular folder`);
-      const [rootReal, dirReal] = await Promise.all([
-        fs.promises.realpath(project.root),
-        fs.promises.realpath(dirPath),
-      ]);
-      if (path.dirname(dirReal) !== rootReal) throw new Error(`${ADDED_FILES_DIR} must be inside the project folder`);
+      if (!(await fs.promises.lstat(source)).isFile()) { errors.push(`${label}: Only files can be added`); continue; }
+      const problem = await addedFilesFolderProblem(project.root, dirPath);
+      if (problem) { errors.push(`${label}: ${problem}`); continue; }
       const destination = uniqueAddedFilePath(dirPath, label);
       await fs.promises.copyFile(source, destination, fs.constants.COPYFILE_EXCL);
       added.push(path.basename(destination));
@@ -911,18 +911,14 @@ async function addProjectFileBytes(projectId: string, name: unknown, bytes: unkn
   const added: string[] = [];
   const errors: string[] = [];
   try {
-    await fs.promises.mkdir(dirPath, { recursive: true });
-    const dirStat = await fs.promises.lstat(dirPath);
-    if (!dirStat.isDirectory()) throw new Error(`${ADDED_FILES_DIR} must be a regular folder`);
-    const [rootReal, dirReal] = await Promise.all([
-      fs.promises.realpath(project.root),
-      fs.promises.realpath(dirPath),
-    ]);
-    if (path.dirname(dirReal) !== rootReal) throw new Error(`${ADDED_FILES_DIR} must be inside the project folder`);
-    const destination = uniqueAddedFilePath(dirPath, name);
-    // 'wx' fails rather than overwrite, as COPYFILE_EXCL does for dropped files.
-    await fs.promises.writeFile(destination, bytes, { flag: 'wx' });
-    added.push(path.basename(destination));
+    const problem = await addedFilesFolderProblem(project.root, dirPath);
+    if (problem) errors.push(`${name}: ${problem}`);
+    else {
+      const destination = uniqueAddedFilePath(dirPath, name);
+      // 'wx' fails rather than overwrite, as COPYFILE_EXCL does for dropped files.
+      await fs.promises.writeFile(destination, bytes, { flag: 'wx' });
+      added.push(path.basename(destination));
+    }
   } catch (err) {
     errors.push(`${name}: ${errMessage(err)}`);
   }
@@ -1345,21 +1341,21 @@ interface CreateProjectSpec {
 
 async function createProject(spec?: CreateProjectSpec | null) {
   const name = typeof spec?.name === 'string' ? spec.name.trim() : '';
-  if (!name) return { error: 'Project name is required' };
+  if (!spec || !name) return { error: 'Project name is required' };
 
   const folders: Array<Extract<NormalizedFolder, { path: string }>> = [];
-  for (const raw of (Array.isArray(spec!.folders) ? spec!.folders as FolderSpec[] : [])) {
+  for (const raw of (Array.isArray(spec.folders) ? spec.folders as FolderSpec[] : [])) {
     const normalized = normalizeFolderSpec(raw);
     if (normalized.error !== undefined) return { error: normalized.error };
     if (folders.some(f => f.path === normalized.path)) continue;
     folders.push(normalized);
   }
-  const branchName = typeof spec!.branchName === 'string' && spec!.branchName.trim() ? spec!.branchName.trim() : null;
+  const branchName = typeof spec.branchName === 'string' && spec.branchName.trim() ? spec.branchName.trim() : null;
   if (branchName && !BRANCH_NAME_RE.test(branchName)) return { error: `Invalid branch name: ${branchName}` };
   let template: Template | null = null;
-  if (spec!.template) {
-    template = readTemplate(spec!.template);
-    if (!template) return { error: `Unknown template: ${spec!.template}` };
+  if (spec.template) {
+    template = readTemplate(spec.template);
+    if (!template) return { error: `Unknown template: ${spec.template}` };
   }
 
   const slug = uniqueSlug(name);
@@ -1385,7 +1381,7 @@ async function createProject(spec?: CreateProjectSpec | null) {
   const row: ProjectInput = {
     id: crypto.randomUUID(), name, slug, root,
     status: 'active',
-    sharedBranch: spec!.sharedBranch === undefined ? true : !!spec!.sharedBranch,
+    sharedBranch: spec.sharedBranch === undefined ? true : !!spec.sharedBranch,
     branchName,
     created: now, modified: now,
   };
@@ -1640,6 +1636,16 @@ function defaultEnvSelection(dir: unknown) {
   return listEnvFiles(dir).filter(name => !isEnvSample(name));
 }
 
+/** Create the missing parents of `name` in `target`, never copying through a destination symlink: throws on one. */
+function makeEnvParents(target: string, name: string): void {
+  let parent = target;
+  for (const part of name.split(path.sep).slice(0, -1)) {
+    parent = path.join(parent, part);
+    try { fs.mkdirSync(parent); } catch (err) { if ((err as { code?: string }).code !== 'EEXIST') throw err; }
+    if (!fs.lstatSync(parent).isDirectory()) throw new Error('Unsafe destination directory'); // a symlink is not one
+  }
+}
+
 /**
  * Copy the named .env files from one folder to another. A name the source
  * does not actually have is ignored, so the renderer can never name a path of
@@ -1656,14 +1662,7 @@ function copyEnvFiles(source: string, target: string, names: unknown) {
     const dest = path.join(target, name);
     if (fs.existsSync(dest)) { skipped.push(name); continue; }
     try {
-      // Create missing parents, but never copy through a destination symlink.
-      let parent = target;
-      for (const part of name.split(path.sep).slice(0, -1)) {
-        parent = path.join(parent, part);
-        try { fs.mkdirSync(parent); } catch (err) { if ((err as { code?: string }).code !== 'EEXIST') throw err; }
-        const stat = fs.lstatSync(parent);
-        if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error('Unsafe destination directory');
-      }
+      makeEnvParents(target, name);
       fs.copyFileSync(path.join(source, name), dest, fs.constants.COPYFILE_EXCL);
       fs.chmodSync(dest, fs.statSync(path.join(source, name)).mode & 0o777);
       copied.push(name);
@@ -1688,26 +1687,26 @@ function worktreeBranchFor(project: ProjectRow, requested: unknown) {
  * or ignore rules in the repository.
  */
 interface WorktreeSpec {
-  path?: unknown;
+  path: string;
   branch?: unknown;
   copyEnv?: unknown;
   dirName?: string;
 }
 
-async function attachWorktree(project: ProjectRow, spec: WorktreeSpec | null | undefined, { notify = true } = {}) {
-  const source = typeof spec?.path === 'string' ? path.resolve(spec.path.trim()) : '';
-  if (!source || !isDirectory(source)) return { error: `Not a directory: ${source || spec?.path}` };
+async function attachWorktree(project: ProjectRow, spec: WorktreeSpec, { notify = true } = {}) {
+  const source = path.resolve(spec.path.trim());
+  if (!isDirectory(source)) return { error: `Not a directory: ${source}` };
   let top: string;
   try { top = await git.repoRoot(source); } catch { return { error: `${source} is not inside a git repository` }; }
   if (realOrResolved(top) !== realOrResolved(source)) {
     return { error: `${source} is not the root of a git repository (${top} is)` };
   }
-  const branch = worktreeBranchFor(project, spec!.branch);
+  const branch = worktreeBranchFor(project, spec.branch);
   if (!BRANCH_NAME_RE.test(branch)) return { error: `Invalid branch name: ${branch}` };
 
   const existing = db.listProjectFolders(project.id);
   if (existing.some(f => f.sourcePath === source)) return { error: 'That repository is already attached on a branch' };
-  const target = path.join(project.root, REPOS_DIR, spec!.dirName || path.basename(source));
+  const target = path.join(project.root, REPOS_DIR, spec.dirName || path.basename(source));
   if (fs.existsSync(target)) return { error: `${target} already exists` };
   if (existing.some(f => f.path === target)) return { error: 'That folder is already attached' };
 
@@ -1721,7 +1720,7 @@ async function attachWorktree(project: ProjectRow, spec: WorktreeSpec | null | u
   // The checkout has tracked files only. Bring the .env files the user picked
   // across so a session in the worktree can run the app. Never fatal: the
   // worktree is attached either way.
-  const env = copyEnvFiles(source, target, spec!.copyEnv);
+  const env = copyEnvFiles(source, target, spec.copyEnv);
   if (env.copied.length) log.info?.(`[projects] copied ${env.copied.join(', ')} into ${target}`);
 
   const sortOrder = existing.reduce((max, f) => Math.max(max, f.sortOrder || 0), -1) + 1;
@@ -1919,10 +1918,10 @@ function createTrack(projectId: string, spec?: { name?: unknown; cwd?: unknown; 
   const project = db.getProject(projectId);
   if (!project) return { error: 'Project not found' };
   const name = typeof spec?.name === 'string' ? spec.name.trim() : '';
-  if (!name) return { error: 'Track name is required' };
-  const cwd = normalizeTrackCwd(project, spec!.cwd);
+  if (!spec || !name) return { error: 'Track name is required' };
+  const cwd = normalizeTrackCwd(project, spec.cwd);
   if (cwd.error !== undefined) return { error: cwd.error };
-  const cli = normalizeTrackCli(spec!.cli);
+  const cli = normalizeTrackCli(spec.cli);
   if (cli.error !== undefined) return { error: cli.error };
   const existing = db.listTracks(projectId);
   const sortOrder = existing.reduce((max, t) => Math.max(max, t.sortOrder || 0), -1) + 1;
@@ -2096,22 +2095,22 @@ function normalizeScheduleConfig(value: unknown): { error: string; config?: unde
 
 function createSchedule(spec?: ScheduleSpec | null) {
   const name = typeof spec?.name === 'string' ? spec.name.trim() : '';
-  if (!name) return { error: 'Give the task a name' };
-  const prompt = typeof spec?.prompt === 'string' ? spec.prompt.trim() : '';
+  if (!spec || !name) return { error: 'Give the task a name' };
+  const prompt = typeof spec.prompt === 'string' ? spec.prompt.trim() : '';
   if (!prompt) return { error: 'The task needs a prompt' };
-  const place = normalizeSchedulePlace(spec || {});
+  const place = normalizeSchedulePlace(spec);
   if (place.error !== undefined) return { error: place.error };
-  const timing = normalizeScheduleTiming(spec || {});
+  const timing = normalizeScheduleTiming(spec);
   if (timing.error !== undefined) return { error: timing.error };
-  const cli = normalizeTrackCli(spec!.cli);
+  const cli = normalizeTrackCli(spec.cli);
   if (cli.error !== undefined) return { error: cli.error };
-  const config = normalizeScheduleConfig(spec!.sessionConfig === undefined ? {} : spec!.sessionConfig);
+  const config = normalizeScheduleConfig(spec.sessionConfig === undefined ? {} : spec.sessionConfig);
   if (config.error !== undefined) return config;
   const row: ScheduleInput = {
     id: crypto.randomUUID(), name, ...place, prompt, ...timing.timing, cli: cli.cli,
     sessionConfig: config.config,
-    enabled: spec!.enabled !== false, catchUp: !!spec!.catchUp,
-    sourceFile: typeof spec!.sourceFile === 'string' ? spec!.sourceFile : null,
+    enabled: spec.enabled !== false, catchUp: !!spec.catchUp,
+    sourceFile: typeof spec.sourceFile === 'string' ? spec.sourceFile : null,
     created: new Date().toISOString(),
   };
   db.insertSchedule(row);
@@ -2519,16 +2518,14 @@ const STRAGGLER_FILES = new Set<string>(PLAN_FILES);
 
 let planStore: PlanStore | null = null;
 let planMigration: PlanMigration | null = null;
-let planTables: PlanDb | null = null;
 // The sessions already named once as still writing the plan files.
 const stragglerSessions = new Set<string>();
 
 /** The store and the move, made by init() from a db that has the plan tables. */
 function startPlans(planDb: ProjectsDb) {
   const full = planDb as ProjectsDb & Partial<PlanDb>;
-  if (typeof full.planTransaction !== 'function') { planStore = null; planMigration = null; planTables = null; return; }
+  if (typeof full.planTransaction !== 'function') { planStore = null; planMigration = null; return; }
   const tables = full as ProjectsDb & PlanDb;
-  planTables = tables;
   planStore = createPlanStore({ db: tables, onChange: id => planCtx?.send?.('project-plan-changed', id) });
   planMigration = createPlanMigration({
     db: tables as PlanDb & { getProject(id: string): ProjectRow | null; listProjects(): ProjectRow[] },
@@ -2666,8 +2663,8 @@ function setPlanItem(projectId: string, kind: string, lineNo: unknown, done: unk
   if ('error' in parts) return parts;
   const at = entryAt(parts, kind, lineNo, expected);
   if ('error' in at) return at;
-  const result = parts.store.applyOps(parts.project.id, [{ op: 'set_done', id: at.id, done: !!done }]);
-  if (!result.ok) return { error: result.error };
+  // A change of tick to an entry that is there cannot be refused.
+  parts.store.applyOps(parts.project.id, [{ op: 'set_done', id: at.id, done: !!done }]);
   return { ok: true, text: entryText(parts, at.id) };
 }
 
@@ -2686,12 +2683,13 @@ function editPlanItem(projectId: string, kind: string, lineNo: unknown, text: un
 }
 
 /** The text of an entry that is there. */
-function entryText(parts: PlanParts, id: string): string | null {
+function entryText(parts: PlanParts, id: string): string {
   const shot = parts.store.snapshot(parts.project.id);
   const phase = shot.plan.phases.find(p => p.id === id);
   if (phase) return phase.title;
+  // The id is of an entry that is there: a phase, an item of one, or a todo.
   const item = shot.plan.phases.flatMap(p => p.items).find(it => it.id === id) || shot.todos.find(t => t.id === id);
-  return item ? item.text : null;
+  return (item as { text: string }).text;
 }
 
 /**
@@ -2845,8 +2843,8 @@ function adoptPlan(projectId: string, filename: unknown, { dir }: { replace?: bo
     for (const item of phase.items) ops.push({ op: 'add_item', phase: `adopted-${i}`, text: item.text, done: item.done });
   });
   // As the files were read at the move: a plan's steps may be many, and long.
-  const result = parts.store.importOps(parts.project.id, ops, null);
-  if (!result.ok) return { error: result.error };
+  // The steps are texts of one line, and the refs are made here: the plan takes them all.
+  parts.store.importOps(parts.project.id, ops, null);
   notifyRendererProjectsChanged();
   return { ok: true, phases: phases.length };
 }

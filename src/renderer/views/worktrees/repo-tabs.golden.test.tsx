@@ -75,7 +75,7 @@ beforeAll(() => {
   win.eval(read('repo-colors.js'));
   win.eval(read('repo-selection.js'));
   // pathBasename lives in projects-view.js, which is too big to load: take the function.
-  const basename = /function pathBasename\(p\) \{[\s\S]*?\n\}/.exec(read('projects-view.js'));
+  const basename = /function pathBasename\(p\) \{[\s\S]*?\n}/.exec(read('projects-view.js'));
   if (!basename) throw new Error('pathBasename not found in projects-view.js');
   win.eval(basename[0]);
   win.eval(`${read('git-repo-tabs.js')}

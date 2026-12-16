@@ -20,9 +20,9 @@
 
 // Marks arrive as ESC ] 133 ; <letter> [; payload] BEL-or-ST. The payload of a
 // C mark carries the command line, so it is matched but thrown away.
-const MARK_RE = /\x1b\]133;([A-D])(?:;[^\x07\x1b]*)?(?:\x07|\x1b\\)/g;
+const MARK_RE = /\x1b]133;([A-D])(?:;[^\x07\x1b]*)?(?:\x07|\x1b\\)/g;
 
-export const DEFAULTS = {
+const DEFAULTS = {
   // How long a command must run before it counts as "working". Below this,
   // `cd` and `ls` would flash a spinner and then mark the terminal unread.
   minBusyMs: 300,

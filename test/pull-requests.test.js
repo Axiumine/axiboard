@@ -126,7 +126,7 @@ test('every open pull request is read, 100 at a time, through gh api graphql', a
   assert.deepEqual(calls[0].args, ['api', 'graphql', '--hostname', 'github.com', '--input', '-']);
   assert.deepEqual(calls[0].input.variables, { owner: 'acme', repo: 'widgets', states: ['OPEN'], first: 100, after: null });
   assert.equal(calls[1].input.variables.after, 'cursor-1');
-  assert.match(calls[0].input.query, /orderBy: \{ field: CREATED_AT, direction: DESC \}/);
+  assert.match(calls[0].input.query, /orderBy: \{ field: CREATED_AT, direction: DESC }/);
   assert.deepEqual(result.repo, {
     nameWithOwner: 'acme/widgets', url: 'https://github.com/acme/widgets', permission: 'WRITE', canWrite: true,
     mergeMethods: ['squash', 'rebase'], defaultMethod: 'rebase', deleteBranchOnMerge: true,
@@ -143,7 +143,7 @@ test('every open pull request is read, 100 at a time, through gh api graphql', a
   assert.match(calls[0].input.query, /viewerCanUpdate viewerCanReopen/);
   // The search reads a pull request's texts again once it moves on; People shows the avatars.
   assert.match(calls[0].input.query, /createdAt updatedAt closedAt/);
-  assert.match(calls[0].input.query, /author \{ login avatarUrl\(size: 40\) \}/);
+  assert.match(calls[0].input.query, /author \{ login avatarUrl\(size: 40\) }/);
   assert.doesNotMatch(calls[0].input.query, /mergeStateStatus|viewerCanUpdateBranch|totalCommentsCount/);
 });
 

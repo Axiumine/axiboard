@@ -133,9 +133,10 @@ export function gitGraphCompareStepArgs(step: CompareStep): [string, string | nu
 /** Every file changed in at least one step, by path, with what it was in each step (null: unchanged there). */
 export function gitGraphCompareMatrix(stepFiles: readonly (readonly CompareFile[] | null)[] | null | undefined): MatrixRow[] {
   const byPath = new Map<string, (CompareFile | null)[]>();
-  (stepFiles || []).forEach((files, step) => {
+  const perStep = stepFiles || [];
+  perStep.forEach((files, step) => {
     for (const file of files || []) {
-      if (!byPath.has(file.path)) byPath.set(file.path, new Array(((stepFiles || []) as readonly unknown[]).length).fill(null));
+      if (!byPath.has(file.path)) byPath.set(file.path, new Array(perStep.length).fill(null));
       (byPath.get(file.path) as (CompareFile | null)[])[step] = file;
     }
   });
@@ -405,7 +406,7 @@ export function gitGraphShowComparePopup(spec: CompareSpec): void {
     fresh: true,
     onClose: gitGraphCloseComparePopup,
     onOpenWindow: () => {
-      gitGraphCompareCall('openGitCompareWindow', spec.projectId, spec.repoPath, spec.hashes, spec.labels, spec.subjects);
+      void gitGraphCompareCall('openGitCompareWindow', spec.projectId, spec.repoPath, spec.hashes, spec.labels, spec.subjects);
       gitGraphCloseComparePopup();
     },
   });

@@ -4,7 +4,6 @@
 // body) draws it into the Git workspace's body, openActionsRun(project, ...)
 // opens a run or a job in it (from a pull request's checks, a deployment's
 // log). The island publishes both (views/actions/island.ts).
-import * as React from 'react';
 import { pageDeps } from '../page-deps';
 import { mountIsland, unmountIsland } from '../../../app/mount';
 import { WiredActionsTab } from '../wired';
@@ -43,6 +42,6 @@ export function openActionsRun(project: Project | null, { repoPath = null, runId
       : { kind: 'run', runId: Number(runId), attempt, tab: 'summary' };
   }
   pageDeps.setProjectGitView(project, 'actions');
-  const workspace = typeof document !== 'undefined' ? document.querySelector('.git-workspace-body') : null;
+  const workspace = document.querySelector('.git-workspace-body');
   if (workspace) pageDeps.renderProjectGitWorkspace(project, workspace);
 }

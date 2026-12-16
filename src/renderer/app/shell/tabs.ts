@@ -135,7 +135,7 @@ export function startTabs(): void {
         // Catch up on changes that happened while on another tab
         if (app.projectsChangedWhileAway) {
           app.projectsChangedWhileAway = false;
-          loadProjects();
+          void loadProjects();
         }
       } else if (tabName === 'projects') {
         el('searchBar').style.display = '';

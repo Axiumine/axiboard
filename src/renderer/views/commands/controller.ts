@@ -220,7 +220,6 @@ export class CommandPaletteController {
     this.emit(null);
     this.button?.setAttribute('aria-expanded', 'true');
     this.button?.classList.add('active');
-    this.stopListening.forEach((stop) => stop());
     this.stopListening = [
       listenOnBothWindows('document', 'mousedown', this.onOutside, { capture: true }),
       listenOnBothWindows('window', 'resize', this.onResize),

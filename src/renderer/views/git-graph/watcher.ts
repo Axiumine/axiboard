@@ -47,15 +47,15 @@ export function gitGraphEnsureWatcherBound(): void {
       const state = gitGraphTabState.get(project.id);
       // Any repository shown counts; the others are left as they are.
       if (!state || !gitGraphShownRepos(state).some(r => r.path === folderPath)) return;
-      const body = typeof document !== 'undefined' ? document.getElementById('git-workspace-view') : null;
+      const body = document.getElementById('git-workspace-view');
       if (!body) return;
       // Only the working tree moved: refresh the Uncommitted Changes row in
       // place, without scrolling back to the top or dropping loaded commits.
       // So too with the Uncommitted Changes open: staging there moves the
       // index, and the panel stays where it is while the rows are read again.
       const keepScroll = !!(info && info.workingTree) || gitGraphIsUncommittedOpen(state);
-      if (gitGraphIsMulti(state)) gitGraphReloadSlice(project, state, body, folderPath, { keepScroll });
-      else gitGraphLoadGraph(project, state, body, { reset: true, keepScroll });
+      if (gitGraphIsMulti(state)) void gitGraphReloadSlice(project, state, body, folderPath, { keepScroll });
+      else void gitGraphLoadGraph(project, state, body, { reset: true, keepScroll });
     });
   }
 

@@ -32,7 +32,10 @@ const EXPECTED = {
   'side cards: the Todos card': true,
 };
 
-/** @param {any} page @param {string} selector */
+/**
+ * @param {any} page the loaded project page
+ * @param {string} selector the CSS selector to look up in its document
+ */
 const q = (page, selector) => page.doc.querySelector(selector);
 
 test('project page: what a redraw keeps', { skip }, async () => {

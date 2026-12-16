@@ -14,7 +14,6 @@ const srcPaths = require('../testing/paths');
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
 
 global.escapeHtml = (value) => String(value == null ? '' : value)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -33,13 +32,12 @@ require('../testing/page-deps').bindPageDeps(require(srcPaths.file('src/renderer
 const { gitGraphCodeReviewControlsHtml } = require('../testing/git-graph/settings-markup.tsx');
 
 function fakeElement() {
-  const el = {
+  return {
     style: {}, dataset: {}, innerHTML: '', textContent: '', isConnected: true,
     appendChild() {}, insertAdjacentElement() {},
     querySelector() { return fakeElement(); },
     querySelectorAll() { return []; },
   };
-  return el;
 }
 
 function withViewGlobals(overrides = {}) {

@@ -241,7 +241,7 @@ test('in open-terminal the check comes after the last change of the options, rig
 const cutHc = cutter('hc-engine.test.js');
 const { reconnectingEngine, soon, turns } = new Function(
   'assert', 'PassThrough', 'createHcEngine', 'frameBytes', 'KIND',
-  `${cutHc('function fakeCore(', 'const tick = ')}${cutHc('const turns = ', 'for (const count of [1, 3])')}
+  `${cutHc('function fakeCore(', '// Waits with a deadline')}${cutHc('const turns = ', 'for (const count of [1, 3])')}
    return { reconnectingEngine, soon, turns };`,
 )(assert, PassThrough, hcEngine.createHcEngine, hcEngine.frameBytes, hcEngine.KIND);
 

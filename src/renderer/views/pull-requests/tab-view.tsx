@@ -21,7 +21,7 @@ import { ListLiveProvider, PrError, PrList, PrMultiList, PrRow, PrSearchStatusLi
 import type { ListLive, RowProps, SearchPart, StatusView } from './list';
 import { PR_ICONS, prFilterLabel, prIsDefaultFilter } from './list-helpers';
 import { prPeopleLabel } from './search';
-import { itemKey, type PrTabCtl } from './tab-ctl';
+import { itemKey, type ListSnap, type PickerSnap, type PrTabCtl } from './tab-ctl';
 import type { Pr, Repository } from './tab';
 import { IconSvg, PrNotice, PrRemoteSelect, PrRemotesButton } from './tab-parts';
 
@@ -66,9 +66,7 @@ function Reading(): ReactElement {
   return <div className="git-loading"><span className="git-loading-dot"></span>Reading repositories…</div>;
 }
 
-function Picker({ ctl }: { ctl: PrTabCtl }): ReactElement | null {
-  const shell = ctl.shell;
-  const picker = shell && shell.kind !== 'empty' ? shell.picker : null;
+function Picker({ ctl, picker }: { ctl: PrTabCtl; picker: PickerSnap }): ReactElement | null {
   if (!picker) return null;
   return (
     <RepoTabs repos={picker.repos} selection={picker.selection} multi colors={picker.colors} onOnly={repo => ctl.actions.pickOnly(repo as Repository)} onToggle={repo => ctl.actions.toggleRepo(repo as Repository)} />
@@ -84,14 +82,14 @@ function Shell({ ctl, paint }: { ctl: PrTabCtl; paint: number }): ReactElement |
   if (shell.kind === 'norepo') {
     return (
       <div className="git-tab-shell pr-shell">
-        <Picker ctl={ctl} />
+        <Picker ctl={ctl} picker={shell.picker} />
         <div className="git-empty-state"><div className="git-empty-title">Not a Git repository</div><div>{shell.repo.path}</div></div>
       </div>
     );
   }
   return (
     <div className="git-tab-shell pr-shell">
-      <Picker ctl={ctl} />
+      <Picker ctl={ctl} picker={shell.picker} />
       <div className="git-tab-top">
         <div className="pr-heading"><div className="git-tab-title">Pull Requests</div><Summary ctl={ctl} title={shell.summaryTitle} /></div>
         <div className="pr-top-actions">
@@ -155,8 +153,8 @@ function SearchBox({ ctl, value }: { ctl: PrTabCtl; value: string }): ReactEleme
   };
   // The field's own clear button says so with an event React has no prop for.
   useLayoutEffect(() => {
-    const input = field.current;
-    if (!input) return undefined;
+    // React sets a ref before it runs the layout effects.
+    const input = field.current as HTMLInputElement;
     const onSearch = (): void => apply(input);
     input.addEventListener('search', onSearch);
     return () => input.removeEventListener('search', onSearch);
@@ -205,11 +203,10 @@ function NoticeRegion({ ctl }: { ctl: PrTabCtl }): ReactElement {
 function ListRegion({ ctl }: { ctl: PrTabCtl }): ReactElement {
   // A paint of the list draws the rows again over the same nodes (each row says what starts over in it: LiveRow).
   useChannel(ctl, 'paint:list');
-  return ctl.list ? <ListBody ctl={ctl} /> : <></>;
+  return ctl.list ? <ListBody ctl={ctl} snap={ctl.list} /> : <></>;
 }
 
-function ListBody({ ctl }: { ctl: PrTabCtl }): ReactElement | null {
-  const snap = ctl.list;
+function ListBody({ ctl, snap }: { ctl: PrTabCtl; snap: ListSnap }): ReactElement {
   const [live] = useState<ListLive>(() => ({
     renderRow: (spec, repoPath) => <LiveRow key={itemKey(repoPath, spec.pr.number)} ctl={ctl} spec={spec} repoPath={repoPath} />,
     pageMore: () => ctl.actions.pageMore(),
@@ -218,7 +215,6 @@ function ListBody({ ctl }: { ctl: PrTabCtl }): ReactElement | null {
     textsRetry: () => ctl.actions.textsRetry(),
     renderStatus: (view, parts) => <StatusRegion ctl={ctl} view={view} parts={parts} />,
   }));
-  if (!snap) return null;
   let body: ReactElement;
   if (snap.kind === 'loading') body = <div className="git-loading"><span className="git-loading-dot"></span>Reading pull requests…</div>;
   else if (snap.kind === 'error') body = <PrError data={snap.data} />;

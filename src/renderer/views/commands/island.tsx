@@ -4,7 +4,6 @@
 // shell, the terminal manager, tiles, grid and overview call, are commandsMain()'s), in commands.html the whole window
 // (CommandsWindow). (The names the legacy scripts called, which the tests still drive a page by, are
 // testing/page-names/views/commands/island.ts.)
-import * as React from 'react';
 import { mountIsland } from '../../app/mount';
 import { startShortcuts } from '../../app/shortcuts/bindings';
 import { CommandPaletteHooked, CommandsWindow, setupCommandsMain } from './CommandPalette';

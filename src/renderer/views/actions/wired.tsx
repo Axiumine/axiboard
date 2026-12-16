@@ -43,8 +43,8 @@ function ensureFile(controller: ActionsTabController, data: RepoData, filePath: 
 }
 
 /** The run's entry the sidebar, the polling and the menus read (actRunKey in data.run). */
-function runEntry(data: RepoData, page: Page): RunEntry | undefined {
-  return page.kind === 'run' || page.kind === 'job' ? data.extra.get(`run:${runKey(page.runId, page.attempt)}`) as RunEntry | undefined : undefined;
+function runEntry(data: RepoData, page: Extract<Page, { kind: 'run' | 'job' }>): RunEntry | undefined {
+  return data.extra.get(`run:${runKey(page.runId, page.attempt)}`) as RunEntry | undefined;
 }
 
 /** The sidebar's Summary, Usage and Workflow file (actOnRunClick "run-tab"): the page changes in place, without a step on the stack. */
@@ -218,8 +218,7 @@ export function activeBody(project: Project, body: Element | null): boolean {
   if (body && !body.isConnected) return false;
   if (pageDeps.selectedProject()?.id !== project.id) return false;
   if (pageDeps.projectTab(project) !== 'git') return false;
-  if (pageDeps.projectGitView(project) !== 'actions') return false;
-  return true;
+  return pageDeps.projectGitView(project) === 'actions';
 }
 
 /** The whole Actions tab of a project, in `body` (the Git workspace's view). */

@@ -45,7 +45,7 @@ test('a broken file reports where it first goes wrong, as line and column', () =
   assert.deepEqual([trailing.line, trailing.column], [3, 1]);
 
   const cut = parseJsonForReader('[1, 2');
-  assert.match(cut.message, /Expected '\]'/);
+  assert.match(cut.message, /Expected ']'/);
   assert.deepEqual([cut.line, cut.column], [1, 6]);
 
   const open = parseJsonForReader('{"a": "never closed');

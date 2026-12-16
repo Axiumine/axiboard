@@ -191,7 +191,8 @@ test('previous, next, the slide number and the keys go to a slide, clamped to th
 
 test('the zoom changes and keeps the slide; failures say so', async () => {
   await opened();
-  $('#next').click();
+  const next = $('#next');
+  next.click();
   await settle();
   snap();
   const out: Record<string, unknown> = {};
@@ -206,7 +207,7 @@ test('the zoom changes and keeps the slide; failures say so', async () => {
   await settle();
   out.zoomFailed = snap();
   fake.state.gotoError = true;
-  $('#next').click();
+  next.click();
   await settle();
   out.slideFailed = snap();
   expect(out).toMatchSnapshot();
@@ -258,4 +259,26 @@ test('leaving the page aborts the reading and destroys the viewer, once', async 
   window.dispatchEvent(new Event('pagehide'));
   window.dispatchEvent(new Event('pagehide'));
   expect(snap().calls).toEqual([['destroy']]);
+});
+
+test('before a deck is open, the slide number box redraws the controls for an empty deck', () => {
+  const slide = $<HTMLInputElement>('#slide');
+  slide.value = '2';
+  slide.dispatchEvent(new Event('change'));
+  const after = snap();
+  expect(after.count).toBe('of 0');
+  expect(after.slide).toMatchObject({ value: '1', max: '0' });
+  expect(after.calls).toEqual([]);
+});
+
+test('a deck that fails to open after the page was left shows no error', async () => {
+  window.dispatchEvent(new Event('pagehide'));
+  fake.state.openError = new Error('closed');
+  snap();
+  await opened();
+  const after = snap();
+  expect(after.navHidden).toBe(true);
+  expect(after.status.className).not.toBe('error');
+  // The page is closing: the failure is not drawn and the viewer is not touched again.
+  expect(after.calls.map(call => (call as unknown[])[0])).toEqual(['new', 'open']);
 });

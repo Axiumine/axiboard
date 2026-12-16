@@ -3,10 +3,9 @@
 // actions-model.js (shared): what the Actions view shows of GitHub's
 // answers. The runs and jobs have the shapes actions.js gives them, with
 // made-up names.
-const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const AM = require(srcPaths.file('public/actions-model'));
+const AM = require('../shared/src/actions-model.ts');
 
 test('a run\'s state is its conclusion once completed, else its status, with GitHub\'s words', () => {
   assert.deepEqual(AM.runState('completed', 'success'), { key: 'success', bucket: 'success', label: 'Success', a11y: 'completed successfully', verb: 'succeeded' });

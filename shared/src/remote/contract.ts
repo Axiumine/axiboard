@@ -491,10 +491,10 @@ const REMOTE_METHODS = [
   'worktree-unlock',
 ] as const satisfies readonly RemoteMethod[];
 
-// Every method is listed, and only methods.
+// Every method is listed, and only methods: a type check that fails to compile while one is missing from the list.
 type Listed = (typeof REMOTE_METHODS)[number];
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const everyMethodListed: [RemoteMethod] extends [Listed] ? true : false = true;
+void everyMethodListed; // eslint-disable-line sonarjs/void-use, @typescript-eslint/no-meaningless-void-operator -- read, so that noUnusedLocals stays quiet
 
 export { REMOTE_METHODS };
 export type { RemoteMethods, RemoteMethod, Params, Result };

@@ -104,6 +104,12 @@ test('a Mac app gets the licences of its own Electron, which electron-builder re
   assert.equal(fs.readFileSync(path.join(licenses, 'electron/LICENSES.chromium.html'), 'utf8'), 'Chromium, FFmpeg');
 });
 
+test('a Mac app of an arch electron-builder does not name asks for the arch as it is written', async (t) => {
+  const { context, options, asked } = await packed(t, 'darwin', { arch: 7 });
+  await afterPack(context, options);
+  assert.deepEqual(asked, [{ platform: 'darwin', arch: '7' }]);
+});
+
 test('the licences of this computer\'s Electron come from the installed one, without a download', async () => {
   const { license, chromium } = await fetchElectronLicenses(
     { platform: process.platform, arch: process.arch },

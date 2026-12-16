@@ -101,7 +101,6 @@ interface MenuItem {
 }
 interface OpenResult { ok?: boolean; reattached?: boolean; error?: string; mcpActive?: boolean }
 interface TileLayout { id: string; scope: string; tree: unknown }
-interface WriteBuffer { timerId: ReturnType<typeof setTimeout>; rafId: number }
 interface HostTileStore {
   all(): TileLayout[];
   drop(id: string): void;
@@ -137,7 +136,7 @@ export function runSessionWindowAction(label: string, action: () => unknown): Pr
 export function popOutSession(id: string): boolean {
   const session = hostSessions().get(id) || hostEntries().get(id)?.session;
   if (!own.sessionWindowsHere() || !session || session.archived) return false;
-  own.runSessionWindowAction('Open in new window', () => window.api.openSessionWindow(id));
+  void own.runSessionWindowAction('Open in new window', () => window.api.openSessionWindow(id));
   return true;
 }
 
@@ -390,7 +389,7 @@ export async function runForSessionWindow(name: string, args: unknown, windowId:
     const result = session?.sessionId ? await openRawTerminalSession(session as unknown as Parameters<typeof openRawTerminalSession>[0], { show: false }) as unknown as OpenResult | undefined : null;
     if (result?.ok) {
       id = (session as HostSession).sessionId;
-      loadProjects();
+      void loadProjects();
     }
   }
   if (typeof id !== 'string' || !id) return;

@@ -225,3 +225,53 @@ test('formatResetTime: empty or invalid is null; seconds, ms and ISO land on the
   const soon = new Date(); soon.setHours(23, 5, 0, 0);
   assert.match(codexAuth.formatResetTime(soon.getTime()), /^11:05pm \(.*\)$/);
 });
+
+test('a window of four weeks or more is named in months', () => {
+  assert.equal(windowLabel(30 * 86400), '1mo');
+  assert.equal(windowLabel(60 * 86400), '2mo');
+  assert.equal(windowLabel(28 * 86400), '1mo');
+  assert.equal(windowLabel(27 * 86400), '4wk');
+});
+
+test('a window with no length gets a plain name, and a model window one with the model\'s', () => {
+  const noLength = { used_percent: 5, reset_at: 1788275401 };
+  const u = transformUsageResponse(response({
+    rate_limit: { primary_window: noLength, secondary_window: { used_percent: 6, limit_window_seconds: 18000, reset_at: 1788275401 } },
+    additional_rate_limits: [{ limit_name: 'gpt-x', rate_limit: { primary_window: { used_percent: 3, reset_at: 1788275401 } } }],
+  }));
+  assert.deepEqual(u.limits.map(l => [l.short, l.label, l.model]), [
+    ['Codex', 'Codex usage', null],
+    ['5h', 'Codex 5h', null],
+    ['Codex', 'gpt-x (window)', 'gpt-x'],
+  ]);
+});
+
+test('the second account window is a row of its own, and a model is named by its feature when it has no name', () => {
+  const u = transformUsageResponse(response({
+    rate_limit: {
+      primary_window: { used_percent: 8, limit_window_seconds: 18000, reset_at: 1788275401 },
+      secondary_window: { used_percent: 30, limit_window_seconds: 604800, reset_at: 1788275401 },
+    },
+    additional_rate_limits: [
+      { metered_feature: 'codex_other', rate_limit: { primary_window: { used_percent: 4, limit_window_seconds: 18000, reset_at: 1788275401 } } },
+      { rate_limit: { primary_window: { used_percent: 5, limit_window_seconds: 18000, reset_at: 1788275401 } } },
+    ],
+  }));
+  assert.deepEqual(u.limits.map(l => [l.short, l.label, l.model]), [
+    ['5h', 'Codex 5h', null],
+    ['1wk', 'Codex 1wk', null],
+    ['5h', 'codex_other (5h)', 'codex_other'],
+    ['5h', 'Codex 5h', null],
+  ]);
+});
+
+test('a reset is shown only when the window gives a reset time, and credits and reset credits without a figure read as none', () => {
+  const u = transformUsageResponse(response({
+    rate_limit: { primary_window: { used_percent: 8, limit_window_seconds: 18000, reset_after_seconds: 600 }, secondary_window: { used_percent: 9, limit_window_seconds: 18000 } },
+    credits: { has_credits: true },
+    rate_limit_reset_credits: {},
+  }));
+  assert.deepEqual(u.limits.map(l => l.reset), [null, null]);
+  assert.deepEqual(u.credits, { balance: null, unlimited: false, hasCredits: true });
+  assert.equal(u.resetCredits, 0);
+});

@@ -60,8 +60,8 @@ export function readCodexConfig(text: unknown): CodexConfig {
   for (const line of String(text || '').split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) continue;
-    if (/^\[\[\s*skills\.config\s*\]\]/.test(trimmed)) { const rule: SkillRule = {}; skills.push(rule); at = rule as TomlTable; continue; }
-    const table = /^\[\s*([^\]]+?)\s*\]/.exec(trimmed);
+    if (/^\[\[\s*skills\.config\s*]]/.test(trimmed)) { const rule: SkillRule = {}; skills.push(rule); at = rule as TomlTable; continue; }
+    const table = /^\[\s*([^\]]+?)\s*]/.exec(trimmed);
     if (table) {
       const m = /^mcp_servers\.(?:"([^"]+)"|'([^']+)'|([\w-]+))$/.exec(table[1]);
       at = m ? (servers[m[1] || m[2] || m[3]] = {}) : null;

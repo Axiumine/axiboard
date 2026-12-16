@@ -63,7 +63,7 @@ const errorMessage = (err: unknown): string => (err as Error).message;
 
 // Resolve the parent, not the leaf: renaming/trashing a symlink must act on
 // the link itself. Parents still have to resolve inside the project.
-export function resolveManagedEntry(projectPath: string, relativePath: string): ManagedEntry {
+function resolveManagedEntry(projectPath: string, relativePath: string): ManagedEntry {
   if (typeof relativePath !== 'string' || !relativePath || path.isAbsolute(relativePath)) {
     throw new Error('Invalid project-relative path');
   }
@@ -103,12 +103,14 @@ export async function manageProjectEntry(projectPath: string, relativePath: stri
     const newFilePath = path.join(path.dirname(filePath), newName);
     if (newFilePath === filePath) return { ...result, cancelled: true };
     // lstat also catches dangling symlinks, which existsSync would miss.
+    let exists = true;
     try {
       fs.lstatSync(newFilePath);
-      throw new Error('A file or folder with that name already exists');
     } catch (err) {
       if (errorCode(err) !== 'ENOENT') throw err;
+      exists = false;
     }
+    if (exists) throw new Error('A file or folder with that name already exists');
     fs.renameSync(filePath, newFilePath);
     result.newFilePath = newFilePath;
     result.newRelativePath = path.join(path.dirname(relativePath), newName);
@@ -153,7 +155,8 @@ export async function trashProjectEntries(projectPath: string, relativePaths: st
     try {
       const current = resolveManagedEntry(projectPath, rel);
       if (current.filePath !== filePath || !sameEntry(current.stat, stat)) {
-        throw new Error('Changed while confirming');
+        result.failed.push({ rel, error: 'Changed while confirming' });
+        continue;
       }
       await shell.trashItem(filePath);
       result.removed.push(rel);

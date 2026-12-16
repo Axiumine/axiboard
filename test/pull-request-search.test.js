@@ -52,7 +52,7 @@ test('texts: one request for several pull requests, one alias each, with their m
   assert.equal(calls.length, 1);
   assert.deepEqual(calls[0].args, ['api', 'graphql', '--hostname', 'github.com', '--input', '-']);
   assert.deepEqual(calls[0].input.variables, { owner: 'acme', repo: 'widgets', n0: 12, n1: 7 });
-  assert.match(calls[0].input.query, /p0: pullRequest\(number: \$n0\) \{ \.\.\.Texts \}/);
+  assert.match(calls[0].input.query, /p0: pullRequest\(number: \$n0\) \{ \.\.\.Texts }/);
   assert.match(calls[0].input.query, /p1: pullRequest\(number: \$n1\)/);
   // Never the code: the files' paths only, no patch, no diff.
   assert.doesNotMatch(calls[0].input.query, /patch|diff/i);

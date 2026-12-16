@@ -95,8 +95,8 @@ function PreviewFrame({ content }: { content: Extract<ViewerPreviewContent, { ki
   const started = useRef(false);
   const { onLoad, isolated, src, srcDoc } = content;
   useLayoutEffect(() => {
-    const element = frame.current;
-    if (!element) return undefined;
+    // The ref is set before a layout effect runs.
+    const element = frame.current as HTMLIFrameElement;
     const listener = (): void => { if (onLoad) onLoad(element); };
     element.addEventListener('load', listener, { once: true });
     if (!started.current) {
@@ -134,8 +134,8 @@ function previewChildren(content: ViewerPreviewContent | null): ReactElement | n
     case 'frame': return <PreviewFrame key={content.key} content={content} />;
     case 'image': return <PreviewImage key={content.key} alt={content.alt} src={content.src} />;
     case 'json': return <JsonReaderTree key={content.key} tree={content.tree} state={content.state} firstRender={content.firstRender} />;
-    case 'json-error': return <JsonError key={content.key} message={content.message} onJump={content.onJump} />;
-    default: return null;
+    // The last kind: 'json-error'.
+    default: return <JsonError key={content.key} message={content.message} onJump={content.onJump} />;
   }
 }
 

@@ -4,16 +4,10 @@
 // shown (editor/languages.mjs). Generated alike for each grammar: see
 // editor/addons/languages.mjs for the legacy modes.
 import { zig } from 'codemirror-lang-zig';
+import { languageSupport } from '../language-support';
 
-const LANGUAGES: Record<string, () => import('@codemirror/language').LanguageSupport> = {
+const support = languageSupport({
   zig: () => zig(),
-};
-const made = new Map<string, import('@codemirror/language').LanguageSupport>();
-
-function support(name: string): import('@codemirror/language').LanguageSupport | null {
-  if (!LANGUAGES[name]) return null;
-  if (!made.has(name)) made.set(name, LANGUAGES[name]());
-  return made.get(name)!;
-}
+});
 
 export { support };

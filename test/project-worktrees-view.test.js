@@ -6,10 +6,8 @@
 // which runs each against the context's window, the page's lexical globals the
 // tests stub (activePtyIds, sessionMap, ICONS...) and a jsdom document, so the
 // real escapeHtml, formatDate and icons are the ones in the output.
-const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const vm = require('node:vm');
 const { installWorktrees } = require('../testing/worktrees-vm');
 

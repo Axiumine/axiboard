@@ -13,7 +13,7 @@ import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { QueryTable } from '../../../../shared/src/knowledge-model';
 import { editorGlobal } from '../../editor/factories';
 import { KnIcon } from './components';
-import { KnOpt, knErrorText, useFullRedraw, useOnceAfterDraw, useRepaint, viewConnected } from './explore-common';
+import { knErrorText, useFullRedraw, useOnceAfterDraw, useRepaint, viewConnected } from './explore-common';
 import { knLoadOverview } from './overview';
 import type { KnOverviewData } from './overview';
 import type { KnowledgeViewProps } from './registry';
@@ -35,7 +35,7 @@ export interface QueryView {
 
 export function knQueryState(s: KnTabState, folder: string): QueryView {
   const d = knViewData<QueryView>(s, 'query', folder);
-  if (!d.init) Object.assign(d, { init: true, text: KnowledgeModel.CYPHER_EXAMPLES[0]?.query ?? '', graph: 'code', result: null, loading: false, error: null, saving: false });
+  if (!d.init) Object.assign(d, { init: true, text: (KnowledgeModel.CYPHER_EXAMPLES[0] as { query: string }).query, graph: 'code', result: null, loading: false, error: null, saving: false });
   return d;
 }
 
@@ -70,7 +70,7 @@ export function QueryResults({ d, api, run }: { d: QueryView; api: QueryApi; run
   const repaint = useRepaint();
   useLayoutEffect(() => {
     api.paint = repaint;
-    return () => { if (api.paint === repaint) api.paint = null; };
+    return () => { api.paint = null; };
   }, [api, repaint]);
   if (d.error) return <div className="kn-notice-error">{knErrorText(d.error)}</div>;
   if (d.loading && !d.result) return <div className="kn-loading">Running…</div>;
@@ -140,8 +140,7 @@ const QueryPageView = memo(function QueryPageView({ project, folder, state: s, h
     }
   });
   useLayoutEffect(() => {
-    const host = slot.current;
-    if (!host) return undefined;
+    const host = slot.current as HTMLDivElement;
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); void run(); }
     };

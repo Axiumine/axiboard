@@ -39,7 +39,7 @@ const MAX_RESULT = 2000;
 
 /** Terminal colour and cursor codes, which a CLI leaves in command output. */
 function stripAnsi(text: string): string {
-  return text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '');
+  return text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/\x1b][^\x07\x1b]*(?:\x07|\x1b\\)/g, '');
 }
 
 /** Text without the wrappers Claude Code adds for itself. */
@@ -89,14 +89,6 @@ function toolSummary(name: string, input: any): string {
     : String(Object.values(input).find((v) => typeof v === 'string') ?? '');
   const line = text.split('\n')[0];
   return line.length > 160 ? `${line.slice(0, 160)}…` : line;
-}
-
-// How Claude Code's compaction summary starts, for transcripts without the isCompactSummary mark.
-const COMPACT_SUMMARY = /^This session is being continued from a previous conversation\b/;
-
-/** Whether a transcript entry is the summary a compaction left (Claude Code marks it isCompactSummary). */
-function isCompactSummary(entry: any, text: string): boolean {
-  return entry?.type === 'user' && (entry.isCompactSummary === true || COMPACT_SUMMARY.test(text));
 }
 
 /** A slash command as Claude Code records it: <command-name>/x</command-name><command-args>…</command-args>. */
@@ -152,7 +144,7 @@ class Transcript {
   private updated = false;
 
   /** `thinking`: keep Claude's thinking as items of their own (the chat shows them folded). */
-  private options: { thinking?: boolean };
+  private readonly options: { thinking?: boolean };
   constructor(options: { thinking?: boolean } = {}) {
     this.options = options;
   }
@@ -241,10 +233,10 @@ class Transcript {
       const id = `${baseId}:${i}`;
       if (block?.type === 'text' && typeof block.text === 'string') {
         const notice = taskNotice(entry, block.text);
-        if (notice) { changed = this.push({ kind: 'notice', id, ...notice, time }) || changed; return; }
+        if (notice) { changed = this.push({ kind: 'notice', id, ...notice, time }); return; }
         if (entry.type === 'user') {
           const command = slashCommand(block.text);
-          if (command) { changed = this.push({ kind: 'command', id, text: command, time }) || changed; return; }
+          if (command) { changed = this.push({ kind: 'command', id, text: command, time }); return; }
           const output = /<local-command-stdout>([\s\S]*?)<\/local-command-stdout>/.exec(block.text)?.[1];
           if (output !== undefined) {
             const last = this.items.at(-1);
@@ -255,15 +247,15 @@ class Transcript {
         }
         const text = cleanText(block.text);
         if (!text) return;
-        if (isCompactSummary(entry, text)) { changed = this.push({ kind: 'compact', id, text, time }) || changed; return; }
-        changed = this.push({ kind: entry.type, id, text, ...(images ? { images } : {}), time }) || changed;
+        if (isCompactSummary(entry, text)) { changed = this.push({ kind: 'compact', id, text, time }); return; }
+        changed = this.push({ kind: entry.type, id, text, ...(images ? { images } : {}), time });
         images = null;
       } else if (block?.type === 'thinking' && this.options.thinking) {
         const text = typeof block.thinking === 'string' ? block.thinking.trim() : '';
-        if (text) changed = this.push({ kind: 'thinking', id, text, time }) || changed;
+        if (text) changed = this.push({ kind: 'thinking', id, text, time });
       } else if (block?.type === 'tool_use') {
         this.toolIndex.set(block.id, this.items.length);
-        changed = this.push({ kind: 'tool', id: block.id || id, name: block.name || 'Tool', summary: toolSummary(block.name, block.input), input: block.input, time }) || changed;
+        changed = this.push({ kind: 'tool', id: block.id || id, name: block.name || 'Tool', summary: toolSummary(block.name, block.input), input: block.input, time });
       } else if (block?.type === 'tool_result') {
         const shots = imagesOf(block.content);
         const { text, lines } = resultText(block.content);
@@ -275,9 +267,17 @@ class Transcript {
       }
     });
     // Images with no text to go with.
-    if (images) changed = this.push({ kind: entry.type, id: `${baseId}:${firstImage}`, text: '', images, time }) || changed;
+    if (images) changed = this.push({ kind: entry.type, id: `${baseId}:${firstImage}`, text: '', images, time });
     return changed;
   }
+}
+
+// How Claude Code's compaction summary starts, for transcripts without the isCompactSummary mark.
+const COMPACT_SUMMARY = /^This session is being continued from a previous conversation\b/;
+
+/** Whether a transcript entry is the summary a compaction left (Claude Code marks it isCompactSummary). */
+function isCompactSummary(entry: any, text: string): boolean {
+  return entry?.type === 'user' && (entry.isCompactSummary === true || COMPACT_SUMMARY.test(text));
 }
 
 export {

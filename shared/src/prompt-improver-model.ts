@@ -349,8 +349,8 @@ function recentBlock(turns: readonly RecentTurn[] | null | undefined, options?: 
 function fillTemplate(template: string, values: { prompt?: string; cli?: string; project?: string } | null | undefined): string {
   const { prompt = '', cli = '', project = '' } = values || {};
   const text = String(template || '');
-  const filled = text.replace(/\{\{\s*(cli|project)\s*\}\}/g, (_: string, key: string) => (key === 'cli' ? cli : project));
-  if (/\{\{\s*prompt\s*\}\}/.test(filled)) return filled.replace(/\{\{\s*prompt\s*\}\}/g, () => prompt);
+  const filled = text.replace(/\{\{\s*(cli|project)\s*}}/g, (_: string, key: string) => (key === 'cli' ? cli : project));
+  if (/\{\{\s*prompt\s*}}/.test(filled)) return filled.replace(/\{\{\s*prompt\s*}}/g, () => prompt);
   return `${filled.trimEnd()}\n\n${prompt}`;
 }
 

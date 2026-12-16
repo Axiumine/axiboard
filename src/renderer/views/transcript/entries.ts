@@ -338,14 +338,14 @@ export function mergeLocalCommandBlocks(blocks: JsonlBlock[]): JsonlBlock[] {
 
 // ---- Tool results ----
 
-export function extractImages(data: unknown): { src: string; alt?: string }[] {
-  const images: { src: string; alt?: string }[] = [];
+export function extractImages(data: unknown): { src: string }[] {
+  const images: { src: string }[] = [];
   if (!data) return images;
 
   // String result — may contain JSON with image data
   if (typeof data === 'string') {
     // Look for {"type":"image","source":... } JSON in the string
-    const imgMatches = data.matchAll(/\{"type"\s*:\s*"image"\s*,\s*"source"\s*:\s*\{[^}]*"data"\s*:\s*"([^"]+)"[^}]*\}/g);
+    const imgMatches = data.matchAll(/\{"type"\s*:\s*"image"\s*,\s*"source"\s*:\s*\{[^}]*"data"\s*:\s*"([^"]+)"[^}]*}/g);
     for (const m of imgMatches) {
       const base64 = m[1];
       // Detect media type from the JSON or default to jpeg
@@ -372,7 +372,7 @@ export function extractResultText(data: unknown): string | null {
   if (!data) return null;
   if (typeof data === 'string') {
     // Strip the image JSON blobs from the display text
-    const cleaned = data.replace(/\{"type"\s*:\s*"image"\s*,\s*"source"\s*:\s*\{[^}]*\}\s*\}/g, '').trim();
+    const cleaned = data.replace(/\{"type"\s*:\s*"image"\s*,\s*"source"\s*:\s*\{[^}]*}\s*}/g, '').trim();
     return cleaned || null;
   }
   if (Array.isArray(data)) {
@@ -388,7 +388,7 @@ function toolResultParts(resultData: unknown): ContentView[] {
   const images = extractImages(resultData);
   const textParts = extractResultText(resultData);
   if (textParts) parts.push(makeInlineContent('jsonl-tool-result', textParts));
-  for (const img of images) parts.push({ kind: 'screenshot', src: img.src, ...(img.alt ? { alt: img.alt } : {}) });
+  for (const img of images) parts.push({ kind: 'screenshot', src: img.src });
   return parts;
 }
 
@@ -423,7 +423,7 @@ export function describeEntry(entry: JsonlEntry, toolResultMap?: ToolResultMap |
     if (!data || typeof data !== 'object') return null;
     if (data.type === 'bash_progress') {
       const elapsed = data.elapsedTimeSeconds ? ` (${data.elapsedTimeSeconds}s, ${data.totalLines || 0} lines)` : '';
-      const output = data.output || data.fullOutput ? data.fullOutput || data.output || '' : null;
+      const output = data.fullOutput || data.output || null;
       return { kind: 'meta', meta: { kind: 'bash', elapsed, output } };
     }
     // Skip noisy progress types
@@ -465,7 +465,7 @@ export function describeEntry(entry: JsonlEntry, toolResultMap?: ToolResultMap |
         continue;
       }
       // Render [Image: source: /path] as an inline image if the entire block is just that
-      const imgMatch = block.text.trim().match(/^\[Image:\s*source:\s*([^\]]+)\]$/);
+      const imgMatch = block.text.trim().match(/^\[Image:\s*source:\s*([^\]]+)]$/);
       if (imgMatch) {
         items.push({ kind: 'image', src: 'file://' + imgMatch[1].trim() });
         continue;

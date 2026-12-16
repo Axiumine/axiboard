@@ -14,12 +14,11 @@
 import { createElement } from 'react';
 import { mountIsland } from '../mount';
 import { every } from './scheduler';
-import type { AppProject, AppProjectTree } from './state';
 import { queryInPage, queryAllInPage } from '../../views/sidebar/page-lookups';
 import { refreshSidebarCounts } from '../../views/sidebar/sidebar-counts';
 import { setTabFigure } from '../../views/sidebar/tab-figures';
 import {
-  StatusBar, UpdateToast, shortQuotaLabel, updateStatusBar, updateToastView,
+  StatusBar, UpdateToast, updateStatusBar, updateToastView,
   type QuotaGroupView, type QuotaRow,
 } from './StatusBar';
 import { RESOURCE_STATUS_MS, app, el, projectWindow, sessionWindow } from './state';
@@ -40,8 +39,6 @@ function openProcessViewer(): void {
   if (!viewer) throw new TypeError('openProcessViewer is not a function');
   viewer.open();
 }
-
-type Rec = Record<string, unknown>;
 
 /** What the usage API gives for one CLI (the fields the gauge reads). */
 interface QuotaUsage {
@@ -282,9 +279,9 @@ export function startStatusBar(): void {
       },
     }), { sync: true });
   }
-  refreshResourceStatus();
+  void refreshResourceStatus();
   every('resources', RESOURCE_STATUS_MS, refreshResourceStatus);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshResourceStatus(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) void refreshResourceStatus(); });
 
   window.api.onStatusUpdate((text, type) => {
     if (activityTimer) clearTimeout(activityTimer);
@@ -298,14 +295,14 @@ export function startStatusBar(): void {
 
   window.api.onUpdaterEvent(updaterHandler);
 
-  refreshQuotaGauge();
+  void refreshQuotaGauge();
   every('quota', 5 * 60 * 1000, refreshQuotaGauge);
 
   // Switching a CLI on or off changes which bars belong on the gauge and which
   // sessions belong in the sidebar. Both are otherwise only refreshed on a timer.
   window.api.onHarnessesChanged?.(() => {
-    refreshQuotaGauge();
-    loadProjects({ resort: true });
+    void refreshQuotaGauge();
+    void loadProjects({ resort: true });
   });
   // The gauge's click: StatusBar's onOpenQuota, above.
 

@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { STAR_TINTS, pickStarTint, starTintColor } = require(srcPaths.file('public/star-tints'));
+const { STAR_TINTS, pickStarTint, starTintColor } = require('../shared/src/star-tints.ts');
 
 test('the palette has ten colors, all different', () => {
   assert.equal(STAR_TINTS.length, 10);
@@ -39,6 +38,7 @@ test('the draw is random among the free colors', () => {
 
 test('tints outside the palette do not count', () => {
   assert.equal(pickStarTint([null, undefined, -1, 10, 2.5, 'x', 0], () => 0), 1);
+  assert.equal(pickStarTint(null, () => 0), 0, 'no pins at all');
 });
 
 test('a session shows its own tint', () => {
@@ -54,4 +54,5 @@ test('a session without one (an older Axiboard) gets the same color every time f
   // Different ids spread over the palette.
   const spread = new Set(Array.from({ length: 50 }, (_, i) => starTintColor(null, `session-${i}`)));
   assert.ok(spread.size >= 6);
+  assert.ok(STAR_TINTS.includes(starTintColor(null, '')), 'even an id that is missing gets a color');
 });

@@ -80,3 +80,16 @@ test('loopback bypass preserves a standalone wildcard independently for each spe
   bypassLoopbackProxy(env, '127.0.0.1');
   assert.deepEqual(env, { NO_PROXY: '*', no_proxy: 'example.test,127.0.0.1' });
 });
+
+test('loopback bypass gives one spelling the value of the other, a wildcard included, when only one is set', () => {
+  const { bypassLoopbackProxy } = require(srcPaths.file('pty-env'));
+  const onlyUpper = { NO_PROXY: '*' };
+  bypassLoopbackProxy(onlyUpper, '127.0.0.1');
+  assert.deepEqual(onlyUpper, { NO_PROXY: '*', no_proxy: '*' });
+  const onlyLower = { no_proxy: 'example.test' };
+  bypassLoopbackProxy(onlyLower, '127.0.0.1');
+  assert.deepEqual(onlyLower, { NO_PROXY: 'example.test,127.0.0.1', no_proxy: 'example.test,127.0.0.1' });
+  const neither = {};
+  bypassLoopbackProxy(neither, '127.0.0.1');
+  assert.deepEqual(neither, { NO_PROXY: '127.0.0.1', no_proxy: '127.0.0.1' });
+});

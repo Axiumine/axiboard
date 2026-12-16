@@ -90,7 +90,7 @@ function findFileReferences(text: string): FileReference[] {
   };
   // Preserve a Markdown target containing spaces and avoid treating its
   // label as a second path. Codex usually renders just the target's path.
-  const markdown = /\[[^\]\r\n]*\]\((<[^>\r\n]+>|[^)\r\n]+)\)/g;
+  const markdown = /\[[^\]\r\n]*]\((<[^>\r\n]+>|[^)\r\n]+)\)/g;
   for (const match of text.matchAll(markdown)) {
     const target = match[1];
     const start = match.index + match[0].indexOf('](') + 2;
@@ -140,8 +140,10 @@ function openTarget(target: FileTarget, event: LinkEvent, { getSession, openFile
   if (target.filePath) return open(target);
 }
 
+type ResolvedTargets = Promise<(FileTarget | null | undefined)[] | null | undefined>;
+
 function createFileLinkProvider(terminal: XtermTerminal, { getSession, getContext = () => null, resolve, openFile, chooseFile, showTooltip = () => {}, hideTooltip = () => {} }: LinkOptions) {
-  const cache = new Map<string, { promise: Promise<(FileTarget | null | undefined)[] | null | undefined>; until: number }>();
+  const cache = new Map<string, { promise: ResolvedTargets; until: number }>();
   let disposed = false;
   return {
     dispose() { disposed = true; cache.clear(); hideTooltip(); },
@@ -155,7 +157,9 @@ function createFileLinkProvider(terminal: XtermTerminal, { getSession, getContex
       const key = JSON.stringify([resolutionContext, matches.map(match => match.reference)]);
       let cached = cache.get(key);
       if (!cached || cached.until < Date.now()) {
-        const promise = matches.length ? Promise.resolve().then(() => resolve(matches.map(match => match.reference))).catch(() => []) : Promise.resolve([]);
+        let promise: ResolvedTargets;
+        if (matches.length) promise = Promise.resolve().then(() => resolve(matches.map(match => match.reference))).catch(() => []);
+        else promise = Promise.resolve([]);
         cached = { promise, until: Date.now() + 1500 };
         cache.set(key, cached);
         if (cache.size > 128) cache.delete(cache.keys().next().value as string);
@@ -208,7 +212,9 @@ function createLinkHandler({ getSession, getContext = () => null, resolve, openF
     async activate(_event: LinkEvent, uri: string) {
       if (disposed) return;
       // Use the same target that was shown on hover, including its location.
-      const targetPromise = hovered?.uri === uri ? hovered.promise : targetFor(uri);
+      let targetPromise: Promise<FileTarget | null>;
+      if (hovered?.uri === uri) targetPromise = hovered.promise;
+      else targetPromise = targetFor(uri);
       leave();
       const target = await targetPromise;
       if (disposed || !target) return;

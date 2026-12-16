@@ -19,25 +19,14 @@
 // repositories.
 
 import { allow } from './remote-api';
-import { isPath, type Check } from './remote-checks';
+import { arrayOf, fields, isBool, isPath, isString, isText, oneOf, optional, type Check } from './remote-checks';
 
-const isString = (max: number): Check => v => typeof v === 'string' && v.length > 0 && v.length <= max;
 // Free text a phone may also clear: a template, a command, a lock reason.
-const isText = (max: number): Check => v => typeof v === 'string' && v.length <= max;
 const isId = isString(200);
 // The service resolves a relative path or ~ itself (resolveUserPath).
 const isFolder: Check = v => isString(4096)(v) && !(v as string).startsWith('-');
 // A ref or a hash, never something git could read as an option.
 const isRev: Check = v => isString(300)(v) && !(v as string).startsWith('-');
-const isBool: Check = v => typeof v === 'boolean';
-const optional = (check: Check): Check => v => v === undefined || v === null || check(v);
-const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const arrayOf = (check: Check, max: number): Check => v => Array.isArray(v) && v.length <= max && v.every(check);
-const oneOf = (...values: unknown[]): Check => v => values.includes(v);
-/** An object with only these keys, each passing its check; `required` keys must be there. */
-const fields = (checks: Record<string, Check>, required: string[] = []): Check => v => isPlainObject(v)
-  && required.every(key => v[key] !== undefined)
-  && Object.keys(v).every(key => Object.hasOwn(checks, key) && checks[key](v[key]));
 
 // Same as COMMAND_LENGTH_MAX in worktrees.js.
 const COMMAND_LENGTH_MAX = 2000;

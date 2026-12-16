@@ -240,3 +240,30 @@ test('an empty answer maps to an empty object', async () => {
   const { fetchAndTransformUsage } = load(noKeychain);
   assert.deepEqual(await fetchAndTransformUsage(), {});
 });
+
+test('a row of limits with no kind keeps a null kind, and a weekly_all row with a reset backfills the reset too', async () => {
+  writeCreds({ claudeAiOauth: { accessToken: 'tok' } });
+  const at = new Date(Date.now() + 2 * 3600 * 1000);
+  at.setMinutes(0, 0, 0);
+  fakeFetch(() => jsonResponse(200, {
+    limits: [
+      { percent: 3.7 },
+      { kind: 'weekly_all', percent: 9, resets_at: at.toISOString() },
+    ],
+  }));
+  const { fetchAndTransformUsage } = load(noKeychain);
+  const usage = await fetchAndTransformUsage();
+  assert.equal(usage.limits[0].kind, null);
+  assert.equal(usage.limits[0].label, 'Week');
+  assert.equal(usage.limits[0].percent, 3);
+  assert.equal(usage.weekAll, 9);
+  assert.equal(typeof usage.weekAllReset, 'string');
+  assert.equal(usage.weekAllReset, usage.limits[1].reset);
+});
+
+test('an answer that is JSON but empty of content (false) maps to an empty object', async () => {
+  writeCreds({ claudeAiOauth: { accessToken: 'tok' } });
+  fakeFetch(() => jsonResponse(200, false));
+  const { fetchAndTransformUsage } = load(noKeychain);
+  assert.deepEqual(await fetchAndTransformUsage(), {});
+});

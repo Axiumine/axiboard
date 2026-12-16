@@ -3,7 +3,6 @@
 // The mobile app access island in index.html: the controller on the sidebar
 // header's phone button (and the dot on the expand button), set up at once as
 // remote-access.js was, and the dialog mounted at the end of the body.
-import * as React from 'react';
 import { mountIsland } from '../../app/mount';
 import { appendToPageBody } from '../../ui/overlay-target';
 import { RemoteAccessDialog, setupRemoteAccess } from './RemoteAccess';

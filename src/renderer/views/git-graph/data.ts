@@ -69,7 +69,7 @@ export function gitGraphComputeChildren(rawCommits: GgRow[] | null | undefined):
   for (const commit of rawCommits || []) {
     for (const parentHash of commit.parents || []) {
       if (!map.has(parentHash)) map.set(parentHash, []);
-      (map.get(parentHash) as { hash: string; parents: string[] }[]).push({ hash: commit.hash, parents: commit.parents || [] });
+      (map.get(parentHash) as { hash: string; parents: string[] }[]).push({ hash: commit.hash, parents: commit.parents as string[] });
     }
   }
   return map;
@@ -177,7 +177,7 @@ export function gitGraphLoadGraph(project: GgProject, state: GgState, body: GgBo
       gitGraphApi('getGitGraphRepoConfig', project.id, repo.path).then((r) => {
         if (!(r && r.ok)) return;
         pageDeps.gitGraphApplyRepoConfigToState(state, r.config);
-        pageDeps.gitGraphMaybePromptTrust(project, state, body, repo);
+        void pageDeps.gitGraphMaybePromptTrust(project, state, body, repo);
       });
       gitGraphApi('getGitGraphGlobalPreferences').then((r) => {
         if (r && r.ok) pageDeps.gitGraphApplyGlobalPrefsToState(state, r.preferences);
@@ -213,7 +213,7 @@ export function gitGraphFocusPending(project: GgProject, state: GgState, body: G
     return;
   }
   if (state.hasMore && !state.loadingMore && (state.focusTries = (state.focusTries || 0) + 1) <= 5) {
-    gitGraphLoadGraph(project, state, body, { reset: false });
+    void gitGraphLoadGraph(project, state, body, { reset: false });
     return;
   }
   state.pendingFocusHash = null;
@@ -311,7 +311,7 @@ export function gitGraphReadSliceConfig(project: GgProject, state: GgState, body
       pageDeps.gitGraphApplyRepoConfigToState(state, r.config);
       pageDeps.gitGraphApplyRepoConfigToSlice(slice, r.config);
       const repo = gitGraphPrimaryRepo(state);
-      if (repo) pageDeps.gitGraphMaybePromptTrust(project, state, body, repo);
+      if (repo) void pageDeps.gitGraphMaybePromptTrust(project, state, body, repo);
     } else {
       pageDeps.gitGraphApplyRepoConfigToSlice(slice, r.config);
       pageDeps.gitGraphApplyOnLoadSelection(slice, r.config, null);
@@ -365,7 +365,7 @@ export function gitGraphLoadMultiGraph(project: GgProject, state: GgState, body:
   return Promise.all(slices.filter(slice => !slice.configLoaded).map(slice => gitGraphReadSliceConfig(project, state, body, slice)))
     .then((): Promise<GgSliceAnswer[]> | null => {
       if (request !== state.request) return null;
-      if (state.selectedRepo && state.slices.has(state.selectedRepo)) gitGraphCopySettings(state, state.slices.get(state.selectedRepo) as GgSlice);
+      gitGraphCopySettings(state, state.slices.get(state.selectedRepo as string) as GgSlice); // the primary's slice, synced above
       return Promise.all(slices.map(slice => gitGraphFetchSlice(project, state, slice, {
         skip: 0,
         limit: quiet ? Math.min(5000, Math.max(perRepo, slice.rawCommits.length)) : perRepo,
@@ -457,7 +457,7 @@ export function gitGraphRefreshAfterCommit(projectId: string): void {
   const project = pageDeps.selectedProject() ?? null;
   const body = typeof document !== 'undefined' ? document.getElementById('git-workspace-view') : null;
   if (body && project && project.id === projectId && gitGraphStillActive(project)) {
-    gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
+    void gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
   } else {
     state.stale = true;
   }
@@ -538,12 +538,12 @@ export function renderProjectGitGraphTab(project: GgProject, body: GgBody): void
     // what is loaded is of the ones it showed before.
     if (state.loadedKey && state.loadedKey !== gitGraphSelectionKey(state)) {
       gitGraphClearForSelection(state);
-      gitGraphLoadGraph(project, state, body, { reset: true });
+      void gitGraphLoadGraph(project, state, body, { reset: true });
       return;
     }
     gitGraphPaint(project, state, body);
     // Staged or committed meanwhile: what is on screen stays until the new rows arrive.
-    if (state.stale) gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
+    if (state.stale) void gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
     else if (state.pendingUncommittedRepo) gitGraphOpenPendingUncommitted(project, state, body);
     return;
   }
@@ -565,7 +565,7 @@ export function renderProjectGitGraphTab(project: GgProject, body: GgBody): void
       // shown, a changed list means loading again.
       if (gitGraphIsMulti(state) || (state.loadedKey && state.loadedKey.includes('\n'))) {
         gitGraphClearForSelection(state);
-        gitGraphLoadGraph(project, state, body, { reset: true });
+        void gitGraphLoadGraph(project, state, body, { reset: true });
         return;
       }
       gitGraphPaint(project, state, body);
@@ -579,7 +579,7 @@ export function renderProjectGitGraphTab(project: GgProject, body: GgBody): void
     pageDeps.gitGraphLoadInitialPreferences(project, state, repo).then(() => {
       if (!body.isConnected || !gitGraphStillActive(project)) return;
       state.repositories = pageDeps.gitGraphSortRepositories(state.repositories, state.repositoryDropdownOrder);
-      gitGraphLoadGraph(project, state, body, { reset: true });
+      void gitGraphLoadGraph(project, state, body, { reset: true });
     });
   });
 }

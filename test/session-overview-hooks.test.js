@@ -4,7 +4,6 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 
 // The Session Overview (session-overview.js) reaches the files shared with
 // upstream only through one-line hooks guarded with typeof. This checks that
@@ -68,7 +67,7 @@ test('the overview hooks are in place', () => {
   // The old grid no longer comes back on its own after a restart.
   assert.ok(!app.includes("localStorage.getItem('gridViewActive')"));
   // (the `let` is an entry of INITIAL in state.ts now)
-  assert.match(app, /^  gridViewActive: \(\) => false,$/m);
+  assert.match(app, /^ {2}gridViewActive: \(\) => false,$/m);
   assert.ok(app.includes("localStorage.removeItem('gridViewActive');"));
 });
 

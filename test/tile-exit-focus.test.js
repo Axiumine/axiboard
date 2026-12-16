@@ -5,15 +5,11 @@
 // it, or the session in front, takes the keys only when they were in the
 // layout, or nowhere. Typing in the file panel's editor, a search field or a
 // dialog over the layout goes on there: an Enter must not reach an agent.
-const srcPaths = require('../testing/paths');
 const { legacyScript } = require('../testing/renderer-classic');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
-const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
 const leaf = id => ({ session: id });
 const split = (kind, a, b) => ({ split: kind, ratio: 0.5, a, b });
 

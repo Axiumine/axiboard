@@ -408,8 +408,8 @@ function loadGitActions(): GraphGitActions {
 const HASH_RE = /^[0-9a-f]{4,40}$/i;
 const REF_BASELINE_INVALID_RE = /[\x00-\x1f\x7f]|\.\.|@\{|(^\/)|(\/$)|(\.lock$)/;
 
-function localAssertSafePositionalArg(value: unknown, kind?: string): string {
-  const label = kind || 'value';
+function localAssertSafePositionalArg(value: unknown, kind: string): string {
+  const label = kind;
   if (typeof value !== 'string' || value.length === 0) throw new Error(`${label}: a value is required`);
   if (value.includes('\0')) throw new Error(`${label}: must not contain a NUL byte`);
   if (value.startsWith('-')) throw new Error(`${label}: must not start with '-'`);
@@ -421,7 +421,7 @@ function localAssertSafePositionalArg(value: unknown, kind?: string): string {
   return value;
 }
 
-function assertSafePositionalArg(value: unknown, kind?: string): string {
+function assertSafePositionalArg(value: unknown, kind: string): string {
   try {
     const shared = loadGitActions().assertSafePositionalArg;
     if (typeof shared === 'function') return shared(value, kind);
@@ -450,12 +450,6 @@ function safeRelative(dir: string, relPath: unknown, label = 'path'): { absolute
 }
 
 // --- Log revspec / ordering ---
-
-function orderArgs(order: unknown): string[] {
-  if (order === 'author-date') return ['--author-date-order'];
-  if (order === 'topo') return ['--topo-order'];
-  return ['--date-order'];
-}
 
 function buildRevspec(opts: GraphOptions = {}): string[] | null {
   const args: string[] = [];
@@ -823,10 +817,10 @@ export async function getGitGraphFileAtRevision(dir: string, rev: unknown, relPa
 export async function getGitGraphFileDiffBetween(dir: string, fromRev: unknown, toRevOrNull: unknown, relPath: unknown) {
   const fromRevision = assertRev(fromRev, 'fromRev');
   const { relative, absolute } = safeRelative(dir, relPath, 'path');
-  let oldContent = '';
+  let oldContent: string;
   try { oldContent = await git.blobAtRevision(dir, fromRevision, relative); } catch { oldContent = ''; }
 
-  let newContent = '';
+  let newContent: string;
   if (toRevOrNull === null || toRevOrNull === undefined) {
     try { newContent = fs.readFileSync(absolute, 'utf8'); } catch { newContent = ''; }
   } else {
@@ -881,7 +875,7 @@ function sameHashSet(a: string[] | null | undefined, b: string[] | null | undefi
  */
 async function getStoredRepoConfigBase(dir: string): Promise<GraphRepoConfig> {
   const stored = store().getSetting(repoConfigKey(dir)) as Partial<GraphRepoConfig> | null | undefined;
-  let rootHashes: string[] = [];
+  let rootHashes: string[];
   try { rootHashes = await git.rootCommitHashes(dir); } catch { rootHashes = []; }
 
   if (!stored || !sameHashSet(stored.rootCommitHashes, rootHashes)) {
@@ -897,7 +891,7 @@ async function getStoredRepoConfigBase(dir: string): Promise<GraphRepoConfig> {
 /** Read RepoConfig, re-checking repo identity before trusting the cache. */
 export async function getGitGraphRepoConfig(dir: string) {
   const base = await getStoredRepoConfigBase(dir);
-  let trusted = !!base.trustedExternalConfig;
+  let trusted = base.trustedExternalConfig;
   let config: GraphRepoConfig = base;
   if (trusted) {
     const ext = readExternalConfigFile(dir);
@@ -1072,9 +1066,9 @@ export async function getGitGraphUserDetails(dir: string) {
 
 // --- Global preferences ---
 
-function mergeOneLevel<T extends object>(base: T, patch: object | null | undefined): Mutable<T> {
+function mergeOneLevel<T extends object>(base: T, patch: object): Mutable<T> {
   const baseDict = base as Dict;
-  const patchDict = (patch || {}) as Dict;
+  const patchDict = patch as Dict;
   const out: Dict = { ...baseDict };
   for (const key of Object.keys(patchDict)) {
     const value = patchDict[key];
@@ -1136,11 +1130,10 @@ function validateDialogDefaultsPatch(patch: unknown): void {
   }
 }
 
-function validateGlobalPrefsPatch(patch: Dict | null | undefined): void {
-  const source: Dict = patch || {};
-  for (const key of Object.keys(source)) {
+function validateGlobalPrefsPatch(patch: Dict): void {
+  for (const key of Object.keys(patch)) {
     if (!(key in DEFAULT_GLOBAL_PREFS)) throw new Error(`Unknown Git Graph preference: '${key}'`);
-    const value = source[key];
+    const value = patch[key];
     if (key === 'dialogDefaults') {
       if (value !== undefined) validateDialogDefaultsPatch(value);
       continue;
@@ -1386,7 +1379,7 @@ export async function ensureRepoWatch(dir: string): Promise<void> {
   if (typeof state.timer.unref === 'function') state.timer.unref();
   watches.set(dir, state);
   pollOnce(dir); // establish the baseline fingerprint without firing a spurious change
-  checkWorkingTree(dir); // and the working tree's baseline status
+  void checkWorkingTree(dir); // and the working tree's baseline status
   watchWorkingTree(dir, state);
 
   if (!idleSweepTimer) {

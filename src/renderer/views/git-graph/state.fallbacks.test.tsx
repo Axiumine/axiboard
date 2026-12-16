@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The Git Graph's state (state.ts) before it knows its repositories or slices: a state that has none of them yet names, tags and
+// finds nothing, makes its slices when it first needs them, and a slice without remotes has none.
+import { expect, test } from 'vitest';
+import type { GgState } from './types';
+import {
+  gitGraphDetailsRepo, gitGraphMirrorPrimary, gitGraphRepoByTag, gitGraphRepoName, gitGraphRepoTag, gitGraphSyncSlices,
+} from './state';
+
+const state = (over: Record<string, unknown> = {}): GgState => over as unknown as GgState;
+
+test('a repository is called by its label, else its folder\'s name, else its path; a state with none knows none', () => {
+  const known = state({ repositories: [{ path: '/work/shop', label: 'project' }, { path: '/work/api' }] });
+  expect(gitGraphRepoName(known, '/work/shop')).toBe('project');
+  expect(gitGraphRepoName(known, '/work/api')).toBe('api');
+  expect(gitGraphRepoName(state(), '/work/other')).toBe('other');
+  expect(gitGraphRepoName(state(), '')).toBe('');
+});
+
+test('a tag is the position among the tabs, and names the repository back; a tag that is no one\'s is no repository', () => {
+  const known = state({ repositories: [{ path: '/a' }, { path: '/b' }] });
+  expect(gitGraphRepoTag(known, '/b')).toBe('r1');
+  expect(gitGraphRepoTag(known, '/c')).toBeNull();
+  expect(gitGraphRepoTag(state(), '/a')).toBeNull();
+  expect(gitGraphRepoByTag(known, 'r1')).toEqual({ path: '/b' });
+  expect(gitGraphRepoByTag(known, 'r7')).toBeNull();
+  expect(gitGraphRepoByTag(known, 'nope')).toBeNull();
+  expect(gitGraphRepoByTag(known, undefined)).toBeNull();
+  expect(gitGraphRepoByTag(state(), 'r0')).toBeNull();
+});
+
+test('the repository of the open record is the one named, or the primary when the state lists none', () => {
+  const known = state({ repositories: [{ path: '/a' }, { path: '/b' }], selectedRepo: '/a', detailsData: { repoPath: '/b' } });
+  expect(gitGraphDetailsRepo(known)).toEqual({ path: '/b' });
+  expect(gitGraphDetailsRepo(state({ selectedRepo: '/a', detailsData: { repoPath: '/b' } }))).toBeNull();
+  expect(gitGraphDetailsRepo(state({ repositories: [{ path: '/a' }], selectedRepo: '/a' }))).toEqual({ path: '/a' });
+});
+
+test('a state with no slices yet makes them for the repositories shown', () => {
+  const first = state({ repositories: [{ path: '/a' }], selectedRepo: '/a' });
+  gitGraphSyncSlices(first, [{ path: '/a' }] as never);
+  expect([...(first.slices as Map<string, unknown>).keys()]).toEqual(['/a']);
+  expect((first.slices as Map<string, { tag: string | null }>).get('/a')?.tag).toBe('r0');
+});
+
+test('the primary\'s slice with no remotes gives the state none', () => {
+  const slice = { stashes: [], uncommitted: null, headHash: 'h', headBranchName: 'main', rawCommits: [] };
+  const mirrored = state({ selectedRepo: '/a', slices: new Map([['/a', slice]]), remotes: ['old'] });
+  gitGraphMirrorPrimary(mirrored);
+  expect(mirrored.remotes).toEqual([]);
+  expect(mirrored.stagedCount).toBe(0);
+  expect(mirrored.headBranchName).toBe('main');
+});

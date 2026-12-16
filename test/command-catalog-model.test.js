@@ -3,10 +3,9 @@
 // The command catalog's rules (shared/command-catalog-model.js,
 // through the desktop's copy): tabs, search, what a pick types, when Run is
 // allowed and what it asks first.
-const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const M = require(srcPaths.file('public/command-catalog-model'));
+const M = require('../shared/src/command-catalog-model.ts');
 
 const e = (over) => ({ cli: 'claude', kind: 'slash', source: 'official-docs', description: '', ...over });
 const ENTRIES = [

@@ -1,0 +1,218 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+'use strict';
+// What a paired phone may ask of the desktop, as main.ts wires it: the methods
+// only main knows (terminals, notices, files, plans), each handed to the module
+// that does the work with its arguments in order. Run by test/main-process-phone.test.js.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const h = require('./boot');
+
+const db = () => require(h.src('db.ts'));
+const fresh = (extra = {}) => h.bootMain({ before: () => db().setSetting('global', {}), stubs: extra });
+const methodsOf = (ctx) => ctx.first('createRemoteApi').args[0].localMethods;
+const sessionsOf = (ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
+const tmpDir = (name) => h.tmp(name);
+const client = { id: 'phone-1' };
+
+/** Replaces the methods of `target` with ones that note their arguments and answer with a marker. */
+function recorder(target, names) {
+  const calls = [];
+  for (const name of names) target[name] = (...args) => { calls.push([name, ...args]); return { marker: name }; };
+  return calls;
+}
+
+test('a phone attaches to a live session terminal, fits it to its screen and gives it back', async () => {
+  const ctx = await fresh();
+  const methods = methodsOf(ctx);
+  const fanout = ctx.first('createTerminalFanout').result;
+  const calls = recorder(fanout, ['attach', 'detach', 'detachClient', 'resized']);
+  const resized = [];
+  const session = { exited: false, desktopSize: { cols: 90, rows: 20 }, pty: { cols: 70, rows: 25, resize: (...size) => resized.push(size) } };
+  sessionsOf(ctx).set('live', session);
+  assert.throws(() => methods['attach-terminal'](client, 'none', 4), /This session is not running/);
+  assert.deepEqual(methods['attach-terminal'](client, 'live', 4), { marker: 'attach' });
+  methods['attach-terminal'](client, 'live');
+  assert.deepEqual(calls.filter(([name]) => name === 'attach').map((call) => call.slice(2)), [['live', client, 4], ['live', client, null]]);
+  assert.throws(() => methods['fit-terminal'](client, 'none', 50, 20), /not running/);
+  assert.deepEqual(methods['fit-terminal'](client, 'live', 50, 20), { cols: 50, rows: 20 });
+  assert.equal(session.remoteFit, client);
+  assert.deepEqual(resized, [[50, 20]]);
+  assert.deepEqual(methods['unfit-terminal']({ id: 'other' }, 'live'), { cols: 70, rows: 25 });
+  assert.deepEqual(methods['unfit-terminal'](client, 'live'), { cols: 90, rows: 20 });
+  assert.deepEqual(resized.at(-1), [90, 20]);
+  assert.equal(session.remoteFit, null);
+  assert.equal(methods['unfit-terminal'](client, 'none'), null);
+  sessionsOf(ctx).set('nopty', { exited: false });
+  assert.equal(methods['unfit-terminal'](client, 'nopty'), null);
+  session.remoteFit = client;
+  assert.equal(methods['detach-terminal'](client, 'live'), true);
+  assert.equal(session.remoteFit, null);
+  assert.deepEqual(calls.filter(([name]) => name === 'detach'), [['detach', session, client]]);
+  assert.equal(methods['detach-terminal'](client, 'none'), true);
+  sessionsOf(ctx).clear();
+});
+
+test('a closed phone connection leaves the notices, the fanout and every fitted terminal', async () => {
+  const ctx = await fresh();
+  const calls = recorder(ctx.first('createTerminalFanout').result, ['detachClient', 'resized']);
+  const left = [];
+  ctx.first('createSessionNotices').result.clientClosed = (who) => { left.push(who); };
+  const fitted = { exited: false, remoteFit: client, pty: { resize() {} } };
+  const other = { exited: false, remoteFit: { id: 'x' }, pty: { resize() {} } };
+  sessionsOf(ctx).set('a', fitted);
+  sessionsOf(ctx).set('b', fitted);
+  sessionsOf(ctx).set('c', other);
+  ctx.fakes.remote.options.onClientClosed(client);
+  assert.deepEqual(left, [client]);
+  assert.deepEqual(calls.filter(([name]) => name === 'detachClient'), [['detachClient', client]]);
+  assert.equal(fitted.remoteFit, null);
+  assert.notEqual(other.remoteFit, null);
+  sessionsOf(ctx).clear();
+});
+
+test('the notices and the alerts a phone reads and marks go to the session notices', async () => {
+  const ctx = await fresh();
+  const methods = methodsOf(ctx);
+  const notices = ctx.first('createSessionNotices').result;
+  const alerts = ctx.first('createSessionAlerts').result;
+  const seen = [];
+  Object.assign(notices, {
+    snapshot: () => ({ snapshot: true }),
+    setRead: (id, value) => { seen.push(['setRead', id, value]); return 'read-answer'; },
+    setViewing: (who, id) => { seen.push(['setViewing', who, id]); return 'viewing-answer'; },
+  });
+  Object.assign(alerts, { opened: (id) => { seen.push(['alertOpened', id]); }, snapshot: () => ({ alerts: true }) });
+  assert.deepEqual(methods['get-session-notices'](), { snapshot: true });
+  assert.equal(methods['mark-read'](client, 's1'), 'read-answer');
+  assert.equal(methods['mark-unread'](client, 's2'), 'read-answer');
+  assert.equal(methods['set-viewing'](client, 's3'), 'viewing-answer');
+  assert.equal(methods['set-viewing'](client, undefined), 'viewing-answer');
+  assert.deepEqual(methods['get-session-alerts'](), { alerts: true });
+  assert.deepEqual(seen, [['alertOpened', 's1'], ['setRead', 's1', true], ['setRead', 's2', false], ['alertOpened', 's3'], ['setViewing', client, 's3'], ['setViewing', client, null]]);
+  ctx.fakes.bridge.diffs = [{ id: 'd1' }];
+  assert.deepEqual(methods['list-pending-diffs'](), [{ id: 'd1' }]);
+  assert.deepEqual(methods['mcp-diff-response'](client, 's1', 'd1', 'accept'), { ok: true });
+  assert.deepEqual(ctx.fakes.bridge.calls.find(([name]) => name === 'resolvePendingDiff'), ['resolvePendingDiff', 's1', 'd1', 'accept', null]);
+});
+
+test('a phone runs a schedule, lists and makes folders, and edits the plan through main', async () => {
+  const ctx = await fresh({ 'projects.changePlanLine': (...args) => ({ planLine: args }), 'projects.addProjectFileBytes': (...args) => ({ added: args }) });
+  const methods = methodsOf(ctx);
+  ctx.first('createSessionLauncher').result.runSchedule = (id) => ({ ran: id });
+  assert.deepEqual(methods['run-schedule'](client, 'sched-1'), { ran: 'sched-1' });
+  const base = tmpDir('folders');
+  fs.mkdirSync(path.join(base, 'visible'));
+  fs.mkdirSync(path.join(base, '.hidden'));
+  const listed = await methods['list-folders'](client, base, false);
+  const hidden = await methods['list-folders'](client, base, true);
+  assert.ok(JSON.stringify(listed).includes('visible'));
+  assert.ok(!JSON.stringify(listed).includes('.hidden'));
+  assert.ok(JSON.stringify(hidden).includes('.hidden'));
+  assert.ok(await methods['list-folders'](client, undefined, undefined));
+  const made = await methods['create-folder'](client, base, 'brand-new');
+  assert.equal(fs.existsSync(path.join(base, 'brand-new')), true);
+  assert.ok(made);
+  assert.deepEqual(methods['set-plan-item'](client, 'p1', 'todos', 3, 1, 'old text'), { planLine: ['p1', 'todos', 3, 'old text', { done: true }] });
+  assert.deepEqual(methods['edit-plan-item'](client, 'p1', 'todos', 4, 'new text', 'old'), { planLine: ['p1', 'todos', 4, 'old', { text: 'new text' }] });
+  const added = methods['add-project-file-bytes'](client, 'p1', 'a.bin', Buffer.from('hi').toString('base64'));
+  assert.equal(added.added[0], 'p1');
+  assert.equal(added.added[2].toString(), 'hi');
+});
+
+test('the file methods of a phone reach the phone files with their arguments in order', async () => {
+  const ctx = await fresh({ 'projects.phoneEnvFilePath': (project, file) => `${file}@env` });
+  const methods = methodsOf(ctx);
+  const files = ctx.first('createPhoneFiles').result;
+  const calls = recorder(files, ['list', 'read', 'chunk', 'save', 'locate', 'manage', 'trashMany', 'upload', 'create', 'duplicate', 'paste', 'timeline', 'timelineDiff', 'search', 'replace']);
+  const piece = { name: 'piece' };
+  const options = { query: 'x' };
+  const table = [
+    ['list-project-directory', ['/r', 'sub'], 'list', ['/r', 'sub']],
+    ['read-project-file', ['/r', 'a.txt'], 'read', ['/r', 'a.txt@env']],
+    ['read-project-file-chunk', ['/r', 'a.txt', 9], 'chunk', ['/r', 'a.txt', 9]],
+    ['save-project-file', ['/r', 'a.txt', 'body', 'v1'], 'save', ['/r', 'a.txt@env', 'body', 'v1']],
+    ['locate-file', ['src/a.ts', '/cwd'], 'locate', ['src/a.ts', '/cwd']],
+    ['manage-project-entry', ['/r', 'a', 'rename', 'b'], 'manage', ['/r', 'a', 'rename', 'b']],
+    ['trash-project-entries', ['/r', ['a', 'b']], 'trashMany', ['/r', ['a', 'b']]],
+    ['upload-project-file-chunk', ['/r', 'dir', 'f.bin', piece], 'upload', ['/r', 'dir', 'f.bin', piece]],
+    ['create-project-entry', ['/r', 'dir', 'n', 'file'], 'create', ['/r', 'dir', 'n', 'file']],
+    ['duplicate-project-entry', ['/r', 'a'], 'duplicate', ['/r', 'a']],
+    ['paste-project-entry', ['/s', 'a', '/t', 'b', 'copy'], 'paste', ['/s', 'a', '/t', 'b', 'copy']],
+    ['get-file-timeline', ['/r', 'a'], 'timeline', ['/r', 'a']],
+    ['get-file-timeline-diff', ['/r', 'a', 'h1', '/repo', 'old'], 'timelineDiff', ['/r', 'a', 'h1', '/repo', 'old']],
+    ['search-project-files', ['/r', options], 'search', ['/r', options, client]],
+    ['replace-in-project-files', ['/r', options], 'replace', ['/r', options]],
+  ];
+  for (const [method, args, target, expected] of table) {
+    calls.length = 0;
+    assert.deepEqual(await methods[method](client, ...args), { marker: target }, method);
+    assert.deepEqual(calls, [[target, ...expected]], method);
+  }
+});
+
+test('a plan file path the phone knows from before the accounts is looked for in every account', async () => {
+  const ctx = await fresh();
+  const methods = methodsOf(ctx);
+  const calls = recorder(ctx.first('createPhoneFiles').result, ['locate']);
+  const plansDir = path.join(os.homedir(), '.claude', 'plans');
+  fs.mkdirSync(plansDir, { recursive: true });
+  fs.writeFileSync(path.join(plansDir, 'found.md'), '# plan');
+  methods['locate-file'](client, '~/.claude/plans/found.md', '/cwd');
+  methods['locate-file'](client, '~/.claude/plans/absent.md', '/cwd');
+  methods['locate-file'](client, '/plain/path.md', '/cwd');
+  assert.deepEqual(calls.map((call) => call[1]), [path.join(plansDir, 'found.md'), '~/.claude/plans/absent.md', '/plain/path.md']);
+  const roots = ctx.first('createPhoneFiles').args[0];
+  assert.deepEqual(roots.readRoots(), [plansDir]);
+  assert.equal(roots.uploadsDir, path.join(db().DATA_DIR, 'uploads'));
+  assert.ok(Array.isArray(roots.roots()));
+});
+
+test('the Files tab of a phone lists, pins, reads and saves only the files it already shows', async () => {
+  const ctx = await fresh();
+  const methods = methodsOf(ctx);
+  const dir = tmpDir('listed');
+  const opened = path.join(dir, 'opened.md');
+  const other = path.join(dir, 'other.md');
+  fs.writeFileSync(opened, 'text');
+  fs.writeFileSync(other, 'text');
+  const app = ctx.first('register', 'ipc/app').args[1];
+  app.saveOpenedFilesState({ opened: [{ filePath: opened, openedAt: new Date().toISOString() }], pinned: [], pinnedProjects: [] });
+  const memories = await methods['get-memories']();
+  assert.ok('global' in memories || 'projects' in memories);
+  const listedOptions = ctx.first('createListedFiles').args[0];
+  assert.ok(listedOptions.listed().includes(opened));
+  assert.ok(listedOptions.pinnable().includes(opened));
+  assert.deepEqual(await methods['set-file-pinned'](client, other, true), { error: 'Only a file of the Files tab can be pinned' });
+  await methods['set-file-pinned'](client, opened, true);
+  assert.deepEqual(app.readOpenedFilesState().pinned, [opened]);
+  await methods['set-file-pinned'](client, opened, false);
+  assert.deepEqual(app.readOpenedFilesState().pinned, []);
+  const described = await methods['get-opened-files']();
+  assert.deepEqual(described.opened.map((entry) => entry.filePath), [opened]);
+  const listed = ctx.first('createListedFiles').result;
+  const calls = recorder(listed, ['read', 'save']);
+  assert.deepEqual(methods['read-listed-file'](client, opened), { marker: 'read' });
+  assert.deepEqual(methods['save-listed-file'](client, opened, 'new', 'v2'), { marker: 'save' });
+  assert.deepEqual(calls, [['read', opened], ['save', opened, 'new', 'v2']]);
+  await methods['remove-opened-file'](client, opened);
+  assert.deepEqual(app.readOpenedFilesState().opened, []);
+});
+
+test('an attachment from a phone is saved for its session, and the tasks of a phone are its own methods', async () => {
+  const ctx = await fresh();
+  const methods = methodsOf(ctx);
+  const attachments = ctx.first('createAttachments').result;
+  const saved = [];
+  attachments.save = (...args) => { saved.push(args); return { saved: true }; };
+  assert.deepEqual(methods['save-session-attachment'](client, 'sess', 'pic.png', Buffer.from('png').toString('base64')), { saved: true });
+  assert.equal(saved[0][0], 'sess');
+  assert.equal(saved[0][2].toString(), 'png');
+  assert.equal(ctx.first('createAttachments').args[0].dir, path.join(db().DATA_DIR, 'attachments'));
+  const taskMethods = ctx.first('createRemoteTasks').result.methods;
+  assert.ok(Object.keys(taskMethods).length > 0);
+  for (const name of Object.keys(taskMethods)) assert.equal(methods[name], taskMethods[name]);
+});

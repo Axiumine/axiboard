@@ -161,7 +161,7 @@ export interface ViewerOpenPreview {
 /** What api().readFileForPanel answers. */
 export type ViewerFileResult = ViewerOpenPreview & { ok?: boolean; error?: string; content: string };
 
-/** The members of window.api this file calls (window.api is typed loosely: see common/ipc/types.ts). */
+/** The members of window.api this file calls (window.api is typed loosely: see common/ipc/types.d.ts). */
 interface ViewerApi {
   platform: string;
   readFileForPanel?(filePath: string): Promise<ViewerFileResult>;
@@ -296,14 +296,14 @@ export function bindViewerEvents(): void {
   });
   // Back from a terminal or another app: something may have been staged or committed.
   listenOnBothWindows('window', 'focus', () => {
-    for (const panel of viewerPanels) if (panel.isShown()) panel._refreshChangeBase();
+    for (const panel of viewerPanels) if (panel.isShown()) void panel._refreshChangeBase();
   });
   // What is typed goes into the drafts before the window does. One that cannot
   // be written holds the window until main has asked (will-prevent-unload).
   window.addEventListener('beforeunload', (event) => {
     if (flushViewerDrafts()) return;
     event.preventDefault();
-    event.returnValue = false;
+    (event as unknown as { returnValue: unknown }).returnValue = false;
   });
 }
 
@@ -504,7 +504,7 @@ export class ViewerPanel {
     container.addEventListener('focusin', () => {
       lastViewerPanel = this;
       // Moving between the editor and its bars asks git once, not every time.
-      if (Date.now() - this._changeBaseAt > 2000) this._refreshChangeBase();
+      if (Date.now() - this._changeBaseAt > 2000) void this._refreshChangeBase();
     });
     viewerPanels.add(this);
 
@@ -526,7 +526,7 @@ export class ViewerPanel {
 
   /** The file changed on disk (main process). */
   _onFileChanged(changedPath: unknown): void {
-    if (changedPath === this._watchedPath && !this._saving) this._reloadFromDisk();
+    if (changedPath === this._watchedPath && !this._saving) void this._reloadFromDisk();
   }
 
   _wireEvents(): void {
@@ -591,7 +591,7 @@ export class ViewerPanel {
 
     if (toolbar.copyPathBtn) {
       toolbar.copyPathBtn.addEventListener('click', () => {
-        navigator.clipboard.writeText(this.filePath);
+        void navigator.clipboard.writeText(this.filePath);
         toolbar.flashCopyPath();
       });
     }
@@ -599,7 +599,7 @@ export class ViewerPanel {
     if (toolbar.copyContentBtn) {
       toolbar.copyContentBtn.addEventListener('click', () => {
         const content = this.getContent();
-        navigator.clipboard.writeText(content);
+        void navigator.clipboard.writeText(content);
         toolbar.flashCopyContent();
       });
     }
@@ -751,7 +751,7 @@ export class ViewerPanel {
     this._openedContent ??= this._savedContent;
     this._updateDirty();
     if (!preview.fresh) this._restoreDraft();
-    this._refreshChangeBase();
+    void this._refreshChangeBase();
     if (this._missing) this._showNotice('This file is no longer on disk. Save writes it again.');
 
     // Set wrap default based on file type
@@ -812,7 +812,7 @@ export class ViewerPanel {
     if (!place) return false;
     const here = this._here();
     if (here) to.push(here);
-    this._openLocation(place.filePath, place);
+    void this._openLocation(place.filePath, place);
     return true;
   }
 
@@ -1096,7 +1096,7 @@ export class ViewerPanel {
     const mod = IS_MAC_VIEWER ? e.metaKey : e.ctrlKey;
     if (mod && !e.shiftKey && !e.altKey && (e.key || '').toLowerCase() === 's' && this.editorView) {
       e.preventDefault();
-      this._save();
+      void this._save();
       return;
     }
     const action = viewerFindKey(e);
@@ -1117,7 +1117,7 @@ export class ViewerPanel {
     if (!this.opts.autosaveMs || !this.opts.onSave) return;
     clearTimer(this._autosaveTimer);
     this._autosaveTimer = setTimeout(() => {
-      if (this.isDirty()) this._save({ quiet: true });
+      if (this.isDirty()) void this._save({ quiet: true });
     }, this.opts.autosaveMs);
   }
 
@@ -1396,7 +1396,7 @@ export class ViewerPanel {
         }
         this._updateDirty();
         this._settleDraft(filePath, kept);
-        if (this.filePath === filePath) this._refreshChangeBase();
+        if (this.filePath === filePath) void this._refreshChangeBase();
         // An autosave says nothing: the button flashing every few seconds would only distract.
         if (!quiet) this.toolbar.flashSave();
       }
@@ -1421,7 +1421,7 @@ export class ViewerPanel {
     if (!this.filePath) return;
     try {
       const opened = await api().openFileExternally(this.filePath, null);
-      if (!opened?.ok) throw new Error(opened?.error || 'Could not open the file in its default application.');
+      if (!opened?.ok) alertOnTarget(opened?.error || 'Could not open the file in its default application.');
     } catch (error) {
       alertOnTarget((error as Error).message || 'Could not open the file in its default application.');
     }
@@ -1432,7 +1432,7 @@ export class ViewerPanel {
     if (!this.filePath) return;
     try {
       const shared = await api().shareFile(this.filePath);
-      if (!shared?.ok) throw new Error(shared?.error || 'Could not share the file.');
+      if (!shared?.ok) alertOnTarget(shared?.error || 'Could not share the file.');
     } catch (error) {
       alertOnTarget((error as Error).message || 'Could not share the file.');
     }
@@ -1551,7 +1551,7 @@ export class ViewerPanel {
       return;
     }
 
-    this._refreshChangeBase();
+    void this._refreshChangeBase();
     const newContent = result.content;
     const wasMissing = this._missing;
     this._missing = false;

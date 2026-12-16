@@ -31,9 +31,9 @@ const CLOSE_ICON = (
   <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 3l6 6M9 3l-6 6" /></svg>
 );
 
-function formatCatalogDate(iso: string | undefined): string {
-  const d = iso ? new Date(iso) : null;
-  return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+function formatCatalogDate(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 function Row({ entry, index, selected, version, onClick }: { entry: CommandDoc; index: number; selected: boolean; version: string | undefined; onClick: () => void }) {
@@ -102,7 +102,7 @@ export function Details({ entry, catalog, state, palette, isMac, act }: {
 function OnTopTool() {
   const ref = React.useRef<HTMLButtonElement>(null);
   React.useEffect(() => {
-    if (ref.current) setupWindowPin(ref.current);
+    setupWindowPin(ref.current);
   }, []);
   return <button type="button" className="cmdp-tool" data-tool="on-top" aria-pressed="false" ref={ref}></button>;
 }

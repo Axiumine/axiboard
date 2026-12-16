@@ -12,7 +12,7 @@ import { AskAgentButton, knAskAgent } from './agents';
 import { KnBars, KnBusy, KnIcon, KnProjectTag, KnTable, KnWorktreeTag } from './components';
 import type { KnowledgeViewProps } from './registry';
 import {
-  knCall, knFolder, knFolderLabel, knFolders, knFolderStatus, knIndex, knNumber, knOpenInFiles, knShowSymbol, knState, knViewData, knVisible,
+  knCall, knFolder, knFolderLabel, knFolders, knFolderStatus, knIndex, knNumber, knOpenInFiles, knShowSymbol, knViewData, knVisible,
   renderKnowledgeTab,
 } from './state';
 import type { KnFolderRow, KnFolderStatus, KnProject, KnTabState } from './state';
@@ -117,7 +117,7 @@ function KnArchitecture({ project, folder, arch }: { project: KnProject; folder:
         else content = <KnTable columns={sec.columns} rows={sec.rows} max={30} />;
         return (
           <div className="ws-card kn-arch-card" data-kn-section={sec.id} key={sec.id}>
-            <div className="ws-card-h"><span className="ws-card-title">{sec.title}</span><span className="ws-card-meta">{KN_ARCH_HINTS[sec.id] || ''}</span></div>
+            <div className="ws-card-h"><span className="ws-card-title">{sec.title}</span><span className="ws-card-meta">{KN_ARCH_HINTS[sec.id]}</span></div>
             {content}
           </div>
         );

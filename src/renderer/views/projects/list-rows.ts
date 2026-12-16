@@ -8,7 +8,6 @@
 import { projectSnoozed, projectWokeAt, snoozeWakeDescription } from '../../../../shared/src/snooze';
 import type { Snoozable } from '../../../../shared/src/snooze';
 import { compareByRank } from '../../../../shared/src/pinned-order';
-import { PICONS } from '../../ui/icons';
 import { escapeHtml, formatDate } from '../../ui/utils';
 import { projectDrawerOpen, projectDrawerStats } from './drawers-model';
 import { E, standIn } from './list-env';

@@ -3,7 +3,7 @@
   "clis": {
     "claude": {
       "generatedAt": "2026-11-25T06:35:13.115Z",
-      "parser": "9735e3b82dce4502f19c7f480b3a329968ac71dea7d23bdcda33f978d115b11c",
+      "parser": "d28ab0983fbf242b2e8934057f0fea45c9e7f6c740a69e9e722461c9c03ae910",
       "sources": {"commands":{"url":"https://code.claude.com/docs/en/commands.md","sha256":"5a93368682edf9e360ca714723adae0de52b976d2b3258fb4f24078552462fe0","lastModified":"Wed, 25 Nov 2026 06:33:28 GMT"},"cli-reference":{"url":"https://code.claude.com/docs/en/cli-reference.md","sha256":"6f14dee1b0d15f83910653e82fe01c11cf688dc6d3c31790c3a4cd187bac367a","lastModified":"Wed, 25 Nov 2026 06:31:45 GMT"},"interactive-mode":{"url":"https://code.claude.com/docs/en/interactive-mode.md","sha256":"ede53ee41dde202ce6c180ac3fb0be6b6ca245a5e667b2854ada03a3d3c32353","lastModified":"Wed, 25 Nov 2026 06:33:28 GMT"}},
       "entries": [
         {"id":"claude:slash:add-dir","cli":"claude","kind":"slash","command":"/add-dir","name":"add-dir","inputArgs":"<path>","argsRequired":true,"description":"Add a working directory for file access. Type a partial path to see matching directory suggestions; press Tab to accept one.","source":"official-docs","docUrl":"https://code.claude.com/docs/en/commands#all-commands"},
@@ -306,7 +306,7 @@
     },
     "codex": {
       "generatedAt": "2026-11-25T07:02:14.175Z",
-      "parser": "0232e1ce2ba19da2f9c0bf4e6e106467c196bb196aaa9008f4c6df37fd8d29b4",
+      "parser": "3e85e5a9ffdd362ec91b8552a2e23a59a1d8cddae8b88ceb8c9998ef6020a7ea",
       "cliVersion": "0.167.0",
       "sources": {"slash-commands":{"url":"https://raw.githubusercontent.com/openai/codex/rust-v0.167.0/codex-rs/tui/src/slash_command.rs","sha256":"38f7b149fa54d62bbe6f99fad6bd6faed1c697663e75abe65379c27f4ff6bff2"},"developer-commands":{"url":"https://learn.chatgpt.com/docs/developer-commands.md?surface=cli","sha256":"a2e422b2d83943ed8dd2980dbdd1f18cf8f3ff809b5c36ce64eb357f89865035"},"completion":{"run":"codex completion fish","sha256":"08a39b7f36232747f6822084db7d5d7d7c3c4275ac95e24aa3e1039ab2d7d5b5"}},
       "entries": [
@@ -505,7 +505,7 @@
     },
     "opencode": {
       "generatedAt": "2026-11-25T07:08:49.785Z",
-      "parser": "0eb876f2936fce87d5600d20e2d348d66aa055bbcc9357243e04a02e3d805664",
+      "parser": "87ad6e817671620572ba81d24420bfeecff28d2e17bea7a5c0fa8f7a815155ed",
       "cliVersion": "2.4.1",
       "sources": {"tui-app":{"url":"https://raw.githubusercontent.com/anomalyco/opencode/v2.4.1/packages/tui/src/app.tsx","sha256":"39a9bf027672ed333868bceb6ba5c703fa794d68f13b96ecfb8dbcac495449cd"},"tui-prompt":{"url":"https://raw.githubusercontent.com/anomalyco/opencode/v2.4.1/packages/tui/src/component/prompt/index.tsx","sha256":"8df99982eb5b134412f252ae8909f7c36b4231bf01dd0d82d8a8b7af4d41aa03"},"tui-session-frame":{"url":"https://raw.githubusercontent.com/anomalyco/opencode/v2.4.1/packages/tui/src/component/session-frame.tsx","sha256":"f837a54eafdf3f3286707046b0dc3905899303d0f32767ff834480e2a72af910"},"tui-btw":{"url":"https://raw.githubusercontent.com/anomalyco/opencode/v2.4.1/packages/tui/src/feature-plugins/prompt/btw.tsx","sha256":"8d443e19e88a9f62dbd6882ae5950681d35969d7d17203aaec77ee34b7ea3fdf"},"tui-diff-viewer":{"url":"https://raw.githubusercontent.com/anomalyco/opencode/v2.4.1/packages/tui/src/feature-plugins/system/diff-viewer.tsx","sha256":"191d9ac880164ec7ff8231a5a65d84190fb8dc897c6c5c8e73142f08c042849a"},"tui-plugins":{"url":"https://raw.githubusercontent.com/anomalyco/opencode/v2.4.1/packages/tui/src/feature-plugins/system/plugins.tsx","sha256":"97fd57a90083c8b10325eb08280e9b32c125cc6dd5307b5da502738fc25b7940"},"tui-stats":{"url":"https://raw.githubusercontent.com/anomalyco/opencode/v2.4.1/packages/tui/src/feature-plugins/system/stats.tsx","sha256":"0e9b6529c1c8ebe9bacf907bea893f74a42bbd0affd0d2c43cb20000e4d26cc5"},"tui-session":{"url":"https://raw.githubusercontent.com/anomalyco/opencode/v2.4.1/packages/tui/src/routes/session/index.tsx","sha256":"55539a43da691a5ea25c9289698dca4c2dac685dd10d037fc80c42ab2a56c5aa"},"keybinds":{"url":"https://opencode.ai/docs/cli/keybinds.md","sha256":"fd600d207e99408778b726d34a5382b774544a0eca464e7fbedde091833f20cf"},"cli-commands":{"url":"https://opencode.ai/docs/cli/commands.md","sha256":"89892f15b1e7a6ad872858f91351fcc6a670189df9598779ed5b81dccfcd5d32"}},
       "entries": [

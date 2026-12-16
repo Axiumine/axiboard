@@ -7,7 +7,7 @@
 // (back to their first value at a new draw) and runs per-draw work in an effect on useDraw().
 // Outside a draw (an element a builder returns) the number never changes: plain state.
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
-import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
+import type { Dispatch, RefObject, SetStateAction } from 'react';
 
 export const DrawContext = createContext(0);
 
@@ -34,7 +34,7 @@ export function useDrawState<T>(init: T | (() => T)): [T, Dispatch<SetStateActio
 }
 
 /** A ref that holds `init` again at each new draw. */
-export function useDrawRef<T>(init: T): MutableRefObject<T> {
+export function useDrawRef<T>(init: T): RefObject<T> {
   const draw = useDraw();
   const ref = useRef(init);
   const at = useRef(draw);

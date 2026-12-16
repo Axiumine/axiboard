@@ -35,7 +35,8 @@ export function Avatar({ login, url, size = 20 }: { login?: string | null; url?:
 /** "3 days ago" with its date as the title; nothing for no or a bad date (prdWhen). */
 export function When({ iso, now }: { iso?: string | null; now?: Date }): ReactElement | null {
   const text = relative(iso, now);
-  return text ? <span className="pr-when" title={iso || ''}>{text}</span> : null;
+  // `text` is empty for a missing or a bad date, so a date that has text is a string.
+  return text ? <span className="pr-when" title={iso as string}>{text}</span> : null;
 }
 
 /** The coloured dot of a checks state; nothing for a state without one (prdCheckDot). */
@@ -56,9 +57,9 @@ export function LogText({ text }: { text?: string | null }): ReactElement {
   const marks: Record<string, string> = { error: 'pr-log-error', warning: 'pr-log-warning', notice: 'pr-log-command', command: 'pr-log-command', debug: '' };
   const lines = String(text || '').split('\n').filter(line => !line.startsWith('##[endgroup]'));
   const nodes: ReactNode[] = lines.map((line, i) => {
-    const group = /^##\[group\](.*)$/.exec(line);
+    const group = /^##\[group](.*)$/.exec(line);
     if (group) return <span key={i} className="pr-log-group">▸ {group[1]}</span>;
-    const mark = /^##\[(error|warning|notice|command|debug)\](.*)$/.exec(line);
+    const mark = /^##\[(error|warning|notice|command|debug)](.*)$/.exec(line);
     if (mark) {
       const cls = marks[mark[1] as string];
       return cls ? <span key={i} className={cls}>{mark[2]}</span> : mark[2];
@@ -132,17 +133,17 @@ export function Commits({ entry, openCommits, now = new Date(), icons, live }: C
   if (entry.error && !entry.list) return <LoadError error={entry.error} onRetry={live?.retry} />;
   const list = entry.list ?? [];
   if (!list.length) return <div className="pr-files-empty">No commits.</div>;
-  const days: { day: string; commits: Commit[] }[] = [];
+  const days: { day: string; key: string; commits: Commit[] }[] = [];
   for (const commit of list) {
     const label = day(commit.date);
     const last = days[days.length - 1];
-    if (!last || last.day !== label) days.push({ day: label, commits: [commit] });
+    if (!last || last.day !== label) days.push({ day: label, key: label + commit.oid, commits: [commit] });
     else last.commits.push(commit);
   }
   return (
     <>
-      {days.map(({ day: label, commits }) => (
-        <Fragment key={label + (commits[0]?.oid ?? '')}>
+      {days.map(({ day: label, key, commits }) => (
+        <Fragment key={key}>
           <div className="pr-day">{`Commits on ${label}`}</div>
           <div className="pr-commits">
             {commits.map((c) => {

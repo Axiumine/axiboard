@@ -97,25 +97,27 @@ export function getOAuthToken(): CodexOAuth | null {
   }
 }
 
-// Same wording as claude-auth.js so both CLIs' resets read identically.
-export function formatResetTime(value: string | number | null | undefined): string | null {
-  if (!value) return null;
-  let resetDate: Date;
-  if (typeof value === 'string') {
-    resetDate = new Date(value);
-  } else if (value > 1e12) {
-    resetDate = new Date(value);
-  } else {
-    resetDate = new Date(value * 1000);
-  }
-  if (isNaN(resetDate.getTime())) return null;
-  const now = new Date();
+/** A date string, or a time in milliseconds, or in seconds. */
+function dateOf(value: string | number): Date {
+  return typeof value === 'string' || value > 1e12 ? new Date(value) : new Date(value * 1000);
+}
 
-  const hours = resetDate.getHours();
-  const minutes = resetDate.getMinutes();
+/** The time of day as "7am" or "7:05pm". */
+function clockTime(date: Date): string {
+  const hours = date.getHours();
+  const minutes = date.getMinutes();
   const ampm = hours >= 12 ? 'pm' : 'am';
   const h = hours % 12 || 12;
-  const timeStr = minutes === 0 ? `${h}${ampm}` : `${h}:${String(minutes).padStart(2, '0')}${ampm}`;
+  return minutes === 0 ? `${h}${ampm}` : `${h}:${String(minutes).padStart(2, '0')}${ampm}`;
+}
+
+// The same wording for both CLIs' resets (claude-auth.ts reads it from here): "7am (CEST)", "tomorrow at 7am (CEST)", "Dec 20 at 7am (CEST)".
+export function formatResetTime(value: string | number | null | undefined): string | null {
+  if (!value) return null;
+  const resetDate = dateOf(value);
+  if (isNaN(resetDate.getTime())) return null;
+  const now = new Date();
+  const timeStr = clockTime(resetDate);
 
   const tz = Intl.DateTimeFormat('en', { timeZoneName: 'short' }).formatToParts(resetDate)
     .find(p => p.type === 'timeZoneName')?.value || '';

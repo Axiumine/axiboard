@@ -51,7 +51,7 @@ export interface RunOutput {
 const LABELS: Record<string, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' };
 
 // eslint-disable-next-line no-control-regex
-const ANSI = /\u001b\[[0-9;?]*[ -/]*[@-~]|\u001b\][^\u0007\u001b]*(\u0007|\u001b\\)/g;
+const ANSI = /\u001b\[[0-9;?]*[ -/]*[@-~]|\u001b][^\u0007\u001b]*(\u0007|\u001b\\)/g;
 
 function stripAnsi(text: unknown): string {
   return String(text || '').replace(ANSI, '');

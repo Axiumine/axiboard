@@ -4,7 +4,6 @@
 // grid, tiles and overview call, are improverMain()'s), in prompt-improver.html the whole window
 // (PromptImproverWindow). (The names the legacy scripts called, which the tests still drive a page by, are
 // testing/page-names/views/prompt-improver/island.ts.)
-import * as React from 'react';
 import { mountIsland } from '../../app/mount';
 import { startShortcuts } from '../../app/shortcuts/bindings';
 import { PromptImproverOverlay, setupPromptImproverMain } from './PromptImproverMain';

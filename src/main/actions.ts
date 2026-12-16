@@ -33,6 +33,7 @@
 import * as yaml from 'js-yaml';
 import * as pr from './pull-requests';
 import * as detail from './pull-request-detail';
+import { isBranchName } from './pull-request-edits';
 
 // --- Types ---
 
@@ -174,12 +175,7 @@ export function workflowArg(value: unknown): string | null {
 
 /** A branch or tag name git would take, or a commit. */
 export function isRef(v: unknown): v is string {
-  if (isSha(v)) return true;
-  if (typeof v !== 'string' || !v || v.length > 255) return false;
-  if (v === '@' || v.startsWith('-') || v.startsWith('/') || v.endsWith('/') || v.endsWith('.') || v.endsWith('.lock')) return false;
-  if (v.includes('..') || v.includes('//') || v.includes('@{')) return false;
-  if (/[\x00-\x20\x7f~^:?*[\\]/.test(v)) return false;
-  return v.split('/').every(part => part && !part.startsWith('.') && !part.endsWith('.lock'));
+  return isSha(v) || isBranchName(v);
 }
 
 const bad = (error: string): Failed => ({ error, code: 'bad-request' });
@@ -330,7 +326,7 @@ function repoInfo(repository: GqlRepository, target: Target) {
   };
 }
 
-export async function readRepo(target: Target) {
+async function readRepo(target: Target) {
   const answer = await pr.graphql(target, REPO_QUERY, { owner: target.owner, repo: target.repo }) as GqlAnswer<{ repository: GqlRepository }>;
   if (!answer.ok) return reword(answer);
   return { ok: true as const, repo: repoInfo(answer.data.repository, target) };

@@ -7,7 +7,7 @@
 //
 // The dialogs are the legacy pages' (gitGraphOpenDialog), their body markup a string, as
 // before. The button is a component (AskAgentButton) and, for the views that still
-// draw by string, knAskAgentButtonHtml + knWireAskAgent.
+// draw by string, knAskAgentButtonHtml.
 import { LAUNCH_CLIS, escapeAttr, escapeHtml, harnessLabel } from '../../ui/utils';
 import { pathBasename } from '../worktrees/worktrees-list';
 import { KN_ICONS } from './icons';
@@ -44,18 +44,10 @@ export function AskAgentButton({ kind, onClick }: { kind: KnAskKind; onClick: ()
   );
 }
 
-/** Wire the buttons of a view drawn by string. */
-export function knWireAskAgent(project: KnProject, view: HTMLElement, folder: string, defaults: KnAskDefaults | (() => KnAskDefaults) = {}): void {
-  view.querySelectorAll<HTMLElement>('[data-kn-act="ask-agent"]').forEach(btn => {
-    btn.onclick = () => knAskAgent(project, folder, btn.dataset.knAsk as string, typeof defaults === 'function' ? defaults() : defaults || {});
-  });
-}
-
 /** A dialog: the question (or the change), the CLI; then the session starts with CBM's prompt. */
 export function knAskAgent(project: KnProject, folder: string, kind: string, defaults: KnAskDefaults = {}): void {
   const review = kind === 'review';
-  const clis: readonly string[] = LAUNCH_CLIS;
-  const cliOptions = clis.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(harnessLabel(c))}</option>`).join('');
+  const cliOptions = LAUNCH_CLIS.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(harnessLabel(c))}</option>`).join('');
   const fields = review
     ? `<label class="gg-field"><span class="gg-field-label">The change</span><input type="text" class="gg-field-input" data-kn-field="change" value="${escapeAttr(defaults.change || 'the uncommitted changes')}"></label>
        <label class="gg-field"><span class="gg-field-label">Base branch (empty: main or master)</span><input type="text" class="gg-field-input" data-kn-field="base" value="${escapeAttr(defaults.base_branch || '')}"></label>`

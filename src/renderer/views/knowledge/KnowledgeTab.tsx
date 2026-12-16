@@ -62,7 +62,7 @@ export function KnSubnav({ project, body }: { project: KnProject; body: HTMLElem
       <div className="kn-subnav-side">
         {folders.length > 1
           ? (
-            <select className="ws-select kn-folder-select" aria-label="Folder" value={folder ?? ''} onChange={onFolder}>
+            <select className="ws-select kn-folder-select" aria-label="Folder" value={folder as string} onChange={onFolder}>
               {folders.map(f => {
                 const st = knFolderStatus(s, f.path);
                 const mark = st?.job && KnowledgeModel.jobActive(st.job) ? ' (indexing)' : st?.indexed ? '' : ' (not indexed)';
@@ -72,7 +72,7 @@ export function KnSubnav({ project, body }: { project: KnProject; body: HTMLElem
             </select>
           )
           : folders.length
-            ? <span className="kn-folder-one" title={folder ?? ''}><KnIcon name="folder" size={12} />{knFolderLabel(folders.find(f => f.path === folder))}</span>
+            ? <span className="kn-folder-one" title={folder as string}><KnIcon name="folder" size={12} />{knFolderLabel(folders.find(f => f.path === folder))}</span>
             : null}
         {meta ? <span className="kn-subnav-meta">{meta}</span> : null}
         {fstatus?.indexed

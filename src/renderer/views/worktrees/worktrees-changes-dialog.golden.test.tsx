@@ -147,15 +147,17 @@ async function run(use: 'legacy' | 'twin', spec: Spec) {
   const proj = spec.project ?? project;
   const twinState = { dialogOpen: false };
   const dialogOpen = () => (use === 'legacy' ? (legacy as LegacyDialog).wtTabState(proj.id).dialogOpen : twinState.dialogOpen);
-  const done = use === 'legacy'
-    ? (legacy as LegacyDialog).wtChangesDialog(proj, repo, clone(spec.wt))
-    : twin.wtChangesDialog(proj, repo, clone(spec.wt), {
+  let done: Promise<unknown>;
+  if (use === 'legacy') done = (legacy as LegacyDialog).wtChangesDialog(proj, repo, clone(spec.wt));
+  else {
+    done = twin.wtChangesDialog(proj, repo, clone(spec.wt), {
       tabState: () => twinState,
       removeDialog: (...args) => { recorded.push(['wtRemoveDialog', ...clone(args)]); return 'wtRemoveDialog result'; },
       openInGitTab: (...args) => { recorded.push(['wtOpenInGitTab', ...clone(args)]); return 'wtOpenInGitTab result'; },
       reload: (...args) => { recorded.push(['wtReload', ...clone(args)]); return 'wtReload result'; },
       homeDir: () => HOME,
     });
+  }
   const frames: unknown[] = [];
   const take = (label: string) => {
     frames.push({

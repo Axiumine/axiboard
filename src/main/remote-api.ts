@@ -8,7 +8,7 @@
 // (ipc-registry.js). Channels that act on the desktop itself (native dialogs,
 // Finder, the clipboard, the updater) are deliberately absent.
 
-import { forPhone, isPath, isRelative, type Check } from './remote-checks';
+import { arrayOf, fields, forPhone, isBool, isInt, isPath, isPlainObject, isRelative, oneOf, optional, type Check } from './remote-checks';
 
 // --- Parameter checks ---
 
@@ -25,21 +25,11 @@ interface MethodSpec {
 
 const isString = (max = 4096): Check => v => typeof v === 'string' && v.length <= max;
 const isId = isString(200);
-const isBool: Check = v => typeof v === 'boolean';
-const isInt = (min: number, max: number): Check => v => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
-const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const optional = (check: Check): Check => v => v === undefined || v === null || check(v);
-const arrayOf = (check: Check, max: number): Check => v => Array.isArray(v) && v.length <= max && v.every(check);
-const oneOf = (...values: unknown[]): Check => v => values.includes(v);
 // A phone's upload travels in one message (the protocol's frame limit is 16 MB).
 export const MAX_PHONE_UPLOAD_BYTES = 8 * 1024 * 1024;
 const MAX_BASE64_LENGTH = Math.ceil(MAX_PHONE_UPLOAD_BYTES / 3) * 4;
 const isBase64: Check = v => typeof v === 'string' && v.length <= MAX_BASE64_LENGTH && /^[A-Za-z0-9+/]*={0,2}$/.test(v);
 const isVersion: Check = v => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v);
-/** An object with only these keys, each passing its check; `required` keys must be there. */
-const fields = (checks: Record<string, Check>, required: string[] = []): Check => v => isPlainObject(v)
-  && required.every(key => v[key] !== undefined)
-  && Object.keys(v).every(key => Object.hasOwn(checks, key) && checks[key](v[key]));
 
 const METHODS = new Map<string, MethodSpec>();
 

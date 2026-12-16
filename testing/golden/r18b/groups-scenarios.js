@@ -39,7 +39,9 @@ const CARDS = '.ov-cards';
 
 /**
  * The page, grouped as `by`, with eight running sessions (two in each of four folders) and `more` options.
- * @param {any} golden @param {string} by @param {any} [more]
+ * @param {any} golden
+ * @param {string} by
+ * @param {any} [more]
  */
 const page = (golden, by, more = {}) => loadOverviewPage(golden, {
   sessions: 8, ready: true, state: () => 'running',
@@ -47,15 +49,22 @@ const page = (golden, by, more = {}) => loadOverviewPage(golden, {
   ...more,
 });
 
-/** @param {any} golden @param {string} by @param {any} opts @param {(page: any, add: any) => Promise<void>} body */
+/**
+ * @param {any} golden
+ * @param {string} by
+ * @param {any} opts
+ * @param {(page: any, add: any) => Promise<void>} body
+ */
 const run = (golden, by, opts, body) => runPage(golden, page(golden, by, opts), body, CARDS);
 
 /**
  * What projects-view.js, task-runner.js, schedules.js, sidebar.js, settings-panel.js and repo-web-link.js give the
  * groups: stand-ins that record what they were called with.
- * @param {any} p the page @param {{ tasks?: string[], running?: Record<string, number>, schedules?: Record<string, string[]>, repoLink?: boolean }} [o]
+ * @param {any} p the page
+ * @param {{ tasks?: string[], running?: Record<string, number>, schedules?: Record<string, string[]>, repoLink?: boolean }} [options]
  */
-function standIns(p, { tasks = [], running = {}, schedules = {}, repoLink = true } = {}) {
+function standIns(p, options = {}) {
+  const { tasks = [], running = {}, schedules = {}, repoLink = true } = options;
   const { w, log } = p;
   w.findProject = (/** @type {string} */ path) => (tasks.includes(path) ? { projectPath: path, folder: path.replace(/\//g, '-'), sessions: [], hasTaskFile: true } : null);
   w.runningTaskCount = (/** @type {any} */ folder) => running[folder.projectPath] || 0;

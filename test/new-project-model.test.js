@@ -5,7 +5,6 @@ const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 
 const model = require(srcPaths.file('public/new-project-model'));
 

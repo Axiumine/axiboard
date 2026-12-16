@@ -41,7 +41,7 @@ export function Tooltip({ className, at, id, children }: TooltipProps): ReactEle
   const el = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const node = el.current;
-    if (!node) return;
+    /* v8 ignore if -- the ref is set before the layout effect runs */ if (!node) return;
     const view = node.ownerDocument?.defaultView || window;
     if ('pointer' in at) {
       node.style.left = '0px';

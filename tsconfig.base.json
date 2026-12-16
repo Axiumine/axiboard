@@ -6,6 +6,7 @@
     "moduleDetection": "force",
     "strict": true,
     "noImplicitOverride": true,
+    "noUnusedLocals": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,

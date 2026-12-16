@@ -3,7 +3,6 @@
 // The Stats view's islands: in index.html the body of #stats-viewer and loadStats, which the shell calls when the Stats
 // tab shows (imported by it; its name on a test page is testing/page-names/views/stats/island.ts); in stats.html the
 // whole window (StatsWindow).
-import * as React from 'react';
 import { mountIsland } from '../../app/mount';
 import { StatsBody, StatsWindow } from './StatsView';
 

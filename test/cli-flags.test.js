@@ -4,7 +4,6 @@ const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
-const path = require('path');
 const { flagAnswer, answerCliFlags } = require(srcPaths.file('cli-flags'));
 
 function fakeApp(version = '1.2.3') {
@@ -25,7 +24,7 @@ test('-h and --help answer with the usage and every flag', () => {
   for (const flag of ['-h', '--help']) {
     const text = answer(flag);
     assert.match(text, /^Some App 4\.5\.6\n/, flag);
-    assert.match(text, /^Usage: axiboard \[options\]$/m);
+    assert.match(text, /^Usage: axiboard \[options]$/m);
     assert.match(text, /^ +-h, --help /m);
     assert.match(text, /^ +-v, --version /m);
     assert.ok(text.endsWith('\n'));
@@ -53,6 +52,15 @@ test('writes the answer and exits with 0', () => {
   const written = [];
   assert.strictEqual(answerCliFlags(['app', '--version'], app, (text) => written.push(text)), true);
   assert.deepStrictEqual(written, ['4.5.6\n']);
+  assert.deepStrictEqual(app.exits, [0]);
+});
+
+test('without a writer of its own the answer goes to standard output, on file descriptor 1', (t) => {
+  const written = [];
+  t.mock.method(fs, 'writeSync', (fd, text) => { written.push([fd, text]); return text.length; });
+  const app = fakeApp('4.5.6');
+  assert.strictEqual(answerCliFlags(['app', '-v'], app), true);
+  assert.deepStrictEqual(written, [[1, '4.5.6\n']]);
   assert.deepStrictEqual(app.exits, [0]);
 });
 

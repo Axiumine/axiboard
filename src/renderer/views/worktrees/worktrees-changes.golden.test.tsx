@@ -188,7 +188,11 @@ describe('words', () => {
 
 describe('markup', () => {
   test('wtChangeRowHtml with and without the Git tab loaded', () => {
-    const run = (h: Helpers) => ({ withIcons: CHANGES.map((c, i) => h.wtChangeRowHtml(c, i)), withoutIcons: (setGit(false), CHANGES.slice(0, 2).map((c, i) => h.wtChangeRowHtml(c, i))) });
+    const run = (h: Helpers) => {
+      const withIcons = CHANGES.map((c, i) => h.wtChangeRowHtml(c, i));
+      setGit(false);
+      return { withIcons, withoutIcons: CHANGES.slice(0, 2).map((c, i) => h.wtChangeRowHtml(c, i)) };
+    };
     check('change-row', legacy ? () => run(L()) : null, () => run(twin));
     setGit(true);
   });

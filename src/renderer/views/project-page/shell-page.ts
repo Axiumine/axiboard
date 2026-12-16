@@ -6,9 +6,8 @@
 // helpers and the project flows are the objects their island modules build when the page installs
 // them (projectHelpers(), projectFlows()). The old version, which looked every name up on window, is
 // the double testing/page-doubles/project-page-shell-page.ts, used by the classic test bundles.
-import { app, el, sessionMap } from '../../app/shell/state';
+import { app, el } from '../../app/shell/state';
 import { sessionEventTime } from '../../app/shell/activity';
-import { loadProjects } from '../../app/shell/projects';
 import { fitAndScroll } from '../../terminal/terminal-manager';
 import { setupWindowPin } from '../../ui/tool-window';
 import { showContextMenu } from '../../ui/context-menu';

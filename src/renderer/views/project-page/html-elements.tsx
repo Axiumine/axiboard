@@ -41,8 +41,7 @@ function toReact(node: ChildNode, key: number, extra: Record<string, unknown> = 
   if (node.nodeType !== 1) return null;
   const el = node as Element;
   const props: Record<string, unknown> = { key, ...extra };
-  for (const name of el.getAttributeNames()) {
-    const value = el.getAttribute(name) ?? '';
+  for (const { name, value } of Array.from(el.attributes)) {
     if (name === 'style') props.style = styleObject(value);
     else if (BOOLEAN_ATTRIBUTES.has(name)) props[propName(name)] = true;
     else props[propName(name)] = value;

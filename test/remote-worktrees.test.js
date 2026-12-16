@@ -119,7 +119,7 @@ test('list-env-files from a phone needs a project and an absolute folder', async
 test('a phone may choose every order the desktop knows', async () => {
   // worktrees.js needs the database to load; its list is read from the source.
   const source = require('fs').readFileSync(srcPaths.file('worktrees.js'), 'utf8');
-  const orders = [...source.match(/const SORT_ORDERS = new Set\(\[([^\]]*)\]\)/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  const orders = [...source.match(/const SORT_ORDERS = new Set\(\[([^\]]*)]\)/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
   assert.ok(orders.includes('modifiedDesc'));
   const { api, calls } = setup();
   for (const sortOrder of orders) {

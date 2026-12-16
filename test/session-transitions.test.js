@@ -832,7 +832,7 @@ function startApp(root, db = null) {
       context.hcEngine = {
         list: async () => records,
         async adopt(record) {
-          await null;
+          await Promise.resolve();
           during[record.labels.sid]?.();
           return newPty();
         },
@@ -1370,10 +1370,10 @@ test('an id is claimed in the same step that adds its session to the list, and t
   }
   assert.equal((main + openTerminal + hcAdopt).split('activeSessions.set(sessionId, session);').length, 3, 'a session is added only there');
   const adoption = inAdopt('async function adoptHcSessions(', '\n  return {');
-  assert.match(adoption, /\n    const records = await hcEngine\.list\(\);\n    claimKeptClaudeIds\(records\);\n    for \(const record of records\) \{\n/,
+  assert.match(adoption, /\n {4}const records = await hcEngine\.list\(\);\n {4}claimKeptClaudeIds\(records\);\n {4}for \(const record of records\) \{\n/,
     'the known ids are claimed from the same list, before anything else is waited for');
   assert.equal((main + hcAdopt).split('hcEngine.list()').length, 2, 'the list is asked for once');
-  assert.match(hcAdopt, /\n  function claimKeptClaudeIds\(records: [^)]*\): void \{\n/, 'it waits for nothing: not async');
+  assert.match(hcAdopt, /\n {2}function claimKeptClaudeIds\(records: [^)]*\): void \{\n/, 'it waits for nothing: not async');
   assert.equal(main.split('sessionTransitions.init(').length, 2);
   assert.ok(main.includes('\nsessionTransitions.init('), 'while main.js loads, before any session is added');
 });

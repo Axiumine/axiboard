@@ -95,3 +95,13 @@ test('truncation during a bounded scan fails and leaves a borrowed descriptor op
     } finally { fs.closeSync(fd); }
   });
 });
+
+test('readHead gives what it read even when the file then fails to close', (t) => {
+  const close = fs.closeSync;
+  const closed = [];
+  t.mock.method(fs, 'closeSync', (fd) => { closed.push(fd); close.call(fs, fd); throw new Error('EIO: close failed'); });
+  withFile('abcdefgh\n', file => {
+    assert.equal(readHead(file, 4), 'abcd');
+  });
+  assert.equal(closed.length, 1);
+});

@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The toolbar of a pull request's page inside the app (public/web-page-view.js):
 // the file only defines functions at top level, so its pure parts load in node.
-const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 

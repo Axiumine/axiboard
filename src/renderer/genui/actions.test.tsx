@@ -82,3 +82,46 @@ describe('handleGenUiAction', () => {
     warn.mockRestore();
   });
 });
+
+describe('values that cannot be written as text', () => {
+  it('leaves out an invalid date, writes a valid one as ISO text', () => {
+    const formState = { f: { when: { value: new Date('2026-03-04T05:06:07Z') }, never: { value: new Date('nope') } } };
+    expect(actionToMessage({ type: 'continue_conversation', humanFriendlyMessage: 'Go', formState }))
+      .toBe('Go\nwhen: 2026-03-04T05:06:07.000Z');
+  });
+
+  it('leaves out an object that cannot be written as JSON, and one JSON writes as nothing', () => {
+    const circular: Record<string, unknown> = {};
+    circular.self = circular;
+    const formState = { f: { loop: { value: circular }, fn: { value: { toJSON: () => undefined } }, ok: { value: { a: 1 } } } };
+    expect(actionToMessage({ type: 'continue_conversation', humanFriendlyMessage: 'Go', formState })).toBe('Go\nok: {"a":1}');
+  });
+
+  it('reads a form state that is not a record as no values, and a variable that is a record as a value', () => {
+    expect(actionToMessage({ type: 'continue_conversation', humanFriendlyMessage: 'Go', formState: 'text' })).toBe('Go');
+    expect(actionToMessage({ type: 'continue_conversation', humanFriendlyMessage: 'Go', formState: { $pick: { id: 7 } } })).toBe('Go\npick: {"id":7}');
+  });
+});
+
+describe('handleGenUiAction without its handlers or when one throws', () => {
+  it('does nothing for a message or a link when the handler is missing', () => {
+    expect(() => {
+      handleGenUiAction({ type: 'continue_conversation', humanFriendlyMessage: 'Yes' }, {});
+      handleGenUiAction({ type: 'open_url', params: { url: 'https://example.com' } }, {});
+    }).not.toThrow();
+  });
+
+  it('does not send a continue_conversation with nothing to say', () => {
+    const onSend = vi.fn();
+    handleGenUiAction({ type: 'continue_conversation' }, { onSend });
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it('warns, and does not throw, when a handler throws', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const boom = new Error('send failed');
+    expect(() => handleGenUiAction({ type: 'continue_conversation', humanFriendlyMessage: 'Yes' }, { onSend: () => { throw boom; } })).not.toThrow();
+    expect(warn).toHaveBeenCalledWith('[genui] action failed', boom);
+    warn.mockRestore();
+  });
+});

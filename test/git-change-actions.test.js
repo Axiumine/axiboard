@@ -108,3 +108,34 @@ test('the note above the editor says what the text is compared with', () => {
   assert.match(actions.editNote({ path: 'a', status: 'untracked' }), /all of it is new/);
   assert.match(actions.editNote({ path: 'a', status: 'conflicted' }), /In conflict/);
 });
+
+// The TypeScript source is what the desktop and the window ship; the classic copy above is generated from it for
+// these tests. Each of the calls above gives the same answer from the source itself, and a target that is a folder
+// or a file with no `dir` reaches what is inside it or only itself.
+const source = require('../shared/src/git-change-actions.ts');
+
+test('the TypeScript source answers as its classic copy does', () => {
+  const changes = [
+    change('src/a.js', ' M'), change('src/b.js', 'M '), change('src/new.txt', '??'), change('srcx/d.js', ' D'),
+    change('top.txt', 'UU'), change('gone.txt', 'DD'), change('del.txt', 'AD'),
+  ];
+  const same = (name, ...args) => assert.deepEqual(JSON.parse(JSON.stringify(source[name](...args))), JSON.parse(JSON.stringify(actions[name](...args))), name);
+  for (const target of [null, { path: 'src', dir: true }, { path: 'src/', dir: true }, { path: 'src/a.js', dir: false }, { path: 'src', dir: false }, { path: '.gitignore', dir: false }, { path: 'src/a.js' }]) {
+    same('discardTargets', changes, target);
+    same('ignoreOptions', changes, target);
+    for (const item of changes) same('inTarget', item.path, target);
+  }
+  same('discardTargets', null, null);
+  same('ignoreOptions', null, { path: 'src', dir: true });
+  for (const [path, dir] of [['a/b.txt', false], ['build/', true], ['a\\b.txt', false], ['a/*[x]?.log', false], ['tail  ', false]]) same('ignorePattern', path, dir);
+  for (const list of [[changes[0]], [changes[2]], [changes[0], changes[1], changes[2]], [changes[0], changes[2]], []]) {
+    same('discardQuestion', list);
+    same('discardQuestion', list, 'src');
+  }
+  same('untrackQuestion', 'secrets.env', false);
+  same('untrackQuestion', 'dist', true);
+  for (const item of [...changes, null, undefined]) { same('canEdit', item); same('editNote', item); }
+  assert.equal(source.inTarget('src/a.js', { path: 'src', dir: false }), false);
+  assert.equal(source.inTarget('src/a.js', { path: 'src', dir: true }), true);
+  assert.equal(source.inTarget('src', { path: 'src', dir: false }), true);
+});

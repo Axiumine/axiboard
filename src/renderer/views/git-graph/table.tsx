@@ -14,7 +14,7 @@
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactElement } from 'react';
-import type { GgLayoutEntry, GgProject, GgRepo, GgRow, GgState } from './types';
+import type { GgLayoutEntry, GgProject, GgRow, GgState } from './types';
 import {
   gitGraphApi, gitGraphIsMulti, gitGraphMixedRepos, gitGraphRowRepo, gitGraphRowView,
   gitGraphSaveUiPrefs,
@@ -101,16 +101,16 @@ export function gitGraphStartColumnResize(project: GgProject, state: GgState, e:
     // The header's cell and the table's --gg-graph-width / --gg-repo-col (GitGraphTableWrap) redraw.
     gitGraphNotify(state, 'columns');
   };
-  let stopMove: () => void = () => {};
-  let stopUp: () => void = () => {};
+  const stops: (() => void)[] = [];
   const onUp = () => {
-    stopMove();
-    stopUp();
+    for (const stop of stops) stop();
     gitGraphSaveUiPrefs(project.id, state);
-    pageDeps.gitGraphPatchRepoConfig(project, state, { columnWidths: { ...state.columnWidths } });
+    void pageDeps.gitGraphPatchRepoConfig(project, state, { columnWidths: { ...state.columnWidths } });
   };
-  stopMove = listenOnBothWindows('document', 'pointermove', (event) => onMove(event as PointerEvent));
-  stopUp = listenOnBothWindows('document', 'pointerup', () => onUp());
+  stops.push(
+    listenOnBothWindows('document', 'pointermove', (event) => onMove(event as PointerEvent)),
+    listenOnBothWindows('document', 'pointerup', () => onUp()),
+  );
 }
 
 /** Columns dragged since the tab was drawn: the table's width of the graph follows a drag even before the graph is measured. */
@@ -126,9 +126,6 @@ export function gitGraphNoteColumnDrag(state: GgState, col: string): void {
 export function gitGraphDraggedColumns(state: GgState): Set<string> | undefined {
   return draggedColumns.get(state);
 }
-
-/** The header's listeners are its component's own (GitGraphHeader): nothing to wire after a draw. */
-export function gitGraphWireHeader(_project: GgProject, _state: GgState, _body: GgBody): void { /* React handlers */ }
 
 // --- Rows ---
 
@@ -160,11 +157,6 @@ interface GgRowsLive {
   /** The commit whose row flashes. */
   flash?: string | null;
   draw?: number;
-}
-
-/** The rows from `from` up to (not including) `to`, as the table draws them. */
-export function GitGraphRowSegment({ state, showCols, from, to, live = {} }: { state: GgState; showCols: GgShowCols; from: number; to: number; live?: GgRowsLive }) {
-  return <>{gitGraphRowElements(state, showCols, from, to, live)}</>;
 }
 
 /** The rows from `from` up to `to`, each keyed by its commit (a row stays the same element when the table is drawn again). */
@@ -256,8 +248,8 @@ export function gitGraphClearFindMarks(state: GgState): void {
 
 /** The elements of the table a row's listeners act for: an element of the tab with a data-gg-kind, the innermost. */
 function gitGraphKindTarget(e: ReactMouseEvent<HTMLElement>, kind: 'click' | 'contextmenu' | 'dblclick'): HTMLElement | null {
-  const target = e.target as Element | null;
-  const el = target && typeof target.closest === 'function' ? target.closest<HTMLElement>('[data-gg-kind]') : null;
+  // React hands a handler an element (an event on a text node comes with its parent).
+  const el = (e.target as Element).closest<HTMLElement>('[data-gg-kind]');
   if (!el || !e.currentTarget.contains(el)) return null;
   // The inline record's own listeners take its files and links (details.tsx).
   if (kind === 'click' && el.matches('#gg-details-inline [data-gg-kind="file"], #gg-details-inline [data-gg-kind="link"][data-gg-hash]')) return null;
@@ -328,8 +320,7 @@ export function GitGraphTBody({ project, state }: { project: GgProject; state: G
   } : undefined;
   // The inline record's elements with a data-gg-kind get the tooltip of the commit they name, as the rows' did.
   const onMouseOver = ctx ? (e: ReactMouseEvent<HTMLDivElement>) => {
-    const target = e.target as Element | null;
-    const el = target && typeof target.closest === 'function' ? target.closest<HTMLElement>('#gg-details-inline [data-gg-kind]') : null;
+    const el = (e.target as Element).closest<HTMLElement>('#gg-details-inline [data-gg-kind]');
     if (!el || !e.currentTarget.contains(el)) return;
     const from = e.relatedTarget as Node | null;
     if (from && el.contains(from)) return;
@@ -586,19 +577,13 @@ export function gitGraphRowsDrawn(project: GgProject, state: GgState, body: GgBo
   avatars.forEach((repoPath, email) => gitGraphQueueAvatarFetch(project, state, body, email, repoPath));
 }
 
-/** The name the tab published for what follows a draw of the rows (it no longer adds listeners). */
-export const gitGraphWireRows = gitGraphRowsDrawn;
-
 /** Near the end of the table, the next commits load (unless the user turned it off): the table wrapper's scroll (GitGraphTableWrap). */
 export function gitGraphScrollAutoLoad(project: GgProject, state: GgState, body: GgBody, wrap: HTMLElement): void {
   if (state.loadingMore || !state.hasMore) return;
   if (wrap.scrollTop + wrap.clientHeight >= wrap.scrollHeight - 80) {
-    gitGraphLoadGraph(project, state, body, { reset: false });
+    void gitGraphLoadGraph(project, state, body, { reset: false });
   }
 }
-
-/** The table's scroll is its wrapper's own handler (GitGraphTableWrap): nothing to bind after a draw. */
-export function gitGraphBindScrollAutoLoad(_project: GgProject, _state: GgState, _body: GgBody): void { /* React handler */ }
 
 // --- Avatars ---
 //
@@ -783,8 +768,7 @@ export function GitGraphCompareSlot({ state }: { state: GgState }) {
   useGitGraphTopic(state, 'checks');
   const ticked = pageDeps.gitGraphCompareOrder(state.rows, state.checkedHashes || []);
   const onClick = ctx ? (e: ReactMouseEvent<HTMLSpanElement>) => {
-    const target = e.target as Element | null;
-    const button = target && typeof target.closest === 'function' ? target.closest('#gg-compare-btn, #gg-compare-window-btn') : null;
+    const button = (e.target as Element).closest('#gg-compare-btn, #gg-compare-window-btn');
     if (button) gitGraphOpenCompare(ctx.project, ctx.state, { inWindow: button.id === 'gg-compare-window-btn' });
   } : undefined;
   return <span className="gg-compare-slot" id="gg-compare-slot" onClick={onClick}><GitGraphCompareButtons count={ticked.length} mixed={gitGraphMixedRepos(ticked)} /></span>;
@@ -809,9 +793,6 @@ export function gitGraphRefreshChecks(_project: GgProject, state: GgState, _body
   gitGraphNotify(state, 'checks');
 }
 
-/** The Compare buttons' clicks are the slot's own handler (GitGraphCompareSlot): nothing to wire after a draw. */
-export function gitGraphWireCompareSlot(_project: GgProject, _state: GgState, _body: GgBody): void { /* React handler */ }
-
 /** What Compare compares: the ticked commits, oldest first, with their names and titles. */
 export interface GgCompareSpec {
   projectId: string;
@@ -835,7 +816,7 @@ export function gitGraphCompareSpec(project: GgProject, state: GgState): GgCompa
 export function gitGraphOpenCompare(project: GgProject, state: GgState, { inWindow }: { inWindow: boolean }): GgCompareSpec | null {
   const spec = gitGraphCompareSpec(project, state);
   if (!spec) return null;
-  if (inWindow) gitGraphApi('openGitCompareWindow', spec.projectId, spec.repoPath, spec.hashes, spec.labels, spec.subjects);
+  if (inWindow) void gitGraphApi('openGitCompareWindow', spec.projectId, spec.repoPath, spec.hashes, spec.labels, spec.subjects);
   else pageDeps.gitGraphShowComparePopup(spec);
   return spec;
 }
@@ -846,5 +827,3 @@ export function gitGraphShowTooltip(el: HTMLElement, state: GgState): void {
   if (!row) return;
   el.title = row.isHead ? 'HEAD — the currently checked-out commit' : (row.subject || '');
 }
-
-export function gitGraphHideTooltip(): void { /* native title tooltip needs no teardown */ }

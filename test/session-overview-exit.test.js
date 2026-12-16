@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-const srcPaths = require('../testing/paths');
 const { legacyScript, rendererScript } = require('../testing/renderer-classic');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 const { installProjectHelpers } = require('../testing/project-helpers-vm');
 
@@ -16,7 +13,6 @@ const { installProjectHelpers } = require('../testing/project-helpers-vm');
 // (the app shell's startTabs, app/shell/tabs.ts), project navigation (views/projects/helpers.ts, views/project-page/routing.ts), showSession
 // (terminal-manager.js) and session-overview.js run here; the DOM is stubbed.
 
-const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
 // The tab handlers (app/shell/tabs.ts, R22a; they were a slice of app.js): startTabs registers them, as the page's boot does.
 // Its restoreTerminalArea and showStatsPage are the module's own (same-module calls), as they were app.js's.
 const tabsScript = rendererScript({ modules: ['app/shell/tabs'], names: ['startTabs'] });
@@ -30,19 +26,15 @@ const model = legacyScript('session-overview-model.js');
 // The overview is TypeScript now (R18a): the classic script that stands for the deleted one, whole.
 const overview = legacyScript('session-overview.js');
 
-/** The source of a top-level function: from its header to its closing brace. */
-function body(source, header) {
-  const start = source.indexOf(header);
-  assert.ok(start !== -1, `${header} not found`);
-  return source.slice(start, source.indexOf('\n}\n', start) + 3);
-}
-
 function classes() {
   const set = new Set();
   return {
     add: (...names) => names.forEach(n => set.add(n)),
     remove: (...names) => names.forEach(n => set.delete(n)),
-    toggle: (name, on = !set.has(name)) => (on ? set.add(name) : set.delete(name), on),
+    toggle: (name, on = !set.has(name)) => {
+      if (on) set.add(name); else set.delete(name);
+      return on;
+    },
     contains: name => set.has(name),
   };
 }
@@ -72,7 +64,7 @@ function harness({ selected = 'p', remembered = 'b', away = false, tab = 'sessio
     addEventListener: (type, fn) => { if (type === 'DOMContentLoaded') ready = fn; },
     querySelectorAll: selector => (selector === '.sidebar-tab' ? tabs : []),
     querySelector: selector => {
-      const name = selector.match(/^\.sidebar-tab\[data-tab="(\w+)"\]$/)?.[1];
+      const name = selector.match(/^\.sidebar-tab\[data-tab="(\w+)"]$/)?.[1];
       return name ? tabs.find(t => t.dataset.tab === name) : null;
     },
     // startTabs also wires the sidebar's collapse button and resize handle.

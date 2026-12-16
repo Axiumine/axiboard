@@ -365,8 +365,7 @@ export function createOpencodeTools({
 
   async function writeText(own: OpencodeOwn, text: string | null): Promise<void> {
     const link = linkFor(own.stateHome);
-    const folder = own.folders.at(-1);
-    if (!folder) return;
+    const folder = own.folders.at(-1) as string; // every caller holds a folder: attachLater, takeTools and rekey check
     const written = await setText(link, own.openCodeId, folder, text);
     if (text !== null) own.hasText = written.ok;
     if (!written.ok) log.info(`[opencode] the instructions of ${own.openCodeId} were not ${text === null ? 'taken away' : 'written'}: ${written.error}`);
@@ -422,7 +421,7 @@ export function createOpencodeTools({
     own.tools = false;
     own.hasText = false;
     if (!own.folders.length) return;
-    if (hasText) writeText(own, null);
+    if (hasText) void writeText(own, null);
     letGo(own);
   }
 
@@ -457,7 +456,7 @@ export function createOpencodeTools({
   /** After the start: without the script, picked up again, or a preparation that did not get to it. */
   function graphLater(session: ToolsSession, own: OpencodeOwn): void {
     if (!own.graph || own.graphFolder || own.isTooOld || isClosed) return;
-    ensureGraph(session, own, linkFor(own.stateHome), session.projectPath);
+    void ensureGraph(session, own, linkFor(own.stateHome), session.projectPath);
   }
 
   function letGraphGo(own: OpencodeOwn): void {
@@ -581,9 +580,9 @@ export function createOpencodeTools({
     });
     session.opencode = own;
     if (decided.tools) giveTools(own);
-    else if (!decided.isNew && decided.canHaveTools && hasRecordedText(decided.openCodeId)) takeAwayOldText(session, own);
+    else if (!decided.isNew && decided.canHaveTools && hasRecordedText(decided.openCodeId)) void takeAwayOldText(session, own);
     if (!decided.script) {
-      if (decided.tools) attachLater(session, own);
+      if (decided.tools) void attachLater(session, own);
       graphLater(session, own);
       return null;
     }
@@ -597,7 +596,7 @@ export function createOpencodeTools({
       log.info(`[opencode] ${key}: ${decided.mode === 'required' ? 'not started' : 'started without waiting for its tools'}: ${result.error}`);
       // An optional start goes on without the guarantee: the tools, and the text of a
       // resumed session, can still come at a later step. Not where they cannot work.
-      if (decided.mode === 'optional' && decided.tools && session.opencode === own && !own.isTooOld) attachLater(session, own);
+      if (decided.mode === 'optional' && decided.tools && session.opencode === own && !own.isTooOld) void attachLater(session, own);
       // So can the code graph, when the preparation did not get to it.
       if (decided.mode === 'optional' && session.opencode === own) graphLater(session, own);
       // A name the service does not have is said as it is; any other failure as the design says.
@@ -731,10 +730,10 @@ export function createOpencodeTools({
     session.opencode = own;
     if (own.canHaveTools && settingsFor(session.projectPath).agentSessions) {
       giveTools(own);
-      attachLater(session, own);
+      void attachLater(session, own);
     } else if (hasRecordedText(own.openCodeId)) {
       // It had them when the app quit: its text must not say that it still has.
-      takeAwayOldText(session, own);
+      void takeAwayOldText(session, own);
     }
     graphLater(session, own);
   }
@@ -760,7 +759,7 @@ export function createOpencodeTools({
     const own = session?.opencode;
     if (!own || own.key !== from) return;
     own.key = to;
-    if (own.tools && !own.hasText && own.folders.length) writeText(own, instructionsFor(linkFor(own.stateHome).host.serverName(own.folders.at(-1) as string) ?? name));
+    if (own.tools && !own.hasText && own.folders.length) void writeText(own, instructionsFor(linkFor(own.stateHome).host.serverName(own.folders.at(-1) as string) ?? name));
   }
 
   /** The settings changed somewhere: a session whose folder turned the tools on or off follows. */
@@ -771,7 +770,7 @@ export function createOpencodeTools({
       if (isOn === own.tools) continue;
       if (isOn) {
         giveTools(own);
-        attachLater(session, own);
+        void attachLater(session, own);
       } else {
         takeTools(own);
       }
@@ -803,7 +802,7 @@ export function createOpencodeTools({
       let directory: string | null | undefined = null;
       try { directory = harness().sessionFolder(own.openCodeId); } catch {}
       const real = directory && realOrNull(directory);
-      if (real && !own.folders.includes(real)) move(session, own, directory as string);
+      if (real && !own.folders.includes(real)) void move(session, own, directory as string);
     }
   }
 

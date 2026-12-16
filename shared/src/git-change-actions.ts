@@ -28,7 +28,8 @@ function inTarget(path: string, target: ChangeTarget | null): boolean {
   if (!target) return true;
   const p = norm(path);
   const t = norm(target.path);
-  return p === t || (!!target.dir && p.startsWith(`${t}/`));
+  if (p === t) return true;
+  return target.dir ? p.startsWith(`${t}/`) : false;
 }
 
 const isConflicted = (change: PorcelainChange): boolean => change.status === 'conflicted';

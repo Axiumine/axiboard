@@ -277,7 +277,7 @@ const WRITE_PERMISSIONS = new Set<string | null>(['ADMIN', 'MAINTAIN', 'WRITE'])
 const GH_MISSING = 'The GitHub CLI (gh) is needed to list pull requests. Install it with "brew install gh", then sign in with "gh auth login".';
 const NO_GITHUB_REMOTE = 'This repository has no GitHub remote.';
 
-let log: Logger = { info() {}, error() {} };
+let log: Pick<Logger, 'info'> = { info() {} }; // only info is called here: init takes the caller's whole logger
 let git: GitApi | null = null;
 let runGh: RunGh = defaultRunGh;
 let find: (name: string) => string | null = findBinary;
@@ -645,7 +645,7 @@ export async function listOpen(dir: string, { remote = null }: { remote?: string
 
 /** GitHub, or gh, gave up waiting: worth asking again for less. */
 function isGitHubTimeout(error: unknown): boolean {
-  return /HTTP 50[234]|Bad Gateway|Gateway Time-?out|did not answer within|timed? ?out|Something went wrong while executing your query/i.test(String(error || ''));
+  return /HTTP 50[234]|Bad Gateway|Gateway Time-?out|did not answer within|timed? ?out|Something went wrong while executing your query/i.test(String(error));
 }
 
 export function validCursor(value: unknown): boolean {

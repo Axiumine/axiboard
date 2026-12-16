@@ -151,8 +151,8 @@ export function RunView(props: RunViewProps): React.ReactElement {
     const first = !store.openSteps.has(key);
     if (first) store.openSteps.set(key, new Set());
     const open = store.openSteps.get(key) as Set<number>;
-    for (const step of job.steps || []) {
-      const was = before && (before.steps || []).find(s => s.number === step.number);
+    for (const step of job.steps) {
+      const was = before && before.steps.find(s => s.number === step.number);
       if (first && (step.conclusion === 'failure' || step.status === 'in_progress')) open.add(step.number);
       if (!first && step.status === 'in_progress' && was && was.status !== 'in_progress') open.add(step.number);
       if (open.has(step.number) && step.status === 'completed' && (!was || was.status !== 'completed' || !store.stepLogs.has(`${key}/${step.number}`))) {
@@ -344,7 +344,7 @@ export function RunView(props: RunViewProps): React.ReactElement {
       }
       case 'rerun-menu': {
         if (!run || !entryData) return;
-        const failed = (entryData.jobs || []).some(j => ['failure', 'cancelled', 'timed_out'].includes(j.conclusion as string));
+        const failed = entryData.jobs.some(j => ['failure', 'cancelled', 'timed_out'].includes(j.conclusion as string));
         const items: MenuItem[] = [{ label: 'Re-run all jobs', onClick: () => host.rerunDialog?.(run, { failedOnly: false }) }];
         if (failed) items.push({ label: 'Re-run failed jobs', onClick: () => host.rerunDialog?.(run, { failedOnly: true }) });
         host.menu(items, target);
@@ -403,7 +403,7 @@ export function RunView(props: RunViewProps): React.ReactElement {
           { label: store.timestamps ? 'Hide timestamps' : 'Show timestamps', icon: store.timestamps ? MENU_ICONS.check(12) : '', onClick: () => { store.timestamps = !store.timestamps; repaint(); } },
           { label: 'Expand all steps', onClick: () => {
             const open = store.openSteps.get(String(job.id)) || new Set<number>();
-            for (const s of job.steps || []) { open.add(s.number); if (s.status === 'completed') void loadStepLog(job.id, s.number); }
+            for (const s of job.steps) { open.add(s.number); if (s.status === 'completed') void loadStepLog(job.id, s.number); }
             store.openSteps.set(String(job.id), open);
             repaint();
           } },
@@ -422,7 +422,7 @@ export function RunView(props: RunViewProps): React.ReactElement {
         if (open.has(n)) open.delete(n);
         else {
           open.add(n);
-          const step = (job.steps || []).find(s => s.number === n);
+          const step = job.steps.find(s => s.number === n);
           if (step && step.status === 'completed') void loadStepLog(job.id, n);
         }
         store.openSteps.set(String(job.id), open);

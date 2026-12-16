@@ -3,7 +3,7 @@
 const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { lastAssistantMessage } = require(srcPaths.file('session-preview'));
+const { lastAssistantMessage, DEFAULT_MAX_LENGTH } = require(srcPaths.file('session-preview'));
 
 test('returns the final assistant text and ignores later tool-only records', () => {
   const entries = [
@@ -34,4 +34,20 @@ test('supports string content, empty input, and bounded previews', () => {
   assert.deepEqual(lastAssistantMessage(null), { text: '', truncated: false });
   assert.deepEqual(lastAssistantMessage([{ type: 'assistant', message: { content: '  hello  ' } }]), { text: 'hello', truncated: false });
   assert.deepEqual(lastAssistantMessage([{ type: 'assistant', message: { content: '123456' } }], 4), { text: '1234', truncated: true });
+});
+
+test('looks past empty and non-assistant entries, and finds an assistant by the role of its message', () => {
+  const entries = [
+    { type: 'message', message: { role: 'assistant', content: 'by role' } },
+    null,
+    { type: 'system' },
+    { type: 'user', message: { role: 'user', content: 'asked' } },
+  ];
+  assert.deepEqual(lastAssistantMessage(entries), { text: 'by role', truncated: false });
+});
+
+test('a message longer than the default length is cut at it', () => {
+  assert.equal(DEFAULT_MAX_LENGTH, 4000);
+  const long = 'a'.repeat(DEFAULT_MAX_LENGTH + 1);
+  assert.deepEqual(lastAssistantMessage([{ type: 'assistant', message: { content: long } }]), { text: 'a'.repeat(DEFAULT_MAX_LENGTH), truncated: true });
 });

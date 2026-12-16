@@ -115,8 +115,8 @@ function Node({ node, field, path, depth, open, firstRender, siblings }: NodePro
 }
 
 function Children({ node, path, depth, open, firstRender, count }: {
-  node: JsonReaderNode; path: string; depth: number; open: Set<string>; firstRender: boolean; count: number;
-}): ReactElement | null {
+  node: Extract<JsonReaderNode, { type: 'object' | 'array' }>; path: string; depth: number; open: Set<string>; firstRender: boolean; count: number;
+}): ReactElement {
   if (node.type === 'array') {
     return (
       <>
@@ -127,7 +127,6 @@ function Children({ node, path, depth, open, firstRender, count }: {
       </>
     );
   }
-  if (node.type !== 'object') return null;
   const totals = new Map<string, number>();
   for (const entry of node.entries) totals.set(entry.key, (totals.get(entry.key) || 0) + 1);
   const seen = new Map<string, number>();

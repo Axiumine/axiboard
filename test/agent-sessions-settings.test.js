@@ -9,7 +9,6 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
 
 const M = require(srcPaths.file('public/settings-model'));
 const { resolveEffectiveSettings } = require(srcPaths.file('resolve-effective-settings'));

@@ -14,7 +14,7 @@
 //                     and the Shortcuts tab)
 //   cli/commands.md   the `opencode` subcommands
 
-import { tables, inlineText, codeSpans, firstSentences, slug } from './markdown';
+import { tables, inlineText, codeSpans, firstSentences, slug, compact, entryProblems } from './markdown';
 import type { CommandEntry, CommandFlags, SourceSpec, Pages } from './types';
 
 /** A slash command declared in a TUI file. */
@@ -121,7 +121,7 @@ export function parseDeclarations(source: string | undefined): Declaration[] {
     const slash = text.slice(open, close + 1);
     const name = str(slash, 'name');
     if (!name) continue;
-    const aliasList = /aliases:\s*\[([^\]]*)\]/.exec(slash);
+    const aliasList = /aliases:\s*\[([^\]]*)]/.exec(slash);
     const aliases = (aliasList ? aliasList[1] : '').match(/["'][^"']+["']/g) || [];
     const ownerStart = opening(text, m.index);
     const ownerEnd = ownerStart < 0 ? -1 : closing(text, ownerStart);
@@ -261,16 +261,6 @@ export function parseCliCommands(md: string | undefined): CommandEntry[] {
   return out;
 }
 
-/** The entry without its empty fields (undefined, '' or an empty list). */
-function compact(entry: CommandEntry): CommandEntry {
-  const fields = entry as unknown as Record<string, unknown>;
-  for (const key of Object.keys(fields)) {
-    const value = fields[key];
-    if (value === undefined || value === '' || (Array.isArray(value) && !value.length)) delete fields[key];
-  }
-  return entry;
-}
-
 export function parseDocs(pages: Pages): CommandEntry[] {
   const keybinds = parseKeybinds(pages.keybinds);
   return [
@@ -281,25 +271,12 @@ export function parseDocs(pages: Pages): CommandEntry[] {
 }
 
 export function sanity(entries: CommandEntry[]): string[] {
-  const problems: string[] = [];
-  const of = (kind: string) => entries.filter((e) => e.kind === kind);
-  const expect = (kind: string, min: number, required: string[]) => {
-    const list = of(kind);
-    if (list.length < min) problems.push(`${kind}: ${list.length} entries, expected at least ${min}`);
-    const names = new Set(list.flatMap((e) => [e.name, ...(e.aliases || [])]));
-    for (const name of required) if (!names.has(name)) problems.push(`${kind}: ${name} is missing`);
-  };
-  // A release that moved a declaration to a file not listed in TUI_FILES loses it here.
-  expect('slash', 25, ['new', 'sessions', 'models', 'agents', 'exit', 'undo', 'redo', 'compact', 'help']);
-  expect('cli', 10, ['opencode run', 'opencode session', 'opencode mcp']);
-  expect('shortcut', 30, []);
-  const ids = new Set();
-  for (const e of entries) {
-    if (ids.has(e.id)) problems.push(`duplicate id ${e.id}`);
-    ids.add(e.id);
-    if (!e.description) problems.push(`${e.id}: no description`);
-  }
-  return problems;
+  return entryProblems(entries, [
+    // A release that moved a declaration to a file not listed in TUI_FILES loses it here.
+    ['slash', 25, ['new', 'sessions', 'models', 'agents', 'exit', 'undo', 'redo', 'compact', 'help']],
+    ['cli', 10, ['opencode run', 'opencode session', 'opencode mcp']],
+    ['shortcut', 30, []],
+  ]);
 }
 
 export { CLI as id };

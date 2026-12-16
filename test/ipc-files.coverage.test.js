@@ -1,0 +1,264 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// ipc/files.ts: what each file handler asks its dependencies and what it answers, on each platform.
+const srcPaths = require('../testing/paths');
+const { fakeIpc } = require('../testing/fake-ipc');
+const { test, afterEach } = require('node:test');
+const assert = require('node:assert/strict');
+const nodePath = require('node:path');
+const files = require(srcPaths.file('ipc/files'));
+
+const realPlatform = process.platform;
+const setPlatform = value => Object.defineProperty(process, 'platform', { value, configurable: true });
+afterEach(() => setPlatform(realPlatform));
+
+function filesWorld(over = {}) {
+  const calls = [];
+  const ipc = fakeIpc();
+  const messages = [];
+  const opens = [];
+  const log = (name, result) => (...args) => { calls.push([name, args]); return typeof result === 'function' ? result(...args) : result; };
+  const deps = {
+    resolvePendingDiff: log('resolvePendingDiff', 'diff'),
+    resolveTerminalFiles: log('resolveTerminalFiles', 'terminal files'),
+    resolveDocumentLink: log('resolveDocumentLink', 'link'),
+    openFileExternally: async (...args) => { calls.push(['openFileExternally', args.slice(0, 2)]); return { opened: true }; },
+    shell: { tag: 'shell' },
+    BrowserWindow: { fromWebContents: () => ({ id: 'sender-window', isDestroyed: () => false, popup: 1 }) },
+    ShareMenu: class { constructor(options) { this.options = options; } popup(options) { calls.push(['popup', this.options, options.window.id]); } },
+    shareFile: (filePath, options) => { calls.push(['shareFile', filePath]); options.share('/shared/a.txt'); return { shared: true }; },
+    readPreviewFile: log('readPreviewFile', { text: 'preview' }),
+    stagedVersion: async filePath => `staged ${filePath}`,
+    listProjectDirectory: log('listProjectDirectory', ['a', 'b']),
+    manageProjectEntry: async (...args) => {
+      const [projectPath, relativePath, action, newName, options] = args;
+      calls.push(['manageProjectEntry', [projectPath, relativePath, action, newName]]);
+      calls.push(['confirmed', await options.confirmTrash('/p/dir/file.txt', false)]);
+      calls.push(['confirmedDirectory', await options.confirmTrash('/p/dir', true)]);
+      return { done: action };
+    },
+    dialog: {
+      showMessageBox: async (win, options) => { messages.push([win, options]); return { response: over.response ?? 1 }; },
+      showOpenDialog: async (win, options) => { opens.push([win, options]); return over.picked ?? { canceled: false, filePaths: ['/Applications/Editor.app'] }; },
+    },
+    mainWindow: { id: 'main-window' },
+    path: nodePath,
+    drafts: { follow: result => calls.push(['follow', result]) },
+    trashProjectEntries: async (projectPath, relativePaths, options) => {
+      calls.push(['trashProjectEntries', [projectPath, relativePaths]]);
+      calls.push(['trashConfirmed', await options.confirm(['x'])]);
+      return { trashed: relativePaths };
+    },
+    FileSelection: { trashQuestion: (entries, options) => ({ title: `Trash ${entries.length} on ${options.platform}`, detail: 'detail', confirm: 'Move them' }) },
+    createProjectEntry: log('createProjectEntry', { created: true }),
+    duplicateProjectEntry: log('duplicateProjectEntry', { duplicated: true }),
+    pasteProjectEntry: log('pasteProjectEntry', { pasted: true }),
+    fileTimeline: {
+      getFileTimeline: log('getFileTimeline', { timeline: [] }),
+      getFileTimelineDiff: log('getFileTimelineDiff', { diff: '' }),
+      getFileAtCommit: log('getFileAtCommit', { content: '' }),
+    },
+    resolveProjectEntry: (root, relativePath) => (relativePath === undefined ? { root: '/proj', resolved: '/proj' } : { root, resolved: nodePath.join(root, relativePath) }),
+    fs: {
+      realpathSync: file => file,
+      statSync: () => ({ isFile: () => over.isFile ?? true }),
+      existsSync: file => (over.exists ?? (() => true))(file),
+      writeFileSync: (...args) => calls.push(['write', args]),
+    },
+    execFile: (file, args, callback) => { calls.push(['execFile', file, args]); over.execFile ? over.execFile(callback) : callback(null, '', ''); },
+    projectSearch: { search: log('search', 'found'), replace: log('replace', 'replaced') },
+    readProjectFile: log('readProjectFile', { text: 'file' }),
+    ...over.deps,
+  };
+  files.register(ipc.ipcMain, () => deps);
+  return { ipc, calls, messages, opens };
+}
+
+test('the simple handlers pass the page request on and answer what they get', async () => {
+  const { ipc, calls } = filesWorld();
+  assert.equal(await ipc.invoke('mcp-diff-response', 's1', 'd1', 'accept', 'text'), 'diff');
+  assert.equal(await ipc.invoke('resolve-terminal-files', ['a'], { cwd: '/' }), 'terminal files');
+  assert.equal(await ipc.invoke('resolve-document-link', './b.md', '/a.md'), 'link');
+  assert.deepEqual(calls, [
+    ['resolvePendingDiff', ['s1', 'd1', 'accept', 'text']],
+    ['resolveTerminalFiles', [['a'], { cwd: '/' }]],
+    ['resolveDocumentLink', ['./b.md', '/a.md']],
+  ]);
+});
+
+test('the file editor marks changes against the staged copy', async () => {
+  const { ipc } = filesWorld();
+  assert.deepEqual(await ipc.invoke('get-file-change-base', '/f'), { base: 'staged /f' });
+});
+
+test('a file opens in its app, and a failure is answered as an error', async () => {
+  const { ipc, calls } = filesWorld();
+  assert.deepEqual(await ipc.invoke('open-file-externally', '/f', '/root'), { ok: true, opened: true });
+  assert.deepEqual(calls, [['openFileExternally', ['/f', '/root']]]);
+  const failing = filesWorld({ deps: { openFileExternally: async () => { throw new Error('no app'); } } });
+  assert.deepEqual(await failing.ipc.invoke('open-file-externally', '/f', '/root'), { ok: false, error: 'no app' });
+});
+
+test('sharing needs macOS: elsewhere it answers that, on macOS the share menu pops up over the window', async () => {
+  const other = filesWorld();
+  setPlatform('linux');
+  assert.deepEqual(await other.ipc.handlers.get('share-file')({ sender: {} }, '/a.txt'), { ok: false, error: 'Sharing files is only available on macOS' });
+  setPlatform('darwin');
+  const mac = filesWorld();
+  assert.deepEqual(await mac.ipc.handlers.get('share-file')({ sender: {} }, '/a.txt'), { ok: true, shared: true });
+  assert.deepEqual(mac.calls, [['shareFile', '/a.txt'], ['popup', { filePaths: ['/shared/a.txt'] }, 'sender-window']]);
+  const failing = filesWorld({ deps: { shareFile: () => { throw new Error('no menu'); } } });
+  assert.deepEqual(await failing.ipc.handlers.get('share-file')({ sender: {} }, '/a.txt'), { ok: false, error: 'no menu' });
+});
+
+test('a file read for a panel answers the text, or the error with its code', async () => {
+  const { ipc } = filesWorld();
+  assert.deepEqual(await ipc.invoke('read-file-for-panel', '/f'), { ok: true, text: 'preview' });
+  const failing = filesWorld({ deps: { readPreviewFile: () => { throw Object.assign(new Error('gone'), { code: 'ENOENT' }); } } });
+  assert.deepEqual(await failing.ipc.invoke('read-file-for-panel', '/f'), { ok: false, error: 'gone', code: 'ENOENT' });
+  const project = filesWorld({ deps: { readProjectFile: () => { throw Object.assign(new Error('big'), { code: 'E2BIG' }); } } });
+  assert.deepEqual(await project.ipc.invoke('read-project-file', '/p', 'a'), { ok: false, error: 'big', code: 'E2BIG' });
+  assert.deepEqual(await filesWorld().ipc.invoke('read-project-file', '/p', 'a'), { ok: true, text: 'file' });
+});
+
+test('a project folder is listed, and a failure is answered as an error', async () => {
+  const { ipc, calls } = filesWorld();
+  assert.deepEqual(await ipc.invoke('list-project-directory', '/p', 'src'), { ok: true, entries: ['a', 'b'] });
+  assert.deepEqual(calls, [['listProjectDirectory', ['/p', 'src']]]);
+  const failing = filesWorld({ deps: { listProjectDirectory: () => { throw new Error('outside'); } } });
+  assert.deepEqual(await failing.ipc.invoke('list-project-directory', '/p', '..'), { ok: false, error: 'outside' });
+});
+
+test('an entry is trashed only after the question, worded for the Trash on Linux and the Recycle Bin on Windows', async () => {
+  const linux = filesWorld({ response: 1 });
+  assert.deepEqual(await linux.ipc.invoke('manage-project-entry', '/p', 'f.txt', 'trash', null), { ok: true, done: 'trash' });
+  assert.equal(linux.messages[0][0].id, 'main-window');
+  assert.equal(linux.messages[0][1].message, 'Move "file.txt" to the Trash?');
+  assert.match(linux.messages[0][1].detail, /^The file can be restored from the Trash\./);
+  assert.match(linux.messages[1][1].detail, /^The folder and its contents can be restored/);
+  assert.deepEqual(linux.calls.filter(c => c[0].startsWith('confirmed')), [['confirmed', true], ['confirmedDirectory', true]]);
+  assert.deepEqual(linux.calls.at(-1), ['follow', { done: 'trash' }]);
+  setPlatform('win32');
+  const windows = filesWorld({ response: 0 });
+  await windows.ipc.invoke('manage-project-entry', '/p', 'f.txt', 'trash', null);
+  assert.equal(windows.messages[0][1].message, 'Move "file.txt" to the Recycle Bin?');
+  assert.deepEqual(windows.messages[0][1].buttons, ['Cancel', 'Move to Recycle Bin']);
+  assert.deepEqual(windows.calls.filter(c => c[0].startsWith('confirmed')), [['confirmed', false], ['confirmedDirectory', false]]);
+});
+
+test('a failed entry action is answered as an error', async () => {
+  const { ipc } = filesWorld({ deps: { manageProjectEntry: async () => { throw new Error('exists'); } } });
+  assert.deepEqual(await ipc.invoke('manage-project-entry', '/p', 'f', 'rename', 'g'), { ok: false, error: 'exists' });
+});
+
+test('ticked entries go to the Trash after one question over the window that asked', async () => {
+  const { ipc, calls, messages } = filesWorld();
+  assert.deepEqual(await ipc.handlers.get('trash-project-entries')({ sender: {} }, '/p', ['a', 'b']), { ok: true, trashed: ['a', 'b'] });
+  assert.equal(messages[0][0].id, 'sender-window');
+  assert.equal(messages[0][1].message, `Trash 1 on ${process.platform}`);
+  assert.deepEqual(messages[0][1].buttons, ['Cancel', 'Move them']);
+  assert.deepEqual(calls.filter(c => c[0] === 'trashConfirmed'), [['trashConfirmed', true]]);
+  assert.deepEqual(calls.at(-1), ['follow', { trashed: ['a', 'b'] }]);
+});
+
+test('without a live window of the sender the question is over the main window; failures are answered', async () => {
+  const noSender = filesWorld();
+  await noSender.ipc.handlers.get('trash-project-entries')(null, '/p', ['a']);
+  assert.equal(noSender.messages[0][0].id, 'main-window');
+  const destroyed = filesWorld({ deps: { BrowserWindow: { fromWebContents: () => ({ id: 'dead', isDestroyed: () => true }) } } });
+  await destroyed.ipc.handlers.get('trash-project-entries')({ sender: {} }, '/p', ['a']);
+  assert.equal(destroyed.messages[0][0].id, 'main-window');
+  const failing = filesWorld({ deps: { trashProjectEntries: async () => { throw new Error('busy'); } } });
+  assert.deepEqual(await failing.ipc.handlers.get('trash-project-entries')({ sender: {} }, '/p', ['a']), { ok: false, error: 'busy' });
+  const cancelled = filesWorld({ response: 0 });
+  await cancelled.ipc.handlers.get('trash-project-entries')({ sender: {} }, '/p', ['a']);
+  assert.deepEqual(cancelled.calls.filter(c => c[0] === 'trashConfirmed'), [['trashConfirmed', false]]);
+});
+
+test('the explorer actions answer the result spread into ok, or the error', async () => {
+  const { ipc, calls } = filesWorld();
+  assert.deepEqual(await ipc.invoke('create-project-entry', '/p', 'dir', 'a.txt', 'file'), { ok: true, created: true });
+  assert.deepEqual(await ipc.invoke('duplicate-project-entry', '/p', 'a.txt'), { ok: true, duplicated: true });
+  assert.deepEqual(await ipc.invoke('paste-project-entry', '/s', 'a', '/t', 'dir', 'copy'), { ok: true, pasted: true });
+  assert.deepEqual(await ipc.invoke('get-file-timeline', '/p', 'a'), { ok: true, timeline: [] });
+  assert.deepEqual(await ipc.invoke('get-file-timeline-diff', '/p', 'a', 'h', '/r', 'old'), { ok: true, diff: '' });
+  assert.deepEqual(await ipc.invoke('get-file-at-commit', '/p', 'a', 'h', '/r'), { ok: true, content: '' });
+  assert.deepEqual(calls, [
+    ['createProjectEntry', ['/p', 'dir', 'a.txt', 'file']],
+    ['duplicateProjectEntry', ['/p', 'a.txt']],
+    ['pasteProjectEntry', ['/s', 'a', '/t', 'dir', 'copy']],
+    ['follow', { pasted: true }],
+    ['getFileTimeline', ['/p', 'a']],
+    ['getFileTimelineDiff', ['/p', 'a', 'h', '/r', 'old']],
+    ['getFileAtCommit', ['/p', 'a', 'h', '/r']],
+  ]);
+  const failing = filesWorld({ deps: { createProjectEntry: () => { throw new Error('exists'); } } });
+  assert.deepEqual(await failing.ipc.invoke('create-project-entry', '/p', '', 'a', 'file'), { ok: false, error: 'exists' });
+});
+
+test('search and replace take the folder as a string and the options or {}', async () => {
+  const { ipc, calls } = filesWorld();
+  assert.equal(await ipc.invoke('search-project-files', '/p', { q: 'x' }), 'found');
+  assert.equal(await ipc.invoke('search-project-files'), 'found');
+  assert.equal(await ipc.invoke('replace-in-project-files', '/p', { q: 'x' }), 'replaced');
+  assert.equal(await ipc.invoke('replace-in-project-files'), 'replaced');
+  assert.deepEqual(calls, [['search', ['/p', { q: 'x' }]], ['search', ['', {}]], ['replace', ['/p', { q: 'x' }]], ['replace', ['', {}]]]);
+});
+
+test('saving a panel file writes an existing file; a missing one only with create and a folder that is still there', async () => {
+  const exists = file => file === '/dir' || file === '/dir/here.txt';
+  const { ipc, calls } = filesWorld({ exists });
+  assert.deepEqual(await ipc.invoke('save-file-for-panel', '/dir/here.txt', 'text', null), { ok: true });
+  assert.deepEqual(await ipc.invoke('save-file-for-panel', '/dir/gone.txt', 'text', { create: true }), { ok: true });
+  assert.deepEqual(await ipc.invoke('save-file-for-panel', '/dir/gone.txt', 'text', { create: false }), { ok: false, error: 'File does not exist' });
+  assert.deepEqual(await ipc.invoke('save-file-for-panel', '/other/gone.txt', 'text', { create: true }), { ok: false, error: 'File does not exist' });
+  assert.deepEqual(await ipc.invoke('save-file-for-panel', '/dir/gone.txt', 'text', undefined), { ok: false, error: 'File does not exist' });
+  assert.deepEqual(calls, [['write', ['/dir/here.txt', 'text', 'utf8']], ['write', ['/dir/gone.txt', 'text', 'utf8']]]);
+  const failing = filesWorld({ deps: { fs: { existsSync: () => true, writeFileSync: () => { throw new Error('read-only'); } } } });
+  assert.deepEqual(await failing.ipc.invoke('save-file-for-panel', '/f', 'x', null), { ok: false, error: 'read-only' });
+});
+
+function openWith(over, ...args) {
+  setPlatform('darwin');
+  const world = filesWorld(over);
+  return world.ipc.invoke('open-file-with-app', ...args).then(answer => ({ answer, ...world }));
+}
+
+test('Open With is for macOS only, an absolute file path, and an existing file', async () => {
+  setPlatform('linux');
+  assert.deepEqual(await filesWorld().ipc.invoke('open-file-with-app', '/proj/a.txt', '/proj'), { ok: false, error: 'Open With is only available on macOS' });
+  assert.deepEqual((await openWith({}, 'a.txt', '/proj')).answer, { ok: false, error: 'File path must be absolute' });
+  assert.deepEqual((await openWith({}, 42, '/proj')).answer, { ok: false, error: 'File path must be absolute' });
+  assert.deepEqual((await openWith({ isFile: false }, '/proj/a', '/proj')).answer, { ok: false, error: 'Not a file' });
+});
+
+test('Open With a recent pick opens the file in that .app', async () => {
+  const { answer, calls } = await openWith({}, '/proj/a.txt', '/proj', '/Applications/Editor.app');
+  assert.deepEqual(answer, { ok: true, appPath: '/Applications/Editor.app', appName: 'Editor' });
+  assert.deepEqual(calls.filter(c => c[0] === 'execFile'), [['execFile', 'open', ['-a', '/Applications/Editor.app', '/proj/a.txt']]]);
+});
+
+test('Open With without a pick asks the dialog; a cancelled dialog changes nothing', async () => {
+  const picked = await openWith({}, '/proj/a.txt', '/proj');
+  assert.equal(picked.answer.appName, 'Editor');
+  assert.equal(picked.opens[0][1].title, 'Open a.txt with');
+  assert.equal(picked.opens[0][0].id, 'main-window');
+  const cancelled = await openWith({ picked: { canceled: true, filePaths: [] } }, '/proj/a.txt', '/proj');
+  assert.deepEqual(cancelled.answer, { ok: true, cancelled: true });
+  const empty = await openWith({ picked: { canceled: false, filePaths: [] } }, '/proj/a.txt', '/proj');
+  assert.deepEqual(empty.answer, { ok: true, cancelled: true });
+});
+
+test('Open With refuses what is not an existing application', async () => {
+  for (const app of [42, 'relative.app', '/Applications/tool', '/Applications/Gone.app']) {
+    const { answer } = await openWith({ exists: file => file !== '/Applications/Gone.app' }, '/proj/a.txt', '/proj', app);
+    assert.deepEqual(answer, { ok: false, error: 'Not an application' });
+  }
+});
+
+test('Open With answers the message of the open command when it fails', async () => {
+  const stderr = await openWith({ execFile: callback => callback(new Error('exit 1'), '', ' app crashed \n') }, '/proj/a.txt', '/proj', '/Applications/Editor.app');
+  assert.deepEqual(stderr.answer, { ok: false, error: 'app crashed' });
+  const bare = await openWith({ execFile: callback => callback(new Error('exit 1'), '', '') }, '/proj/a.txt', '/proj', '/Applications/Editor.app');
+  assert.deepEqual(bare.answer, { ok: false, error: 'exit 1' });
+});

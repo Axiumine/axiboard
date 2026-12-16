@@ -120,7 +120,7 @@ export const SCENARIOS: Record<string, { results: Results; dialogs?: { confirm?:
   empty: {
     results: {
       getProjects: ok([]),
-      getProcessUsage: ok({ platform: 'linux', sampledAt: NOW, totalMemBytes: 4 * GB, usedMemBytes: 1 * GB, owners: [], disks: [] }),
+      getProcessUsage: ok({ platform: 'linux', sampledAt: NOW, totalMemBytes: 4 * GB, usedMemBytes: GB, owners: [], disks: [] }),
       getProjectDiskUsage: ok({ ok: false }), getGraphUsage: ok(noGraphs),
     },
   },

@@ -36,7 +36,7 @@ function NewSessionPopover({ options, popoverRef }: { options: PopoverOption[]; 
   return (
     <div ref={popoverRef} className="new-session-popover" data-react-owned="">
       {options.map(o => (
-        <button key={o.key} className={'popover-option' + (o.className ? ' ' + o.className : '')} onClick={o.onClick} dangerouslySetInnerHTML={{ __html: o.html }} />
+        <button key={o.key} className={'popover-option ' + o.className} onClick={o.onClick} dangerouslySetInnerHTML={{ __html: o.html }} />
       ))}
     </div>
   );
@@ -105,14 +105,12 @@ export function showNewSessionPopover(project: LaunchProject, anchorEl: HTMLElem
       // As the page's global did (island.ts): from the detached sidebar, the main window comes forward first.
       onClick: () => { close(); void withReveal('launchTerminalSession', launchTerminalSession)(project); },
     });
-    mountIsland(root, createPortal(<NewSessionPopover options={options} popoverRef={(el) => { if (el) popover = el; }} />, target.body), { sync: true });
-    position();
+    const placed = (el: HTMLDivElement | null): void => { if (el) { popover = el; position(el); } };
+    mountIsland(root, createPortal(<NewSessionPopover options={options} popoverRef={placed} />, target.body), { sync: true });
   }
 
-  // Where it goes: measured once drawn, as the legacy popover was.
-  function position(): void {
-    const el = popover;
-    if (!el) return;
+  // Where it goes: measured once drawn (the ref is set when it is in the page), as the legacy popover was.
+  function position(el: HTMLDivElement): void {
     const rect = anchorEl.getBoundingClientRect();
     const popoverHeight = el.offsetHeight;
     const view = el.ownerDocument?.defaultView || window;

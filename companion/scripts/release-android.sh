@@ -17,12 +17,14 @@
 #
 # Needs JDK 17 and the Android SDK (ANDROID_HOME). Google Play takes the
 # first upload of an app only by hand: see docs/releasing.md.
+# shellcheck source=/dev/null
 source "$(dirname "$0")/release-common.sh"
 release_args "$@"
 
 android_toolchain
 release_prepare
 
+# shellcheck disable=SC2154 # version is set by release-common.sh, sourced above
 out="dist/Axiboard-Mobile-$version.aab"
 eas_cli build --platform android --profile production --local --output "$out"
 release_submit android "$out"

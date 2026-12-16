@@ -36,6 +36,11 @@ function addonNames(): string[] {
   return Object.keys(ADDONS);
 }
 
+/** Why a load failed, as text: an Error's message, else whatever was thrown. */
+function reasonText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
 /** The add-on `name`, loaded once for the page. Rejects when it cannot be loaded. */
 function loadAddon<T = unknown>(name: string): Promise<T> {
   const ready = loadedAddon(name);
@@ -51,7 +56,7 @@ function loadAddon<T = unknown>(name: string): Promise<T> {
       },
       (err: unknown) => {
         loading.delete(name);
-        throw new Error(`Could not load the editor's ${name} (${err instanceof Error ? err.message : String(err)})`);
+        throw new Error(`Could not load the editor's ${name} (${reasonText(err)})`);
       },
     ));
   }
@@ -68,4 +73,4 @@ function registerLoadedAddon(name: string, exports: unknown): void {
   loaded.set(name, exports);
 }
 
-export { loadAddon, loadedAddon, addonNames, registerLoadedAddon };
+export { loadAddon, loadedAddon, addonNames, registerLoadedAddon, reasonText };

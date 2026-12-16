@@ -57,3 +57,13 @@ test('a session without subagents, or a broken meta file, is not working', () =>
   assert.equal(subagentsRunning(sub), false);
   assert.equal(subagentsRunning(null), false);
 });
+
+test('a subagent that has a meta file but no transcript yet counts from the time of its meta file', () => {
+  const { sub } = session();
+  const meta = path.join(sub, 'agent-new.meta.json');
+  fs.writeFileSync(meta, '{}');
+  assert.equal(subagentsRunning(sub), true);
+  const old = new Date(Date.now() - STALE_MS - 60_000);
+  fs.utimesSync(meta, old, old);
+  assert.equal(subagentsRunning(sub), false);
+});

@@ -17,6 +17,7 @@ import fs from 'fs';
 import path from 'path';
 import * as pr from './pull-requests';
 import * as actions from './actions';
+import { checkChangeParams } from './pull-request-edits';
 
 /** What this module uses of the actions model, shared with the renderer. */
 interface ActionsModel {
@@ -214,26 +215,7 @@ export const KINDS: Record<string, Kind> = {
 
 /** The fields of a change once checked, or { error }: only the kind's own fields (and `remote`, `kind`). */
 export function checkParams(params: unknown): { error: string } | { spec: Kind; fields: Fields } {
-  if (!params || typeof params !== 'object' || Array.isArray(params)) return { error: 'Nothing to change' };
-  const input = params as Record<string, unknown>;
-  const spec = Object.prototype.hasOwnProperty.call(KINDS, input.kind as string) ? KINDS[input.kind as string] : null;
-  if (!spec) return { error: `Unknown Actions change: ${input.kind}` };
-  const fields: Record<string, unknown> = {};
-  for (const key of Object.keys(input)) {
-    if (key === 'kind' || key === 'remote') continue;
-    if (!Object.prototype.hasOwnProperty.call(spec.fields, key)) return { error: `A ${input.kind} change takes no ${key}` };
-    const value = input[key];
-    if (value === undefined || value === null) continue;
-    if (!spec.fields[key](value)) return { error: `Not a valid ${key}` };
-    fields[key] = value;
-  }
-  for (const key of Object.keys(spec.fields)) {
-    if (fields[key] === undefined && !(spec.optional || []).includes(key)) return { error: `A ${input.kind} change needs ${key}` };
-  }
-  const checkedFields = fields as unknown as Fields;
-  const refused = spec.check ? spec.check(checkedFields) : null;
-  if (refused) return { error: refused };
-  return { spec, fields: checkedFields };
+  return checkChangeParams<Kind, Fields>(KINDS, params, 'Unknown Actions change');
 }
 
 /** GitHub's refusals in plainer words, by kind; the rest as GitHub words them. */

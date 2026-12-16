@@ -172,6 +172,8 @@ export function PromptImproverWindow(): React.ReactElement | null {
       // In a window of its own the terminal is not here: only what was read counts.
       replaceBlocker: (d) => (d.read.confident ? null : 'The terminal\'s prompt could not be read for sure: insert or copy it.'),
       apply: (request) => windowApi().applyPromptImprovement(request),
+      // Never called: close() of a window of its own ends in window.close() before it reaches the host.
+      /* v8 ignore next */
       closed: () => {},
     };
     const made = new PromptImproverController(host);

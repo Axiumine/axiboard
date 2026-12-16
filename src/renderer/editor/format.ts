@@ -40,13 +40,17 @@ function minimalChange(current: string, next: string): { from: number; to: numbe
   return { from: start, to: endCurrent, insert: next.slice(start, endNext) };
 }
 
-/** `text` (or [from, to) of it) formatted as JSON with jsonc-parser; null when it cannot. */
-function formatJson(text: string, { range = null, insertSpaces = true, size = 2, eol = '\n' }: FormatJsonOptions = {}, parser: JsonFormatter | null = JsoncParserModule): string | null {
-  if (!parser) return null;
+/** `text` (or [from, to) of it) formatted as JSON by `parser`. */
+function formatWith(parser: JsonFormatter, text: string, { range = null, insertSpaces = true, size = 2, eol = '\n' }: FormatJsonOptions): string {
   const edits = parser.format(text, range ? { offset: range.from, length: range.to - range.from } : undefined, {
     tabSize: size, insertSpaces, eol, insertFinalNewline: /\n$/.test(text),
   });
   return parser.applyEdits(text, edits);
+}
+
+/** `text` (or [from, to) of it) formatted as JSON with jsonc-parser; null when it cannot. */
+function formatJson(text: string, options: FormatJsonOptions = {}, parser: JsonFormatter | null = JsoncParserModule): string | null {
+  return parser ? formatWith(parser, text, options) : null;
 }
 
 function isJson(state: EditorState, file?: string | null): boolean {
@@ -80,12 +84,13 @@ async function runFormat(view: EditorView, selectionOnly: boolean): Promise<void
   const text = doc.toString();
 
   if (isJson(state, context.file)) {
-    let formatted: string | null;
-    try { formatted = formatJson(text, { range, insertSpaces: indentation.insertSpaces, size: indentation.size, eol: '\n' }); } catch (err) {
+    let formatted: string;
+    try { formatted = formatWith(JsoncParserModule, text, { range, insertSpaces: indentation.insertSpaces, size: indentation.size, eol: '\n' }); } catch (err) {
       flash(view, `Could not format: ${(err as Error).message}`);
       return;
     }
-    if (formatted !== null) { applyFormatted(view, doc, formatted); return; }
+    applyFormatted(view, doc, formatted);
+    return;
   }
 
   let result: FormatResult = { unsupported: true };
@@ -103,7 +108,7 @@ async function runFormat(view: EditorView, selectionOnly: boolean): Promise<void
 function formatCommand(selectionOnly: boolean) {
   return (view: EditorView): boolean => {
     if (view.state.readOnly) return false;
-    runFormat(view, selectionOnly);
+    void runFormat(view, selectionOnly);
     return true;
   };
 }

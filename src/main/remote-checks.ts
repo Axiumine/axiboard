@@ -35,6 +35,27 @@ export const isPath = (v: unknown): v is string => isFullPathOn(v, process.platf
 /** A path inside a folder of this computer. */
 export const isRelative = (v: unknown): v is string => isRelativePathOn(v, process.platform);
 
+// The builders of a method's parameter checks, one set for every remote-*.ts.
+
+/** A string of 1 to `max` characters. */
+export const isString = (max: number): Check => v => typeof v === 'string' && v.length > 0 && v.length <= max;
+/** A string of up to `max` characters, empty too. */
+export const isText = (max: number): Check => v => typeof v === 'string' && v.length <= max;
+export const isBool: Check = v => typeof v === 'boolean';
+export const isInt = (min: number, max: number): Check => v => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+export const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+export const optional = (check: Check): Check => v => v === undefined || v === null || check(v);
+/** An array of up to `max` items, each passing the check. */
+export const arrayOf = (check: Check, max: number): Check => v => Array.isArray(v) && v.length <= max && v.every(check);
+export const oneOf = (...values: unknown[]): Check => v => values.includes(v);
+/** An object with only these keys, each passing its check; `required` keys must be there. */
+export const fields = (checks: Record<string, Check>, required: string[] = []): Check => {
+  const allowed = Object.entries(checks);
+  return v => isPlainObject(v)
+    && required.every(key => v[key] !== undefined)
+    && Object.entries(v).every(([key, value]) => allowed.some(([name, check]) => name === key && check(value)));
+};
+
 // What names a path inside a folder in an answer, and the methods whose `path` is one too.
 const RELATIVE_KEYS = new Set(['relativePath', 'newRelativePath']);
 const RELATIVE_PATH_METHODS = new Set(['search-project-files', 'replace-in-project-files', 'list-recent-project-files']);

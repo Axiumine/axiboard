@@ -83,3 +83,16 @@ test('pathWithHomebrew reads process.env.PATH by default', () => {
     process.env.PATH = saved;
   }
 });
+
+test('with no PATH at all findBinary and pathWithHomebrew have Homebrew\'s folders alone', () => {
+  const saved = process.env.PATH;
+  try {
+    delete process.env.PATH;
+    const seen = [];
+    assert.equal(findBinary('tool', { exists: (c) => { seen.push(c); return false; } }), null);
+    assert.deepEqual(seen, [path.join('/opt/homebrew/bin', 'tool'), path.join('/usr/local/bin', 'tool')]);
+    assert.equal(pathWithHomebrew(), ['/opt/homebrew/bin', '/usr/local/bin'].join(path.delimiter));
+  } finally {
+    process.env.PATH = saved;
+  }
+});

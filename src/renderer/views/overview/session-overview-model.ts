@@ -22,6 +22,7 @@ import * as SessionViewModel from '../../../../shared/src/session-view-model';
 import type {
   Cli, GroupBy, ListContext, Period, SessionCard, SessionFilters, SessionGroup, SessionView, ViewSession,
 } from '../../../../shared/src/session-view-model';
+import { placeOrder } from '../../ui/place-order';
 import {
   loadSessionListPrefs, orderRenderItems as orderListItems, truncateRenderItems as truncateListItems,
 } from '../sidebar/session-list';
@@ -274,7 +275,7 @@ export function overviewCliOf(session: ViewSession): Cli {
  * rows; closed ones not placed before (they came in on their own) go after
  * them, in the sort's order: they are not new sessions.
  */
-export function orderCards<C extends OverviewCard<ViewSession>>(
+export function orderCards<C extends OverviewCard>(
   cards: C[],
   { sort, resort, previousIds }: { sort: SessionView['sort']; resort?: boolean; previousIds?: string[] | null },
 ): C[] {
@@ -376,14 +377,7 @@ export function buildOverview<S extends ViewSession & { slug?: string | null }>(
   if (!SessionViewModel.fixedGroups(view.group.by) && !ctx.resort && ctx.previousGroups) {
     const position = new Map(ctx.previousGroups.map((key, i) => [key, i]));
     const newest = (group: OverviewGroup<S>): number => group.cards[0].sortTime;
-    groups.sort((a, b) => {
-      const aPos = position.get(a.key);
-      const bPos = position.get(b.key);
-      if (aPos !== undefined && bPos !== undefined) return aPos - bPos;
-      if (aPos === undefined && bPos !== undefined) return -1;
-      if (aPos !== undefined && bPos === undefined) return 1;
-      return newest(b) - newest(a);
-    });
+    groups.sort((a, b) => placeOrder(position.get(a.key), position.get(b.key)) ?? newest(b) - newest(a));
     // "No project", and "Not started by a session" of Launched by, stay last.
     groups = SessionViewModel.lastGroupsLast(groups);
   }

@@ -6,16 +6,6 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
-const path = require('path');
-const vm = require('vm');
-
-const mainSource = srcPaths.code('main.ts');
-const between = (from, to) => {
-  const start = mainSource.indexOf(from);
-  const end = mainSource.indexOf(to, start);
-  assert.ok(start >= 0 && end > start, `markers ${from} … ${to}`);
-  return mainSource.slice(start, end + to.length);
-};
 
 function fakeWindow() {
   const win = {
@@ -34,6 +24,7 @@ function setup() {
     'project-git': fakeWindow(),
     'git-compare': fakeWindow(),
     'git-file': fakeWindow(),
+    'git-changes': fakeWindow(),
     file: fakeWindow(),
     'web-page': fakeWindow(),
     commands: fakeWindow(),
@@ -47,6 +38,7 @@ function setup() {
     projectWindows: new Map([['project-id\ngit', windows['project-git']]]),
     compareWindows: new Set([windows['git-compare']]),
     fileWindows: new Set([windows['git-file']]),
+    changesWindows: new Map([['repo-path', windows['git-changes']]]),
     viewerFileWindows: new Set([windows.file]),
     webWindows: new Map([[windows['web-page'], 'https://github.com/']]),
     commandsWindows: new Map([['session-id', windows.commands]]),

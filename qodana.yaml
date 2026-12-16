@@ -30,6 +30,68 @@ exclude:
   # Qodana's ESLint inspection runs eslint.config.mjs without eslint-suppressions.json, so it reports every finding
   # the ESLint gate tolerates (12,806 on the first scan). ESLint is a gate of its own, in pre-push and CI.
   - name: Eslint
+  # Three inspections whose findings are not defects of this code, each left out for its own reason:
+  # - TypeScriptUMDGlobal: in the JavaScript files of scripts/ and test/ (219 of 222 findings) Qodana resolves `Promise` to
+  #   the UMD declaration `export as namespace Promise` of the `lie` package (a dependency of jszip) instead of the
+  #   language's own. `tsc` (npm run typecheck) resolves it correctly and rejects a real UMD global access.
+  # - ES6PreferShortImport: suggests an alias or a base path for a deep relative import. AGENTS.md: relative imports only,
+  #   no path aliases.
+  - name: TypeScriptUMDGlobal
+  - name: ES6PreferShortImport
+  # Duplicated code in the tests, the golden harness and the end-to-end tests: a test spells out its setup, and a shared
+  # helper would hide what each one arranges. The code of the app (src, shared, scripts) is still checked. The folders
+  # of tests are listed whole; a test that sits next to its source in src/ is listed by its file, because the paths of
+  # an exclusion are literal (a pattern such as **/*.test.* is not read): a new one that Qodana reports goes here.
+  - name: DuplicatedCode
+    paths:
+      - e2e
+      - test
+      - testing
+      - src/renderer/app/shell/sidebar-controls.start.test.tsx
+      - src/renderer/app/shell/status-bar.start.test.tsx
+      - src/renderer/editor/prefs.test.tsx
+      - src/renderer/terminal/terminal-manager.entry.coverage.test.tsx
+      - src/renderer/terminal/terminal-manager.keys.coverage.test.tsx
+      - src/renderer/views/actions/run/RunView.coverage-a.test.tsx
+      - src/renderer/views/chat/chat-find.coverage-a.test.tsx
+      - src/renderer/views/files/file-panel.coverage-c.test.tsx
+      - src/renderer/views/git-graph/data-b.coverage.test.tsx
+      - src/renderer/views/grid/grid-view.coverage-a.test.tsx
+      - src/renderer/views/grid/grid-view.coverage-b.test.tsx
+      - src/renderer/views/overview/panel.coverage-a.test.tsx
+      - src/renderer/views/overview/panel.coverage-c.test.tsx
+      - src/renderer/views/project-files/files-tab.page.test.tsx
+      - src/renderer/views/project-page/routing-session.test.tsx
+      - src/renderer/views/project-page/shell-calls.test.tsx
+      - src/renderer/views/projects/menus-items.coverage-a.test.tsx
+      - src/renderer/views/prompt-improver/PromptImproverMain.coverage-a.test.tsx
+      - src/renderer/views/pull-requests/tab.coverage-c.test.tsx
+      - src/renderer/views/remote-access/RemoteAccess.coverage-a.test.tsx
+      - src/renderer/views/schedules/ScheduleDialog.coverage.test.tsx
+      - src/renderer/views/session-window/host.coverage.test.tsx
+      - src/renderer/views/session-window/session-window.coverage.test.tsx
+      - src/renderer/views/sessions-tab/sessions-tab.bar.coverage.test.tsx
+      - src/renderer/views/settings/behaviour.coverage.test.tsx
+      - src/renderer/views/sidebar/overlays-detached-a.scenarios.tsx
+      - src/renderer/views/sidebar/overlays-detached-b.scenarios.tsx
+      - src/renderer/views/stopped-session/stopped-session-earlier.test.tsx
+      - src/renderer/views/task-manager/TaskManager-interactions.test.tsx
+      - src/renderer/views/task-manager/controller-actions.test.tsx
+      - src/renderer/views/task-runner/task-runner.log.test.tsx
+      - src/renderer/views/tiles/tile-view.events.test.tsx
+      - src/renderer/views/tiles/tile-view.focus.test.tsx
+      - src/renderer/views/viewer/viewer-panel.drafts.test.tsx
+      - src/renderer/views/worktrees/worktrees-action-dialogs.golden.test.tsx
+      - src/renderer/views/worktrees/worktrees-actions.golden.test.tsx
+      - src/renderer/views/worktrees/worktrees-create-dialog.coverage.test.tsx
+      - src/renderer/views/worktrees/worktrees-create.golden.test.tsx
+      - src/renderer/views/worktrees/worktrees-list.golden.test.tsx
+  # Unused symbols are checked by tsc (`noUnusedLocals`, tsconfig.base.json: it covers the private members of a class too)
+  # and by ESLint (`no-unused-vars`), on every pre-push and in CI. Qodana's own inspection is left out: it reports private
+  # fields and methods as unused although the class reads them through `this`, and not the same ones on every run (the
+  # members it flagged changed from one scan to the next, each scan taking hours), and it cannot see the globals that the
+  # page stubs of the golden harness (template strings of JavaScript) declare for the scripts loaded after them.
+  - name: JSUnusedLocalSymbols
   - name: All
     paths:
       - node_modules
@@ -52,13 +114,22 @@ exclude:
 
 # The gate. A failure condition makes `qodana scan` exit 255, which fails the job.
 #
-# critical and high must stay at 0: the same line the owner's other repositories hold, and what a release must not ship.
-# moderate, low and info only report. ⚠️ These numbers are a CEILING CHOSEN, NOT MEASURED: the scan needs the owner's
-# QODANA_TOKEN and the first one has not run yet. If the first run on a tag finds critical or high problems in code that
-# is meant to stay as it is, read .qodana/results/qodana.sarif.json (npm run qodana does the same scan on a computer),
-# fix them or exclude the false positive above, and only as the last resort raise the ceiling to today's count so it
-# can only go down.
+# Zero problems of any severity and every line covered: the owner's rule. The coverage is the one of the test suites,
+# merged into coverage/lcov.info by `npm run coverage:lcov` after `npm run test:coverage` (scripts/merge-lcov.mjs), which
+# the release job and `npm run qodana` do before the scan. `fresh` counts the code of a pull request, so it applies
+# where Qodana runs in that mode; `total` counts the whole project.
+#
+# .qodana-baseline.sarif.json is a report with no results, on purpose: every scan passes it as --baseline, so a finding is
+# always NEW and nothing is tolerated. Without it Qodana would use the baseline of the project in Qodana Cloud, which
+# tolerates whatever that report held.
 failureConditions:
   severityThresholds:
+    any: 0
     critical: 0
     high: 0
+    moderate: 0
+    low: 0
+    info: 0
+  testCoverageThresholds:
+    fresh: 100
+    total: 100

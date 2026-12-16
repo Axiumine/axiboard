@@ -25,6 +25,7 @@
 # stores sign with other keys, so switching to one means uninstalling first.
 #
 # Needs JDK 17 and the Android SDK (ANDROID_HOME).
+# shellcheck source=/dev/null
 source "$(dirname "$0")/release-common.sh"
 
 version=""

@@ -308,7 +308,7 @@ test('editor: colours, token styles and rules whose tags Lezer knows', async () 
 test('classic scripts: the data and the themes (theme-boot.js), then the settings', () => {
   const { window } = new JSDOM('<!DOCTYPE html><html><head></head><body></body></html>', { url: 'http://app.test/index.html', runScripts: 'outside-only' });
   window.eval(themeBootSource());
-  for (const file of ['session-config.js', 'settings-model.js']) window.eval(fs.readFileSync(srcPaths.file('public/' + file), 'utf8'));
+  for (const file of ['session-config.js', 'settings-choices.js', 'settings-model.js']) window.eval(fs.readFileSync(srcPaths.file('public/' + file), 'utf8'));
   assert.equal(window.AppThemes.listAppThemes().length, 41);
   assert.ok(window.AppThemeData.THEMES.length === 41);
   assert.equal(window.SettingsModel.APP_THEME_CHOICES.length, 42);

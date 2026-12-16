@@ -23,10 +23,10 @@ const SHARED_SRC = path.join(__dirname, '../shared/src');
 const paths = require('../testing/paths');
 
 // The modules, in the order a page loads them (app-theme-data before
-// app-themes, session-config and app-themes before settings-model), with the
-// desktop's copy of each.
+// app-themes, session-config, app-themes and settings-choices before
+// settings-model), with the desktop's copy of each.
 const MODULES = [
-  'app-theme-data', 'app-themes', 'session-config', 'settings-model',
+  'app-theme-data', 'app-themes', 'session-config', 'settings-choices', 'settings-model',
   'remote-protocol', 'plan-parser', 'snooze', 'git-graph-layout', 'git-diff-model', 'text-search',
   'file-icons', 'usage-chart', 'file-selection', 'git-change-actions', 'star-tints', 'donate',
   'knowledge-model', 'actions-model', 'repo-colors', 'repo-selection', 'action-icons', 'pinned-order',

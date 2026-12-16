@@ -111,4 +111,9 @@ export type SessionAlert = {
   diffId?: string;
   /** When the computer raised it: the same alert has the same time. */
   at?: number;
+  /**
+   * Its own line in the notification centre, when an agent sent it (notify_user, or a
+   * message to the user): not about the session waiting, so it does not stand or get cleared.
+   */
+  notificationId?: number;
 };

@@ -4,6 +4,8 @@
 // built-in ones of remote-api.js and those the remote-* modules add with
 // allowEvent(). Their arguments are what the desktop's IPC event carries.
 
+import type { NotificationCounts } from '../notifications-model';
+
 /** Each event, by name, with its arguments. */
 type RemoteEvents = {
   'cli-busy-state': unknown[];
@@ -18,6 +20,7 @@ type RemoteEvents = {
   'mcp-close-tab': unknown[];
   'mcp-diff-resolved': unknown[];
   'mcp-open-diff': unknown[];
+  'notifications-changed': [counts: NotificationCounts];
   'process-exited': unknown[];
   'project-plan-changed': unknown[];
   'projects-changed': unknown[];
@@ -63,6 +66,7 @@ const REMOTE_EVENTS = [
   'mcp-close-tab',
   'mcp-diff-resolved',
   'mcp-open-diff',
+  'notifications-changed',
   'process-exited',
   'project-plan-changed',
   'projects-changed',

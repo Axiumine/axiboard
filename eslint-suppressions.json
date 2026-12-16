@@ -5877,9 +5877,6 @@
     "@typescript-eslint/no-unsafe-return": {
       "count": 1
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 3
-    },
     "@typescript-eslint/restrict-plus-operands": {
       "count": 1
     },
@@ -5912,9 +5909,6 @@
     },
     "sonarjs/no-empty-collection": {
       "count": 2
-    },
-    "sonarjs/unused-import": {
-      "count": 1
     }
   },
   "src/renderer/terminal/terminal-zoom.ts": {

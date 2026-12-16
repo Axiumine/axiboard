@@ -52,9 +52,6 @@ import { syncTileLayout } from '../views/tiles/tile-view';
 import { onSessionShown } from '../views/project-page/routing';
 import { noteScreen } from '../app/nav/nav-back';
 import { projectHelpers } from '../views/projects/helpers-island';
-import { improverMain } from '../views/prompt-improver/PromptImproverMain';
-type Position = { x: number; y: number };
-type MenuItem = { head?: string; label?: string; hint?: string; onClick?: () => void };
 
 /** A session row, as the app shell keeps it (the fields the terminals read). */
 export interface TerminalSession {

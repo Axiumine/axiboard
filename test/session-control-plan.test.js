@@ -55,3 +55,16 @@ test('read_plan takes 1 to 20 phases to read', () => {
   const readPlan = TOOLS.find(tool => tool.name === 'read_plan');
   assert.deepEqual(readArguments(readPlan, { phases: [] }), { error: '"phases" must be a list of 1 to 20 ids of phases.' });
 });
+
+test('without the plans, or with one that cannot be read, the agent is told', () => {
+  const { createPlanControl } = require(srcPaths.file('session-control-plan'));
+  const refuse = (message) => { throw new Error(message); };
+  const project = { id: 'p1', name: 'App' };
+  const control = plans => createPlanControl({ plans, listProjects: () => [project], projectOf: () => project, refuse });
+  const none = control(undefined);
+  assert.throws(() => none.readPlan({ id: 's' }, {}), /cannot reach the projects' plans/);
+  assert.throws(() => none.updatePlan({ id: 's' }, { changes: [] }), /cannot reach the projects' plans/);
+  const broken = control({ read: () => ({ error: 'Not now.' }), applyOps: () => ({ ok: false, error: 'No such phase.' }) });
+  assert.throws(() => broken.readPlan({ id: 's' }, {}), /Not now/);
+  assert.throws(() => broken.updatePlan({ id: 's' }, { changes: [{ op: 'delete', id: 'x' }] }), /No such phase/);
+});

@@ -1,39 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Draws the numbers of tab-figures.ts, each in the lower part of its icon. A
-// number takes no room of its own: it is drawn over the icon, in its box, and
-// the stylesheet (.tab-figure) opens the icon behind the digits, as wide as
-// they are (--figure-side, what is left of the icon at each side).
+// Draws the numbers of tab-figures.ts, each in the lower part of its icon
+// (ui/Figure.tsx). A number takes no room of its own.
 import { useLayoutEffect } from 'react';
 import type { ReactElement } from 'react';
 import { createPortal } from 'react-dom';
-import { FIGURE, figureShape } from '../../../../shared/src/icon-figure';
 import { mountIsland } from '../../app/mount';
 import { claudeAccounts } from '../../state/claude-accounts';
 import { useValue } from '../../state/useStore';
+import { FIGURE_SIDE, Figure, figureSide } from '../../ui/Figure';
 import { queryInPage } from './page-lookups';
 import { refreshSidebarCounts } from './sidebar-counts';
 import { TAB_BUTTONS, setTabFigure, tabFigures } from './tab-figures';
 import type { TabFigureName } from './tab-figures';
 
-const SIDE = '--figure-side';
-
 function TabFigure({ text, button }: Readonly<{ text: string; button: HTMLElement }>): ReactElement {
-  const { fitted, side } = figureShape(text);
+  const side = figureSide(text);
   useLayoutEffect(() => {
-    button.style.setProperty(SIDE, `${(side * 100).toFixed(1)}%`);
-    return () => { button.style.removeProperty(SIDE); };
+    button.style.setProperty(FIGURE_SIDE, side);
+    return () => { button.style.removeProperty(FIGURE_SIDE); };
   }, [button, side]);
-  return (
-    <>
-      {createPortal(
-        <svg className="tab-figure" viewBox={`0 0 ${FIGURE.box} ${FIGURE.box}`} aria-hidden="true">
-          <text x={FIGURE.box / 2} y={FIGURE.baseline} fontSize={FIGURE.fontSize} {...(fitted ? { textLength: FIGURE.box, lengthAdjust: 'spacingAndGlyphs' } : {})}>{text}</text>
-        </svg>,
-        button,
-      )}
-    </>
-  );
+  return <>{createPortal(<Figure text={text} />, button)}</>;
 }
 
 type Buttons = [TabFigureName, HTMLElement][];

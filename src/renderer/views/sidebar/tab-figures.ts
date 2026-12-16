@@ -19,6 +19,8 @@ export const TAB_BUTTONS = {
   stats: '.sidebar-tab[data-tab="stats"]',
   /** The share of the memory Axiboard and its sessions use. */
   tasks: '#task-manager-tab',
+  /** The unread notifications. */
+  notifications: '#notifications-btn',
   /** The app's version. */
   settings: '#global-settings-btn',
 } as const;

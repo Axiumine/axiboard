@@ -40,6 +40,7 @@
           "memory:",
           "stats:",
           "task-manager-tab:",
+          "notifications-btn:",
           "global-settings-btn:"
         ],
         "searchPlaceholder": "Search projects and sessions...",
@@ -322,6 +323,7 @@
           "memory:",
           "stats:",
           "task-manager-tab:",
+          "notifications-btn:",
           "global-settings-btn:"
         ],
         "searchPlaceholder": "Search projects and sessions...",
@@ -560,6 +562,7 @@
           "memory:",
           "stats:",
           "task-manager-tab:",
+          "notifications-btn:",
           "global-settings-btn:"
         ],
         "searchPlaceholder": "Search projects and sessions...",

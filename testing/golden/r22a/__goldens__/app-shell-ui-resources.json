@@ -1129,6 +1129,7 @@
           "memory:",
           "stats:",
           "task-manager-tab:open.selected",
+          "notifications-btn:",
           "global-settings-btn:"
         ],
         "searchPlaceholder": "Search sessions...",
@@ -1203,6 +1204,7 @@
           "memory:",
           "stats:",
           "task-manager-tab:open.selected",
+          "notifications-btn:",
           "global-settings-btn:"
         ],
         "searchPlaceholder": "Search sessions...",

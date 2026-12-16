@@ -435,6 +435,24 @@
           "args": []
         },
         {
+          "method": "onNotificationsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSetting",
+          "args": [
+            "global"
+          ]
+        },
+        {
           "method": "onOpenedFilesChanged",
           "args": [
             "[fn]"
@@ -465,6 +483,12 @@
         {
           "method": "getHarnesses",
           "args": []
+        },
+        {
+          "method": "getNotifications",
+          "args": [
+            "unread"
+          ]
         },
         {
           "method": "getActiveTerminals",

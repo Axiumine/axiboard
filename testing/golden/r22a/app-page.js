@@ -142,7 +142,7 @@ function makeResults(/** @type {any} */ cfg, /** @type {() => any} */ winOf) {
     getEffectiveSettings: () => Promise.resolve(copy(cfg.effective)),
     getAppVersion: () => Promise.resolve('1.11.0'),
     getShellProfiles: () => Promise.resolve([]),
-    getSessionStates: () => Promise.resolve(copy(cfg.states)),
+    getSessionStates: () => Promise.resolve(copy(cfg.states)), getNotifications: () => Promise.resolve({ items: [], counts: { unread: 0, read: 0, archived: 0 }, more: false }),
     getProcessUsage: () => (cfg.processUsage instanceof Error ? Promise.reject(cfg.processUsage) : Promise.resolve(copy(cfg.processUsage))),
     getUsage: () => (cfg.usage instanceof Error ? Promise.reject(cfg.usage) : Promise.resolve(copy(cfg.usage))),
     getCodexUsage: () => (cfg.codexUsage instanceof Error ? Promise.reject(cfg.codexUsage) : Promise.resolve(copy(cfg.codexUsage))),

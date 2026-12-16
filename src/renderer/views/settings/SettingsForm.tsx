@@ -305,9 +305,6 @@ function ApplicationSections({ repositoryUrl }: { repositoryUrl: string }) {
         <Field slot="ideBasePort" label="IDE Port" description="The first port of the IDE servers that Claude connects to: each session takes the first free one from here and keeps it while Axiboard restarts. Changes take effect for new sessions only.">
           <input type="number" className="settings-input settings-input-compact" id="sv-ide-base-port" min="1024" max="65535" defaultValue={String(fieldValue('ideBasePort'))} />
         </Field>
-        <Field slot="desktopNotifications" label="Desktop Notifications" description="A system notification when a session needs you or finishes while you are not looking at it. Click it to open the session.">
-          <Toggle id="sv-desktop-notifications" on={!!fieldValue('desktopNotifications')} />
-        </Field>
       </div>
 
       <div className="settings-section">
@@ -331,6 +328,31 @@ function ApplicationSections({ repositoryUrl }: { repositoryUrl: string }) {
         <div className="settings-section-title">Support</div>
         <div className="settings-donate" id="sv-donate"></div>
       </div>
+    </>
+  );
+}
+
+/** The control of a setting drawn from the catalog: sv-notify-agents for notifyAgents. */
+const controlId = (key: string): string => 'sv-' + key.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase());
+
+/** The Notifications tab: switches and numbers of days, as the shared catalog lists them. */
+function NotificationsSections() {
+  const { fieldValue } = useCtx();
+  const fields = SettingsModel.FIELDS.filter(field => field.tab === 'notifications');
+  return (
+    <>
+      {[...new Set(fields.map(field => field.section))].map(section => (
+        <div key={section} className="settings-section">
+          <div className="settings-section-title">{section}</div>
+          {fields.filter(field => field.section === section).map(({ key, kind, label, help, min, max, default: usual }) => (
+            <Field key={key} slot={key} label={label} description={help}>
+              {kind === 'bool'
+                ? <Toggle id={controlId(key)} on={!!(fieldValue(key) ?? usual)} />
+                : <input type="number" className="settings-input settings-input-compact" id={controlId(key)} min={min} max={max} defaultValue={String(fieldValue(key) ?? usual)} />}
+            </Field>
+          ))}
+        </div>
+      ))}
     </>
   );
 }
@@ -368,6 +390,7 @@ export function SettingsForm({ data, repositoryUrl, stores, fields }: { data: Fo
           <>
             <div className="settings-pane" data-tab="application" id="sv-pane-application" role="tabpanel" aria-labelledby="sv-tab-application"><ApplicationSections repositoryUrl={repositoryUrl} /></div>
             <div className="settings-pane" data-tab="claude" id="sv-pane-claude" role="tabpanel" aria-labelledby="sv-tab-claude" hidden><ClaudeSection /></div>
+            <div className="settings-pane" data-tab="notifications" id="sv-pane-notifications" role="tabpanel" aria-labelledby="sv-tab-notifications" hidden><NotificationsSections /></div>
             <div className="settings-pane" data-tab="agents" id="sv-pane-agents" role="tabpanel" aria-labelledby="sv-tab-agents" hidden><AgentsSections /></div>
             <div className="settings-pane" data-tab="editor" id="sv-pane-editor" role="tabpanel" aria-labelledby="sv-tab-editor" hidden>
               <EditorSection />

@@ -40,6 +40,7 @@
           "memory:",
           "stats:",
           "task-manager-tab:",
+          "notifications-btn:",
           "global-settings-btn:"
         ],
         "searchPlaceholder": "Search sessions...",
@@ -65,6 +66,7 @@
         "          <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
         "          <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
         "          <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
+        "          <button aria-label=\"Notifications\" class=\"sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
         "          <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
         "          <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
         "            <span class=\"none-connected remote-access-count\"></span>",
@@ -565,6 +567,7 @@
         "  <div hidden=\"\"></div>",
         "  <div hidden=\"\"></div>",
         "  <div hidden=\"\"></div>",
+        "  <div hidden=\"\"></div>",
         "  <div class=\"sidebar-tip\" hidden=\"\" role=\"tooltip\"></div>",
         "</body>"
       ],
@@ -995,6 +998,24 @@
           "args": []
         },
         {
+          "method": "onNotificationsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSetting",
+          "args": [
+            "global"
+          ]
+        },
+        {
           "method": "onOpenedFilesChanged",
           "args": [
             "[fn]"
@@ -1025,6 +1046,12 @@
         {
           "method": "getHarnesses",
           "args": []
+        },
+        {
+          "method": "getNotifications",
+          "args": [
+            "unread"
+          ]
         },
         {
           "method": "getActiveTerminals",

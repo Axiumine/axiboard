@@ -58,6 +58,7 @@ export interface PageWindowsDeps {
 export const TOOL_WINDOWS: Record<string, PageWindowSpec & { page: string }> = {
   'task-manager': { page: 'task-manager.html', title: 'Task Manager', width: 640, height: 560, minWidth: 380, minHeight: 280, onTop: true },
   stats: { page: 'stats.html', title: 'Stats', width: 760, height: 720, minWidth: 420, minHeight: 320, onTop: false },
+  notifications: { page: 'notifications.html', title: 'Notifications', width: 460, height: 620, minWidth: 320, minHeight: 280, onTop: false },
 };
 
 export function createPageWindows(get: () => PageWindowsDeps) {

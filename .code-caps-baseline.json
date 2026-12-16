@@ -80,7 +80,7 @@
     "src/main/file-timeline.ts::params::getFileTimelineDiff": 5,
     "src/main/formatter.ts::function::createFormatter": 90,
     "src/main/git-actions.ts::file::-": 941,
-    "src/main/git-graph-service.ts::file::-": 1405,
+    "src/main/git-graph-service.ts::file::-": 1404,
     "src/main/git-graph-service.ts::function::diffNameStatusAndStat": 60,
     "src/main/git.ts::file::-": 1263,
     "src/main/git.ts::params::stageLines": 5,

@@ -105,3 +105,10 @@ test('a folder gives the page of its repository, and none outside one', async t 
   assert.deepEqual(await folderWebUrl(''), { ok: true, url: null });
   assert.deepEqual(await folderWebUrl('repo'), { ok: true, url: null });
 });
+
+test('a malformed escape stays as written, a URL that cannot be parsed has no page, and no remotes is no page', () => {
+  assert.equal(remoteWebUrl('https://github.com/acme/wid%ZZgets.git'), 'https://github.com/acme/wid%25ZZgets');
+  assert.equal(remoteWebUrl('https://'), null);
+  assert.equal(repositoryWebUrl(null), null);
+  assert.equal(repositoryWebUrl(undefined), null);
+});

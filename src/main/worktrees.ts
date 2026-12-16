@@ -104,9 +104,9 @@ interface GitStatus {
   changed?: string[];
 }
 
-interface GitSnapshot {
-  git: boolean;
-  changes?: unknown[];
+type GitSnapshot = { git: false } | {
+  git: true;
+  changes: unknown[];
   branch: string;
   detached: boolean;
   head: string;
@@ -114,8 +114,8 @@ interface GitSnapshot {
   ahead: number | null;
   behind: number | null;
   stats: unknown;
-  commits?: unknown[];
-}
+  commits: unknown[];
+};
 
 interface GitBranches {
   local: Array<{ name: string; head: string; upstream: string }>;
@@ -1158,7 +1158,7 @@ export async function worktreeChanges(projectId: string, worktreePath: unknown) 
     git.unpushedCommits(worktree.path, { fallbackBase }),
   ]);
   if (!snap.git) throw new Error('That folder is not a git checkout');
-  const changes = snap.changes || [];
+  const changes = snap.changes;
   return {
     ok: true,
     path: worktree.path,
@@ -1173,7 +1173,7 @@ export async function worktreeChanges(projectId: string, worktreePath: unknown) 
     changes: changes.slice(0, CHANGES_LIST_LIMIT),
     changesTotal: changes.length,
     stats: snap.stats,
-    lastCommit: snap.commits?.[0] || null,
+    lastCommit: snap.commits[0] || null,
     unpushed,
   };
 }

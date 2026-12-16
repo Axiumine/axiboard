@@ -31,9 +31,9 @@ test('a diff that git cannot make is a failure with its reason, and the folder i
     git,
     runGh: async (args) => (args[3].includes('/git/commits/') ? { code: 0, stderr: '', stdout: JSON.stringify({ parent: PARENT }) } : file('one\n')),
   });
-  t.mock.method(fs.promises, 'mkdtemp', async () => { throw new Error('no space left on device'); });
+  const mkdtemp = t.mock.method(fs.promises, 'mkdtemp', async () => { throw new Error('no space left on device'); });
   assert.deepEqual(await fileDiff.textDiff(DIR, { sha: SHA, path: 'a.txt' }), { error: 'no space left on device', code: 'git-failed' });
-  t.mock.method(fs.promises, 'mkdtemp', async () => { throw Object.assign(Object.create(null), { toString: () => 'plain' }); });
+  mkdtemp.mock.mockImplementation(async () => { throw Object.assign(Object.create(null), { toString: () => 'plain' }); });
   assert.deepEqual(await fileDiff.textDiff(DIR, { sha: SHA, path: 'a.txt' }), { error: 'plain', code: 'git-failed' });
 });
 
@@ -42,4 +42,43 @@ test('the largest text the contents API gives is a megabyte', () => {
   assert.equal(fileDiff.validPath('a/b.txt'), 'a/b.txt');
   assert.equal(fileDiff.validPath('../b.txt'), null);
   assert.equal(fileDiff.validPath(''), null);
+});
+
+const BASE = 'c'.repeat(40);
+const HEAD = 'd'.repeat(40);
+const REPO = 'repos/acme/widgets';
+const ok = value => ({ code: 0, stderr: '', stdout: JSON.stringify(value) });
+
+/** gh stand-in: an endpoint without an answer is a 404. */
+function setup(answers) {
+  pr.init({
+    git,
+    runGh: async args => answers[args[3]] || { code: 1, stdout: '', stderr: `gh: Not Found (HTTP 404) ${args[3]}` },
+  });
+}
+
+test('a pull request whose commits, comparison or merge base GitHub does not give is a failure of the file diff', async () => {
+  const unknown = 'GitHub did not say which commits the pull request compares';
+  for (const answer of [{ base: BASE, head: 'main' }, { base: 'main', head: HEAD }]) {
+    setup({ [`${REPO}/pulls/7`]: ok(answer) });
+    assert.deepEqual(await fileDiff.textDiff(DIR, { number: 7, path: 'a.txt' }), { error: unknown, code: 'gh-failed' });
+  }
+  setup({ [`${REPO}/pulls/7`]: ok({ base: BASE, head: HEAD }) });
+  assert.equal((await fileDiff.textDiff(DIR, { number: 7, path: 'a.txt' })).code, 'not-found');
+  setup({ [`${REPO}/pulls/7`]: ok({ base: BASE, head: HEAD }), [`${REPO}/compare/${BASE}...${HEAD}?per_page=1&page=2`]: ok({ base: null }) });
+  assert.deepEqual(await fileDiff.textDiff(DIR, { number: 7, path: 'a.txt' }), { error: 'GitHub did not give the pull request\'s merge base', code: 'gh-failed' });
+});
+
+test('a folder with no GitHub remote has no file diff, and a version GitHub does not have is a failure of it', async () => {
+  pr.init({ git: { remoteList: async () => [], configListIncludes: async () => [] }, runGh: async () => ok({}) });
+  assert.equal((await fileDiff.textDiff(DIR, { sha: HEAD, path: 'a.txt' })).code, 'no-github-remote');
+  // A deleted file reads only its old version; a modified one fails when its new version is gone.
+  setup({ [`${REPO}/git/commits/${HEAD}`]: ok({ parent: BASE }), [`${REPO}/contents/a.txt?ref=${BASE}`]: file('one\n') });
+  assert.deepEqual(await fileDiff.textDiff(DIR, { sha: HEAD, path: 'a.txt', status: 'deleted' }), { ok: true, patch: '@@ -1 +0,0 @@\n-one' });
+  assert.equal((await fileDiff.textDiff(DIR, { sha: HEAD, path: 'a.txt', status: 'modified' })).code, 'not-found');
+});
+
+test('an answer of null for a file is not a file, and its diff is shown as binary', async () => {
+  setup({ [`${REPO}/git/commits/${HEAD}`]: ok({ parent: BASE }), [`${REPO}/contents/a.txt?ref=${BASE}`]: ok(null), [`${REPO}/contents/a.txt?ref=${HEAD}`]: file('one\n') });
+  assert.deepEqual(await fileDiff.textDiff(DIR, { sha: HEAD, path: 'a.txt' }), { ok: true, binary: true });
 });

@@ -172,3 +172,72 @@ test('a GitHub answer that is not usable gives no avatar', async () => {
   });
   assert.equal(await avatars.getAvatarUrl('y@example.com', { originUrl: 'https://github.com/o/r.git', repoConfig: null }), null);
 });
+
+test('what is not an IPv4 address, and an octet over 255, is not a private one; IPv6 has its own unspecified and multicast', () => {
+  for (const address of ['not-an-ip', '1.2.3', '999.1.1.1']) assert.equal(avatars.isPrivateOrReservedIp(address), false, address);
+  for (const address of ['::', 'ff02::1']) assert.equal(avatars.isPrivateOrReservedIp(address), true, address);
+  assert.equal(avatars.parseOriginHost('not a remote url'), null);
+});
+
+test('a DNS answer with no address in it is an error, however it is empty', async () => {
+  for (const answer of [[], '', ['']]) {
+    avatars.init({ dataDir: tmpDir(), resolve: async () => answer });
+    await assert.rejects(avatars.resolvePinnedAddress('void.example'), /No DNS records for void\.example/);
+  }
+});
+
+test('a response with no status counts as 0 and is handed back, and redirects that never stop end with an error', async () => {
+  const bare = { headers: {}, body: Buffer.from('x') };
+  avatars.init({ dataDir: tmpDir(), resolve: publicAddress, httpsGet: async () => bare });
+  assert.equal(await avatars.fetchSafely('gravatar.com', '/a'), bare);
+  let asked = 0;
+  avatars.init({ dataDir: tmpDir(), resolve: publicAddress, httpsGet: async () => { asked += 1; return { statusCode: 302, headers: { location: '/again' }, body: Buffer.alloc(0) }; } });
+  await assert.rejects(avatars.fetchSafely('gravatar.com', '/a'), /Too many redirects/);
+  assert.equal(asked, 4);
+});
+
+test('the cache key of nothing is the key of an empty address', () => {
+  const empty = avatars.cacheKeyFor('');
+  assert.equal(avatars.cacheKeyFor(null), empty);
+  assert.equal(avatars.cacheKeyFor(undefined), empty);
+});
+
+test('clearCache leaves what it cannot remove and removes the rest; a cache folder that cannot be made is still used', () => {
+  const dataDir = tmpDir();
+  avatars.init({ dataDir });
+  fs.mkdirSync(path.join(dataDir, 'kept-folder'));
+  fs.writeFileSync(path.join(dataDir, 'gone.png'), 'x');
+  const mkdir = mock.method(fs, 'mkdirSync', () => { throw Object.assign(new Error('read-only'), { code: 'EROFS' }); });
+  assert.doesNotThrow(() => avatars.init({ dataDir }));
+  assert.deepEqual(avatars.clearCache(), { ok: true });
+  assert.ok(mkdir.mock.calls.length >= 2);
+  assert.deepEqual(fs.readdirSync(dataDir), ['kept-folder']);
+});
+
+test('without a data folder there is no cache to read or clear', () => {
+  avatars.init({});
+  assert.throws(() => avatars.clearCache(), /not initialised with a dataDir/);
+});
+
+test('a self-hosted GitLab host written with capitals is not the one that was confirmed, so no request is made', async () => {
+  let asked = 0;
+  avatars.init({ dataDir: tmpDir(), resolve: publicAddress, httpsGet: async () => { asked += 1; return { statusCode: 200, headers: {}, body: Buffer.alloc(0) }; } });
+  const repoConfig = { avatarsSelfHostedGitLabHost: 'Git.Example.Com' };
+  assert.equal(await avatars.getAvatarUrl('x@example.com', { originUrl: 'https://git.example.com/o/r.git', repoConfig }), null);
+  assert.equal(asked, 0);
+});
+
+test('a GitLab avatar address with no query string is fetched by its path alone', async () => {
+  const paths = [];
+  avatars.init({
+    dataDir: tmpDir(), resolve: publicAddress,
+    httpsGet: async (host, requestPath) => {
+      paths.push(requestPath);
+      return host === 'gitlab.com'
+        ? { statusCode: 200, headers: {}, body: Buffer.from(JSON.stringify({ avatar_url: 'https://secure.gravatar.com/avatar/abc.png' })) }
+        : { statusCode: 200, headers: { 'content-type': 'image/png' }, body: Buffer.from('png') };
+    },
+  });
+  assert.match(await avatars.getAvatarUrl('q@example.com', { originUrl: 'https://gitlab.com/o/r.git', repoConfig: null }), /^axiboard-preview:\/\//);
+  assert.equal(paths[1], '/avatar/abc.png');
+});

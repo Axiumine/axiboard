@@ -138,7 +138,7 @@ function isPrivateIPv4(address: string): boolean {
   if (parts.some(p => p > 255)) return false;
   const value = ipv4ToInt(parts);
   const inRange = (base: number[], maskBits: number): boolean => {
-    const mask = maskBits === 0 ? 0 : (~0 << (32 - maskBits)) >>> 0;
+    const mask = (~0 << (32 - maskBits)) >>> 0;
     return (value & mask) === (ipv4ToInt(base) & mask);
   };
   return (
@@ -354,7 +354,7 @@ function toPreviewUrl(filePath: string): string {
 // --- Provider lookups (email -> image bytes), each host-gated ---
 
 async function lookupGravatar(email: string): Promise<LookedUpAvatar | null> {
-  const hash = crypto.createHash('md5').update(String(email || '').trim().toLowerCase()).digest('hex');
+  const hash = crypto.createHash('md5').update(String(email).trim().toLowerCase()).digest('hex');
   const res = await fetchSafely('gravatar.com', `/avatar/${hash}?s=80&d=404`);
   if (res.statusCode !== 200) return null;
   return { buffer: res.body, contentType: res.headers['content-type'] };

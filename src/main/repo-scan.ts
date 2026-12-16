@@ -156,7 +156,7 @@ export async function findRepositories(
         if (isRoot) rootGit = info;
         else found.push({ dir, isSubmodule, ...info });
         if (entries.some(e => e.name === '.gitmodules')) {
-          const inside = dir.endsWith(path.sep) ? dir : dir + path.sep;
+          const inside = path.join(dir, path.sep);
           for (const sub of await submodulePaths(dir)) {
             submodules.add(sub);
             for (let p = sub; p.startsWith(inside) && p !== dir; p = path.dirname(p)) wayToSubmodule.add(p);

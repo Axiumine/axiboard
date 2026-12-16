@@ -3740,7 +3740,7 @@
   },
   "src/main/pull-requests.ts": {
     "@typescript-eslint/no-base-to-string": {
-      "count": 5
+      "count": 4
     },
     "@typescript-eslint/no-require-imports": {
       "count": 2
@@ -4804,7 +4804,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 6
+      "count": 5
     },
     "max-depth": {
       "count": 1

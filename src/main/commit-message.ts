@@ -282,17 +282,17 @@ function workspaceOf(path: string): string | null { return WORKSPACE_RE.exec(pat
 
 /** The folder all the paths are in ('' for none). */
 function commonDir(paths: string[]): string {
-  let common: string[] | null = null;
-  for (const path of paths) {
+  let common: string[] = [];
+  paths.forEach((path, index) => {
     const parts = dirName(path).split('/').filter(Boolean);
-    if (common === null) common = parts;
+    if (index === 0) common = parts;
     else {
       let same = 0;
       while (same < common.length && common[same] === parts[same]) same += 1;
       common = common.slice(0, same);
     }
-  }
-  return (common || []).join('/');
+  });
+  return common.join('/');
 }
 
 function cleanScope(name: string | null | undefined): string | null {

@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { generateCommitMessage } = require(srcPaths.file('commit-message'));
+const { generateCommitMessage, parseStagedChanges } = require(srcPaths.file('commit-message'));
 const { scanClaudeLocal } = require(srcPaths.file('claude-local-commands'));
 const codexLocal = require(srcPaths.file('codex-local-commands'));
 const claudeLocal = require(srcPaths.file('claude-local-commands'));
@@ -55,4 +55,27 @@ test('codex-local-commands hands on the boolean reader of the claude ones', () =
   assert.equal(codexLocal.boolField, claudeLocal.boolField);
   assert.equal(codexLocal.boolField('yes'), true);
   assert.equal(codexLocal.boolField('off'), false);
+});
+
+test('a numstat record without a path counts nothing, and a path listed twice stays twice', () => {
+  const zero = { added: 0, deleted: 0, binary: false };
+  assert.deepEqual(parseStagedChanges('M\0a.js\0', '5\t2\t\0').map(({ added, deleted, binary }) => ({ added, deleted, binary })), [zero]);
+  assert.deepEqual(parseStagedChanges('M\0a.js\0', '5\t2\t\0\0\0').map(({ added, deleted, binary }) => ({ added, deleted, binary })), [zero]);
+  const twice = parseStagedChanges('M\0a.js\0M\0a.js\0', '1\t0\ta.js\0');
+  assert.deepEqual(twice.map(file => [file.path, file.added]), [['a.js', 1], ['a.js', 1]]);
+});
+
+test('a first hunk that changes more than whitespace makes the diff a fix, not a style change', () => {
+  const hunk = (removed, added, at) => `@@ -${at} +${at} @@\n-${removed}\n+${added}\n`;
+  const head = 'diff --git a/src/a.js b/src/a.js\n';
+  assert.equal(message(`${head}${hunk('a', 'b', 1)}${hunk('c', ' c', 5)}`), 'fix(a): update a.js');
+  assert.equal(message(`${head}${hunk('a', ' a', 1)}${hunk('c', ' c', 5)}`), 'style(a): update a.js');
+});
+
+test('a rename whose subject only fits without the scope drops the scope from the message', () => {
+  const from = `lib/${'p'.repeat(13)}/old.js`;
+  const to = `src/${'q'.repeat(13)}/abc.js`;
+  const result = generateCommitMessage({ nameStatus: `R100\0${from}\0${to}\0`, numstat: `0\t0\t\0${from}\0${to}\0`, diff: '' });
+  assert.equal(result.subject, `refactor: rename ${from} to ${to}`);
+  assert.equal(result.scope, null);
 });

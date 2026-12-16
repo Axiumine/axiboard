@@ -26,7 +26,7 @@ import { handleSessionNavKey, initGridObservers, isSessionNavKey, isTextEditingT
 import { resetSearchExclusions, updateSearchActions } from './sidebar-controls';
 import { loadProjects } from './projects';
 import { showSession } from '../../terminal/terminal-manager';
-import { isMac } from '../../terminal/platform';
+import { isShortcut, sessionStep } from '../shortcuts/bindings';
 import { showOverviewTab } from '../../views/overview/panel';
 import { withReveal } from '../../views/sidebar/reveal';
 import { loadStats } from '../../views/stats/island';
@@ -254,16 +254,15 @@ export function startTabs(): void {
     // Registered after the bridge existed: heard in the detached sidebar's window too.
     registerKeys({ id: 'session-shortcuts', target: 'document', phase: 'bubble', windows: 'both', handler: (e) => {
       if ((e as KeyboardEvent & { _handled?: boolean })._handled) return;
-      // Cmd/Ctrl+Shift+G → the Session Overview
-      const mod = isMac() ? e.metaKey : e.ctrlKey;
-      if (e.key === 'g' && mod && e.shiftKey && !e.altKey) {
+      // Cmd/Ctrl+Shift+G, until the user changes it → the Session Overview
+      if (isShortcut('session-overview', e)) {
         e.preventDefault();
         toggleGridView();
         return;
       }
-      // Session navigation: Cmd+Shift+[/], Cmd+Arrow. Arrows typed into a text
-      // field or editor move its cursor instead.
-      if (isTextEditingTarget(e.target as Element | null) && isSessionNavKey(e) && !e.shiftKey) return;
+      // Session navigation: Previous and Next session, Cmd+Arrow. Arrows typed
+      // into a text field or editor move its cursor instead.
+      if (isTextEditingTarget(e.target as Element | null) && isSessionNavKey(e) && !sessionStep(e)) return;
       handleSessionNavKey(e);
     } });
   }

@@ -235,7 +235,7 @@ function onCatalogUpdated(controller: CommandPaletteController): unknown {
   return ipc() && ipc().onCommandCatalogUpdated ? ipc().onCommandCatalogUpdated!((info) => { void controller.catalogUpdated(info); }) : undefined;
 }
 
-/** Mod+Shift+K from anywhere; for either window. */
+/** The Commands shortcut from anywhere; for either window. */
 function useGlobalHandlers(controller: CommandPaletteController) {
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent & { _commandPaletteHandled?: boolean }) => {
@@ -325,7 +325,6 @@ function Hooked({ controller }: { controller: CommandPaletteController }) {
 type MainWindow = {
   initCommandCatalog?: () => Promise<void>;
   updateCommandCatalogButton?: () => void;
-  isCommandPaletteKey?: (event: KeyboardEvent) => boolean;
   sessionHasCommandCatalog?: (session: Session | null) => boolean;
   openCommandPalette?: (options?: { cli?: string; anchor?: HTMLElement | null }) => Promise<void>;
   closeCommandPalette?: () => void;
@@ -379,7 +378,6 @@ export function setupCommandsMain(): { controller: CommandPaletteController; dis
   const fns: CommandsFunctions = {
     initCommandCatalog: () => made.initButton(() => made.toggle()),
     updateCommandCatalogButton: () => made.updateButton(),
-    isCommandPaletteKey: (event) => made.isPaletteKey(event),
     sessionHasCommandCatalog: (session) => made.hasCatalog(session),
     openCommandPalette: (options = {}) => made.open(options),
     closeCommandPalette: () => made.close(),

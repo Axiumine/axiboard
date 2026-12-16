@@ -510,6 +510,29 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('command-catalog-updated', (_event, info) => callback(info));
   },
   // The installers of the Commands palette (src/main/installers): the list, its settings and the runs in the background.
+  getShortcuts: () => ipcRenderer.invoke('get-shortcuts'),
+  setShortcut: (id, keys, take) => ipcRenderer.invoke('set-shortcut', id, keys, take),
+  resetShortcuts: () => ipcRenderer.invoke('reset-shortcuts'),
+  pauseShortcuts: (on) => ipcRenderer.invoke('pause-shortcuts', on),
+  onShortcutsChanged: (callback) => {
+    const handler = (_event, changes) => callback(changes);
+    ipcRenderer.on('shortcuts-changed', handler);
+    return () => ipcRenderer.removeListener('shortcuts-changed', handler);
+  },
+  saveUntitledFile: (text) => ipcRenderer.invoke('save-untitled-file', text),
+  setUntitledDirty: (dirty) => ipcRenderer.send('set-untitled-dirty', dirty),
+  onUntitledCloseAsked: (callback) => {
+    const handler = () => callback();
+    ipcRenderer.on('untitled-close-asked', handler);
+    return () => ipcRenderer.removeListener('untitled-close-asked', handler);
+  },
+  answerUntitledClose: (goes) => ipcRenderer.send('answer-untitled-close', goes),
+  onPlaceFolderAsked: (callback) => {
+    const handler = (_event, id) => callback(id);
+    ipcRenderer.on('place-folder-asked', handler);
+    return () => ipcRenderer.removeListener('place-folder-asked', handler);
+  },
+  answerPlaceFolder: (id, folder) => ipcRenderer.send('answer-place-folder', id, folder),
   getInstallers: () => ipcRenderer.invoke('get-installers'),
   saveInstaller: (id, fields) => ipcRenderer.invoke('save-installer', id, fields),
   deleteInstaller: (id) => ipcRenderer.invoke('delete-installer', id),

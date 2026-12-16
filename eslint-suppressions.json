@@ -1181,9 +1181,6 @@
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
-    "@typescript-eslint/unbound-method": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     }
@@ -3132,7 +3129,7 @@
       "count": 2
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 65
+      "count": 61
     },
     "@typescript-eslint/no-unsafe-call": {
       "count": 87
@@ -3162,7 +3159,7 @@
       "count": 9
     },
     "complexity": {
-      "count": 5
+      "count": 4
     },
     "max-lines": {
       "count": 1
@@ -3177,9 +3174,6 @@
       "count": 11
     },
     "prefer-const": {
-      "count": 1
-    },
-    "security/detect-child-process": {
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
@@ -6187,7 +6181,7 @@
       "count": 10
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 15
+      "count": 13
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 11
@@ -11274,7 +11268,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 2
+      "count": 1
     },
     "max-lines-per-function": {
       "count": 1

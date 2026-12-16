@@ -9,6 +9,7 @@
 // focus the search drops the focus, as the legacy innerHTML did.
 import * as CatalogModel from '../../../../shared/src/command-catalog-model';
 import type { CommandCatalog, CommandDoc, CatalogSessionState } from '../../../../shared/src/command-catalog-model';
+import { followKeys, isShortcut } from '../../app/shortcuts/bindings';
 import { listenOnBothWindows, activeElementInPage } from '../sidebar/owner-document';
 import { ICONS } from '../../ui/icons';
 import { cleanDisplayName } from '../../ui/utils';
@@ -172,7 +173,7 @@ export class CommandPaletteController {
     this.button = btn;
     btn.id = 'command-catalog-btn';
     btn.type = 'button';
-    btn.title = `Commands (${this.host.isMac() ? '⌘⇧K' : 'Ctrl+Shift+K'})`;
+    followKeys('commands', (keys) => { btn.title = `Commands${keys}`; });
     btn.setAttribute('aria-label', 'Commands');
     btn.setAttribute('aria-haspopup', 'dialog');
     btn.setAttribute('aria-expanded', 'false');
@@ -464,9 +465,8 @@ export class CommandPaletteController {
     this.render(!!search && activeElementInPage() === search);
   }
 
-  /** Mod+Shift+K, from anywhere in the window. */
+  /** The Commands shortcut, from anywhere in the window. */
   isPaletteKey(event: KeyboardEvent): boolean {
-    const isMac = this.host.isMac();
-    return event.code === 'KeyK' && event.shiftKey && !event.altKey && (isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey);
+    return isShortcut('commands', event);
   }
 }

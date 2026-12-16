@@ -485,6 +485,28 @@
           "args": []
         },
         {
+          "method": "onPlaceFolderAsked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "pauseShortcuts",
+          "args": [
+            false
+          ]
+        },
+        {
+          "method": "onShortcutsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getShortcuts",
+          "args": []
+        },
+        {
           "method": "getNotifications",
           "args": [
             "unread"

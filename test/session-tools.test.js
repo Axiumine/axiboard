@@ -419,7 +419,7 @@ printf '%s\\0' "$@"
       webPage: { setupWebPages: quiet }, electronSession: {}, shell: {}, clipboard: {}, Menu: {},
       buildMenu: quiet, openLaunchFiles: quiet, initializeHiddenProjectTimestamps: quiet, startHarnessWatchers: quiet, scanSchedules: () => [],
       startScheduleTicker: quiet, remoteAccessSettings: () => ({ enabled: false }), searchFtsRecreated: false, autoUpdater: null,
-      discardUnkeptDrafts: false, drafts: { failed: () => [] }, appIsQuitting: false,
+      unsavedClose: { mayQuit: () => true, hold: quiet }, appIsQuitting: false,
       remoteTunnels: { stop: quiet }, remoteServer: { stop() { app.hooks.quitting?.(); } }, cbmClient: { stop: quiet }, lspManager: { stopAll: quiet },
       taskManager: { shutdown: quiet }, installerRunner: { stopAll: quiet }, sessionsReady: Promise.resolve(),
     });

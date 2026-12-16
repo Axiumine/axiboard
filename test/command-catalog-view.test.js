@@ -187,8 +187,8 @@ test('the details offer Run only when it can run, and say why not', { skip }, as
 });
 
 test('Mod+Shift+K is the palette key', { skip }, async () => {
-  const { fns, view } = await setup();
-  const key = (over) => fns.isCommandPaletteKey({ code: 'KeyK', shiftKey: true, altKey: false, metaKey: true, ctrlKey: false, ...over });
+  const { controller, view } = await setup();
+  const key = (over) => controller.isPaletteKey({ code: 'KeyK', shiftKey: true, altKey: false, metaKey: true, ctrlKey: false, ...over });
   assert.equal(key({}), true);
   assert.equal(key({ shiftKey: false }), false);
   assert.equal(key({ metaKey: false, ctrlKey: true }), false);

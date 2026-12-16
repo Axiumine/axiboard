@@ -5,7 +5,10 @@
 // domains (ipc/*) and the app's parts (app/*) read through getters, and the
 // helpers that stayed here. Modules are required, not imported, so that they
 // load in this order and when they are needed.
+import { execFile, spawn } from 'child_process';
+import fs from 'fs';
 import os from 'os';
+import path from 'path';
 import type { AlertSettings } from './app/session-alert-wiring-types';
 import type { BrowserWindow as BrowserWindowType, MenuItemConstructorOptions, WindowOpenHandlerResponse } from 'electron';
 import type { HcEngine } from './hc-engine';
@@ -67,9 +70,6 @@ const { LAST_ADDED_FOLDER_KEY, pickerStartFolder } = require('./folder-picker') 
 const { keepWindowOnClose, showWindow, createPowerSaveGuard } = require('./window-lifecycle') as typeof import('./window-lifecycle');
 const { createLicenseDocuments, ABOUT } = require('./license-documents') as typeof import('./license-documents');
 const { Worker } = require('worker_threads') as typeof import('worker_threads');
-const { execFile, spawn } = require('child_process') as typeof import('child_process');
-const path = require('path') as typeof import('path');
-const fs = require('fs') as typeof import('fs');
 const pty = require('node-pty') as typeof import('node-pty');
 const log = require('electron-log') as typeof import('electron-log');
 // getFolderIndexMtimeMs moved to session-cache.js
@@ -331,14 +331,16 @@ function createWindow() {
 
   // Save window bounds on move/resize (debounced)
   let boundsTimer: ReturnType<typeof setTimeout> | null = null;
+  const rememberBounds = () => {
+    const b = mainWindow!.getBounds();
+    const global = (getSetting('global') || {}) as GlobalSettings;
+    global.windowBounds = { x: b.x, y: b.y, width: b.width, height: b.height };
+    setSetting('global', global);
+  };
   const saveBounds = () => {
     if (boundsTimer) clearTimeout(boundsTimer);
     boundsTimer = setTimeout(() => {
-      if (!mainWindow || mainWindow.isDestroyed() || mainWindow.isMinimized()) return;
-      const b = mainWindow.getBounds();
-      const global = (getSetting('global') || {}) as GlobalSettings;
-      global.windowBounds = { x: b.x, y: b.y, width: b.width, height: b.height };
-      setSetting('global', global);
+      if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isMinimized()) rememberBounds();
     }, 500);
   };
   mainWindow.on('resize', saveBounds);
@@ -347,12 +349,7 @@ function createWindow() {
   // Also save immediately before close (debounce may not have flushed)
   mainWindow.on('close', () => {
     if (boundsTimer) clearTimeout(boundsTimer);
-    if (!mainWindow!.isMinimized()) {
-      const b = mainWindow!.getBounds();
-      const global = (getSetting('global') || {}) as GlobalSettings;
-      global.windowBounds = { x: b.x, y: b.y, width: b.width, height: b.height };
-      setSetting('global', global);
-    }
+    if (!mainWindow!.isMinimized()) rememberBounds();
   });
   // With remote access on, closing on macOS only hides the window.
   keepWindowOnClose(mainWindow, {
@@ -364,6 +361,8 @@ function createWindow() {
       emit('window-visibility', visible);
     },
   });
+  // After that: a window that only hides loses nothing.
+  unsavedClose.hold(mainWindow);
 
   mainWindow.on('closed', () => {
     // On macOS the app stays alive in the dock after the last window closes.
@@ -813,7 +812,7 @@ require('./ipc/shell').register(ipcMain, () => ({ log, shell, path, fs, revealFi
 // and the updater. main.js's state is read through these getters when a window
 // asks.
 require('./ipc/app').register(ipcMain, {
-  get app() { return app; }, get autoUpdater() { return autoUpdater; }, get BrowserWindow() { return BrowserWindow; },
+  get app() { return app; }, get autoUpdater() { return autoUpdater; }, get BrowserWindow() { return BrowserWindow; }, get unsavedClose() { return unsavedClose; },
   get CLAUDE_DIR() { return CLAUDE_DIR; }, get cleanPtyEnv() { return cleanPtyEnv; }, get clipboard() { return clipboard; },
   get codexAuth() { return codexAuth; }, get console() { return console; }, get dbModule() { return dbModule; },
   get DEFAULT_HARNESS() { return DEFAULT_HARNESS; }, get deleteSearchType() { return deleteSearchType; },
@@ -854,34 +853,6 @@ const drafts = createDraftStore({ dir: path.join(dbModule.DATA_DIR, 'drafts') })
 
 // What the editors keep unsaved, read, dropped and listed (ipc/drafts.ts).
 require('./ipc/drafts').register(ipcMain, () => ({ drafts, BrowserWindow, log }));
-
-// A window whose unsaved text could not be kept (viewer-panel.js stops its
-// unload): asked before it is lost.
-let discardUnkeptDrafts = false;
-
-function confirmLosingDrafts(win: BrowserWindowType | null) {
-  const options = {
-    type: 'warning' as const,
-    message: 'Your unsaved changes could not be kept',
-    detail: 'Axiboard could not write a copy of them. Keep it open and save the files, or they are lost.',
-    buttons: ['Keep Open', 'Close Anyway'],
-    defaultId: 0,
-    cancelId: 0,
-    noLink: true,
-  };
-  const response = win && !win.isDestroyed() ? dialog.showMessageBoxSync(win, options) : dialog.showMessageBoxSync(options);
-  return response === 1;
-}
-
-app.on('web-contents-created', (_event, contents) => {
-  contents.on('will-prevent-unload', (event) => {
-    // A web page shown inside the app keeps its own question.
-    if (contents.getType() !== 'window') return;
-    // preventDefault here lets the window go, against the page's wish to stay.
-    if (discardUnkeptDrafts || confirmLosingDrafts(BrowserWindow.fromWebContents(contents))) event.preventDefault();
-    else appIsQuitting = false;
-  });
-});
 
 // ── File Watching (for viewer panels) ────────────────────────────────
 // The files the viewer panels follow (app/file-watch.ts). main.js's state is
@@ -1361,7 +1332,27 @@ const { compareWindows, fileWindows, changesWindows } = require('./app/git-windo
 
 // --- Any file in a window of its own (app/file-window.ts) ---
 // Its sink and handler are added here; main.js's state is read when a page asks.
-const { viewerFileWindows, openFileWindow } = require('./app/file-window').createFileWindow(ipcMain, addSink, () => ({ openedFiles, createPageWindow, path, appPaths }));
+const viewerWindows = (require('./app/file-window') as typeof import('./app/file-window')).createFileWindow(ipcMain, addSink, () => ({ openedFiles, createPageWindow, path, appPaths }));
+const { viewerFileWindows, openFileWindow } = viewerWindows;
+
+// --- The keyboard shortcuts (shortcuts-store.ts), told to every window as they change ---
+const { createShortcuts } = require('./shortcuts-store') as import('./shortcuts-store-types').ShortcutsModule;
+const shortcuts = createShortcuts({
+  getSetting, setSetting, mac: process.platform === 'darwin',
+  emit: (channel, ...args) => { for (const win of BrowserWindow.getAllWindows()) win.webContents.send(channel, ...args); },
+});
+shortcuts.register(ipcMain);
+
+// --- A new untitled file, by its shortcut in any page (app/untitled-window.ts), and what is asked before unsaved text is lost (app/unsaved-close.ts) ---
+const { UntitledWindows } = require('./app/untitled-window') as import('./app/untitled-types').UntitledWindowsModule;
+const { UnsavedClose } = require('./app/unsaved-close') as import('./app/untitled-types').UnsavedCloseModule;
+const unsavedClose = new UnsavedClose({
+  app, dialog, drafts, mainWindow: () => mainWindow, windowOf: page => BrowserWindow.fromWebContents(page), stay: () => { appIsQuitting = false; },
+  untitled: new UntitledWindows(ipcMain, {
+    files: viewerWindows, dialog, mainWindow: () => mainWindow, isFor: shortcuts.isFor, projectsRoot: () => projects.projectsRoot(),
+    isPlace: page => /^(session$|project-)/.test(String(windowPin.toolWindowKindOf(page))),
+  }),
+});
 
 // --- Markdown files opened with Axiboard from the system (app/open-with.ts) ---
 // Each one goes at the top of the Files tab's opened files and opens in a file
@@ -2496,15 +2487,8 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', (event) => {
-  // Unsaved text that could not be kept is asked about before anything is shut down.
-  if (!discardUnkeptDrafts && drafts.failed().length) {
-    if (!confirmLosingDrafts(mainWindow)) {
-      event.preventDefault();
-      appIsQuitting = false;
-      return;
-    }
-    discardUnkeptDrafts = true;
-  }
+  // Unsaved text that would be lost is asked about before anything is shut down.
+  if (!unsavedClose.mayQuit(event)) return;
   // The renderer persists raw-terminal descriptors and scrollback during its
   // unload. Do not report the shutdown kills as user-initiated terminal exits,
   // or that renderer cleanup would delete the descriptors before restart.

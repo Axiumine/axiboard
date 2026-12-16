@@ -5,6 +5,8 @@
 import type { GenUiRecord } from '../genui-types';
 import type { CommandsApi } from './commands-api';
 import type { NotificationsApi } from './notifications-api';
+import type { ShortcutsApi } from './shortcuts-api';
+import type { UntitledApi } from './untitled-api';
 
 export type Unsubscribe = () => void; // what every on* returns: removes the listener it added
 
@@ -15,7 +17,7 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi extends CommandsApi, NotificationsApi {
+export interface WindowApi extends CommandsApi, NotificationsApi, ShortcutsApi, UntitledApi {
   getPlans(): Promise<unknown>;
   getSidebarCounts(): Promise<unknown>;
   readPlan(filename?: unknown, dir?: unknown): Promise<unknown>;

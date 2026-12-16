@@ -95,6 +95,7 @@ import {
   sessionWindow,
 } from '../../app/shell/state';
 import { terminalRegistry } from '../../terminal/registry';
+import { sessionStep } from '../../app/shortcuts/bindings';
 import { fitAndScroll, platformIsMac, showSession, wrapShowSession } from '../../terminal/terminal-manager';
 import type { ShowSessionFn } from '../../terminal/terminal-manager';
 import { openContextMenu, showContextMenu } from '../../ui/context-menu';
@@ -1426,7 +1427,7 @@ export function layoutSessionOverview(): void {
 
 // ---- Keys ----
 
-/** Cmd/Ctrl+Arrows move between cards, Cmd/Ctrl+Shift+[ ] go through them in order, Esc ends Maximize. */
+/** Cmd/Ctrl+Arrows move between cards, Previous and Next session go through them in order, Esc ends Maximize. */
 export function onOverviewKeydown(e: KeyboardEvent): void {
   if (!own.isSessionOverviewOpen()) return;
   const target = e.target as HTMLElement | null;
@@ -1442,22 +1443,21 @@ export function onOverviewKeydown(e: KeyboardEvent): void {
     own.toggleOverviewMaximize(maximizedId);
     return;
   }
-  const mod = platformIsMac() ? e.metaKey : e.ctrlKey;
-  if (!mod || e.altKey) return;
+  const step = sessionStep(e);
+  if (!step && (!(platformIsMac() ? e.metaKey : e.ctrlKey) || e.altKey)) return;
   // Text fields keep Cmd+Arrows for their cursor; a terminal's own textarea does not.
   if (isTextEditingTarget(target) && !(target as HTMLElement).classList.contains('xterm-helper-textarea')) return;
-  const arrows: Record<string, 'left' | 'right' | 'up' | 'down' | undefined> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-  const arrow = arrows[e.key];
+  if (step) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!maximizedId) own.cycleOverview(step);
+    return;
+  }
+  const arrow = ({ ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' } as const)[e.key];
   if (!e.shiftKey && arrow) {
     e.preventDefault();
     e.stopImmediatePropagation();
     if (!maximizedId) own.navigateOverview(arrow);
-    return;
-  }
-  if (e.shiftKey && (e.code === 'BracketLeft' || e.code === 'BracketRight')) {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    if (!maximizedId) own.cycleOverview(e.code === 'BracketLeft' ? -1 : 1);
   }
 }
 

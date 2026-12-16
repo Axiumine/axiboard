@@ -197,7 +197,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     populateCacheViaWorker: nothing, autoUpdater: null, BrowserWindow: {},
 
     // Before it quits
-    discardUnkeptDrafts: false, drafts: { failed: () => unkept }, confirmLosingDrafts: () => app.closeAnyway,
+    unsavedClose: { mayQuit: event => !unkept.length || app.closeAnyway || (event.preventDefault(), false) },
     mainWindow: null, appIsQuitting: false, freezeOpenWindows: nothing,
     remoteTunnels: { stop: nothing }, remoteServer: { stop() { steps.push('remote access stops'); } },
     knowledge: { startWatching: nothing, stopWatching: nothing }, cbmClient: { stop: nothing },

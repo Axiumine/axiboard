@@ -20,7 +20,7 @@ interface MenuElement extends HTMLDivElement {
   _subs: HTMLElement[];
 }
 
-interface RowElement extends HTMLDivElement {
+interface RowElement extends HTMLElement {
   _closeSub?: () => void;
 }
 
@@ -48,6 +48,11 @@ export function closeContextMenu(): void {
   openCtxMenu = null;
   stopCtxListeners?.();
   stopCtxListeners = null;
+}
+
+/** Closes the submenu of `row`, when it has one open. */
+export function closeSubmenu(row: RowElement): void {
+  row._closeSub?.();
 }
 
 function onCtxPointerDown(e: Event): void {

@@ -23,6 +23,8 @@ import { buildDonateBox } from '../donate/island';
 vi.mock('../project-page/routing', async (orig) => ({ ...(await orig<object>()), hideProjectChrome: () => {} }));
 vi.mock('../overview/overview', async (orig) => ({ ...(await orig<object>()), reopenCoveredOverview: () => false }));
 vi.mock('../../app/shell/projects', async (orig) => ({ ...(await orig<object>()), loadProjects: async () => {} }));
+// Every step keeps the whole page: the long list of the Shortcuts tab has tests of its own (ShortcutsSection.test.tsx).
+vi.mock('./ShortcutsSection', () => ({ ShortcutsSection: () => null }));
 vi.mock('../knowledge/agents', async (orig) => ({ ...(await orig<object>()), knInstallAgents: async () => {} }));
 
 const require = createRequire(import.meta.url);

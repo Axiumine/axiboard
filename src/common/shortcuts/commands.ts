@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The commands a shortcut can run, as Settings › Shortcuts lists them: their
+// group, their name and the keys they start with on the Mac and elsewhere
+// (none for most: the user gives them some). What the user changed is kept
+// apart (src/main/shortcuts-store.ts): a command's id with its keys, or null
+// for none. What each one does: src/renderer/app/shortcuts, and for a new
+// untitled file, which every window hears, src/main/app/untitled-window.ts.
+import { isKeys } from './keys';
+
+export const GROUPS = ['New', 'Session', 'Project', 'Project tabs', 'App'] as const;
+export type ShortcutGroup = (typeof GROUPS)[number];
+
+export interface ShortcutCommand {
+  id: string;
+  group: ShortcutGroup;
+  label: string;
+  /** More than the label says, when it does not say it all. */
+  help?: string;
+  mac: string | null;
+  other: string | null;
+}
+
+/** A command that starts with Cmd (Ctrl off the Mac), Shift and `code`. */
+const both = (code: string): Pick<ShortcutCommand, 'mac' | 'other'> => ({ mac: `Cmd+Shift+${code}`, other: `Ctrl+Shift+${code}` });
+const none = { mac: null, other: null };
+
+const list = <const T extends readonly ShortcutCommand[]>(commands: T): T => commands;
+
+export const COMMANDS = list([
+  { id: 'new-untitled-file', group: 'New', label: 'New untitled file', help: 'An empty file in a window of its own, saved only when you say so and where you choose.', ...both('KeyN') },
+  { id: 'new', group: 'New', label: 'New, for where you are', help: 'A session like the one you are in; in a project, its usual session, or a file, a phase or a todo on those tabs; in the list of projects, a project.', mac: 'Cmd+KeyN', other: null },
+  { id: 'new-menu', group: 'New', label: 'New menu', help: 'The + menu of the project or folder you are in. Choose with the arrows and Enter.', ...both('KeyJ') },
+  { id: 'new-project', group: 'New', label: 'New project', ...none },
+  { id: 'new-claude-session', group: 'New', label: 'New Claude session', ...none },
+  { id: 'new-codex-session', group: 'New', label: 'New Codex session', ...none },
+  { id: 'new-opencode-session', group: 'New', label: 'New OpenCode session', ...none },
+  { id: 'new-terminal', group: 'New', label: 'New terminal', help: 'In the folder the project\'s sessions start in, or the session\'s when it is in no project.', ...none },
+
+  { id: 'session-overview', group: 'Session', label: 'Session Overview', ...both('KeyG') },
+  { id: 'previous-session', group: 'Session', label: 'Previous session', ...both('BracketLeft') },
+  { id: 'next-session', group: 'Session', label: 'Next session', ...both('BracketRight') },
+  { id: 'commands', group: 'Session', label: 'Commands', ...both('KeyK') },
+  { id: 'improve-prompt', group: 'Session', label: 'Improve prompt', ...both('KeyP') },
+  { id: 'split-right', group: 'Session', label: 'Split right', ...none },
+  { id: 'split-down', group: 'Session', label: 'Split down', ...none },
+  { id: 'fork', group: 'Session', label: 'Fork session', ...none },
+  { id: 'session-window', group: 'Session', label: 'Open session in new window', ...none },
+  { id: 'stop', group: 'Session', label: 'Stop session', help: 'Asks first.', ...none },
+  { id: 'rename', group: 'Session', label: 'Rename session', ...none },
+  { id: 'star', group: 'Session', label: 'Star or unstar session', ...none },
+  { id: 'archive', group: 'Session', label: 'Archive or unarchive session', ...none },
+  { id: 'unread', group: 'Session', label: 'Mark session as unread', ...none },
+  { id: 'messages', group: 'Session', label: 'View messages', ...none },
+
+  { id: 'new-track', group: 'Project', label: 'New track', ...none },
+  { id: 'new-schedule', group: 'Project', label: 'New scheduled task', ...none },
+  { id: 'new-squad', group: 'Project', label: 'New squad', ...none },
+  { id: 'project-note', group: 'Project', label: 'Project note', ...none },
+
+  { id: 'project-overview', group: 'Project tabs', label: 'Project Overview', ...none },
+  { id: 'project-sessions', group: 'Project tabs', label: 'Project Sessions', ...none },
+  { id: 'project-plan', group: 'Project tabs', label: 'Project Plan', ...none },
+  { id: 'project-todos', group: 'Project tabs', label: 'Project Todos', ...none },
+  { id: 'project-files', group: 'Project tabs', label: 'Project Files', ...none },
+  { id: 'project-git', group: 'Project tabs', label: 'Project Git', ...none },
+
+  { id: 'toggle-sidebar', group: 'App', label: 'Show or hide the sidebar', ...none },
+  { id: 'detach-sidebar', group: 'App', label: 'Detach or attach the sidebar', ...none },
+  { id: 'tab-sessions', group: 'App', label: 'Go to Sessions', ...none },
+  { id: 'tab-projects', group: 'App', label: 'Go to Projects', ...none },
+  { id: 'tab-plans', group: 'App', label: 'Go to Plans', ...none },
+  { id: 'tab-files', group: 'App', label: 'Go to Files', ...none },
+  { id: 'tab-stats', group: 'App', label: 'Go to Stats', ...none },
+  { id: 'search', group: 'App', label: 'Search the sidebar', ...none },
+  { id: 'notifications', group: 'App', label: 'Notifications', ...none },
+  { id: 'task-manager', group: 'App', label: 'Task Manager', ...none },
+  { id: 'settings', group: 'App', label: 'Settings', ...none },
+  { id: 'back', group: 'App', label: 'Back to the previous screen', ...none },
+]);
+
+export type CommandId = (typeof COMMANDS)[number]['id'];
+
+/** What the user changed: a command's keys, or null for none. */
+export type ShortcutChanges = Partial<Record<CommandId, string | null>>;
+
+const FIRST = new Map<string, ShortcutCommand>(COMMANDS.map(command => [command.id, command]));
+
+export const isCommandId = (value: unknown): value is CommandId => typeof value === 'string' && FIRST.has(value);
+
+/** The keys a command starts with on this system. */
+export function firstKeys(id: CommandId, mac: boolean): string | null {
+  const command = FIRST.get(id);
+  return (mac ? command?.mac : command?.other) ?? null;
+}
+
+/** The keys a command has now. */
+export function keysFor(id: CommandId, changes: ShortcutChanges, mac: boolean): string | null {
+  const changed = changes[id];
+  return changed === undefined ? firstKeys(id, mac) : changed;
+}
+
+/** Every combination in use, with its command. */
+export function bindingsFor(changes: ShortcutChanges, mac: boolean): Map<string, CommandId> {
+  const bindings = new Map<string, CommandId>();
+  for (const { id } of COMMANDS) {
+    const keys = keysFor(id, changes, mac);
+    if (keys) bindings.set(keys, id);
+  }
+  return bindings;
+}
+
+/** The command that has these keys now, or null. */
+export function holderOf(keys: string, changes: ShortcutChanges, mac: boolean): CommandId | null {
+  return bindingsFor(changes, mac).get(keys) ?? null;
+}
+
+/** The saved changes as they should be: known commands, with real keys or none. */
+export function readChanges(saved: unknown): ShortcutChanges {
+  if (!saved || typeof saved !== 'object') return {};
+  return Object.fromEntries(Object.entries<unknown>({ ...saved }).filter(([id, keys]) => isCommandId(id) && (keys === null || isKeys(keys))));
+}

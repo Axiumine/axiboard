@@ -64,6 +64,7 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 - **Sessions that start sessions** — Sessions get tools to start other sessions in your projects, wait for them, read them and message them as a squad, and **New squad…** starts a lead, developers and a reviewer on a goal ([details, limits and risks](#sessions-that-start-sessions)).
 - **Plans and memory** (Claude only) — Browse and edit plan files and `CLAUDE.md` in one place. Plans can be grouped by project, folder or date, filtered by project, folder, date or session, and sorted by edit date, creation date or title.
 - **Open Markdown files from the system** — Axiboard is among the apps Finder, Explorer and the Linux file managers offer for `.md` and `.markdown` files (Open With), without becoming the default app for them. A file opened that way goes at the top of the sidebar's Files tab, under Opened, and opens in a file window of its own, formatted the first time (afterwards as you last left Preview or Source); the main window stays as it is. The same file opened again brings its window to the front. macOS: `mac.extendInfo` in `package.json` (an Alternate handler for `net.daringfireball.markdown`); Windows: `build/installer.nsh` (Open With only, removed on uninstall); Linux: `MimeType=text/markdown` in the `.desktop` file of the deb and pacman packages (an AppImage registers nothing by itself). The main process takes the paths from `open-file` (macOS) and from the command line of the first or a second launch (`src/main/app/open-with.ts`).
+- **Updates** — Axiboard looks for a new version by itself and says so, in the status bar and in a small notice. Nothing is downloaded before you press Download, nor installed before you press Restart: in the notice, or in Settings › Application › Updates. Sessions in herdr-core keep running through the restart. On Linux the AppImage replaces itself, and the deb and pacman packages ask for your password.
 - **Activity stats** — Heatmap of your coding activity across all projects.
 
 ## Sessions
@@ -147,6 +148,16 @@ The bell before the gear, on top of the sidebar, opens every notification you go
 - **Delete all** asks first, and leaves what arrived after the list you were looking at.
 - **On a paired phone** the same list is the Notifications tab: what you read or archive there is read or archived here.
 
+#### Send
+
+**Send**, beside the title of the notification center, is for a text and files from one of your devices to the others: from the computer to the phones and to the computers with Axiboard Remote, from one of them to the computer, or from one to another.
+
+- **Write** something, add **files**, or both. On a computer, drop the files anywhere in the window or choose them; on a phone, pick files, or photos and videos. Up to 20 files of 500 MB each, and 10,000 characters.
+- **To**: every device, or the ones you tick. One that is offline gets it when it connects. One whose app is from before Send cannot get it, and says so: update it.
+- **Who gets it** has a line of its own in Unread, *From* the device that sent it, and a system notification. A click opens its text, to copy, and its files, to save. What you read on one device is still to read on the others.
+- **The files** wait on the computer, in Axiboard's data folder, and travel encrypted like everything else between your devices. They go with the last notification that has them, or after 30 days: the notification then says that they are no longer available. A transfer that is interrupted goes on from where it was.
+- An iPhone shows what was sent when the app is opened; Android at once, while it stays connected in the background.
+
 Settings › Notifications says which notifications there are at all (a session that needs you, one that finishes, an agent's), whether the bell has the number, and after how many days the read ones are archived and the archived ones deleted (never, unless you choose).
 
 ### Session Overview
@@ -181,7 +192,7 @@ A session's page can hold other sessions beside it, in panes, as in tmux. **Spli
 
 - Each pane has the session's own header, as the terminal header is for a session shown alone, which gives way to them while a split is on screen: the state dot, the name, the session's ID (shortened when the pane is narrow), its state in words (Running, Running · IDE off, Stopped), IDE Emulation when it is on, then buttons that are always there: Commands and Improve prompt (outside a project; in a project they are in the Sessions tab's bar), Browse project files, Open in new window, **Split**, **Maximize**, **Remove from split** (×), Stop and ⋯ last (Maximize, Remove from split, then the session's menu with Split right and Split down). A narrow pane drops the ID, the state's words and some buttons, which stay in ⋯. The terminal header of a session shown alone ends with the same ⋯. Drag a divider to resize. **Maximize** fills the page with one pane until you click it again. **Remove from split** takes the pane out, and its session keeps running. Cmd/Ctrl+Alt+Arrows move between panes.
 - **Drag a session into the split**: an open session of the project (from its row in the project's drawer in the sidebar, or from another pane's header) dropped on a pane, or on the session shown alone, takes the half under the pointer (left, right, top or bottom), which lights up while you drag. A pane dragged elsewhere in the split moves there. Only sessions of the same project, with a live terminal and not in a window of their own, can be dropped.
-- The layout belongs to its sessions: showing any of them shows the whole layout, with that pane in front. Layouts are kept across restarts. An agent that stopped keeps its pane as "Stopped · Resume" (one still running but not attached says "Running · Resume"), a crash keeps its banner, and a plain terminal that ended gives its space to its neighbour. A pane that ends on its own leaves the keys where they are when you are typing elsewhere, in the file panel or a field.
+- The layout belongs to its sessions: showing any of them shows the whole layout, with that pane in front. In the project's drawer in the sidebar they are [one group](#overview-sessions-tab-and-sessions-drawer). Layouts are kept across restarts. An agent that stopped keeps its pane as "Stopped · Resume" (one still running but not attached says "Running · Resume"), a crash keeps its banner, and a plain terminal that ended gives its space to its neighbour. A pane that ends on its own leaves the keys where they are when you are typing elsewhere, in the file panel or a field.
 - In the Session Overview, a card's **Split** docks its session beside the cards, in half the page, and each next one halves the space the cards have left. A docked pane's Split starts a new session beside it, and its Remove from split makes it a card again. The dock is remembered, but after a restart it keeps only the sessions the app opens again by itself: plain terminals and the session you were in. Other agent sessions leave it.
 
 ### Session windows
@@ -268,9 +279,11 @@ The chevron before a project in the sidebar opens its **sessions drawer** under 
 ![Project View session workspace](build/project-view-session.png)
 
 - **Grouping** — The combo beside the search field groups every drawer by **Time** (today, yesterday, this week...), **Track**, or **State** (needs input, running, idle).
+- **Split pages** — The sessions [split](#split-panes) in one page, terminals too, are one group: a heading with the name of the one at the top left of the page, and all of them indented under it, in the order of their panes. When that one leaves the page (Remove from split, an archive, a terminal that ends), the next one gives the name; a session left alone is a row again. The group stays whole, in the first section that would have one of its sessions (Pinned when one is starred, Now when one is running), where its first session would be: splitting a session does not move it. A click on the name shows the page, the arrow folds the group; folded, a dot says what its sessions are doing.
 - **Rows** — Each row shows the title, the track, the CLI, its age, and message count. Right-click a project, track, or session for its actions.
 - **Ordering** — Projects and sessions are ordered by their last event: a new session started, a turn finished, or the CLI asked for something. Opening or resuming a session does not move it, so the list holds still under a click. A session that is still working does not move while its transcript grows, so two working sessions hold their places instead of leapfrogging.
 - **Archived** — Archived sessions sit in a closed "Archived" line at the foot of the list and under each track card. One click opens them, dimmed, in place.
+- **A star on GitHub** — After an hour of use, a box under the list asks for a star on GitHub, and its button opens the repository. Before it shows, Axiboard asks GitHub whether your account has already starred it, with the login of the GitHub CLI or, without one, the one Git keeps for github.com: if so, the box never comes. The question only reads, and the token is not kept. The X puts the box away for 30 days.
 
 The project's **Settings** tab is a list of rows: the name, the start folder, folders, the worktree branch, and the tracks. Changes save as you make them. Folder rows show the branch each folder is on, read from git when the page opens, and "modified" when there are uncommitted changes.
 
@@ -635,13 +648,18 @@ sudo pacman -S libxcrypt-compat
 
 ### Code signing
 
-Set these environment variables for signed distribution builds:
+**macOS.** A release is signed with Axiboard's own certificate, self-signed and the same for every version: macOS then takes each release as the same app, so the updater can put it in place of the one before, and the app's permissions and Keychain access stay. It is not an Apple Developer ID, so Gatekeeper still asks about a first download. `scripts/sign-mac.mjs` signs, and holds the fingerprint of the certificate; a build that has another one stops.
 
-| Platform | Variables |
+| Variable | What it is |
 |---|---|
-| macOS | `CSC_LINK` (p12 certificate) and `CSC_KEY_PASSWORD`, or sign via Keychain |
-| Windows | `CSC_LINK` and `CSC_KEY_PASSWORD` for EV/OV code signing |
-| Any | `CSC_IDENTITY_AUTO_DISCOVERY=false` to skip signing (CI artifact builds) |
+| `CSC_LINK` | The certificate with its key: the path of the `.p12` file, or its content in base64 |
+| `CSC_KEY_PASSWORD` | The password of the `.p12` file |
+
+Without them the app is signed ad hoc. It runs, and says when there is a new version, but macOS would not let it replace itself: it opens the download page.
+
+The release workflow has them as the secrets `MACOS_CERTIFICATE_BASE64` and `MACOS_CERTIFICATE_PASSWORD` of the `macos-signing` environment, which gives them to `main` and to the `v*` tags only; a tag without them stops. Keep a copy of the certificate and its password in a safe place: with another certificate, everybody installs the next version by hand.
+
+**Windows and Linux** packages are not signed.
 
 The macOS build uses custom entitlements in `build/entitlements.mac.plist` to allow JIT and unsigned memory execution, which the native modules require.
 
@@ -654,11 +672,11 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-To release locally instead, set `GH_TOKEN` to a GitHub personal access token with `repo` scope and run:
+Beside the packages, a release has what installed copies update from: `latest.yml`, `latest-mac.yml` and `latest-linux.yml`, which name each file with its SHA-512, and the `.blockmap` files, which let a copy download only what changed. electron-builder writes them, and `scripts/check-update-feed.mjs` checks them after each build. Never rename or replace a file of a published release: the copies that update would refuse it.
 
-```bash
-npm run release
-```
+### Updates of the app
+
+`src/main/app-updates.ts` runs [electron-updater](https://www.electron.build/auto-update) over the releases of this repository. It looks for a new version 5 seconds after the launch and every 4 hours, and downloads and installs only when asked. A copy run from its source and a [test package](../AGENTS.md#test-packages) do not update. `AXIBOARD_UPDATES=off` switches it off; `FORCE_UPDATER=1` tries it in a copy that has none (from the source it reads `dev-app-update.yml`).
 
 ### Project structure
 

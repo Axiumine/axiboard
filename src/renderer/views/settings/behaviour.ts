@@ -17,7 +17,6 @@ import type { FieldState } from './field-state';
 import { loadProjects } from '../../app/shell/projects';
 import { buildDonateBox } from '../donate/island';
 import { unmountIsland } from '../../app/mount';
-import { bindUpdates } from './updates';
 
 /** The control of each setting the panel draws. */
 export const CONTROL_IDS: Record<string, string> = {
@@ -327,7 +326,6 @@ export function bindPanel(c: Ctx): () => void {
   }
   const donateSlot = body.querySelector('#sv-donate');
   const donateBox = donateSlot ? donateSlot.appendChild(buildDonateBox()) : null;
-  const offUpdater = bindUpdates(body);
   const removeBtn = body.querySelector('#sv-remove-btn');
   if (removeBtn) {
     removeBtn.addEventListener('click', async () => {
@@ -342,7 +340,6 @@ export function bindPanel(c: Ctx): () => void {
   // What outlives the form when it goes: each one would keep it alive, and with it every form before.
   return () => {
     unbindSearch();
-    offUpdater?.();
     c.stores.improver.dispose();
     if (donateBox) unmountIsland(donateBox);
   };

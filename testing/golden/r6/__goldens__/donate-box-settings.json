@@ -30,7 +30,5 @@
       ]
     }
   ],
-  "storage": {
-    "donateBox": "{\"usageMs\":0,\"showAtMs\":3600000,\"hiddenUntil\":0,\"donated\":true}"
-  }
+  "storage": {}
 }

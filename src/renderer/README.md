@@ -138,7 +138,7 @@ Menu items (`ui/menu-model.ts`): `{ label, icon, hint, danger, disabled, muted, 
 
 | Folder | Area |
 |---|---|
-| `views/projects/` | The sidebar's project list: rows, drag order, session drawers, menus, `selectProject` (one live tree in `#projects-content`) |
+| `views/projects/` | The sidebar's project list: rows, drag order, session drawers, menus, `selectProject` (one live tree in `#projects-content`). The sessions split in one page are a group of a drawer, read from the saved layouts at each render (`split-groups.ts`) |
 | `views/project-page/` | A project's page: routing of the main area, header, Overview tab and track cards, Plan and Todos, side cards, Settings tab, project window mode |
 | `views/project-flows/`, `views/new-project/` | Track and project flows (rename, attach, snooze, remove …) and their dialogs; New project |
 | `views/sidebar/` | The sidebar in two windows, the Sessions tab's list (`sessions/`), the drop zone, tab tooltips |
@@ -157,8 +157,8 @@ Menu items (`ui/menu-model.ts`): `{ label, icon, hint, danger, disabled, muted, 
 | `views/knowledge/` | The Knowledge tab (the code graph) |
 | `views/project-env/` | The Preload tab, language servers, repository web links |
 | `views/schedules/` | Scheduled tasks and the New squad dialog |
-| `views/settings/`, `views/remote-access/`, `views/donate/` | Settings and Licenses, phone access, the donation box |
-| `views/notifications/` | The notification center: the bell of the sidebar's strip (`install.tsx`), its bubble (`NotificationsBubble.tsx`), the window of its own (`notifications.html`) and what both show (`NotificationCenter.tsx`, over `store.ts`); its rules are shared with the phone (`shared/src/notifications-model.ts`) |
+| `views/settings/`, `views/remote-access/`, `views/donate/`, `views/star/` | Settings and Licenses, phone access, the Settings' donation box, the box under the projects list that asks for a star |
+| `views/notifications/` | The notification center: the bell of the sidebar's strip (`install.tsx`), its bubble (`NotificationsBubble.tsx`), the window of its own (`notifications.html`) and what both show (`NotificationCenter.tsx`, over `store.ts`); Send (`SendDialog.tsx`, `send-files.ts`) and what another device sent (`SentDialog.tsx`), drawn beside the bubble by `NotificationDialogs.tsx`; its rules are shared with the phone (`shared/src/notifications-model.ts`, `send-model.ts`) |
 | `views/commands/`, `views/prompt-improver/`, `views/stats/`, `views/task-manager/`, `views/web/` | The tool windows and their in-page versions |
 
 Patterns in these views:

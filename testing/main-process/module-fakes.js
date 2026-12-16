@@ -114,7 +114,7 @@ function fakeBridge() {
 /** The fakes of one boot: `leaf` replaces what main requires by name, `patches` what it requires by path (src/main/<key>). */
 function createFakes(ctx) {
   const fakes = { cbm: fakeCbm(), hc: fakeHc(), remote: fakeRemoteServer(), control: fakeControlServer(), opencode: fakeOpencode(), bridge: fakeBridge() };
-  fakes.updater = Object.assign(new EventEmitter(), { checks: 0, checkError: null, checkForUpdates() { fakes.updater.checks += 1; return fakes.updater.checkError ? Promise.reject(fakes.updater.checkError) : Promise.resolve(); } });
+  fakes.updater = Object.assign(new EventEmitter(), { checks: 0, isUpdaterActive: () => true, checkForUpdates() { fakes.updater.checks += 1; return Promise.resolve(); } });
   fakes.pty = { spawned: [], spawn: (...args) => { fakes.pty.spawned.push(args); return {}; } };
   const realChildProcess = require('child_process');
   const spawn = (command, args, options) => {

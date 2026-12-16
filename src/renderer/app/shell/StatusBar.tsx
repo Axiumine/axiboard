@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The status bar (#status-bar) and the update toast (#update-toast) in React
-// (R22a; the old app.js wrote their text and built their nodes by hand). status-bar.ts
-// keeps the logic (what to show, when, the timers and the window.api calls)
-// and puts its result in two stores; these components draw them with the same
-// ids, classes, attributes and text as index.html's markup and the old app.js's nodes.
-// Each is mounted into its container at boot (status-bar.ts startStatusBar),
-// replacing the container's static children with the same ones.
-import { Fragment, useLayoutEffect } from 'react';
+// The status bar (#status-bar) in React (R22a; the old app.js wrote its text
+// and built its nodes by hand). status-bar.ts keeps the logic (what to show,
+// when, the timers and the window.api calls) and puts its result in a store;
+// the component draws it with the same ids, classes, attributes and text as
+// index.html's markup and the old app.js's nodes. It is mounted into its
+// container at boot (status-bar.ts startStatusBar), replacing the container's
+// static children with the same ones.
+import { Fragment } from 'react';
 import type { KeyboardEvent } from 'react';
 import { ObservableValue } from '../../state/observable';
 import { useValue } from '../../state/useStore';
@@ -154,53 +154,6 @@ export function StatusBar({ onOpenResources, onOpenQuota }: StatusBarProps) {
       </span>
       <span id="status-bar-activity" className={view.activity.className}>{view.activity.text}</span>
       <span id="status-bar-updater">{view.updater}</span>
-    </>
-  );
-}
-
-/** The update toast: null until an update was downloaded (index.html's own text, buttons that do nothing). */
-export interface UpdateToastView {
-  version: string;
-  releaseName?: string;
-  shown: boolean;
-}
-
-export const updateToastView = new ObservableValue<UpdateToastView | null>(null);
-
-export interface UpdateToastProps {
-  /** #update-toast itself: its `hidden` class follows the view (the container is index.html's). */
-  host: HTMLElement;
-  onRestart: () => void;
-  onDismiss: (version: string) => void;
-}
-
-export function UpdateToast({ host, onRestart, onDismiss }: UpdateToastProps) {
-  const view = useValue(updateToastView);
-  useLayoutEffect(() => {
-    if (view) host.classList.toggle('hidden', !view.shown);
-  }, [host, view]);
-  if (!view) {
-    return (
-      <>
-        <span id="update-toast-msg">Update ready — restart to apply</span>
-        <button id="update-restart-btn">Restart</button>
-        <button id="update-dismiss-btn">Later</button>
-      </>
-    );
-  }
-  const name = view.releaseName;
-  const notice = name && name !== `v${view.version}` && name !== view.version
-    ? <span className="update-summary">{name}</span>
-    : null;
-  return (
-    <>
-      <span id="update-toast-msg">
-        New Version Ready<br /><span className="update-version">{`v${view.version}`}</span>{' ('}
-        <a href="https://github.com/Axiumine/axiboard/releases" target="_blank" className="update-notes-link">release notes</a>
-        {')'}{notice}
-      </span>
-      <button id="update-restart-btn" onClick={onRestart}>Restart</button>
-      <button id="update-dismiss-btn" onClick={() => onDismiss(view.version)}>Later</button>
     </>
   );
 }

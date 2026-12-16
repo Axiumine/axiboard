@@ -33,7 +33,7 @@ import { withReveal } from '../sidebar/reveal';
 import { projectSearchResults } from '../sidebar/search-results';
 import { toggleSessionStar } from '../sidebar/sessions/actions';
 import { isSessionRunning, starIconSvg } from '../sidebar/sessions/model';
-import { splitMenuItems } from '../split/session-split';
+import { splitLayouts, splitMenuItems } from '../split/session-split';
 import { showJsonlViewer } from '../transcript/viewer';
 import { selectSession } from '../stopped-session/stopped-session';
 import { noteScreenOfThisWindow } from './env';
@@ -146,6 +146,7 @@ export const pageListEnv: ListEnv = {
   // The mouse's back button: main window only (see env.ts).
   get noteScreen() { return noteScreenOfThisWindow(); },
   get splitMenuItems() { return splitMenuItems as ListEnv['splitMenuItems']; },
+  splitLayouts: call(() => splitLayouts),
   // The openers (reveal.ts): a by-name call from the detached sidebar brings the main window forward first.
   launchTerminalSession: call(() => withReveal('launchTerminalSession', launchTerminalSession)),
   forkSession: call(() => withReveal('forkSession', forkSession)),

@@ -155,6 +155,15 @@ export function admits({ remoteAddress, given, key }: { remoteAddress?: string; 
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+/** Ends the connections that did not answer the last ping, and pings the others. */
+function beat(sockets: Iterable<Socket>): void {
+  for (const ws of sockets) {
+    if (!ws.isAlive) { ws.terminate(); continue; }
+    ws.isAlive = false;
+    try { ws.ping(); } catch {}
+  }
+}
+
 export function createRemoteServer({ protocol, auth, api, log, appVersion, desktopName, accessKey = () => null, routes = () => ({}), onStatus = () => {}, onClientClosed = () => {} }: {
   protocol: RemoteProtocol;
   auth: ReturnType<typeof createRemoteAuth>;
@@ -308,13 +317,7 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
       });
       httpServer.listen(port, '0.0.0.0', () => {
         state = { running: true, port: (httpServer!.address() as AddressInfo).port, error: null };
-        heartbeat = setInterval(() => {
-          for (const ws of wss!.clients as Set<Socket>) {
-            if (!ws.isAlive) { ws.terminate(); continue; }
-            ws.isAlive = false;
-            try { ws.ping(); } catch {}
-          }
-        }, HEARTBEAT_MS);
+        heartbeat = setInterval(() => { beat(wss!.clients as Set<Socket>); }, HEARTBEAT_MS);
         log.info(`[remote] listening on port ${state.port}`);
         reportStatus();
         resolve(status());
@@ -358,6 +361,11 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
     }
   }
 
+  /** An event for one device alone, in every connection it has: Axiboard Remote has one for each window. */
+  function sendTo(deviceId: string, event: string, args: unknown[]): void {
+    for (const client of clients) if (client.device.id === deviceId) send(client, { event, args });
+  }
+
   function sendProjectsChanged(client: Client): void {
     client.projectsTimer = null;
     client.lastProjectsChangedAt = Date.now();
@@ -380,5 +388,5 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
     }
   }
 
-  return { start, stop, status, eventSink, disconnectDevice };
+  return { start, stop, status, eventSink, sendTo, disconnectDevice };
 }

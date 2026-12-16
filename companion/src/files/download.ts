@@ -43,6 +43,16 @@ function decodedLength(base64: string): number {
   return Math.floor((base64.length * 3) / 4) - padding;
 }
 
+/** Where a file of the computer comes from: the piece at an offset. */
+export type Source = (offset: number) => Promise<Chunk>;
+
+/** A file inside a folder of a project. */
+const projectFile = (root: string, relativePath: string, ask: Request): Source => (
+  (offset) => ask('read-project-file-chunk', [root, relativePath, offset], { timeoutMs: CHUNK_TIMEOUT_MS }));
+
+/** A file another device sent to this one (notifications/send.ts). */
+export const sentFile = (id: string): Source => (offset) => request('read-sent-file-chunk', [id, offset], { timeoutMs: CHUNK_TIMEOUT_MS });
+
 /**
  * Read a file of the computer piece by piece, giving each piece (base64) to
  * `write` in order. Stops with CHANGED when the file changes on the way, and
@@ -53,12 +63,10 @@ function decodedLength(base64: string): number {
  * from the same place; `onWaiting` says when it starts and stops waiting.
  * Without it, or for an error the computer sent back, the download stops.
  */
-export async function readFileChunks(
-  root: string,
-  relativePath: string,
+export async function readPieces(
+  source: Source,
   write: (base64: string) => Promise<void>,
-  { request, onProgress, cancelled = () => false, waitForConnection, onWaiting }: {
-    request: Request;
+  { onProgress, cancelled = () => false, waitForConnection, onWaiting }: {
     onProgress?: (received: number, size: number) => void;
     cancelled?: () => boolean;
     waitForConnection?: () => Promise<void>;
@@ -71,7 +79,7 @@ export async function readFileChunks(
     if (cancelled()) throw new DownloadCancelled();
     let piece: Chunk;
     try {
-      piece = await request('read-project-file-chunk', [root, relativePath, offset], { timeoutMs: CHUNK_TIMEOUT_MS });
+      piece = await source(offset);
     } catch (err) {
       if (!(err instanceof ConnectionError) || !waitForConnection) throw err;
       onWaiting?.(true);
@@ -90,6 +98,16 @@ export async function readFileChunks(
     // Nothing more to read before the end: the file got shorter.
     if (bytes <= 0) throw new Error(CHANGED);
   }
+}
+
+/** The same for a file inside a folder of a project. */
+export function readFileChunks(
+  root: string,
+  relativePath: string,
+  write: (base64: string) => Promise<void>,
+  { request: ask, ...following }: { request: Request } & Parameters<typeof readPieces>[2],
+): Promise<number> {
+  return readPieces(projectFile(root, relativePath, ask), write, following);
 }
 
 /** What Windows keeps for its devices, with any extension: a file of that name goes nowhere. */
@@ -189,12 +207,17 @@ export function freeName(name: string, taken: ReadonlySet<string>): string {
  * Rejects with a message to show.
  */
 export function downloadProjectFile(root: string, relativePath: string, name: string): Promise<DownloadOutcome> {
+  return downloadFrom(projectFile(root, relativePath, request), name);
+}
+
+/** The same for a file from anywhere on the computer. */
+export function downloadFrom(source: Source, name: string): Promise<DownloadOutcome> {
   return oneTransfer(async () => {
     const dir = new Directory(Paths.cache, 'downloads');
     try {
       // Also clears what a download before left behind (the app quit while it ran).
       const file = emptyFile(dir, name);
-      await keptAwake(() => { showInBar(name); return fetchInto(file, root, relativePath); });
+      await keptAwake(() => { showInBar(name); return fetchInto(file, source); });
       await whenOnScreen();
       return Platform.OS === 'android' ? await saveInFolder(file) : await share(file);
     } catch (err) {
@@ -239,7 +262,7 @@ export function downloadProjectFiles(root: string, items: DownloadItem[]): Promi
           showInBar(item.name, { index: i + 1, count: items.length });
           try {
             const file = emptyFile(dir, item.name);
-            await fetchInto(file, root, item.relativePath);
+            await fetchInto(file, projectFile(root, item.relativePath, request));
             await saveInto(file, subfolder(folder, item.folders, made));
             outcome.done++;
           } catch (err: any) {
@@ -282,12 +305,17 @@ export type KnownContent = { text: string } | { base64: string };
  * until the next share: the app it went to may still be reading it.
  */
 export function shareProjectFile(root: string, relativePath: string, name: string, known?: KnownContent): Promise<'shared' | 'cancelled'> {
+  return shareFrom(projectFile(root, relativePath, request), name, known);
+}
+
+/** The same for a file from anywhere on the computer. */
+export function shareFrom(source: Source, name: string, known?: KnownContent): Promise<'shared' | 'cancelled'> {
   return oneTransfer(async () => {
     try {
       const file = emptyFile(new Directory(Paths.cache, 'shared'), name);
       if (known && 'text' in known) await file.write(known.text);
       else if (known) await file.write(known.base64, { encoding: 'base64' });
-      else await keptAwake(() => { showInBar(name); return fetchInto(file, root, relativePath); });
+      else await keptAwake(() => { showInBar(name); return fetchInto(file, source); });
       await whenOnScreen();
       await share(file);
       return 'shared';
@@ -308,8 +336,8 @@ function emptyFile(dir: Directory, name: string): File {
 }
 
 /** Download a file of the computer into `file`, with its progress in the bar (showInBar first). */
-async function fetchInto(file: File, root: string, relativePath: string) {
-  await readFileChunks(root, relativePath, (base64) => file.write(base64, { encoding: 'base64', append: true }), { request, ...barProgress });
+async function fetchInto(file: File, source: Source) {
+  await readPieces(source, (base64) => file.write(base64, { encoding: 'base64', append: true }), barProgress);
 }
 
 /**

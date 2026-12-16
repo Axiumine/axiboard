@@ -54,6 +54,13 @@ test('a push that changes companion/ or shared/ runs the typechecks and the lint
   assert.equal(callsOf(stubs, 'npm').length, 6);
 });
 
+test('a push with --no-lint runs the typechecks alone', async (t) => {
+  const { root, first, stubs } = repository(t);
+  const companion = commit(root, 'companion/src/a.ts');
+  assert.deepEqual(await check(root, ['--no-lint'], push(companion, first)), { status: 0, text: '' });
+  assert.deepEqual(callsOf(stubs, 'npm'), ['run --silent typecheck', 'run --silent desktop:typecheck']);
+});
+
 test('a new branch is compared with origin/main, and a commit that is not here with it too', async (t) => {
   const { root, first } = repository(t);
   const { reachesCompanion } = await load();

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Send, in the notification center: a text and files, up to 500 MB each, from the computer to your phones and the computers with Axiboard Remote, from one of them to the computer, or from one to the others. Write, drop or choose the files (on a phone, pick files, photos and videos) and tick who gets it. It arrives as a notification on each, read on one and still to read on the others; its files are saved where you want them, and wait on the computer for who is offline. A device whose app is older is shown as one to update.
+- In the sidebar, the sessions and terminals split in one page are a group, under the name of the one at the top left of the page; when that one leaves, the next gives the name. A new session beside another no longer goes to the top of the project's list by itself. The group folds, and a click on its name shows the page.
+- Updates from inside the app, at the end of Settings › Application: Axiboard says when there is a new version, downloads it when you press Download and installs it when you press Restart. This one is still installed by hand, as the versions before it cannot update themselves.
+
+### Changed
+
+- The Mac app is signed with a certificate of Axiboard's own, the same for every version. After this update macOS may ask once more for the Keychain password and the app's permissions, then no longer at each version.
+- The box under the projects list asks for a star on GitHub, no longer for a donation. It stays away when the GitHub account in use, gh's or the one Git keeps for github.com, has already starred the repository. The donation box is only at the end of Settings › Application.
+
 ### Fixed
 
 - Git › History: every change in the Branches dropdown shows in the graph at once. A branch or tag taken out loses its label, also where another branch keeps its commits in sight, and so do the remote branches with Show Remote off. Deselect All on the branches empties the graph, where the release tags used to bring the whole history back; tags picked one by one still show what they reach. Ticks made quickly one after the other are no longer lost, and a branch deleted since it was selected no longer leaves the graph empty.

@@ -5,7 +5,9 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { NotificationCenter } from '@/components/notifications/NotificationCenter';
+import { useCanSend } from '@/components/notifications/NotificationDialogs';
 import { useWindowHeight } from '@/layout/size';
+import { useCenterDialogs } from '@/notifications/dialogs';
 import { chrome, colors, spacing } from '@/theme';
 import { openWindow, useCanOpenWindows } from '@/windows/open';
 
@@ -20,11 +22,17 @@ const SHEET = chrome.pageTabs.background;
  * The notification center on a computer, as the desktop opens it: a speech
  * bubble out of the bell in the strip, over the sidebar, as tall as its list.
  * A click elsewhere, its X, Escape or a session opened from it close it; its
- * button opens it in a window of its own, which stays.
+ * button opens it in a window of its own, which stays. Send opens its dialog in
+ * the bubble's place.
  */
 export function NotificationsBubble({ bell, strip, onClose }: { bell: Area; strip: Area; onClose: () => void }) {
   const height = useWindowHeight();
   const canPopOut = useCanOpenWindows();
+  const canSend = useCanSend();
+  const send = () => {
+    onClose();
+    useCenterDialogs.getState().openSend();
+  };
   const { tail, ...place } = bubblePlace(bell, strip, height - STATUS_BAR_HEIGHT);
   const popOut = () => {
     openWindow({ kind: 'notifications' });
@@ -37,6 +45,12 @@ export function NotificationsBubble({ bell, strip, onClose }: { bell: Area; stri
         <View style={styles.sheet}>
           <View style={styles.head}>
             <Text style={styles.title}>Notifications</Text>
+            {canSend ? (
+              <Pressable style={({ pressed }) => [styles.send, pressed && styles.pressed]} onPress={send} accessibilityRole="button" accessibilityLabel="Send a text or files to your devices">
+                <Ionicons name="paper-plane-outline" size={15} color={colors.textDim} />
+                <Text style={styles.sendText}>Send</Text>
+              </Pressable>
+            ) : null}
             {canPopOut ? <HeadButton icon="open-outline" label="Open Notifications in a window" onPress={popOut} /> : null}
             <HeadButton icon="close" label="Close" onPress={onClose} />
           </View>
@@ -69,6 +83,8 @@ const styles = StyleSheet.create({
   tail: { position: 'absolute', top: -TAIL },
   head: { flexDirection: 'row', alignItems: 'center', paddingLeft: spacing.lg, paddingRight: spacing.sm, paddingTop: spacing.sm },
   title: { flex: 1, color: colors.text, fontSize: 16, fontWeight: '600' },
+  send: { height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.sm },
+  sendText: { color: colors.textDim, fontSize: 14, fontWeight: '600' },
   headButton: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.6 },
 });

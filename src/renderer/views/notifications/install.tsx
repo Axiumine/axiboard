@@ -3,7 +3,8 @@
 // The notification center in the pages: the bell in the sidebar's strip of
 // index.html, with the number of the unread ones in it and the bubble it opens,
 // and the window of its own (notifications.html).
-import { unreadText } from '../../../../shared/src/notifications-model';
+import { countsFor, unreadText } from '../../../../shared/src/notifications-model';
+import { DESKTOP } from '../../../../shared/src/send-model';
 import { mountIsland } from '../../app/mount';
 import { projectWindow, sessionWindow } from '../../app/shell/window-mode';
 import { ObservableValue } from '../../state/observable';
@@ -13,6 +14,7 @@ import { appendToPageBody } from '../../ui/overlay-target';
 import { byIdInPage } from '../sidebar/page-lookups';
 import { setTabFigure } from '../sidebar/tab-figures';
 import { NotificationCenter } from './NotificationCenter';
+import { NotificationDialogs, SendButton } from './NotificationDialogs';
 import { NotificationsBubble } from './NotificationsBubble';
 import { bellIcon } from './icons';
 import { NotificationsStore, notificationsApi } from './store';
@@ -25,7 +27,7 @@ async function followUnread(): Promise<void> {
   let wanted = true;
   const draw = (): void => { setTabFigure('notifications', wanted ? unreadText(unread) : ''); };
   const follow = (settings: Settings): void => { wanted = settings?.notificationsNumber !== false; draw(); };
-  notificationsApi().onNotificationsChanged((counts) => { unread = counts.unread; draw(); });
+  notificationsApi().onNotificationsChanged((counts, own) => { unread = countsFor(counts, own, DESKTOP).unread; draw(); });
   window.api.onGlobalSettingsChanged((change) => { follow((change as { settings: Settings }).settings); });
   follow(await window.api.getSetting('global') as Settings);
   unread = (await notificationsApi().getNotifications('unread')).counts.unread;
@@ -43,7 +45,7 @@ export function startNotifications(): void {
   const host = document.createElement('div');
   host.hidden = true;
   appendToPageBody(host);
-  mountIsland(host, <NotificationsBubble bell={bell} shown={shown} />, { sync: true });
+  mountIsland(host, <><NotificationsBubble bell={bell} shown={shown} /><NotificationDialogs /></>, { sync: true });
   void followUnread();
 }
 
@@ -60,9 +62,11 @@ export function installNotificationsWindow(): void {
     <>
       <div className="notif-head">
         <h3 className="notif-heading">Notifications</h3>
+        <SendButton />
         <WindowPin />
       </div>
       <NotificationCenter store={new NotificationsStore()} onOpened={() => undefined} />
+      <NotificationDialogs />
     </>
   ));
 }

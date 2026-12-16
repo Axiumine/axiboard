@@ -387,6 +387,27 @@ test('a session belongs to one layout per scope and follows a re-key', () => {
   assert.equal(saved.layouts.L4.scope, 'main');
 });
 
+test('a watched store says when the sessions of its layouts change, or their order', () => {
+  // Not a name of the classic script: it comes from the module.
+  const { watchTileStore } = require('../src/renderer/views/tiles/tile-layout-model.ts');
+  const said = [];
+  const store = watchTileStore(createTileStore(memoryStorage()), () => said.push(plain(store.all().map(l => tileIds(l.tree)))));
+  const tells = (change) => { said.length = 0; change(); return plain(said); };
+
+  assert.deepEqual(tells(() => store.set('L1', split('row', leaf('A'), leaf('B')), 'main')), [[['A', 'B']]], 'a split');
+  assert.deepEqual(tells(() => store.set('L1', split('row', leaf('B'), leaf('A')), 'main')), [[['B', 'A']]], 'a pane moved');
+  assert.deepEqual(tells(() => store.set('L1', split('row', leaf('B'), leaf('A'), 0.7), 'main')), [], 'a divider dragged');
+  assert.deepEqual(tells(() => store.rekey('A', 'A2')), [[['B', 'A2']]], 'a session that changed id');
+  assert.deepEqual(tells(() => store.rekey('nobody', 'X')), []);
+  assert.deepEqual(tells(() => store.forget('A2')), [[]], 'a session gone for good: one is left, and the layout goes');
+  store.set('L2', split('col', leaf('C'), leaf('D')), 'main');
+  assert.deepEqual(tells(() => store.drop('L2')), [[]]);
+  assert.deepEqual(tells(() => store.drop('L2')), []);
+  // Reading is the store's own.
+  store.set('L3', split('row', leaf('E'), leaf('F')), 'main');
+  assert.equal(store.layoutOf('F').id, 'L3');
+});
+
 test('unreadable, invalid or unavailable saved layouts read as none', () => {
   const bad = ratio => JSON.stringify({ v: 1, layouts: { X: { tree: split('row', leaf('A'), leaf('B'), ratio), scope: 'main', updatedAt: 1 } } });
   for (const raw of ['{nope', 'null', '[]', '{"v":1,"layouts":[]}', bad(0.95), JSON.stringify({ v: 1, layouts: { X: { tree: leaf('A'), scope: 'main' } } })]) {

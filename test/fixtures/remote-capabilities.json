@@ -72,8 +72,8 @@
   "kind": "channel"
  },
  "delete-all-notifications": {
-  "params": 2,
-  "kind": "channel"
+  "params": 3,
+  "kind": "local"
  },
  "delete-graphs": {
   "params": 2,
@@ -81,7 +81,7 @@
  },
  "delete-notifications": {
   "params": 1,
-  "kind": "channel"
+  "kind": "local"
  },
  "delete-project": {
   "params": 1,
@@ -308,8 +308,8 @@
   "kind": "local"
  },
  "get-notifications": {
-  "params": 2,
-  "kind": "channel"
+  "params": 3,
+  "kind": "local"
  },
  "get-opened-files": {
   "params": 0,
@@ -418,6 +418,10 @@
  "get-schedule-context": {
   "params": 1,
   "kind": "channel"
+ },
+ "get-send-targets": {
+  "params": 0,
+  "kind": "local"
  },
  "get-session-alerts": {
   "params": 0,
@@ -580,12 +584,12 @@
   "kind": "local"
  },
  "move-all-notifications": {
-  "params": 3,
-  "kind": "channel"
+  "params": 4,
+  "kind": "local"
  },
  "move-notifications": {
   "params": 2,
-  "kind": "channel"
+  "kind": "local"
  },
  "paste-project-entry": {
   "params": 5,
@@ -614,6 +618,10 @@
  "read-project-git-edit-file": {
   "params": 3,
   "kind": "channel"
+ },
+ "read-sent-file-chunk": {
+  "params": 2,
+  "kind": "local"
  },
  "read-session-before": {
   "params": 3,
@@ -702,6 +710,10 @@
  "search-sessions": {
   "params": 2,
   "kind": "channel"
+ },
+ "send-notification": {
+  "params": 1,
+  "kind": "local"
  },
  "set-file-pinned": {
   "params": 2,
@@ -829,6 +841,10 @@
  },
  "upload-project-file-chunk": {
   "params": 4,
+  "kind": "local"
+ },
+ "upload-sent-file-chunk": {
+  "params": 2,
   "kind": "local"
  },
  "worktree-attach": {

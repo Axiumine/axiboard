@@ -40,12 +40,11 @@
     "electron-dev": "npm run bundle && AXIBOARD_DATA_DIR=\"$HOME/.axiboard-dev\" electron .",
     "version:set": "node scripts/version.mjs",
     "generate-icons": "node scripts/generate-icons.js && node scripts/generate-dmg-background.js",
-    "build": "npm run bundle && electron-builder",
-    "build:mac": "npm run bundle && electron-builder --mac && node scripts/postinstall.js",
-    "build:mac:arm64": "npm run bundle && electron-builder --mac --arm64 && node scripts/postinstall.js",
-    "build:win": "npm run bundle && electron-builder --win",
-    "build:linux": "npm run bundle && electron-builder --linux",
-    "release": "npm run bundle && electron-builder --publish always",
+    "build": "npm run bundle && electron-builder --publish never",
+    "build:mac": "npm run bundle && electron-builder --mac --publish never && node scripts/postinstall.js",
+    "build:mac:arm64": "npm run bundle && electron-builder --mac --arm64 --publish never && node scripts/postinstall.js",
+    "build:win": "npm run bundle && electron-builder --win --publish never",
+    "build:linux": "npm run bundle && electron-builder --linux --publish never",
     "preinstall": "node scripts/check-node.mjs",
     "postinstall": "node scripts/postinstall.js",
     "bundle": "rm -rf build/licenses/meta && npm run build:main && npm run build:renderer && npm run bundle:pptx && npm run bundle:notices",
@@ -111,6 +110,7 @@
     "@codemirror/state": "^6.5.4",
     "@codemirror/view": "^6.44.3",
     "@ddietr/codemirror-themes": "^1.5.2",
+    "@electron/osx-sign": "1.3.3",
     "@eslint/js": "^10.0.1",
     "@lezer/highlight": "^1.2.5",
     "@napi-rs/canvas": "^1.2.1",
@@ -194,7 +194,11 @@
       "node_modules/better-sqlite3/**",
       "node_modules/node-pty/**"
     ],
-    "publish": null,
+    "publish": {
+      "provider": "github",
+      "owner": "Axiumine",
+      "repo": "axiboard"
+    },
     "afterPack": "scripts/after-pack.js",
     "mac": {
       "target": [
@@ -220,6 +224,7 @@
       "gatekeeperAssess": false,
       "notarize": false,
       "identity": "-",
+      "sign": "./scripts/sign-mac.mjs",
       "extendInfo": {
         "CFBundleDocumentTypes": [
           {

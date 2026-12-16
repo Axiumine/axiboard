@@ -4,6 +4,7 @@
 // a few small project calls (remote-api.js and the remote-* modules): JSON, as
 // call() sends it, so undefined comes as null. Moved from the phone app's modules.
 
+import type { SentFile } from '../notifications-model';
 import type { Project } from './dto';
 
 /** An answer that says only whether it worked. */
@@ -47,6 +48,9 @@ export type FileChunk = { ok?: boolean; error?: string; size?: number; modified?
 
 /** upload-project-file-chunk. */
 export type UploadAnswer = { ok?: boolean; error?: string; relativePath?: string; name?: string };
+
+/** upload-sent-file-chunk: `file` after the last piece, for send-notification to name by its id. */
+export type SentUploadAnswer = { ok?: boolean; error?: string; received?: number; file?: SentFile };
 
 /** read-session-tail, read-session-entries and read-session-before. */
 export type SessionRead = { entries?: any[]; cursor?: number; reset?: boolean; earlier?: number; before?: number; error?: string };

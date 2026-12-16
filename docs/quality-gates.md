@@ -6,6 +6,8 @@ So `main` can hold something a gate will stop. `npm run check` (the static check
 
 The release never trusts the hooks: a hook can be skipped (`git push --no-verify` exists, even if AGENTS.md forbids it), so every check a hook runs is run again for the tag.
 
+ESLint on the whole tree and the tests with coverage can load a computer for minutes, more so with several pushes at once. With `AXIBOARD_SKIP_SLOW_CHECKS=1` in the environment the pre-push hook leaves them out (the lint of `companion/` and the coverage gate too), says so, and runs its other checks. The staged files were linted at each commit, and the release runs everything whatever the variable says: a test that breaks is then found at the tag, or by `npm run check`. It is the only way to skip a check of a hook: `--no-verify` stays forbidden.
+
 ## The pipeline
 
 | Stage | Check | Tool | Gate |
@@ -20,7 +22,7 @@ The release never trusts the hooks: a hook can be skipped (`git push --no-verify
 | pre-push | the Node of `engines.node` (Node 24) | `scripts/hooks.ts`, `scripts/check-node.mjs` | stops before any check |
 | pre-push | typecheck | `tsc` over every tsconfig | zero errors |
 | pre-push | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` | `scripts/check-strict-types.ts` | ratchet, `.strict-types-baseline.json` |
-| pre-push | lint of the whole tree | ESLint | zero findings outside `eslint-suppressions.json` |
+| pre-push, unless `AXIBOARD_SKIP_SLOW_CHECKS=1` | lint of the whole tree | ESLint | zero findings outside `eslint-suppressions.json` |
 | pre-push | unused files, exports, types, dependencies | Knip via `scripts/check-knip.ts` | ratchet, `.knip-baseline.json` |
 | pre-push | unused locals, private members and imports | `noUnusedLocals` in `tsconfig.base.json` (typecheck), and ESLint `no-unused-vars` | none: no new one |
 | pre-push | import rules and cycles | dependency-cruiser (`.dependency-cruiser.cjs`) | zero new, `.dependency-cruiser-known-violations.json` |

@@ -3,10 +3,13 @@
 // The typed window.api: every member the preload exposes, in step with API_TABLE (api-table.ts). Arguments and results are unknown
 // until typed; what is checked is that a member exists and how it is called (an on* takes a callback and returns its unsubscribe).
 import type { GenUiRecord } from '../genui-types';
+import type { GithubStar } from '../repository';
 import type { CommandsApi } from './commands-api';
 import type { NotificationsApi } from './notifications-api';
+import type { SentApi } from './sent-api';
 import type { ShortcutsApi } from './shortcuts-api';
 import type { UntitledApi } from './untitled-api';
+import type { UpdaterApi } from './updater-api';
 
 export type Unsubscribe = () => void; // what every on* returns: removes the listener it added
 
@@ -17,8 +20,9 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi extends CommandsApi, NotificationsApi, ShortcutsApi, UntitledApi {
+export interface WindowApi extends CommandsApi, NotificationsApi, SentApi, ShortcutsApi, UntitledApi, UpdaterApi {
   getPlans(): Promise<unknown>;
+  getGithubStar(): Promise<GithubStar>;
   getSidebarCounts(): Promise<unknown>;
   readPlan(filename?: unknown, dir?: unknown): Promise<unknown>;
   savePlan(filePath?: unknown, content?: unknown): Promise<unknown>;
@@ -313,10 +317,6 @@ export interface WindowApi extends CommandsApi, NotificationsApi, ShortcutsApi, 
   onTaskStateChanged(callback: (run: unknown) => void): Unsubscribe;
   onProjectTasksChanged(callback: (projectPath: unknown) => void): Unsubscribe;
   getAppVersion(): Promise<unknown>;
-  updaterCheck(): Promise<unknown>;
-  updaterDownload(): Promise<unknown>;
-  updaterInstall(): Promise<unknown>;
-  onUpdaterEvent(callback: (type: unknown, data: unknown) => void): Unsubscribe;
   onMcpOpenDiff(callback: (sessionId: unknown, diffId: unknown, data: unknown) => void): Unsubscribe;
   onMcpOpenFile(callback: (sessionId: unknown, data: unknown) => void): Unsubscribe;
   onMcpCloseAllDiffs(callback: (sessionId: unknown) => void): Unsubscribe;

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // One notification of the center: its icon, with how many times it was raised
-// in it, what it says and when; a click opens its session, and the buttons at
-// its right are what its box offers (notifications-model.ts).
+// in it, what it says and when; a click opens its session, or what another
+// device sent, and the buttons at its right are what its box offers
+// (notifications-model.ts).
 import type { CSSProperties, ReactElement } from 'react';
 import { aboutText, actionsFor, countText, kindLabel } from '../../../../shared/src/notifications-model';
 import type { NotificationAction, UserNotification } from '../../../../shared/src/notifications-model';
+import { filesText } from '../../../../shared/src/send-model';
 import { FIGURE_SIDE, Figure, figureSide } from '../../ui/Figure';
 import { Icon } from '../../ui/Icon';
 import { ICONS, PICONS } from '../../ui/icons';
@@ -31,16 +33,16 @@ function KindIcon({ kind, count }: Readonly<Pick<UserNotification, 'kind' | 'cou
 
 export interface NotificationRowProps {
   item: UserNotification;
-  onOpen: (id: number) => void;
+  onOpen: (item: UserNotification) => void;
   onAction: (action: NotificationAction, id: number) => void;
 }
 
 export function NotificationRow({ item, onOpen, onAction }: Readonly<NotificationRowProps>): ReactElement {
-  const about = aboutText(item);
+  const about = aboutText(item) || filesText(item.files ?? []);
   const raised = new Date(item.lastAt);
   return (
     <li className={`notif-row notif-row--${item.box}`}>
-      <button type="button" className="notif-open" title="Open its session" onClick={() => { onOpen(item.id); }}>
+      <button type="button" className="notif-open" title={item.kind === 'sent' ? 'Open it' : 'Open its session'} onClick={() => { onOpen(item); }}>
         <KindIcon kind={item.kind} count={item.count} />
         <span className="notif-words">
           <span className="notif-line">

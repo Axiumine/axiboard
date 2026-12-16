@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAlertBanner } from '@/notifications/banner';
-import { readNotification } from '@/notifications/queries';
+import { openAlert } from '@/notifications/queries';
 import { colors, spacing } from '@/theme';
 
 const SHOW_MS = 6000;
@@ -15,7 +14,7 @@ const SHOW_MS = 6000;
  * The banner that stands in for a session's system notification when the
  * system cannot show one (notifications not allowed): while the app is open,
  * a session you are not looking at needs you, finishes its turn or wants to
- * change a file. Tap to open the session or the change; it goes by itself.
+ * change a file, or another device sent something. Tap to open it; it goes by itself.
  * notifications/controller.ts decides what it shows.
  */
 export function AttentionToast() {
@@ -34,9 +33,7 @@ export function AttentionToast() {
     <Pressable
       onPress={() => {
         hide();
-        if (alert.notificationId !== undefined) readNotification(alert.notificationId);
-        if (alert.diffId) router.push({ pathname: '/ide-diff', params: { diffId: alert.diffId } });
-        else router.push({ pathname: '/session/[id]', params: { id: alert.sessionId } });
+        openAlert(alert);
       }}
       style={[styles.toast, { top: insets.top + spacing.sm }, alert.kind === 'attention' && styles.attention]}
       accessibilityRole="alert"

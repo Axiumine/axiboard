@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The status bar and the update toast (StatusBar.tsx) drawn from their stores: the counts, the resources with their levels,
-// the quota gauge of each CLI, what main says it does, and the toast of an update that is ready.
+// The status bar (StatusBar.tsx) drawn from its store: the counts, the resources with their levels, the quota gauge of
+// each CLI, and what main says it does.
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import {
-  StatusBar, UpdateToast, shortQuotaLabel, statusBarView, updateStatusBar, updateToastView,
-} from './StatusBar';
+import { StatusBar, shortQuotaLabel, statusBarView, updateStatusBar } from './StatusBar';
 import type { QuotaRow } from './StatusBar';
 
 const EMPTY = { info: '', resources: null, quota: null, quotaShown: false, activity: { text: '' }, updater: '' };
@@ -14,7 +12,6 @@ const EMPTY = { info: '', resources: null, quota: null, quotaShown: false, activ
 afterEach(() => {
   act(() => {
     statusBarView.set({ ...EMPTY });
-    updateToastView.set(null);
   });
 });
 
@@ -112,43 +109,5 @@ describe('the status bar', () => {
     expect(container.querySelector('.quota-group-claude .quota-runtime-icon')?.getAttribute('title')).toBe('Claude');
     fireEvent.click(quota);
     expect(openQuota).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('the update toast', () => {
-  const host = () => document.createElement('div');
-
-  test('before an update it has the markup\'s own text and buttons that do nothing', () => {
-    const { container } = render(<UpdateToast host={host()} onRestart={() => {}} onDismiss={() => {}} />);
-    expect(container.querySelector('#update-toast-msg')?.textContent).toBe('Update ready — restart to apply');
-    expect(container.querySelector('#update-restart-btn')?.textContent).toBe('Restart');
-    expect(container.querySelector('#update-dismiss-btn')?.textContent).toBe('Later');
-  });
-
-  test('an update that is ready names its version and its release, and the buttons restart or put it off', () => {
-    const element = host();
-    element.classList.add('hidden');
-    const restart = vi.fn();
-    const dismiss = vi.fn();
-    const { container } = render(<UpdateToast host={element} onRestart={restart} onDismiss={dismiss} />);
-    act(() => { updateToastView.set({ version: '1.2.3', releaseName: 'Spring cleaning', shown: true }); });
-    expect(container.querySelector('.update-version')?.textContent).toBe('v1.2.3');
-    expect(container.querySelector('.update-summary')?.textContent).toBe('Spring cleaning');
-    expect(container.querySelector('.update-notes-link')?.getAttribute('href')).toBe('https://github.com/Axiumine/axiboard/releases');
-    expect(element.classList.contains('hidden')).toBe(false);
-    fireEvent.click(container.querySelector('#update-restart-btn') as HTMLElement);
-    fireEvent.click(container.querySelector('#update-dismiss-btn') as HTMLElement);
-    expect(restart).toHaveBeenCalledTimes(1);
-    expect(dismiss).toHaveBeenCalledWith('1.2.3');
-    act(() => { updateToastView.set({ version: '1.2.3', shown: false }); });
-    expect(element.classList.contains('hidden')).toBe(true);
-  });
-
-  test('a release name that is only the version is not shown twice', () => {
-    const { container } = render(<UpdateToast host={host()} onRestart={() => {}} onDismiss={() => {}} />);
-    for (const releaseName of ['v1.2.3', '1.2.3', undefined]) {
-      act(() => { updateToastView.set({ version: '1.2.3', ...(releaseName === undefined ? {} : { releaseName }), shown: true }); });
-      expect(container.querySelector('.update-summary')).toBeNull();
-    }
   });
 });

@@ -89,6 +89,8 @@ test('a revoked device is forgotten, and the list never shows keys', () => {
   const phone = nacl.box.keyPair();
   const { device } = auth.completePairing(auth.startPairing().code, phone.publicKey, 'Phone');
   auth.touchDevice(device.id);
+  auth.changeDevice(device.id, { takesSent: true });
+  assert.equal(auth.devices()[0].takesSent, true);
   const [listed] = auth.listDevices();
   assert.deepEqual(Object.keys(listed).sort(), ['id', 'lastSeenAt', 'name', 'pairedAt']);
   assert.ok(listed.lastSeenAt);

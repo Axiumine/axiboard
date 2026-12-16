@@ -89,7 +89,7 @@ test('the session window is gated like a project window', () => {
 
   // No Session Overview, nor the usage time the main window counts.
   assert.ok(body(read('session-overview.js'), 'function sessionOverviewUnavailable()').includes('!!projectWindow() || !!sessionWindow()'));
-  assert.ok(require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/renderer/views/donate/DonateBox.tsx'), 'utf8').includes('const mainWindow = !projectWindow() && !sessionWindow();'));
+  assert.ok(require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/renderer/views/star/StarBox.tsx'), 'utf8').includes('if (projectWindow() || sessionWindow()) return undefined;'));
 
   // The terminal area alone, at the window's full size.
   const style = read('style.css');

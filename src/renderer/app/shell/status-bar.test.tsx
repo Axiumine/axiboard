@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The status bar's logic: the counts, the memory of the rows, the resources, the updater's words, the quota gauges of both
+// The status bar's logic: the counts, the memory of the rows, the resources, the quota gauges of both
 // CLIs and the Claude accounts. The store of the bar, the accounts' store and the usage maths are the real ones.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -215,22 +215,6 @@ describe('refreshResourceStatus', () => {
     api.getProcessUsage.mockRejectedValue(new Error('no usage'));
     await expect(sb.refreshResourceStatus()).resolves.toBeUndefined();
     expect(resources(view)).toBeNull();
-  });
-});
-
-describe('the updater status', () => {
-  it('shows a text, which goes after its duration, and a new one cancels the old timer', async () => {
-    vi.useFakeTimers();
-    const { sb, view } = await load();
-    sb.setUpdaterStatus('first', 1000);
-    expect(view.statusBarView.get().updater).toBe('first');
-    sb.setUpdaterStatus('second');
-    expect(view.statusBarView.get().updater).toBe('second');
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(view.statusBarView.get().updater).toBe('second');
-    sb.setUpdaterStatus('third', 1000);
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(view.statusBarView.get().updater).toBe('');
   });
 });
 

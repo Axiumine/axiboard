@@ -58,7 +58,7 @@ const { isTokenVar, newLaunchId, sessionMcpOptions, removeSessionMcpFiles, remov
 const { launchedClaudeSettings, guardHooks, writeGuardRules, followGuardRules } = require('./launched-settings') as typeof import('./launched-settings');
 const { createSessionNotices } = require('./session-notices') as typeof import('./session-notices');
 const { createAlertCentre } = require('./app/session-alert-wiring') as import('./app/session-alert-wiring-types').AlertWiringModule;
-const { NotificationCenter, NotificationStore, registerNotifications } = require('./notification-center') as import('./notification-center-types').NotificationCenterModule;
+const { createNotifications } = require('./app/notifications-wiring') as typeof import('./app/notifications-wiring');
 const { createSessionWindows } = require('./session-windows') as typeof import('./session-windows');
 const { createSidebarWindow } = require('./sidebar-window') as typeof import('./sidebar-window');
 const { listFoldersForPhone, createFolder, createPhoneFiles } = require('./remote-files') as typeof import('./remote-files');
@@ -125,7 +125,7 @@ const FileSelection = require('../../shared/src/file-selection') as typeof impor
 const { createDraftStore } = require('./file-drafts') as typeof import('./file-drafts');
 const fileTimeline = require('./file-timeline') as typeof import('./file-timeline');
 const projectSearch = require('./project-search') as typeof import('./project-search');
-const { readPlans, linkPlans, projectResolver } = require('./plans-source') as typeof import('./plans-source');
+const { readPlans, linkPlans, projectResolver, planPathForPhone } = require('./plans-source') as typeof import('./plans-source');
 const { resolveTerminalFiles, resolveDocumentLink } = require('./terminal-file-links') as typeof import('./terminal-file-links');
 const { createCommandCatalog } = require('./command-catalog') as typeof import('./command-catalog');
 const { createDocsRefresher } = require('./command-docs-refresh') as typeof import('./command-docs-refresh');
@@ -140,31 +140,18 @@ const { createProcessMonitor } = require('./process-monitor') as typeof import('
 const { lastAssistantMessage } = require('./session-preview') as typeof import('./session-preview');
 
 
-// --- Auto-updater (only in packaged builds that ship an update feed) ---
-// A local build made with publish disabled has no app-update.yml, so it skips
-// the updater instead of failing every check.
-let autoUpdater = null;
-if ((app.isPackaged && fs.existsSync(path.join(process.resourcesPath, 'app-update.yml'))) || process.env.FORCE_UPDATER) {
-  autoUpdater = require('electron-updater').autoUpdater;
-  autoUpdater.logger = log;
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;
-  if (!app.isPackaged) autoUpdater.forceDevUpdateConfig = true;
-
-  function sendUpdaterEvent(type: string, data?: unknown) {
-    log.info(`[updater] ${type}`, data || '');
-    emit('updater-event', type, data);
-  }
-  autoUpdater.on('checking-for-update', () => sendUpdaterEvent('checking'));
-  autoUpdater.on('update-available', (info: unknown) => sendUpdaterEvent('update-available', info));
-  autoUpdater.on('update-not-available', (info: unknown) => sendUpdaterEvent('update-not-available', info));
-  autoUpdater.on('download-progress', (progress: unknown) => sendUpdaterEvent('download-progress', progress));
-  autoUpdater.on('update-downloaded', (info: unknown) => sendUpdaterEvent('update-downloaded', info));
-  autoUpdater.on('error', (err: Error | null | undefined) => {
-    log.error('[updater] Error:', err?.message || String(err));
-    emit('updater-event', 'error', { message: err?.message || String(err) });
-  });
-}
+// --- The app's own updates, from one release to the next (app-updates.ts) ---
+const { AppUpdates, findUpdater, hasCertificate } = require('./app-updates') as typeof import('./app-updates');
+const appUpdates = new AppUpdates({
+  updater: findUpdater({ packaged: app.isPackaged, env: process.env, execPath: process.execPath, resourcesPath: process.resourcesPath }),
+  log,
+  emit: state => emit('updater-event', state),
+  replaceable: async () => process.platform !== 'darwin' || hasCertificate(process.execPath),
+  openPage: url => { void shell.openExternal(url); },
+  runningInside: () => [...new Set(activeSessions.values())].filter(stopsWithTheApp).length,
+  ask: options => (mainWindow && !mainWindow.isDestroyed() ? dialog.showMessageBox(mainWindow, options) : dialog.showMessageBox(options)),
+  settle: install => unsavedClose.thenInstall(install),
+});
 const dbModule = require('./db') as DbModule;
 const {
   getMeta, getAllMeta, toggleStar, setPinnedOrder, setName, setArchived,
@@ -202,6 +189,8 @@ const MAX_BUFFER_SIZE = 256 * 1024;
 
 // Active PTY sessions
 const activeSessions = new Map<string, MainSession>();
+/** A running session that stops with the app; herdr-core keeps the others. */
+const stopsWithTheApp = (session: MainSession): boolean => !session.exited && !session.pty?.detach;
 let mainWindow: BrowserWindowType | null = null;
 // The app theme as the main process needs it (window-theme.js), applied again
 // when it changes, here or from a phone.
@@ -811,7 +800,7 @@ require('./ipc/shell').register(ipcMain, () => ({ log, shell, path, fs, revealFi
 // and the updater. main.js's state is read through these getters when a window
 // asks.
 require('./ipc/app').register(ipcMain, {
-  get app() { return app; }, get autoUpdater() { return autoUpdater; }, get BrowserWindow() { return BrowserWindow; }, get unsavedClose() { return unsavedClose; },
+  get app() { return app; }, get appUpdates() { return appUpdates; }, get BrowserWindow() { return BrowserWindow; },
   get CLAUDE_DIR() { return CLAUDE_DIR; }, get cleanPtyEnv() { return cleanPtyEnv; }, get clipboard() { return clipboard; },
   get codexAuth() { return codexAuth; }, get console() { return console; }, get dbModule() { return dbModule; },
   get DEFAULT_HARNESS() { return DEFAULT_HARNESS; }, get deleteSearchType() { return deleteSearchType; },
@@ -1462,10 +1451,15 @@ addSink(sessionWindows.windowSink);
 
 // A session that needs you, or finishes, while nobody looks at it, and what an agent
 // tells you: a system notification here, one on each paired phone, and the list that
-// keeps them (session-alerts.ts, notification-center.ts, app/session-alert-wiring.ts).
+// keeps them (session-alerts.ts, notification-center.ts, app/session-alert-wiring.ts),
+// with what one device sends to others (sent-center.ts, app/notifications-wiring.ts).
 let frontSessionId: string | null = null; // the session in front in the main window
+const { createCenter, phoneMethods: phoneNotificationMethods } = createNotifications(ipcMain, {
+  db: dbModule.database, sentDir: path.join(dbModule.DATA_DIR, 'sent'), desktopName, remote: () => ({ auth: remoteAuth, server: remoteServer }),
+  dialog, BrowserWindow, downloads: () => app.getPath('downloads'),
+});
 const { sessionAlerts, notifications: userNotifications } = createAlertCentre({
-  app, Notification, powerMonitor, emit, addSink, log, createCenter: deps => new NotificationCenter({ ...deps, store: new NotificationStore(dbModule.database) }),
+  app, Notification, powerMonitor, emit, addSink, log, createCenter,
   settings: () => SettingsModel.effectiveGlobalValues(getSetting('global') as GlobalSettings | null, SETTING_DEFAULTS) as unknown as AlertSettings,
   windows: {
     // The sidebar's own window is part of the main one.
@@ -1473,13 +1467,12 @@ const { sessionAlerts, notifications: userNotifications } = createAlertCentre({
       const focused = BrowserWindow.getFocusedWindow();
       return sidebarWindow.isSidebarWindow(focused) ? mainWindow : focused;
     },
-    main: () => mainWindow, ofSession: id => sessionWindows.windowFor(id), ofNotifications: () => toolWindows.get('notifications'),
+    main: () => mainWindow, ofSession: id => sessionWindows.windowFor(id), ofNotifications: () => toolWindows.get('notifications'), openNotifications: () => openToolWindow('notifications'),
     bringForward, showMain: showWindow, createMain: createWindow,
   },
   sessions: { front: () => frontSessionId, onPhone: sessionNotices.viewedByPhone, live: liveSession, row: getCachedSession, meta: getMeta },
   projects: { byId: id => dbModule.getProject(id), ofFolder: folder => projects.projectForCwd(folder) },
 });
-registerNotifications(ipcMain, () => userNotifications);
 
 // A phone's change to a line of the plan, only if the line still holds the
 // text the phone saw there (remote-plan.js), checked and made in one go on
@@ -1492,15 +1485,6 @@ function remotePlanEdit(channel: string) {
 // Files a phone may list, read and save: inside a project's folder or one attached to it.
 // Claude's plans too, to read and save only: the chat opens the plan a session wrote.
 const phoneRoots = () => [...dbModule.listProjects().map(p => p.root), ...dbModule.listAllProjectFolders().map(f => f.path)];
-/**
- * A phone from before the Claude accounts looks for every plan in
- * ~/.claude/plans: one that is not there is looked for in the other accounts'.
- */
-function planPathForPhone(filePath: string) {
-  const name = /^~\/\.claude\/plans\/([^/\\]+\.md)$/.exec(filePath)?.[1];
-  if (!name) return filePath;
-  return claudePlanDirs().map(dir => path.join(dir, name)).find(file => fs.existsSync(file)) || filePath;
-}
 const phoneFiles = createPhoneFiles({ roots: phoneRoots, readRoots: claudePlanDirs, shell, uploadsDir: path.join(dbModule.DATA_DIR, 'uploads') });
 // The sidebar's Files tab, for a phone: its files one by one (remote-listed-files.ts), the
 // opened and pinned ones and the agent files main last answered a phone with.
@@ -1536,7 +1520,7 @@ const phonePlanFiles = withPlanFiles({
   'read-project-file': (_client, projectPath, relativePath) => phoneFiles.read(projectPath, projects.phoneEnvFilePath(projectPath, relativePath)),
   'read-project-file-chunk': (_client, projectPath, relativePath, offset) => phoneFiles.chunk(projectPath, relativePath, offset),
   'save-project-file': (_client, projectPath, relativePath, content, expectedVersion) => phoneFiles.save(projectPath, projects.phoneEnvFilePath(projectPath, relativePath), content, expectedVersion),
-  'locate-file': (_client, filePath, cwd) => phoneFiles.locate(planPathForPhone(filePath), cwd),
+  'locate-file': (_client, filePath, cwd) => phoneFiles.locate(planPathForPhone(filePath, claudePlanDirs()), cwd),
 }, { projects, roots: phoneRoots });
 
 // Remote methods that need to know which phone is calling, or are not IPC handlers.
@@ -1619,7 +1603,7 @@ const remoteLocalMethods = {
   'replace-in-project-files': (_client: ClientHandle, root: string, options: Parameters<typeof phoneFiles.replace>[1]) => phoneFiles.replace(root, options),
   'add-project-file-bytes': (_client: ClientHandle, projectId: string, name: string, base64: string) => projects.addProjectFileBytes(projectId, name, Buffer.from(base64, 'base64')),
   'save-session-attachment': (_client: ClientHandle, sessionId: string, name: string, base64: string) => phoneAttachments.save(sessionId, name, Buffer.from(base64, 'base64')),
-  ...phoneTasks.methods,
+  ...phoneTasks.methods, ...phoneNotificationMethods,
   'set-plan-item': remotePlanEdit('set-plan-item'),
   'edit-plan-item': remotePlanEdit('edit-plan-item'),
   'mcp-diff-response': (_client: ClientHandle, sessionId: string, diffId: string, action: string) => ({ ok: resolvePendingDiff(sessionId, diffId, action, null) }),
@@ -2461,12 +2445,8 @@ function startScheduleTicker() {
     // Re-index search if FTS table was recreated (e.g. tokenizer config change)
     if (searchFtsRecreated) populateCacheViaWorker();
 
-    // Check for updates after launch
-    if (autoUpdater) {
-      setTimeout(() => autoUpdater.checkForUpdates().catch((e: Error | null | undefined) => log.error('[updater] check failed:', e?.message || String(e))), 5000);
-      // Re-check every 4 hours for long-running sessions
-      setInterval(() => autoUpdater.checkForUpdates().catch((e: Error | null | undefined) => log.error('[updater] check failed:', e?.message || String(e))), 4 * 60 * 60 * 1000);
-    }
+    // It looks for a new version after the launch, and every few hours.
+    void appUpdates.start();
 
     // The Dock icon: the main window, also when only a file window is open.
     app.on('activate', () => {
@@ -2506,8 +2486,7 @@ app.on('before-quit', (event) => {
   // Kill all PTY processes on quit. Sessions in herdr-core are left running:
   // Axiboard only stops viewing them, and the next start finds them again.
   for (const [, session] of activeSessions) {
-    if (session.exited) continue;
-    if (session.pty?.detach) continue;
+    if (!stopsWithTheApp(session)) continue;
     try { session.pty.kill(); } catch {}
     endSessionTools(session); // the app may be gone before its exit
   }

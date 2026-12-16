@@ -140,31 +140,18 @@ const { createProcessMonitor } = require('./process-monitor') as typeof import('
 const { lastAssistantMessage } = require('./session-preview') as typeof import('./session-preview');
 
 
-// --- Auto-updater (only in packaged builds that ship an update feed) ---
-// A local build made with publish disabled has no app-update.yml, so it skips
-// the updater instead of failing every check.
-let autoUpdater = null;
-if ((app.isPackaged && fs.existsSync(path.join(process.resourcesPath, 'app-update.yml'))) || process.env.FORCE_UPDATER) {
-  autoUpdater = require('electron-updater').autoUpdater;
-  autoUpdater.logger = log;
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;
-  if (!app.isPackaged) autoUpdater.forceDevUpdateConfig = true;
-
-  function sendUpdaterEvent(type: string, data?: unknown) {
-    log.info(`[updater] ${type}`, data || '');
-    emit('updater-event', type, data);
-  }
-  autoUpdater.on('checking-for-update', () => sendUpdaterEvent('checking'));
-  autoUpdater.on('update-available', (info: unknown) => sendUpdaterEvent('update-available', info));
-  autoUpdater.on('update-not-available', (info: unknown) => sendUpdaterEvent('update-not-available', info));
-  autoUpdater.on('download-progress', (progress: unknown) => sendUpdaterEvent('download-progress', progress));
-  autoUpdater.on('update-downloaded', (info: unknown) => sendUpdaterEvent('update-downloaded', info));
-  autoUpdater.on('error', (err: Error | null | undefined) => {
-    log.error('[updater] Error:', err?.message || String(err));
-    emit('updater-event', 'error', { message: err?.message || String(err) });
-  });
-}
+// --- The app's own updates, from one release to the next (app-updates.ts) ---
+const { AppUpdates, findUpdater, hasCertificate } = require('./app-updates') as typeof import('./app-updates');
+const appUpdates = new AppUpdates({
+  updater: findUpdater({ packaged: app.isPackaged, env: process.env, execPath: process.execPath, resourcesPath: process.resourcesPath }),
+  log,
+  emit: state => emit('updater-event', state),
+  replaceable: async () => process.platform !== 'darwin' || hasCertificate(process.execPath),
+  openPage: url => { void shell.openExternal(url); },
+  runningInside: () => [...new Set(activeSessions.values())].filter(stopsWithTheApp).length,
+  ask: options => (mainWindow && !mainWindow.isDestroyed() ? dialog.showMessageBox(mainWindow, options) : dialog.showMessageBox(options)),
+  settle: install => unsavedClose.thenInstall(install),
+});
 const dbModule = require('./db') as DbModule;
 const {
   getMeta, getAllMeta, toggleStar, setPinnedOrder, setName, setArchived,
@@ -202,6 +189,8 @@ const MAX_BUFFER_SIZE = 256 * 1024;
 
 // Active PTY sessions
 const activeSessions = new Map<string, MainSession>();
+/** A running session that stops with the app; herdr-core keeps the others. */
+const stopsWithTheApp = (session: MainSession): boolean => !session.exited && !session.pty?.detach;
 let mainWindow: BrowserWindowType | null = null;
 // The app theme as the main process needs it (window-theme.js), applied again
 // when it changes, here or from a phone.
@@ -811,7 +800,7 @@ require('./ipc/shell').register(ipcMain, () => ({ log, shell, path, fs, revealFi
 // and the updater. main.js's state is read through these getters when a window
 // asks.
 require('./ipc/app').register(ipcMain, {
-  get app() { return app; }, get autoUpdater() { return autoUpdater; }, get BrowserWindow() { return BrowserWindow; }, get unsavedClose() { return unsavedClose; },
+  get app() { return app; }, get appUpdates() { return appUpdates; }, get BrowserWindow() { return BrowserWindow; },
   get CLAUDE_DIR() { return CLAUDE_DIR; }, get cleanPtyEnv() { return cleanPtyEnv; }, get clipboard() { return clipboard; },
   get codexAuth() { return codexAuth; }, get console() { return console; }, get dbModule() { return dbModule; },
   get DEFAULT_HARNESS() { return DEFAULT_HARNESS; }, get deleteSearchType() { return deleteSearchType; },
@@ -2461,12 +2450,8 @@ function startScheduleTicker() {
     // Re-index search if FTS table was recreated (e.g. tokenizer config change)
     if (searchFtsRecreated) populateCacheViaWorker();
 
-    // Check for updates after launch
-    if (autoUpdater) {
-      setTimeout(() => autoUpdater.checkForUpdates().catch((e: Error | null | undefined) => log.error('[updater] check failed:', e?.message || String(e))), 5000);
-      // Re-check every 4 hours for long-running sessions
-      setInterval(() => autoUpdater.checkForUpdates().catch((e: Error | null | undefined) => log.error('[updater] check failed:', e?.message || String(e))), 4 * 60 * 60 * 1000);
-    }
+    // It looks for a new version after the launch, and every few hours.
+    void appUpdates.start();
 
     // The Dock icon: the main window, also when only a file window is open.
     app.on('activate', () => {
@@ -2506,8 +2491,7 @@ app.on('before-quit', (event) => {
   // Kill all PTY processes on quit. Sessions in herdr-core are left running:
   // Axiboard only stops viewing them, and the next start finds them again.
   for (const [, session] of activeSessions) {
-    if (session.exited) continue;
-    if (session.pty?.detach) continue;
+    if (!stopsWithTheApp(session)) continue;
     try { session.pty.kill(); } catch {}
     endSessionTools(session); // the app may be gone before its exit
   }

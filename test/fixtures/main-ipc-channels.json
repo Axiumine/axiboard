@@ -320,6 +320,7 @@
   "handle updater-check",
   "handle updater-download",
   "handle updater-install",
+  "handle updater-state",
   "handle watch-file",
   "handle worktree-attach",
   "handle worktree-changes",

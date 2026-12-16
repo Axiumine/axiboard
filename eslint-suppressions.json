@@ -3008,19 +3008,19 @@
       "count": 2
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 61
+      "count": 59
     },
     "@typescript-eslint/no-unsafe-call": {
-      "count": 87
+      "count": 77
     },
     "@typescript-eslint/no-unsafe-class-instance-assignment": {
       "count": 2
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 84
+      "count": 69
     },
     "@typescript-eslint/no-unsafe-return": {
-      "count": 12
+      "count": 9
     },
     "@typescript-eslint/no-useless-default-assignment": {
       "count": 1
@@ -4904,7 +4904,7 @@
       "count": 1
     },
     "sonarjs/prefer-read-only-props": {
-      "count": 4
+      "count": 3
     }
   },
   "src/renderer/app/shell/activity.ts": {
@@ -5085,7 +5085,7 @@
   },
   "src/renderer/app/shell/status-bar.ts": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 3
+      "count": 2
     },
     "@typescript-eslint/no-misused-promises": {
       "count": 2

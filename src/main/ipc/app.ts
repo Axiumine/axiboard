@@ -18,6 +18,7 @@ import type * as FsModule from 'fs';
 import type * as NodePty from 'node-pty';
 import type * as OsModule from 'os';
 import type * as PathModule from 'path';
+import type { AppUpdates } from '../app-updates';
 import type { ClaudeAccounts } from '../claude-accounts';
 import type * as ClaudeAuthModule from '../claude-auth';
 import type * as CodexAuthModule from '../codex-auth';
@@ -59,8 +60,7 @@ export interface AppDeps {
   claudeAccounts: Pick<ClaudeAccounts, 'has' | 'configDir' | 'statsFile' | 'each' | 'ids' | 'dir' | 'label' | 'plansDir' | 'projectsRoots'>;
   claudeAccountPrefix: typeof ShellProfilesModule.claudeAccountPrefix;
   app: Pick<App, 'getVersion'>;
-  autoUpdater: { checkForUpdates(): unknown; downloadUpdate(): unknown; quitAndInstall(): void } | null;
-  unsavedClose: { thenInstall(install: () => void): Promise<void> };
+  appUpdates: Pick<AppUpdates, 'state' | 'check' | 'download' | 'install'>;
   BrowserWindow: Pick<typeof BrowserWindow, 'fromWebContents'>;
   CLAUDE_DIR: string;
   cleanPtyEnv: Record<string, string>;
@@ -506,18 +506,9 @@ export function register(ipcMain: IpcMainLike, ctx: AppDeps): void {
 
   ipcMain.handle('license-documents-open', (_event: unknown, id: string) => ctx.licenseDocuments.open(id));
 
-  // --- IPC: auto-updater ---
-  ipcMain.handle('updater-check', () => {
-    if (!ctx.autoUpdater) return { available: false, dev: true };
-    return ctx.autoUpdater.checkForUpdates();
-  });
-
-  ipcMain.handle('updater-download', () => {
-    if (!ctx.autoUpdater) return;
-    return ctx.autoUpdater.downloadUpdate();
-  });
-
-  ipcMain.handle('updater-install', () => {
-    if (ctx.autoUpdater) void ctx.unsavedClose.thenInstall(() => ctx.autoUpdater?.quitAndInstall());
-  });
+  // --- IPC: the app's own updates (app-updates.ts) ---
+  ipcMain.handle('updater-state', () => ctx.appUpdates.state);
+  ipcMain.handle('updater-check', () => ctx.appUpdates.check());
+  ipcMain.handle('updater-download', () => ctx.appUpdates.download());
+  ipcMain.handle('updater-install', () => ctx.appUpdates.install());
 }

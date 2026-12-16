@@ -8,6 +8,7 @@ import type { CommandsApi } from './commands-api';
 import type { NotificationsApi } from './notifications-api';
 import type { ShortcutsApi } from './shortcuts-api';
 import type { UntitledApi } from './untitled-api';
+import type { UpdaterApi } from './updater-api';
 
 export type Unsubscribe = () => void; // what every on* returns: removes the listener it added
 
@@ -18,7 +19,7 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi extends CommandsApi, NotificationsApi, ShortcutsApi, UntitledApi {
+export interface WindowApi extends CommandsApi, NotificationsApi, ShortcutsApi, UntitledApi, UpdaterApi {
   getPlans(): Promise<unknown>;
   getGithubStar(): Promise<GithubStar>;
   getSidebarCounts(): Promise<unknown>;
@@ -315,10 +316,6 @@ export interface WindowApi extends CommandsApi, NotificationsApi, ShortcutsApi, 
   onTaskStateChanged(callback: (run: unknown) => void): Unsubscribe;
   onProjectTasksChanged(callback: (projectPath: unknown) => void): Unsubscribe;
   getAppVersion(): Promise<unknown>;
-  updaterCheck(): Promise<unknown>;
-  updaterDownload(): Promise<unknown>;
-  updaterInstall(): Promise<unknown>;
-  onUpdaterEvent(callback: (type: unknown, data: unknown) => void): Unsubscribe;
   onMcpOpenDiff(callback: (sessionId: unknown, diffId: unknown, data: unknown) => void): Unsubscribe;
   onMcpOpenFile(callback: (sessionId: unknown, data: unknown) => void): Unsubscribe;
   onMcpCloseAllDiffs(callback: (sessionId: unknown) => void): Unsubscribe;

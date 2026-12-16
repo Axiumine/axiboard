@@ -157,6 +157,7 @@
   "getStats": "function",
   "getTaskRun": "function",
   "getTerminalEngine": "function",
+  "getUpdaterState": "function",
   "getUsage": "function",
   "getWindowOnTop": "function",
   "getWorktreeChanges": "function",

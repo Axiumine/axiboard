@@ -10,9 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - In the sidebar, the sessions and terminals split in one page are a group, under the name of the one at the top left of the page; when that one leaves, the next gives the name. A new session beside another no longer goes to the top of the project's list by itself. The group folds, and a click on its name shows the page.
+- Updates from inside the app, at the end of Settings › Application: Axiboard says when there is a new version, downloads it when you press Download and installs it when you press Restart. This one is still installed by hand, as the versions before it cannot update themselves.
 
 ### Changed
 
+- The Mac app is signed with a certificate of Axiboard's own, the same for every version. After this update macOS may ask once more for the Keychain password and the app's permissions, then no longer at each version.
 - The box under the projects list asks for a star on GitHub, no longer for a donation. It stays away when the GitHub account in use, gh's or the one Git keeps for github.com, has already starred the repository. The donation box is only at the end of Settings › Application.
 
 ## [1.16.0] - 2026-12-16

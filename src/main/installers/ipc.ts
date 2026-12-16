@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The installers as the windows ask for them: the Installers tab of the
+// Commands palette (src/renderer/views/commands) and its page of Settings. The
+// list is store.ts's, the runs in the background runner.ts's, the settings are
+// `installers` in the global ones. Every change is told to all the windows with
+// installers-changed, the whole state. Not for a phone: remote-api.ts does not
+// list these channels.
+import type { WebContents } from 'electron';
+import { readFile, stat, writeFile } from 'node:fs/promises';
+import { installersFile, readInstallersFile } from '../../common/installers/list-file';
+import { nameOf } from '../../common/installers/model';
+import type { Installer } from '../../common/installers/model';
+import { changeSettings, settingsFrom } from '../../common/installers/prompt';
+import type { InstallerSettings } from '../../common/installers/prompt';
+import type { InstallerRun, InstallersState } from '../../common/installers/state';
+import type { IpcMainLike } from '../ipc/handler-types';
+import type { SentNotification } from '../notification-center-types';
+import type { InstallersDeps, Started } from './types';
+
+const MAX_FILE = 2 * 1024 * 1024;
+const NOTICE_LENGTH = 300;
+const FILTERS = [{ name: 'JSON', extensions: ['json'] }];
+
+type Global = { installers?: unknown } | null | undefined;
+type Asked = { sender: WebContents };
+type Failed = { ok: false; error: string };
+
+const failed = (err: unknown): Failed => ({ ok: false, error: (err as Error).message });
+const isText = (value: unknown): value is string => typeof value === 'string' && value !== '';
+
+function installerSettings(getSetting: InstallersDeps['getSetting']): InstallerSettings {
+  return settingsFrom((getSetting('global') as Global)?.installers);
+}
+
+function stateOf({ store, getSetting, clis }: InstallersDeps): InstallersState {
+  return { installers: store.list(), runs: store.runs(), settings: installerSettings(getSetting), changedDefaults: store.changedDefaults(), clis: clis() };
+}
+
+/** The window a page is in: the system's dialogs open over it. */
+const windowOf = ({ BrowserWindow, mainWindow }: InstallersDeps, page: WebContents) => BrowserWindow.fromWebContents(page) ?? mainWindow;
+
+function tellInstallers(deps: InstallersDeps): void {
+  deps.emit('installers-changed', stateOf(deps));
+}
+
+const TITLES: Partial<Record<InstallerRun['status'], (name: string) => string>> = {
+  installed: name => `Installed ${name}`,
+  already: name => `${name} was already installed`,
+};
+
+/** How an install in the background ended, for whoever started it and went on with something else. */
+function installNotice(installer: Installer, { status, summary }: InstallerRun): SentNotification {
+  const { name } = nameOf(installer.url);
+  return { kind: 'agent', title: TITLES[status]?.(name) ?? `Could not install ${name}`, body: summary.slice(0, NOTICE_LENGTH) };
+}
+
+/** The user's own entries, in a file they choose. */
+async function exportTo(deps: InstallersDeps, page: WebContents): Promise<Failed | { canceled: true } | { ok: true; count: number }> {
+  const own = deps.store.own();
+  if (own.length === 0) return { ok: false, error: 'You have no installers of your own to export.' };
+  const { canceled, filePath } = await deps.dialog.showSaveDialog(windowOf(deps, page), { title: 'Export installers', defaultPath: 'installers.json', filters: FILTERS });
+  if (canceled || !filePath) return { canceled: true };
+  try {
+    await writeFile(filePath, installersFile(own));
+    return { ok: true, count: own.length };
+  } catch (err) { return failed(err); }
+}
+
+/** The entries of a file the user chooses, those the list does not have yet. */
+async function importFrom(deps: InstallersDeps, page: WebContents): Promise<Failed | { canceled: true } | { ok: true; added: number; duplicates: number; invalid: number }> {
+  const { store } = deps;
+  const { filePaths: [file] } = await deps.dialog.showOpenDialog(windowOf(deps, page), { title: 'Import installers', properties: ['openFile'], filters: FILTERS });
+  if (!file) return { canceled: true };
+  try {
+    if ((await stat(file)).size > MAX_FILE) return { ok: false, error: 'This file is too large for a list of installers.' };
+    const read = readInstallersFile(await readFile(file, 'utf8'), store.list());
+    if (!read.ok) return read;
+    const { fields, duplicates, invalid } = read;
+    if (fields.length > 0) {
+      store.addAll(fields);
+      tellInstallers(deps);
+    }
+    return { ok: true, added: fields.length, duplicates, invalid };
+  } catch (err) { return failed(err); }
+}
+
+function registerInstallers(ipcMain: Pick<IpcMainLike, 'handle'>, get: () => InstallersDeps): void {
+  ipcMain.handle('get-installers', () => stateOf(get()));
+  ipcMain.handle('save-installer', (_event: unknown, id: unknown, fields: unknown) => {
+    const deps = get();
+    const saved = deps.store.save(id === null || isText(id) ? id : '', fields);
+    if (saved.ok) tellInstallers(deps);
+    return saved;
+  });
+  ipcMain.handle('delete-installer', (_event: unknown, id: unknown) => {
+    const deps = get();
+    deps.runner.cancel(String(id));
+    const ok = deps.store.remove(String(id));
+    if (ok) tellInstallers(deps);
+    return { ok };
+  });
+  ipcMain.handle('restore-default-installers', () => {
+    const deps = get();
+    deps.store.restoreDefaults();
+    tellInstallers(deps);
+    return { ok: true };
+  });
+  ipcMain.handle('set-installer-settings', (_event: unknown, changes: unknown) => {
+    const deps = get();
+    const changed = changeSettings(installerSettings(deps.getSetting), changes);
+    if (!changed.ok) return changed;
+    deps.setSetting('global', { ...(deps.getSetting('global') as Global), installers: changed.settings });
+    tellInstallers(deps);
+    return changed;
+  });
+  ipcMain.handle('import-installers', ({ sender }: Asked) => importFrom(get(), sender));
+  ipcMain.handle('export-installers', ({ sender }: Asked) => exportTo(get(), sender));
+  ipcMain.handle('run-installer', (_event: unknown, id: unknown, from: unknown): Promise<Started> | Started => {
+    const { sessionId, cli } = (from ?? {}) as { sessionId?: unknown; cli?: unknown };
+    if (!isText(id) || !isText(sessionId) || !isText(cli)) return { ok: false, error: 'No session to install it for.' };
+    return get().runner.start(id, { sessionId, cli });
+  });
+  ipcMain.handle('cancel-installer', (_event: unknown, id: unknown) => ({ ok: get().runner.cancel(String(id)) }));
+}
+
+module.exports = { registerInstallers, tellInstallers, installerSettings, installNotice };

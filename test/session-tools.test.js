@@ -421,7 +421,7 @@ printf '%s\\0' "$@"
       startScheduleTicker: quiet, remoteAccessSettings: () => ({ enabled: false }), searchFtsRecreated: false, autoUpdater: null,
       discardUnkeptDrafts: false, drafts: { failed: () => [] }, appIsQuitting: false,
       remoteTunnels: { stop: quiet }, remoteServer: { stop() { app.hooks.quitting?.(); } }, cbmClient: { stop: quiet }, lspManager: { stopAll: quiet },
-      taskManager: { shutdown: quiet }, sessionsReady: Promise.resolve(),
+      taskManager: { shutdown: quiet }, installerRunner: { stopAll: quiet }, sessionsReady: Promise.resolve(),
     });
     vm.runInContext(code, context);
     const read = name => vm.runInContext(name, context);

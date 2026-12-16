@@ -509,6 +509,19 @@ contextBridge.exposeInMainWorld('api', {
   onCommandCatalogUpdated: (callback) => {
     ipcRenderer.on('command-catalog-updated', (_event, info) => callback(info));
   },
+  // The installers of the Commands palette (src/main/installers): the list, its settings and the runs in the background.
+  getInstallers: () => ipcRenderer.invoke('get-installers'),
+  saveInstaller: (id, fields) => ipcRenderer.invoke('save-installer', id, fields),
+  deleteInstaller: (id) => ipcRenderer.invoke('delete-installer', id),
+  restoreDefaultInstallers: () => ipcRenderer.invoke('restore-default-installers'),
+  setInstallerSettings: (changes) => ipcRenderer.invoke('set-installer-settings', changes),
+  importInstallers: () => ipcRenderer.invoke('import-installers'),
+  exportInstallers: () => ipcRenderer.invoke('export-installers'),
+  runInstaller: (id, from) => ipcRenderer.invoke('run-installer', id, from),
+  cancelInstaller: (id) => ipcRenderer.invoke('cancel-installer', id),
+  onInstallersChanged: (callback) => {
+    ipcRenderer.on('installers-changed', (_event, state) => callback(state));
+  },
   // The prompt improver (prompt-improver.js): rewrite a session's prompt with its CLI, and its settings.
   improvePrompt: (sessionId, prompt, options) => ipcRenderer.invoke('improve-prompt', sessionId, prompt, options),
   cancelPromptImprovement: (sessionId) => ipcRenderer.invoke('cancel-prompt-improvement', sessionId),

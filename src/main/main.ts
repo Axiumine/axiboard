@@ -12,10 +12,9 @@ import type { HcEngine } from './hc-engine';
 import type { ClientHandle } from './remote-server';
 import type { Harness, SessionRow } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
-import type { SessionContext } from './command-catalog';
 import type { TranscriptHarness } from './transcript-reader';
 type OpenedFilesState = ReturnType<typeof import('./opened-files').normalizeOpenedFiles>;
-import type { CatalogLocalScanner, CatalogVersion, CbmClientModule, CbmLocatorModule, CommandCatalogOptions, DbModule, ElectronMain, GlobalSettings, HarnessesModule, KnowledgeModule, LauncherDeps, LaunchErrorOptions, McpGraphArg, ControlDeps, MainSession, ProcessOwner, SessionMetaRow, ProjectSettings, ProjectWindowsDeps, ScheduleRunnerModule, SessionTools, SpawnPtyArgs, SessionIndexerModule, SidebarOptions } from './main-types';
+import type { CatalogLocalScanner, CbmClientModule, CbmLocatorModule, CommandCatalogOptions, DbModule, ElectronMain, GlobalSettings, HarnessesModule, KnowledgeModule, LauncherDeps, LaunchErrorOptions, McpGraphArg, ControlDeps, MainSession, ProcessOwner, SessionMetaRow, ProjectSettings, ProjectWindowsDeps, ScheduleRunnerModule, SessionTools, SpawnPtyArgs, SessionIndexerModule, SidebarOptions } from './main-types';
 
 const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, Notification, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session: electronSession, shell, ShareMenu, webContents } = require('electron') as ElectronMain;
 // `--help` and `--version` answer and exit here, before anything below runs (cli-flags.js).
@@ -38,7 +37,7 @@ const { subagentsDirFor, subagentsRunning } = require('./subagent-activity') as 
 const { readViewerEntriesSince, conversationTail, conversationBefore } = require('./transcript-reader') as typeof import('./transcript-reader');
 const { sideQuestionReader } = require('./side-questions') as typeof import('./side-questions');
 const { ANSWERS_FILE_NAME } = require('./side-answers') as typeof import('./side-answers');
-const { createPromptImprover } = require('./prompt-improver') as typeof import('./prompt-improver');
+const { createPromptImprover, runThroughShell } = require('./prompt-improver') as typeof import('./prompt-improver');
 const { createPromptImproverWindows } = require('./prompt-improver-windows') as typeof import('./prompt-improver-windows');
 const PromptImproverModel = require('../../shared/src/prompt-improver-model') as typeof import('../../shared/src/prompt-improver-model');
 const { markBusy, markIdle, applyStatusReport, isOwnStatusReport, takeStatusRecords } = require('./cli-state') as typeof import('./cli-state');
@@ -68,7 +67,7 @@ const { LAST_ADDED_FOLDER_KEY, pickerStartFolder } = require('./folder-picker') 
 const { keepWindowOnClose, showWindow, createPowerSaveGuard } = require('./window-lifecycle') as typeof import('./window-lifecycle');
 const { createLicenseDocuments, ABOUT } = require('./license-documents') as typeof import('./license-documents');
 const { Worker } = require('worker_threads') as typeof import('worker_threads');
-const { execFile } = require('child_process') as typeof import('child_process');
+const { execFile, spawn } = require('child_process') as typeof import('child_process');
 const path = require('path') as typeof import('path');
 const fs = require('fs') as typeof import('fs');
 const pty = require('node-pty') as typeof import('node-pty');
@@ -167,6 +166,7 @@ if ((app.isPackaged && fs.existsSync(path.join(process.resourcesPath, 'app-updat
     emit('updater-event', 'error', { message: err?.message || String(err) });
   });
 }
+const dbModule = require('./db') as DbModule;
 const {
   getMeta, getAllMeta, toggleStar, setPinnedOrder, setName, setArchived,
   isCachePopulated, getAllCached, getCachedByFolder, getCachedSession, upsertCachedSessions,
@@ -178,8 +178,7 @@ const {
   getSetting, setSetting, deleteSetting,
   copySessionAssignment, moveSessionAssignment, rekeyPlanLinks, rekeySessionLaunch,
   closeDb,
-} = require('./db') as DbModule;
-const dbModule = require('./db') as DbModule;
+} = dbModule;
 
 const { createSettingsPatcher, keepOneHarnessOn } = require('./settings-patch') as typeof import('./settings-patch');
 const { createWindowTheme } = require('./window-theme') as typeof import('./window-theme');
@@ -1115,48 +1114,15 @@ require('./ipc/commands').register(ipcMain, () => ({ commandCatalog, harnessEnab
 // session's CLI with that CLI, or the one chosen in Settings, run once out of
 // sight under the user's own sign-in: prompt-improver.js). Its settings are
 // `promptImprover` in the global settings (shared's prompt-improver-model).
-/** The improver runs with the session's own Claude account, or the one chosen for its project; nothing to say with only one. */
-function improverAccountPrefix(shellPath: string, sessionId: string, projectId: string | null) {
-  if (claudeAccounts.ids().length < 2) return '';
-  const id = ownedSession(sessionId)?.claudeAccount || (projectId && projects.claudeAccountOf(projectId));
-  return id && claudeAccounts.has(id) ? claudeAccountPrefix(shellPath, claudeAccounts.configDir(id)) : '';
-}
+const cliRunContext = (require('./app/cli-run-context') as import('./app/cli-run-context-types').CliRunContextModule).createCliRunContext(() => ({
+  activeSessions, claudeAccounts, claudeAccountPrefix, cleanPtyEnv, commandCatalog, commandCatalogContext, effectiveShellProfileId, getCachedSession,
+  getHarness, getMeta, isTokenVar, isWslShell, log, ownedSession, projects, readViewerEntriesSince, resolveShell,
+}));
+const newOpencodeId = () => (getHarness('opencode') as Harness & { newSessionId(): string }).newSessionId();
 const promptImprover = createPromptImprover({
   getSettings: () => ((getSetting('global') || {}) as GlobalSettings).promptImprover,
-  getContext: async (sessionId, hint) => {
-    const ctx = commandCatalogContext(sessionId, hint);
-    if (ctx.isPlainTerminal) return { isPlainTerminal: true };
-    const realId = activeSessions.get(sessionId)?.realSessionId || sessionId;
-    const row = getCachedSession(realId) || null;
-    const projectPath = ctx.projectPath || os.homedir();
-    let catalog: ReturnType<typeof commandCatalog.forSession> = null;
-    try { catalog = commandCatalog.forSession(ctx as SessionContext); } catch (err) { log.warn('[prompt-improver] catalog', (err as Error).message); }
-    // The same environment files and project variables as the session (open-terminal).
-    const projectId = getMeta(realId)?.projectId || getMeta(sessionId)?.projectId || null;
-    let envFiles: Awaited<ReturnType<typeof projects.envFilesFor>> = [];
-    let projectEnv = {};
-    if (projectId) {
-      try { envFiles = await projects.envFilesFor(projectId, projectPath); } catch (err) { log.warn('[prompt-improver] env files', (err as Error).message); }
-      try {
-        const launch = projects.launchContext(projectId, projectPath);
-        if (launch && launch.addDirs.length) projectEnv = launch.env || {};
-      } catch (err) { log.warn('[prompt-improver] launch context', (err as Error).message); }
-    }
-    const requested = resolveShell(effectiveShellProfileId(projectPath));
-    const profile = isWslShell(requested.path) ? resolveShell('auto') : requested;
-    return {
-      runtime: ctx.runtime,
-      isPlainTerminal: false,
-      projectPath,
-      project: path.basename(projectPath),
-      version: (catalog && catalog.version && ((catalog.version as CatalogVersion).session || (catalog.version as CatalogVersion).installed)) || '',
-      entries: (catalog && catalog.entries) || [],
-      readEntries: (row ? async () => readViewerEntriesSince(getHarness(row.runtime) as TranscriptHarness, row, 0).entries : null) as (() => Promise<unknown[]>) | undefined,
-      launch: { shell: profile.path, extraArgs: [...(profile.args || [])], envFiles, accountPrefix: improverAccountPrefix(profile.path, sessionId, projectId) },
-      env: { ...cleanPtyEnv, ...Object.fromEntries(Object.entries(projectEnv).filter(([name]) => !isTokenVar(name))) } as Record<string, string>,
-    };
-  },
-  newOpencodeId: () => (getHarness('opencode') as Harness & { newSessionId(): string }).newSessionId(),
+  getContext: cliRunContext,
+  newOpencodeId,
   hideSession: (id) => setArchived(id, 1),
   tmpDir: app.getPath('temp'),
   log,
@@ -1166,6 +1132,23 @@ const promptImprover = createPromptImprover({
 require('./ipc/prompt-improver').register(ipcMain, () => ({
   promptImprover, PromptImproverModel, getSetting, setSetting, commandCatalog, harnessEnabled, emit,
 }));
+
+// --- The installers of the Commands palette (src/main/installers): the list, and the runs in the background,
+// which start as the improver's do. How one ended goes to the notification center, for the session it was asked from.
+const { InstallerStore } = require('./installers/store') as import('./installers/types').InstallerStoreModule;
+const { InstallerRunner } = require('./installers/runner') as import('./installers/types').InstallerRunnerModule;
+const { registerInstallers, tellInstallers, installerSettings, installNotice } = require('./installers/ipc') as import('./installers/types').InstallersIpcModule;
+const installerStore = new InstallerStore(dbModule.database);
+const installerRunner = new InstallerRunner({
+  store: installerStore, settings: () => installerSettings(getSetting), contextOf: cliRunContext, isCliEnabled: harnessEnabled, run: runThroughShell,
+  changed: () => tellInstallers(installersDeps()), ended: (sessionId, installer, run) => userNotifications.send(sessionId, installNotice(installer, run)),
+  newOpencodeId, hideSession: (id) => setArchived(id, 1), tmpDir: app.getPath('temp'), log,
+});
+const installersDeps = (): import('./installers/types').InstallersDeps => ({
+  store: installerStore, runner: installerRunner, getSetting, setSetting, emit, dialog, BrowserWindow, mainWindow,
+  clis: () => commandCatalog.clis().filter(harnessEnabled) as import('../common/installers/prompt').InstallerCli[],
+});
+registerInstallers(ipcMain, installersDeps);
 
 function effectiveSettings(projectPath: string | null | undefined) {
   const global = (getSetting('global') || {}) as GlobalSettings;
@@ -1997,7 +1980,7 @@ const remoteTunnels = createRemoteTunnels({
   setSetting,
   encrypt: (text) => safeStorage.encryptString(text).toString('base64'),
   decrypt: (text) => safeStorage.decryptString(Buffer.from(text, 'base64')),
-  spawn: require('child_process').spawn,
+  spawn: spawn as Parameters<typeof createRemoteTunnels>[0]['spawn'],
   fetch: (...args: Parameters<typeof fetch>) => fetch(...args),
   log,
   port: () => remoteAccessSettings().port,
@@ -2085,7 +2068,6 @@ function ideBasePort(): number {
 }
 
 function spawnIdeBridge(): void {
-  const { spawn } = require('child_process') as typeof import('child_process');
   const args = [
     appPaths.ideBridgeScript(),
     '--data-dir', dbModule.DATA_DIR,
@@ -2231,7 +2213,8 @@ require('./app/open-terminal').register(ipcMain, () => ({
 require('./ipc/squads').register(ipcMain, () => ({ sessionControl }));
 
 // An interface an agent showed with show_ui, by its id (ipc/genui.ts, genui-store.ts).
-require('./ipc/genui').register(ipcMain, { get: require('./genui-store').get, prune: require('./genui-store').prune });
+const { get: getGenUi, prune: pruneGenUi } = require('./genui-store') as typeof import('./genui-store');
+require('./ipc/genui').register(ipcMain, { get: getGenUi, prune: pruneGenUi });
 
 // "New squad…" in a project's menu (src/renderer/views/schedules/squad-dialog.tsx): a ready-made squad's sessions (squad-launch.js, app/squad-start.ts).
 require('./app/squad-start').register(ipcMain, () => ({ startSquad, sessionLauncher, projects, effectiveSettings, dbModule, log }));
@@ -2392,6 +2375,7 @@ const gotSingleInstanceLock = app.requestSingleInstanceLock();
 if (!gotSingleInstanceLock) {
   app.quit();
 } else {
+  installerStore.interruptRuns(); // the installs the last app left half done
   // A second launch: the files it names open here (Open with on Windows and
   // Linux); without any, the existing window comes to the front.
   app.on('second-instance', (_event: Electron.Event, argv: string[], workingDirectory: string) => {
@@ -2530,6 +2514,7 @@ app.on('before-quit', (event) => {
   remoteTunnels.stop();
   remoteServer.stop();
   stopSessionControl();
+  installerRunner.stopAll();
   knowledge.stopWatching();
   cbmClient.stop();
   lspManager.stopAll();

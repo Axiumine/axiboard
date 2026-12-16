@@ -118,7 +118,6 @@ function opencodeSpec({ model, sessionId }: { model?: string; sessionId?: string
   return { cli: 'opencode', binary: 'opencode', args, env: {}, helperSession: sessionId as string };
 }
 
-/** `{ text }` or `{ error }` from `opencode run --format json`: the text parts, in order. */
 /** A line of `opencode run --format json`, as far as it is read here. */
 interface OpencodeEvent {
   type?: unknown;
@@ -126,7 +125,8 @@ interface OpencodeEvent {
   error?: { message?: unknown; data?: { message?: unknown }; name?: unknown };
 }
 
-function parseOpencode({ stdout, stderr, code }: RunOutput): Parsed {
+/** `{ text }` or `{ error }` from `opencode run --format json`: the text parts, in order, or only the last one. */
+function parseOpencode({ stdout, stderr, code }: RunOutput, { last = false }: { last?: boolean } = {}): Parsed {
   const texts: string[] = [];
   let error: string | null = null;
   for (const raw of String(stdout || '').split(/\r?\n/)) {
@@ -140,7 +140,7 @@ function parseOpencode({ stdout, stderr, code }: RunOutput): Parsed {
       error = String(e.message || e.data?.message || e.name || 'OpenCode stopped with an error.').slice(0, 300);
     }
   }
-  if (texts.length) return { text: texts.join('\n') };
+  if (texts.length) return { text: texts.slice(last ? -1 : 0).join('\n') };
   return { error: error || errorLine(stderr) || (code ? `OpenCode exited with code ${code}.` : 'OpenCode gave back no answer.') };
 }
 
@@ -148,12 +148,12 @@ function opencodeCleanupSpec(sessionId: string): RunSpec {
   return { cli: 'opencode', binary: 'opencode', args: ['session', 'delete', sessionId], env: {} };
 }
 
-/** A message for a run that did not finish well. */
-function failureMessage(cli: string, { code, timedOut, timeoutSec, stderr }: { code?: number | null; timedOut?: boolean; timeoutSec?: number; stderr?: string }): string | null {
+/** A message for a run that did not finish well, with the page of Settings (`page`) that can help. */
+function failureMessage(cli: string, { code, timedOut, timeoutSec, stderr, page = 'Prompt improver' }: { code?: number | null; timedOut?: boolean; timeoutSec?: number; stderr?: string; page?: string }): string | null {
   const label = LABELS[cli] || cli;
-  if (timedOut) return `${label} took longer than ${timeoutSec} s. You can raise the limit in Settings → Prompt improver.`;
+  if (timedOut) return `${label} took longer than ${timeoutSec} s. You can raise the limit in Settings → ${page}.`;
   if (code === 127 || /command not found|not found: /i.test(stripAnsi(stderr))) {
-    return `${label} was not found in your login shell. Install it, or pick another CLI in Settings → Prompt improver.`;
+    return `${label} was not found in your login shell. Install it, or pick another CLI in Settings → ${page}.`;
   }
   return null;
 }

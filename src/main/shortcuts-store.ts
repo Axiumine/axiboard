@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The keyboard shortcuts of this computer (Settings › Shortcuts): what the user
+// changed from the first keys of src/common/shortcuts/commands.ts, kept in the
+// `shortcuts` setting and told to every window as it changes. A combination
+// belongs to one command: another takes it only when the user says so. Not for
+// a phone: remote-api.ts does not list these channels.
+import { firstKeys, holderOf, isCommandId, keysFor, readChanges } from '../common/shortcuts/commands';
+import type { CommandId, ShortcutChanges } from '../common/shortcuts/commands';
+import { isKeys, keysOf, refusal } from '../common/shortcuts/keys';
+import type { ShortcutSaved } from '../common/ipc/shortcuts-api';
+import type { Shortcuts, ShortcutsDeps } from './shortcuts-store-types';
+
+const SETTING = 'shortcuts';
+
+/** The changes with `id` on `keys`: kept only when they are not its first ones. */
+function changed(changes: ShortcutChanges, id: CommandId, keys: string | null, mac: boolean): ShortcutChanges {
+  const others = Object.fromEntries(Object.entries(changes).filter(([other]) => other !== id)) as ShortcutChanges;
+  return keys === firstKeys(id, mac) ? others : { ...others, [id]: keys };
+}
+
+/** Why `keys` cannot be the command's, or null. Its first ones always can. */
+function wrong(id: CommandId, keys: string | null, mac: boolean): string | null {
+  if (keys === null || keys === firstKeys(id, mac)) return null;
+  return isKeys(keys) ? refusal(keys, mac) : 'This is not a combination of keys.';
+}
+
+function createShortcuts({ getSetting, setSetting, emit, mac }: ShortcutsDeps): Shortcuts {
+  /** The page recording a shortcut: its presses are read, not run. */
+  let recording: unknown = null;
+  const changes = (): ShortcutChanges => readChanges(getSetting(SETTING));
+
+  function save(next: ShortcutChanges): { ok: true } {
+    setSetting(SETTING, next);
+    emit('shortcuts-changed', next);
+    return { ok: true };
+  }
+
+  /** `keys`: a combination, null for none, undefined for the command's first ones. */
+  function set(id: unknown, keys: unknown, take: unknown): ShortcutSaved {
+    if (!isCommandId(id)) return { ok: false, error: 'Axiboard has no such command.' };
+    const wanted = keys === undefined ? firstKeys(id, mac) : keys as string | null;
+    const error = wrong(id, wanted, mac);
+    if (error) return { ok: false, error };
+    const free = changed(changes(), id, null, mac);
+    const holder = wanted === null ? null : holderOf(wanted, { ...free, [id]: null }, mac);
+    if (holder && take !== true) return { ok: false, usedBy: holder };
+    return save(changed(holder ? changed(free, holder, null, mac) : free, id, wanted, mac));
+  }
+
+  return {
+    register(ipcMain) {
+      ipcMain.handle('get-shortcuts', () => changes());
+      ipcMain.handle('set-shortcut', (_event: unknown, id: unknown, keys: unknown, take: unknown) => set(id, keys, take));
+      ipcMain.handle('reset-shortcuts', () => save({}));
+      ipcMain.handle('pause-shortcuts', ({ sender }: { sender: unknown }, on: unknown) => { recording = on === true ? sender : null; });
+    },
+    isFor(id, press, page) {
+      const keys = keysOf(press);
+      return keys !== null && page !== recording && keysFor(id, changes(), mac) === keys;
+    },
+  };
+}
+
+module.exports = { createShortcuts };

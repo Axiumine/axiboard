@@ -4,6 +4,8 @@
 // file-window.html?file=<absolute path>. The editor of the sidebar's Files tab
 // for that file alone: edit and save, preview, open elsewhere, and the pin
 // that keeps the window above the others (tool-window.js).
+// With ?untitled=<name> it starts as a new file that is nowhere yet
+// (untitled-window.tsx), and is the file's from the first save.
 // Was file-window.js.
 // The window's message is React, rendered through a portal at the end of the
 // panel's host (the root sits on an element outside the page), so the page
@@ -14,6 +16,8 @@ import { mountIsland } from '../../app/mount';
 import { ViewerPanel } from './viewer-panel';
 import type { ViewerOpenPreview } from './viewer-panel';
 import { openUnsupportedFile } from './file-actions';
+import { startUntitledWindow } from './untitled-window';
+import type { TextPlace } from './untitled-window';
 
 /** The message under the toolbar when the file cannot be shown here. */
 function FileWindowMessage({ text }: { text: string }) {
@@ -33,22 +37,41 @@ interface FileWindowApi {
 
 const api = (): FileWindowApi => window.api as unknown as FileWindowApi;
 
+/** The page: where the editor goes, and the window's pin, which closes the toolbar's row of buttons. */
+interface FileWindowPage { host: HTMLElement; pin: HTMLElement | null }
+
+function placePin({ pin }: FileWindowPage, controls: Element | null): void {
+  if (pin) controls?.appendChild(pin);
+}
+
 export async function startFileWindow(): Promise<void> {
-  const filePath = new URLSearchParams(location.search).get('file') || '';
+  const query = new URLSearchParams(location.search);
+  const page: FileWindowPage = { host: document.getElementById('file-window') as HTMLElement, pin: document.getElementById('tool-window-pin') };
+  const untitled = query.get('untitled');
+  if (!untitled) { await showFile(page, query.get('file') || ''); return; }
+  document.title = untitled;
+  placePin(page, startUntitledWindow(page.host, untitled, (filePath, at) => {
+    // The window's page is the file's from now on, a reload included.
+    history.replaceState(null, '', `?${new URLSearchParams({ file: filePath })}`);
+    void showFile(page, filePath, at);
+  }));
+}
+
+/** The editor of `filePath` in the window. `at`: it was being written here; it stays in the editor, the cursor there. */
+async function showFile(page: FileWindowPage, filePath: string, at?: TextPlace): Promise<void> {
+  const { host } = page;
   const name = filePath.split(/[\\/]/).pop() || 'File';
   document.title = name;
 
-  const host = document.getElementById('file-window') as HTMLElement;
   const panel = new ViewerPanel(host, {
-    copyPath: true, copyContent: true, language: 'auto', storageKey: 'markdownPreviewMode', previewByDefault: true,
+    copyPath: true, copyContent: true, language: 'auto',
+    // Without a key the choice of preview is this window's alone.
+    ...(at ? {} : { storageKey: 'markdownPreviewMode', previewByDefault: true }),
     onSave: (path, content, options) => api().saveFileForPanel(path, content, options),
     // This window stays its file's: a linked file opens in a window of its own.
     openLinked: (filePath) => api().openFileWindow(filePath) as Promise<void>,
   });
-  // The pin closes the toolbar's row of buttons.
-  const pin = document.getElementById('tool-window-pin');
-  const controls = panel.toolbar.el.querySelector('.viewer-toolbar-controls') || panel.toolbar.el;
-  if (pin) controls.appendChild(pin);
+  placePin(page, panel.toolbar.el.querySelector('.viewer-toolbar-controls') || panel.toolbar.el);
 
   const showMessage = (text: string): void => {
     // The React root's own element, never in the page: the message is portalled into the host.
@@ -76,5 +99,6 @@ export async function startFileWindow(): Promise<void> {
     showMessage(result?.error || 'Unable to open the file.');
     return;
   }
-  panel.open(name, filePath, result.content || '', result);
+  panel.open(name, filePath, result.content || '', { ...result, ...at });
+  if (at) panel.editorView?.focus();
 }

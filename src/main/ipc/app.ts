@@ -60,6 +60,7 @@ export interface AppDeps {
   claudeAccountPrefix: typeof ShellProfilesModule.claudeAccountPrefix;
   app: Pick<App, 'getVersion'>;
   autoUpdater: { checkForUpdates(): unknown; downloadUpdate(): unknown; quitAndInstall(): void } | null;
+  unsavedClose: { thenInstall(install: () => void): Promise<void> };
   BrowserWindow: Pick<typeof BrowserWindow, 'fromWebContents'>;
   CLAUDE_DIR: string;
   cleanPtyEnv: Record<string, string>;
@@ -517,7 +518,6 @@ export function register(ipcMain: IpcMainLike, ctx: AppDeps): void {
   });
 
   ipcMain.handle('updater-install', () => {
-    if (!ctx.autoUpdater) return;
-    ctx.autoUpdater.quitAndInstall();
+    if (ctx.autoUpdater) void ctx.unsavedClose.thenInstall(() => ctx.autoUpdater?.quitAndInstall());
   });
 }

@@ -4154,13 +4154,13 @@ button.cm-status-item:disabled { cursor: default; }
 /* Global Settings tabs: the look of the project page's tabs (.ws-tab). */
 .settings-tabs {
   display: flex;
-  gap: 22px;
+  /* Every tab in sight: on a second row where one is too short (a wider font, a narrow window). */
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 10px;
   margin-top: 8px;
   border-bottom: 1px solid var(--axc-border-ffffff0f);
-  overflow-x: auto;
-  scrollbar-width: none;
 }
-.settings-tabs::-webkit-scrollbar { display: none; }
 
 .settings-tab {
   flex-shrink: 0;

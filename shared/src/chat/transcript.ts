@@ -233,10 +233,10 @@ class Transcript {
       const id = `${baseId}:${i}`;
       if (block?.type === 'text' && typeof block.text === 'string') {
         const notice = taskNotice(entry, block.text);
-        if (notice) { changed = this.push({ kind: 'notice', id, ...notice, time }) || changed; return; }
+        if (notice) { changed = this.push({ kind: 'notice', id, ...notice, time }); return; }
         if (entry.type === 'user') {
           const command = slashCommand(block.text);
-          if (command) { changed = this.push({ kind: 'command', id, text: command, time }) || changed; return; }
+          if (command) { changed = this.push({ kind: 'command', id, text: command, time }); return; }
           const output = /<local-command-stdout>([\s\S]*?)<\/local-command-stdout>/.exec(block.text)?.[1];
           if (output !== undefined) {
             const last = this.items.at(-1);
@@ -247,15 +247,15 @@ class Transcript {
         }
         const text = cleanText(block.text);
         if (!text) return;
-        if (isCompactSummary(entry, text)) { changed = this.push({ kind: 'compact', id, text, time }) || changed; return; }
-        changed = this.push({ kind: entry.type, id, text, ...(images ? { images } : {}), time }) || changed;
+        if (isCompactSummary(entry, text)) { changed = this.push({ kind: 'compact', id, text, time }); return; }
+        changed = this.push({ kind: entry.type, id, text, ...(images ? { images } : {}), time });
         images = null;
       } else if (block?.type === 'thinking' && this.options.thinking) {
         const text = typeof block.thinking === 'string' ? block.thinking.trim() : '';
-        if (text) changed = this.push({ kind: 'thinking', id, text, time }) || changed;
+        if (text) changed = this.push({ kind: 'thinking', id, text, time });
       } else if (block?.type === 'tool_use') {
         this.toolIndex.set(block.id, this.items.length);
-        changed = this.push({ kind: 'tool', id: block.id || id, name: block.name || 'Tool', summary: toolSummary(block.name, block.input), input: block.input, time }) || changed;
+        changed = this.push({ kind: 'tool', id: block.id || id, name: block.name || 'Tool', summary: toolSummary(block.name, block.input), input: block.input, time });
       } else if (block?.type === 'tool_result') {
         const shots = imagesOf(block.content);
         const { text, lines } = resultText(block.content);
@@ -267,7 +267,7 @@ class Transcript {
       }
     });
     // Images with no text to go with.
-    if (images) changed = this.push({ kind: entry.type, id: `${baseId}:${firstImage}`, text: '', images, time }) || changed;
+    if (images) changed = this.push({ kind: entry.type, id: `${baseId}:${firstImage}`, text: '', images, time });
     return changed;
   }
 }

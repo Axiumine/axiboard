@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// shared/src/chat/transcript.ts and tool-details.ts, loaded from their source:
-// the helpers the chat-model tests reach only through the classes.
+// shared/src/chat (transcript, tool-details, file-refs, chat-groups), from source:
+// the helpers and odd inputs the chat-model tests do not reach.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { stripAnsi, isCompactSummary, Transcript } = require('../shared/src/chat/transcript.ts');
-const { diffLines, commandOf } = require('../shared/src/chat/tool-details.ts');
+const { inputObject, diffLines, commandOf } = require('../shared/src/chat/tool-details.ts');
+const { looksLikePath, localLinkPath, planOf } = require('../shared/src/chat/file-refs.ts');
+const { withSeparators } = require('../shared/src/chat/chat-groups.ts');
 
 test('stripAnsi drops colour codes and keeps the text', () => {
   assert.equal(stripAnsi('\u001b[31mred\u001b[0m and plain'), 'red and plain');
@@ -45,4 +47,91 @@ test('the command of a shell tool comes from command, cmd or the script of bash 
   assert.equal(commandOf({ cmd: ['git', 'status'] }), 'git status');
   assert.equal(commandOf({ command: 5 }), '');
   assert.equal(commandOf(null), '');
+});
+
+const textEntry = (type, uuid, text, timestamp) => ({ type, uuid, timestamp, message: { content: text } });
+const blockEntry = (uuid, ...content) => ({ type: 'assistant', uuid, message: { content } });
+
+test('an entry without content, or with only what Claude Code adds for itself, shows nothing', () => {
+  const t = new Transcript();
+  const before = t.items;
+  const after = t.add([{ type: 'user', uuid: 'u1' }, textEntry('user', 'u2', '<system-reminder>x</system-reminder>')]);
+  assert.equal(after, before);
+  assert.deepEqual(after, []);
+});
+
+test('an image whose media type is missing or not an image one is shown as JPEG', () => {
+  const image = (media_type) => ({ type: 'image', source: { type: 'base64', data: 'AAAA', media_type } });
+  const [item] = new Transcript().add([blockEntry('a1', image(undefined), image('text/html'), image('image/png'))]);
+  assert.deepEqual(item.images.map((i) => i.uri), [
+    'data:image/jpeg;base64,AAAA', 'data:image/jpeg;base64,AAAA', 'data:image/png;base64,AAAA',
+  ]);
+});
+
+test('a thinking block without text and a tool call without id or name', () => {
+  const t = new Transcript({ thinking: true });
+  const items = t.add([blockEntry('a1', { type: 'thinking' }, { type: 'tool_use', input: {} })]);
+  assert.deepEqual(items.map((i) => [i.kind, i.id, i.name, i.summary]), [['tool', 'a1:1', 'Tool', '']]);
+});
+
+test('a side question without a text question or an id is left out', () => {
+  const t = new Transcript();
+  t.add([textEntry('user', 'u1', 'hi', '2026-01-01T10:00:00Z')]);
+  const items = t.add([
+    { type: 'side-question', uuid: 's1', question: 5, timestamp: '2026-01-01T10:01:00Z' },
+    { type: 'side-question', question: 'why?', timestamp: '2026-01-01T10:02:00Z' },
+  ]);
+  assert.deepEqual(items.map((i) => i.id), ['u1:0']);
+});
+
+test('a side question is placed by its time, past a message that has none', () => {
+  const items = new Transcript().add([
+    textEntry('user', 'u1', 'untimed'),
+    textEntry('assistant', 'a1', 'first', '2026-01-01T10:00:00Z'),
+    textEntry('assistant', 'a2', 'later', '2026-01-01T10:05:00Z'),
+    { type: 'side-question', uuid: 's1', question: 'why?', answer: 7, timestamp: '2026-01-01T10:01:00Z' },
+  ]);
+  assert.deepEqual(items.map((i) => i.id), ['u1:0', 'a1:0', 's1', 'a2:0']);
+  assert.match(items[2].detail, /_No answer saved\./);
+});
+
+test('JSON that is not an object is no tool input', () => {
+  assert.equal(inputObject('5'), null);
+  assert.equal(inputObject('null'), null);
+  assert.deepEqual(inputObject('{"a":1}'), { a: 1 });
+});
+
+test('a side of an edit that is missing or not text adds no lines', () => {
+  assert.deepEqual(diffLines('Edit', { new_string: 'x' }), { lines: [{ sign: '+', text: 'x' }], more: 0 });
+  assert.deepEqual(diffLines('Write', { content: 42 }), { lines: [], more: 0 });
+});
+
+test('a patch is read from input or patch, and one with neither has no lines', () => {
+  const added = { lines: [{ sign: '+', text: 'a' }], more: 0 };
+  assert.deepEqual(diffLines('apply_patch', { input: '+a' }), added);
+  assert.deepEqual(diffLines('apply_patch', { patch: '+a' }), added);
+  assert.deepEqual(diffLines('apply_patch', {}), { lines: [], more: 0 });
+  assert.deepEqual(diffLines('apply_patch', undefined), { lines: [], more: 0 });
+});
+
+test('a folder or a bare line number is not a file to open', () => {
+  assert.equal(looksLikePath('src/'), false);
+  assert.equal(looksLikePath('~/'), false);
+  assert.equal(localLinkPath(':12'), null);
+  assert.equal(localLinkPath('src/a.ts:12'), 'src/a.ts');
+});
+
+test('a plan is titled by its heading cut to 200, else by its file, else "Plan"', () => {
+  const plan = (input) => planOf({ kind: 'tool', id: 't', name: 'ExitPlanMode', summary: '', input });
+  assert.equal(plan({ plan: `# ${'x'.repeat(201)}` }).title, `${'x'.repeat(200)}…`);
+  assert.equal(plan({ planFilePath: '/p/plans/tidy-up.md' }).title, 'tidy-up');
+  assert.equal(plan({ plan: '#' }).title, 'Plan');
+});
+
+test('a time row already in the list passes through and gets no separator of its own', () => {
+  const old = { kind: 'time', id: 'time:old', label: 'Old' };
+  const item = { kind: 'user', id: 'a', text: 'hi', time: '2026-01-01T10:00:00Z' };
+  const row = { kind: 'item', id: 'a', item };
+  const out = withSeparators([old, row], Date.parse('2026-01-01T12:00:00Z'));
+  assert.deepEqual(out, [old, { kind: 'time', id: 'time:a', label: 'Today, 10:00' }, row]);
 });

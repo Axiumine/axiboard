@@ -248,7 +248,7 @@ export function createTaskManager(options: TaskManagerOptions) {
     if (children.some(child => child.state === 'running')) return;
     run.endedAt = Date.now();
     if (run.stopRequested || children.some(child => child.state === 'stopped')) run.state = 'stopped';
-    else if (children.some(child => child.state === 'failed' || (child.exitCode ?? 0) !== 0)) run.state = 'failed';
+    else if (children.some(child => child.state === 'failed')) run.state = 'failed'; // finishRun fails every exit but 0
     else run.state = 'exited';
     emitState(run);
   }

@@ -240,7 +240,7 @@ export function normalizeTask(rawTask: unknown, root: Json, context: TaskContext
     isBackground: task.isBackground === true,
     cwd,
     env: expandedEnv,
-    presentation: (task.presentation as TaskPresentation) || {},
+    presentation: task.presentation as TaskPresentation, // merged above: always an object
     problemMatcher: task.problemMatcher,
     supported: true,
   };
@@ -286,8 +286,7 @@ export function normalizeTask(rawTask: unknown, root: Json, context: TaskContext
 // Editor-context variables (${file}, ${relativeFile}, ${lineNumber}, ...) have no
 // value outside a focused editor, so a headless run can never resolve them. Keep
 // that task visible but unrunnable instead of failing the whole file with it.
-function unsupportedTask(rawTask: unknown, label: string, cwd: string, message: string): NormalizedTask {
-  const raw: Json = isRecord(rawTask) ? rawTask : {};
+function unsupportedTask(raw: Json, label: string, cwd: string, message: string): NormalizedTask {
   const detail = typeof raw.detail === 'string' && !raw.detail.includes('${')
     ? raw.detail
     : '';
@@ -333,7 +332,7 @@ export function loadTasksFromText(text: string, options: LoadTasksOptions): Norm
       const failure = error as TaskError;
       // Without a label there is no row to degrade into, so let it fail the file.
       if (!failure?.unsupportedVariable || !label || typeof label !== 'string') throw error;
-      return unsupportedTask(rawTask, label, workspaceFolder, failure.message);
+      return unsupportedTask(raw, label, workspaceFolder, failure.message);
     }
   });
   const duplicate = tasks.find((task, index) => tasks.findIndex(other => other.label === task.label) !== index);

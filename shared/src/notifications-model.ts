@@ -55,12 +55,13 @@ const BOXES: readonly { key: NotificationBox; label: string; empty: string }[] =
 const READ = { to: 'read', label: 'Mark as read' } as const;
 const DELETE_ALL = { to: 'deleted', label: 'Delete all' } as const;
 const READ_ALL = { to: 'read', label: 'Mark all as read' } as const;
+const ARCHIVE_ALL = { to: 'archived', label: 'Archive all' } as const;
 
 const ACTIONS: Readonly<Record<NotificationBox, { one: readonly NotificationAction[]; all: readonly NotificationAction[] }>> = {
-  unread: { one: [READ], all: [READ_ALL, DELETE_ALL] },
+  unread: { one: [READ], all: [READ_ALL, ARCHIVE_ALL, DELETE_ALL] },
   read: {
     one: [{ to: 'unread', label: 'Mark as unread' }, { to: 'archived', label: 'Archive' }],
-    all: [{ to: 'unread', label: 'Mark all as unread' }, { to: 'archived', label: 'Archive all' }, DELETE_ALL],
+    all: [{ to: 'unread', label: 'Mark all as unread' }, ARCHIVE_ALL, DELETE_ALL],
   },
   archived: { one: [READ, { to: 'deleted', label: 'Delete' }], all: [READ_ALL, DELETE_ALL] },
 };

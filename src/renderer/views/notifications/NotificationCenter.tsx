@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The notification center: its three boxes, what can be done with a whole box,
-// and its notifications. The popup (NotificationsPopup.tsx) and the window
-// (NotificationsWindow.tsx) both show it, each with a store of its own.
+// and its notifications. The bubble out of the bell (NotificationsBubble.tsx) and
+// the window (install.tsx) both show it, each with a store of its own.
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { BOXES, actionsFor, deleteAllQuestion } from '../../../../shared/src/notifications-model';

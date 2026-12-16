@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The notification center in the pages: the bell in the sidebar's strip of
-// index.html, with the number of the unread ones in it and the popup it opens,
+// index.html, with the number of the unread ones in it and the bubble it opens,
 // and the window of its own (notifications.html).
 import { unreadText } from '../../../../shared/src/notifications-model';
 import { mountIsland } from '../../app/mount';
@@ -13,7 +13,7 @@ import { appendToPageBody } from '../../ui/overlay-target';
 import { byIdInPage } from '../sidebar/page-lookups';
 import { setTabFigure } from '../sidebar/tab-figures';
 import { NotificationCenter } from './NotificationCenter';
-import { NotificationsPopup } from './NotificationsPopup';
+import { NotificationsBubble } from './NotificationsBubble';
 import { bellIcon } from './icons';
 import { NotificationsStore, notificationsApi } from './store';
 
@@ -32,17 +32,18 @@ async function followUnread(): Promise<void> {
   draw();
 }
 
-/** The bell and its popup, as the page is parsed (islands/index.tsx). A project's or a session's window has no sidebar. */
+/** The bell and its bubble, as the page is parsed (islands/index.tsx). A project's or a session's window has no sidebar. */
 export function startNotifications(): void {
   const bell = byIdInPage('notifications-btn');
   if (!bell || projectWindow() || sessionWindow()) return;
   const shown = new ObservableValue(false);
   mountIsland(bell, <Icon svg={bellIcon(18)} />, { sync: true });
-  bell.addEventListener('click', () => { shown.set(true); });
+  bell.setAttribute('aria-expanded', 'false');
+  bell.addEventListener('click', () => { shown.set(!shown.get()); });
   const host = document.createElement('div');
   host.hidden = true;
   appendToPageBody(host);
-  mountIsland(host, <NotificationsPopup shown={shown} />, { sync: true });
+  mountIsland(host, <NotificationsBubble bell={bell} shown={shown} />, { sync: true });
   void followUnread();
 }
 

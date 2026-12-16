@@ -7460,7 +7460,7 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 .sidebar-window-btn:hover { color: var(--axc-plain-9090a8); background: var(--axc-plain-ffffff0a); }
 .sidebar-window-btn.on { color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff)); }
 /* The detach button needs room in the narrowest strip (344px). */
-#sidebar-tabs .sidebar-tab { padding-left: 6px; padding-right: 6px; }
+#sidebar-tabs .sidebar-tab { padding-left: 5px; padding-right: 5px; }
 #sidebar-tabs #sidebar-pin-btn,
 #sidebar-dock-rail { display: none; }
 /* The main window while the sidebar is away: a rail in its place. */
@@ -10098,21 +10098,35 @@ body.tm-window #stats-viewer { position: fixed; inset: 0; display: flex; }
 #stats-viewer-header .tool-window-btn:first-of-type { margin-left: auto; }
 
 /* ========== The notification center (views/notifications) ========== */
-/* Over the main window, from the bell of the sidebar's strip. */
-.notif-popup {
+/* A speech bubble out of the bell, its tail at --tail: as wide as the sidebar, as tall as its list. */
+.notif-bubble {
+  position: fixed;
+  z-index: 950;
+  display: flex;
+  outline: none;
+  color-scheme: var(--axc-scheme-dark);
+  filter: drop-shadow(0 10px 24px var(--axc-plain-00000066));
+  transform-origin: var(--tail) -10px;
+  animation: notif-bubble-in 0.14s ease-out;
+}
+@keyframes notif-bubble-in { from { opacity: 0; transform: scale(0.96); } }
+@media (prefers-reduced-motion: reduce) { .notif-bubble { animation: none; } }
+/* Over the sheet's top border, which it opens. */
+.notif-tail { position: absolute; top: -10px; left: calc(var(--tail) - 11px); z-index: 1; overflow: visible; }
+.notif-tail path { fill: var(--axc-plain-22222e); stroke: var(--axc-plain-ffffff1f); stroke-width: 1; stroke-linejoin: round; }
+.notif-sheet {
   display: flex;
   flex-direction: column;
-  width: 560px;
-  max-width: 92vw;
-  height: 640px;
-  max-height: 82vh;
-  background: var(--axc-plain-1e1e2a);
-  color-scheme: var(--axc-scheme-dark);
-  border: 1px solid var(--axc-border-ffffff1a-2);
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--axc-plain-22222e);
+  border: 1px solid var(--axc-border-ffffff1f);
   border-radius: 12px;
-  box-shadow: 0 16px 48px var(--axc-plain-00000066);
   overflow: hidden;
 }
+.notif-bubble .notif-center, .notif-bubble .notif-scroll { flex: 0 1 auto; }
+.notif-bubble .notif-empty { margin: 28px 18px 32px; }
 /* In a window of its own (notifications.html). */
 #notifications-window { position: fixed; inset: 0; display: flex; flex-direction: column; color-scheme: var(--axc-scheme-dark); }
 .notif-head { display: flex; align-items: center; gap: 4px; padding: 12px 12px 8px 18px; flex: none; }

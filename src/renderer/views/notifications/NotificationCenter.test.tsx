@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The notification center as the user sees it: in the popup the bell opens, with
+// The notification center as the user sees it: in the bubble the bell opens, with
 // its number, and in its own window. The main process is a fake one that keeps
 // the boxes and tells every change, as user-notifications.ts does.
 import { act } from 'react';
@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { NotificationBox, NotificationCounts, UserNotification } from '../../../../shared/src/notifications-model';
 import { setProjectWindowInfo } from '../../app/shell/window-mode';
 import { tabFigures } from '../sidebar/tab-figures';
+import { bubblePlace } from './NotificationsBubble';
 import { installNotifications, installNotificationsWindow, startNotifications } from './install';
 
 const NOW = Date.UTC(2026, 11, 16, 12);
@@ -67,7 +68,7 @@ const button = (name: string): HTMLElement => [...document.querySelectorAll<HTML
 const click = (target: HTMLElement) => act(async () => { target.click(); await Promise.resolve(); });
 const key = (name: string) => act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })); await Promise.resolve(); });
 
-async function openPopup(): Promise<void> {
+async function openBubble(): Promise<void> {
   await act(async () => { startNotifications(); await Promise.resolve(); });
   await click($('#notifications-btn'));
 }
@@ -85,8 +86,8 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  // A popup left open would hear the keys of the next test.
-  if (document.querySelector('.notif-popup')) await click(button('Close'));
+  // A bubble left open would hear the keys of the next test.
+  if (document.querySelector('.notif-bubble')) await click(button('Close'));
   setProjectWindowInfo(null);
   tabFigures.set({});
   vi.clearAllMocks();
@@ -128,10 +129,10 @@ test('the bell is set up as the page is parsed, and not where there is no sideba
   expect(() => { startNotifications(); }).not.toThrow();
 });
 
-test('the popup lists the unread ones: what, when, where from, and how many times in the icon', async () => {
+test('the bubble lists the unread ones: what, when, where from, and how many times in the icon', async () => {
   items = [item(1, { count: 3 }), item(2, { kind: 'agent', title: 'Tests pass', body: '', project: null }), item(3, { body: '', project: null })];
-  await openPopup();
-  expect(document.activeElement?.getAttribute('aria-label')).toBe('Close');
+  await openBubble();
+  expect(document.activeElement).toBe($('.notif-bubble'));
   expect(texts('.notif-box')).toEqual(['Unread3', 'Read0', 'Archived0']);
   expect(texts('.notif-title')).toEqual(['Session 1', 'Tests pass', 'Session 3']);
   expect(texts('.notif-time')).toEqual(['1m ago', '2m ago', '3m ago']);
@@ -145,7 +146,7 @@ test('the popup lists the unread ones: what, when, where from, and how many time
 
 test('one moves through the boxes with its own buttons, and is deleted from the archive', async () => {
   items = [item(1)];
-  await openPopup();
+  await openBubble();
   await click(button('Mark as read: Session 1'));
   expect(texts('.notif-empty')).toEqual(['Nothing to read.']);
   await click(button('Read1'));
@@ -166,25 +167,29 @@ test('one moves through the boxes with its own buttons, and is deleted from the 
 
 test('a whole box goes at once, up to the newest in sight; an empty one offers nothing', async () => {
   items = [item(1), item(2)];
-  await openPopup();
-  expect(texts('.notif-all-btn')).toEqual(['Mark all as read', 'Delete all']);
+  await openBubble();
+  expect(texts('.notif-all-btn')).toEqual(['Mark all as read', 'Archive all', 'Delete all']);
   await click(button('Mark all as read'));
   expect(api.moveAllNotifications).toHaveBeenCalledWith('unread', 'read', NOW - MINUTE);
   expect(texts('.notif-all-btn')).toEqual([]);
   await click(button('Read2'));
   expect(texts('.notif-all-btn')).toEqual(['Mark all as unread', 'Archive all', 'Delete all']);
+  await click(button('Mark all as unread'));
+  await click(button('Unread2'));
+  await click(button('Archive all'));
+  expect(items.map(one => one.box)).toEqual(['archived', 'archived']);
 });
 
-test('Delete all asks first: Cancel and Escape keep them and the popup, Continue deletes', async () => {
+test('Delete all asks first: Cancel and Escape keep them and the bubble, Continue deletes', async () => {
   items = [item(1), item(2)];
-  await openPopup();
+  await openBubble();
   await click(button('Delete all'));
   expect(texts('.gg-confirm-dialog .add-project-hint')).toEqual(['Delete the 2 unread notifications? It cannot be undone.']);
   await click(button('Cancel'));
   await click(button('Delete all'));
   await key('Escape');
   expect($('.gg-confirm-dialog')).toBeNull();
-  expect($('.notif-popup')).not.toBeNull();
+  expect($('.notif-bubble')).not.toBeNull();
   expect(api.deleteAllNotifications).not.toHaveBeenCalled();
   await click(button('Delete all'));
   await click(button('Continue'));
@@ -192,21 +197,21 @@ test('Delete all asks first: Cancel and Escape keep them and the popup, Continue
   expect(items).toEqual([]);
 });
 
-test('a click opens the session and closes the popup; when there is none it says so and stays', async () => {
+test('a click opens the session and closes the bubble; when there is none it says so and stays', async () => {
   items = [item(1), item(2)];
-  await openPopup();
+  await openBubble();
   gone = true;
   await click($('.notif-open'));
   expect(texts('.notif-problem')).toEqual(['Its session is not in Axiboard any more.']);
   gone = false;
   await click($('.notif-open'));
   expect(api.openNotification).toHaveBeenLastCalledWith(2);
-  expect($('.notif-popup')).toBeNull();
+  expect($('.notif-bubble')).toBeNull();
 });
 
 test('why a change was refused is said until the next one', async () => {
   items = [item(1)];
-  await openPopup();
+  await openBubble();
   api.moveNotifications.mockResolvedValueOnce({ error: 'Not now.' });
   await click(button('Mark as read: Session 1'));
   expect(texts('.notif-problem')).toEqual(['Not now.']);
@@ -217,7 +222,7 @@ test('why a change was refused is said until the next one', async () => {
 test('a long box shows its older ones when asked', async () => {
   items = [item(1)];
   more = true;
-  await openPopup();
+  await openBubble();
   await click(button('Show older'));
   expect(api.getNotifications).toHaveBeenLastCalledWith('unread', { lastAt: NOW - MINUTE, id: 1 });
   expect(texts('.notif-title')).toEqual(['Session 1', 'Session 99']);
@@ -226,7 +231,7 @@ test('a long box shows its older ones when asked', async () => {
 
 test('a slower answer for the box before does not replace the one in sight', async () => {
   items = [item(1), item(2, { box: 'read' })];
-  await openPopup();
+  await openBubble();
   let answer: () => void = () => undefined;
   api.getNotifications.mockImplementationOnce(() => new Promise((resolve) => { answer = () => { resolve({ items: [item(1)], counts: counts(), more: false }); }; }));
   await click(button('Archived0'));
@@ -238,27 +243,61 @@ test('a slower answer for the box before does not replace the one in sight', asy
   expect(api.getNotifications).toHaveBeenCalledTimes(asked);
 });
 
-test('its X, Escape and a click beside it close the popup; a click in it and other keys do not', async () => {
-  await openPopup();
-  const press = (target: HTMLElement) => act(async () => { target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); await Promise.resolve(); });
-  await press($('.notif-popup'));
+const press = (target: EventTarget) => act(async () => { target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); await Promise.resolve(); });
+
+test('a press outside, Escape, its X and the bell close the bubble; a press in it and other keys do not', async () => {
+  const bell = $('#notifications-btn');
+  await openBubble();
+  expect([bell.classList.contains('open'), bell.getAttribute('aria-expanded')]).toEqual([true, 'true']);
+  await press($('.notif-boxes'));
+  await press(bell);
   await key('a');
-  expect($('.notif-popup')).not.toBeNull();
-  await press($('.new-session-overlay'));
-  expect($('.notif-popup')).toBeNull();
-  await click($('#notifications-btn'));
-  await key('Escape');
-  expect($('.notif-popup')).toBeNull();
-  await click($('#notifications-btn'));
-  await click(button('Close'));
-  expect($('.notif-popup')).toBeNull();
+  expect($('.notif-bubble')).not.toBeNull();
+  await press(document.body);
+  expect($('.notif-bubble')).toBeNull();
+  expect([bell.classList.contains('open'), bell.getAttribute('aria-expanded')]).toEqual([false, 'false']);
+  for (const close of [() => key('Escape'), () => click(button('Close')), () => click(bell)]) {
+    await click(bell);
+    expect($('.notif-bubble')).not.toBeNull();
+    await close();
+    expect($('.notif-bubble')).toBeNull();
+  }
 });
 
-test('the popup opens in a window of its own instead', async () => {
-  await openPopup();
+test('a press on the question before a delete leaves the bubble open', async () => {
+  items = [item(1)];
+  await openBubble();
+  await click(button('Delete all'));
+  await press($('.gg-confirm-dialog'));
+  expect($('.notif-bubble')).not.toBeNull();
+  await click(button('Cancel'));
+});
+
+test('the bubble hangs from the bell, as wide as the sidebar and no lower than its bottom', () => {
+  const sidebar = { left: 0, right: 344, top: 0, bottom: 800 };
+  expect(bubblePlace({ left: 190, right: 220, top: 10, bottom: 45 }, sidebar)).toEqual({ left: 8, top: 55, width: 328, maxHeight: 737, tail: 197 });
+  expect(bubblePlace({ left: 0, right: 20, top: 10, bottom: 45 }, sidebar).tail).toBe(22);
+  expect(bubblePlace({ left: 330, right: 344, top: 10, bottom: 45 }, sidebar).tail).toBe(306);
+});
+
+test('it keeps its place in the sidebar when the window changes size', async () => {
+  let bottom = 800;
+  document.body.innerHTML = '<div id="sidebar"><button id="notifications-btn"></button></div>';
+  $('#sidebar').getBoundingClientRect = () => new DOMRect(0, 0, 344, bottom);
+  $('#notifications-btn').getBoundingClientRect = () => new DOMRect(190, 10, 30, 35);
+  await openBubble();
+  const { style } = $('.notif-bubble');
+  expect([style.left, style.top, style.width, style.maxHeight, style.getPropertyValue('--tail')]).toEqual(['8px', '55px', '328px', '737px', '197px']);
+  bottom = 500;
+  act(() => { window.dispatchEvent(new Event('resize')); });
+  expect(style.maxHeight).toBe('437px');
+});
+
+test('the bubble opens the center in a window of its own instead', async () => {
+  await openBubble();
   await click(button('Open Notifications in a window of its own'));
   expect(api.openToolWindow).toHaveBeenCalledWith('notifications');
-  expect($('.notif-popup')).toBeNull();
+  expect($('.notif-bubble')).toBeNull();
 });
 
 test('its window has the same center with a pin, and stays when a session opens', async () => {

@@ -139,12 +139,21 @@ test('a whole box at once, up to what the user had in front', () => {
   assert.deepEqual(h.centre.removeAll('unread', 2000), { counts: { unread: 0, read: 0, archived: 1 } });
 });
 
+test('all the unread ones may go straight to the archive, and are taken back from the system', () => {
+  const h = harness();
+  h.raise('a');
+  h.centre.send('a', { kind: 'agent', title: 'T', body: '' });
+  assert.deepEqual(h.centre.moveAll('unread', 'archived', 9999), { counts: { unread: 0, read: 0, archived: 2 } });
+  assert.equal(h.shown.size, 0);
+  assert.deepEqual(h.readAlerts, ['a']);
+});
+
 test('a move of a whole box that has no button is refused', () => {
   const h = harness();
   h.centre.send('a', { kind: 'agent', title: 'T', body: '' });
-  assert.match(h.centre.moveAll('unread', 'archived', 9999).error, /cannot/);
+  h.centre.moveAll('unread', 'archived', 9999);
   assert.match(h.centre.moveAll('archived', 'unread', 9999).error, /cannot/);
-  assert.equal(h.unread().length, 1);
+  assert.equal(h.centre.page('archived').items.length, 1);
 });
 
 test('what is read in the list is taken back from the system and the phones', () => {

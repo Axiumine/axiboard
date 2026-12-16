@@ -205,7 +205,7 @@ installSidebarSessions();
 // R22a: the mouse's back button (noteScreen, the NavBack history; legacy nav-history.js and nav-back.js). It reads
 // the window's mode (app/shell/window-mode.ts, the old PROJECT_WINDOW and SESSION_WINDOW) when it installs, as the script did when it loaded; before installSidebarWindow, which stays last.
 installNav();
-// The notification center: its bell in the sidebar's strip and the popup it opens.
+// The notification center: its bell in the sidebar's strip and the bubble it opens.
 installNotifications();
 // The numbers on the icons of the sidebar's strip, once the shell has drawn the icons.
 installTabFigures();

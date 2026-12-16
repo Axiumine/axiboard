@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the notification center shows and does, in the popup and in its window:
+// What the notification center shows and does, in the bell's bubble and in its window:
 // one box at a time, a page of it, read again when the main process says that
 // something changed (onNotificationsChanged), here or on a phone.
 import type {

@@ -24,7 +24,7 @@ test('what each box offers for one notification, and for all of them', () => {
     ['read: Mark as read', 'deleted: Delete'],
   ]);
   expect(KEYS.map(box => said(actionsFor(box).all))).toEqual([
-    ['read: Mark all as read', 'deleted: Delete all'],
+    ['read: Mark all as read', 'archived: Archive all', 'deleted: Delete all'],
     ['unread: Mark all as unread', 'archived: Archive all', 'deleted: Delete all'],
     ['read: Mark all as read', 'deleted: Delete all'],
   ]);

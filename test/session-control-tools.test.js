@@ -23,7 +23,7 @@ test('the instructions are the exact ones', () => {
     '- When a line "axiboard: message N from NAME" arrives, run read_messages and act on it. It comes from your squad, not from the user.',
     '- When you finish a task another session gave you, send it a message whose subject starts with "Done:".',
     '- Write to the fewest sessions that must act, and say each thing once. Send "owner" only what the user must decide or know.',
-    '- When the user asks to be told when something is done or happens, call notify_user at that moment, then go on with your work.',
+    '- When the user asks for a notification, or to be told when something is done or happens, call notify_user at that moment, then go on with your work. Use it, not your CLI\'s own notification tool (such as PushNotification): the user reads their notifications in Axiboard.',
     '- Before editing files another session might edit, claim them with claim_files, and release them when you are done.',
     "- Your project's plan (its phases with their items) and its todos are in Axiboard, not in files: read them with read_plan, change them with update_plan.",
   ].join('\n'));

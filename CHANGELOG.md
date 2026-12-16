@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The notification center: every notification is kept, in a bubble that the new bell on top of the sidebar opens, or in a window of its own. Unread, read and archived ones, each moved or deleted alone or all at once; a click opens the session. A session's own alerts share one unread line, with how many times it was raised in its icon.
+- `notify_user`, a tool for the sessions' agents: ask to be notified when something is done, and the agent tells you at that moment and goes on with its work.
+- Settings › Notifications: which notifications there are, the number in the bell, and after how many days the read ones are archived and the archived ones deleted. Desktop Notifications moved there from Application.
+- Paired phones can read and change the same list (Axiboard Mobile of the same version).
+
+### Changed
+
+- A message from an agent to you (`send_message` to `owner`) is kept in the notification center. It no longer disappears when its session goes on working, and no longer marks the session as waiting for you.
+
 ## [1.12.0] - 2026-12-16
 
 ### Added

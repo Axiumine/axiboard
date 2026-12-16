@@ -180,13 +180,13 @@ export function createSessionAlerts({
 
   function schedule(state: AlertState, alert: SessionAlert, delay: number): void {
     dropPending(state);
-    const pending: NonNullable<AlertState['pending']> = { alert, timer: null };
-    pending.timer = setTimer(() => {
+    // `alert` is the one `rekey` renames while it waits.
+    const timer = setTimer(() => {
       state.pending = null;
-      announce(state, pending.alert);
+      announce(state, alert);
     }, delay);
-    pending.timer?.unref?.();
-    state.pending = pending;
+    timer.unref?.();
+    state.pending = { alert, timer };
   }
 
   function attention(id: string, body: string, diffId?: string): void {

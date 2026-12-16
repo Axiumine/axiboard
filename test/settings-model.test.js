@@ -11,10 +11,23 @@ const M = require(srcPaths.file('public/settings-model'));
 const PUBLIC = srcPaths.file('public');
 
 test('tabs: desktop order, the phone starts with Computer', () => {
-  assert.deepEqual(M.DESKTOP_TABS.map(t => t.key), ['application', 'agents', 'editor', 'knowledge', 'improver']);
-  assert.deepEqual(M.PHONE_TABS.map(t => t.key), ['computer', 'application', 'agents', 'editor', 'knowledge', 'improver']);
-  assert.deepEqual(M.DESKTOP_TABS.map(t => t.label), ['Application', 'Agents', 'Editor', 'Node Knowledge', 'Prompt Improver']);
+  assert.deepEqual(M.DESKTOP_TABS.map(t => t.key), ['application', 'notifications', 'agents', 'editor', 'knowledge', 'improver']);
+  assert.deepEqual(M.PHONE_TABS.map(t => t.key), ['computer', 'application', 'notifications', 'agents', 'editor', 'knowledge', 'improver']);
+  assert.deepEqual(M.DESKTOP_TABS.map(t => t.label), ['Application', 'Notifications', 'Agents', 'Editor', 'Node Knowledge', 'Prompt Improver']);
   assert.equal(M.PHONE_TABS[0].label, 'Computer');
+});
+
+test('the Notifications tab: what is notified, and how long the list keeps it', () => {
+  const fields = M.FIELDS.filter(f => f.tab === 'notifications');
+  assert.deepEqual(fields.map(f => [f.key, f.default]), [
+    ['desktopNotifications', true], ['notifyAttention', true], ['notifyFinished', true], ['notifyAgents', true],
+    ['notificationsNumber', true], ['notificationsArchiveDays', 0], ['notificationsDeleteDays', 0],
+  ]);
+  assert.ok(fields.every(f => !f.folder), 'for the whole app');
+  const ctx = { harnessIds: [], shellProfileIds: [] };
+  for (const ok of [0, 30, 365]) assert.equal(M.validateGlobalPatch({ notificationsDeleteDays: ok }, ctx).ok, true, String(ok));
+  for (const bad of [-1, 366, 1.5, '30']) assert.equal(M.validateGlobalPatch({ notificationsArchiveDays: bad }, ctx).ok, false, String(bad));
+  assert.equal(M.validateFolderPatch({ notifyAgents: false }).ok, false);
 });
 
 test('global patch: bounds, choices, unknown keys', () => {

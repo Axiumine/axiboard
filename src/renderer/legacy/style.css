@@ -283,7 +283,8 @@ body { display: flex; flex-direction: column; }
   letter-spacing: 0;
   text-anchor: middle;
 }
-.sidebar-tab:has(> .tab-figure) > svg:not(.tab-figure) {
+.sidebar-tab:has(> .tab-figure) > svg:not(.tab-figure),
+.notif-icon:has(> .tab-figure) > svg:not(.tab-figure) {
   mask-image: linear-gradient(#000 62.5%, transparent 62.5%),
     linear-gradient(to right, #000 var(--figure-side), transparent var(--figure-side) calc(100% - var(--figure-side)), #000 calc(100% - var(--figure-side)));
 }
@@ -7459,7 +7460,7 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 .sidebar-window-btn:hover { color: var(--axc-plain-9090a8); background: var(--axc-plain-ffffff0a); }
 .sidebar-window-btn.on { color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff)); }
 /* The detach button needs room in the narrowest strip (344px). */
-#sidebar-tabs .sidebar-tab { padding-left: 6px; padding-right: 6px; }
+#sidebar-tabs .sidebar-tab { padding-left: 5px; padding-right: 5px; }
 #sidebar-tabs #sidebar-pin-btn,
 #sidebar-dock-rail { display: none; }
 /* The main window while the sidebar is away: a rail in its place. */
@@ -10095,6 +10096,135 @@ body.project-window .ws-body { padding: 18px 20px 24px; }
 /* Stats in a window of its own (stats.html). */
 body.tm-window #stats-viewer { position: fixed; inset: 0; display: flex; }
 #stats-viewer-header .tool-window-btn:first-of-type { margin-left: auto; }
+
+/* ========== The notification center (views/notifications) ========== */
+/* A speech bubble out of the bell, its tail at --tail: as wide as the sidebar, as tall as its list. */
+.notif-bubble {
+  position: fixed;
+  z-index: 950;
+  display: flex;
+  outline: none;
+  color-scheme: var(--axc-scheme-dark);
+  filter: drop-shadow(0 10px 24px var(--axc-plain-00000066));
+  transform-origin: var(--tail) -10px;
+  animation: notif-bubble-in 0.14s ease-out;
+}
+@keyframes notif-bubble-in { from { opacity: 0; transform: scale(0.96); } }
+@media (prefers-reduced-motion: reduce) { .notif-bubble { animation: none; } }
+/* Over the sheet's top border, which it opens. */
+.notif-tail { position: absolute; top: -10px; left: calc(var(--tail) - 11px); z-index: 1; overflow: visible; }
+.notif-tail path { fill: var(--axc-plain-22222e); stroke: var(--axc-plain-ffffff1f); stroke-width: 1; stroke-linejoin: round; }
+.notif-sheet {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--axc-plain-22222e);
+  border: 1px solid var(--axc-border-ffffff1f);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.notif-bubble .notif-center, .notif-bubble .notif-scroll { flex: 0 1 auto; }
+.notif-bubble .notif-empty { margin: 28px 18px 32px; }
+/* In a window of its own (notifications.html). */
+#notifications-window { position: fixed; inset: 0; display: flex; flex-direction: column; color-scheme: var(--axc-scheme-dark); }
+.notif-head { display: flex; align-items: center; gap: 4px; padding: 12px 12px 8px 18px; flex: none; }
+.notif-heading { margin: 0 auto 0 0; font-size: 15px; font-weight: 600; color: var(--axc-plain-d0d0e8); }
+.notif-center { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.notif-boxes { display: flex; gap: 4px; padding: 0 14px; border-bottom: 1px solid var(--axc-border-ffffff14); flex: none; }
+.notif-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  margin-bottom: -1px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--axc-plain-8a8aa2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.notif-box:hover { color: var(--axc-plain-c0c0d0); }
+.notif-box.active { color: var(--axc-plain-e4e4fa); border-bottom-color: var(--accent); }
+.notif-count { font-size: 11px; font-weight: 600; color: var(--axc-plain-8a8aa0); font-variant-numeric: tabular-nums; }
+.notif-all { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 14px 2px; flex: none; }
+.notif-all-btn, .notif-more {
+  padding: 4px 8px;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: var(--axc-plain-a0a0b8);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.notif-all-btn:hover, .notif-more:hover { background: var(--axc-plain-ffffff0f); color: var(--axc-plain-d0d0e8); }
+.notif-all-btn.danger { margin-left: auto; }
+.notif-all-btn.danger:hover { background: var(--axc-plain-df71802e); color: var(--axc-plain-df7180); }
+.notif-problem { margin: 8px 18px 0; font-size: 12px; color: var(--axc-plain-f0a050); flex: none; }
+.notif-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.notif-empty { margin: 48px 18px; text-align: center; font-size: 13px; color: var(--axc-plain-8a8aa0); }
+.notif-list { list-style: none; margin: 0; padding: 6px 8px 12px; }
+.notif-more { display: block; margin: 8px auto 0; }
+.notif-row { position: relative; border-radius: 8px; }
+.notif-row:hover, .notif-row:focus-within { background: var(--axc-plain-ffffff0a); }
+.notif-open {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 10px;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.notif-icon { position: relative; flex: none; width: 22px; height: 22px; margin-top: 1px; color: var(--axc-plain-8a8aa2); }
+.notif-icon > svg { display: block; }
+.notif-icon .tab-figure { width: 22px; height: 22px; fill: currentColor; opacity: 1; }
+.notif-row--unread .notif-icon { color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff)); }
+.notif-row--unread .notif-icon--attention { color: var(--axc-plain-f0a050); }
+.notif-words { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.notif-line { display: flex; align-items: baseline; gap: 10px; }
+.notif-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--axc-plain-c0c0d0); }
+.notif-row--unread .notif-title { font-weight: 600; color: var(--axc-plain-e4e4fa); }
+.notif-time { flex: none; font-size: 11px; color: var(--axc-plain-8a8aa0); }
+.notif-body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--axc-plain-a0a0b8);
+}
+.notif-about { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--axc-plain-8a8aa0); }
+/* What can be done with one, in the place of its time while the row is pointed at or has the focus. */
+.notif-actions { position: absolute; top: 6px; right: 8px; display: flex; gap: 2px; opacity: 0; pointer-events: none; }
+.notif-row:hover .notif-actions, .notif-row:focus-within .notif-actions { opacity: 1; pointer-events: auto; }
+.notif-row:hover .notif-time, .notif-row:focus-within .notif-time { visibility: hidden; }
+.notif-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: var(--axc-plain-8a8aa2);
+  cursor: pointer;
+}
+.notif-action:hover { background: var(--axc-plain-ffffff0f); color: var(--axc-plain-d0d0e8); }
 
 /* A menu row's second action, at its right: shown while the row is pointed at. */
 .ctx-side {

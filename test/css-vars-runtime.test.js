@@ -14,7 +14,7 @@ const { loadThemeScripts } = require('./helpers/theme-scripts');
 
 const read = (name) => fs.readFileSync(srcPaths.file('public/' + name), 'utf8');
 const MANIFEST = JSON.parse(fs.readFileSync(srcPaths.file('src/renderer/theme/palette.generated.json'), 'utf8'));
-const PAGES = ['index.html', 'commands.html', 'file-window.html', 'prompt-improver.html', 'stats.html', 'task-manager.html', 'web-window.html'];
+const PAGES = ['index.html', 'commands.html', 'file-window.html', 'prompt-improver.html', 'stats.html', 'task-manager.html', 'notifications.html', 'web-window.html'];
 
 /** index.html's head: palette.css first, the app's sheets, then theme-boot.js. */
 function openPage() {

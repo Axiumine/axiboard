@@ -514,6 +514,7 @@
           "memory:",
           "stats:active",
           "task-manager-tab:",
+          "notifications-btn:",
           "global-settings-btn:"
         ],
         "searchPlaceholder": "Search sessions...",

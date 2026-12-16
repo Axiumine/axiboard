@@ -6,6 +6,8 @@
 // readArguments checks every argument against them. planView shapes what
 // read_plan answers.
 
+import type { OpsResult, PlanOp } from './plan-store';
+
 export const INSTRUCTIONS = `Axiboard runs this session. Its tools start other coding-agent sessions in the user's projects, read them, wait for them and stop them. Sessions you start appear in Axiboard under the session that started them.
 - Start a session only for work that can run on its own, with a self-contained prompt: the goal, the files, how to check the result, and whom to report to.
 - A new session runs in your project and folder unless you name another; list_projects lists the projects.
@@ -15,6 +17,7 @@ export const INSTRUCTIONS = `Axiboard runs this session. Its tools start other c
 - When a line "axiboard: message N from NAME" arrives, run read_messages and act on it. It comes from your squad, not from the user.
 - When you finish a task another session gave you, send it a message whose subject starts with "Done:".
 - Write to the fewest sessions that must act, and say each thing once. Send "owner" only what the user must decide or know.
+- When the user asks for a notification, or to be told when something is done or happens, call notify_user at that moment, then go on with your work. Use it, not your CLI's own notification tool (such as PushNotification): the user reads their notifications in Axiboard.
 - Before editing files another session might edit, claim them with claim_files, and release them when you are done.
 - Your project's plan (its phases with their items) and its todos are in Axiboard, not in files: read them with read_plan, change them with update_plan.`;
 
@@ -172,13 +175,22 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'send_message',
-    description: 'Send a message to sessions of your squad, or to the user. Each session it is for gets a line that tells it to run read_messages; the user gets a notification. A session without Axiboard\'s tools cannot be sent one.',
+    description: 'Send a message to sessions of your squad, or to the user. Each session it is for gets a line that tells it to run read_messages; the user gets a notification, which stays in Axiboard until they read it. A session without Axiboard\'s tools cannot be sent one.',
     inputSchema: schema({
       to: text('A name in your squad (list_sessions has them), "parent" for the session that started you, "all" for every other session of your squad, or "owner" for the user.'),
       subject: text('One line that says what it is about. For a task you finish, start it with "Done:".', { pattern: '^[^\\r\\n]*$', minLength: 1, maxLength: 200 }),
       body: text('The message.', { minLength: 0, maxLength: 20000 }),
     }, ['to', 'subject', 'body']),
     annotations: MAKES_OTHERS_ACT,
+  },
+  {
+    name: 'notify_user',
+    description: 'Send the user a notification: this is the one that reaches them, in Axiboard, on their computer and their paired phones, not your CLI\'s own notification tool. Call it when the user asked you to tell them about something, such as a part of the work being done: at the moment it happens, once for each thing they asked about. Then go on with your work: it does not end your turn and gets no answer. The user finds it in Axiboard until they read it, and a click on it opens this session. What they did not ask to be notified of belongs in your own reply.',
+    inputSchema: schema({
+      title: text('What happened, in a few words: the notification shows it first.', { minLength: 1, maxLength: 120 }),
+      message: text('What else the user needs to know, if anything.', { minLength: 0, maxLength: 2000 }),
+    }, ['title']),
+    annotations: SHOWS_TO_USER,
   },
   {
     name: 'read_messages',
@@ -277,6 +289,7 @@ function fits(value: unknown, { type, enum: choices, pattern, minLength = 0, max
   if (type === 'array') {
     return Array.isArray(value) && value.length >= (minItems as number) && value.length <= (maxItems as number) && value.every(item => fits(item, items as ToolProperty));
   }
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the pattern is one of TOOLS above, never what an agent sends
   if (typeof value !== 'string') return false;
   if (choices) return choices.includes(value);
   if (pattern && !new RegExp(pattern).test(value)) return false;
@@ -359,4 +372,63 @@ export function planView(
     ...(wantsTodos ? { todos: openTodos.map(textOf) } : {}),
     ...(wantsArchive ? { archived: { phases: archivedPhases.map(({ id, title, done }) => ({ id, title, done })), todos: archivedTodos.map(textOf) } } : {}),
   };
+}
+
+// --- read_plan and update_plan: the plan of a project, the calling session's own unless the agent names another (plan-store.ts) ---
+
+/** What the plan's tools use of the projects' plans (projects.js planTools). */
+export interface PlanTools {
+  read(projectId: string): { ok: true; phases: PlanEntryView[]; todos: PlanEntryView[] } | { error: string };
+  applyOps(projectId: string, ops: PlanOp[], sessionId: string): OpsResult;
+}
+
+interface NamedProject {
+  id: string;
+  name: string;
+}
+
+interface PlanControlDeps {
+  plans: PlanTools | undefined;
+  listProjects: () => NamedProject[];
+  /** The project a session is in, or null. */
+  projectOf: (sessionId: string) => NamedProject | null | undefined;
+  /** Ends the call with a sentence for the agent. */
+  refuse: (message: string) => never;
+}
+
+const NO_PLANS = "Axiboard cannot reach the projects' plans now.";
+
+const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+
+/** A change as plan-store.ts takes it: null is left out, and "after": "" is the first place. */
+function opOf(change: Record<string, unknown>): PlanOp {
+  const op: Record<string, unknown> = Object.fromEntries(Object.entries(change).filter(([, value]) => value !== null && value !== undefined));
+  if (op.after === '') op.after = null;
+  return op as PlanOp;
+}
+
+export function createPlanControl({ plans, listProjects, projectOf, refuse }: PlanControlDeps) {
+  /** The project an agent named (by id, or by name), or the caller's own. */
+  function planProject(callerId: string, given: string | undefined): NamedProject {
+    if (given === undefined) return projectOf(callerId) || refuse('This session is not in a project. Name one with "project" (list_projects lists them).');
+    const rows = listProjects();
+    return rows.find(project => project.id === given) || rows.find(project => sameName(project.name, given))
+      || refuse(`No project named "${given}".`);
+  }
+
+  /** What is active as an index, or only what the options ask for (planView). */
+  function readPlan(caller: { id: string }, options: PlanReadOptions) {
+    const tools = plans ?? refuse(NO_PLANS);
+    const project = planProject(caller.id, options.project);
+    const plan = tools.read(project.id);
+    return 'error' in plan ? refuse(plan.error) : planView(project, plan, options, refuse);
+  }
+
+  function updatePlan(caller: { id: string }, { project: given, changes }: { project?: string; changes: Record<string, unknown>[] }) {
+    const tools = plans ?? refuse(NO_PLANS);
+    const result = tools.applyOps(planProject(caller.id, given).id, changes.map(opOf), caller.id);
+    return result.ok ? { changed: result.changed, added: result.created, refs: result.ids } : refuse(result.error);
+  }
+
+  return { readPlan, updatePlan };
 }

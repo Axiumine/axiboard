@@ -18,6 +18,7 @@ import type { ActionAnswer, BranchesAnswer, CandidatesAnswer, ChecksAnswer, Comm
 import type { CommandCatalog } from '../command-catalog-model';
 import type { DiskFolderAnswer } from '../disk-tree';
 import type { GraphState, GraphUsage, GraphsDeleted } from '../graph-groups';
+import type { NotificationBox, NotificationChange, NotificationPage } from '../notifications-model';
 import type { Plan } from '../plans-list-model';
 import type { PromptImproverSettings } from '../prompt-improver-model';
 
@@ -156,6 +157,12 @@ type RemoteMethods = {
   'set-git-graph-global-preferences': { params: [p1: object]; result: unknown };
   'set-git-graph-repo-config': { params: [p1: string, p2: string, p3: object]; result: unknown };
   'trust-git-graph-repo-config': { params: [p1: string, p2: string, p3: boolean]; result: unknown };
+  // remote-notifications.ts
+  'delete-all-notifications': { params: [p1: NotificationBox, p2: number]; result: NotificationChange };
+  'delete-notifications': { params: [p1: number[]]; result: NotificationChange };
+  'get-notifications': { params: [p1: NotificationBox, p2?: { lastAt: number; id: number } | null | undefined]; result: NotificationPage };
+  'move-all-notifications': { params: [p1: NotificationBox, p2: NotificationBox, p3: number]; result: NotificationChange };
+  'move-notifications': { params: [p1: number[], p2: NotificationBox]; result: NotificationChange };
   // remote-prompt-improver.js
   'cancel-prompt-improvement': { params: [p1: string]; result: unknown };
   'get-prompt-improver-settings': { params: []; result: PromptImproverInfo };
@@ -277,7 +284,9 @@ const REMOTE_METHODS = [
   'create-project-file',
   'create-schedule',
   'create-track',
+  'delete-all-notifications',
   'delete-graphs',
+  'delete-notifications',
   'delete-project',
   'delete-schedule',
   'delete-track',
@@ -334,6 +343,7 @@ const REMOTE_METHODS = [
   'get-knowledge-settings',
   'get-knowledge-status',
   'get-memories',
+  'get-notifications',
   'get-opened-files',
   'get-plans',
   'get-process-usage',
@@ -401,6 +411,8 @@ const REMOTE_METHODS = [
   'mark-read',
   'mark-unread',
   'mcp-diff-response',
+  'move-all-notifications',
+  'move-notifications',
   'paste-project-entry',
   'project-env-files',
   'pull-project-git-branch',

@@ -394,6 +394,14 @@ export interface GlobalSettingsValues {
   agentSessionsForbid: string;
   editorPrefs: EditorPrefs;
   languageServers: boolean;
+  desktopNotifications?: boolean;
+  /** The notification center's, absent from a computer without one. */
+  notifyAttention?: boolean;
+  notifyFinished?: boolean;
+  notifyAgents?: boolean;
+  notificationsNumber?: boolean;
+  notificationsArchiveDays?: number;
+  notificationsDeleteDays?: number;
 }
 
 /** A CLI the computer can start a session with. */

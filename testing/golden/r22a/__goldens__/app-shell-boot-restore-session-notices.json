@@ -40,6 +40,7 @@
           "memory:",
           "stats:",
           "task-manager-tab:",
+          "notifications-btn:",
           "global-settings-btn:"
         ],
         "searchPlaceholder": "Search sessions...",
@@ -735,6 +736,24 @@
           "args": []
         },
         {
+          "method": "onNotificationsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSetting",
+          "args": [
+            "global"
+          ]
+        },
+        {
           "method": "onOpenedFilesChanged",
           "args": [
             "[fn]"
@@ -765,6 +784,12 @@
         {
           "method": "getHarnesses",
           "args": []
+        },
+        {
+          "method": "getNotifications",
+          "args": [
+            "unread"
+          ]
         },
         {
           "method": "getActiveTerminals",

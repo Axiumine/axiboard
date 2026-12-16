@@ -1609,7 +1609,7 @@ const api = {
   insertPlanLink, listPlanLinks, rekeyPlanLinks,
   getPlanDoc, savePlanDoc, listPlanDocRevisions, listPlanEntries, insertPlanEntry, updatePlanEntry,
   insertPlanImport, listPlanImports, updatePlanImport, setProjectPlanStore, planTransaction,
-  closeDb,
+  closeDb, database: db, // the open database, for a store of its own (notification-center.ts)
   DATA_DIR,
   withImmediateTransaction,
 };

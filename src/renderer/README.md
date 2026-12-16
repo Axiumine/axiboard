@@ -4,7 +4,7 @@ The desktop app's windows: their pages, their React views and the imperative hos
 
 ## Pages and build
 
-- **Pages.** Each window is `src/renderer/<page>.html`: `index.html` (the main window, also a project's or a session's window), `commands.html`, `file-window.html`, `pptx-preview.html`, `project-icon.html`, `prompt-improver.html`, `stats.html`, `task-manager.html`, `web-window.html`.
+- **Pages.** Each window is `src/renderer/<page>.html`: `index.html` (the main window, also a project's or a session's window), `commands.html`, `file-window.html`, `pptx-preview.html`, `project-icon.html`, `notifications.html`, `prompt-improver.html`, `stats.html`, `task-manager.html`, `web-window.html`.
 - **Build.** Vite (`vite.config.mts`, run by `scripts/build-renderer.mjs` in `npm run bundle`) builds every page into `out/renderer/<page>.html`. Main opens them with `loadFile` through `src/main/app-paths.ts` (one file:// origin, so they share localStorage). The build holds one copy of every module (one React, one `@codemirror/state`; `scripts/editor-chunks.mjs` fails the build otherwise).
 - **What a page loads.** Its stylesheets, the blocking head script `theme-boot.js` (built from `theme/boot.ts`: theme, accent and fonts set before the first paint), and one module script, its islands entry. Two pages are built apart: `pptx-preview.html` loads `pptx-preview-bundle.js` (an esbuild IIFE of `pptx-preview/pptx-preview.ts`, `npm run bundle:pptx`), and `project-icon.html` loads `project-icon.js` (from `src/common/project-icon.ts`, types stripped).
 - **Static files.** `legacy/` holds only CSS and images. The build copies them beside the pages under their own names; `material-icon-theme` and `@fontsource*` are linked from `node_modules` at run time.
@@ -16,7 +16,7 @@ The desktop app's windows: their pages, their React views and the imperative hos
 `islands/<page>.tsx` is the one module script of `<page>.html`. It runs once the page is parsed, before `DOMContentLoaded`.
 
 - `islands/index.tsx` installs `window.__ax`, renders the page's containers (`app/shell/Containers.tsx`), then the app shell, then every area of the main window in a fixed order (the sidebar's bridge last), then the page's vendors (`installPageVendors`, `app/install-page-vendors.ts`) and the dev hooks (`installDevBridge`, `app/dev-bridge.ts`). The shell's boot is the page's first `DOMContentLoaded` listener (`bootAppShell`, registered by `installAppShell`).
-- The tool windows' entries (`commands.tsx`, `file-window.tsx`, `prompt-improver.tsx`, `stats.tsx`, `task-manager.tsx`, `web-window.tsx`) install the bridge and their one view; `file-window.tsx` also installs the viewer, the terminal zoom and its vendors (`installPageVendors`).
+- The tool windows' entries (`commands.tsx`, `file-window.tsx`, `prompt-improver.tsx`, `stats.tsx`, `task-manager.tsx`, `notifications.tsx`, `web-window.tsx`) install the bridge and their one view; `file-window.tsx` also installs the viewer, the terminal zoom and its vendors (`installPageVendors`).
 - The install order matters (an area binds its listeners and wraps where its install runs): add a new install after what it depends on.
 
 ## Folders
@@ -153,6 +153,7 @@ Menu items (`ui/menu-model.ts`): `{ label, icon, hint, danger, disabled, muted, 
 | `views/project-env/` | The Preload tab, language servers, repository web links |
 | `views/schedules/` | Scheduled tasks and the New squad dialog |
 | `views/settings/`, `views/remote-access/`, `views/donate/` | Settings and Licenses, phone access, the donation box |
+| `views/notifications/` | The notification center: the bell of the sidebar's strip (`install.tsx`), its bubble (`NotificationsBubble.tsx`), the window of its own (`notifications.html`) and what both show (`NotificationCenter.tsx`, over `store.ts`); its rules are shared with the phone (`shared/src/notifications-model.ts`) |
 | `views/commands/`, `views/prompt-improver/`, `views/stats/`, `views/task-manager/`, `views/web/` | The tool windows and their in-page versions |
 
 Patterns in these views:

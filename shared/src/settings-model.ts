@@ -13,13 +13,13 @@
 // (@axiboard/shared): no DOM, no Node.
 import * as SessionConfig from './session-config';
 import * as AppThemes from './app-themes';
+import { ACCENT_DEFAULT, ACCENT_PRESETS, CODE_FONT_CHOICES, UI_FONT_CHOICES } from './settings-choices';
+import type { AccentPreset, FieldChoice } from './settings-choices';
 
-type TabKey = 'computer' | 'application' | 'agents' | 'editor' | 'knowledge' | 'improver';
+type TabKey = 'computer' | 'application' | 'notifications' | 'agents' | 'editor' | 'knowledge' | 'improver';
 interface Tab { key: TabKey; label: string }
 
 type FieldKind = 'bool' | 'int' | 'text' | 'path' | 'choice' | 'color' | 'harnesses' | 'editorPrefs';
-
-interface FieldChoice { value: string | null; label: string; desc?: string }
 
 interface SettingField {
   key: string;
@@ -49,7 +49,6 @@ type EditorPrefs = Record<EditorPrefName, boolean>;
 
 interface EditorPrefInfo { name: EditorPrefName | 'languageServers'; label: string; help: string; fallback: boolean }
 interface ThemeChoice { value: string; label: string }
-interface AccentPreset { color: string; label: string }
 
 interface KnowledgeConfigField {
   key: string;
@@ -72,6 +71,7 @@ interface SearchFound<T> { titles: T[]; descriptions: T[] }
 // the settings of the app on the phone itself.
 const DESKTOP_TABS: readonly Tab[] = [
   { key: 'application', label: 'Application' },
+  { key: 'notifications', label: 'Notifications' },
   { key: 'agents', label: 'Agents' },
   { key: 'editor', label: 'Editor' },
   { key: 'knowledge', label: 'Node Knowledge' },
@@ -85,37 +85,6 @@ const APP_THEME_CHOICES: ThemeChoice[] = [
   { value: AppThemes.DEFAULT_THEME_ID, label: AppThemes.DEFAULT_THEME_NAME },
   ...['builtin', 'community'].flatMap(category => AppThemes.listAppThemes()
     .filter(t => t.category === category).map(t => ({ value: t.id, label: t.name }))),
-];
-
-
-// The fonts of app-font.js (the desktop app, its terminals apart), the app's
-// own first, each with the editor it comes from.
-const UI_FONT_CHOICES: FieldChoice[] = [
-  { value: 'default', label: 'Axiboard' },
-  { value: 'inter', label: 'Inter (WebStorm)' },
-  { value: 'vscode', label: 'System font (VS Code)' },
-];
-const CODE_FONT_CHOICES: FieldChoice[] = [
-  { value: 'default', label: 'Axiboard' },
-  { value: 'jetbrainsMono', label: 'JetBrains Mono (WebStorm default)' },
-  { value: 'firaCode', label: 'Fira Code (WebStorm)' },
-  { value: 'sourceCodePro', label: 'Source Code Pro (WebStorm)' },
-  { value: 'inconsolata', label: 'Inconsolata (WebStorm)' },
-  { value: 'vscode', label: 'Menlo / Consolas (VS Code default)' },
-];
-
-// The accent colours of accent.js.
-const ACCENT_DEFAULT = '#8088ff';
-const ACCENT_PRESETS: readonly AccentPreset[] = [
-  { color: ACCENT_DEFAULT, label: 'Indigo (default)' },
-  { color: '#5b9dff', label: 'Blue' },
-  { color: '#2fc4b2', label: 'Teal' },
-  { color: '#5cc46a', label: 'Green' },
-  { color: '#e8b23a', label: 'Amber' },
-  { color: '#ff8a4c', label: 'Orange' },
-  { color: '#f06464', label: 'Red' },
-  { color: '#f06aa8', label: 'Pink' },
-  { color: '#b07cff', label: 'Violet' },
 ];
 
 // The editor's preferences (editor/prefs.mjs: label and fallback; the help is
@@ -211,8 +180,21 @@ const FIELDS: readonly SettingField[] = [
     help: 'Emulate an IDE so Claude can open files and diffs in a side panel. Disable to use your own IDE instead. Changes take effect for new sessions only.', default: false, folder: false },
   { key: 'ideBasePort', tab: 'application', section: 'Application', kind: 'int', label: 'IDE Port',
     help: 'The first port of the IDE servers that Claude connects to: each session takes the first free one from here and keeps it while Axiboard restarts. Changes take effect for new sessions only.', default: 49746, folder: false, min: 1024, max: 65535 },
-  { key: 'desktopNotifications', tab: 'application', section: 'Application', kind: 'bool', label: 'Desktop Notifications',
-    help: 'A system notification when a session needs you or finishes while you are not looking at it. Click it to open the session.', default: true, folder: false },
+  // The notification centre (notifications-model.ts), and which notifications there are at all.
+  { key: 'desktopNotifications', tab: 'notifications', section: 'Notifications', kind: 'bool', label: 'Desktop Notifications',
+    help: 'Show a system notification on this computer too, when you are not looking at the session. Click it to open the session.', default: true, folder: false },
+  { key: 'notifyAttention', tab: 'notifications', section: 'Notifications', kind: 'bool', label: 'When a Session Needs You',
+    help: 'A session asks a question, waits for a permission or wants a change reviewed while you are not looking at it.', default: true, folder: false },
+  { key: 'notifyFinished', tab: 'notifications', section: 'Notifications', kind: 'bool', label: 'When a Session Finishes',
+    help: 'A session ends its turn while you are not looking at it.', default: true, folder: false },
+  { key: 'notifyAgents', tab: 'notifications', section: 'Notifications', kind: 'bool', label: 'When an Agent Notifies You',
+    help: 'An agent you asked to tell you something does it (its notify_user tool), or sends you a message, and goes on working.', default: true, folder: false },
+  { key: 'notificationsNumber', tab: 'notifications', section: 'Notification Center', kind: 'bool', label: 'Number of Unread Notifications',
+    help: 'Show it in the icon that opens the list.', default: true, folder: false },
+  { key: 'notificationsArchiveDays', tab: 'notifications', section: 'Notification Center', kind: 'int', label: 'Archive Read Notifications After (days)',
+    help: 'Counted from when you read them. 0 leaves them where they are.', default: 0, folder: false, min: 0, max: 365 },
+  { key: 'notificationsDeleteDays', tab: 'notifications', section: 'Notification Center', kind: 'int', label: 'Delete Archived Notifications After (days)',
+    help: 'For good, counted from when they were archived. 0 keeps them.', default: 0, folder: false, min: 0, max: 365 },
   { key: 'editorPrefs', tab: 'editor', section: 'Editor', kind: 'editorPrefs', label: 'Editor', help: '', default: editorPrefDefaults(), folder: false },
   { key: 'languageServers', tab: 'editor', section: 'Editor', kind: 'bool', label: 'Language Servers',
     help: EDITOR_PREFS.find(p => p.name === 'languageServers')!.help, default: true, folder: false },

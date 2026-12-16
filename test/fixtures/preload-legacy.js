@@ -395,6 +395,15 @@ contextBridge.exposeInMainWorld('api', {
   // The session in front in the main window: its notifications are not needed.
   setFrontSession: (sessionId) => ipcRenderer.send('front-session', sessionId),
   // A session's notification was clicked.
+  getNotifications: (box, before) => ipcRenderer.invoke('get-notifications', box, before),
+  moveNotifications: (ids, to) => ipcRenderer.invoke('move-notifications', ids, to),
+  moveAllNotifications: (from, to, upTo) => ipcRenderer.invoke('move-all-notifications', from, to, upTo),
+  deleteNotifications: (ids) => ipcRenderer.invoke('delete-notifications', ids),
+  deleteAllNotifications: (box, upTo) => ipcRenderer.invoke('delete-all-notifications', box, upTo),
+  openNotification: (id) => ipcRenderer.invoke('open-notification', id),
+  onNotificationsChanged: (callback) => {
+    ipcRenderer.on('notifications-changed', (_event, counts) => callback(counts));
+  },
   onOpenSessionAlert: (callback) => {
     ipcRenderer.on('open-session-alert', (_event, sessionId) => callback(sessionId));
   },

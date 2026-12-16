@@ -58,3 +58,17 @@ test('a submodule inside a folder that looks like a virtual environment is still
   assert.deepEqual(result.repos.map((r) => [r.rel, r.kind]), [['env/mod', 'submodule']]);
   assert.equal(SKIP_DIRS.has('node_modules'), true);
 });
+
+test('a .git file without a gitdir line is no checkout, and a common dir that is gone is kept as written', async (t) => {
+  const base = tmp(t);
+  const root = path.join(base, 'app');
+  fs.mkdirSync(path.join(root, 'broken'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'broken', '.git'), 'not a pointer\n');
+  fs.mkdirSync(path.join(root, 'linked'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'linked', '.git'), 'gitdir: ../../store/linked\n');
+  fs.mkdirSync(path.join(base, 'store', 'linked'), { recursive: true });
+  fs.writeFileSync(path.join(base, 'store', 'linked', 'HEAD'), 'ref: refs/heads/main\n');
+  fs.writeFileSync(path.join(base, 'store', 'linked', 'commondir'), '../missing\n');
+  const result = await findRepositories(root);
+  assert.deepEqual(result.repos.map((r) => [r.rel, r.kind]), [['linked', 'checkout']]);
+});

@@ -365,8 +365,7 @@ export function createOpencodeTools({
 
   async function writeText(own: OpencodeOwn, text: string | null): Promise<void> {
     const link = linkFor(own.stateHome);
-    const folder = own.folders.at(-1);
-    if (!folder) return;
+    const folder = own.folders.at(-1) as string; // every caller holds a folder: attachLater, takeTools and rekey check
     const written = await setText(link, own.openCodeId, folder, text);
     if (text !== null) own.hasText = written.ok;
     if (!written.ok) log.info(`[opencode] the instructions of ${own.openCodeId} were not ${text === null ? 'taken away' : 'written'}: ${written.error}`);

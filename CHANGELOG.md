@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Mac app is signed with a certificate of Axiboard's own, the same for every version. After this update macOS may ask once more for the Keychain password and the app's permissions, then no longer at each version.
 - The box under the projects list asks for a star on GitHub, no longer for a donation. It stays away when the GitHub account in use, gh's or the one Git keeps for github.com, has already starred the repository. The donation box is only at the end of Settings › Application.
 
+### Fixed
+
+- Git › History: every change in the Branches dropdown shows in the graph at once. A branch or tag taken out loses its label, also where another branch keeps its commits in sight, and so do the remote branches with Show Remote off. Deselect All on the branches empties the graph, where the release tags used to bring the whole history back; tags picked one by one still show what they reach. Ticks made quickly one after the other are no longer lost, and a branch deleted since it was selected no longer leaves the graph empty.
+
 ## [1.16.0] - 2026-12-16
 
 ### Added

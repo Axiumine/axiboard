@@ -94,7 +94,7 @@ test('a graph of chosen branches and tags, with the remote branches on their com
   try {
     gitIn(repo, 'tag', '-a', 'v1', '-m', 'release');
     gitIn(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
-    const graph = await service.getProjectGitGraph(repo, { branches: ['main'], tags: ['v1'] });
+    const graph = await service.getProjectGitGraph(repo, { branches: ['main', 'origin/main'], tags: ['v1'] });
     const head = graph.commits[0];
     assert.deepEqual(head.refs.heads, ['main']);
     assert.deepEqual(head.refs.remotes, [{ remote: 'origin', name: 'main' }]);

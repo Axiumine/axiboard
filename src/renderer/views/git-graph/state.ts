@@ -221,6 +221,12 @@ export function gitGraphIsMulti(state: GgState): boolean {
   return gitGraphShownRepos(state).length > 1;
 }
 
+/** What the table says when it has no row: the selection reaches no commit, or there is none yet. */
+export function gitGraphNoRowsText(state: GgState): string {
+  const views: GgView[] = gitGraphIsMulti(state) ? [...state.slices.values()] : [state];
+  return views.some(view => view.refs?.heads?.length) ? 'No commits in the selected branches and tags.' : 'No commits yet.';
+}
+
 /** What the shown repositories are, as a string: a History loaded for another selection has to be loaded again. */
 export function gitGraphSelectionKey(state: GgState): string {
   return gitGraphShownRepos(state).map(r => r.path).join('\n');

@@ -86,7 +86,7 @@ test('the pseudo-commits of a stash with no base commit or branch, and of an unc
 });
 
 test('the options of a graph choose its revisions and order; with nothing to show, git is not asked', async () => {
-  const w = setup({ log: [commit('c1')] });
+  const w = setup({ log: [commit('c1')], refs: { heads: [{ name: 'main', hash: 'c1' }], remotes: [], tags: [] } });
   await service.getProjectGitGraph('/r', { showRemote: true, order: 'topo', showTags: false, includeReflogCommits: true, firstParentOnly: true });
   const options = w.git.calls.find(c => c[0] === 'log')[1];
   assert.equal(options.order, 'topo');

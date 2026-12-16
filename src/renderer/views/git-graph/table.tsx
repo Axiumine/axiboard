@@ -16,7 +16,7 @@ import { flushSync } from 'react-dom';
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactElement } from 'react';
 import type { GgLayoutEntry, GgProject, GgRow, GgState } from './types';
 import {
-  gitGraphApi, gitGraphIsMulti, gitGraphMixedRepos, gitGraphRowRepo, gitGraphRowView,
+  gitGraphApi, gitGraphIsMulti, gitGraphMixedRepos, gitGraphNoRowsText, gitGraphRowRepo, gitGraphRowView,
   gitGraphSaveUiPrefs,
 } from './state';
 import { pageDeps } from './page-deps';
@@ -175,8 +175,8 @@ function gitGraphRowElements(state: GgState, showCols: GgShowCols, from: number,
   return out;
 }
 
-export function GitGraphNoRows() {
-  return <div className="gg-empty-row">No commits yet.</div>;
+export function GitGraphNoRows({ state }: Readonly<{ state: GgState }>) {
+  return <div className="gg-empty-row">{gitGraphNoRowsText(state)}</div>;
 }
 
 /** The inline Commit Details open right under the row they belong to: the
@@ -188,7 +188,7 @@ export function GitGraphRows({ project, state, live = {} }: { project: GgProject
     // A new draw reads the columns again (the rows' Find and tick redraws do not).
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [project, state, live.draw]);
-  if (!state.rows.length) return <GitGraphNoRows />;
+  if (!state.rows.length) return <GitGraphNoRows state={state} />;
   const data = state.detailsLocation === 'inline' ? state.detailsData : null;
   const anchor = data ? (data.mode === 'compare' ? state.selectedHash : data.hash) : null;
   // The rows go up to the first one that is the anchor; the details come after it (once).

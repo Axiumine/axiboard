@@ -5,7 +5,7 @@
 import { expect, test } from 'vitest';
 import type { GgState } from './types';
 import {
-  gitGraphDetailsRepo, gitGraphMirrorPrimary, gitGraphRepoByTag, gitGraphRepoName, gitGraphRepoTag, gitGraphSyncSlices,
+  gitGraphDetailsRepo, gitGraphMirrorPrimary, gitGraphNoRowsText, gitGraphRepoByTag, gitGraphRepoName, gitGraphRepoTag, gitGraphSyncSlices,
 } from './state';
 
 const state = (over: Record<string, unknown> = {}): GgState => over as unknown as GgState;
@@ -51,4 +51,12 @@ test('the primary\'s slice with no remotes gives the state none', () => {
   expect(mirrored.remotes).toEqual([]);
   expect(mirrored.stagedCount).toBe(0);
   expect(mirrored.headBranchName).toBe('main');
+});
+
+test('an empty table blames the selection only when the repository has a branch', () => {
+  const known = (refs: unknown) => state({ repositories: [{ path: '/a' }], selectedRepo: '/a', refs });
+  expect(gitGraphNoRowsText(known(null))).toBe('No commits yet.');
+  expect(gitGraphNoRowsText(known({}))).toBe('No commits yet.');
+  expect(gitGraphNoRowsText(known({ heads: [] }))).toBe('No commits yet.');
+  expect(gitGraphNoRowsText(known({ heads: [{ name: 'main' }] }))).toBe('No commits in the selected branches and tags.');
 });

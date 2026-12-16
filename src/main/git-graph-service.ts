@@ -19,6 +19,7 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { buildRevspec, namedRefs, selectedRefs } from './git-graph-selection';
 
 // --- Types ---
 
@@ -449,33 +450,6 @@ function safeRelative(dir: string, relPath: unknown, label = 'path'): { absolute
   return { absolute, relative: relative.split(path.sep).join('/') };
 }
 
-// --- Log revspec / ordering ---
-
-function buildRevspec(opts: GraphOptions = {}): string[] | null {
-  const args: string[] = [];
-  const { branches, tags } = opts;
-  const allBranches = !Array.isArray(branches);
-  // An explicit branch list restricts the graph to those branches (plus any
-  // explicitly picked tags); remote branches and all tags only join when every
-  // branch is selected, or all tags when no branch is.
-  if (allBranches) {
-    args.push('--branches');
-    if (opts.showRemote) args.push('--remotes');
-  } else {
-    for (const name of branches) args.push(assertRev(name, 'branch'));
-  }
-  if (Array.isArray(tags)) {
-    for (const name of tags) args.push(`refs/tags/${assertRev(name, 'tag')}`);
-  } else if ((allBranches || !branches.length) && opts.showTags !== false) {
-    args.push('--tags');
-  }
-  // Nothing selected: git would fall back to HEAD, so report no revisions instead.
-  if (!args.length && !opts.includeReflogCommits) return null;
-  if (opts.includeReflogCommits) args.push('--reflog');
-  if (opts.firstParentOnly) args.push('--first-parent');
-  return args;
-}
-
 // --- Pseudo-commit synthesis ---
 //
 // Turns a Stash/Uncommitted entry into a commit-shaped row for display. Not
@@ -635,13 +609,21 @@ async function currentHeadHash(dir: string): Promise<string | null> {
   try { return await git.run(['--no-optional-locks', 'rev-parse', 'HEAD'], dir); } catch { return null; }
 }
 
+/** A repository's refs, and the ones the graph's options select. Load More keeps the refs the window has: they are read only for a selection by name. */
+async function readRefs(dir: string, opts: GraphOptions): Promise<{ known: GraphRefs | null; selected: GraphRefs }> {
+  const named = namedRefs(opts).map(name => assertRev(name, 'branch or tag'));
+  const known = !opts.refsUnchanged || named.length ? await git.forEachRef(dir) : null;
+  return { known, selected: selectedRefs(known, opts) };
+}
+
 /** getProjectGitGraph — assembles commits+refs+stashes+uncommitted, paged. */
 export async function getProjectGitGraph(dir: string, opts: GraphOptions = {}) {
   const limit = Math.max(1, Math.min(5000, Number(opts.limit) || 300));
   const skip = Math.max(0, Number(opts.skip) || 0);
   const order = opts.order === 'author-date' || opts.order === 'topo' ? opts.order : 'date';
 
-  const revspec = buildRevspec(opts);
+  const { known, selected } = await readRefs(dir, opts);
+  const revspec = buildRevspec(opts, selected);
   const [raw, headHash] = await Promise.all([
     revspec ? git.logWithParents(dir, { revspec, order, skip, limit: limit + 1 }) : [],
     currentHeadHash(dir),
@@ -651,13 +633,11 @@ export async function getProjectGitGraph(dir: string, opts: GraphOptions = {}) {
 
   let refs: GraphRefs | null = null;
   if (!opts.refsUnchanged) {
-    refs = await git.forEachRef(dir);
-    // showTags only gated the log traversal above (whether a tag-only commit
-    // is reachable at all); the ref set itself always comes back with every
-    // tag, so "Show Tags" off must also strip them here or every tag pill
-    // stays visible regardless of the toggle.
-    if (opts.showTags === false) refs.tags = [];
-    applyRefsToCommits(commits, refs, headHash);
+    refs = known;
+    // The refs go back whole (the dropdown lists them all) but for the tags
+    // while "Show Tags" is off; the commits are labelled with the selected ones.
+    if (refs && opts.showTags === false) refs.tags = [];
+    applyRefsToCommits(commits, refs && selected, headHash);
   } else {
     markHead(commits, headHash);
   }
@@ -691,21 +671,21 @@ function markHead(commits: GraphCommit[], headHash: string | null): void {
 function applyRefsToCommits(commits: GraphCommit[], refs: GraphRefs | null, headHash: string | null): void {
   if (!refs) return;
   const byHash = new Map(commits.map(c => [c.hash, c]));
-  for (const head of refs.heads || []) {
+  for (const head of refs.heads) {
     const c = byHash.get(head.hash);
     if (c) {
       c.refs = c.refs || { heads: [], remotes: [], tags: [] };
       c.refs.heads.push(head.name);
     }
   }
-  for (const remote of refs.remotes || []) {
+  for (const remote of refs.remotes) {
     const c = byHash.get(remote.hash);
     if (c) {
       c.refs = c.refs || { heads: [], remotes: [], tags: [] };
       c.refs.remotes.push({ remote: remote.remote, name: remote.name });
     }
   }
-  for (const tag of refs.tags || []) {
+  for (const tag of refs.tags) {
     const c = byHash.get(tag.hash);
     if (c) {
       c.refs = c.refs || { heads: [], remotes: [], tags: [] };
@@ -888,8 +868,35 @@ async function getStoredRepoConfigBase(dir: string): Promise<GraphRepoConfig> {
   return { ...DEFAULT_REPO_CONFIG, ...stored, rootCommitHashes: rootHashes };
 }
 
+/** Each repository's reads and writes of its config under way, as the last of them. */
+const configTurns = new Map<string, Promise<unknown>>();
+
+/**
+ * One read or write of a repository's config at a time, in the order they were
+ * asked for. Each waits for git, so two ticks in a row in the Branches dropdown
+ * could otherwise be stored the second one first, or without the first one.
+ */
+function inConfigOrder<T>(dir: string, run: () => Promise<T>): Promise<T> {
+  const turn = (configTurns.get(dir) || Promise.resolve()).then(run);
+  configTurns.set(dir, turn.catch(() => {}));
+  return turn;
+}
+
 /** Read RepoConfig, re-checking repo identity before trusting the cache. */
-export async function getGitGraphRepoConfig(dir: string) {
+export function getGitGraphRepoConfig(dir: string) {
+  return inConfigOrder(dir, () => readRepoConfig(dir));
+}
+
+/** Stores `change` over a repository's config, and answers with the config as it then is. */
+function changeRepoConfig(dir: string, change: Dict) {
+  return inConfigOrder(dir, async () => {
+    const current = await getStoredRepoConfigBase(dir);
+    store().setSetting(repoConfigKey(dir), { ...current, ...change });
+    return readRepoConfig(dir);
+  });
+}
+
+async function readRepoConfig(dir: string) {
   const base = await getStoredRepoConfigBase(dir);
   let trusted = base.trustedExternalConfig;
   let config: GraphRepoConfig = base;
@@ -999,9 +1006,7 @@ export async function setGitGraphAvatarsSelfHostedGitLabHost(dir: string, host: 
   if (host !== null && (typeof host !== 'string' || !SELF_HOSTED_GITLAB_HOST_RE.test(host))) {
     throw new Error(`'${host}' is not a valid host name`);
   }
-  const current = await getStoredRepoConfigBase(dir);
-  store().setSetting(repoConfigKey(dir), { ...current, avatarsSelfHostedGitLabHost: host });
-  return getGitGraphRepoConfig(dir);
+  return changeRepoConfig(dir, { avatarsSelfHostedGitLabHost: host });
 }
 
 function validateRepoConfigPatch(patch: Dict | null | undefined): void {
@@ -1017,24 +1022,19 @@ function validateRepoConfigPatch(patch: Dict | null | undefined): void {
 
 export async function setGitGraphRepoConfig(dir: string, patch: Dict = {}) {
   validateRepoConfigPatch(patch);
-  const current = await getStoredRepoConfigBase(dir);
   const safePatch = { ...patch };
   for (const key of REPO_CONFIG_SERVER_MANAGED_FIELDS) delete safePatch[key];
-  const next = { ...current, ...safePatch };
-  store().setSetting(repoConfigKey(dir), next);
-  return getGitGraphRepoConfig(dir);
+  return changeRepoConfig(dir, safePatch);
 }
 
 export async function trustGitGraphRepoConfig(dir: string, trusted: unknown) {
-  const current = await getStoredRepoConfigBase(dir);
   // Pin trust to the exact content the user is reviewing right now (in
   // gitGraphShowTrustRepoConfigDialog) — not just to this repo's identity —
   // so a later, unreviewed commit to the external file can't silently ride
   // in on an old approval (see the matching check in getGitGraphRepoConfig).
   const ext = trusted ? readExternalConfigFile(dir) : null;
   const trustedExternalConfigHash = trusted && ext ? hashExternalFields(pickExternalFields(ext)) : null;
-  store().setSetting(repoConfigKey(dir), { ...current, trustedExternalConfig: !!trusted, trustedExternalConfigHash });
-  return getGitGraphRepoConfig(dir);
+  return changeRepoConfig(dir, { trustedExternalConfig: !!trusted, trustedExternalConfigHash });
 }
 
 /**

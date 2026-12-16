@@ -20,7 +20,7 @@ import { pageDeps } from './page-deps';
 import type { GgView } from './state';
 import { gitGraphIcon } from './render';
 import { gitGraphInitProjectFolder, gitGraphLoadGraph, gitGraphReloadSlice } from './data';
-import { gitGraphAllBranchKeys, gitGraphCommitSelections } from './menu-ctx';
+import { gitGraphAllBranchKeys, gitGraphCommitSelections, gitGraphEverySelected } from './menu-ctx';
 import { gitGraphPaint } from './paint';
 import { gitGraphToggleSettings } from './find';
 import { GitGraphCompareSlot, GitGraphSelectedCount, gitGraphSelectionMenuItems } from './table';
@@ -454,13 +454,13 @@ function gitGraphBranchesMenuActions(project: GgProject, state: GgState, body: G
     },
     onBulk: (act: string) => {
       commit(sections.map((section) => {
-        if (act === 'all') return { section, next: 'all' as const };
+        if (act === 'all') return { section, next: gitGraphEverySelected(section.view, tab, section.names) };
         if (act === 'none') return { section, next: [] as string[] };
         const current = currentOf(section);
         return { section, next: section.names.filter(name => !current.has(name)) };
       }));
     },
-    onSection: (section: GgBranchesSection, act: string) => { commit([{ section, next: act === 'all' ? 'all' : [] }]); },
+    onSection: (section: GgBranchesSection, act: string) => { commit([{ section, next: act === 'all' ? gitGraphEverySelected(section.view, tab, section.names) : [] }]); },
     onTick: (tickSection: GgBranchesSection, name: string, checked: boolean) => {
       // The section ticked is one of the dropdown's own.
       const section = (multi ? sections.find(sec => sec.path === tickSection.path) : sections[0]) as GgBranchesSection;

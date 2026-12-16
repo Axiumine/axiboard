@@ -165,3 +165,9 @@ test('a message is something to read: text, a picture or a command, not what wra
   for (const entry of read) assert.equal(conversationTail([entry, last], 1).earlier, 1, JSON.stringify(entry));
   for (const entry of notRead) assert.equal(conversationTail([entry, last], 1).earlier, 0, JSON.stringify(entry));
 });
+
+test('a file without any complete line yet gives nothing and keeps the cursor where it was', () => {
+  const file = tempTranscript('{"n":1,"te');
+  assert.deepEqual(readTranscriptSince(file, 0), { entries: [], cursor: 0, reset: false });
+  assert.deepEqual(readTranscriptSince(file, 4), { entries: [], cursor: 4, reset: false });
+});

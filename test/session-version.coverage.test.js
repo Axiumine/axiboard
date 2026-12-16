@@ -77,3 +77,14 @@ test('the versions of a session: its transcript first, then what is installed, t
   assert.deepEqual(versions.versionsFor({ cli: 'opencode', home }), { source: 'unknown' });
   assert.deepEqual(versions.versionsFor(), { source: 'unknown' });
 });
+
+test('a file that cannot be closed after it was read still gives its version', (t) => {
+  const dir = tempDir(t);
+  const closing = { ...fs, closeSync() { throw new Error('EIO'); } };
+  const claude = path.join(dir, 'c.jsonl');
+  fs.writeFileSync(claude, '{"version":"2.1.5"}\n');
+  assert.equal(versions.lastVersionInFile(claude, { fsImpl: closing }), '2.1.5');
+  const codex = path.join(dir, 'x.jsonl');
+  fs.writeFileSync(codex, '{"cli_version":"0.80.1"}\n');
+  assert.equal(versions.codexSessionVersion(codex, { fsImpl: closing }), '0.80.1');
+});

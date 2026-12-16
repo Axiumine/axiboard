@@ -3,6 +3,7 @@
 // The typed window.api: every member the preload exposes, in step with API_TABLE (api-table.ts). Arguments and results are unknown
 // until typed; what is checked is that a member exists and how it is called (an on* takes a callback and returns its unsubscribe).
 import type { GenUiRecord } from '../genui-types';
+import type { GithubStar } from '../repository';
 import type { CommandsApi } from './commands-api';
 import type { NotificationsApi } from './notifications-api';
 import type { ShortcutsApi } from './shortcuts-api';
@@ -19,6 +20,7 @@ export interface LicenseDocumentsApi {
 
 export interface WindowApi extends CommandsApi, NotificationsApi, ShortcutsApi, UntitledApi {
   getPlans(): Promise<unknown>;
+  getGithubStar(): Promise<GithubStar>;
   getSidebarCounts(): Promise<unknown>;
   readPlan(filename?: unknown, dir?: unknown): Promise<unknown>;
   savePlan(filePath?: unknown, content?: unknown): Promise<unknown>;

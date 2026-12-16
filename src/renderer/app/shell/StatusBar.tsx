@@ -13,6 +13,7 @@ import { ObservableValue } from '../../state/observable';
 import { useValue } from '../../state/useStore';
 import { svgElements } from '../../ui/Icon';
 import { ICONS } from '../../ui/icons';
+import { REPOSITORY_URL } from '../../../common/repository';
 
 /** One limit window of the usage API (the fields the gauge reads). */
 export interface QuotaRow {
@@ -196,7 +197,7 @@ export function UpdateToast({ host, onRestart, onDismiss }: UpdateToastProps) {
     <>
       <span id="update-toast-msg">
         New Version Ready<br /><span className="update-version">{`v${view.version}`}</span>{' ('}
-        <a href="https://github.com/Axiumine/axiboard/releases" target="_blank" className="update-notes-link">release notes</a>
+        <a href={`${REPOSITORY_URL}/releases`} target="_blank" className="update-notes-link">release notes</a>
         {')'}{notice}
       </span>
       <button id="update-restart-btn" onClick={onRestart}>Restart</button>

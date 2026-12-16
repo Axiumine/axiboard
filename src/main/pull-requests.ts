@@ -60,6 +60,7 @@ export interface GhRunOptions {
   input?: string | null;
   timeoutMs?: number;
   binary?: boolean;
+  env?: Record<string, string>;
 }
 
 /** What a gh run gives back whatever the exit code; stdout is a Buffer with `binary`. */
@@ -342,13 +343,13 @@ function missingError(): Error & { code: string } {
 function defaultRunGh(args: string[], opts?: GhRunOptions & { binary?: false }): Promise<GhResult>;
 function defaultRunGh(args: string[], opts: GhRunOptions & { binary: true }): Promise<GhResult<Buffer>>;
 function defaultRunGh(args: string[], opts?: GhRunOptions): Promise<GhResult<string | Buffer>>;
-function defaultRunGh(args: string[], { input = null, timeoutMs = READ_TIMEOUT_MS, binary = false }: GhRunOptions = {}): Promise<GhResult<string | Buffer>> {
+function defaultRunGh(args: string[], { input = null, timeoutMs = READ_TIMEOUT_MS, binary = false, env = {} }: GhRunOptions = {}): Promise<GhResult<string | Buffer>> {
   const gh = locateGh();
   if (!gh) return Promise.reject(missingError());
   return new Promise((resolve, reject) => {
     let child: ChildProcessWithoutNullStreams;
     try {
-      child = cp.spawn(gh.path, args, { cwd: os.tmpdir(), env: ghEnv(), stdio: ['pipe', 'pipe', 'pipe'] });
+      child = cp.spawn(gh.path, args, { cwd: os.tmpdir(), env: { ...ghEnv(), ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (err) {
       reject((err as NodeJS.ErrnoException).code === 'ENOENT' ? missingError() : err);
       return;
@@ -519,14 +520,13 @@ export const LIST_QUERY = `query($owner: String!, $repo: String!, $states: [Pull
 /**
  * One GraphQL request through gh, `{ ok, data }` or an error result. A read
  * starts at `repository` and fails without one; a mutation passes
- * `{ repository: false }`.
+ * `{ repository: false }`. `env` is for a login that is not gh's own (GH_TOKEN).
  */
-export async function graphql<T = GqlData>(target: { host: string }, query: string, variables: Record<string, unknown>, timeoutMs = READ_TIMEOUT_MS, { repository = true }: { repository?: boolean } = {}): Promise<GraphqlResult<T>> {
+export async function graphql<T = GqlData>(target: { host: string }, query: string, variables: Record<string, unknown>, timeoutMs = READ_TIMEOUT_MS, { repository = true, env }: { repository?: boolean; env?: Record<string, string> } = {}): Promise<GraphqlResult<T>> {
   let result: GhResult;
   try {
     result = await runGh(['api', 'graphql', '--hostname', target.host, '--input', '-'], {
-      input: JSON.stringify({ query, variables }),
-      timeoutMs,
+      input: JSON.stringify({ query, variables }), timeoutMs, ...(env && { env }),
     });
   } catch (err) {
     return thrownFailure(err);

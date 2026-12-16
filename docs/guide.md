@@ -272,6 +272,7 @@ The chevron before a project in the sidebar opens its **sessions drawer** under 
 - **Rows** — Each row shows the title, the track, the CLI, its age, and message count. Right-click a project, track, or session for its actions.
 - **Ordering** — Projects and sessions are ordered by their last event: a new session started, a turn finished, or the CLI asked for something. Opening or resuming a session does not move it, so the list holds still under a click. A session that is still working does not move while its transcript grows, so two working sessions hold their places instead of leapfrogging.
 - **Archived** — Archived sessions sit in a closed "Archived" line at the foot of the list and under each track card. One click opens them, dimmed, in place.
+- **A star on GitHub** — After an hour of use, a box under the list asks for a star on GitHub, and its button opens the repository. Before it shows, Axiboard asks GitHub whether your account has already starred it, with the login of the GitHub CLI or, without one, the one Git keeps for github.com: if so, the box never comes. The question only reads, and the token is not kept. The X puts the box away for 30 days.
 
 The project's **Settings** tab is a list of rows: the name, the start folder, folders, the worktree branch, and the tracks. Changes save as you make them. Folder rows show the branch each folder is on, read from git when the page opens, and "modified" when there are uncommitted changes.
 

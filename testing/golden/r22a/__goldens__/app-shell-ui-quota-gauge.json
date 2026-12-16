@@ -459,11 +459,10 @@
       "state": "= the step before",
       "storage": {
         "local": {
-          "donateBox": {
+          "starBox": {
             "usageMs": 300000,
-            "showAtMs": 3600000,
             "hiddenUntil": 0,
-            "donated": false
+            "settled": false
           }
         },
         "session": {

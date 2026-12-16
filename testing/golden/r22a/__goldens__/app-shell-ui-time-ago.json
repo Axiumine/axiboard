@@ -7431,6 +7431,10 @@
           "args": []
         },
         {
+          "method": "getGithubStar",
+          "args": []
+        },
+        {
           "method": "getActiveSessions",
           "args": []
         },
@@ -7500,11 +7504,10 @@
       "state": "= the step before",
       "storage": {
         "local": {
-          "donateBox": {
+          "starBox": {
             "usageMs": 3600000,
-            "showAtMs": 3600000,
             "hiddenUntil": 0,
-            "donated": false
+            "settled": false
           }
         },
         "session": {

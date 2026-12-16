@@ -5614,9 +5614,6 @@
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     },
-    "sonarjs/no-nested-conditional": {
-      "count": 2
-    },
     "sonarjs/super-linear-regex": {
       "count": 2
     }
@@ -12976,7 +12973,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 5
+      "count": 3
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1

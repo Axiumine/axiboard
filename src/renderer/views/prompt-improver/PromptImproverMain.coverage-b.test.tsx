@@ -62,6 +62,7 @@ const settings = (enabled = true) => ({ settings: { enabled, engine: 'session', 
 
 beforeEach(() => {
   document.body.innerHTML = '';
+  api.platform = 'linux';
   state = 'idle';
   focused.length = 0;
   const entry = { session: { sessionId: 's1', runtime: 'claude', name: 'Fix it', projectPath: '/home/user/demo' }, terminal: terminal(screen('make it faster')) };
@@ -148,8 +149,7 @@ describe('the button in the terminal header', () => {
     setup = setupPromptImproverMain();
     header();
     await improverMain()?.initPromptImprover();
-    expect(button().title).toBe('Improve prompt (⌘⇧P)');
-    api.platform = 'linux';
+    expect(button().title).toBe('Improve prompt (⇧⌘P)');
   });
 
   test('without a Commands button it goes before the Files or the Stop button, or last', async () => {

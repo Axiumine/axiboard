@@ -21,7 +21,7 @@ type Api = {
   getCommandCatalog: ReturnType<typeof vi.fn>;
   openCommandsWindow: ReturnType<typeof vi.fn>;
 };
-let api: Api;
+let api: Api & { platform: string };
 let state: { active: string | null; open: Map<string, TerminalEntry>; sessions: Map<string, Session>; mac: boolean; inWindow: boolean };
 
 const host = (): PaletteHost => ({
@@ -34,6 +34,8 @@ const host = (): PaletteHost => ({
   busy: () => new Map(),
 });
 const make = () => new CommandPaletteController(host());
+/** The platform of the host and of the page's shortcuts (window.api.platform) change together. */
+const setMac = (mac: boolean): void => { state.mac = mac; api.platform = mac ? 'darwin' : 'linux'; };
 /** A controller whose session in front is a Claude one, with the CLIs known. */
 async function ready() {
   const controller = make();
@@ -47,6 +49,7 @@ beforeEach(() => {
     getCommandCatalogClis: vi.fn().mockResolvedValue(['claude', 'codex']),
     getCommandCatalog: vi.fn().mockResolvedValue(CATALOG),
     openCommandsWindow: vi.fn(),
+    platform: 'linux',
   };
   (window as unknown as { api: unknown }).api = api;
   localStorage.clear();
@@ -139,12 +142,12 @@ describe('the button in the terminal header', () => {
     expect(button.style.display).toBe('');
   });
 
-  test('on a Mac the title says ⌘⇧K; the button goes before the stop button, or last', async () => {
-    state.mac = true;
+  test('on a Mac the title says ⇧⌘K; the button goes before the stop button, or last', async () => {
+    setMac(true);
     header('terminal-stop-btn');
     const controller = make();
     await controller.initButton(() => {});
-    expect(must(document.getElementById('command-catalog-btn')).title).toBe('Commands (⌘⇧K)');
+    expect(must(document.getElementById('command-catalog-btn')).title).toBe('Commands (⇧⌘K)');
     expect(must(document.getElementById('command-catalog-btn')).nextElementSibling?.id).toBe('terminal-stop-btn');
     document.body.replaceChildren();
     header('other');
@@ -472,7 +475,7 @@ describe('the pin and the tools', () => {
     expect(controller.isPaletteKey(key({ ctrlKey: true, metaKey: true }))).toBe(false);
     expect(controller.isPaletteKey(key({ ctrlKey: true, altKey: true }))).toBe(false);
     expect(controller.isPaletteKey(key({ metaKey: true }))).toBe(false);
-    state.mac = true;
+    setMac(true);
     expect(controller.isPaletteKey(key({ metaKey: true }))).toBe(true);
     expect(controller.isPaletteKey(key({ metaKey: true, ctrlKey: true }))).toBe(false);
     expect(controller.isPaletteKey(key({ ctrlKey: true }))).toBe(false);

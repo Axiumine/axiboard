@@ -161,7 +161,7 @@ describe('CommandPaletteView', () => {
     const dialog = screen.getByRole('dialog', { name: 'Commands' });
     expect(dialog).toHaveClass('cmdp');
     expect(within(dialog).getByPlaceholderText('Search Claude Code commands')).toBeInTheDocument();
-    expect(within(dialog).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Commands', 'CLI', 'Shortcuts']);
+    expect(within(dialog).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Commands', 'CLI', 'Shortcuts', 'Installers']);
     expect(within(dialog).getAllByRole('option')).toHaveLength(2);
     expect(dialog.querySelector('.cmdp-foot')?.textContent).toContain('Claude Code 2.1.0 · docs of ');
     expect(dialog.querySelector('.cmdp-foot')?.textContent).toContain('Ctrl+↵ run · Tab next tab · Esc close');

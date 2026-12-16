@@ -51,7 +51,7 @@ vi.mock('../../views/grid/grid-view', () => ({
 }));
 vi.mock('./sidebar-controls', () => ({ resetSearchExclusions: doubles.resetSearchExclusions, updateSearchActions: doubles.updateSearchActions }));
 vi.mock('./projects', () => ({ loadProjects: doubles.loadProjects }));
-vi.mock('../../terminal/platform', () => ({ isMac: doubles.isMac }));
+vi.mock('../../terminal/platform', () => ({ isMac: doubles.isMac, platformIsMac: doubles.isMac }));
 vi.mock('../../views/overview/panel', () => ({ showOverviewTab: doubles.showOverviewTab }));
 vi.mock('../../views/sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) => fn }));
 vi.mock('../../views/stats/island', () => ({ loadStats: doubles.loadStats }));
@@ -449,9 +449,10 @@ describe('the global shortcuts', () => {
     handler(typed);
     expect(doubles.handleSessionNavKey).not.toHaveBeenCalled();
 
-    const shifted = key({ key: 'ArrowDown', ctrlKey: true, shiftKey: true });
-    handler(shifted);
-    expect(doubles.handleSessionNavKey).toHaveBeenCalledWith(shifted);
+    // Previous session (Ctrl+Shift+[ here) is not a cursor move: a text field does not keep it.
+    const previous = key({ key: '[', code: 'BracketLeft', ctrlKey: true, shiftKey: true });
+    handler(previous);
+    expect(doubles.handleSessionNavKey).toHaveBeenCalledWith(previous);
 
     doubles.isTextEditingTarget.mockReturnValue(false);
     handler(typed);

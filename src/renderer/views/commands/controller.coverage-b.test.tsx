@@ -22,7 +22,7 @@ const CATALOG: CommandCatalog = {
   entries: [COMPACT, EXIT, ADD_DIR, MODEL, SHORTCUT],
 };
 
-let api: Record<'getCommandCatalogClis' | 'getCommandCatalog' | 'sendInput' | 'writeClipboard' | 'openExternal', ReturnType<typeof vi.fn>>;
+let api: Record<'getCommandCatalogClis' | 'getCommandCatalog' | 'sendInput' | 'writeClipboard' | 'openExternal' | 'getInstallers' | 'onInstallersChanged', ReturnType<typeof vi.fn>>;
 let sessionState: CatalogSessionState;
 let inWindow: boolean;
 let mac = false;
@@ -54,6 +54,8 @@ beforeEach(() => {
     sendInput: vi.fn(),
     writeClipboard: vi.fn().mockResolvedValue(undefined),
     openExternal: vi.fn(),
+    getInstallers: vi.fn().mockResolvedValue({ installers: [], runs: {}, settings: {} }),
+    onInstallersChanged: vi.fn(() => () => {}),
   };
   (window as unknown as { api: unknown }).api = api;
   sessionState = 'idle';
@@ -90,6 +92,7 @@ describe('the controls', () => {
     controller.pickTab('cli');
     controller.pickCli('codex');
     controller.clickRow(1);
+    controller.select(1);
     controller.togglePin();
     controller.closeTool();
     controller.openInWindow();
@@ -217,9 +220,12 @@ describe('keys', () => {
     controller.key(key('Tab'));
     expect(controller.palette?.tab).toBe('shortcuts');
     controller.key(key('Tab'));
+    expect(controller.palette?.tab).toBe('installers');
+    controller.key(key('Tab'));
     expect(controller.palette?.tab).toBe('commands');
     controller.key(key('Tab', { shiftKey: true }));
-    expect(controller.palette?.tab).toBe('shortcuts');
+    expect(controller.palette?.tab).toBe('installers');
+    controller.pickTab('shortcuts');
     controller.setQuery('exit');
     const tab = key('Tab');
     controller.key(tab);
@@ -227,10 +233,11 @@ describe('keys', () => {
     expect(controller.palette?.tab).toBe('shortcuts');
   });
 
-  test('Tab in a catalog without entries has nowhere to go; other keys are not the palette\'s', async () => {
+  test('Tab in a catalog without entries has only the Installers tab to go to; other keys are not the palette\'s', async () => {
     const controller = await opened({ ...CATALOG, entries: [] });
-    controller.key(key('Tab'));
     expect(controller.palette?.tab).toBeNull();
+    controller.key(key('Tab'));
+    expect(controller.palette?.tab).toBe('installers');
     controller.key(key('a'));
     expect(controller.palette).not.toBeNull();
   });

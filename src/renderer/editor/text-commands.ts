@@ -69,8 +69,7 @@ function replaceLines({ state, dispatch }: CommandTarget, spans: [number, number
   return true;
 }
 
-const collator = typeof Intl !== 'undefined' ? new Intl.Collator() : null;
-const compareLines = (a: string, b: string): number => (collator ? collator.compare(a, b) : a < b ? -1 : a > b ? 1 : 0);
+const compareLines = new Intl.Collator().compare;
 
 function sortLines(descending: boolean): Command {
   return (target) => {

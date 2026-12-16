@@ -116,3 +116,19 @@ test('Insert goes to the window that has the session\'s terminal, its own window
   windows.applied('r1', { ok: true });
   assert.deepEqual(await pending, { ok: true });
 });
+
+test('a state or a request that is not an object is an empty one, and an answer with no error says it was not done', async () => {
+  for (const nothing of [undefined, null, 'text', 7]) {
+    assert.equal(cleanState(nothing).sessionId, '');
+    assert.equal(cleanState(nothing).cli, 'claude');
+  }
+  assert.deepEqual(cleanState({ sessionId: 's', read: 'text' }).read, { text: '', confident: false, reason: null });
+  const { windows, sent } = setup();
+  for (const nothing of [undefined, null, 'text']) assert.deepEqual(await windows.apply(nothing), { ok: false, error: 'Nothing to put in the session.' });
+  for (const answer of [null, undefined, { ok: false }, { ok: false, error: '  ' }]) {
+    const pending = windows.apply({ how: 'insert', sessionId: 's1', text: 'Fix the login.' });
+    assert.equal(windows.applied(sent.at(-1)[1].id, answer), true);
+    assert.deepEqual(await pending, { ok: false, error: 'Not done.' });
+  }
+  assert.equal(windows.applied('nobody', { ok: true }), false);
+});

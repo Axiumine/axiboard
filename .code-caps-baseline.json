@@ -71,7 +71,7 @@
     "src/main/claude-accounts.ts::function::createClaudeAccounts": 169,
     "src/main/claude-local-commands.ts::function::scanClaudeLocal": 57,
     "src/main/command-catalog.ts::function::createCommandCatalog": 78,
-    "src/main/command-docs-refresh.ts::function::createDocsRefresher": 114,
+    "src/main/command-docs-refresh.ts::function::createDocsRefresher": 113,
     "src/main/db.ts::file::-": 1616,
     "src/main/db.ts::params::searchByType": 5,
     "src/main/file-drafts.ts::function::createDraftStore": 86,

@@ -294,6 +294,17 @@ test('loaderNoise counts, in a file that ran, the branches at line 1 and the loa
   assert.deepEqual([...loaderNoise(dir)], [[path.join(dir, 'src/a.ts'), misses(0, 2, 3)]], 'a `get` at line 1 that never ran is the loader\'s; a `get` of the source, or one that ran, is not');
 });
 
+test('loaderNoise also counts what the helpers are mapped to at the first import of a file with no export statement', async (t) => {
+  const { loaderNoise } = await load();
+  const dir = tempDir(t);
+  put(dir, 'src/b.ts', 'const x = 1;\nimport fs from \'node:fs\';\nexport {};\n');
+  writeDetail(dir, {
+    'src/b.ts': detail({ branches: [[0, 2], [0, 2], [0, 2], [0, 3], [7, 2]], functions: [['get', 0, 2], ['get', 0, 3], ['own', 0, 2]] }),
+    'src/gone.ts': detail({ branches: [[0, 2]], functions: [['get', 0, 2]] }),
+  });
+  assert.deepEqual([...loaderNoise(dir)], [[path.join(dir, 'src/b.ts'), misses(0, 3, 1)], [path.join(dir, 'src/gone.ts'), misses(0, 0, 0)]], 'an import line is the helpers\'; line 3 and a source that is gone are not');
+});
+
 test('loaderNoise skips what a damaged file leaves out: a branch with no place, a count with no location, a function with no name', async (t) => {
   const { loaderNoise } = await load();
   const dir = tempDir(t);

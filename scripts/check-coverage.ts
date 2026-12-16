@@ -8,7 +8,8 @@
  * branches and functions.
  *
  * The node suite runs through tsx, which puts esbuild's helpers (__copyProps, __toESM...) at the top of every file it
- * turns to CommonJS; V8 counts their branches, mapped to line 1 of the file, as never taken, and they are not code of
+ * turns to CommonJS; V8 counts their branches, mapped to line 1 of the file (or, in a file with no `export` statement
+ * of its own that imports a default or a namespace, to its first import), as never taken, and they are not code of
  * ours. They are taken off a file that ran (coverage/node/coverage-final.json, from c8's json reporter).
  *
  * What is held is the number of uncovered lines, branches and functions of each file, not a percentage: V8 counts
@@ -105,21 +106,35 @@ function readSummary(root: string, name: string): Summary {
   return JSON.parse(readFileSync(path, 'utf8')) as Summary;
 }
 
-/** The branches the loader put at line 1 of a file, which never run. */
-function loaderBranches(detail: Detail): number {
+/** The lines of a source file, or none when it is gone (a path in the report of another computer). */
+function sourceLines(file: string): readonly string[] {
+  return existsSync(file) ? readFileSync(file, 'utf8').split('\n') : [];
+}
+
+/**
+ * Whether esbuild's helpers are mapped to this line of a file: line 1, or, in a file that has no `export` statement of its
+ * own but imports a default or a namespace, its first import (an import has no branch of ours, so what is counted there is
+ * the helper's).
+ */
+function loaderLine(lines: readonly string[], line: number): boolean {
+  return line === 1 || (lines.at(line - 1) ?? '').startsWith('import ');
+}
+
+/** The branches the loader put at its lines of a file, which never run. */
+function loaderBranches(detail: Detail, lines: readonly string[]): number {
   const maps = new Map(Object.entries(detail.branchMap));
   return Object.entries(detail.b).reduce((sum, [id, counts]) => {
     const locations = maps.get(id)?.locations ?? [];
-    return sum + counts.filter((count, i) => count === 0 && locations.at(i)?.start.line === 1).length;
+    return sum + counts.filter((count, i) => count === 0 && loaderLine(lines, locations.at(i)?.start.line ?? 0)).length;
   }, 0);
 }
 
-/** The helper functions of the loader that never ran: the named ones, and the `get` of `__copyProps` (line 1, unnamed in the source). */
-function loaderFunctions(detail: Detail): number {
+/** The helper functions of the loader that never ran: the named ones, and the `get` of `__copyProps` (unnamed in the source). */
+function loaderFunctions(detail: Detail, lines: readonly string[]): number {
   const fns = new Map(Object.entries(detail.fnMap));
   const isHelper = (id: string): boolean => {
     const fn = fns.get(id);
-    return fn !== undefined && (LOADER_HELPERS.has(fn.name) || (fn.name === 'get' && fn.loc.start.line === 1));
+    return fn !== undefined && (LOADER_HELPERS.has(fn.name) || (fn.name === 'get' && loaderLine(lines, fn.loc.start.line)));
   };
   return Object.entries(detail.f).filter(([id, count]) => count === 0 && isHelper(id)).length;
 }
@@ -130,7 +145,10 @@ function loaderNoise(root: string): ReadonlyMap<string, Misses> {
   if (!existsSync(path)) return new Map();
   const details = JSON.parse(readFileSync(path, 'utf8')) as Record<string, Detail>;
   const ran = Object.entries(details).filter(([, detail]) => Object.values(detail.s).some((count) => count > 0));
-  return new Map(ran.map(([file, detail]): [string, Misses] => [file, { lines: 0, branches: loaderBranches(detail), functions: loaderFunctions(detail) }]));
+  return new Map(ran.map(([file, detail]): [string, Misses] => {
+    const lines = sourceLines(file);
+    return [file, { lines: 0, branches: loaderBranches(detail, lines), functions: loaderFunctions(detail, lines) }];
+  }));
 }
 
 const shrunk = (count: Count, noise: number): Count => ({ total: Math.max(count.total - noise, count.covered), covered: count.covered });

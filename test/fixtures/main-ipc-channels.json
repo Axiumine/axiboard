@@ -90,6 +90,7 @@
   "handle get-git-graph-repo-config",
   "handle get-git-graph-tag-details",
   "handle get-git-graph-user-details",
+  "handle get-github-star",
   "handle get-global-settings",
   "handle get-graph-usage",
   "handle get-harnesses",

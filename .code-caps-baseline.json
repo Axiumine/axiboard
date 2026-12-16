@@ -114,7 +114,6 @@
     "src/main/ipc/git.ts::params::register.guarded()": 6,
     "src/main/ipc/git.ts::params::register.guarded()#2": 5,
     "src/main/ipc/git.ts::params::register.guarded()#3": 5,
-    "src/main/ipc/github.ts::function::register": 69,
     "src/main/ipc/knowledge.ts::function::register": 54,
     "src/main/ipc/lsp.ts::function::register": 52,
     "src/main/ipc/project-files.ts::params::register.guarded()": 5,

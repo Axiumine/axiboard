@@ -2630,9 +2630,6 @@
     },
     "complexity": {
       "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/main/ipc/knowledge.ts": {
@@ -7241,31 +7238,17 @@
       "count": 3
     }
   },
-  "src/renderer/views/donate/DonateBox.tsx": {
-    "sonarjs/prefer-read-only-props": {
-      "count": 3
-    }
-  },
   "src/renderer/views/donate/donate.golden.test.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 6
+      "count": 1
     },
     "@typescript-eslint/no-unsafe-call": {
-      "count": 8
+      "count": 3
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 8
+      "count": 3
     },
     "@typescript-eslint/no-unsafe-return": {
-      "count": 1
-    },
-    "@typescript-eslint/require-await": {
       "count": 1
     }
   },

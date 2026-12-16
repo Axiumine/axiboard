@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 // The commands on lines and case (src/renderer/editor/text-commands.ts) where the selections touch, where the text does not
 // change and where a cursor has no word, on real editor states.
-// One copy of the editor's state for both: the commands and the states they work on.
-const commands = require(srcPaths.file('src/renderer/editor/text-commands'));
-const { EditorState, EditorSelection } = require('@codemirror/state');
+// The module is loaded as codemirror-text-commands.test.js loads it (an ES module): the coverage of the run keeps one form of a file.
+const commands = () => import('../src/renderer/editor/text-commands.ts');
 
 async function run(name, doc, ranges) {
-  const cmd = commands[name];
+  const cmd = (await commands())[name];
+  const { EditorState, EditorSelection } = await import('@codemirror/state');
   let state = EditorState.create({
     doc,
     selection: EditorSelection.create(ranges.map(([from, to = from]) => EditorSelection.range(from, to))),

@@ -128,6 +128,20 @@ function createElectron({ platform, packaged, userData, appPath, lock = true, ca
     encryptString: (text) => Buffer.from(`enc:${text}`),
     decryptString: (buffer) => buffer.toString().replace(/^enc:/, ''),
   };
+  /** A system notification: `made` has each one built, with what was done to it. */
+  class Notification extends EventEmitter {
+    static made = [];
+    static isSupported() { return true; }
+    constructor(options) {
+      super();
+      this.options = options;
+      this.shown = false;
+      this.closed = false;
+      Notification.made.push(this);
+    }
+    show() { this.shown = true; }
+    close() { this.closed = true; }
+  }
   const allContents = [];
   const electron = {
     app,
@@ -138,7 +152,7 @@ function createElectron({ platform, packaged, userData, appPath, lock = true, ca
     Menu,
     nativeTheme,
     net: { fetch: async (url, init) => ({ url, init, ok: true }) },
-    Notification: class { constructor(options) { this.options = options; } },
+    Notification,
     powerMonitor: Object.assign(new EventEmitter(), { getSystemIdleTime: () => 0 }),
     powerSaveBlocker: { start: () => 7, stop: () => {}, isStarted: () => false },
     protocol,

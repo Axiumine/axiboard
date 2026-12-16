@@ -22,7 +22,9 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const SRC_MAIN = path.join(ROOT, 'src', 'main');
 const MAIN = path.join(SRC_MAIN, 'main.ts');
 // What of the modules main wires is recorded: factories, registrations and the hooks it adds.
-const SPIED = /^(create[A-Z]\w*|register|init|add[A-Z]\w*|on[A-Z]\w*|apply[A-Z]\w*)$/;
+const SPIED_NAMES = new Set(['register', 'init']);
+const SPIED_PREFIX = /^(?:create|register|add|on|apply)[A-Z]\w*$/;
+const isSpied = (name) => SPIED_NAMES.has(name) || SPIED_PREFIX.test(name);
 
 // The modules main.ts requires that create other modules' parts themselves (main.ts passes them its state).
 const REWIRED = ['app/session-alert-wiring'];
@@ -106,7 +108,7 @@ function spy(ctx, key, exports, functions) {
       const stubbed = `${key}.${String(name)}`;
       if (Object.hasOwn(ctx.stubs, stubbed)) return ctx.stubs[stubbed];
       const value = Reflect.get(target, name);
-      if (typeof name !== 'string' || typeof value !== 'function' || !SPIED.test(name)) return value;
+      if (typeof name !== 'string' || typeof value !== 'function' || !isSpied(name)) return value;
       if (!functions.has(value)) {
         functions.set(value, function recorded(...args) {
           const entry = { key, name, args, result: undefined };

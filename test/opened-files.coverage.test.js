@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+const srcPaths = require('../testing/paths');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('path');
+
+const files = require(srcPaths.file('opened-files'));
+const { normalizeOpenedFiles, addOpened, setPinned, setProjectPinned, checkDroppedPaths } = files;
+
+const A = path.resolve('/demo/notes/a.md');
+const B = path.resolve('/demo/notes/b.ts');
+
+test('the setting, the limits and the checks of a path and of a project key are the ones the app stores with', () => {
+  assert.equal(files.OPENED_FILES_SETTING, 'openedFiles');
+  assert.deepEqual([files.MAX_OPENED_FILES, files.MAX_PINNED_FILES, files.MAX_PINNED_PROJECTS], [200, 200, 200]);
+  assert.equal(files.isFilePath(A), true);
+  assert.equal(files.isFilePath('relative/a.md'), false);
+  assert.equal(files.isFilePath(''), false);
+  assert.equal(files.isFilePath(path.resolve('/') + 'x'.repeat(4097)), false);
+  assert.equal(files.isProjectKey('-work-app'), true);
+  assert.equal(files.isProjectKey(''), false);
+  assert.equal(files.isProjectKey('k'.repeat(4097)), false);
+  assert.equal(files.isProjectKey(7), false);
+});
+
+test('a stored list of pins or groups is cut at the limit, the first ones kept', () => {
+  const many = Array.from({ length: 205 }, (_, i) => path.resolve(`/demo/pins/file-${i}.md`));
+  const groups = Array.from({ length: 205 }, (_, i) => `-group-${i}`);
+  const state = normalizeOpenedFiles({ pinned: many, pinnedProjects: groups });
+  assert.equal(state.pinned.length, files.MAX_PINNED_FILES);
+  assert.equal(state.pinned.at(-1), many[files.MAX_PINNED_FILES - 1]);
+  assert.equal(state.pinnedProjects.length, files.MAX_PINNED_PROJECTS);
+  assert.equal(state.pinnedProjects.at(-1), groups[files.MAX_PINNED_PROJECTS - 1]);
+});
+
+test('paths to open that are not a list, or none of them a file path, leave the opened files as they were', () => {
+  const state = { opened: [{ filePath: A, openedAt: '2026-01-01T10:00:00.000Z' }], pinned: [], pinnedProjects: [] };
+  assert.deepEqual(addOpened(state, 'not a list'), state);
+  assert.deepEqual(addOpened(state, ['relative.md', 7, null]), state);
+  assert.deepEqual(addOpened(undefined, undefined), { opened: [], pinned: [], pinnedProjects: [] });
+});
+
+test('unpinning what is not pinned changes nothing', () => {
+  const state = { opened: [], pinned: [A], pinnedProjects: ['-one'] };
+  assert.deepEqual(setPinned(state, B, false).pinned, [A]);
+  assert.deepEqual(setProjectPinned(state, '-other', false).pinnedProjects, ['-one']);
+  assert.deepEqual(setPinned(state, A, false).pinned, []);
+});
+
+test('dropped paths: a list is needed, an empty entry is named empty, and what is neither a file nor a folder is not a file', () => {
+  assert.deepEqual(checkDroppedPaths('nope'), { files: [], rejected: [] });
+  assert.deepEqual(checkDroppedPaths([undefined, 0]), { files: [], rejected: [{ filePath: '', reason: 'Not an absolute path' }, { filePath: '', reason: 'Not an absolute path' }] });
+  const neither = { isFile: () => false, isDirectory: () => false };
+  const folder = { isFile: () => false, isDirectory: () => true };
+  const statSync = (filePath) => (filePath === A ? neither : folder);
+  assert.deepEqual(checkDroppedPaths([A, B], { statSync }).rejected, [
+    { filePath: A, reason: 'Not a file' },
+    { filePath: B, reason: 'Folders cannot be opened' },
+  ]);
+});

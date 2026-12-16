@@ -13,12 +13,13 @@ function setup({ saved, mac = true } = {}) {
   const settings = new Map(saved ? [['shortcuts', saved]] : []);
   const sent = [];
   const handlers = new Map();
+  const reads = [];
   const shortcuts = createShortcuts({
-    getSetting: key => settings.get(key) ?? null, setSetting: (key, value) => settings.set(key, value), emit: (...args) => sent.push(args), mac,
+    getSetting: (key) => { reads.push(key); return settings.get(key) ?? null; }, setSetting: (key, value) => settings.set(key, value), emit: (...args) => sent.push(args), mac,
   });
   shortcuts.register({ handle: (channel, run) => handlers.set(channel, run) });
   const call = (channel, ...args) => handlers.get(channel)({ sender: 'page' }, ...args);
-  return { settings, sent, call, shortcuts, handlers };
+  return { settings, sent, call, shortcuts, handlers, reads };
 }
 const N = { key: 'N', code: 'KeyN', metaKey: true, shiftKey: true };
 
@@ -97,6 +98,24 @@ test('while a page records a shortcut its presses are its own, the other windows
   call('pause-shortcuts', true);
   assert.equal(shortcuts.isFor('new-untitled-file', N, 'page'), false);
   assert.equal(shortcuts.isFor('new-untitled-file', N, 'another'), true);
+  call('pause-shortcuts', false);
+  assert.equal(shortcuts.isFor('new-untitled-file', N, 'page'), true);
+});
+
+test('a press reads no setting: the keys are kept in memory, and follow what is saved', () => {
+  const { shortcuts, call, reads } = setup({ saved: { 'new-untitled-file': 'Cmd+Digit1' } });
+  for (let i = 0; i < 5; i++) shortcuts.isFor('new-untitled-file', { key: 'a', code: 'KeyA' }, 'page');
+  assert.equal(shortcuts.isFor('new-untitled-file', { key: '1', code: 'Digit1', metaKey: true }, 'page'), true);
+  assert.deepEqual(reads, ['shortcuts']);
+  call('reset-shortcuts');
+  assert.equal(shortcuts.isFor('new-untitled-file', N, 'page'), true);
+});
+
+test('a page that starts does not end another one\'s recording', () => {
+  const { shortcuts, call, handlers } = setup();
+  call('pause-shortcuts', true);
+  handlers.get('pause-shortcuts')({ sender: 'another' }, false);
+  assert.equal(shortcuts.isFor('new-untitled-file', N, 'page'), false);
   call('pause-shortcuts', false);
   assert.equal(shortcuts.isFor('new-untitled-file', N, 'page'), true);
 });

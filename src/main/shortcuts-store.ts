@@ -28,9 +28,12 @@ function wrong(id: CommandId, keys: string | null, mac: boolean): string | null 
 function createShortcuts({ getSetting, setSetting, emit, mac }: ShortcutsDeps): Shortcuts {
   /** The page recording a shortcut: its presses are read, not run. */
   let recording: unknown = null;
-  const changes = (): ShortcutChanges => readChanges(getSetting(SETTING));
+  /** Kept in memory: every press in every page is compared with them. */
+  let known: ShortcutChanges | null = null;
+  const changes = (): ShortcutChanges => (known ??= readChanges(getSetting(SETTING)));
 
   function save(next: ShortcutChanges): { ok: true } {
+    known = next;
     setSetting(SETTING, next);
     emit('shortcuts-changed', next);
     return { ok: true };
@@ -53,7 +56,10 @@ function createShortcuts({ getSetting, setSetting, emit, mac }: ShortcutsDeps): 
       ipcMain.handle('get-shortcuts', () => changes());
       ipcMain.handle('set-shortcut', (_event: unknown, id: unknown, keys: unknown, take: unknown) => set(id, keys, take));
       ipcMain.handle('reset-shortcuts', () => save({}));
-      ipcMain.handle('pause-shortcuts', ({ sender }: { sender: unknown }, on: unknown) => { recording = on === true ? sender : null; });
+      ipcMain.handle('pause-shortcuts', ({ sender }: { sender: unknown }, on: unknown) => {
+        if (on === true) recording = sender;
+        else if (recording === sender) recording = null;
+      });
     },
     isFor(id, press, page) {
       const keys = keysOf(press);

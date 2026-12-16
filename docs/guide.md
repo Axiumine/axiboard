@@ -41,11 +41,14 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 - **Sessions that survive a restart** — Terminals run in [herdr-core](https://github.com/herdrdev/herdr-core), a process of their own: quitting Axiboard, or installing a new version, leaves them running, and the next start picks them up again with their screen and history. **Quit and Stop All Sessions** (or Stop on each) ends them; so does restarting the computer. macOS, Linux and Windows on x64; the app for Windows on Arm, which herdr-core has no build for, runs them inside itself. A herdr-core installed on the computer comes before the one in the app, and Settings › Terminal Engine runs them inside Axiboard instead.
 - **Built-in terminal** — Connect to running sessions or launch new ones without leaving the app. `Ctrl` + mouse wheel (or `Cmd` + wheel on macOS, or a touchpad pinch) makes the terminals' text larger or smaller, apart from the app's own zoom in the View menu.
 - **Status notifications** — A system notification, and marks in the app, when a session is waiting for permission approval or user input, or finishes while you are not looking at it.
+- **Notification center** — The bell on top of the sidebar, with how many are unread: every notification is kept until you delete it, also the ones you ask an agent for ("notify me when the tests pass, and go on"), on the computer and on your paired phones.
 - **Session Overview** — A page of live terminals for all open sessions, with its own filters, sorting, groups, search in messages, and five layouts.
 - **Split panes** — Split a session's page like tmux: the new half starts a session like the one you split, and every pane has the session's own header. Drag a project's open sessions into the split from the sidebar.
 - **Session windows** — Any session in a window of its own, and back.
+- **Numbers on the sidebar's icons** — Each icon on top of the sidebar has a number in its lower part: Projects the active projects, Sessions the ones running, Plans the plans, Files the open files (as its "Opened files" lists them), Stats the Claude accounts, the Task Manager the share of the computer's memory Axiboard and its sessions use, the bell the unread notifications, and the gear Axiboard's version. They follow what the app reads anyway, every 15 seconds at most.
 - **Detachable sidebar** — The button beside Hide sidebar moves the sidebar into a floating window of its own, say on a second screen; the same button there, the rail left in the main window, or closing that window puts it back. What you pick in it opens in the main window, its pin keeps it above the others (on at first), and a sidebar left detached opens detached again, where it was.
 - **Prompt improver** — A button next to Commands in a session's terminal (Cmd/Ctrl+Shift+P) reads the prompt you are typing to the CLI, has it rewritten with the commands, skills and MCP servers the session has, and puts the result back in its place (or inserts or copies it); nothing is sent. It runs the CLI you are signed in to (`claude -p`, `codex exec --ephemeral`, `opencode run`) once and out of sight, on your subscription, with no API key, and leaves no session behind. The window says which session the prompt goes into and stays tied to it: Expand it, or open it in a window of its own, and Insert or Replace still go there even after you switch to another session. The rewriting instructions are yours to edit in Settings › Prompt improver; the phone has the same button beside "/".
+- **Installers** — The last tab of a session's Commands lists tools an agent can install (skills, plugins, frameworks), each with a link, a description and a category. Insert an install prompt in the session and change it, run it there, or run it in the background with no session. Add your own, and see [Installers](#installers).
 - **Per-CLI launch options** — Permission mode, worktree, sandbox, approval policy, model, and effort, set per session, per project, or globally.
 - **IDE emulation** (Claude only) — Review and edit Claude's proposed diffs in a side panel before they land.
 - **Projects** — Group work by what it is, not where it lives: a folder on disk, a brief the agent reads, a plan, a todo list, and the sessions filed under it.
@@ -83,6 +86,30 @@ Set them per session, per project, or globally in Settings. Model and effort are
 
 The optional settings (model, effort, allowed tools, additional system prompt, pre-launch command, and additional directories) sit under **More options**, and show on their own once they have a value. Codex's reasoning effort is limited to what the chosen model supports, read from Codex's own model list: choosing a model that does not support the current effort sets it back to Default.
 
+### Installers
+
+The last tab of a session's **Commands** (Cmd/Ctrl+Shift+K) is a list of tools an agent can install: skills, plugins, frameworks. Each has a link, a description and a category; the box beside the tabs narrows the list to one category or several. With an entry selected:
+
+- **Insert** types the install prompt in the session and does not send it: change it first if you like. **Run** sends it too. In a plain terminal there is no agent to ask, so the prompt is copied instead. While the CLI shows a question in place of its prompt ("Update now", "Trust this folder?"), Insert asks first and Run does not go, as what is typed would answer it; from the Commands window of its own, which does not see the terminal, look at it yourself.
+- **Run in background** gives the prompt to the session's CLI, in the session's folder, once and out of sight, and leaves no session behind. Nobody can answer it, so **it has every permission from the start** (`--dangerously-skip-permissions` for Claude Code, and the same for Codex and OpenCode) while it follows the steps of somebody else's page: do it only for a link you trust. The prompt tells the agent to run only the documented steps and to stop where it would need `sudo`, a password, or to overwrite something, but that is a request, not a lock. One install runs at a time; **Cancel** stops it, and so does quitting Axiboard. How it ended, in the agent's words, stays under the entry and goes to the notification center.
+- **Open link** opens the page in your browser.
+
+**+** adds an entry of your own: a link (`https://` only), a description, and a category from the list or a new one. The pencil and the bin change and delete any entry, also the ones the app brings.
+
+Settings › Installers:
+
+| Setting | Default | What it does |
+|---|---|---|
+| Ask before running | on | Run and Run in background ask first. |
+| Where to install | As the project recommends | What the prompt asks: where the tool's docs recommend, for you in every project, or only in this project. |
+| CLI for installs in the background | The session's CLI | Who installs, and for which CLI. |
+| Time limit | 15 minutes (2–60) | When an install in the background is stopped. |
+| Install prompt | the default one | The same for every entry, with placeholders for its name, link, description, category, CLI and place. |
+| Your installers | | Import and export your own entries as a file. |
+| The app's installers | | **Restore defaults** brings back the ones you changed or deleted; yours stay. |
+
+The entries the app brings are in [`src/common/installers/default-installers.json`](../src/common/installers/default-installers.json). To propose one, add it there (`url`, `description`, `category`, in English) and open a pull request: an entry you exported has the same format, and the tests check it.
+
 ### Scheduled tasks
 
 A scheduled task starts a session with a prompt on a timer: every 15 or 30 minutes, every hour, every day, on weekdays, or every week. Create one with **New scheduled task…** from a project's right-click menu, the **Schedules** button on a project's page, or the ⋯ of a folder's group in the Session Overview. Each task's menu shows when it runs next and can edit it, run it now, turn it off, or delete it. Sessions a schedule started are marked with a clock.
@@ -102,7 +129,25 @@ Axiboard watches every session in the background, whichever CLI runs it, and sho
 - **Waiting for input** — A session that needs your response is highlighted.
 - **Permission approval** — A session blocked on a permission grant or approval gets a badge immediately. Axiboard reads each CLI's own wording, so Claude's permission prompts, Codex's approval requests and OpenCode's permission and question prompts all register.
 - **Activity indicators** — See which sessions are running, idle, or finished.
-- **System notifications** — When nobody is looking at a session that needs you or has finished (its window is not focused, shows another session, or you have been away for two minutes), the computer shows a notification, and so does each paired phone. A click opens the session; opening it, answering it or marking it as read takes the notification back. Turn the computer's off in Settings › Application › Desktop Notifications.
+- **System notifications** — When nobody is looking at a session that needs you or has finished (its window is not focused, shows another session, or you have been away for two minutes), the computer shows a notification, and so does each paired phone. A click opens the session; opening it, answering it or marking it as read takes the notification back. Turn the computer's off in Settings › Notifications › Desktop Notifications.
+
+### Notification center
+
+The bell before the gear, on top of the sidebar, opens every notification you got, in a bubble over the sidebar; a click elsewhere closes it. From its button, or from the bell's tooltip, it opens in a window of its own, which stays, remembers its place and can be pinned above the others. It has three boxes:
+
+| Box | One notification | All of them |
+|---|---|---|
+| **Unread** | Mark as read | Mark all as read, Archive all, Delete all |
+| **Read** | Mark as unread, Archive | Mark all as unread, Archive all, Delete all |
+| **Archived** | Mark as read, Delete | Mark all as read, Delete all |
+
+- **A click** on a notification opens its session and marks it as read.
+- **A session's own** (it needs you, it finished) share one unread line for each session: the last one, with how many times it was raised in its icon. Opening the session reads it.
+- **An agent's** are a line each, and stay unread until you click or mark them: the ones you asked for, which it sends with its `notify_user` tool, and its messages to you. A session may have 20 of them unread; then its agent is told to wait.
+- **Delete all** asks first, and leaves what arrived after the list you were looking at.
+- **On a paired phone** the same list is the Notifications tab: what you read or archive there is read or archived here.
+
+Settings › Notifications says which notifications there are at all (a session that needs you, one that finishes, an agent's), whether the bell has the number, and after how many days the read ones are archived and the archived ones deleted (never, unless you choose).
 
 ### Session Overview
 
@@ -278,6 +323,8 @@ The **Node Knowledge** tab shows each attached folder as a code graph, built and
 - **Lens** — CBM's own web view (the 3D Galaxy, Architecture, ADR, Coverage, System), shown in the tab. It has no login and listens on 127.0.0.1 only; it is never offered to a phone.
 - **Settings** — **Use the code graph** keeps the project's indexes fresh as its repositories change (a commit, a checkout, saved files), writes a *Code graph* section into the managed block of `CLAUDE.md` and `AGENTS.md`, and gives the project's Claude and Codex sessions CBM's MCP server on their command line when the agent has none of its own (with all tools, the analysis ones, or the scout ones). Also how much to read, cross-repo linking, sharing a folder's graph with the team (`.codebase-memory/graph.db.zst`), re-index and delete.
 
+**The space the graphs take.** CBM keeps the graphs of every folder it ever indexed, for Axiboard and for any other agent on this computer, in a folder of its own; the graph of a folder that was deleted stays there. The Task Manager shows how much they take: all together in the disk's ring, then for each project in the **Disk** table under the cards (**Merge views** shows it beside the sessions' table). **Folder gone** has the graphs whose folder is no longer on this computer: **Free** deletes them all, after asking. **Not in a project** has the graphs of folders no project has. A graph that is deleted takes with it the decision records (ADR) saved in it, and comes back when its folder is indexed again. A folder on a disk that is not connected, or in a cloud drive that is off, does not count as gone. Axiboard Mobile shows the same in its Task Manager, and can delete and index the graphs of the computer it is paired with.
+
 **Ask an agent** starts a session on CBM's graph-first exploration or change-review prompt. Settings › Node Knowledge shows the program in use and CBM's own settings (watchers, automatic indexing, limits, the Lens and its port), and can run CBM's installer for every agent after showing what it would change. A paired phone has the same tab, but the Lens and these global settings.
 
 ## Sessions that start sessions
@@ -310,6 +357,7 @@ Turned off for a folder, its sessions do not get the tools ("Axiboard's tools ar
 | `wait_for_sessions` | Waits until one of up to 10 sessions of the squad is done (idle after working, or ended), for at most 570 seconds (300 by default). |
 | `stop_session` | Stops a session the caller started, or one those started. The sessions it started keep running. |
 | `send_message` | A message to a session of the squad by its name, to `parent`, to `all`, or to `owner` (you). |
+| `notify_user` | A notification to you, with a `title` of 1 to 120 characters and a `message` of up to 2,000, when you asked to be told about something: the agent sends it at that moment and goes on with its work. It stays in the [notification center](#notification-center) until you read it. It is refused, and the agent is told why, with those notifications off in Settings › Notifications or 20 of the session's still unread. |
 | `read_messages` | The caller's unread messages, those sent to it and to `all`. |
 | `set_status` | What the caller works on, the files it changes, what comes next and what blocks it, for the squad to see. |
 | `claim_files`, `release_files` | Claims files (5 to 480 minutes, 60 by default) so that the squad knows who edits them, and releases them. |
@@ -350,7 +398,7 @@ axiboard: message 0007 from reviewer. Run the read_messages tool.
 
 - **Claude and Codex**: the line is typed into the terminal only when the session is idle (1.5 seconds after it became idle, or after the message if it already was), is not waiting for you, and has no draft of yours in its input; Enter follows 80 ms later. If the session does not start working within 8 seconds, the line is typed once more; then it waits for the next time the session is idle. A draft counts from the first character you type until Enter, Ctrl-C or Ctrl-U, so a draft you deleted by hand holds the line until Enter. If the first line was typed but its Enter was lost, the input can hold the line twice. One line waits per session: a newer one replaces it, and `read_messages` reads them all.
 - **OpenCode**: never typed into its terminal. The line is sent through OpenCode's service as a prompt, only after the service says the session is idle, so a draft does not hold it.
-- **`owner`** wakes no session: you get a notification, "Message for you: <subject>", on the computer and on paired phones.
+- **`owner`** wakes no session: you get a notification with the subject and the message, on the computer and on paired phones, kept in the notification center. When those are turned off, the answer says that you were not notified.
 - **`all`** wakes every other session of the squad that has the tools. A message to one session without them is refused: "That session does not have Axiboard's tools, so it cannot read messages."
 - **Claimed files** are a note to the squad: a claim is recorded even when another session holds the file (the answer lists the conflicts), and nothing stops an edit.
 
@@ -461,6 +509,38 @@ Example:
 **Out of scope:** debug adapters, breakpoints, VS Code command and input variables, and problem-matcher diagnostics. The feature is deliberately focused on running commands and seeing their logs.
 
 ## Keyboard shortcuts
+
+### The app's shortcuts
+
+They work in every window of Axiboard, also while you type in a terminal, and Settings › Shortcuts changes them. macOS first, then Windows and Linux.
+
+| Shortcut | Action |
+|---|---|
+| `Cmd+Shift+N` / `Ctrl+Shift+N` | A new untitled file in a window of its own |
+| `Cmd+N` (macOS; no keys elsewhere, as programs in a terminal use `Ctrl+N`) | New, for where you are |
+| `Cmd+Shift+J` / `Ctrl+Shift+J` | The + menu of the project or folder you are in: the arrows and `Enter` choose, `Escape` closes it |
+| `Cmd+Shift+G` / `Ctrl+Shift+G` | The Session Overview |
+| `Cmd+Shift+[`, `Cmd+Shift+]` / `Ctrl+Shift+[`, `Ctrl+Shift+]` | Previous and next session |
+| `Cmd+Shift+K` / `Ctrl+Shift+K` | Commands |
+| `Cmd+Shift+P` / `Ctrl+Shift+P` | Improve prompt |
+
+**A new untitled file** is an empty editor for a text you want to paste or write down. It is in no file, and no copy of it is kept: a crash loses it. `Cmd+S` or `Ctrl+S` asks where to save it, starting in the folder of the session you are in as you save, else the project's, else the folder that holds the projects. The name it suggests ends in `.md`; write any other extension, or none. Saved, the window is that file's editor. Closing the window or quitting with text in it asks whether to save it, and Cancel keeps the app open.
+
+**New, for where you are** makes what the place is for:
+
+| Where you are | What it makes |
+|---|---|
+| In a session (a split, a card of the Overview or a window of its own too) | A session like it: the same CLI, model, permissions and folder, in the same project and track |
+| In a plain terminal | Another terminal in its folder |
+| On a project's Files, Plan or Todos tab | A new file in the selected folder, a phase, a todo |
+| On any other tab of a project | The session of the first row of its + menu |
+| In the list of projects | A new project |
+
+Anywhere else it does nothing.
+
+**Settings › Shortcuts** lists every command that can have keys, most of them with none until you set some. Press **Set** or **Change**, then the keys; `Escape` leaves them as they were. Keys that write text, or that the system, the menus or the editor already use, are refused. For keys a program in a terminal would get (`Ctrl` or `Alt` with a letter) it says what would no longer get them, and for keys of another command it offers to move them. The shortcuts are this computer's, and change in every window at once.
+
+### The editor's
 
 Every place that shows or edits a file or a piece of code (the Files tab and a file's own window, Plans, Notes, the session's side panel, a project's Files tab, the Git tab's editor, Git History, Compare, Actions, Node Knowledge) uses the same editor, with VS Code's keys. macOS first, then Windows and Linux.
 

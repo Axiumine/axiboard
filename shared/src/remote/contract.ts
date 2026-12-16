@@ -12,10 +12,13 @@
 
 import type { ClaudeAccountsAnswer, Folder, PlanChange, PlanChangesAnswer, Project, ProjectPlan } from './dto';
 import type { CachesAnswer, DeploymentsAnswer, DispatchAnswer, EditAnswer as ActionsEditAnswer, FileAnswer, JobAnswer, LogAnswer as ActionsLogAnswer, OwnerActionResult, ProcessUsage, ProjectDiskUsage, ProjectTasksAnswer, RefsAnswer, RunAnswer, RunnersAnswer, RunsAnswer, TaskRunAnswer, WorkflowsAnswer } from './dto-actions';
-import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, LocatedFile, MemoriesAnswer, OkAnswer, OpenedFilesAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SessionAlert, SessionRead, UploadAnswer } from './dto-files';
+import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, LocatedFile, MemoriesAnswer, OkAnswer, OpenedFilesAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SessionAlert, SessionRead, SidebarCounts, UploadAnswer } from './dto-files';
 import type { Branches, CommitDetail, CommitStagedResult, DiscardResult, EnvFilesState, FileDiff, FileDiffBetween, FileTimelineDiff, GitGraphActionResult, GitInfo, GitRemotes, GraphData, IgnoreResult, MergedList, ProjectGitStatus, PrunePreview, PruneResult, PullBranchResult, ReadEditFileResult, RemoveResult, SaveEditFileResult, SideDiff, SuggestedWorktreePath, Timeline, WorktreeChanges, WorktreeEnvFiles, WorktreeListing, WorktreeMoveResult, WorktreeSettingsResult } from './dto-git';
 import type { ActionAnswer, BranchesAnswer, CandidatesAnswer, ChecksAnswer, CommitFilesAnswer, CommitsAnswer, ConversationAnswer, EditAnswer as ReviewEditAnswer, FilesAnswer, GlobalSettingsInfo, ImproveResult, KnowledgeBinary, KnowledgeConfig, KnowledgeStatus, LogAnswer as ReviewLogAnswer, MarkdownAnswer, OpenListing, PageListing, PromptImproverInfo, SavedGlobalSettings, ViewedAnswer } from './dto-review';
 import type { CommandCatalog } from '../command-catalog-model';
+import type { DiskFolderAnswer } from '../disk-tree';
+import type { GraphState, GraphUsage, GraphsDeleted } from '../graph-groups';
+import type { NotificationBox, NotificationChange, NotificationPage } from '../notifications-model';
 import type { Plan } from '../plans-list-model';
 import type { PromptImproverSettings } from '../prompt-improver-model';
 
@@ -74,6 +77,7 @@ type RemoteMethods = {
   'get-session-notices': { params: []; result: unknown };
   'get-session-previews': { params: [p1: string[]]; result: unknown };
   'get-session-states': { params: []; result: unknown };
+  'get-sidebar-counts': { params: []; result: SidebarCounts };
   'get-stats': { params: [p1?: string | null | undefined]; result: unknown };
   'get-usage': { params: [p1?: string | null | undefined]; result: unknown };
   'ignore-project-git-paths': { params: [p1: string, p2: string, p3: string[], p4: boolean]; result: IgnoreResult | null };
@@ -153,6 +157,12 @@ type RemoteMethods = {
   'set-git-graph-global-preferences': { params: [p1: object]; result: unknown };
   'set-git-graph-repo-config': { params: [p1: string, p2: string, p3: object]; result: unknown };
   'trust-git-graph-repo-config': { params: [p1: string, p2: string, p3: boolean]; result: unknown };
+  // remote-notifications.ts
+  'delete-all-notifications': { params: [p1: NotificationBox, p2: number]; result: NotificationChange };
+  'delete-notifications': { params: [p1: number[]]; result: NotificationChange };
+  'get-notifications': { params: [p1: NotificationBox, p2?: { lastAt: number; id: number } | null | undefined]; result: NotificationPage };
+  'move-all-notifications': { params: [p1: NotificationBox, p2: NotificationBox, p3: number]; result: NotificationChange };
+  'move-notifications': { params: [p1: number[], p2: NotificationBox]; result: NotificationChange };
   // remote-prompt-improver.js
   'cancel-prompt-improvement': { params: [p1: string]; result: unknown };
   'get-prompt-improver-settings': { params: []; result: PromptImproverInfo };
@@ -188,10 +198,14 @@ type RemoteMethods = {
   'render-pull-request-markdown': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; text: string }]; result: MarkdownAnswer };
   'run-pull-request-action': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; number: number; action: 'merge' | 'draft' | 'ready' | 'close' | 'reopen'; method?: 'merge' | 'squash' | 'rebase' | null | undefined; deleteBranch?: boolean | null | undefined; headOid?: string | null | undefined }]; result: ActionAnswer };
   // remote-process-usage.js
+  'delete-graphs': { params: [p1: GraphState, p2: string[]]; result: GraphsDeleted };
   'force-stop-owner': { params: [p1: unknown]; result: OwnerActionResult };
+  'get-disk-folder-children': { params: [p1: string, p2?: boolean | null | undefined, p3?: number | null | undefined]; result: DiskFolderAnswer };
+  'get-graph-usage': { params: [p1?: boolean | null | undefined]; result: GraphUsage };
   'get-process-usage': { params: []; result: ProcessUsage };
   'get-project-disk-usage': { params: [p1: boolean]; result: ProjectDiskUsage };
   'kill-owned-process': { params: [p1: unknown, p2: number, p3: boolean]; result: OwnerActionResult };
+  'reindex-graph': { params: [p1: string]; result: { ok: boolean; error?: string } };
   'stop-owner': { params: [p1: unknown]; result: OwnerActionResult };
   // remote-settings.js
   'get-global-settings': { params: []; result: GlobalSettingsInfo };
@@ -270,6 +284,9 @@ const REMOTE_METHODS = [
   'create-project-file',
   'create-schedule',
   'create-track',
+  'delete-all-notifications',
+  'delete-graphs',
+  'delete-notifications',
   'delete-project',
   'delete-schedule',
   'delete-track',
@@ -304,6 +321,7 @@ const REMOTE_METHODS = [
   'get-codex-usage',
   'get-command-catalog',
   'get-command-catalog-clis',
+  'get-disk-folder-children',
   'get-effective-settings',
   'get-file-timeline',
   'get-file-timeline-diff',
@@ -318,12 +336,14 @@ const REMOTE_METHODS = [
   'get-git-graph-tag-details',
   'get-git-graph-user-details',
   'get-global-settings',
+  'get-graph-usage',
   'get-harnesses',
   'get-knowledge-binary',
   'get-knowledge-config',
   'get-knowledge-settings',
   'get-knowledge-status',
   'get-memories',
+  'get-notifications',
   'get-opened-files',
   'get-plans',
   'get-process-usage',
@@ -356,6 +376,7 @@ const REMOTE_METHODS = [
   'get-session-notices',
   'get-session-previews',
   'get-session-states',
+  'get-sidebar-counts',
   'get-stats',
   'get-task-run',
   'get-usage',
@@ -390,6 +411,8 @@ const REMOTE_METHODS = [
   'mark-read',
   'mark-unread',
   'mcp-diff-response',
+  'move-all-notifications',
+  'move-notifications',
   'paste-project-entry',
   'project-env-files',
   'pull-project-git-branch',
@@ -400,6 +423,7 @@ const REMOTE_METHODS = [
   'read-session-before',
   'read-session-entries',
   'read-session-tail',
+  'reindex-graph',
   'remove-opened-file',
   'rename-session',
   'render-pull-request-markdown',
@@ -467,13 +491,10 @@ const REMOTE_METHODS = [
   'worktree-unlock',
 ] as const satisfies readonly RemoteMethod[];
 
-// Every method is listed, and only methods.
+// Every method is listed, and only methods: a type check that fails to compile while one is missing from the list.
 type Listed = (typeof REMOTE_METHODS)[number];
-// A type check only, nothing reads it: it fails to compile while a method is missing from the list.
 const everyMethodListed: [RemoteMethod] extends [Listed] ? true : false = true;
-// Reading the constant is all that keeps `noUnusedLocals` quiet about a type check.
-// eslint-disable-next-line sonarjs/void-use, @typescript-eslint/no-meaningless-void-operator
-void everyMethodListed;
+void everyMethodListed; // eslint-disable-line sonarjs/void-use, @typescript-eslint/no-meaningless-void-operator -- read, so that noUnusedLocals stays quiet
 
 export { REMOTE_METHODS };
 export type { RemoteMethods, RemoteMethod, Params, Result };

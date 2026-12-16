@@ -15,13 +15,21 @@ interface CommandsWindowInfo {
   [key: string]: unknown;
 }
 
-export interface CommandsWindowDeps {
+interface CommandsWindowDeps {
   bringForward(win: BrowserWindow): void;
   createPageWindow(kind: string, spec: PageWindowSpec, options: { offset: number }): BrowserWindow;
   appPaths: { page(name: string): string };
 }
 
-export function createCommandsWindow(
+const text = (value: unknown, max: number) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+
+/** What the page is told of its session, in its address. The folder as it is: a path may have two spaces. */
+function aboutSession(info: CommandsWindowInfo): Record<string, string> {
+  const said = ['runtime', 'type', 'cli'].map(key => [key, text(info[key], 40)] as const);
+  return Object.fromEntries([...said, ['folder', typeof info.folder === 'string' ? info.folder : ''] as const].filter(([, value]) => value !== ''));
+}
+
+function createCommandsWindow(
   ipcMain: { handle(channel: string, listener: (...args: never[]) => unknown): unknown },
   addSink: (sink: (channel: string, args: unknown[]) => void) => unknown,
   get: () => CommandsWindowDeps,
@@ -36,7 +44,8 @@ export function createCommandsWindow(
   const commandsWindows = new Map<string, BrowserWindow>(); // session id → BrowserWindow
   const COMMANDS_WINDOW_SPEC = { title: 'Commands', width: 760, height: 600, minWidth: 420, minHeight: 300, onTop: true };
   // What the palette's rules read of the session: whether its CLI works or waits for an answer.
-  const COMMANDS_WINDOW_EVENTS = new Set(['cli-busy-state', 'terminal-notification', 'command-catalog-updated']);
+  // And the installers of its last tab.
+  const COMMANDS_WINDOW_EVENTS = new Set(['cli-busy-state', 'terminal-notification', 'command-catalog-updated', 'installers-changed']);
 
   addSink((channel: string, args: unknown[]) => {
     if (!COMMANDS_WINDOW_EVENTS.has(channel)) return;
@@ -52,13 +61,10 @@ export function createCommandsWindow(
       bringForward(open);
       return true;
     }
-    const text = (value: unknown, max: number) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '');
     const title = text(info!.title, 200);
     const win = createPageWindow('commands', { ...COMMANDS_WINDOW_SPEC, title: title ? `Commands · ${title}` : COMMANDS_WINDOW_SPEC.title }, { offset: 24 * commandsWindows.size });
     commandsWindows.set(sessionId, win);
-    const query: Record<string, string> = { session: sessionId, title };
-    for (const key of ['runtime', 'type', 'cli']) if (text(info![key], 40)) query[key] = text(info![key], 40);
-    void win.loadFile(appPaths.page('commands.html'), { query });
+    void win.loadFile(appPaths.page('commands.html'), { query: { session: sessionId, title, ...aboutSession(info!) } });
     win.on('closed', () => { if (commandsWindows.get(sessionId) === win) commandsWindows.delete(sessionId); });
     return true;
   }
@@ -67,3 +73,5 @@ export function createCommandsWindow(
 
   return { commandsWindows, openCommandsWindow };
 }
+
+module.exports = { createCommandsWindow };

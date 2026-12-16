@@ -1,28 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Task Manager in React: what process-viewer.js draws into
-// #process-viewer-body (the memory and disk cards with their rings, one row
-// per session or task with its processes, the footnote), drawn from the
-// controller's snapshot (controller.ts), and TaskManagerWindow, what
+// #process-viewer-body (the memory and disk cards with their rings, one row per
+// session or task with its processes, the footnote; the code graphs, and how
+// it all is laid out, are Page.tsx's), drawn from the controller's snapshot
+// (controller.ts), and TaskManagerWindow, what
 // task-manager.html runs (task-manager-window.js's host and the loop). Same
 // DOM, classes, text, dialogs, timers and window.api calls as the legacy
 // view: its goldens (testing/golden/r1/__goldens__/task-manager-*.json) pin it.
 import * as React from 'react';
-import { TaskManagerController, ownerKey } from './controller';
-import { Summary } from './Summary';
-import { OwnerRow } from './OwnerRow';
+import { TaskManagerController } from './controller';
+import { Page } from './Page';
 import type { Snapshot } from './controller';
 import type { OwnerRef, SessionInfo, TaskManagerHost } from './types';
-
-function measureNote(memoryMeasure: string | undefined): string {
-  if (memoryMeasure === 'footprint') {
-    return 'Memory is each process\'s footprint, as Activity Monitor shows it (memory the system compressed included), summed over a session\'s whole process tree: the CLI, its MCP servers and anything it started. In use is Activity Monitor\'s Memory Used: app memory, wired and compressed; files kept in cache are left out. The app counts its window, helpers and terminal host (herdr-core).';
-  }
-  if (memoryMeasure === 'working-set') {
-    return 'Memory is the working set of each session\'s whole process tree: the CLI, its MCP servers and anything it started. Memory shared between processes can be counted more than once. In use is everything but the available memory.';
-  }
-  return 'Memory is the resident memory (RSS) of each session\'s whole process tree: the CLI, its MCP servers and anything it started. Memory shared between processes can be counted more than once. In use is everything but the available memory.';
-}
 
 const sliceAt = (node: EventTarget | null): HTMLElement | null =>
   (node as Element | null)?.closest?.('[data-slice]') as HTMLElement | null || null;
@@ -36,6 +26,12 @@ function showOwnerRow(root: HTMLElement, key: string) {
   void row.offsetWidth;
   row.classList.add('pm-flash');
   setTimeout(() => row.classList.remove('pm-flash'), 1600);
+}
+
+/** A session's row, in the table under the cards: the table is shown first when it is not there. */
+function showOwner(controller: TaskManagerController, root: HTMLElement, key: string) {
+  if (controller.layout.toRam()) setTimeout(() => { showOwnerRow(root, key); }, 0);
+  else showOwnerRow(root, key);
 }
 
 /** The body of the Task Manager, drawn from the controller. */
@@ -64,9 +60,10 @@ export function TaskManagerBody({ controller }: { controller: TaskManagerControl
     const expand = target.closest?.<HTMLElement>('[data-expand]');
     if (expand && root?.contains(expand)) { controller.toggleLegend(expand.dataset.expand!); return; }
     const el = target.closest?.<HTMLElement>('[data-owner]');
-    if (el && root?.contains(el)) showOwnerRow(root, el.dataset.owner!);
+    if (el && root?.contains(el)) showOwner(controller, root, el.dataset.owner!);
   };
   const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'Escape' && controller.layout.back()) { event.stopPropagation(); return; }
     if (event.key !== 'Enter' && event.key !== ' ') return;
     const target = event.target as Element;
     const expand = target.closest?.<HTMLElement>('[data-expand]');
@@ -74,7 +71,7 @@ export function TaskManagerBody({ controller }: { controller: TaskManagerControl
     const el = target.closest?.<HTMLElement>('[data-owner]');
     if (!el || !wrap.current) return;
     event.preventDefault();
-    showOwnerRow(wrap.current, el.dataset.owner!);
+    showOwner(controller, wrap.current, el.dataset.owner!);
   };
   const handlers = {
     onClick,
@@ -97,22 +94,9 @@ export function TaskManagerBody({ controller }: { controller: TaskManagerControl
   if (!data) {
     return <div className="pm-wrap" ref={wrap} {...handlers}><div className="pm-empty">Measuring…</div></div>;
   }
-  const owners = data.owners;
-  const maxBytes = owners.reduce((max, owner) => Math.max(max, owner.rssBytes), 0);
-  const notes = [measureNote(data.memoryMeasure)];
-  if (data.platform === 'win32') notes.push('CPU is not measured on Windows, and a WSL session only shows its Windows-side process.');
   return (
     <div className="pm-wrap" ref={wrap} {...handlers}>
-      <Summary snap={snap} data={data} host={controller.host} />
-      <div className="pm-table">
-        <div className="pm-row pm-head">
-          <span></span><span>Name</span><span className="pm-num">Procs</span><span className="pm-num">CPU</span><span className="pm-sorted">RAM ↓</span><span>Uptime</span><span></span>
-        </div>
-        {owners.length
-          ? owners.map(owner => <OwnerRow key={ownerKey(owner)} owner={owner} maxBytes={maxBytes} snap={snap} data={data} host={controller.host} />)
-          : <div className="pm-empty">No session or task is running.</div>}
-      </div>
-      <p className="pm-footnote">{notes.map((note, i) => <React.Fragment key={i}>{i ? <br /> : null}{note}</React.Fragment>)}</p>
+      <Page snap={snap} data={data} controller={controller} />
     </div>
   );
 }

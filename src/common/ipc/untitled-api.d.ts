@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+
+/** Where an untitled file was saved, or why it was not. */
+export type UntitledSaved = { ok: true; filePath: string } | { ok: false; error: string } | { canceled: true };
+
+/** The part of window.api for a new untitled file (src/main/app/untitled-window.ts; types.ts has the rest). */
+export interface UntitledApi {
+  /** The system's Save dialog, then the file written: the window is that file's. */
+  saveUntitledFile(text: string): Promise<UntitledSaved>;
+  /** Whether the window has text that would be lost. */
+  setUntitledDirty(dirty: boolean): void;
+  /** The window is closing with unsaved text: ask, then answer with answerUntitledClose. */
+  onUntitledCloseAsked(callback: () => void): () => void;
+  answerUntitledClose(goes: boolean): void;
+  /** A window with a place of its own is asked the folder the user is in. */
+  onPlaceFolderAsked(callback: (id: number) => void): () => void;
+  answerPlaceFolder(id: number, folder: string | null): void;
+}

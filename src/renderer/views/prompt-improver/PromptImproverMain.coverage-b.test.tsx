@@ -120,23 +120,6 @@ describe('the functions the shell calls', () => {
     expect(can?.(null)).toBe(false);
     expect(can?.(undefined)).toBe(false);
   });
-
-  test('the shortcut is Ctrl+Shift+P, or Cmd+Shift+P on a Mac', () => {
-    setup = setupPromptImproverMain();
-    const isKey = improverMain()?.isPromptImproverKey;
-    const event = (init: KeyboardEventInit) => new KeyboardEvent('keydown', { code: 'KeyP', shiftKey: true, ...init });
-    expect(isKey?.(event({ ctrlKey: true }))).toBe(true);
-    expect(isKey?.(event({ ctrlKey: true, metaKey: true }))).toBe(false);
-    expect(isKey?.(event({ metaKey: true }))).toBe(false);
-    expect(isKey?.(event({ ctrlKey: true, altKey: true }))).toBe(false);
-    expect(isKey?.(new KeyboardEvent('keydown', { code: 'KeyP', ctrlKey: true }))).toBe(false);
-    expect(isKey?.(new KeyboardEvent('keydown', { code: 'KeyQ', ctrlKey: true, shiftKey: true }))).toBe(false);
-    api.platform = 'darwin';
-    expect(isKey?.(event({ metaKey: true }))).toBe(true);
-    expect(isKey?.(event({ metaKey: true, ctrlKey: true }))).toBe(false);
-    expect(isKey?.(event({ ctrlKey: true }))).toBe(false);
-    api.platform = 'linux';
-  });
 });
 
 describe('the button in the terminal header', () => {

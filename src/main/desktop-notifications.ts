@@ -41,6 +41,8 @@ interface NotificationAlert {
   sessionId: string;
   title: string;
   body: string;
+  /** Beside its session's own notification rather than in its place, under this name (close takes it). */
+  key?: string;
 }
 
 interface DesktopNotificationsDeps {
@@ -51,32 +53,33 @@ interface DesktopNotificationsDeps {
 }
 
 /**
- * One system notification per session: a newer one replaces it, a click opens
- * the session.
+ * One system notification per session, and one per `key` (what an agent sent):
+ * a newer one replaces it, a click opens the session, or does `click`.
  *
  * deps: Notification (Electron's), enabled() (the setting), open(sessionId),
  * log ({ warn }).
  */
 export function createDesktopNotifications({ Notification, enabled, open, log }: DesktopNotificationsDeps) {
   // Held until replaced or closed: a notification that is collected loses its click.
-  const shown = new Map<string, ElectronNotification>(); // session id → Notification
+  const shown = new Map<string, ElectronNotification>(); // session id or key → Notification
 
-  function close(sessionId: string): void {
-    const notification = shown.get(sessionId);
+  function close(key: string): void {
+    const notification = shown.get(key);
     if (!notification) return;
-    shown.delete(sessionId);
+    shown.delete(key);
     try { notification.close(); } catch {}
   }
 
-  function show(alert: NotificationAlert): void {
-    close(alert.sessionId);
+  function show(alert: NotificationAlert, click: () => void = () => open(alert.sessionId)): void {
+    const key = alert.key ?? alert.sessionId;
+    close(key);
     if (!enabled() || !Notification.isSupported()) return;
     try {
       // No icon of its own: the system shows the app's, as installed.
       const notification = new Notification({ title: alert.title, body: alert.body });
-      notification.on('click', () => open(alert.sessionId));
+      notification.on('click', click);
       notification.on('failed', (_event: unknown, error: string) => log.warn(`[notifications] ${error}`));
-      shown.set(alert.sessionId, notification);
+      shown.set(key, notification);
       notification.show();
     } catch (err) {
       log.warn(`[notifications] could not show one: ${(err as Error | undefined)?.message || err}`);

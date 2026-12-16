@@ -155,11 +155,13 @@ for (const platform of ['darwin', 'linux']) {
   });
 }
 
-test('the command palette and prompt improver keys stay out of the terminal', () => {
-  const p = page({ stubs: { isCommandPaletteKey: e => e.key === 'K', isPromptImproverKey: e => e.key === 'P' } });
+test('the app\'s shortcuts stay out of the terminal', () => {
+  const p = page();
   const t = create(p, S1).terminal;
   p.take();
-  assert.deepEqual([t.key({ key: 'K' }).result, t.key({ key: 'P' }).result, t.key({ key: 'Q' }).result], [false, false, true]);
+  const sent = (code, over = {}) => t.key({ key: code.slice(-1), code, metaKey: true, shiftKey: true, ...over }).result;
+  assert.deepEqual([sent('KeyK'), sent('KeyP'), sent('KeyJ'), sent('KeyN'), sent('KeyN', { shiftKey: false })], [false, false, false, false, false]);
+  assert.deepEqual([sent('KeyQ'), sent('KeyK', { metaKey: false, shiftKey: false })], [true, true]);
   assert.deepEqual(p.take(), []);
 });
 

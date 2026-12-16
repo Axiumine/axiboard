@@ -1,8 +1,10 @@
 # Quality gates
 
-Where each check runs, and why there. Two people work on `main`, so the rule is: what a change can break gets caught before it leaves the laptop, in a budget of **5 minutes per hook on a 10-core laptop**; what takes longer runs in CI on the pull request, and the heaviest checks run only when a release is tagged (`vX.Y.Z`).
+Where each check runs, and why there. Two people work on `main`, and neither waits for a machine to merge: the hooks run what takes **about a minute** on a laptop, a pull request of ours waits for nothing, and **every check and test runs when a version is tagged** (`vX.Y.Z`). The tag's builds start at once, beside the checks, and can be tried as soon as they are made (the artifacts of the run); the draft release, the only thing that can be published, is made when all the checks pass.
 
-CI never trusts the hooks: a hook can be skipped (`git push --no-verify` exists, even if AGENTS.md forbids it), so every check a hook runs is run again on the pull request.
+So `main` can hold something a gate will stop. `npm run check` (the static checks and the tests) and the **Integration suite** workflow, started by hand from the Actions tab (the same, with coverage, type coverage and the npm audit, as CI measures them), say it before the tag. When a gate stops a release, the fix goes into `main` and the next version is tagged: a tag never moves.
+
+The release never trusts the hooks: a hook can be skipped (`git push --no-verify` exists, even if AGENTS.md forbids it), so every check a hook runs is run again for the tag.
 
 ## The pipeline
 
@@ -24,19 +26,18 @@ CI never trusts the hooks: a hook can be skipped (`git push --no-verify` exists,
 | pre-push | import rules and cycles | dependency-cruiser (`.dependency-cruiser.cjs`) | zero new, `.dependency-cruiser-known-violations.json` |
 | pre-push | code caps, secrets of the whole tree | as above | as above |
 | pre-push | the phone app, when `shared/` changed | `scripts/pre-push-shared.mjs` | as before |
-| pre-push | the tests | `npm test` (node:test, vitest) | all pass |
-| pull request (`fast`), push to `main` (`integration`) | everything the pre-push hook runs, plus the workflows | `.github/actions/checks`, actionlint | as above |
-| pull request, push to `main` | coverage per file | c8 and `@vitest/coverage-v8`, `scripts/check-coverage.ts` | new file 100%, no file with more uncovered lines, branches or functions than before, `.coverage-baseline.json` |
-| pull request, push to `main` | type coverage per tsconfig | type-coverage `--strict`, `scripts/check-type-coverage.ts` | no project below its floor, `.type-coverage-baseline.json` |
-| pull request, push to `main` | CodeQL, dependency review, npm audit (integration) | as before | as before |
-| release tag | all of the above | | |
+| by hand: `npm run check` | everything the pre-push hook runs, then the tests | `scripts/hooks.ts`, `npm test` (node:test, vitest) | all pass |
+| release tag; by hand (`integration`); a pull request from outside (`fast`) | everything `npm run check` runs, plus the workflows | `.github/actions/checks`, actionlint | as above |
+| the same | coverage per file | c8 and `@vitest/coverage-v8`, `scripts/check-coverage.ts` | new file 100%, no file with more uncovered lines, branches or functions than before, `.coverage-baseline.json` |
+| the same | type coverage per tsconfig | type-coverage `--strict`, `scripts/check-type-coverage.ts` | no project below its floor, `.type-coverage-baseline.json` |
+| release tag; a pull request from outside | CodeQL (also weekly on `main`), dependency review (a release: since the previous one) | `codeql.yml`, `dependency-review.yml` | the analysis runs; no new dependency of high severity or with a denied licence |
 | release tag | known vulnerabilities, registry signatures | `npm audit --omit=dev`, `npm audit signatures` | high and above; every signature valid |
 | release tag | security patterns | Semgrep (`npm run semgrep`, `.semgrepignore`) | no finding new since the previous release tag |
 | release tag | JetBrains inspections | Qodana (`npm run qodana`, `qodana.yaml`) | `failureConditions` of `qodana.yaml`: zero problems of any severity and 100% total coverage; no baseline (`.qodana-baseline.sarif.json` is empty on purpose); left out, with a warning, while there is no `QODANA_TOKEN` |
 | release tag | mutation score of the renderer | StrykerJS (`npm run test:mutation`, `stryker.config.mjs`) | `thresholds.break` (76) |
 | release tag | the packed Linux app, end to end: smoke, memory leaks, visual snapshots | Playwright (`npm run test:e2e`, `playwright.config.ts`) | all pass |
 
-`npm run check` runs what the pre-push hook runs, without a push.
+A pull request from outside is a fork's or Dependabot's.
 
 ## Ratchets: 100% as the target, never less than today
 

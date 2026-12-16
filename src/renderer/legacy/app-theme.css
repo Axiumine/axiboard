@@ -26,6 +26,8 @@
 :root[data-app-theme] #sidebar-tabs button:hover,
 :root[data-app-theme] #sidebar-tabs button.sidebar-tab.active,
 :root[data-app-theme] #sidebar-tabs button.sidebar-tab.open { color: var(--vs-activity-bar-foreground); }
+:root[data-app-theme] .tab-figure { fill: var(--vs-activity-bar-foreground); }
+:root[data-app-theme] .notif-icon .tab-figure { fill: currentColor; }
 :root[data-app-theme] #sidebar-tabs:has(.sidebar-tab.open.selected) button.sidebar-tab.active:not(.open) {
   color: var(--vs-activity-bar-inactive-foreground);
 }
@@ -80,7 +82,7 @@
 :root[data-app-theme] #file-panel { background: var(--vs-panel-background); }
 :root[data-app-theme] #file-panel.open { border-left-color: var(--vs-panel-border); }
 
-:root[data-app-theme] :is(.new-session-dialog, .add-project-dialog, .new-session-popover, .task-popover, .ctx-menu, .sidebar-tip, .terminal-search-bar, .cm-symbol-picker, .terminal-link-tooltip, .session-turn-preview, .gg-branches-menu, .gg-settings-drawer, .gg-cmp-popup, .proj-drawer, .cmdp, .web-page-panel, #update-toast) {
+:root[data-app-theme] :is(.new-session-dialog, .add-project-dialog, .new-session-popover, .task-popover, .ctx-menu, .sidebar-tip, .terminal-search-bar, .cm-symbol-picker, .terminal-link-tooltip, .session-turn-preview, .gg-branches-menu, .gg-settings-drawer, .gg-cmp-popup, .proj-drawer, .cmdp, .cmdp-filter-menu, .cmdp-dock, .web-page-panel, #update-toast) {
   background-color: var(--vs-widget-background);
   color: var(--vs-widget-foreground);
   border-color: var(--vs-widget-border);

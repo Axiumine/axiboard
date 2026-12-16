@@ -11,6 +11,7 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { CommandPaletteController } from './controller';
+import { InstallersBody, InstallersTools } from './InstallersTab';
 import * as CatalogModel from '../../../../shared/src/command-catalog-model';
 import { app, attentionSessions, openSessions, sessionBusyState, sessionMap } from '../../app/shell/state';
 import { platformIsMac } from '../../terminal/terminal-manager';
@@ -119,25 +120,49 @@ function Tools({ palette, controller }: { palette: Palette; controller: CommandP
   );
 }
 
+/** The row of the tabs; on the installers', their categories and the button that adds one. A search in the others looks in all of them, so it hides it. */
+function TabRow({ palette, controller }: Readonly<{ palette: Palette; controller: CommandPaletteController }>) {
+  const installers = controller.onInstallers();
+  if (palette.query && !installers) return null;
+  const tabs = (
+    <div className="kn-seg cmdp-tabs" role="tablist">
+      {controller.tabs().map((t) => <button key={t.id} type="button" role="tab" className={`kn-seg-btn${t.id === palette.tab ? ' active' : ''}`} aria-selected={t.id === palette.tab} data-tab={t.id} onClick={() => controller.pickTab(t.id)}>{t.label}</button>)}
+    </div>
+  );
+  return installers ? <div className="cmdp-tabrow">{tabs}<InstallersTools installers={controller.installers} /></div> : tabs;
+}
+
+function CommandsBody({ catalog, version, palette, controller }: Readonly<{ catalog: CommandCatalog; version: string | undefined; palette: Palette; controller: CommandPaletteController }>) {
+  const entries = controller.entries();
+  const act = (action: string) => { void controller.act(action); };
+  return (
+    <div className="cmdp-body">
+      <div className="cmdp-list" role="listbox" aria-label="Commands">
+        {entries.length
+          ? entries.map((e, i) => <Row key={e.id} entry={e} index={i} selected={i === palette.selected} version={version} onClick={() => controller.clickRow(i)} />)
+          : <div className="cmdp-empty">Nothing matches.</div>}
+      </div>
+      <div className="cmdp-details"><Details entry={entries[palette.selected]} catalog={catalog} state={controller.state(palette.sessionId)} palette={palette} isMac={controller.host.isMac()} act={act} /></div>
+    </div>
+  );
+}
+
 function PaletteBody({ palette, snap, controller }: { palette: Palette; snap: Snapshot; controller: CommandPaletteController }) {
   const catalog = palette.catalog!;
   const M = model();
   const isMac = controller.host.isMac();
-  const state = controller.state(palette.sessionId);
-  const entries = controller.entries();
   const version = catalog.version && (catalog.version.session || catalog.version.installed);
-  const tabs = M.tabsFor(catalog);
   const label = M.cliLabel(catalog.cli);
+  const installers = controller.onInstallers();
   const footer = [
     `${label}${version ? ` ${version}` : ''}`,
     catalog.docs && catalog.docs.generatedAt ? `docs of ${formatCatalogDate(catalog.docs.refreshedAt || catalog.docs.generatedAt)}` : '',
   ].filter(Boolean).join(' · ');
-  const act = (action: string) => { void controller.act(action); };
   return (
     <>
       <div className="cmdp-head">
         <input
-          className="cmdp-search" type="search" placeholder={`Search ${label} commands`} aria-label="Search commands" spellCheck={false}
+          className="cmdp-search" type="search" placeholder={installers ? 'Search installers' : `Search ${label} commands`} aria-label="Search commands" spellCheck={false}
           onChange={(event) => controller.setQuery(event.currentTarget.value)}
           onKeyDown={(event) => controller.key(event.nativeEvent)}
         />
@@ -148,21 +173,10 @@ function PaletteBody({ palette, snap, controller }: { palette: Palette; snap: Sn
         ) : null}
         <Tools palette={palette} controller={controller} />
       </div>
-      {palette.query ? null : (
-        <div className="kn-seg cmdp-tabs" role="tablist">
-          {tabs.map((t) => <button key={t.id} type="button" role="tab" className={`kn-seg-btn${t.id === palette.tab ? ' active' : ''}`} aria-selected={t.id === palette.tab} data-tab={t.id} onClick={() => controller.pickTab(t.id)}>{t.label}</button>)}
-        </div>
-      )}
-      <div className="cmdp-body">
-        <div className="cmdp-list" role="listbox" aria-label="Commands">
-          {entries.length
-            ? entries.map((e, i) => <Row key={e.id} entry={e} index={i} selected={i === palette.selected} version={version} onClick={() => controller.clickRow(i)} />)
-            : <div className="cmdp-empty">Nothing matches.</div>}
-        </div>
-        <div className="cmdp-details"><Details entry={entries[palette.selected]} catalog={catalog} state={state} palette={palette} isMac={isMac} act={act} /></div>
-      </div>
+      <TabRow palette={palette} controller={controller} />
+      {installers ? <InstallersBody palette={palette} controller={controller} /> : <CommandsBody catalog={catalog} version={version} palette={palette} controller={controller} />}
       <div className="cmdp-foot"><span>{footer}</span><span>{`↑↓ choose · ↵ ${catalog.target === 'agent' ? 'insert' : 'insert or copy'} · ${isMac ? '⌘↵' : 'Ctrl+↵'} run · Tab next tab · Esc ${palette.window ? 'clear' : 'close'}`}</span></div>
-      {catalog.notes && catalog.notes.length
+      {!installers && catalog.notes && catalog.notes.length
         ? <div className="cmdp-notes">{catalog.notes.map((note, i) => <React.Fragment key={i}>{i ? <br /> : null}{note}</React.Fragment>)}</div>
         : null}
     </>
@@ -221,7 +235,7 @@ function onCatalogUpdated(controller: CommandPaletteController): unknown {
   return ipc() && ipc().onCommandCatalogUpdated ? ipc().onCommandCatalogUpdated!((info) => { void controller.catalogUpdated(info); }) : undefined;
 }
 
-/** Mod+Shift+K from anywhere; for either window. */
+/** The Commands shortcut from anywhere; for either window. */
 function useGlobalHandlers(controller: CommandPaletteController) {
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent & { _commandPaletteHandled?: boolean }) => {
@@ -235,7 +249,7 @@ function useGlobalHandlers(controller: CommandPaletteController) {
   }, [controller]);
 }
 
-type WindowSession = { sessionId: string; runtime: string | null; type: string | null; title: string; cli: string | null };
+type WindowSession = { sessionId: string; runtime: string | null; type: string | null; title: string; cli: string | null; folder: string };
 
 /** commands.html's query: the session the palette is for. */
 export function commandsWindowSession(search: string): WindowSession | null {
@@ -243,7 +257,7 @@ export function commandsWindowSession(search: string): WindowSession | null {
     const query = new URLSearchParams(search);
     const sessionId = query.get('session');
     if (!sessionId) return null;
-    return { sessionId, runtime: query.get('runtime') || null, type: query.get('type') || null, title: query.get('title') || '', cli: query.get('cli') || null };
+    return { sessionId, runtime: query.get('runtime') || null, type: query.get('type') || null, title: query.get('title') || '', cli: query.get('cli') || null, folder: query.get('folder') ?? '' };
   } catch { return null; }
 }
 
@@ -255,7 +269,7 @@ export function CommandsWindow(): React.ReactElement | null {
     const isMac = !!(ipc() && ipc().platform === 'darwin');
     const openSessions = new Map<string, TerminalEntry>();
     const sessionMap = new Map<string, Session>(win ? [[win.sessionId, {
-      sessionId: win.sessionId, runtime: win.runtime || undefined, type: win.type || undefined, name: win.title,
+      sessionId: win.sessionId, runtime: win.runtime || undefined, type: win.type || undefined, name: win.title, projectPath: win.folder,
     }]] : []);
     const attention = new Set<string>();
     const busy = new Map<string, boolean>();
@@ -298,7 +312,7 @@ export function CommandsWindow(): React.ReactElement | null {
       await made.loadClis();
       if (live) await made.open(win.cli ? { cli: win.cli } : {});
     })();
-    return () => { live = false; offs.forEach(unsubscribe); made.close(); };
+    return () => { live = false; offs.forEach(unsubscribe); made.installers.dispose(); made.close(); };
   }, []);
   return controller ? <Hooked controller={controller} /> : null;
 }
@@ -311,7 +325,6 @@ function Hooked({ controller }: { controller: CommandPaletteController }) {
 type MainWindow = {
   initCommandCatalog?: () => Promise<void>;
   updateCommandCatalogButton?: () => void;
-  isCommandPaletteKey?: (event: KeyboardEvent) => boolean;
   sessionHasCommandCatalog?: (session: Session | null) => boolean;
   openCommandPalette?: (options?: { cli?: string; anchor?: HTMLElement | null }) => Promise<void>;
   closeCommandPalette?: () => void;
@@ -365,7 +378,6 @@ export function setupCommandsMain(): { controller: CommandPaletteController; dis
   const fns: CommandsFunctions = {
     initCommandCatalog: () => made.initButton(() => made.toggle()),
     updateCommandCatalogButton: () => made.updateButton(),
-    isCommandPaletteKey: (event) => made.isPaletteKey(event),
     sessionHasCommandCatalog: (session) => made.hasCatalog(session),
     openCommandPalette: (options = {}) => made.open(options),
     closeCommandPalette: () => made.close(),
@@ -381,6 +393,7 @@ export function setupCommandsMain(): { controller: CommandPaletteController; dis
     controller: made,
     dispose: () => {
       unsubscribe(off);
+      made.installers.dispose();
       made.close();
       if (mainPalette === made) { mainPalette = null; mainFunctions = null; }
     },

@@ -126,6 +126,7 @@ export async function windowScenario(view: View, name: string) {
     await view.keydown('.cmdp-search', 'Tab');
     out.tab = shot(view);
     await view.keydown('.cmdp-search', 'Tab', { shiftKey: true });
+    await view.keydown('.cmdp-search', 'Tab', { shiftKey: true }); // the installers, last (installers-tab.test.tsx)
     await view.keydown('.cmdp-search', 'Tab', { shiftKey: true });
     out.tabBack = shot(view);
     await view.click('[data-tab="commands"]');

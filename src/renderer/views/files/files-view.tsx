@@ -30,6 +30,8 @@ import { page } from './page';
 import type { EditorTab, EditorTabsHandle, FileRead, MenuItem, MenuPosition } from './page';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { byIdInPage, queryInPage } from '../sidebar/owner-document';
+import { countOpenFiles, followEditorFiles, openFilesSignature } from './open-files';
+import type { OpenEditorFile } from './open-files';
 
 /** A file with unsaved changes (file-drafts.js, main.js list-drafts). */
 interface Draft {
@@ -106,6 +108,7 @@ export async function loadFiles({ keepSearch = false }: { keepSearch?: boolean }
   ]);
   if (memories) cachedMemoryData = memories;
   if (opened) cachedOpenedFiles = knownOpened(opened);
+  countOpenFiles(cachedOpenedFiles.opened.map(f => f.filePath));
   renderFiles(filesMatchIds);
 }
 
@@ -113,6 +116,7 @@ export async function loadFiles({ keepSearch = false }: { keepSearch?: boolean }
 function applyOpenedFiles(state: OpenedFiles | null | undefined): void {
   if (!state || !Array.isArray(state.opened) || !Array.isArray(state.pinned)) return;
   cachedOpenedFiles = knownOpened(state);
+  countOpenFiles(state.opened.map(f => f.filePath));
   if (page.activeTab() === 'memory') renderFiles(filesMatchIds);
 }
 
@@ -160,11 +164,6 @@ function openEditorSources(): EditorSource[] {
   return sources;
 }
 
-interface OpenEditorFile {
-  filePath: string;
-  projectId: string | number | null;
-}
-
 /** Every file with a tab somewhere, once, with the project whose Files tab holds it. */
 function openEditorFiles(): OpenEditorFile[] {
   const byPath = new Map<string, OpenEditorFile>();
@@ -176,14 +175,11 @@ function openEditorFiles(): OpenEditorFile[] {
   return [...byPath.values()];
 }
 
-function openFilesSignature(files: OpenEditorFile[]): string {
-  return files.map(file => `${file.projectId}\t${file.filePath}`).sort().join('\n');
-}
-
 /** Draw the list again, once, when what is open is no longer what it shows. */
 function syncFilesOpenList(): void {
   clearTimeout(filesOpenSyncTimer);
   filesOpenSyncTimer = setTimeout(() => {
+    countOpenFiles();
     if (page.activeTab() === 'memory' && openFilesSignature(openEditorFiles()) !== filesDrawnOpen) renderFiles(filesMatchIds);
   }, 0);
 }
@@ -666,6 +662,7 @@ export function initFilesView(): void {
     // The scripts after this one declare what drawing the list needs.
     setTimeout(loadDrafts, 0);
     // Files opened or closed in this window's editors, or in a project's window.
+    followEditorFiles(openEditorFiles);
     window.addEventListener('editor-tabs-changed', syncFilesOpenList);
     window.addEventListener('storage', (event) => {
       if (event.key?.startsWith('editorTabs:')) syncFilesOpenList();

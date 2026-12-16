@@ -40,6 +40,7 @@
           "memory:",
           "stats:",
           "task-manager-tab:",
+          "notifications-btn:",
           "global-settings-btn:"
         ],
         "searchPlaceholder": "Search projects and sessions...",
@@ -48,13 +49,14 @@
       },
       "sidebarTabsHtml": [
         "<div id=\"sidebar-tabs\">",
-        "  <button aria-label=\"Projects\" class=\"active sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\"></button>",
-        "  <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\"></button>",
+        "  <button aria-label=\"Projects\" class=\"active sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\" style=\"--figure-side: 31.4%\"></button>",
         "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
         "  <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
         "  <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
         "  <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
-        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\"></button>",
+        "  <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
+        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
         "  <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
         "    <span class=\"none-connected remote-access-count\"></span>",
         "  </button>",
@@ -208,6 +210,7 @@
           "memory:",
           "stats:",
           "task-manager-tab:",
+          "notifications-btn:",
           "global-settings-btn:"
         ],
         "searchPlaceholder": "Search plans...",
@@ -216,13 +219,14 @@
       },
       "sidebarTabsHtml": [
         "<div id=\"sidebar-tabs\">",
-        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\"></button>",
-        "  <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\"></button>",
-        "  <button aria-label=\"Plans\" class=\"active sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
+        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Plans\" class=\"active sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\" style=\"--figure-side: 31.4%\"></button>",
         "  <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
         "  <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
         "  <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
-        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\"></button>",
+        "  <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
+        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
         "  <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
         "    <span class=\"none-connected remote-access-count\"></span>",
         "  </button>",
@@ -374,6 +378,7 @@
           "memory:active",
           "stats:",
           "task-manager-tab:",
+          "notifications-btn:",
           "global-settings-btn:"
         ],
         "searchPlaceholder": "Search files...",
@@ -382,13 +387,14 @@
       },
       "sidebarTabsHtml": [
         "<div id=\"sidebar-tabs\">",
-        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\"></button>",
-        "  <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\"></button>",
-        "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
-        "  <button aria-label=\"Files\" class=\"active sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
+        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Files\" class=\"active sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\" style=\"--figure-side: 31.4%\"></button>",
         "  <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
         "  <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
-        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\"></button>",
+        "  <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
+        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
         "  <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
         "    <span class=\"none-connected remote-access-count\"></span>",
         "  </button>",
@@ -544,6 +550,7 @@
           "memory:",
           "stats:",
           "task-manager-tab:",
+          "notifications-btn:",
           "global-settings-btn:"
         ],
         "searchPlaceholder": "Search files...",
@@ -552,13 +559,14 @@
       },
       "sidebarTabsHtml": [
         "<div id=\"sidebar-tabs\">",
-        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\"></button>",
-        "  <button aria-label=\"Sessions\" class=\"active sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\"></button>",
-        "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
-        "  <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
+        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Sessions\" class=\"active sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\" style=\"--figure-side: 31.4%\"></button>",
         "  <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
         "  <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
-        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\"></button>",
+        "  <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
+        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
         "  <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
         "    <span class=\"none-connected remote-access-count\"></span>",
         "  </button>",
@@ -717,6 +725,7 @@
           "memory:",
           "stats:active",
           "task-manager-tab:",
+          "notifications-btn:",
           "global-settings-btn:"
         ],
         "searchPlaceholder": "Search files...",
@@ -725,13 +734,14 @@
       },
       "sidebarTabsHtml": [
         "<div id=\"sidebar-tabs\">",
-        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\"></button>",
-        "  <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\"></button>",
-        "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
-        "  <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
+        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\" style=\"--figure-side: 31.4%\"></button>",
         "  <button aria-label=\"Stats\" class=\"active sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
         "  <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
-        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\"></button>",
+        "  <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
+        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
         "  <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
         "    <span class=\"none-connected remote-access-count\"></span>",
         "  </button>",
@@ -878,6 +888,7 @@
           "memory:",
           "stats:active",
           "task-manager-tab:open.selected",
+          "notifications-btn:",
           "global-settings-btn:"
         ],
         "searchPlaceholder": "Search files...",
@@ -886,13 +897,14 @@
       },
       "sidebarTabsHtml": [
         "<div id=\"sidebar-tabs\">",
-        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\"></button>",
-        "  <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\"></button>",
-        "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
-        "  <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
+        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\" style=\"--figure-side: 31.4%\"></button>",
         "  <button aria-label=\"Stats\" class=\"active sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
         "  <button aria-label=\"Task Manager\" class=\"open selected sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
-        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\"></button>",
+        "  <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
+        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
         "  <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
         "    <span class=\"none-connected remote-access-count\"></span>",
         "  </button>",
@@ -909,6 +921,12 @@
         {
           "method": "getProjectDiskUsage",
           "args": []
+        },
+        {
+          "method": "getGraphUsage",
+          "args": [
+            false
+          ]
         }
       ],
       "terminal": [],
@@ -963,6 +981,7 @@
           "memory:",
           "stats:active",
           "task-manager-tab:",
+          "notifications-btn:",
           "global-settings-btn:open.selected"
         ],
         "searchPlaceholder": "Search files...",
@@ -971,13 +990,14 @@
       },
       "sidebarTabsHtml": [
         "<div id=\"sidebar-tabs\">",
-        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\"></button>",
-        "  <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\"></button>",
-        "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
-        "  <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
+        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\" style=\"--figure-side: 31.4%\"></button>",
         "  <button aria-label=\"Stats\" class=\"active sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
         "  <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
-        "  <button aria-label=\"Global settings\" class=\"open selected sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\"></button>",
+        "  <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
+        "  <button aria-label=\"Global settings\" class=\"open selected sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
         "  <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
         "    <span class=\"none-connected remote-access-count\"></span>",
         "  </button>",
@@ -1005,6 +1025,16 @@
         },
         {
           "method": "getShellProfiles",
+          "args": []
+        },
+        {
+          "method": "onInstallersChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getInstallers",
           "args": []
         },
         {
@@ -1106,6 +1136,7 @@
           "memory:",
           "stats:",
           "task-manager-tab:",
+          "notifications-btn:",
           "global-settings-btn:"
         ],
         "searchPlaceholder": "Search files...",
@@ -1114,13 +1145,14 @@
       },
       "sidebarTabsHtml": [
         "<div id=\"sidebar-tabs\">",
-        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\"></button>",
-        "  <button aria-label=\"Sessions\" class=\"active sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\"></button>",
-        "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
-        "  <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
+        "  <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Sessions\" class=\"active sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\" style=\"--figure-side: 31.4%\"></button>",
+        "  <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\" style=\"--figure-side: 31.4%\"></button>",
         "  <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
         "  <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
-        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\"></button>",
+        "  <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
+        "  <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
         "  <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
         "    <span class=\"none-connected remote-access-count\"></span>",
         "  </button>",

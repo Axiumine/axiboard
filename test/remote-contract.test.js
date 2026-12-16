@@ -24,7 +24,7 @@ const { createRemoteApi } = desktop('remote-api');
 // The modules that allow() methods and events of their own when required (main.js requires them).
 const REMOTE_MODULES = [
   'remote-git-graph', 'remote-worktrees', 'remote-knowledge', 'remote-prompt-improver', 'remote-settings',
-  'remote-pull-requests', 'remote-actions', 'remote-process-usage', 'remote-tasks',
+  'remote-pull-requests', 'remote-actions', 'remote-process-usage', 'remote-tasks', 'remote-notifications',
 ];
 for (const name of REMOTE_MODULES) desktop(name);
 const protocol = desktop('shared/src/remote-protocol');

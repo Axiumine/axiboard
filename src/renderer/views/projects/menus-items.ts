@@ -15,12 +15,10 @@ import { accountLabel, claudeAccounts, severalAccounts } from '../../state/claud
 import { openNewAccountDialog, openProjectAccountPicker } from '../claude-account/ClaudeDirPicker';
 import { toggleProjectStar } from './list-rows';
 import { selectProject } from './drawers-render';
+import { STOP_ICON } from './session-row';
 import { terminalFolders } from './terminal-folders';
 import type { LaunchTarget, PProject, PSession, PTrack } from './types';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
-
-
-const STOP_ICON = '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><rect x="2" y="2" width="8" height="8" rx="1"/></svg>';
 
 /**
  * Every folder a terminal can open in from a project launch menu. Keep the

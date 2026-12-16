@@ -28,6 +28,7 @@ import * as RepoColorsModule from '../../../shared/src/repo-colors';
 import * as RepoSelectionModule from '../../../shared/src/repo-selection';
 import * as SessionConfigModule from '../../../shared/src/session-config';
 import * as SessionViewModelModule from '../../../shared/src/session-view-model';
+import * as SettingsChoicesModule from '../../../shared/src/settings-choices';
 import * as SettingsModelModule from '../../../shared/src/settings-model';
 import * as SnoozeModule from '../../../shared/src/snooze';
 import * as StarTintsModule from '../../../shared/src/star-tints';
@@ -127,6 +128,7 @@ const MODULES = {
   'git-change-actions': ['GitChangeActions', () => api(GitChangeActionsModule)],
   'markdown-links': ['MarkdownLinks', () => api(MarkdownLinksModule)],
   'file-selection': ['FileSelection', () => api(FileSelectionModule)],
+  'settings-choices': ['SettingsChoices', () => api(SettingsChoicesModule)],
   'settings-model': ['SettingsModel', () => api(SettingsModelModule)],
   'squad-presets': [null, () => commonApi(SquadPresetsModule)],
   'command-catalog-model': ['CommandCatalogModel', () => api(CommandCatalogModelModule)],

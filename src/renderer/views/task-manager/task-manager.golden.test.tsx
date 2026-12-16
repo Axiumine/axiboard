@@ -6,7 +6,8 @@
 // line, refresh-button state, dialogs and api calls, at load, after each
 // interaction and after the refresh timers. Goldens:
 // testing/golden/r1/__goldens__/task-manager-*.json, captured from the legacy
-// view before it was deleted (git history has the capture).
+// view before it was deleted (git history has the capture), and again when the
+// code graphs, the switch of the table and the cards that fill the page came.
 // Run: npx vitest run src/renderer/views/task-manager/task-manager.golden.test.tsx
 /// <reference types="node" />
 process.env.TZ = 'UTC';
@@ -87,6 +88,16 @@ const projectDisk = {
   ],
 };
 
+const graphs = {
+  ok: true, measuring: false, measuredAt: NOW - 5 * MIN, totalBytes: 4e9, error: null,
+  graphs: [
+    { name: 'old', path: '/home/user/demo-shop.worktrees/<old>', bytes: 3e9, state: 'gone', projectId: null, projectName: null, folder: null },
+    { name: 'demo-shop', path: '/home/user/demo-shop', bytes: 1e9, state: 'project', projectId: 'p1', projectName: 'demo-shop', folder: '/home/user/demo-shop' },
+  ],
+};
+// Elsewhere there is no codebase-memory-mcp.
+const noGraphs = { ok: true, measuring: false, measuredAt: NOW, graphs: null, totalBytes: null, error: { code: 'cbm-missing', message: 'not installed' } };
+
 const many = Array.from({ length: 70 }, (_, i) => proc(500 + i, i ? 1 : 0, i ? 'worker' : 'pwsh', 10 * MB));
 const win32 = {
   platform: 'win32', sampledAt: NOW - 2000, memoryMeasure: 'working-set',
@@ -110,7 +121,7 @@ export const SCENARIOS: Record<string, { results: Results; dialogs?: { confirm?:
     results: {
       getProjects: ok([]),
       getProcessUsage: ok({ platform: 'linux', sampledAt: NOW, totalMemBytes: 4 * GB, usedMemBytes: GB, owners: [], disks: [] }),
-      getProjectDiskUsage: ok({ ok: false }),
+      getProjectDiskUsage: ok({ ok: false }), getGraphUsage: ok(noGraphs),
     },
   },
   typical: {
@@ -118,6 +129,8 @@ export const SCENARIOS: Record<string, { results: Results; dialogs?: { confirm?:
       getProjects: ok(projects),
       getProcessUsage: ok(darwin),
       getProjectDiskUsage: ok(projectDisk),
+      getGraphUsage: ok(graphs),
+      getDiskFolderChildren: ok({ ok: true, entries: [{ name: 'vendor', path: '/home/user/demo-shop/vendor', bytes: 1.5e9, isDir: true }, { name: 'readme.md', path: '/home/user/demo-shop/readme.md', bytes: 4096, isDir: false }], others: { count: 2, bytes: 1024 } }),
       killOwnedProcess: ok({ ok: true }),
       stopOwner: ok({ ok: false, error: 'It would not stop.' }),
       forceStopOwner: ok({ ok: true }),
@@ -125,14 +138,14 @@ export const SCENARIOS: Record<string, { results: Results; dialogs?: { confirm?:
     },
   },
   declined: {
-    results: { getProjects: ok(projects), getProcessUsage: ok(darwin), getProjectDiskUsage: ok({ ok: true, measuring: true, projects: null }) },
+    results: { getProjects: ok(projects), getProcessUsage: ok(darwin), getProjectDiskUsage: ok({ ok: true, measuring: true, projects: null }), getGraphUsage: ok(noGraphs) },
     dialogs: { confirm: false },
   },
   win32: {
-    results: { getProjects: fail('no projects'), getProcessUsage: ok(win32), getProjectDiskUsage: fail('busy') },
+    results: { getProjects: fail('no projects'), getProcessUsage: ok(win32), getProjectDiskUsage: fail('busy'), getGraphUsage: ok(noGraphs) },
   },
   error: {
-    results: { getProjects: ok([]), getProcessUsage: fail('ps failed'), getProjectDiskUsage: ok(null) },
+    results: { getProjects: ok([]), getProcessUsage: fail('ps failed'), getProjectDiskUsage: ok(null), getGraphUsage: ok(noGraphs) },
   },
 };
 
@@ -202,6 +215,16 @@ export async function scenario(view: View, name: string) {
     out.refreshButton = shot(view);
     await view.tick(20000);
     out.sessionsReloaded = shot(view);
+    await view.click('.pm-views .kn-seg-btn:last-child');
+    out.diskTable = shot(view);
+    await view.click('.pm-merge input');
+    out.merged = shot(view);
+    await view.click('.pm-card-disks .pm-fill');
+    await view.click('[data-expand="disk:project:p1"]');
+    await view.click('.pm-legend-dir');
+    out.fullDisk = shot(view);
+    await view.keydown('.pm-fill', 'Escape');
+    out.escaped = shot(view);
   }
   if (name === 'declined') {
     await view.click('[data-action="stop"][data-key="session:s1"]');

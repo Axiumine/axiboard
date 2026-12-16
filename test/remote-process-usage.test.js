@@ -16,6 +16,11 @@ const VALID = {
   'stop-owner': [SESSION],
   'kill-owned-process': [TASK, 4242, true],
   'force-stop-owner': [TASK],
+  'get-project-disk-usage': [true],
+  'get-disk-folder-children': ['/code/app', true, 110],
+  'get-graph-usage': [true],
+  'delete-graphs': ['gone', ['code-app', 'code-old']],
+  'reindex-graph': ['code-app'],
 };
 
 function setup() {
@@ -31,6 +36,8 @@ test('every Task Manager channel is callable by a phone', async () => {
     assert.deepEqual(calls.at(-1), [method, ...params], method);
   }
   assert.deepEqual(await api.call('kill-owned-process', [SESSION, 7]), { result: { ok: true } }, 'force is optional');
+  assert.deepEqual(await api.call('get-disk-folder-children', ['/code/app']), { result: { ok: true } }, 'again and the limit are optional');
+  assert.deepEqual(await api.call('get-graph-usage', []), { result: { ok: true } }, 'force is optional');
   for (const method of Object.keys(VALID)) assert.ok(api.capabilities().includes(method), method);
 });
 
@@ -57,6 +64,21 @@ test('wrong parameters are refused before the handler runs', async () => {
     ['kill-owned-process', [SESSION, 42, 'yes']],
     ['force-stop-owner', [SESSION, 'extra']],
     ['get-process-usage', ['extra']],
+    ['get-disk-folder-children', []],
+    ['get-disk-folder-children', ['']],
+    ['get-disk-folder-children', ['/code/app', 'yes']],
+    ['get-disk-folder-children', ['/code/app', false, 0]],
+    ['get-disk-folder-children', ['/code/app', false, 1.5]],
+    ['get-disk-folder-children', ['/code/app', false, 100_001]],
+    ['get-graph-usage', ['yes']],
+    ['delete-graphs', ['gone']],
+    ['delete-graphs', ['all', ['code-app']]],
+    ['delete-graphs', ['gone', []]],
+    ['delete-graphs', ['gone', 'code-app']],
+    ['delete-graphs', ['gone', ['code-app', 7]]],
+    ['delete-graphs', ['gone', Array.from({ length: 1001 }, (_, i) => `g${i}`)]],
+    ['reindex-graph', []],
+    ['reindex-graph', ['']],
   ];
   for (const [method, params] of refused) {
     const answer = await api.call(method, params);

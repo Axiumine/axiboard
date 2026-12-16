@@ -208,8 +208,6 @@ describe('the palette of the main window', () => {
     attentionSessions.clear();
     sessionBusyState.set('s1', true);
     expect(fns.commandCatalogState('s1')).toBe('busy');
-    const key = new KeyboardEvent('keydown', { code: 'KeyK', shiftKey: true, ctrlKey: true });
-    expect(fns.isCommandPaletteKey(key)).toBe(true);
     await fns.openCommandPalette();
     expect(currentCommandPalette()?.sessionId).toBe('s1');
     fns.closeCommandPalette();

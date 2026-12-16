@@ -99,7 +99,7 @@ interface MainDb {
 }
 
 /** db.ts: what main.ts calls, and what every module main.ts hands it to declares it needs. */
-export type DbModule = MainDb
+export type DbModule = MainDb & { database: import('better-sqlite3').Database }
   & DbOf<typeof SessionCache.init>
   & DbOf<typeof Projects.init>
   & DbOf<typeof GitGraphService.init>
@@ -146,7 +146,7 @@ export interface CbmLocatorModule {
 /** What knowledge.ts and the Node Knowledge tab are handed: cbm-client.ts's client. */
 export interface CbmClient {
   [method: string]: unknown;
-  stop(): unknown;
+  stop(): unknown; call: import('./graph-usage-types').CbmCaller['call'];
 }
 
 /** cbm-client.ts. */
@@ -164,7 +164,7 @@ export interface CbmClientModule {
 interface KnowledgeFolderChange { projectId?: string; folder?: { path?: string } | null; change?: string }
 
 /** knowledge.ts. */
-export interface KnowledgeModule {
+export type KnowledgeModule = {
   globalSettings(): { binaryPath?: string | null };
   init(ctx: {
     db: DbModule;
@@ -188,7 +188,7 @@ export interface KnowledgeModule {
   applyConfigDefaults(): Promise<unknown>;
   reconcileExclusions(): Promise<unknown>;
   refreshProjectFolders(): unknown;
-}
+} & import('./graph-usage-types').KnowledgeService;
 
 /** What main.ts itself reads and writes of a session. */
 interface MainOwnSession {
@@ -253,7 +253,6 @@ export type CommandCatalogOptions = NonNullable<Parameters<typeof import('./comm
 export type CatalogLocalScanner = NonNullable<NonNullable<CommandCatalogOptions['localScanners']>[string]>;
 
 /** What command-catalog.ts's `version` holds once main.ts reads it (session-version.ts). */
-export interface CatalogVersion { session?: string; installed?: string }
 
 /** A 'project:<path>' setting, as main.ts reads it. */
 export interface ProjectSettings {

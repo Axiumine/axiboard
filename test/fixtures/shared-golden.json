@@ -11680,6 +11680,96 @@
     ]
    }
   },
+  "settings-choices": {
+   "keys": [
+    "UI_FONT_CHOICES",
+    "CODE_FONT_CHOICES",
+    "ACCENT_DEFAULT",
+    "ACCENT_PRESETS"
+   ],
+   "values": {
+    "UI_FONT_CHOICES": [
+     {
+      "value": "default",
+      "label": "Axiboard"
+     },
+     {
+      "value": "inter",
+      "label": "Inter (WebStorm)"
+     },
+     {
+      "value": "vscode",
+      "label": "System font (VS Code)"
+     }
+    ],
+    "CODE_FONT_CHOICES": [
+     {
+      "value": "default",
+      "label": "Axiboard"
+     },
+     {
+      "value": "jetbrainsMono",
+      "label": "JetBrains Mono (WebStorm default)"
+     },
+     {
+      "value": "firaCode",
+      "label": "Fira Code (WebStorm)"
+     },
+     {
+      "value": "sourceCodePro",
+      "label": "Source Code Pro (WebStorm)"
+     },
+     {
+      "value": "inconsolata",
+      "label": "Inconsolata (WebStorm)"
+     },
+     {
+      "value": "vscode",
+      "label": "Menlo / Consolas (VS Code default)"
+     }
+    ],
+    "ACCENT_DEFAULT": "#8088ff",
+    "ACCENT_PRESETS": [
+     {
+      "color": "#8088ff",
+      "label": "Indigo (default)"
+     },
+     {
+      "color": "#5b9dff",
+      "label": "Blue"
+     },
+     {
+      "color": "#2fc4b2",
+      "label": "Teal"
+     },
+     {
+      "color": "#5cc46a",
+      "label": "Green"
+     },
+     {
+      "color": "#e8b23a",
+      "label": "Amber"
+     },
+     {
+      "color": "#ff8a4c",
+      "label": "Orange"
+     },
+     {
+      "color": "#f06464",
+      "label": "Red"
+     },
+     {
+      "color": "#f06aa8",
+      "label": "Pink"
+     },
+     {
+      "color": "#b07cff",
+      "label": "Violet"
+     }
+    ]
+   },
+   "probes": {}
+  },
   "settings-model": {
    "keys": [
     "DESKTOP_TABS",
@@ -11713,6 +11803,10 @@
       "label": "Application"
      },
      {
+      "key": "notifications",
+      "label": "Notifications"
+     },
+     {
       "key": "agents",
       "label": "Agents"
      },
@@ -11737,6 +11831,10 @@
      {
       "key": "application",
       "label": "Application"
+     },
+     {
+      "key": "notifications",
+      "label": "Notifications"
      },
      {
       "key": "agents",
@@ -12358,13 +12456,77 @@
      },
      {
       "key": "desktopNotifications",
-      "tab": "application",
-      "section": "Application",
+      "tab": "notifications",
+      "section": "Notifications",
       "kind": "bool",
       "label": "Desktop Notifications",
-      "help": "A system notification when a session needs you or finishes while you are not looking at it. Click it to open the session.",
+      "help": "Show a system notification on this computer too, when you are not looking at the session. Click it to open the session.",
       "default": true,
       "folder": false
+     },
+     {
+      "key": "notifyAttention",
+      "tab": "notifications",
+      "section": "Notifications",
+      "kind": "bool",
+      "label": "When a Session Needs You",
+      "help": "A session asks a question, waits for a permission or wants a change reviewed while you are not looking at it.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "notifyFinished",
+      "tab": "notifications",
+      "section": "Notifications",
+      "kind": "bool",
+      "label": "When a Session Finishes",
+      "help": "A session ends its turn while you are not looking at it.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "notifyAgents",
+      "tab": "notifications",
+      "section": "Notifications",
+      "kind": "bool",
+      "label": "When an Agent Notifies You",
+      "help": "An agent you asked to tell you something does it (its notify_user tool), or sends you a message, and goes on working.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "notificationsNumber",
+      "tab": "notifications",
+      "section": "Notification Center",
+      "kind": "bool",
+      "label": "Number of Unread Notifications",
+      "help": "Show it in the icon that opens the list.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "notificationsArchiveDays",
+      "tab": "notifications",
+      "section": "Notification Center",
+      "kind": "int",
+      "label": "Archive Read Notifications After (days)",
+      "help": "Counted from when you read them. 0 leaves them where they are.",
+      "default": 0,
+      "folder": false,
+      "min": 0,
+      "max": 365
+     },
+     {
+      "key": "notificationsDeleteDays",
+      "tab": "notifications",
+      "section": "Notification Center",
+      "kind": "int",
+      "label": "Delete Archived Notifications After (days)",
+      "help": "For good, counted from when they were archived. 0 keeps them.",
+      "default": 0,
+      "folder": false,
+      "min": 0,
+      "max": 365
      },
      {
       "key": "editorPrefs",
@@ -13031,6 +13193,12 @@
        "mcpEmulation": false,
        "ideBasePort": 49746,
        "desktopNotifications": true,
+       "notifyAttention": true,
+       "notifyFinished": true,
+       "notifyAgents": true,
+       "notificationsNumber": true,
+       "notificationsArchiveDays": 0,
+       "notificationsDeleteDays": 0,
        "editorPrefs": {
         "minimap": true,
         "stickyScroll": true,
@@ -13071,6 +13239,12 @@
        "mcpEmulation": false,
        "ideBasePort": 49746,
        "desktopNotifications": true,
+       "notifyAttention": true,
+       "notifyFinished": true,
+       "notifyAgents": true,
+       "notificationsNumber": true,
+       "notificationsArchiveDays": 0,
+       "notificationsDeleteDays": 0,
        "editorPrefs": {
         "minimap": true,
         "stickyScroll": true,
@@ -13111,6 +13285,12 @@
        "mcpEmulation": false,
        "ideBasePort": 49746,
        "desktopNotifications": true,
+       "notifyAttention": true,
+       "notifyFinished": true,
+       "notifyAgents": true,
+       "notificationsNumber": true,
+       "notificationsArchiveDays": 0,
+       "notificationsDeleteDays": 0,
        "editorPrefs": {
         "minimap": true,
         "stickyScroll": true,
@@ -13151,6 +13331,12 @@
        "mcpEmulation": false,
        "ideBasePort": 49746,
        "desktopNotifications": true,
+       "notifyAttention": true,
+       "notifyFinished": true,
+       "notifyAgents": true,
+       "notificationsNumber": true,
+       "notificationsArchiveDays": 0,
+       "notificationsDeleteDays": 0,
        "editorPrefs": {
         "minimap": true,
         "stickyScroll": true,
@@ -13191,6 +13377,12 @@
        "mcpEmulation": false,
        "ideBasePort": 49746,
        "desktopNotifications": true,
+       "notifyAttention": true,
+       "notifyFinished": true,
+       "notifyAgents": true,
+       "notificationsNumber": true,
+       "notificationsArchiveDays": 0,
+       "notificationsDeleteDays": 0,
        "editorPrefs": {
         "minimap": true,
         "stickyScroll": true,
@@ -13231,6 +13423,12 @@
        "mcpEmulation": false,
        "ideBasePort": 49746,
        "desktopNotifications": true,
+       "notifyAttention": true,
+       "notifyFinished": true,
+       "notifyAgents": true,
+       "notificationsNumber": true,
+       "notificationsArchiveDays": 0,
+       "notificationsDeleteDays": 0,
        "editorPrefs": {
         "minimap": true,
         "stickyScroll": true,
@@ -13271,6 +13469,12 @@
        "mcpEmulation": false,
        "ideBasePort": 49746,
        "desktopNotifications": true,
+       "notifyAttention": true,
+       "notifyFinished": true,
+       "notifyAgents": true,
+       "notificationsNumber": true,
+       "notificationsArchiveDays": 0,
+       "notificationsDeleteDays": 0,
        "editorPrefs": {
         "minimap": true,
         "stickyScroll": true,
@@ -13311,6 +13515,12 @@
        "mcpEmulation": false,
        "ideBasePort": 49746,
        "desktopNotifications": true,
+       "notifyAttention": true,
+       "notifyFinished": true,
+       "notifyAgents": true,
+       "notificationsNumber": true,
+       "notificationsArchiveDays": 0,
+       "notificationsDeleteDays": 0,
        "editorPrefs": {
         "minimap": true,
         "stickyScroll": true,
@@ -13351,6 +13561,12 @@
        "mcpEmulation": false,
        "ideBasePort": 49746,
        "desktopNotifications": true,
+       "notifyAttention": true,
+       "notifyFinished": true,
+       "notifyAgents": true,
+       "notificationsNumber": true,
+       "notificationsArchiveDays": 0,
+       "notificationsDeleteDays": 0,
        "editorPrefs": {
         "minimap": true,
         "stickyScroll": true,
@@ -13391,6 +13607,12 @@
        "mcpEmulation": false,
        "ideBasePort": 49746,
        "desktopNotifications": true,
+       "notifyAttention": true,
+       "notifyFinished": true,
+       "notifyAgents": true,
+       "notificationsNumber": true,
+       "notificationsArchiveDays": 0,
+       "notificationsDeleteDays": 0,
        "editorPrefs": {
         "minimap": true,
         "stickyScroll": true,
@@ -13431,6 +13653,12 @@
        "mcpEmulation": false,
        "ideBasePort": 49746,
        "desktopNotifications": true,
+       "notifyAttention": true,
+       "notifyFinished": true,
+       "notifyAgents": true,
+       "notificationsNumber": true,
+       "notificationsArchiveDays": 0,
+       "notificationsDeleteDays": 0,
        "editorPrefs": {
         "minimap": true,
         "stickyScroll": true,
@@ -13471,6 +13699,12 @@
        "mcpEmulation": false,
        "ideBasePort": 49746,
        "desktopNotifications": true,
+       "notifyAttention": true,
+       "notifyFinished": true,
+       "notifyAgents": true,
+       "notificationsNumber": true,
+       "notificationsArchiveDays": 0,
+       "notificationsDeleteDays": 0,
        "editorPrefs": {
         "minimap": true,
         "stickyScroll": true,
@@ -13511,6 +13745,12 @@
        "mcpEmulation": false,
        "ideBasePort": 49746,
        "desktopNotifications": true,
+       "notifyAttention": true,
+       "notifyFinished": true,
+       "notifyAgents": true,
+       "notificationsNumber": true,
+       "notificationsArchiveDays": 0,
+       "notificationsDeleteDays": 0,
        "editorPrefs": {
         "minimap": true,
         "stickyScroll": true,
@@ -13551,6 +13791,12 @@
        "mcpEmulation": false,
        "ideBasePort": 49746,
        "desktopNotifications": true,
+       "notifyAttention": true,
+       "notifyFinished": true,
+       "notifyAgents": true,
+       "notificationsNumber": true,
+       "notificationsArchiveDays": 0,
+       "notificationsDeleteDays": 0,
        "editorPrefs": {
         "minimap": true,
         "stickyScroll": true,
@@ -13591,6 +13837,12 @@
        "mcpEmulation": false,
        "ideBasePort": 49746,
        "desktopNotifications": true,
+       "notifyAttention": true,
+       "notifyFinished": true,
+       "notifyAgents": true,
+       "notificationsNumber": true,
+       "notificationsArchiveDays": 0,
+       "notificationsDeleteDays": 0,
        "editorPrefs": {
         "minimap": true,
         "stickyScroll": true,
@@ -13631,6 +13883,12 @@
        "mcpEmulation": false,
        "ideBasePort": 49746,
        "desktopNotifications": true,
+       "notifyAttention": true,
+       "notifyFinished": true,
+       "notifyAgents": true,
+       "notificationsNumber": true,
+       "notificationsArchiveDays": 0,
+       "notificationsDeleteDays": 0,
        "editorPrefs": {
         "minimap": true,
         "stickyScroll": true,
@@ -37821,6 +38079,17 @@
      "normalizeByCli",
      "resolveOptions",
      "own"
+    ]
+   }
+  },
+  "settings-choices": {
+   "error": null,
+   "globals": {
+    "SettingsChoices": [
+     "UI_FONT_CHOICES",
+     "CODE_FONT_CHOICES",
+     "ACCENT_DEFAULT",
+     "ACCENT_PRESETS"
     ]
    }
   },

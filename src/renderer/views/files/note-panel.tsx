@@ -21,6 +21,7 @@ import { mountIsland } from '../../app/mount';
 import { openFileInWindow } from './files-view';
 import { page } from './page';
 import type { FilePanel, PanelOptions } from './page';
+import { followPointer } from '../../ui/follow-pointer';
 import { alertOnTarget, pageBody } from '../../ui/overlay-target';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 
@@ -171,31 +172,19 @@ function currentNoteBounds(note: FloatingNote): Bounds {
   return { x: el.offsetLeft, y: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight };
 }
 
-/**
- * Follow the pointer from `start` until it is released, calling `move` with
- * how far it went; then keep where the panel ended up.
- */
+/** Moves or resizes the panel with the pointer pressed on `handle`, by what `move` makes of how far it went; then keeps where it ended up. */
 function trackNotePointer(note: FloatingNote, event: PointerEvent, handle: HTMLElement, move: (start: Bounds, dx: number, dy: number) => Bounds): void {
   event.preventDefault();
-  const from = { x: event.clientX, y: event.clientY };
   const start = currentNoteBounds(note);
   setNoteUi(note, { moving: true });
-  handle.setPointerCapture(event.pointerId);
-  const onMove = (e: Event): void => {
-    const pointer = e as PointerEvent;
-    placeNotePanel(note, fitNoteBounds(move(start, pointer.clientX - from.x, pointer.clientY - from.y)));
-  };
-  const onEnd = (): void => {
-    handle.removeEventListener('pointermove', onMove);
-    handle.removeEventListener('pointerup', onEnd);
-    handle.removeEventListener('pointercancel', onEnd);
-    setNoteUi(note, { moving: false });
-    saveNoteBounds(currentNoteBounds(note));
-    note.panel.editorView?.requestMeasure();
-  };
-  handle.addEventListener('pointermove', onMove);
-  handle.addEventListener('pointerup', onEnd);
-  handle.addEventListener('pointercancel', onEnd);
+  followPointer(handle, event, {
+    onMove: (dx, dy) => placeNotePanel(note, fitNoteBounds(move(start, dx, dy))),
+    onEnd: () => {
+      setNoteUi(note, { moving: false });
+      saveNoteBounds(currentNoteBounds(note));
+      note.panel.editorView?.requestMeasure();
+    },
+  });
 }
 
 /**
@@ -273,11 +262,11 @@ function ensureNotePanel(): FloatingNote {
   };
   notePanel = note;
 
-  // The bar moves the panel, except where it has a button or text to select.
+  // The bar moves the panel, by its name and its path too; its buttons do not.
   const bar = panel.toolbar.el;
   bar.classList.add('note-float-bar');
   bar.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || (e.target as Element).closest('button, input, a, .viewer-toolbar-path')) return;
+    if (e.button !== 0 || (e.target as Element).closest('button, input, a')) return;
     trackNotePointer(note, e, bar, (start, dx, dy) => ({ ...start, x: start.x + dx, y: start.y + dy }));
   });
   // A smaller window keeps the panel inside it, without forgetting where it was put.

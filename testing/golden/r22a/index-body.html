@@ -11,6 +11,7 @@
         <button class="sidebar-tab" data-tab="stats" data-tip="Stats" data-window="stats" aria-label="Stats"><svg width="18" height="18" viewBox="0 0 512 512" fill="currentColor" stroke="currentColor" stroke-width="0"><path d="M128 496H48V304h80zm224 0h-80V208h80zm112 0h-80V96h80zm-224 0h-80V16h80z"/></svg></button>
         <!-- These two open a page in the main area instead of changing the sidebar. -->
         <button class="sidebar-tab" id="task-manager-tab" data-tip="Task Manager" data-window="task-manager" aria-label="Task Manager"></button>
+        <button class="sidebar-tab" id="notifications-btn" data-tip="Notifications" data-window="notifications" aria-label="Notifications"></button>
         <button class="sidebar-tab" id="global-settings-btn" data-tip="Global settings" aria-label="Global settings"></button>
         <button id="remote-access-devices-btn" type="button" aria-label="Mobile devices" title="Mobile devices"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg><span class="remote-access-count"></span></button>
         <button id="sidebar-collapse-btn" title="Hide sidebar"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M18 3a3 3 0 0 1 2.995 2.824l.005 .176v12a3 3 0 0 1 -2.824 2.995l-.176 .005h-12a3 3 0 0 1 -2.995 -2.824l-.005 -.176v-12a3 3 0 0 1 2.824 -2.995l.176 -.005h12zm0 2h-9v14h9a1 1 0 0 0 .993 -.883l.007 -.117v-12a1 1 0 0 0 -.883 -.993l-.117 -.007zm-2.293 4.293a1 1 0 0 1 .083 1.32l-.083 .094l-1.292 1.293l1.292 1.293a1 1 0 0 1 .083 1.32l-.083 .094a1 1 0 0 1 -1.32 .083l-.094 -.083l-2 -2a1 1 0 0 1 -.083 -1.32l.083 -.094l2 -2a1 1 0 0 1 1.414 0z"></path></svg></button>
@@ -107,7 +108,6 @@
     <div id="process-viewer" style="display:none;">
       <div id="process-viewer-header">
         <span id="process-viewer-title">Task Manager</span>
-        <span id="process-viewer-subtitle">RAM per session</span>
         <span id="process-viewer-status" class="pm-status"></span>
         <button id="process-viewer-refresh" type="button" title="Refresh now" aria-label="Refresh now"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
         <button id="process-viewer-close" type="button" title="Close" aria-label="Close">&times;</button>

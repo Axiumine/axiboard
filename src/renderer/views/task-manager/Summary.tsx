@@ -6,12 +6,12 @@
 // projects; any other disk as a bar.
 import * as React from 'react';
 import { legacy } from './legacy';
-import { ownerKey, ownerTitle } from './controller';
+import { ownerKey } from './controller';
 import { CHEVRON } from './chevron';
 import { diskDetails } from './DiskRows';
 import type * as UsageChartModule from '../../../../shared/src/usage-chart';
 import type { Snapshot } from './controller';
-import type { Disk, Owner, ProcessUsage, TaskManagerHost } from './types';
+import type { Disk, Owner, ProcessUsage } from './types';
 import { usePainter } from '../../theme/react';
 
 type AnySlice = UsageChartModule.Slice<Owner> | UsageChartModule.Slice;
@@ -108,7 +108,14 @@ function MeasureLine({ snap }: { snap: Snapshot }) {
   return <>{`Projects measured ${agoText(projectDisk.measuredAt)} · `}<button type="button" className="pm-link" data-disk-action="measure">Measure again</button></>;
 }
 
-function DiskCard({ snap, data }: { snap: Snapshot; data: ProcessUsage }) {
+type CardProps = Readonly<{
+  snap: Snapshot;
+  data: ProcessUsage;
+  /** The button at its top right. */
+  action?: React.ReactNode;
+}>;
+
+export function DiskCard({ snap, data, action }: CardProps) {
   const disks = data.disks || [];
   if (!disks.length || !snap.disk) return null;
   const UsageChart = legacy().UsageChart;
@@ -121,6 +128,7 @@ function DiskCard({ snap, data }: { snap: Snapshot; data: ProcessUsage }) {
   const label = `${main.name}: ${fmt(used)} used of ${fmt(main.totalBytes)}, ${fmt(main.freeBytes)} free`;
   return (
     <div className="pm-card pm-card-disks">
+      {action}
       <div className="pm-card-label">{`Disk${disks.length > 1 ? ` · ${disks.length} disks` : ''}`}</div>
       <div className="pm-card-value">{fmt(used)} <span className="pm-card-unit">{`/ ${fmt(main.totalBytes)}`}</span></div>
       <div className="pm-card-key">used / size</div>
@@ -146,8 +154,7 @@ function DiskCard({ snap, data }: { snap: Snapshot; data: ProcessUsage }) {
   );
 }
 
-/** The memory card and the disk card. */
-export function Summary({ snap, data, host }: { snap: Snapshot; data: ProcessUsage; host: TaskManagerHost }): React.ReactElement {
+export function MemoryCard({ snap, data, action }: CardProps): React.ReactElement {
   const UsageChart = legacy().UsageChart;
   const formatBytes = UsageChart.formatBytes;
   const totals = UsageChart.memoryTotals(data);
@@ -165,21 +172,18 @@ export function Summary({ snap, data, host }: { snap: Snapshot; data: ProcessUsa
   const center = totals.used === null
     ? { big: UsageChart.formatPercent(totals.ours, totals.installed) || '—', small: 'Axiboard' }
     : { big: UsageChart.formatPercent(totals.used, totals.installed) || '—', small: 'in use' };
-  void host; void ownerTitle;
   return (
-    <div className="pm-summary">
-      <div className="pm-card pm-card-mem">
-        <div className="pm-card-label">Memory</div>
-        <div className="pm-card-value">
-          <span className="pm-v-ours">{formatBytes(totals.ours)}</span>
-          {totals.used === null ? null : <>{' '}<span className="pm-v-used">{`/ ${formatBytes(totals.used)}`}</span></>}
-          {' '}<span className="pm-card-unit">{`/ ${formatBytes(totals.installed)}`}</span>
-        </div>
-        <div className="pm-card-key">{`Axiboard and its sessions${totals.used === null ? '' : ' / in use'} / installed`}</div>
-        <Ring ring="mem" slices={snap.mem?.slices || []} snap={snap} opts={{ label, total: totals.installed, format: formatBytes, center }} />
-        <div className="pm-card-hint">{hint.join(' · ')}</div>
+    <div className="pm-card pm-card-mem">
+      {action}
+      <div className="pm-card-label">Memory</div>
+      <div className="pm-card-value">
+        <span className="pm-v-ours">{formatBytes(totals.ours)}</span>
+        {totals.used === null ? null : <>{' '}<span className="pm-v-used">{`/ ${formatBytes(totals.used)}`}</span></>}
+        {' '}<span className="pm-card-unit">{`/ ${formatBytes(totals.installed)}`}</span>
       </div>
-      <DiskCard snap={snap} data={data} />
+      <div className="pm-card-key">{`Axiboard and its sessions${totals.used === null ? '' : ' / in use'} / installed`}</div>
+      <Ring ring="mem" slices={snap.mem?.slices || []} snap={snap} opts={{ label, total: totals.installed, format: formatBytes, center }} />
+      <div className="pm-card-hint">{hint.join(' · ')}</div>
     </div>
   );
 }

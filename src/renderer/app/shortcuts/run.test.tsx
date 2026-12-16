@@ -1,0 +1,229 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What each shortcut does (run.ts), and the keys that run it (install.ts): the
+// session's, the project's and the app's commands do what their menu rows and
+// buttons do, and nothing where those are not there.
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { COMMANDS } from '../../../common/shortcuts/commands';
+import type { CommandId } from '../../../common/shortcuts/commands';
+import { resetKeymapForTests } from '../keymap/keymap';
+import { setProjectWindowInfo, setSessionWindowInfo } from '../shell/window-mode';
+import { setListEnv } from '../../views/projects/list-env';
+import type { ListEnv } from '../../views/projects/list-env';
+import { shortcutChanges } from './bindings';
+import { installShortcuts } from './install';
+import { RUN, RUN_ELSEWHERE } from './run';
+
+const world = vi.hoisted(() => ({ place: null as object | null, folder: null as string | null, newHere: vi.fn(), openNewMenu: vi.fn(), newTerminal: vi.fn(), startCli: vi.fn(), selectProject: vi.fn(), goBack: vi.fn(), nav: true, detached: null as Document | null }));
+vi.mock('../../views/sidebar/page-lookups', async original => ({
+  ...await original<object>(),
+  byIdInPage: (id: string) => document.getElementById(id) ?? world.detached?.getElementById(id) ?? null,
+}));
+vi.mock('../nav/current-place', () => ({ currentPlace: () => world.place, currentFolder: () => world.folder }));
+vi.mock('./new-here', () => ({
+  newHere: world.newHere, openNewMenu: world.openNewMenu, newTerminal: world.newTerminal, startCli: world.startCli,
+  projectOf: (place: { project?: object } | null) => place?.project ?? null,
+}));
+vi.mock('../../views/projects/drawers-render', () => ({ selectProject: world.selectProject }));
+vi.mock('../nav/nav-back', async original => ({ ...await original<object>(), currentNavBack: () => (world.nav ? { goBack: world.goBack } : null) }));
+
+const PROJECT = { id: 'p1', name: 'App', root: '/work/app', sessions: [], tracks: [] };
+const SESSION = { sessionId: 's1', projectPath: '/work/app', runtime: 'claude', starred: 0, archived: 0 };
+const calls: string[] = [];
+const split = vi.fn();
+let running = true;
+/** An argument as the log has it: a session's or a project's id, or what it holds. */
+function said(arg: unknown): string {
+  if (typeof arg === 'string') return arg;
+  const { sessionId, id } = (arg ?? {}) as { sessionId?: string; id?: string };
+  return sessionId ?? id ?? JSON.stringify(arg);
+}
+const splitRow = (label: string) => ({ label, submenu: [{ label: 'Like this session', onClick: () => { split(label); } }] });
+const answers: Record<string, unknown> = {
+  splitMenuItems: () => [splitRow('Split right'), splitRow('Split down'), { label: 'Open in new window', onClick: () => { split('Open in new window'); } }],
+  isSessionRunning: () => running, projectForSession: () => null, isDismissibleSession: () => null, starIconSvg: () => '', launchMenuItems: undefined, responseReadySessions: undefined,
+};
+/** The menus' environment: every other function they call says its name. */
+const env = new Proxy(answers, {
+  get: (_target, name: string) => (name in answers ? answers[name] : (...args: unknown[]) => { calls.push([name, ...args.map(said)].join(' ')); }),
+});
+let before: ListEnv;
+let asked: (id: number) => void;
+const api = {
+  platform: 'darwin', getShortcuts: () => Promise.resolve({}), pauseShortcuts: () => Promise.resolve(), onShortcutsChanged: () => () => {}, focusSidebarWindow: vi.fn(),
+  onPlaceFolderAsked: (callback: typeof asked) => { asked = callback; return () => {}; }, answerPlaceFolder: vi.fn(),
+};
+const run = (id: CommandId) => { calls.length = 0; RUN[id]?.(); return [...calls]; };
+const byId = (id: string) => document.getElementById(id) as HTMLElement;
+/** The page holds only this. */
+const page = (...elements: HTMLElement[]) => { document.body.replaceChildren(...elements); };
+const made = (tag: string, props: Partial<HTMLInputElement> = {}, data: DOMStringMap = {}) => { const el = document.createElement(tag); Object.assign(el, props); Object.assign(el.dataset, data); return el; };
+/** The page is parsed. */
+const start = () => { installShortcuts(); document.dispatchEvent(new Event('DOMContentLoaded')); };
+const press = (over: KeyboardEventInit) => {
+  const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...over });
+  document.body.dispatchEvent(event);
+  return event.defaultPrevented;
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  before = setListEnv(env as unknown as ListEnv);
+  Object.assign(window, { api });
+  Object.assign(world, { place: null, folder: null, nav: true });
+  running = true;
+  shortcutChanges.set({});
+  page();
+  vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function rects(this: Element) { return (this.closest('[hidden]') ? [] : [{}]) as unknown as DOMRectList; });
+});
+afterEach(() => {
+  resetKeymapForTests();
+  setListEnv(before);
+  setProjectWindowInfo(null);
+  setSessionWindowInfo(null);
+  vi.restoreAllMocks();
+});
+
+test('every command of Settings runs something, here or where it always did', () => {
+  const handled = [...Object.keys(RUN), ...RUN_ELSEWHERE];
+  expect(handled).toHaveLength(COMMANDS.length);
+  expect(new Set(handled)).toEqual(new Set(COMMANDS.map(({ id }) => id)));
+});
+
+test('the session in front: what its menu does', () => {
+  world.place = { kind: 'session', session: SESSION };
+  expect(run('stop')).toEqual(['confirmAndStopSession s1']);
+  expect(run('rename')).toEqual(['renameSessionFlow s1']);
+  expect(run('star')).toEqual(['toggleSessionStar s1']);
+  expect(run('archive')).toEqual(['toggleArchiveSession s1']);
+  expect(run('unread')).toEqual(['markUnread s1', 'refreshSidebar']);
+  expect(run('messages')).toEqual(['showJsonlViewer s1']);
+  expect(run('fork')[0]).toMatch(/^forkSession s1/);
+  for (const id of ['split-right', 'split-down', 'session-window'] as const) run(id);
+  expect(split.mock.calls).toEqual([['Split right'], ['Split down'], ['Open in new window']]);
+});
+
+test('what the menu does not offer is not done: a stopped session is not stopped, nothing in front, nothing', () => {
+  world.place = { kind: 'session', session: SESSION };
+  running = false;
+  expect(run('stop')).toEqual([]);
+  world.place = { kind: 'projects' };
+  for (const id of ['stop', 'fork', 'split-right', 'new-track', 'project-note', 'project-git'] as const) expect(run(id), id).toEqual([]);
+});
+
+test('the project: a track, a schedule, a squad, its note', () => {
+  world.place = { kind: 'project', project: PROJECT, tab: 'git' };
+  expect(run('new-track')).toEqual(['promptNewTrack p1']);
+  expect(run('new-schedule')).toEqual([expect.stringMatching(/^showScheduleDialog .*"projectId":"p1"/)]);
+  expect(run('new-squad')).toEqual(['showSquadDialog p1']);
+  expect(run('project-note')).toEqual(['openProjectNote p1']);
+});
+
+test('new sessions and terminals, each CLI its own', () => {
+  for (const id of ['new-claude-session', 'new-codex-session', 'new-opencode-session', 'new-terminal', 'new', 'new-menu'] as const) run(id);
+  expect(world.startCli.mock.calls).toEqual([['claude'], ['codex'], ['opencode']]);
+  for (const made of [world.newTerminal, world.newHere, world.openNewMenu]) expect(made).toHaveBeenCalledTimes(1);
+});
+
+test('a project\'s tab: its button when the page is on screen, else the project opens on it', () => {
+  world.place = { kind: 'project', project: PROJECT, tab: 'overview' };
+  const clicked = vi.fn();
+  page(made('button', { className: 'ws-tab', onclick: clicked }, { tab: 'git' }));
+  run('project-git');
+  expect(clicked).toHaveBeenCalledTimes(1);
+  expect(world.selectProject).not.toHaveBeenCalled();
+  page();
+  run('project-plan');
+  expect(world.selectProject).toHaveBeenLastCalledWith('p1', { tab: 'plan' });
+  // The Sessions tab is not one a project opens on: the page first, then its button.
+  world.selectProject.mockImplementation(() => {
+    page(made('button', { className: 'ws-tab', onclick: clicked }, { tab: 'session' }));
+  });
+  run('project-sessions');
+  expect(world.selectProject).toHaveBeenLastCalledWith('p1', {});
+  expect(clicked).toHaveBeenCalledTimes(2);
+  // A project's own window has no other page to open it on.
+  setProjectWindowInfo({ projectId: 'p1' });
+  page();
+  world.selectProject.mockReset();
+  run('project-todos');
+  expect(world.selectProject).not.toHaveBeenCalled();
+});
+
+test('the app: the sidebar, its tabs and its pages are their buttons\'', () => {
+  const ids = ['sidebar-collapse-btn', 'sidebar-expand-btn', 'sidebar-detach-btn', 'notifications-btn', 'task-manager-tab', 'global-settings-btn'];
+  const clicked: string[] = [];
+  const says = (name: string) => ({ onclick: () => { clicked.push(name); } });
+  page(made('div', { id: 'sidebar' }), ...ids.map(id => made('button', { id, ...says(id) })),
+    ...['sessions', 'projects', 'plans', 'memory', 'stats'].map(tab => made('button', { className: 'sidebar-tab', ...says(tab) }, { tab })));
+  for (const id of ['toggle-sidebar', 'detach-sidebar', 'tab-sessions', 'tab-projects', 'tab-plans', 'tab-files', 'tab-stats', 'notifications', 'task-manager', 'settings'] as const) run(id);
+  byId('sidebar').className = 'collapsed';
+  run('toggle-sidebar');
+  expect(clicked).toEqual(['sidebar-collapse-btn', 'sidebar-detach-btn', 'sessions', 'projects', 'plans', 'memory', 'stats', 'notifications-btn', 'task-manager-tab', 'global-settings-btn', 'sidebar-expand-btn']);
+  run('back');
+  expect(world.goBack).toHaveBeenCalledTimes(1);
+  world.nav = false;
+  run('back');
+  expect(run('new-project')).toEqual(['showNewProjectDialog']);
+
+  // The other windows have no sidebar.
+  for (const set of [() => setProjectWindowInfo({}), () => { setProjectWindowInfo(null); setSessionWindowInfo({ sessionId: 's1' }); }]) {
+    set();
+    run('tab-plans');
+    expect(run('new-project')).toEqual([]);
+  }
+  expect(clicked).toHaveLength(11);
+});
+
+test('Search goes to the field on screen, in a sidebar that is shown for it', () => {
+  const expand = vi.fn();
+  const own = made('input', { className: 'ovp-search-input' });
+  const shared = made('input', { id: 'search-input', hidden: true });
+  page(made('div', { id: 'sidebar', className: 'collapsed' }), own, shared, made('button', { id: 'sidebar-expand-btn', onclick: expand }));
+  run('search');
+  expect(expand).toHaveBeenCalledTimes(1);
+  expect(document.activeElement).toBe(own);
+  byId('sidebar').className = '';
+  own.hidden = true;
+  shared.hidden = false;
+  run('search');
+  expect(document.activeElement).toBe(shared);
+  expect(expand).toHaveBeenCalledTimes(1);
+  expect(api.focusSidebarWindow).not.toHaveBeenCalled();
+  // In the detached sidebar, its window comes forward for it.
+  const sidebar = document.implementation.createHTMLDocument();
+  sidebar.body.append(shared);
+  world.detached = sidebar;
+  run('search');
+  expect(api.focusSidebarWindow).toHaveBeenCalledTimes(1);
+  world.detached = null;
+  page(shared);
+  shared.hidden = true;
+  run('search');
+});
+
+test('the keys run the command; held down, or over a dialog, they do nothing but stay the app\'s', () => {
+  installShortcuts();
+  expect(press({ key: 'n', code: 'KeyN', metaKey: true }), 'not before the sidebar\'s bridge can be there').toBe(false);
+  document.dispatchEvent(new Event('DOMContentLoaded'));
+  expect(press({ key: 'n', code: 'KeyN', metaKey: true })).toBe(true);
+  expect(world.newHere).toHaveBeenCalledTimes(1);
+  expect(press({ key: 'n', code: 'KeyN', metaKey: true, repeat: true })).toBe(true);
+  for (const name of ['add-project-overlay np-overlay', 'new-session-overlay']) {
+    page(made('div', { className: name }));
+    expect(press({ key: 'j', code: 'KeyJ', metaKey: true, shiftKey: true })).toBe(true);
+  }
+  expect(world.newHere).toHaveBeenCalledTimes(1);
+  expect(world.openNewMenu).not.toHaveBeenCalled();
+  page();
+  // Another listener's command, and no command at all.
+  expect(press({ key: 'k', code: 'KeyK', metaKey: true, shiftKey: true })).toBe(false);
+  expect(press({ key: 'n', code: 'KeyN' })).toBe(false);
+});
+
+test('the main process is told the folder the user is in', () => {
+  start();
+  world.folder = '/work/app';
+  asked(7);
+  expect(api.answerPlaceFolder).toHaveBeenCalledWith(7, '/work/app');
+});

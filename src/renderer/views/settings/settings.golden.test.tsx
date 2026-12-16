@@ -23,6 +23,8 @@ import { buildDonateBox } from '../donate/island';
 vi.mock('../project-page/routing', async (orig) => ({ ...(await orig<object>()), hideProjectChrome: () => {} }));
 vi.mock('../overview/overview', async (orig) => ({ ...(await orig<object>()), reopenCoveredOverview: () => false }));
 vi.mock('../../app/shell/projects', async (orig) => ({ ...(await orig<object>()), loadProjects: async () => {} }));
+// Every step keeps the whole page: the long list of the Shortcuts tab has tests of its own (ShortcutsSection.test.tsx).
+vi.mock('./ShortcutsSection', () => ({ ShortcutsSection: () => null }));
 vi.mock('../knowledge/agents', async (orig) => ({ ...(await orig<object>()), knInstallAgents: async () => {} }));
 
 const require = createRequire(import.meta.url);
@@ -41,7 +43,7 @@ const ok = (value: unknown) => () => Promise.resolve(value);
 /** The legacy helpers the page has before the Settings scripts (theme, model, donation box). */
 export const HELPERS = [
   'theme-boot.js', 'icons.js', 'session-config.js', 'utils.js',
-  'settings-model.js', 'prompt-improver-model.js', 'donate.js',
+  'settings-choices.js', 'settings-model.js', 'prompt-improver-model.js', 'donate.js',
 ];
 
 /** window.cmEditorPrefs as the CodeMirror bundle gives it, in memory. */

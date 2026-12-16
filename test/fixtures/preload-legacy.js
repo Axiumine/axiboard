@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 contextBridge.exposeInMainWorld('api', {
   // Invoke (request-response)
   getPlans: () => ipcRenderer.invoke('get-plans'),
+  getSidebarCounts: () => ipcRenderer.invoke('get-sidebar-counts'),
   readPlan: (filename, dir) => ipcRenderer.invoke('read-plan', filename, dir),
   savePlan: (filePath, content) => ipcRenderer.invoke('save-plan', filePath, content),
   getStats: (account) => ipcRenderer.invoke('get-stats', account),
@@ -37,7 +38,10 @@ contextBridge.exposeInMainWorld('api', {
   // RAM task manager: memory per session/task tree, and the ways to end one
   getProcessUsage: () => ipcRenderer.invoke('get-process-usage'),
   getProjectDiskUsage: (force) => ipcRenderer.invoke('get-project-disk-usage', force === true),
-  getDiskFolderChildren: (dir, force) => ipcRenderer.invoke('get-disk-folder-children', dir, force),
+  getDiskFolderChildren: (dir, force, limit) => ipcRenderer.invoke('get-disk-folder-children', dir, force, limit),
+  getGraphUsage: (force) => ipcRenderer.invoke('get-graph-usage', force),
+  deleteGraphs: (state, names) => ipcRenderer.invoke('delete-graphs', state, names),
+  reindexGraph: (name) => ipcRenderer.invoke('reindex-graph', name),
   stopOwner: (owner) => ipcRenderer.invoke('stop-owner', owner),
   killOwnedProcess: (owner, pid, force) => ipcRenderer.invoke('kill-owned-process', owner, pid, force),
   forceStopOwner: (owner) => ipcRenderer.invoke('force-stop-owner', owner),
@@ -391,6 +395,15 @@ contextBridge.exposeInMainWorld('api', {
   // The session in front in the main window: its notifications are not needed.
   setFrontSession: (sessionId) => ipcRenderer.send('front-session', sessionId),
   // A session's notification was clicked.
+  getNotifications: (box, before) => ipcRenderer.invoke('get-notifications', box, before),
+  moveNotifications: (ids, to) => ipcRenderer.invoke('move-notifications', ids, to),
+  moveAllNotifications: (from, to, upTo) => ipcRenderer.invoke('move-all-notifications', from, to, upTo),
+  deleteNotifications: (ids) => ipcRenderer.invoke('delete-notifications', ids),
+  deleteAllNotifications: (box, upTo) => ipcRenderer.invoke('delete-all-notifications', box, upTo),
+  openNotification: (id) => ipcRenderer.invoke('open-notification', id),
+  onNotificationsChanged: (callback) => {
+    ipcRenderer.on('notifications-changed', (_event, counts) => callback(counts));
+  },
   onOpenSessionAlert: (callback) => {
     ipcRenderer.on('open-session-alert', (_event, sessionId) => callback(sessionId));
   },
@@ -495,6 +508,42 @@ contextBridge.exposeInMainWorld('api', {
   getCommandCatalog: (sessionId, options) => ipcRenderer.invoke('get-command-catalog', sessionId, options),
   onCommandCatalogUpdated: (callback) => {
     ipcRenderer.on('command-catalog-updated', (_event, info) => callback(info));
+  },
+  // The installers of the Commands palette (src/main/installers): the list, its settings and the runs in the background.
+  getShortcuts: () => ipcRenderer.invoke('get-shortcuts'),
+  setShortcut: (id, keys, take) => ipcRenderer.invoke('set-shortcut', id, keys, take),
+  resetShortcuts: () => ipcRenderer.invoke('reset-shortcuts'),
+  pauseShortcuts: (on) => ipcRenderer.invoke('pause-shortcuts', on),
+  onShortcutsChanged: (callback) => {
+    const handler = (_event, changes) => callback(changes);
+    ipcRenderer.on('shortcuts-changed', handler);
+    return () => ipcRenderer.removeListener('shortcuts-changed', handler);
+  },
+  saveUntitledFile: (text) => ipcRenderer.invoke('save-untitled-file', text),
+  setUntitledDirty: (dirty) => ipcRenderer.send('set-untitled-dirty', dirty),
+  onUntitledCloseAsked: (callback) => {
+    const handler = () => callback();
+    ipcRenderer.on('untitled-close-asked', handler);
+    return () => ipcRenderer.removeListener('untitled-close-asked', handler);
+  },
+  answerUntitledClose: (goes) => ipcRenderer.send('answer-untitled-close', goes),
+  onPlaceFolderAsked: (callback) => {
+    const handler = (_event, id) => callback(id);
+    ipcRenderer.on('place-folder-asked', handler);
+    return () => ipcRenderer.removeListener('place-folder-asked', handler);
+  },
+  answerPlaceFolder: (id, folder) => ipcRenderer.send('answer-place-folder', id, folder),
+  getInstallers: () => ipcRenderer.invoke('get-installers'),
+  saveInstaller: (id, fields) => ipcRenderer.invoke('save-installer', id, fields),
+  deleteInstaller: (id) => ipcRenderer.invoke('delete-installer', id),
+  restoreDefaultInstallers: () => ipcRenderer.invoke('restore-default-installers'),
+  setInstallerSettings: (changes) => ipcRenderer.invoke('set-installer-settings', changes),
+  importInstallers: () => ipcRenderer.invoke('import-installers'),
+  exportInstallers: () => ipcRenderer.invoke('export-installers'),
+  runInstaller: (id, from) => ipcRenderer.invoke('run-installer', id, from),
+  cancelInstaller: (id) => ipcRenderer.invoke('cancel-installer', id),
+  onInstallersChanged: (callback) => {
+    ipcRenderer.on('installers-changed', (_event, state) => callback(state));
   },
   // The prompt improver (prompt-improver.js): rewrite a session's prompt with its CLI, and its settings.
   improvePrompt: (sessionId, prompt, options) => ipcRenderer.invoke('improve-prompt', sessionId, prompt, options),

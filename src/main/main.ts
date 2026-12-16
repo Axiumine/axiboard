@@ -5,24 +5,28 @@
 // domains (ipc/*) and the app's parts (app/*) read through getters, and the
 // helpers that stayed here. Modules are required, not imported, so that they
 // load in this order and when they are needed.
+import { execFile, spawn } from 'child_process';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import type { AlertSettings } from './app/session-alert-wiring-types';
 import type { BrowserWindow as BrowserWindowType, MenuItemConstructorOptions, WindowOpenHandlerResponse } from 'electron';
 import type { HcEngine } from './hc-engine';
 import type { ClientHandle } from './remote-server';
 import type { Harness, SessionRow } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
-import type { SessionContext } from './command-catalog';
 import type { TranscriptHarness } from './transcript-reader';
 type OpenedFilesState = ReturnType<typeof import('./opened-files').normalizeOpenedFiles>;
-import type { CatalogLocalScanner, CatalogVersion, CbmClientModule, CbmLocatorModule, CommandCatalogOptions, DbModule, ElectronMain, GlobalSettings, HarnessesModule, KnowledgeModule, LauncherDeps, LaunchErrorOptions, McpGraphArg, ControlDeps, MainSession, ProcessOwner, SessionMetaRow, ProjectSettings, ProjectWindowsDeps, ScheduleRunnerModule, SessionTools, SpawnPtyArgs, SessionIndexerModule, SidebarOptions } from './main-types';
+import type { CatalogLocalScanner, CbmClientModule, CbmLocatorModule, CommandCatalogOptions, DbModule, ElectronMain, GlobalSettings, HarnessesModule, KnowledgeModule, LauncherDeps, LaunchErrorOptions, McpGraphArg, ControlDeps, MainSession, ProcessOwner, SessionMetaRow, ProjectSettings, ProjectWindowsDeps, ScheduleRunnerModule, SessionTools, SpawnPtyArgs, SessionIndexerModule, SidebarOptions } from './main-types';
 
 const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, Notification, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session: electronSession, shell, ShareMenu, webContents } = require('electron') as ElectronMain;
 // `--help` and `--version` answer and exit here, before anything below runs (cli-flags.js).
 require('./cli-flags').answerCliFlags(process.argv, app);
 // Capture every IPC handler as it is registered, so the remote-access server
 // can call the same functions. Must run before the first registration below.
-require('./ipc-registry').install(ipcMain);
+const { install: installIpcRegistry, getHandler } = require('./ipc-registry') as typeof import('./ipc-registry');
+installIpcRegistry(ipcMain);
 const { addSink, emit } = require('./broadcast') as typeof import('./broadcast');
-const { getHandler } = require('./ipc-registry') as typeof import('./ipc-registry');
 const nacl = require('tweetnacl') as typeof import('tweetnacl');
 const qrcode = require('qrcode-generator') as typeof import('qrcode-generator');
 const { createRemoteProtocol } = require('../../shared/src/remote-protocol') as typeof import('../../shared/src/remote-protocol');
@@ -36,7 +40,7 @@ const { subagentsDirFor, subagentsRunning } = require('./subagent-activity') as 
 const { readViewerEntriesSince, conversationTail, conversationBefore } = require('./transcript-reader') as typeof import('./transcript-reader');
 const { sideQuestionReader } = require('./side-questions') as typeof import('./side-questions');
 const { ANSWERS_FILE_NAME } = require('./side-answers') as typeof import('./side-answers');
-const { createPromptImprover } = require('./prompt-improver') as typeof import('./prompt-improver');
+const { createPromptImprover, runThroughShell } = require('./prompt-improver') as typeof import('./prompt-improver');
 const { createPromptImproverWindows } = require('./prompt-improver-windows') as typeof import('./prompt-improver-windows');
 const PromptImproverModel = require('../../shared/src/prompt-improver-model') as typeof import('../../shared/src/prompt-improver-model');
 const { markBusy, markIdle, applyStatusReport, isOwnStatusReport, takeStatusRecords } = require('./cli-state') as typeof import('./cli-state');
@@ -53,8 +57,8 @@ const { startSquad } = require('./squad-launch') as typeof import('./squad-launc
 const { isTokenVar, newLaunchId, sessionMcpOptions, removeSessionMcpFiles, removeLaunchFiles, withoutToken } = require('./session-mcp-config') as typeof import('./session-mcp-config');
 const { launchedClaudeSettings, guardHooks, writeGuardRules, followGuardRules } = require('./launched-settings') as typeof import('./launched-settings');
 const { createSessionNotices } = require('./session-notices') as typeof import('./session-notices');
-const { createSessionAlerts } = require('./session-alerts') as typeof import('./session-alerts');
-const { createLookingCheck, createDesktopNotifications } = require('./desktop-notifications') as typeof import('./desktop-notifications');
+const { createAlertCentre } = require('./app/session-alert-wiring') as import('./app/session-alert-wiring-types').AlertWiringModule;
+const { NotificationCenter, NotificationStore, registerNotifications } = require('./notification-center') as import('./notification-center-types').NotificationCenterModule;
 const { createSessionWindows } = require('./session-windows') as typeof import('./session-windows');
 const { createSidebarWindow } = require('./sidebar-window') as typeof import('./sidebar-window');
 const { listFoldersForPhone, createFolder, createPhoneFiles } = require('./remote-files') as typeof import('./remote-files');
@@ -65,10 +69,6 @@ const { createAttachments } = require('./remote-attachments') as typeof import('
 const { LAST_ADDED_FOLDER_KEY, pickerStartFolder } = require('./folder-picker') as typeof import('./folder-picker');
 const { keepWindowOnClose, showWindow, createPowerSaveGuard } = require('./window-lifecycle') as typeof import('./window-lifecycle');
 const { createLicenseDocuments, ABOUT } = require('./license-documents') as typeof import('./license-documents');
-const { execFile } = require('child_process') as typeof import('child_process');
-const path = require('path') as typeof import('path');
-const fs = require('fs') as typeof import('fs');
-const os = require('os') as typeof import('os');
 const pty = require('node-pty') as typeof import('node-pty');
 const log = require('electron-log') as typeof import('electron-log');
 // getFolderIndexMtimeMs moved to session-cache.js
@@ -165,6 +165,7 @@ if ((app.isPackaged && fs.existsSync(path.join(process.resourcesPath, 'app-updat
     emit('updater-event', 'error', { message: err?.message || String(err) });
   });
 }
+const dbModule = require('./db') as DbModule;
 const {
   getMeta, getAllMeta, toggleStar, setPinnedOrder, setName, setArchived,
   isCachePopulated, getAllCached, getCachedByFolder, getCachedSession, upsertCachedSessions,
@@ -176,8 +177,7 @@ const {
   getSetting, setSetting, deleteSetting,
   copySessionAssignment, moveSessionAssignment, rekeyPlanLinks, rekeySessionLaunch,
   closeDb,
-} = require('./db') as DbModule;
-const dbModule = require('./db') as DbModule;
+} = dbModule;
 
 const { createSettingsPatcher, keepOneHarnessOn } = require('./settings-patch') as typeof import('./settings-patch');
 const { createWindowTheme } = require('./window-theme') as typeof import('./window-theme');
@@ -330,14 +330,16 @@ function createWindow() {
 
   // Save window bounds on move/resize (debounced)
   let boundsTimer: ReturnType<typeof setTimeout> | null = null;
+  const rememberBounds = () => {
+    const b = mainWindow!.getBounds();
+    const global = (getSetting('global') || {}) as GlobalSettings;
+    global.windowBounds = { x: b.x, y: b.y, width: b.width, height: b.height };
+    setSetting('global', global);
+  };
   const saveBounds = () => {
     if (boundsTimer) clearTimeout(boundsTimer);
     boundsTimer = setTimeout(() => {
-      if (!mainWindow || mainWindow.isDestroyed() || mainWindow.isMinimized()) return;
-      const b = mainWindow.getBounds();
-      const global = (getSetting('global') || {}) as GlobalSettings;
-      global.windowBounds = { x: b.x, y: b.y, width: b.width, height: b.height };
-      setSetting('global', global);
+      if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isMinimized()) rememberBounds();
     }, 500);
   };
   mainWindow.on('resize', saveBounds);
@@ -346,12 +348,7 @@ function createWindow() {
   // Also save immediately before close (debounce may not have flushed)
   mainWindow.on('close', () => {
     if (boundsTimer) clearTimeout(boundsTimer);
-    if (!mainWindow!.isMinimized()) {
-      const b = mainWindow!.getBounds();
-      const global = (getSetting('global') || {}) as GlobalSettings;
-      global.windowBounds = { x: b.x, y: b.y, width: b.width, height: b.height };
-      setSetting('global', global);
-    }
+    if (!mainWindow!.isMinimized()) rememberBounds();
   });
   // With remote access on, closing on macOS only hides the window.
   keepWindowOnClose(mainWindow, {
@@ -363,6 +360,8 @@ function createWindow() {
       emit('window-visibility', visible);
     },
   });
+  // After that: a window that only hides loses nothing.
+  unsavedClose.hold(mainWindow);
 
   mainWindow.on('closed', () => {
     // On macOS the app stays alive in the dock after the last window closes.
@@ -812,7 +811,7 @@ require('./ipc/shell').register(ipcMain, () => ({ log, shell, path, fs, revealFi
 // and the updater. main.js's state is read through these getters when a window
 // asks.
 require('./ipc/app').register(ipcMain, {
-  get app() { return app; }, get autoUpdater() { return autoUpdater; }, get BrowserWindow() { return BrowserWindow; },
+  get app() { return app; }, get autoUpdater() { return autoUpdater; }, get BrowserWindow() { return BrowserWindow; }, get unsavedClose() { return unsavedClose; },
   get CLAUDE_DIR() { return CLAUDE_DIR; }, get cleanPtyEnv() { return cleanPtyEnv; }, get clipboard() { return clipboard; },
   get codexAuth() { return codexAuth; }, get console() { return console; }, get dbModule() { return dbModule; },
   get DEFAULT_HARNESS() { return DEFAULT_HARNESS; }, get deleteSearchType() { return deleteSearchType; },
@@ -834,6 +833,8 @@ require('./ipc/app').register(ipcMain, {
 });
 
 // --- IPC: MCP bridge ---
+// The plans and the opened files counted, for the sidebar's icons and a phone's tabs.
+(require('./ipc/sidebar-counts') as import('./ipc/sidebar-counts-types').SidebarCountsModule).register(ipcMain, () => ({ claudeAccounts, readOpenedFilesState }));
 // The diff answers, and files as the panels, the editor and the Files tab use them (ipc/files.ts).
 require('./ipc/files').register(ipcMain, () => ({
   resolvePendingDiff, resolveTerminalFiles, resolveDocumentLink, openFileExternally, shell, BrowserWindow, ShareMenu, shareFile,
@@ -851,34 +852,6 @@ const drafts = createDraftStore({ dir: path.join(dbModule.DATA_DIR, 'drafts') })
 
 // What the editors keep unsaved, read, dropped and listed (ipc/drafts.ts).
 require('./ipc/drafts').register(ipcMain, () => ({ drafts, BrowserWindow, log }));
-
-// A window whose unsaved text could not be kept (viewer-panel.js stops its
-// unload): asked before it is lost.
-let discardUnkeptDrafts = false;
-
-function confirmLosingDrafts(win: BrowserWindowType | null) {
-  const options = {
-    type: 'warning' as const,
-    message: 'Your unsaved changes could not be kept',
-    detail: 'Axiboard could not write a copy of them. Keep it open and save the files, or they are lost.',
-    buttons: ['Keep Open', 'Close Anyway'],
-    defaultId: 0,
-    cancelId: 0,
-    noLink: true,
-  };
-  const response = win && !win.isDestroyed() ? dialog.showMessageBoxSync(win, options) : dialog.showMessageBoxSync(options);
-  return response === 1;
-}
-
-app.on('web-contents-created', (_event, contents) => {
-  contents.on('will-prevent-unload', (event) => {
-    // A web page shown inside the app keeps its own question.
-    if (contents.getType() !== 'window') return;
-    // preventDefault here lets the window go, against the page's wish to stay.
-    if (discardUnkeptDrafts || confirmLosingDrafts(BrowserWindow.fromWebContents(contents))) event.preventDefault();
-    else appIsQuitting = false;
-  });
-});
 
 // ── File Watching (for viewer panels) ────────────────────────────────
 // The files the viewer panels follow (app/file-watch.ts). main.js's state is
@@ -917,9 +890,7 @@ function scanMdFiles(dir: string) {
 // Opened: files dropped on the sidebar (files-drop.js). Pinned: any file of
 // the tab, kept at its top in the order the user gives. Its project groups
 // can be pinned the same way.
-function readOpenedFilesState() {
-  return openedFiles.normalizeOpenedFiles(getSetting(openedFiles.OPENED_FILES_SETTING));
-}
+const readOpenedFilesState = () => openedFiles.normalizeOpenedFiles(getSetting(openedFiles.OPENED_FILES_SETTING));
 
 function describeOpenedFilesState(state: OpenedFilesState) {
   return openedFiles.describeOpenedFiles(state, { home: os.homedir() });
@@ -1109,48 +1080,15 @@ require('./ipc/commands').register(ipcMain, () => ({ commandCatalog, harnessEnab
 // session's CLI with that CLI, or the one chosen in Settings, run once out of
 // sight under the user's own sign-in: prompt-improver.js). Its settings are
 // `promptImprover` in the global settings (shared's prompt-improver-model).
-/** The improver runs with the session's own Claude account, or the one chosen for its project; nothing to say with only one. */
-function improverAccountPrefix(shellPath: string, sessionId: string, projectId: string | null) {
-  if (claudeAccounts.ids().length < 2) return '';
-  const id = ownedSession(sessionId)?.claudeAccount || (projectId && projects.claudeAccountOf(projectId));
-  return id && claudeAccounts.has(id) ? claudeAccountPrefix(shellPath, claudeAccounts.configDir(id)) : '';
-}
+const cliRunContext = (require('./app/cli-run-context') as import('./app/cli-run-context-types').CliRunContextModule).createCliRunContext(() => ({
+  activeSessions, claudeAccounts, claudeAccountPrefix, cleanPtyEnv, commandCatalog, commandCatalogContext, effectiveShellProfileId, getCachedSession,
+  getHarness, getMeta, isTokenVar, isWslShell, log, ownedSession, projects, readViewerEntriesSince, resolveShell,
+}));
+const newOpencodeId = () => (getHarness('opencode') as Harness & { newSessionId(): string }).newSessionId();
 const promptImprover = createPromptImprover({
   getSettings: () => ((getSetting('global') || {}) as GlobalSettings).promptImprover,
-  getContext: async (sessionId, hint) => {
-    const ctx = commandCatalogContext(sessionId, hint);
-    if (ctx.isPlainTerminal) return { isPlainTerminal: true };
-    const realId = activeSessions.get(sessionId)?.realSessionId || sessionId;
-    const row = getCachedSession(realId) || null;
-    const projectPath = ctx.projectPath || os.homedir();
-    let catalog: ReturnType<typeof commandCatalog.forSession> = null;
-    try { catalog = commandCatalog.forSession(ctx as SessionContext); } catch (err) { log.warn('[prompt-improver] catalog', (err as Error).message); }
-    // The same environment files and project variables as the session (open-terminal).
-    const projectId = getMeta(realId)?.projectId || getMeta(sessionId)?.projectId || null;
-    let envFiles: Awaited<ReturnType<typeof projects.envFilesFor>> = [];
-    let projectEnv = {};
-    if (projectId) {
-      try { envFiles = await projects.envFilesFor(projectId, projectPath); } catch (err) { log.warn('[prompt-improver] env files', (err as Error).message); }
-      try {
-        const launch = projects.launchContext(projectId, projectPath);
-        if (launch && launch.addDirs.length) projectEnv = launch.env || {};
-      } catch (err) { log.warn('[prompt-improver] launch context', (err as Error).message); }
-    }
-    const requested = resolveShell(effectiveShellProfileId(projectPath));
-    const profile = isWslShell(requested.path) ? resolveShell('auto') : requested;
-    return {
-      runtime: ctx.runtime,
-      isPlainTerminal: false,
-      projectPath,
-      project: path.basename(projectPath),
-      version: (catalog && catalog.version && ((catalog.version as CatalogVersion).session || (catalog.version as CatalogVersion).installed)) || '',
-      entries: (catalog && catalog.entries) || [],
-      readEntries: (row ? async () => readViewerEntriesSince(getHarness(row.runtime) as TranscriptHarness, row, 0).entries : null) as (() => Promise<unknown[]>) | undefined,
-      launch: { shell: profile.path, extraArgs: [...(profile.args || [])], envFiles, accountPrefix: improverAccountPrefix(profile.path, sessionId, projectId) },
-      env: { ...cleanPtyEnv, ...Object.fromEntries(Object.entries(projectEnv).filter(([name]) => !isTokenVar(name))) } as Record<string, string>,
-    };
-  },
-  newOpencodeId: () => (getHarness('opencode') as Harness & { newSessionId(): string }).newSessionId(),
+  getContext: cliRunContext,
+  newOpencodeId,
   hideSession: (id) => setArchived(id, 1),
   tmpDir: app.getPath('temp'),
   log,
@@ -1160,6 +1098,23 @@ const promptImprover = createPromptImprover({
 require('./ipc/prompt-improver').register(ipcMain, () => ({
   promptImprover, PromptImproverModel, getSetting, setSetting, commandCatalog, harnessEnabled, emit,
 }));
+
+// --- The installers of the Commands palette (src/main/installers): the list, and the runs in the background,
+// which start as the improver's do. How one ended goes to the notification center, for the session it was asked from.
+const { InstallerStore } = require('./installers/store') as import('./installers/types').InstallerStoreModule;
+const { InstallerRunner } = require('./installers/runner') as import('./installers/types').InstallerRunnerModule;
+const { registerInstallers, tellInstallers, installerSettings, installNotice } = require('./installers/ipc') as import('./installers/types').InstallersIpcModule;
+const installerStore = new InstallerStore(dbModule.database);
+const installerRunner = new InstallerRunner({
+  store: installerStore, settings: () => installerSettings(getSetting), contextOf: cliRunContext, isCliEnabled: harnessEnabled, run: runThroughShell,
+  changed: () => tellInstallers(installersDeps()), ended: (sessionId, installer, run) => userNotifications.send(sessionId, installNotice(installer, run)),
+  newOpencodeId, hideSession: (id) => setArchived(id, 1), tmpDir: app.getPath('temp'), log,
+});
+const installersDeps = (): import('./installers/types').InstallersDeps => ({
+  store: installerStore, runner: installerRunner, getSetting, setSetting, emit, dialog, BrowserWindow, mainWindow,
+  clis: () => commandCatalog.clis().filter(harnessEnabled) as import('../common/installers/prompt').InstallerCli[],
+});
+registerInstallers(ipcMain, installersDeps);
 
 function effectiveSettings(projectPath: string | null | undefined) {
   const global = (getSetting('global') || {}) as GlobalSettings;
@@ -1308,20 +1263,19 @@ async function measureProcessUsage() {
   };
 }
 
-// The processes' and the projects' usage, for the Task Manager (ipc/process-usage.ts).
+// The processes', the projects' and the code graphs' usage, for the Task Manager (ipc/process-usage.ts, graph-usage.ts).
 require('./ipc/process-usage').register(ipcMain, () => ({ measureProcessUsage, diskUsage }));
 
-// How much disk each project takes with its attached folders (disk-usage.js):
-// measured in the background, kept for half an hour; the Task Manager's disk
-// ring asks while it is open, and "Measure again" forces a new measurement; listMounts: what "Other files" opens.
+// How much disk each project takes with its attached folders (disk-usage.js), and each code graph (graph-usage.ts):
+// measured in the background and kept; the Task Manager asks while it is open, and "Measure again" forces a new one.
+// listMounts: what "Other files" opens.
 const { createDiskUsage } = require('./disk-usage') as typeof import('./disk-usage');
-const diskUsage = createDiskUsage({
-  listProjects: () => dbModule.listProjects().map(p => ({
-    id: p.id, name: p.name, root: p.root, status: p.status, folders: dbModule.listProjectFolders(p.id).map(f => f.path),
-  })),
-  listMounts: async () => (await readDisks()).map((disk: { mount: string }) => disk.mount),
-  log,
-});
+const { registerGraphUsage } = require('./graph-usage') as import('./graph-usage-types').GraphUsageModule;
+const measuredProjects = () => dbModule.listProjects().map(p => ({
+  id: p.id, name: p.name, root: p.root, status: p.status, folders: dbModule.listProjectFolders(p.id).map(f => f.path),
+}));
+const diskUsage = createDiskUsage({ listProjects: measuredProjects, listMounts: async () => (await readDisks()).map((disk: { mount: string }) => disk.mount), log });
+registerGraphUsage(ipcMain, { listProjects: measuredProjects, client: cbmClient, knowledge, log });
 
 // --- Pages in a window of their own: the Task Manager and Stats (app/page-windows.ts) ---
 // And the small window every page of its own opens in, its place, size and
@@ -1373,7 +1327,27 @@ const { compareWindows, fileWindows, changesWindows } = require('./app/git-windo
 
 // --- Any file in a window of its own (app/file-window.ts) ---
 // Its sink and handler are added here; main.js's state is read when a page asks.
-const { viewerFileWindows, openFileWindow } = require('./app/file-window').createFileWindow(ipcMain, addSink, () => ({ openedFiles, createPageWindow, path, appPaths }));
+const viewerWindows = (require('./app/file-window') as typeof import('./app/file-window')).createFileWindow(ipcMain, addSink, () => ({ openedFiles, createPageWindow, path, appPaths }));
+const { viewerFileWindows, openFileWindow } = viewerWindows;
+
+// --- The keyboard shortcuts (shortcuts-store.ts), told to every window as they change ---
+const { createShortcuts } = require('./shortcuts-store') as import('./shortcuts-store-types').ShortcutsModule;
+const shortcuts = createShortcuts({
+  getSetting, setSetting, mac: process.platform === 'darwin',
+  emit: (channel, ...args) => { for (const win of BrowserWindow.getAllWindows()) win.webContents.send(channel, ...args); },
+});
+shortcuts.register(ipcMain);
+
+// --- A new untitled file, by its shortcut in any page (app/untitled-window.ts), and what is asked before unsaved text is lost (app/unsaved-close.ts) ---
+const { UntitledWindows } = require('./app/untitled-window') as import('./app/untitled-types').UntitledWindowsModule;
+const { UnsavedClose } = require('./app/unsaved-close') as import('./app/untitled-types').UnsavedCloseModule;
+const unsavedClose = new UnsavedClose({
+  app, dialog, drafts, mainWindow: () => mainWindow, windowOf: page => BrowserWindow.fromWebContents(page), stay: () => { appIsQuitting = false; },
+  untitled: new UntitledWindows(ipcMain, {
+    files: viewerWindows, dialog, mainWindow: () => mainWindow, isFor: shortcuts.isFor, projectsRoot: () => projects.projectsRoot(),
+    isPlace: page => /^(session$|project-)/.test(String(windowPin.toolWindowKindOf(page))),
+  }),
+});
 
 // --- Markdown files opened with Axiboard from the system (app/open-with.ts) ---
 // Each one goes at the top of the Files tab's opened files and opens in a file
@@ -1486,60 +1460,26 @@ addSink(sessionNotices.eventSink);
 const sessionWindows = createSessionWindows({ createPageWindow, getMainWindow: () => mainWindow, activeSessions, sessionNotices, emit, bringForward, log });
 addSink(sessionWindows.windowSink);
 
-// A session that needs you, or finishes, while nobody looks at it: a system
-// notification here, and one on each paired phone (session-alerts.js).
+// A session that needs you, or finishes, while nobody looks at it, and what an agent
+// tells you: a system notification here, one on each paired phone, and the list that
+// keeps them (session-alerts.ts, notification-center.ts, app/session-alert-wiring.ts).
 let frontSessionId: string | null = null; // the session in front in the main window
-const isLookingAtSession = createLookingCheck({
-  powerMonitor,
-  // The sidebar's own window is part of the main one.
-  focusedWindow: () => {
-    const focused = BrowserWindow.getFocusedWindow();
-    return sidebarWindow.isSidebarWindow(focused) ? mainWindow : focused;
+const { sessionAlerts, notifications: userNotifications } = createAlertCentre({
+  app, Notification, powerMonitor, emit, addSink, log, createCenter: deps => new NotificationCenter({ ...deps, store: new NotificationStore(dbModule.database) }),
+  settings: () => SettingsModel.effectiveGlobalValues(getSetting('global') as GlobalSettings | null, SETTING_DEFAULTS) as unknown as AlertSettings,
+  windows: {
+    // The sidebar's own window is part of the main one.
+    focused: () => {
+      const focused = BrowserWindow.getFocusedWindow();
+      return sidebarWindow.isSidebarWindow(focused) ? mainWindow : focused;
+    },
+    main: () => mainWindow, ofSession: id => sessionWindows.windowFor(id), ofNotifications: () => toolWindows.get('notifications'),
+    bringForward, showMain: showWindow, createMain: createWindow,
   },
-  mainWindow: () => mainWindow,
-  frontSessionId: () => frontSessionId,
-  sessionWindow: (sessionId: string) => sessionWindows.windowFor(sessionId),
+  sessions: { front: () => frontSessionId, onPhone: sessionNotices.viewedByPhone, live: liveSession, row: getCachedSession, meta: getMeta },
+  projects: { byId: id => dbModule.getProject(id), ofFolder: folder => projects.projectForCwd(folder) },
 });
-const desktopNotifications = createDesktopNotifications({
-  Notification,
-  enabled: () => ((getSetting('global') || {}) as GlobalSettings).desktopNotifications !== false,
-  open: openAlertSession,
-  log,
-});
-const sessionAlerts = createSessionAlerts({
-  emit,
-  titleOf: alertTitle,
-  isLooking: isLookingAtSession,
-  onPhone: sessionNotices.viewedByPhone,
-  show: desktopNotifications.show as Parameters<typeof createSessionAlerts>[0]['show'],
-  close: desktopNotifications.close,
-});
-addSink(sessionAlerts.eventSink);
-app.on('browser-window-focus', () => sessionAlerts.refresh());
-
-/** The session's name as the lists show it, on one short line. */
-function alertTitle(sessionId: string) {
-  const row = getCachedSession(sessionId);
-  const name = getMeta(sessionId)?.name || row?.aiTitle || row?.summary || liveSession(sessionId)?._cliTitle || '';
-  return String(name).replace(/<\/?[a-zA-Z][^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
-}
-
-/** A notification was clicked: the window that shows the session comes forward. */
-function openAlertSession(sessionId: string) {
-  sessionAlerts.read(sessionId);
-  const own = sessionWindows.windowFor(sessionId);
-  if (own) {
-    bringForward(own);
-    return;
-  }
-  if (!mainWindow || mainWindow.isDestroyed()) {
-    createWindow();
-    return;
-  }
-  showWindow(mainWindow);
-  if (process.platform === 'darwin') app.focus({ steal: true });
-  mainWindow.webContents.send('open-session-alert', sessionId);
-}
+registerNotifications(ipcMain, () => userNotifications);
 
 // A phone's change to a line of the plan, only if the line still holds the
 // text the phone saw there (remote-plan.js), checked and made in one go on
@@ -1629,12 +1569,12 @@ const remoteLocalMethods = {
   },
   'get-session-notices': () => sessionNotices.snapshot(),
   'mark-read': (_client: ClientHandle, sessionId: string) => {
-    sessionAlerts.read(sessionId);
+    sessionAlerts.opened(sessionId);
     return sessionNotices.setRead(sessionId, true);
   },
   'mark-unread': (_client: ClientHandle, sessionId: string) => sessionNotices.setRead(sessionId, false),
   'set-viewing': (client: ClientHandle, sessionId: string | null | undefined) => {
-    if (sessionId) sessionAlerts.read(sessionId);
+    if (sessionId) sessionAlerts.opened(sessionId);
     return sessionNotices.setViewing(client as unknown as string, sessionId || null);
   },
   'get-session-alerts': () => sessionAlerts.snapshot(),
@@ -1808,7 +1748,7 @@ const sessionControl = createSessionControl({
   squads: squadStore,
   wake: (id, line) => squadDelivery.enqueue(id, line),
   hasTools: sessionHasTools,
-  emit,
+  notify: (id, sent) => userNotifications.send(id, sent),
   createWorktree: (projectId, spec) => createProjectWorktree(projectId, spec) as ReturnType<ControlDeps['createWorktree']>,
   carryClaudeAnswers,
   // read_plan and update_plan: the projects' plans in the database (plan-store.ts).
@@ -2029,7 +1969,7 @@ const remoteTunnels = createRemoteTunnels({
   setSetting,
   encrypt: (text) => safeStorage.encryptString(text).toString('base64'),
   decrypt: (text) => safeStorage.decryptString(Buffer.from(text, 'base64')),
-  spawn: require('child_process').spawn,
+  spawn: spawn as Parameters<typeof createRemoteTunnels>[0]['spawn'],
   fetch: (...args: Parameters<typeof fetch>) => fetch(...args),
   log,
   port: () => remoteAccessSettings().port,
@@ -2117,7 +2057,6 @@ function ideBasePort(): number {
 }
 
 function spawnIdeBridge(): void {
-  const { spawn } = require('child_process') as typeof import('child_process');
   const args = [
     appPaths.ideBridgeScript(),
     '--data-dir', dbModule.DATA_DIR,
@@ -2263,7 +2202,8 @@ require('./app/open-terminal').register(ipcMain, () => ({
 require('./ipc/squads').register(ipcMain, () => ({ sessionControl }));
 
 // An interface an agent showed with show_ui, by its id (ipc/genui.ts, genui-store.ts).
-require('./ipc/genui').register(ipcMain, { get: require('./genui-store').get, prune: require('./genui-store').prune });
+const { get: getGenUi, prune: pruneGenUi } = require('./genui-store') as typeof import('./genui-store');
+require('./ipc/genui').register(ipcMain, { get: getGenUi, prune: pruneGenUi });
 
 // "New squad…" in a project's menu (src/renderer/views/schedules/squad-dialog.tsx): a ready-made squad's sessions (squad-launch.js, app/squad-start.ts).
 require('./app/squad-start').register(ipcMain, () => ({ startSquad, sessionLauncher, projects, effectiveSettings, dbModule, log }));
@@ -2424,6 +2364,7 @@ const gotSingleInstanceLock = app.requestSingleInstanceLock();
 if (!gotSingleInstanceLock) {
   app.quit();
 } else {
+  installerStore.interruptRuns(); // the installs the last app left half done
   // A second launch: the files it names open here (Open with on Windows and
   // Linux); without any, the existing window comes to the front.
   app.on('second-instance', (_event: Electron.Event, argv: string[], workingDirectory: string) => {
@@ -2540,15 +2481,8 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', (event) => {
-  // Unsaved text that could not be kept is asked about before anything is shut down.
-  if (!discardUnkeptDrafts && drafts.failed().length) {
-    if (!confirmLosingDrafts(mainWindow)) {
-      event.preventDefault();
-      appIsQuitting = false;
-      return;
-    }
-    discardUnkeptDrafts = true;
-  }
+  // Unsaved text that would be lost is asked about before anything is shut down.
+  if (!unsavedClose.mayQuit(event)) return;
   // The renderer persists raw-terminal descriptors and scrollback during its
   // unload. Do not report the shutdown kills as user-initiated terminal exits,
   // or that renderer cleanup would delete the descriptors before restart.
@@ -2558,6 +2492,7 @@ app.on('before-quit', (event) => {
   remoteTunnels.stop();
   void remoteServer.stop();
   stopSessionControl();
+  installerRunner.stopAll();
   knowledge.stopWatching();
   cbmClient.stop();
   void lspManager.stopAll();

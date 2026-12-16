@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The typed window.api: every member the preload exposes. Arguments and
-// results are unknown until a work package types the ones it uses; what is
-// checked now is that a member exists and how it is called (an on* takes a
-// callback and returns its unsubscribe). Made once from the legacy preload,
-// with API_TABLE (api-table.ts): keep both in step.
+// The typed window.api: every member the preload exposes, in step with API_TABLE (api-table.ts). Arguments and results are unknown
+// until typed; what is checked is that a member exists and how it is called (an on* takes a callback and returns its unsubscribe).
 import type { GenUiRecord } from '../genui-types';
+import type { CommandsApi } from './commands-api';
+import type { NotificationsApi } from './notifications-api';
+import type { ShortcutsApi } from './shortcuts-api';
+import type { UntitledApi } from './untitled-api';
 
-/** What every on* returns: removes the listener it added. */
-export type Unsubscribe = () => void;
+export type Unsubscribe = () => void; // what every on* returns: removes the listener it added
 
 export interface LicenseDocumentsApi {
   list(): Promise<unknown>;
@@ -17,8 +17,9 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi {
+export interface WindowApi extends CommandsApi, NotificationsApi, ShortcutsApi, UntitledApi {
   getPlans(): Promise<unknown>;
+  getSidebarCounts(): Promise<unknown>;
   readPlan(filename?: unknown, dir?: unknown): Promise<unknown>;
   savePlan(filePath?: unknown, content?: unknown): Promise<unknown>;
   getStats(account?: unknown): Promise<unknown>;
@@ -48,7 +49,9 @@ export interface WindowApi {
   getActiveTerminals(): Promise<unknown>;
   stopSession(id?: unknown): Promise<unknown>;
   getProcessUsage(): Promise<unknown>;
-  getDiskFolderChildren(dir?: unknown, force?: unknown): Promise<unknown>;
+  getDiskFolderChildren(dir?: unknown, force?: unknown, limit?: unknown): Promise<unknown>;
+  getGraphUsage(force?: unknown): Promise<unknown>;
+  deleteGraphs(state?: unknown, names?: unknown): Promise<unknown>; reindexGraph(name?: unknown): Promise<unknown>;
   stopOwner(owner?: unknown): Promise<unknown>;
   killOwnedProcess(owner?: unknown, pid?: unknown, force?: unknown): Promise<unknown>;
   forceStopOwner(owner?: unknown): Promise<unknown>;
@@ -341,9 +344,6 @@ export interface WindowApi {
   shareFile(filePath?: unknown): Promise<unknown>;
   resolveTerminalFiles(references?: unknown, context?: unknown): Promise<unknown>;
   resolveDocumentLink(reference?: unknown, fromFile?: unknown): Promise<unknown>;
-  getCommandCatalogClis(): Promise<unknown>;
-  getCommandCatalog(sessionId?: unknown, options?: unknown): Promise<unknown>;
-  onCommandCatalogUpdated(callback: (info: unknown) => void): Unsubscribe;
   improvePrompt(sessionId?: unknown, prompt?: unknown, options?: unknown): Promise<unknown>;
   cancelPromptImprovement(sessionId?: unknown): Promise<unknown>;
   getPromptImproverSettings(): Promise<unknown>;

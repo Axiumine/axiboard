@@ -1,4 +1,7 @@
 {
+  "app/shortcuts/bindings.ts": [
+    "platformIsMac() isMac"
+  ],
   "views/grid/grid-view.ts": [
     "ICONS",
     "activePtyIds",

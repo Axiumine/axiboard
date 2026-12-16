@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "installers": [
+    {
+      "url": "https://github.com/morluto/rea",
+      "description": "Reverse Engineer Anything: lets your agent look inside an app, a game or a website, explain how a feature works with the evidence behind each conclusion, and build a version of it for your project.\nIt connects the agent to tools that inspect native binaries, JavaScript and Electron apps, .NET assemblies and websites, and the analysis runs on your computer.\nNeeds Node.js. Native binaries also need an engine such as Hopper, Ghidra or IDA.",
+      "category": "Reverse engineering"
+    },
+    {
+      "url": "https://github.com/obra/superpowers",
+      "description": "A complete development method for coding agents, as a set of skills that start by themselves when they fit.\nBefore writing code the agent asks what you really want, shows you a design and writes a plan. Then it builds the plan task by task with test-driven development, and its subagents review each other's work.\nAlso has skills for systematic debugging, git worktrees, code review and finishing a branch. Each CLI needs its own install.",
+      "category": "Development workflow"
+    },
+    {
+      "url": "https://github.com/HKUDS/CLI-Anything",
+      "description": "Gives agents a command line for software that was made for people.\nCLI-Hub finds and installs ready-made CLIs, for example for GIMP, Blender or LibreOffice. When there is none for a program, the plugin makes your agent generate a new one from its source.\nNeeds Python 3.10 or later. A CLI that drives a desktop program also needs that program.",
+      "category": "Agent tools"
+    },
+    {
+      "url": "https://github.com/open-gsd/gsd-core",
+      "description": "GSD Core (Git. Ship. Done.) takes an agent through a project one phase at a time: discuss, plan, execute, verify, ship.\nResearch, planning and execution run in subagents with a fresh context, so your main session stays light and its quality does not drop as the conversation grows.\nIt continues get-shit-done, which is archived. Needs Node.js for its installer.",
+      "category": "Development workflow"
+    },
+    {
+      "url": "https://github.com/pbakaus/impeccable",
+      "description": "Design skills for your agent, to get interfaces that do not look generated.\nCommands such as bolder, quieter, typeset and polish each make one precise change to a page or a component. Critique scores a design and says what to fix first, and audit checks accessibility, performance and responsive behaviour.\nA detector with fixed rules, which needs no model, finds the usual signs of AI design. Strongest on interfaces that already exist.",
+      "category": "Design"
+    },
+    {
+      "url": "https://github.com/DietrichGebert/ponytail",
+      "description": "Makes your agent think like a lazy senior developer: the best code is the code you never wrote.\nBefore writing anything it checks whether the thing is needed, whether the project, the standard library or the platform already has it, and only then writes the minimum that works. Validation, security and accessibility are never cut.\nAlso has commands that review a change or audit a whole repository.",
+      "category": "Code quality"
+    },
+    {
+      "url": "https://github.com/cline/cline/tree/main/.agents/skills/opentui",
+      "description": "OpenTUI is a comprehensive skill designed for developers looking to create terminal user interfaces (TUIs) using the OpenTUI framework.\nThis skill provides detailed guidance on utilizing the core imperative API, as well as React and Solid reconciler options for building interactive and responsive TUIs.\nIt encompasses a wide range of functionalities, including component creation, layout management, keyboard handling, animations, and testing, making it a valuable resource for any TUI development task.",
+      "category": "Developer tools"
+    }
+  ]
+}

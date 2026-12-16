@@ -13,6 +13,7 @@ import { mainCommandPalette } from '../commands/CommandPalette';
 import type { ApplyRequest, Dialog, ImproverHost, Read } from './controller';
 import * as TuiPromptReader from './tui-prompt-reader';
 import { app, openSessions, sessionMap } from '../../app/shell/state';
+import { followKeys, isShortcut } from '../../app/shortcuts/bindings';
 import { platformIsMac, showSession } from '../../terminal/terminal-manager';
 import { ICONS } from '../../ui/icons';
 import { cleanDisplayName } from '../../ui/utils';
@@ -161,7 +162,6 @@ function OverlayBody({ controller }: { controller: PromptImproverController }) {
 type Published = {
   initPromptImprover?: () => Promise<void>;
   updatePromptImproverButton?: () => void;
-  isPromptImproverKey?: (event: KeyboardEvent) => boolean;
   openPromptImprover?: (options?: { anchor?: Element | null }) => void;
   sessionCanImprove?: (session: Session | null | undefined) => boolean;
 };
@@ -215,8 +215,6 @@ export function setupPromptImproverMain(): { controller: PromptImproverControlle
     const { title, folder } = sessionLabel(target.session);
     made.show(made.newDialog({ sessionId: target.sessionId, cli, title, folder, read, original: read.text }, { entry: target.entry }));
   };
-  const isKey = (event: KeyboardEvent) => event.code === 'KeyP' && event.shiftKey && !event.altKey
-    && (g().isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey);
 
   const offs: unknown[] = [];
   offs.push(api()?.onPromptImproverSettingsChanged?.((settings) => { made.settings = settings; update(); }));
@@ -226,7 +224,7 @@ export function setupPromptImproverMain(): { controller: PromptImproverControlle
     api().promptImproverApplied(request ? request.id : undefined, result);
   }));
   const onKey = (event: KeyboardEvent & { _promptImproverHandled?: boolean }) => {
-    if (!isKey(event) || event._promptImproverHandled) return;
+    if (!isShortcut('improve-prompt', event) || event._promptImproverHandled) return;
     event.preventDefault();
     event._promptImproverHandled = true;
     if (made.dialog) made.close();
@@ -241,7 +239,8 @@ export function setupPromptImproverMain(): { controller: PromptImproverControlle
     button = document.createElement('button');
     button.id = 'prompt-improver-btn';
     button.type = 'button';
-    button.title = `Improve prompt (${g().isMac ? '⌘⇧P' : 'Ctrl+Shift+P'})`;
+    const opener = button;
+    followKeys('improve-prompt', (keys) => { opener.title = `Improve prompt${keys}`; });
     button.setAttribute('aria-label', 'Improve prompt');
     button.setAttribute('aria-haspopup', 'dialog');
     button.innerHTML = g().ICONS.sparkle(16);
@@ -261,7 +260,6 @@ export function setupPromptImproverMain(): { controller: PromptImproverControlle
   const fns: ImproverFunctions = {
     initPromptImprover,
     updatePromptImproverButton: update,
-    isPromptImproverKey: isKey,
     openPromptImprover: () => open(),
     sessionCanImprove: canImprove,
   };

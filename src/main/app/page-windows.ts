@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Pages in a window of their own: the Task Manager and Stats, and the small
+// Pages in a window of their own: the Task Manager, Stats, Notifications, and the small
 // window every page of its own opens in, with its place, its size and its pin
 // remembered per kind. Moved from main.js unchanged; main.js's state is read
 // through `get` when a window opens.
@@ -50,14 +50,14 @@ export interface PageWindowsDeps {
   screen: Pick<Screen, 'getAllDisplays'>;
 }
 
-// --- Pages in a window of their own: the Task Manager and Stats ---
-// From the button in their tab's tooltip: a small window that can stay above
-// the others, so the numbers stay in sight while working. Each remembers its
-// place and size, and whether it stays on top (the Task Manager does at
-// first). They close with the main window.
+// --- Pages in a window of their own: the Task Manager, Stats and Notifications ---
+// From the button in their icon's tooltip: a small window that can stay above the others, to keep in sight while
+// working. Each remembers its place and size, and whether it stays on top (the Task Manager does at first). They
+// close with the main window.
 export const TOOL_WINDOWS: Record<string, PageWindowSpec & { page: string }> = {
   'task-manager': { page: 'task-manager.html', title: 'Task Manager', width: 640, height: 560, minWidth: 380, minHeight: 280, onTop: true },
   stats: { page: 'stats.html', title: 'Stats', width: 760, height: 720, minWidth: 420, minHeight: 320, onTop: false },
+  notifications: { page: 'notifications.html', title: 'Notifications', width: 460, height: 620, minWidth: 320, minHeight: 280, onTop: false },
 };
 
 export function createPageWindows(get: () => PageWindowsDeps) {

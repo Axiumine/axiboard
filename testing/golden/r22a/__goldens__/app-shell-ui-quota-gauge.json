@@ -238,7 +238,7 @@
           "args": []
         },
         {
-          "method": "getProcessUsage",
+          "method": "getSidebarCounts",
           "args": []
         },
         {
@@ -246,23 +246,7 @@
           "args": []
         },
         {
-          "method": "getActiveSessions",
-          "args": []
-        },
-        {
-          "method": "getProcessUsage",
-          "args": []
-        },
-        {
-          "method": "getProcessUsage",
-          "args": []
-        },
-        {
-          "method": "getActiveSessions",
-          "args": []
-        },
-        {
-          "method": "getProcessUsage",
+          "method": "getSidebarCounts",
           "args": []
         },
         {
@@ -274,7 +258,7 @@
           "args": []
         },
         {
-          "method": "getProcessUsage",
+          "method": "getSidebarCounts",
           "args": []
         },
         {
@@ -282,23 +266,7 @@
           "args": []
         },
         {
-          "method": "getActiveSessions",
-          "args": []
-        },
-        {
-          "method": "getProcessUsage",
-          "args": []
-        },
-        {
-          "method": "getProcessUsage",
-          "args": []
-        },
-        {
-          "method": "getActiveSessions",
-          "args": []
-        },
-        {
-          "method": "getProcessUsage",
+          "method": "getSidebarCounts",
           "args": []
         },
         {
@@ -310,7 +278,7 @@
           "args": []
         },
         {
-          "method": "getProcessUsage",
+          "method": "getSidebarCounts",
           "args": []
         },
         {
@@ -318,23 +286,7 @@
           "args": []
         },
         {
-          "method": "getActiveSessions",
-          "args": []
-        },
-        {
-          "method": "getProcessUsage",
-          "args": []
-        },
-        {
-          "method": "getProcessUsage",
-          "args": []
-        },
-        {
-          "method": "getActiveSessions",
-          "args": []
-        },
-        {
-          "method": "getProcessUsage",
+          "method": "getSidebarCounts",
           "args": []
         },
         {
@@ -346,7 +298,135 @@
           "args": []
         },
         {
+          "method": "getSidebarCounts",
+          "args": []
+        },
+        {
           "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getSidebarCounts",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getSidebarCounts",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getSidebarCounts",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getSidebarCounts",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getSidebarCounts",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getSidebarCounts",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getSidebarCounts",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getSidebarCounts",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getSidebarCounts",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getSidebarCounts",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getSidebarCounts",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "getSidebarCounts",
+          "args": []
+        },
+        {
+          "method": "getProcessUsage",
+          "args": []
+        },
+        {
+          "method": "getSidebarCounts",
           "args": []
         },
         {
@@ -434,6 +514,7 @@
           "memory:",
           "stats:active",
           "task-manager-tab:",
+          "notifications-btn:",
           "global-settings-btn:"
         ],
         "searchPlaceholder": "Search sessions...",

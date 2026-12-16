@@ -45,9 +45,15 @@ function NewSessionPopover({ options, popoverRef }: { options: PopoverOption[]; 
 /** The React root of the popover open now. */
 let openRoot: Element | null = null;
 
+/** Closes the popover, when one is open. */
+export function closeNewSessionPopover(): void {
+  if (openRoot) unmountIsland(openRoot, { sync: true });
+  openRoot = null;
+}
+
 export function showNewSessionPopover(project: LaunchProject, anchorEl: HTMLElement): void {
   // Remove any existing popover
-  if (openRoot) unmountIsland(openRoot, { sync: true });
+  closeNewSessionPopover();
   // Its React root is an element of its own, never in the page: the popover is portalled to the end of the body.
   const root = document.createElement('div');
   openRoot = root;
@@ -55,9 +61,7 @@ export function showNewSessionPopover(project: LaunchProject, anchorEl: HTMLElem
   const target = overlayTarget('menu');
   let popover: HTMLDivElement | null = null;
   const close = (): void => {
-    if (openRoot !== root) return;
-    openRoot = null;
-    unmountIsland(root, { sync: true });
+    if (openRoot === root) closeNewSessionPopover();
   };
 
   // One pair of rows per CLI, built from what main reports rather than

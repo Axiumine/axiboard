@@ -53,6 +53,7 @@ const GLOBALS = {
   'command-catalog-model': 'CommandCatalogModel',
   'env-files-model': 'EnvFilesModel',
   'prompt-improver-model': 'PromptImproverModel',
+  'settings-choices': 'SettingsChoices',
   'settings-model': 'SettingsModel',
   'markdown-links': 'MarkdownLinks',
   'terminal-links': 'TerminalFileLinks',

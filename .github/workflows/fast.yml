@@ -1,9 +1,12 @@
-# The fast suite: every pull request into main.
+# The checks and the tests of a pull request from outside: a fork's, or Dependabot's. A pull request of ours waits for
+# none: they all run when a version is tagged, before its release (release.yml). By hand, from the Actions tab, they run
+# on any branch.
 name: Fast suite
 
 on:
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,6 +18,7 @@ concurrency:
 jobs:
   fast:
     name: fast
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork || github.event.pull_request.user.login == 'dependabot[bot]'
     # Our private runners. A pull request from a fork runs on a GitHub-hosted
     # runner: code from outside never runs on our machines.
     runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || fromJSON('["self-hosted","Linux","X64"]') }}
@@ -23,8 +27,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
-      # A change to Markdown files in the root and docs/ cannot break the suite. The job still runs and
-      # passes, so that the required check is reported (a workflow skipped by paths-ignore never is).
+      # A change to Markdown files in the root and docs/ cannot break the suite.
       - id: scope
         uses: ./.github/actions/docs-only
       - if: steps.scope.outputs.docs-only != 'true'

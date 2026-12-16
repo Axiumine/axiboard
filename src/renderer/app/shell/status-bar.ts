@@ -15,6 +15,8 @@ import { createElement } from 'react';
 import { mountIsland } from '../mount';
 import { every } from './scheduler';
 import { queryInPage, queryAllInPage } from '../../views/sidebar/page-lookups';
+import { refreshSidebarCounts } from '../../views/sidebar/sidebar-counts';
+import { setTabFigure } from '../../views/sidebar/tab-figures';
 import {
   StatusBar, UpdateToast, updateStatusBar, updateToastView,
   type QuotaGroupView, type QuotaRow,
@@ -24,6 +26,7 @@ import { loadProjects } from './projects';
 import { initFilePanel } from '../../views/files/file-panel';
 import { claudeAccounts, loadClaudeAccounts, sessionInFront, severalAccounts } from '../../state/claude-accounts';
 import type { ClaudeAccountsAnswer } from '../../state/claude-accounts';
+import { ramShare } from '../../../../shared/src/icon-figure';
 import * as UsageChart from '../../../../shared/src/usage-chart';
 import { processViewerMain } from '../../views/task-manager/island';
 import { commandsMain } from '../../views/commands/CommandPalette';
@@ -69,6 +72,7 @@ export function renderDefaultStatus(): void {
   const projectCount = (app.cachedProjectTreeAll?.projects || []).filter(p => p.status === 'active').length;
   if (projectCount > 0) parts.push(`${projectCount} project${projectCount === 1 ? '' : 's'}`);
   updateStatusBar({ info: parts.join(' \u00b7 ') });
+  setTabFigure('projects', projectCount);
 }
 
 // RAM and disk after the counts: what Axiboard and its sessions use / what
@@ -115,12 +119,15 @@ export async function refreshResourceStatus(): Promise<void> {
   if (document.hidden) return;
   // A project's window shows session rows too, but no status bar.
   const showStatus = !!el('statusBarResources') && !projectWindow() && !sessionWindow();
+  // The sidebar's plans and opened files, counted at the same pace.
+  if (showStatus) void refreshSidebarCounts();
   try {
     const usage = await window.api.getProcessUsage();
     app.sessionMemoryById = UsageChart.sessionMemory(usage as Parameters<typeof UsageChart.sessionMemory>[0]) as unknown as typeof app.sessionMemoryById;
     queryAllInPage('.session-ram[data-session-id]').forEach((el) => paintSessionMemory(el as HTMLElement));
     if (!showStatus) return;
     const status = UsageChart.resourceStatus(usage as Parameters<typeof UsageChart.resourceStatus>[0]);
+    setTabFigure('tasks', ramShare(usage as Parameters<typeof ramShare>[0]));
     // Each part in amber or red when it gets close to its limit.
     const parts = [[status.ram, status.ramLevel], [status.disk, status.diskLevel]].filter(([text]) => text);
     updateStatusBar({

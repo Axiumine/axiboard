@@ -7,13 +7,76 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-16
+
 ### Added
 
-- In the Task Manager's disk ring, every folder of a project, and **Other files**, opens to its ten largest entries (folders and files, with what the rest adds up to); every folder in them opens in turn. A folder that holds a project says so.
+- A new untitled file, with `Cmd+Shift+N` on macOS and `Ctrl+Shift+N` on Windows and Linux, from any window of Axiboard, a terminal included: an empty editor in a window of its own, for a text to paste. It is in no file until you save it: Save asks where, starting in the folder of the session or project you are in (else the projects' folder), and suggests `.md`; any extension will do. Closing it, or quitting, with text in it asks first.
+- New, for where you are, with `Cmd+N` on macOS: in a session, one like it; in a project, its usual session, or a new file, phase or todo on the Files, Plan and Todos tabs; in the list of projects, a new project.
+- The + menu of the project or folder you are in, with `Cmd+Shift+J` or `Ctrl+Shift+J`, to choose in with the arrows and Enter.
+- Settings › Shortcuts: change or remove the app's shortcuts, the Session Overview's, Commands' and Improve prompt's among them, and give keys to 37 more commands that start with none: fork, split, rename or stop a session, the tabs of a project, the sidebar, and others. It refuses keys the system or the editor use, and says when a terminal's program or another command has them.
+- The OpenTUI skill, for building terminal user interfaces, is one of the installers that come with the app, in a new category, Developer tools.
+
+## [1.14.1] - 2026-12-16
+
+### Changed
+
+- "Copy file path" is beside the path of every open file, the ones beside a session's terminal too; it is larger, and lights up with the pointer on the name or the path.
+
+### Fixed
+
+- A project's note moves by the whole of its bar, its path too. It is no longer left held by the pointer, with nothing in it to click, when the release of the mouse is lost to a menu or another window.
+
+## [1.14.0] - 2026-12-16
+
+### Added
+
+- Installers, the last tab of a session's Commands: a list of skills, plugins and frameworks an agent can install, by category. Insert the install prompt in the session, run it there, or run it in the background with no session; how it ended is kept and goes to the notification center. Add, change and delete entries; the first six come with the app, from a JSON file that pull requests can add to.
+- Settings › Installers: whether to ask first, where to install, the CLI and the time limit of the installs in the background, the install prompt, import and export of your entries, and the way back to the app's.
+
+### Changed
+
+- The tabs of Settings go to a second row when there is no room for all of them, instead of scrolling out of sight.
+- A number wider than its icon, such as the app's version on the gear, is no longer squeezed to the icon's width: it has the size of the others and comes out at both sides.
+
+### Fixed
+
+- The prompt improver no longer takes a menu of Codex 0.177 ("Trust this folder?", "Hooks need review") for the prompt you are writing.
+
+## [1.13.0] - 2026-12-16
+
+### Added
+
+- The notification center: every notification is kept, in a bubble that the new bell on top of the sidebar opens, or in a window of its own. Unread, read and archived ones, each moved or deleted alone or all at once; a click opens the session. A session's own alerts share one unread line, with how many times it was raised in its icon.
+- `notify_user`, a tool for the sessions' agents: ask to be notified when something is done, and the agent tells you at that moment and goes on with its work.
+- Settings › Notifications: which notifications there are, the number in the bell, and after how many days the read ones are archived and the archived ones deleted. Desktop Notifications moved there from Application.
+- Paired phones can read and change the same list (Axiboard Mobile of the same version).
+
+### Changed
+
+- A message from an agent to you (`send_message` to `owner`) is kept in the notification center. It no longer disappears when its session goes on working, and no longer marks the session as waiting for you.
+
+## [1.12.0] - 2026-12-16
+
+### Added
+
+- The icons on top of the sidebar have a number in their lower part: the active projects, the running sessions, the plans, the open files, the Claude accounts, the share of the computer's memory Axiboard and its sessions use, and the app's version on the gear.
+- A paired phone can ask how many plans and opened files there are, for the same numbers on its tabs (Axiboard Mobile of the same version).
+
+## [1.11.0] - 2026-12-15
+
+### Added
+
+- In the Task Manager's disk ring, every folder of a project, and **Other files**, opens to its ten largest entries, folders and files; every folder in them opens in turn, and **N more** opens to the next hundred. A folder that holds a project says so. The projects behind "N other projects" open to their folders, too.
+- The Task Manager shows how much disk the code graphs of codebase-memory-mcp take: in the disk's ring, and in a table of their own, in all, for each project, and those nothing uses any more, because their folder is gone or is in no project. **Free** deletes the graphs whose folder is gone; any other can be deleted or indexed again one by one.
+- In the Task Manager, a button at the top right of each card gives it the whole page (Esc goes back).
+- A terminal that runs has a **Stop** button on its row in a project's list, where a session has Archive. It asks first, as the Stop of the right-click menu does.
+- A paired phone can open the folders of the Task Manager's disk ring, see how much disk the code graphs take, delete them and index them again (Axiboard Mobile of the same version).
 
 ### Changed
 
 - The disk ring measures the projects several at a time instead of one after the other, so the first measurement is faster.
+- Under the Task Manager's cards a switch picks the table, **RAM** or **Disk**; **Merge views** shows both, each under its card. The page takes all the width there is.
 
 ### Fixed
 

@@ -33,6 +33,9 @@ export type ListedFile = { filePath: string; filename: string; displayPath: stri
 /** get-opened-files, set-file-pinned, remove-opened-file: the opened files, most recent first, and the pinned files and project groups. */
 export type OpenedFilesAnswer = { opened: (ListedFile & { openedAt: string })[]; pinned: ListedFile[]; pinnedProjects: string[] };
 
+/** get-sidebar-counts: how many plans there are, and the paths of the opened files, without reading any of them. */
+export type SidebarCounts = { plans: number; openedFiles: string[] };
+
 /** An agent file (CLAUDE.md, AGENTS.md, memory…) of get-memories. */
 export type MemoryFile = { filename: string; filePath: string; modified: string; displayPath: string; source?: string };
 
@@ -108,4 +111,9 @@ export type SessionAlert = {
   diffId?: string;
   /** When the computer raised it: the same alert has the same time. */
   at?: number;
+  /**
+   * Its own line in the notification centre, when an agent sent it (notify_user, or a
+   * message to the user): not about the session waiting, so it does not stand or get cleared.
+   */
+  notificationId?: number;
 };

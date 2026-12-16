@@ -40,6 +40,7 @@
           "memory:",
           "stats:",
           "task-manager-tab:",
+          "notifications-btn:",
           "global-settings-btn:"
         ],
         "searchPlaceholder": "Search sessions...",
@@ -655,6 +656,10 @@
           ]
         },
         {
+          "method": "getSidebarCounts",
+          "args": []
+        },
+        {
           "method": "getProcessUsage",
           "args": []
         },
@@ -731,6 +736,34 @@
           "args": []
         },
         {
+          "method": "onNotificationsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSetting",
+          "args": [
+            "global"
+          ]
+        },
+        {
+          "method": "onOpenedFilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAppVersion",
+          "args": []
+        },
+        {
           "method": "onSidebarWindowCloseRequested",
           "args": [
             "[fn]"
@@ -751,6 +784,34 @@
         {
           "method": "getHarnesses",
           "args": []
+        },
+        {
+          "method": "onPlaceFolderAsked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "pauseShortcuts",
+          "args": [
+            false
+          ]
+        },
+        {
+          "method": "onShortcutsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getShortcuts",
+          "args": []
+        },
+        {
+          "method": "getNotifications",
+          "args": [
+            "unread"
+          ]
         },
         {
           "method": "getActiveTerminals",

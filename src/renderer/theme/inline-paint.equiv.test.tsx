@@ -70,9 +70,9 @@ import { Transcript } from '../views/transcript/Transcript';
 import { renderToolUse } from '../views/transcript/entries';
 import type { EntryView } from '../views/transcript/entries';
 // task manager
-import { Summary } from '../views/task-manager/Summary';
+import { DiskCard, MemoryCard } from '../views/task-manager/Summary';
 import type { Snapshot } from '../views/task-manager/controller';
-import type { ProcessUsage, TaskManagerHost } from '../views/task-manager/types';
+import type { ProcessUsage } from '../views/task-manager/types';
 // pull requests
 import { PrdLabel } from '../views/pull-requests/conversation';
 import { PrRepoTag } from '../views/pull-requests/list';
@@ -379,7 +379,7 @@ scenario('task-manager-ring', {
       drawn: true, data, error: null, expanded: new Set(), stopAsked: new Set(), stopInFlight: new Set(), killAsked: new Set(), activeSlice: null,
       projectDisk: null, openLegend: new Set(), diskDirs: new Map(), mem: { slices: memory.slices }, disk: { slices: disk.slices, level: disk.level },
     } as unknown as Snapshot;
-    await render(container, <Summary snap={snap} data={data} host={{} as TaskManagerHost} />);
+    await render(container, <div className="pm-summary"><MemoryCard snap={snap} data={data} /><DiskCard snap={snap} data={data} /></div>);
   },
 });
 

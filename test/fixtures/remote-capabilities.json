@@ -71,6 +71,18 @@
   "params": 2,
   "kind": "channel"
  },
+ "delete-all-notifications": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "delete-graphs": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "delete-notifications": {
+  "params": 1,
+  "kind": "channel"
+ },
  "delete-project": {
   "params": 1,
   "kind": "channel"
@@ -207,6 +219,10 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-disk-folder-children": {
+  "params": 3,
+  "kind": "channel"
+ },
  "get-effective-settings": {
   "params": 1,
   "kind": "channel"
@@ -263,6 +279,10 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-graph-usage": {
+  "params": 1,
+  "kind": "channel"
+ },
  "get-harnesses": {
   "params": 0,
   "kind": "channel"
@@ -286,6 +306,10 @@
  "get-memories": {
   "params": 0,
   "kind": "local"
+ },
+ "get-notifications": {
+  "params": 2,
+  "kind": "channel"
  },
  "get-opened-files": {
   "params": 0,
@@ -412,6 +436,10 @@
   "kind": "channel"
  },
  "get-session-states": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-sidebar-counts": {
   "params": 0,
   "kind": "channel"
  },
@@ -551,6 +579,14 @@
   "params": 3,
   "kind": "local"
  },
+ "move-all-notifications": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "move-notifications": {
+  "params": 2,
+  "kind": "channel"
+ },
  "paste-project-entry": {
   "params": 5,
   "kind": "local"
@@ -589,6 +625,10 @@
  },
  "read-session-tail": {
   "params": 2,
+  "kind": "channel"
+ },
+ "reindex-graph": {
+  "params": 1,
   "kind": "channel"
  },
  "remove-opened-file": {

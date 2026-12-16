@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The alerts of the sessions (session-alerts.ts), the computer's notifications
+// (desktop-notifications.ts) and the notification centre that keeps them
+// (notification-center.ts), put together from what main.ts has: which windows
+// there are and what they show, the sessions' names and projects, the settings.
+// main.ts's state is read through the functions of `deps` when it is needed.
+
+import { createDesktopNotifications, createLookingCheck } from '../desktop-notifications';
+import { createSessionAlerts } from '../session-alerts';
+import '../remote-notifications';
+import type { AlertWiringDeps } from './session-alert-wiring-types';
+
+/** How often what is too old leaves the notification centre. */
+const SWEEP_MS = 24 * 60 * 60 * 1000;
+
+/** A session's name as the lists show it, on one short line; '' without one. */
+function titleIn({ live, row, meta }: AlertWiringDeps['sessions'], sessionId: string): string {
+  const known = row(sessionId);
+  const name = meta(sessionId)?.name || known?.aiTitle || known?.summary || live(sessionId)?._cliTitle || '';
+  return name.replace(/<\/?[a-zA-Z][^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+}
+
+/** The name of the project a session is filed in, else of the one its folder is in. */
+function projectIn({ sessions, projects }: AlertWiringDeps, sessionId: string): string | null {
+  const filed = sessions.meta(sessionId)?.projectId;
+  const project = filed ? projects.byId(filed) : projects.ofFolder(sessions.live(sessionId)?.projectPath || sessions.row(sessionId)?.projectPath);
+  return project?.name ?? null;
+}
+
+/** Brings the window that shows a session to the front, and the session in it. */
+function sessionOpener({ app, windows }: Pick<AlertWiringDeps, 'app' | 'windows'>) {
+  return function openSession(sessionId: string): void {
+    const own = windows.ofSession(sessionId);
+    if (own) {
+      windows.bringForward(own);
+      return;
+    }
+    const main = windows.main();
+    if (!main || main.isDestroyed()) {
+      windows.createMain();
+      return;
+    }
+    windows.showMain(main);
+    if (process.platform === 'darwin') app.focus({ steal: true });
+    main.webContents.send('open-session-alert', sessionId);
+  };
+}
+
+function createAlertCentre(deps: AlertWiringDeps) {
+  const { app, emit, addSink, log, settings, windows, sessions } = deps;
+  const bringSession = sessionOpener(deps);
+  const titleOf = (sessionId: string) => titleIn(sessions, sessionId);
+  const isLooking = createLookingCheck({
+    powerMonitor: deps.powerMonitor, focusedWindow: windows.focused, mainWindow: windows.main, frontSessionId: sessions.front, sessionWindow: windows.ofSession,
+  });
+  const desktop = createDesktopNotifications({
+    Notification: deps.Notification, enabled: () => settings().desktopNotifications, log,
+    open: (sessionId) => { sessionAlerts.opened(sessionId); bringSession(sessionId); },
+  });
+  const sessionAlerts = createSessionAlerts({
+    emit, titleOf, isLooking, onPhone: sessions.onPhone, show: desktop.show, close: desktop.close,
+    wanted: kind => (kind === 'finished' ? settings().notifyFinished : settings().notifyAttention),
+    record: alert => notifications.record(alert),
+    seen: sessionId => notifications.seen(sessionId),
+    unreadSessions: () => notifications.unreadSessions(),
+  });
+  const notifications = deps.createCenter({
+    emit, settings, show: desktop.show, close: desktop.close,
+    about: sessionId => ({ session: titleOf(sessionId), project: projectIn(deps, sessionId) }),
+    isSeen: sessionId => isLooking(sessionId) || sessions.onPhone(sessionId),
+    alerts: { standing: () => sessionAlerts.snapshot().map(alert => alert.sessionId), read: sessionAlerts.read },
+    openSession: (sessionId) => {
+      if (!sessions.live(sessionId) && !sessions.row(sessionId)) return false;
+      bringSession(sessionId);
+      return true;
+    },
+  });
+
+  addSink(sessionAlerts.eventSink);
+  addSink((channel, args) => {
+    notifications.hear(channel, args);
+    const win = channel === 'notifications-changed' ? windows.ofNotifications() : undefined;
+    if (win && !win.isDestroyed()) win.webContents.send(channel, ...args);
+  });
+  app.on('browser-window-focus', () => sessionAlerts.refresh());
+  notifications.sweep();
+  setInterval(() => { notifications.sweep(); }, SWEEP_MS).unref();
+  return { sessionAlerts, notifications };
+}
+
+module.exports = { createAlertCentre, SWEEP_MS };

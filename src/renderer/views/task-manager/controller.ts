@@ -9,9 +9,15 @@
 // ring colours follow the same steps.
 import type * as UsageChartModule from '../../../../shared/src/usage-chart';
 import { appGlobals, legacy } from './legacy';
-import { DiskDirs, dirOfRow, isDirOpen } from './disk-dirs';
-import type { DiskDirState, DiskEntry, Owner, ProcessUsage, ProjectDisk, TaskManagerHost, OwnerRef } from './types';
+import { DiskDirs, dirOfRow, entriesShown } from '../../../../shared/src/disk-tree';
+import type { DiskDirState, DiskFolderAnswer } from '../../../../shared/src/disk-tree';
+import type { Owner, ProcessUsage, ProjectDisk, TaskManagerHost, OwnerRef } from './types';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
+import { withGraphs } from '../../../../shared/src/graph-groups';
+import { GraphStore } from './graph-store';
+import { LayoutStore } from './layout-store';
+import type { GraphsSnapshot } from './graph-store';
+import type { Layout } from './layout-store';
 
 type Colors = UsageChartModule.Colors;
 type Slice = UsageChartModule.Slice<Owner>;
@@ -30,6 +36,8 @@ export type Snapshot = {
   openLegend: ReadonlySet<string>;
   /** The folders opened in the disk legend, by path. */
   diskDirs: ReadonlyMap<string, DiskDirState>;
+  layout: Layout;
+  graphs: GraphsSnapshot;
   /** The memory ring, made when the legacy view drew it. */
   mem: { slices: Slice[] } | null;
   /** The disk ring of the first disk, likewise. */
@@ -39,7 +47,7 @@ export type Snapshot = {
 interface TaskManagerApi {
   getProcessUsage(): Promise<ProcessUsage>;
   getProjectDiskUsage?: (again?: boolean) => Promise<ProjectDisk | null>;
-  getDiskFolderChildren?: (dir: string, again?: boolean) => Promise<{ ok: boolean; entries?: DiskEntry[]; others?: { count: number; bytes: number } } | null>;
+  getDiskFolderChildren?: (dir: string, again?: boolean, limit?: number) => Promise<DiskFolderAnswer | null>;
   stopOwner(ref: OwnerRef): Promise<{ ok?: boolean; error?: string } | null>;
   forceStopOwner(ref: OwnerRef): Promise<{ ok?: boolean; error?: string } | null>;
   killOwnedProcess(ref: OwnerRef, pid: number, force: boolean): Promise<{ ok?: boolean; error?: string } | null>;
@@ -79,6 +87,8 @@ export class TaskManagerController {
   private readonly statusEl: HTMLElement | null;
   private readonly refreshBtn: HTMLElement | null;
   private readonly viewer: HTMLElement | null;
+  readonly graphs = new GraphStore(() => { this.render(); });
+  readonly layout = new LayoutStore(() => { this.render(); });
 
   data: ProcessUsage | null = null;
   error: string | null = null;
@@ -93,7 +103,7 @@ export class TaskManagerController {
   private activeSlice: string | null = null;
   private projectDisk: ProjectDisk | null = null;
   private readonly openLegend = new Set<string>();
-  private readonly diskDirs = new DiskDirs((dir, again) => api().getDiskFolderChildren?.(dir, again), () => { this.render(); });
+  private readonly diskDirs = new DiskDirs((dir, again, limit) => api().getDiskFolderChildren?.(dir, again, limit), () => { this.render(); });
 
   private snapshot: Snapshot;
   private readonly listeners = new Set<() => void>();
@@ -141,6 +151,7 @@ export class TaskManagerController {
       projectDisk: this.projectDisk,
       openLegend: new Set(this.openLegend),
       diskDirs: this.diskDirs.snapshot(),
+      layout: this.layout.snapshot(), graphs: this.graphs.snapshot(),
       mem,
       disk,
     };
@@ -166,7 +177,7 @@ export class TaskManagerController {
       if (disks.length) {
         const ring = UsageChart.diskSlices(disks[0]!, { projects: this.projectDisk?.projects, previous: this.diskColors });
         this.diskColors = ring.colors;
-        disk = { slices: ring.slices, level: ring.level };
+        disk = { slices: withGraphs(ring.slices, this.graphs.snapshot().usage?.totalBytes ?? null), level: ring.level };
       }
     }
     this.snapshot = this.makeSnapshot(mem, disk);
@@ -196,6 +207,7 @@ export class TaskManagerController {
       const [usage, disk] = await Promise.all([
         api().getProcessUsage(),
         api().getProjectDiskUsage ? api().getProjectDiskUsage!().catch(() => null) : null,
+        this.graphs.load(),
       ]);
       this.data = usage;
       if (disk?.ok) this.projectDisk = disk;
@@ -301,7 +313,7 @@ export class TaskManagerController {
     const opening = !this.openLegend.has(id);
     if (opening) this.openLegend.add(id); else this.openLegend.delete(id);
     const dir = opening ? dirOfRow(id, this.diskMount()) : null;
-    if (dir) void this.diskDirs.load(dir);
+    if (dir) void this.diskDirs.load(dir, entriesShown(this.openLegend, dir));
     this.render();
   }
 
@@ -311,9 +323,9 @@ export class TaskManagerController {
   }
 
   async measureDisks(): Promise<void> {
-    const disk = await api().getProjectDiskUsage?.(true).catch(() => null);
+    const [disk] = await Promise.all([api().getProjectDiskUsage?.(true).catch(() => null), this.graphs.load(true)]);
     if (disk?.ok) this.projectDisk = disk;
-    void this.diskDirs.refresh(dir => isDirOpen(this.openLegend, dir, this.diskMount()));
+    void this.diskDirs.refresh(this.openLegend, this.diskMount());
     this.render();
   }
 

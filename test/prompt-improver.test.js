@@ -51,10 +51,12 @@ test('answers: Claude result JSON, Codex -o file, OpenCode text events; errors f
     { type: 'step_finish', sessionID: 's', part: {} },
   ].map((e) => JSON.stringify(e)).join('\n');
   assert.deepEqual(R.parseOpencode({ stdout: events, code: 0 }), { text: '<improved_prompt>a\nb</improved_prompt>' });
+  assert.deepEqual(R.parseOpencode({ stdout: events, code: 0 }, { last: true }), { text: 'b</improved_prompt>' });
   assert.deepEqual(R.parseOpencode({ stdout: JSON.stringify({ type: 'error', error: { name: 'ProviderAuthError', data: { message: 'No key' } } }), code: 1 }), { error: 'No key' });
 
   assert.match(R.failureMessage('codex', { code: 127, stderr: 'zsh: command not found: codex' }), /Codex was not found in your login shell/);
   assert.match(R.failureMessage('claude', { timedOut: true, timeoutSec: 90 }), /longer than 90 s/);
+  assert.match(R.failureMessage('claude', { code: 127, page: 'Installers' }), /another CLI in Settings → Installers\.$/);
   assert.equal(R.failureMessage('claude', { code: 1, stderr: 'boom' }), null);
 });
 

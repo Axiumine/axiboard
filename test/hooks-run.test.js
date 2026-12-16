@@ -232,7 +232,7 @@ test('pre-commit fails, with the output of the check, when a check fails', async
   assert.equal(text, 'ok   check-code-caps.ts (Ns)\nFAIL secrets (Ns)\nnotes.md\npre-commit: failed. Fix the above, or see docs/quality-gates.md.\n');
 });
 
-test('pre-push runs the static checks, then the tests, with git\'s refs on the standard input of the phone-app check', async (t) => {
+test('pre-push runs the static checks and no test, with git\'s refs on the standard input of the phone-app check', async (t) => {
   const { root, stubs } = repository(t);
   put(root, 'tracked.txt', 'x\n');
   git(root, 'add', 'tracked.txt');
@@ -250,31 +250,42 @@ test('pre-push runs the static checks, then the tests, with git\'s refs on the s
       'ok   check-code-caps.ts (Ns)',
       'ok   secrets (Ns)',
       'ok   phone app (shared/) (Ns)',
-      'ok   tests (Ns)',
       'pre-push: all checks passed in Ns\n',
     ].join('\n'),
   );
-  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent typecheck', 'test --silent']);
+  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent typecheck']);
   assert.equal(read(root, 'refs.log'), refs);
   assert.deepEqual(callsOf(root, 'secretlint'), ['--maskSecrets tracked.txt']);
   assert.deepEqual(callsOf(root, 'eslint'), ['. --max-warnings 0 --concurrency auto --cache --cache-location node_modules/.cache/eslint/']);
 });
 
-test('pre-push stops before any check on a Node that package.json does not accept, and says which one it needs', async (t) => {
+test('check runs the static checks, then the tests, and reads no refs', async (t) => {
   const { root, stubs } = repository(t);
-  const { status, text } = await hook('pre-push', { root, refs: () => '', node: 'v26.1.0' });
-  assert.equal(status, 1);
-  assert.match(text, /^pre-push: Axiboard needs Node >=\S+ <\d+; this is Node 26\.1\.0\. Switch to it \(\.nvmrc\)\.\n$/);
+  const { status, text } = await hook('check', { root, refs: () => assert.fail('nothing is pushed') });
+  assert.equal(status, 0, text);
+  assert.ok(text.endsWith('ok   phone app (shared/) (Ns)\nok   tests (Ns)\ncheck: all checks passed in Ns\n'), text);
+  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent typecheck', 'test --silent']);
+  assert.equal(read(root, 'refs.log'), '');
+});
+
+test('pre-push and check stop before any check on a Node that package.json does not accept, and say which one they need', async (t) => {
+  const { root, stubs } = repository(t);
+  for (const name of ['pre-push', 'check']) {
+    const { status, text } = await hook(name, { root, refs: () => '', node: 'v26.1.0' });
+    assert.equal(status, 1);
+    assert.match(text, /^[a-z-]+: Axiboard needs Node >=\S+ <\d+; this is Node 26\.1\.0\. Switch to it \(\.nvmrc\)\.\n$/);
+    assert.ok(text.startsWith(`${name}: `), text);
+  }
   assert.deepEqual(callsOf(stubs, 'npm'), []);
 });
 
-test('pre-push does not run the tests when a static check fails', async (t) => {
+test('check does not run the tests when a static check fails', async (t) => {
   const { root, stubs } = repository(t);
   put(stubs, 'failing', 'run --silent typecheck\n');
-  const { status, text } = await hook('pre-push', { root, refs: () => '' });
+  const { status, text } = await hook('check', { root, refs: () => '' });
   assert.equal(status, 1);
   assert.ok(text.startsWith('FAIL typecheck (Ns)\nfailed: run --silent typecheck\nok   check-strict-types.ts (Ns)\n'), text);
-  assert.ok(text.endsWith('ok   phone app (shared/) (Ns)\npre-push: failed. Fix the above, or see docs/quality-gates.md.\n'), text);
+  assert.ok(text.endsWith('ok   phone app (shared/) (Ns)\ncheck: failed. Fix the above, or see docs/quality-gates.md.\n'), text);
   assert.equal(text.includes('tests'), false);
   assert.equal(callsOf(stubs, 'npm').includes('test --silent'), false);
 });
@@ -296,7 +307,7 @@ test('an unknown hook, or none, prints the usage and exits 2', async () => {
   for (const argv of [[], ['post-commit'], ['--help']]) {
     let text = '';
     assert.equal(await main(argv, (chunk) => (text += chunk)), 2);
-    assert.equal(text, 'usage: node scripts/hooks.ts pre-commit|pre-push\n');
+    assert.equal(text, 'usage: node scripts/hooks.ts pre-commit|pre-push|check\n');
   }
 });
 
@@ -304,10 +315,10 @@ test('the command line of the repository prints the usage on stderr and exits 2'
   const none = cli('hooks.ts', []);
   assert.equal(none.status, 2);
   assert.equal(none.stdout, '');
-  assert.equal(none.stderr, 'usage: node scripts/hooks.ts pre-commit|pre-push\n');
+  assert.equal(none.stderr, 'usage: node scripts/hooks.ts pre-commit|pre-push|check\n');
 });
 
-test('the command line, in a repository of its own: both hooks pass and fail with their exit codes', (t) => {
+test('the command line, in a repository of its own: the hooks and check pass and fail with their exit codes', (t) => {
   const dir = copyScripts(t, ['hooks.ts', 'check-node.mjs']);
   put(dir, 'package.json', fs.readFileSync(path.join(REPO, 'package.json'), 'utf8'));
   isolateGit(t);
@@ -329,7 +340,7 @@ test('the command line, in a repository of its own: both hooks pass and fail wit
   assert.equal(read(dir, 'refs.log'), options.input);
 
   put(stubs, 'failing', 'test --silent\n');
-  const failed = cli('hooks.ts', ['pre-push'], options);
+  const failed = cli('hooks.ts', ['check'], options);
   assert.equal(failed.status, 1);
-  assert.match(failed.stderr, /FAIL tests \(\d+\.\ds\)\nfailed: test --silent\npre-push: failed\./);
+  assert.match(failed.stderr, /FAIL tests \(\d+\.\ds\)\nfailed: test --silent\ncheck: failed\./);
 });

@@ -26,6 +26,7 @@ import { setActiveSession } from '../../app/shell/core';
 import { clearNotifications } from '../../app/shell/activity';
 import { confirmAndStopSession, updateRunningIndicators } from '../../app/shell/running';
 import { app, el, openSessions, sessionMap } from '../../app/shell/state';
+import { sessionStep } from '../../app/shortcuts/bindings';
 import { replaceable } from '../../app/shell/replaceable';
 import { fitAndScroll, platformIsMac, showSession } from '../../terminal/terminal-manager';
 import { ICONS } from '../../ui/icons';
@@ -487,23 +488,23 @@ export function isTextEditingTarget(el: Element | null | undefined): boolean {
 
 // Returns true if the key combo is a session nav shortcut (used by xterm to block without acting)
 export function isSessionNavKey(e: KeyboardEvent): boolean {
+  if (sessionStep(e)) return true;
   const mod = platformIsMac() ? e.metaKey : e.ctrlKey;
   if (!mod || e.altKey) return false;
-  if (e.shiftKey && (e.code === 'BracketLeft' || e.code === 'BracketRight')) return true;
-  return !e.shiftKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key);
+  if (!e.shiftKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return true;
+  return false;
 }
 
 export function handleSessionNavKey(e: KeyboardEvent): boolean {
-  const mod = platformIsMac() ? e.metaKey : e.ctrlKey;
-  if (!mod || e.altKey) return false;
-
-  // Cmd+Shift+[ or Cmd+Shift+]: prev/next session
-  // On macOS, Shift changes e.key to { / }, so check code for reliable matching
-  if (e.shiftKey && (e.code === 'BracketLeft' || e.code === 'BracketRight')) {
+  // Previous and Next session (Cmd+Shift+[ and ] until the user changes them)
+  const step = sessionStep(e);
+  if (step) {
     e.preventDefault();
-    if (e.type === 'keydown') own.navigateSession(e.code === 'BracketLeft' ? -1 : 1);
+    if (e.type === 'keydown') own.navigateSession(step);
     return true;
   }
+  const mod = platformIsMac() ? e.metaKey : e.ctrlKey;
+  if (!mod || e.altKey) return false;
 
   // Cmd+Arrow: in grid view: 2D grid navigation; in single view: left/right cycle sessions
   if (!e.shiftKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {

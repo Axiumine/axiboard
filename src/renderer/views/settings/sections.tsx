@@ -5,12 +5,12 @@
 // (prompt-improver-settings.js). Each draws again where the legacy section
 // did (a new snapshot, drawn anew), with the same markup, api calls and order.
 import * as React from 'react';
-import { OverlayPortal } from '../../ui/overlay-target';
-import { activeElementInPage, listenOnBothWindows } from '../sidebar/owner-document';
+import { activeElementInPage } from '../sidebar/owner-document';
 import * as SettingsModel from '../../../../shared/src/settings-model';
 import * as ImproverModel from '../../../../shared/src/prompt-improver-model';
-import { editor, editorAvailable, editorGlobal } from '../../editor/factories';
+import { editorGlobal } from '../../editor/factories';
 import { knInstallAgents } from '../knowledge/agents';
+import { TemplateEditor } from './TemplateEditor';
 
 /**
  * A native `change` listener, as the legacy sections bind (React's onChange is
@@ -414,64 +414,19 @@ function ImproverContent({ store, info }: { store: ImproverStore; info: PiInfo }
   );
 }
 
-/** The window to edit the improver prompt: the app's Markdown editor (wrapped, never re-created), or a textarea. */
-function TemplateEditor({ store, info }: { store: ImproverStore; info: PiInfo }) {
-  const host = React.useRef<HTMLDivElement>(null);
-  const errorRef = React.useRef<HTMLDivElement>(null);
-  const start = info.settings.template || info.defaultTemplate || ImproverModel.DEFAULT_TEMPLATE;
-  const handle = React.useRef<{ text(): string; setText(t: string): void } | null>(null);
-  const areaRef = React.useRef<HTMLTextAreaElement>(null);
-  // Where the Markdown editor is not loaded, the prompt is edited in a textarea.
-  const plain = !editorAvailable();
-  const close = React.useCallback(() => { store.editor = null; store.set({ ...store.snap }); }, [store]);
-  const save = React.useCallback(async () => {
-    const t = handle.current!.text();
-    const box = errorRef.current!;
-    if (!t.trim()) { box.textContent = 'The improver prompt is empty: Reset to default to start again.'; box.hidden = false; return; }
-    if (t.length > ImproverModel.MAX_TEMPLATE) { box.textContent = `Longer than ${ImproverModel.MAX_TEMPLATE} characters.`; box.hidden = false; return; }
-    const ok = await store.save({ template: t === (info.defaultTemplate || ImproverModel.DEFAULT_TEMPLATE) ? null : t });
-    if (ok) { store.draw(); close(); } else { box.textContent = 'Not saved.'; box.hidden = false; }
-  }, [store, info, close]);
-  React.useEffect(() => {
-    const el = host.current!;
-    if (editorAvailable()) {
-      const view = editor.createCodeEditor(el as HTMLElement, { doc: start, language: 'markdown', wrap: true });
-      handle.current = { text: () => editor.getText(view), setText: (t) => editor.setText(view, t) };
-      (view as { focus?: () => void }).focus?.();
-    } else {
-      const area = areaRef.current!;
-      area.value = start;
-      handle.current = { text: () => area.value, setText: (t) => { area.value = t; } };
-      area.focus();
-    }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); } };
-    const onSave = (e: Event) => { e.stopPropagation(); void save(); };
-    const stopKeys = listenOnBothWindows('document', 'keydown', onKey as (event: Event) => void, { capture: true });
-    el.addEventListener('cm-save', onSave);
-    return () => { stopKeys(); el.removeEventListener('cm-save', onSave); };
-  }, [start, close, save]);
+/** The window to edit the improver prompt. */
+function ImproverTemplate({ store, info }: { store: ImproverStore; info: PiInfo }) {
+  const usual = info.defaultTemplate || ImproverModel.DEFAULT_TEMPLATE;
+  const save = async (template: string | null) => {
+    if (!(await store.save({ template }))) return 'Not saved.';
+    store.draw();
+    return null;
+  };
   return (
-    <OverlayPortal kind="dialog">
-      <div className="add-project-overlay gg-dialog-overlay" data-react-owned="">
-        <div className="add-project-dialog gg-dialog pi-dialog pi-template-dialog" role="dialog" aria-modal="true" aria-label="Improver prompt">
-          <h3>Improver prompt</h3>
-          <div className="gg-dialog-body">
-            <div className="pi-template-host" ref={host}>{plain ? <textarea className="gg-field-input pi-text" ref={areaRef}></textarea> : null}</div>
-            <div className="pi-placeholders">
-              {(info.placeholders || ImproverModel.PLACEHOLDERS).map((p) => <div key={p.name}><code>{p.name}</code>{` ${p.description}`}</div>)}
-              <div>After the prompt the app adds, out of sight: the session's CLI, its last turns and the commands, skills and MCP servers it has, with how to call them and the instruction to use one when it clearly fits the task.</div>
-            </div>
-          </div>
-          <div className="gg-dialog-error" role="alert" hidden ref={errorRef}></div>
-          <div className="add-project-actions">
-            <button type="button" className="add-project-cancel-btn" data-act="default" onClick={() => handle.current?.setText(info.defaultTemplate || ImproverModel.DEFAULT_TEMPLATE)}>Reset to default</button>
-            <span className="pi-spacer"></span>
-            <button type="button" className="add-project-cancel-btn" data-act="cancel" onClick={close}>Cancel</button>
-            <button type="button" className="add-project-add-btn" data-act="save" onClick={() => { void save(); }}>Save</button>
-          </div>
-        </div>
-      </div>
-    </OverlayPortal>
+    <TemplateEditor title="Improver prompt" text={info.settings.template || usual} usual={usual} max={ImproverModel.MAX_TEMPLATE} save={save} onClose={() => { store.editor = null; store.set({ ...store.snap }); }}>
+      {(info.placeholders || ImproverModel.PLACEHOLDERS).map((p) => <div key={p.name}><code>{p.name}</code>{` ${p.description}`}</div>)}
+      <div>After the prompt the app adds, out of sight: the session's CLI, its last turns and the commands, skills and MCP servers it has, with how to call them and the instruction to use one when it clearly fits the task.</div>
+    </TemplateEditor>
   );
 }
 
@@ -490,7 +445,7 @@ export function ImproverSection({ store }: { store: ImproverStore }): React.Reac
   return (
     <div className="settings-section" id="sv-prompt-improver" ref={ref} hidden={hidden}>
       {snap.kind === 'drawn' ? <React.Fragment key={store.seq}><ImproverContent store={store} info={snap.info} /></React.Fragment> : null}
-      {store.editor ? <TemplateEditor store={store} info={store.editor.info} /> : null}
+      {store.editor ? <ImproverTemplate store={store} info={store.editor.info} /> : null}
     </div>
   );
 }

@@ -197,11 +197,11 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     populateCacheViaWorker: nothing, autoUpdater: null, BrowserWindow: {},
 
     // Before it quits
-    discardUnkeptDrafts: false, drafts: { failed: () => unkept }, confirmLosingDrafts: () => app.closeAnyway,
+    unsavedClose: { mayQuit: event => !unkept.length || app.closeAnyway || (event.preventDefault(), false) },
     mainWindow: null, appIsQuitting: false, freezeOpenWindows: nothing,
     remoteTunnels: { stop: nothing }, remoteServer: { stop() { steps.push('remote access stops'); } },
     knowledge: { startWatching: nothing, stopWatching: nothing }, cbmClient: { stop: nothing },
-    lspManager: { stopAll: nothing }, shutdownAllMcp: nothing, taskManager: { shutdown: nothing },
+    lspManager: { stopAll: nothing }, shutdownAllMcp: nothing, taskManager: { shutdown: nothing }, installerRunner: { stopAll: nothing },
     startIdeBridge: nothing, reconcileMcpServers: async () => {},
     stopProjectsWatcher: nothing, hcEngine: null,
   });
@@ -673,7 +673,7 @@ async function startWholeApp(root, home) {
   const context = vm.createContext({
     URL, SettingsModel: load('public/settings-model'), sidebarWindow: { close() {}, followMainWindow() {}, isSidebarWindow: () => false, openHandler: () => null, adopt() {} }, windowTheme: { apply() {}, track() {}, options: () => ({}) }, 
     require: name => (name.startsWith('.') ? require(P.fromMain(name)) : require(name)),
-    path, fs, os: require('node:os'), process, console, log, ipcMain, activeSessions,
+    path, fs, os: require('node:os'), process, console, log, ipcMain, activeSessions, userNotifications: { send: (...sent) => ({ sent }) },
     // Read by wireSessionPty's getter on each chunk (app/wire-session-pty.ts); called only for a plain terminal's prompt marks, which no session has here.
     sendTerminalBusy: () => { throw new ReferenceError('sendTerminalBusy is not defined'); },
     app: { getVersion: () => '1.2.3', getPath: () => path.join(home, 'user-data') },
@@ -828,8 +828,8 @@ function onWholeApp(body) {
 
 test('the core gets the app\'s own functions', () => {
   onWholeApp(`
-    assert.deepEqual(Object.keys(deps).sort(), ['agentState', 'carryClaudeAnswers', 'createWorktree', 'db', 'emit', 'hasTools', 'isCliEnabled', 'launcher',
-      'liveState', 'liveStates', 'log', 'newId', 'plans', 'projects', 'readTail', 'settingsFor', 'squads', 'stopEnded', 'stopSession', 'wake']);
+    assert.deepEqual(Object.keys(deps).sort(), ['agentState', 'carryClaudeAnswers', 'createWorktree', 'db', 'hasTools', 'isCliEnabled', 'launcher',
+      'liveState', 'liveStates', 'log', 'newId', 'notify', 'plans', 'projects', 'readTail', 'settingsFor', 'squads', 'stopEnded', 'stopSession', 'wake']);
     // read_plan and update_plan: projects.js's plan tools.
     assert.deepEqual(Object.keys(deps.plans).sort(), ['applyOps', 'read']);
     assert.equal(deps.launcher, app.read('sessionLauncher'));
@@ -844,7 +844,7 @@ test('the core gets the app\'s own functions', () => {
     // The Worktrees tab's own: the new folder is attached and trusted as one the user makes there.
     const spec = { repoPath: folders.app, mode: 'new', branch: 'feat/x', attach: true };
     assert.deepEqual(plain(await deps.createWorktree('p1', spec)), { error: 'This app makes no worktrees.', args: ['p1', spec] });
-    assert.equal(deps.emit, app.emit);
+    /* The notification centre (app/session-alert-wiring.ts). */ assert.deepEqual(plain(deps.notify('s1', { kind: 'agent', title: 'Tests pass', body: '' })), { sent: ['s1', { kind: 'agent', title: 'Tests pass', body: '' }] });
     assert.equal(deps.squads, app.read('squadStore'));
     // The squads' files are in the data folder.
     const { file } = deps.squads.post({ squadId: 'sq', from: 'lead', to: 'owner', subject: 'S', body: 'B' });

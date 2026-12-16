@@ -8,7 +8,7 @@
 // measurement can take a while on big repositories, so it is kept for half an
 // hour and get() never waits for it: it answers with what it has and says
 // whether it is measuring. children(dir) answers what is inside a folder (its
-// ten largest entries), for the legend to open one by one.
+// ten largest entries, or as many as asked), for the legend to open one by one.
 //
 // Folders overlap: a project's checkouts sit inside its folder, an attached
 // folder can hold another attached one, and one folder can be attached to
@@ -204,6 +204,12 @@ export interface DiskChildren {
   others: { count: number; bytes: number };
 }
 
+/** How children() is asked: `limit` comes from a window or a phone, so it can be anything. */
+interface ChildrenAsk {
+  force?: boolean;
+  limit?: unknown;
+}
+
 type Sizes = (dirs: string[]) => Promise<Map<string, number | null>>;
 
 export interface ChildrenOptions {
@@ -214,12 +220,15 @@ export interface ChildrenOptions {
   /** The sizes of the folders in a list. */
   sizesOf: Sizes;
   now: () => number;
+  /** How many entries are kept, over all the folders. */
+  maxEntries?: number;
 }
 
-/** How many entries a folder shows when it is opened. */
+/** How many entries a folder shows when it is opened, if not asked for more. */
 const CHILDREN_LIMIT = 10;
 const CHILDREN_MAX_AGE_MS = 10 * 60 * 1000;
 const CACHE_MAX = 200;
+const CACHE_MAX_ENTRIES = 100_000;
 const FILE_STAT_CONCURRENCY = 64;
 const NO_OTHERS = { count: 0, bytes: 0 };
 
@@ -250,21 +259,29 @@ async function entriesOf(real: string, dirents: Dirent[], sizesOf: Sizes): Promi
   ];
 }
 
+function limitOf(asked: unknown): number {
+  return typeof asked === 'number' && Number.isInteger(asked) && asked > 0 ? asked : CHILDREN_LIMIT;
+}
+
 const largestFirst = (a: DiskEntry, b: DiskEntry): number => (b.bytes ?? -1) - (a.bytes ?? -1) || a.name.localeCompare(b.name);
 
 function marked(entry: DiskEntry, known: string[]): DiskEntry {
   return entry.isDir && known.some(folder => isWithin(folder, entry.path)) ? { ...entry, hasProjects: true } : entry;
 }
 
-async function listChildren(real: string, known: string[], sizesOf: Sizes): Promise<DiskChildren> {
+/** Every entry of a folder, the largest first; null when it cannot be read. */
+async function listChildren(real: string, sizesOf: Sizes): Promise<DiskEntry[] | null> {
   const dirents = await readEntries(real);
-  if (!dirents) return refused(real);
-  const all = (await entriesOf(real, dirents, sizesOf)).sort(largestFirst);
-  const rest = all.slice(CHILDREN_LIMIT);
+  return dirents && (await entriesOf(real, dirents, sizesOf)).sort(largestFirst);
+}
+
+/** The first `limit` entries, and what the rest adds up to. */
+function firstOf(real: string, all: DiskEntry[], limit: number, known: string[]): DiskChildren {
+  const rest = all.slice(limit);
   return {
     ok: true,
     path: real,
-    entries: all.slice(0, CHILDREN_LIMIT).map(entry => marked(entry, known)),
+    entries: all.slice(0, limit).map(entry => marked(entry, known)),
     others: { count: rest.length, bytes: rest.reduce((sum, entry) => sum + (entry.bytes ?? 0), 0) },
   };
 }
@@ -288,34 +305,42 @@ async function openable(dir: unknown, known: string[], mounts: ChildrenOptions['
 }
 
 /**
- * children(dir, { force }) answers the largest entries of a folder of a
- * project, or of a disk: at most ten, biggest first, with what the others add
- * up to. Any other path is refused. Answers are kept for ten minutes, and
- * `force` measures again; forget() drops them all.
+ * children(dir, { force, limit }) answers the largest entries of a folder of a
+ * project, or of a disk: ten, or `limit`, biggest first, with what the others
+ * add up to. Any other path is refused. What was measured is kept for ten
+ * minutes, so asking for more entries does not measure again; `force` does,
+ * and forget() drops it all.
  */
-export function createChildren({ folders, mounts, sizesOf, now }: ChildrenOptions) {
-  const cache = new Map<string, { at: number; answer: DiskChildren }>();
-  const running = new Map<string, Promise<DiskChildren>>();
+export function createChildren({ folders, mounts, sizesOf, now, maxEntries = CACHE_MAX_ENTRIES }: ChildrenOptions) {
+  const cache = new Map<string, { at: number; all: DiskEntry[] }>();
+  const running = new Map<string, Promise<DiskEntry[] | null>>();
 
-  function remember(real: string, answer: DiskChildren): void {
-    if (!answer.ok) return;
-    if (cache.size >= CACHE_MAX) cache.clear();
-    cache.set(real, { at: now(), answer });
+  function remember(real: string, all: DiskEntry[]): void {
+    const kept = [...cache.values()].reduce((sum, folder) => sum + folder.all.length, all.length);
+    if (cache.size >= CACHE_MAX || kept > maxEntries) cache.clear();
+    cache.set(real, { at: now(), all });
   }
 
-  async function children(dir: unknown, { force = false }: { force?: boolean } = {}): Promise<DiskChildren> {
+  function measure(real: string): Promise<DiskEntry[] | null> {
+    const pending = running.get(real);
+    if (pending) return pending;
+    const job = listChildren(real, sizesOf)
+      .then((all) => {
+        if (all) remember(real, all);
+        return all;
+      })
+      .finally(() => { running.delete(real); });
+    running.set(real, job);
+    return job;
+  }
+
+  async function children(dir: unknown, { force = false, limit }: ChildrenAsk = {}): Promise<DiskChildren> {
     const known = folders();
     const real = await openable(dir, known, mounts);
     if (real === null) return refused(dir);
     const cached = cache.get(real);
-    if (!force && cached && now() - cached.at < CHILDREN_MAX_AGE_MS) return cached.answer;
-    const pending = running.get(real);
-    if (pending) return pending;
-    const job = listChildren(real, known, sizesOf)
-      .then((answer) => { remember(real, answer); return answer; })
-      .finally(() => { running.delete(real); });
-    running.set(real, job);
-    return job;
+    const all = !force && cached && now() - cached.at < CHILDREN_MAX_AGE_MS ? cached.all : await measure(real);
+    return all ? firstOf(real, all, limitOf(limit), known) : refused(real);
   }
 
   return { children, forget: () => { cache.clear(); } };

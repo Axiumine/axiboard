@@ -5,6 +5,7 @@
 // (PromptImproverWindow). (The names the legacy scripts called, which the tests still drive a page by, are
 // testing/page-names/views/prompt-improver/island.ts.)
 import { mountIsland } from '../../app/mount';
+import { startShortcuts } from '../../app/shortcuts/bindings';
 import { PromptImproverOverlay, setupPromptImproverMain } from './PromptImproverMain';
 import { PromptImproverWindow } from './PromptImprover';
 import { appendToPageBody } from '../../ui/overlay-target';
@@ -20,6 +21,7 @@ export function installPromptImproverIsland(): void {
 
 /** prompt-improver.html: the window, with the state the page handed over. */
 export function installPromptImproverWindow(): void {
+  void startShortcuts(); // the Improve prompt shortcut, as the user has it
   const root = document.getElementById('pi-window-root');
   if (root) mountIsland(root, <PromptImproverWindow />);
 }

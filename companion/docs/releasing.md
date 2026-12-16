@@ -26,7 +26,7 @@ The tests, the typecheck and the lint of this app run beside the builds, with th
 
 There is no iOS build: without a paid Apple Developer account there is nothing to sign it with. [From your computer, to the stores](#from-your-computer-to-the-stores) makes one when there is, and [An IPA to sign yourself](#an-ipa-to-sign-yourself) one for your own iPhone.
 
-From the Actions tab, **Release** also runs on a branch: it builds without a release, and the builds stay as workflow artifacts.
+From the Actions tab, **Release** also runs on a branch: it builds without a release, and the builds stay as workflow artifacts. The APK is made on `main` only: the signing key is for `main` and the `v*` tags.
 
 The APK is made as [An APK from your computer](#an-apk-from-your-computer) makes it: `expo prebuild` and Gradle, no EAS and no Expo account. Its version code is the number of commits, so a newer APK installs over an older one, and over one built on your computer from an older commit.
 

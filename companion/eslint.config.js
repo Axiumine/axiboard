@@ -19,6 +19,11 @@ module.exports = defineConfig([
     languageOptions: { globals: { describe: 'readonly', expect: 'readonly', it: 'readonly', test: 'readonly' } },
   },
   {
+    // Takes a package that is installed by hand when the icons are drawn, and that no build needs.
+    files: ['scripts/make-icons.mjs'],
+    rules: { 'import/no-unresolved': 'off' },
+  },
+  {
     // Goes in the terminal's page as it is written, which takes ES5 (its first comment says why).
     files: ['scripts/terminal-replies.ts'],
     rules: { 'no-var': 'off' },

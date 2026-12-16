@@ -1,0 +1,29 @@
+# Temporary: can our runners reach Infisical? Deleted with its branch after one run.
+name: probe-infisical
+
+on:
+  push:
+    branches: [ci/probe-infisical]
+
+permissions: {}
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        label: [cla-ci, secure]
+    runs-on: [self-hosted, Linux, X64, "${{ matrix.label }}"]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - env:
+          URL: ${{ secrets.INFISICAL_URL }}
+          CA: ${{ secrets.INFISICAL_CA_CERTS }}
+        run: |
+          echo "::add-mask::${URL#https://}"
+          echo "runner: $RUNNER_NAME"
+          printf '%s\n' "$CA" > "$RUNNER_TEMP/ca.pem"
+          NODE_EXTRA_CA_CERTS="$RUNNER_TEMP/ca.pem" node -e 'fetch(process.env.URL + "/api/status", { signal: AbortSignal.timeout(15000) }).then(r => { console.log("http", r.status); process.exit(r.ok ? 0 : 1); }).catch(e => { console.log("failed:", e.cause?.code || e.name); process.exit(1); })'

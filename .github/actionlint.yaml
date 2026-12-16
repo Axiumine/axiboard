@@ -1,0 +1,5 @@
+# Temporary, with the probe: labels of our own self-hosted runners.
+self-hosted-runner:
+  labels:
+    - cla-ci
+    - secure

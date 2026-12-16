@@ -18,7 +18,9 @@
 //     scrolls inside the box ("─── ↑ 3 more ───"): only part of it is on
 //     screen. A long paste shows as "[Pasted text #1 +20 lines]";
 //   - Codex: the composer starts at the last bold "›" that is not inverse (an
-//     inverse "›" is the selected item of a menu, such as "Update now"),
+//     inverse "›" is the selected item of a menu, such as "Update now"; since
+//     0.177 it is only coloured, and the menu's numbers and its line about
+//     Enter tell it),
 //     continues indented by two, and ends at the last empty row before the
 //     footer;
 //   - OpenCode: the last box of "┃" rows closed by "╹▀▀▀"; one empty row
@@ -160,12 +162,17 @@ function readClaude(rows: Row[], cols: number): ReadResult | null {
   return res;
 }
 
+/** The row of "›" is an item of a menu: numbered, with what Enter does said under the items. A list the user writes has no such line. */
+function inCodexMenu(rows: Row[], at: number): boolean {
+  return /^› \d+\. /.test(rowText(rows[at])) && rows.slice(at + 1).some((row) => /^\s*(press )?enter\b/i.test(rowText(row)));
+}
+
 function readCodex(rows: Row[], cols: number): ReadResult | null {
   let at = -1;
   for (let i = rows.length - 1; i >= 0; i--) {
     const s = firstNonSpace(rows[i]);
     if (s === 0 && rows[i].chars[0] === '›') {
-      if (rows[i].inverse[0]) return { text: '', confident: false, reason: 'Codex is showing a menu.' };
+      if (rows[i].inverse[0] || inCodexMenu(rows, i)) return { text: '', confident: false, reason: 'Codex is showing a menu.' };
       at = i;
       break;
     }

@@ -97,6 +97,25 @@ test('Codex: a menu\'s selected item (bold and inverse ›) is not the composer'
   assert.match(res.reason, /menu/);
 });
 
+test('Codex 0.177: a menu whose selected item is only coloured is told by its numbers and its Enter', () => {
+  const menu = (selected) => [
+    plain('  Hooks need review'),
+    plain('  10 hooks are new or changed.'),
+    plain(''),
+    ...['1. Review hooks', '2. Trust all and continue', '3. Continue without trusting'].map((item, i) => (i === selected ? R(`› ${item}`, () => ({ bold: true })) : plain(`  ${item}`))),
+    plain(''),
+    plain('  enter confirm · esc skip'),
+  ];
+  for (const selected of [0, 1, 2]) {
+    assert.deepEqual(T.readTuiPrompt(menu(selected), 'codex', { cols: 100 }), { text: '', confident: false, reason: 'Codex is showing a menu.' });
+  }
+});
+
+test('Codex: a numbered list the user writes is a prompt, not a menu', () => {
+  const res = T.readTuiPrompt(codexScreen([R('› 1. Add a filter', (i) => ({ bold: i === 0 })), plain('  2. Test it')]), 'codex', { cols: 100 });
+  assert.deepEqual([res.text, res.confident], ['1. Add a filter\n2. Test it', true]);
+});
+
 const BLUE = 0x7699fe;
 const GREY = 0x808080;
 const WHITE = 0xffffff;

@@ -4344,9 +4344,6 @@
     }
   },
   "src/main/session-transitions.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    },
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 1
     },
@@ -4369,9 +4366,6 @@
       "count": 2
     },
     "sonarjs/no-duplicated-branches": {
-      "count": 2
-    },
-    "sonarjs/no-nested-conditional": {
       "count": 2
     },
     "sonarjs/prefer-regexp-exec": {

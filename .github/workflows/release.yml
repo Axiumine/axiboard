@@ -166,7 +166,8 @@ jobs:
     runs-on: [self-hosted, Linux, X64]
     # A scan takes about 17 minutes on a free runner, and several times that on one the machine's other work slows;
     # the measured tests come before it.
-    timeout-minutes: 150
+    # A scan of this tree takes about three hours (the co-located tests are many).
+    timeout-minutes: 360
     permissions:
       contents: read
       # The OIDC token Infisical checks: it says the job runs for a tag of this repository.

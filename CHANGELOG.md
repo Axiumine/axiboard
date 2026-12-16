@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.1] - 2026-12-16
+
+### Changed
+
+- For who builds Axiboard: a release is built only when the tests cover every line, branch and function of every file (`npm run coverage:strict`), and a change may not add an unused local or private member (`noUnusedLocals`). The tests now cover all of it, and code that nothing could reach was removed; what the app does is unchanged.
+
 ## [1.15.0] - 2026-12-16
 
 ### Added

@@ -59,11 +59,14 @@ The desktop app's windows: their pages, their React views and the imperative hos
 
 ## Keyboard
 
+**Which keys.** The shortcuts of Settings › Shortcuts are commands (`src/common/shortcuts/commands.ts`) with keys the user can change: a listener asks `app/shortcuts/bindings.ts` whether a press is its command (`isShortcut(id, event)`, `sessionStep(event)`), and a button shows them with `followKeys(id, show)`. `app/shortcuts/run.ts` says what each command does, `install.ts` listens to them. A new command goes in `commands.ts` and in `run.ts` (a test says when one is missing). The new untitled file's is heard by the main process (`src/main/app/untitled-window.ts`), in every page. Where the user is, for New and the + menu: `app/nav/current-place.ts`.
+
 `app/keymap/keymap.ts`: `registerKeys({ id, target: 'window' | 'document', phase: 'capture' | 'bubble', windows: 'both' | 'this', priority?, handler })` returns its removal. Each group (type, target, phase, windows) is one native listener, added with its first binding. Bindings run by priority, then registration order; a handler returning true stops its group. `useKeyBinding(binding)` (`app/keymap/react.ts`) for a component; `keymapBindings()` lists them.
 
 | id | Listens on | Windows | Registered by | Keys |
 |---|---|---|---|---|
 | `session-shortcuts` | document, bubble | both | `app/shell/tabs.ts` at boot | ⇧⌘G (Session Overview), ⇧⌘[ ], ⌘Arrows (session navigation; arrows left to text fields; skipped when xterm set `_handled`) |
+| `app-shortcuts` | document, bubble | both | `app/shortcuts/install.ts` at boot, after the shell | the commands of Settings › Shortcuts that no other binding has: ⌘N, ⇧⌘J, and those the user sets |
 | `command-palette` | document, bubble | this | `views/commands/CommandPalette.tsx` | ⇧⌘K |
 | `viewer-find` | document, bubble | this | `views/viewer/viewer-panel.ts` | the shown viewer's find keys |
 | `save-page-off` | document, bubble | this | `views/viewer/viewer-toolbar.tsx` | ⌘S (blocks Chromium's Save Page) |
@@ -71,6 +74,8 @@ The desktop app's windows: their pages, their React views and the imperative hos
 | `files-search` | document, capture | this | `views/project-files/search-island.ts` | the Files tab's search |
 | `transcript-find` | document, capture | this | `views/transcript/install.ts` | ⌘F in the message viewer |
 | `chat-find` | document, capture | this | `views/chat/ChatView.tsx` | ⌘F in the Chat (from its composer too) |
+| `shortcut-recorder` | window, capture | both | `views/settings/ShortcutRow.tsx`, while it records | every key |
+| `untitled-save` | document, bubble | this | `views/viewer/untitled-window.tsx` | ⌘S outside the editor |
 | `tile-view` | window, capture | this | `views/tiles/tile-view.ts` | ⌘⌥Arrows (pane focus) |
 
 ⌘ is Ctrl outside macOS. "this" bindings are not heard in the detached sidebar's window.

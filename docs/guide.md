@@ -510,6 +510,38 @@ Example:
 
 ## Keyboard shortcuts
 
+### The app's shortcuts
+
+They work in every window of Axiboard, also while you type in a terminal, and Settings › Shortcuts changes them. macOS first, then Windows and Linux.
+
+| Shortcut | Action |
+|---|---|
+| `Cmd+Shift+N` / `Ctrl+Shift+N` | A new untitled file in a window of its own |
+| `Cmd+N` (macOS; no keys elsewhere, as programs in a terminal use `Ctrl+N`) | New, for where you are |
+| `Cmd+Shift+J` / `Ctrl+Shift+J` | The + menu of the project or folder you are in: the arrows and `Enter` choose, `Escape` closes it |
+| `Cmd+Shift+G` / `Ctrl+Shift+G` | The Session Overview |
+| `Cmd+Shift+[`, `Cmd+Shift+]` / `Ctrl+Shift+[`, `Ctrl+Shift+]` | Previous and next session |
+| `Cmd+Shift+K` / `Ctrl+Shift+K` | Commands |
+| `Cmd+Shift+P` / `Ctrl+Shift+P` | Improve prompt |
+
+**A new untitled file** is an empty editor for a text you want to paste or write down. It is in no file, and no copy of it is kept: a crash loses it. `Cmd+S` or `Ctrl+S` asks where to save it, starting in the folder of the session you are in as you save, else the project's, else the folder that holds the projects. The name it suggests ends in `.md`; write any other extension, or none. Saved, the window is that file's editor. Closing the window or quitting with text in it asks whether to save it, and Cancel keeps the app open.
+
+**New, for where you are** makes what the place is for:
+
+| Where you are | What it makes |
+|---|---|
+| In a session (a split, a card of the Overview or a window of its own too) | A session like it: the same CLI, model, permissions and folder, in the same project and track |
+| In a plain terminal | Another terminal in its folder |
+| On a project's Files, Plan or Todos tab | A new file in the selected folder, a phase, a todo |
+| On any other tab of a project | The session of the first row of its + menu |
+| In the list of projects | A new project |
+
+Anywhere else it does nothing.
+
+**Settings › Shortcuts** lists every command that can have keys, most of them with none until you set some. Press **Set** or **Change**, then the keys; `Escape` leaves them as they were. Keys that write text, or that the system, the menus or the editor already use, are refused. For keys a program in a terminal would get (`Ctrl` or `Alt` with a letter) it says what would no longer get them, and for keys of another command it offers to move them. The shortcuts are this computer's, and change in every window at once.
+
+### The editor's
+
 Every place that shows or edits a file or a piece of code (the Files tab and a file's own window, Plans, Notes, the session's side panel, a project's Files tab, the Git tab's editor, Git History, Compare, Actions, Node Knowledge) uses the same editor, with VS Code's keys. macOS first, then Windows and Linux.
 
 | Shortcut | Action |

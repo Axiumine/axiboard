@@ -1552,36 +1552,6 @@
   {
     "type": "cycle",
     "from": "src/renderer/terminal/terminal-manager.ts",
-    "to": "src/renderer/views/commands/CommandPalette.tsx",
-    "unresolvedTo": "../views/commands/CommandPalette",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-circular"
-    },
-    "cycle": [
-      {
-        "name": "src/renderer/views/commands/CommandPalette.tsx",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      },
-      {
-        "name": "src/renderer/terminal/terminal-manager.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      }
-    ]
-  },
-  {
-    "type": "cycle",
-    "from": "src/renderer/terminal/terminal-manager.ts",
     "to": "src/renderer/views/grid/grid-view.ts",
     "unresolvedTo": "../views/grid/grid-view",
     "dependencyTypes": [
@@ -1632,36 +1602,6 @@
       },
       {
         "name": "src/renderer/app/nav/nav-back.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      },
-      {
-        "name": "src/renderer/terminal/terminal-manager.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      }
-    ]
-  },
-  {
-    "type": "cycle",
-    "from": "src/renderer/terminal/terminal-manager.ts",
-    "to": "src/renderer/views/prompt-improver/PromptImproverMain.tsx",
-    "unresolvedTo": "../views/prompt-improver/PromptImproverMain",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-circular"
-    },
-    "cycle": [
-      {
-        "name": "src/renderer/views/prompt-improver/PromptImproverMain.tsx",
         "dependencyTypes": [
           "local",
           "import"
@@ -10380,6 +10320,43 @@
       },
       {
         "name": "src/renderer/views/projects/ProjectList.tsx",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/renderer/views/prompt-improver/PromptImproverMain.tsx",
+    "to": "src/renderer/terminal/terminal-manager.ts",
+    "unresolvedTo": "../../terminal/terminal-manager",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "src/renderer/terminal/terminal-manager.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/renderer/app/shell/core.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/renderer/views/prompt-improver/PromptImproverMain.tsx",
         "dependencyTypes": [
           "local",
           "import"

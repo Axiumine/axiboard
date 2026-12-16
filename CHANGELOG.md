@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A new untitled file, with `Cmd+Shift+N` on macOS and `Ctrl+Shift+N` on Windows and Linux, from any window of Axiboard, a terminal included: an empty editor in a window of its own, for a text to paste. It is in no file until you save it: Save asks where, starting in the folder of the session or project you are in (else the projects' folder), and suggests `.md`; any extension will do. Closing it, or quitting, with text in it asks first.
+- New, for where you are, with `Cmd+N` on macOS: in a session, one like it; in a project, its usual session, or a new file, phase or todo on the Files, Plan and Todos tabs; in the list of projects, a new project.
+- The + menu of the project or folder you are in, with `Cmd+Shift+J` or `Ctrl+Shift+J`, to choose in with the arrows and Enter.
+- Settings › Shortcuts: change or remove the app's shortcuts, the Session Overview's, Commands' and Improve prompt's among them, and give keys to 37 more commands that start with none: fork, split, rename or stop a session, the tabs of a project, the sidebar, and others. It refuses keys the system or the editor use, and says when a terminal's program or another command has them.
 - The OpenTUI skill, for building terminal user interfaces, is one of the installers that come with the app, in a new category, Developer tools.
 
 ## [1.14.1] - 2026-12-16

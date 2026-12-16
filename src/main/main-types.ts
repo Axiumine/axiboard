@@ -96,11 +96,10 @@ interface MainDb {
   setControlTokenHash(sessionId: string, hash: string | null | undefined): void;
   clearControlTokenHash(hash: string | null | undefined): void;
   clearControlTokenHashes(): void;
-  database: import('better-sqlite3').Database;
 }
 
 /** db.ts: what main.ts calls, and what every module main.ts hands it to declares it needs. */
-export type DbModule = MainDb
+export type DbModule = MainDb & { database: import('better-sqlite3').Database }
   & DbOf<typeof SessionCache.init>
   & DbOf<typeof Projects.init>
   & DbOf<typeof GitGraphService.init>

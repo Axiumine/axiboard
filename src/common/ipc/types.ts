@@ -3,9 +3,9 @@
 // The typed window.api: every member the preload exposes, in step with API_TABLE (api-table.ts). Arguments and results are unknown
 // until typed; what is checked is that a member exists and how it is called (an on* takes a callback and returns its unsubscribe).
 import type { GenUiRecord } from '../genui-types';
+import type { NotificationsApi } from './notifications-api';
 
-/** What every on* returns: removes the listener it added. */
-export type Unsubscribe = () => void;
+export type Unsubscribe = () => void; // what every on* returns: removes the listener it added
 
 export interface LicenseDocumentsApi {
   list(): Promise<unknown>;
@@ -14,7 +14,7 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi {
+export interface WindowApi extends NotificationsApi {
   getPlans(): Promise<unknown>;
   getSidebarCounts(): Promise<unknown>;
   readPlan(filename?: unknown, dir?: unknown): Promise<unknown>;
@@ -304,13 +304,6 @@ export interface WindowApi {
   onRemoteMarkRead(callback: (sessionId: unknown, read: unknown) => void): Unsubscribe;
   publishSessionNotices(notices?: unknown): void;
   setFrontSession(sessionId?: unknown): void;
-  getNotifications(box: unknown, before?: unknown): Promise<unknown>;
-  moveNotifications(ids: unknown, to: unknown): Promise<unknown>;
-  moveAllNotifications(from: unknown, to: unknown, upTo: unknown): Promise<unknown>;
-  deleteNotifications(ids: unknown): Promise<unknown>;
-  deleteAllNotifications(box: unknown, upTo: unknown): Promise<unknown>;
-  openNotification(id: unknown): Promise<unknown>;
-  onNotificationsChanged(callback: (counts: unknown) => void): Unsubscribe;
   onOpenSessionAlert(callback: (sessionId: unknown) => void): Unsubscribe;
   onStatusUpdate(callback: (text: unknown, type: unknown) => void): Unsubscribe;
   onTaskOutput(callback: (projectPath: unknown, label: unknown, data: unknown) => void): Unsubscribe;

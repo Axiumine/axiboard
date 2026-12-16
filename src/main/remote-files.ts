@@ -17,6 +17,7 @@ import {
 } from './file-management';
 import * as fileTimeline from './file-timeline';
 import { findFilesByName } from './file-name-search';
+import { FinishedUploads, UPLOAD_ID, UPLOAD_INTERRUPTED, dropPart, moveIntoPlace, partFile, readPiece, writePiece, type ReadPiece } from './file-pieces';
 import * as projectSearch from './project-search';
 import type { ProjectEntry } from './project-files';
 import { resolveProjectEntry, isViewableFile, previewType, readProjectFile, listProjectDirectory, MAX_PREVIEW_BYTES } from './project-files';
@@ -255,17 +256,13 @@ export function readProjectFileForPhone(projectPath: string, relativePath: strin
   }
 }
 
-// A download to the phone comes in pieces this big: one message each, well
-// under the protocol's 16 MB frame limit once in base64.
-const DOWNLOAD_CHUNK_BYTES = 2 * 1024 * 1024;
-
 /**
  * A piece of any file inside the project, from byte `offset`, for a phone
  * that downloads it: { ok, size, modified, base64 }. The phone asks for the
  * next piece at the offset it got to, and stops if `size` or `modified`
  * change on the way (the file changed while it downloaded).
  */
-export function readProjectFileChunk(projectPath: string, relativePath: string, offset: number = 0, { chunkBytes = DOWNLOAD_CHUNK_BYTES }: { chunkBytes?: number } = {}): { ok: true; size: number; modified: number; base64: string } | Failure {
+export function readProjectFileChunk(projectPath: string, relativePath: string, offset: number = 0, { chunkBytes }: { chunkBytes?: number } = {}): ReadPiece {
   try {
     let resolved: string;
     try {
@@ -273,33 +270,13 @@ export function readProjectFileChunk(projectPath: string, relativePath: string, 
     } catch (err) {
       return { ok: false, error: errorCode(err) === 'ENOENT' ? 'The file does not exist' : errorMessage(err) };
     }
-    // Checked before opening: opening a named pipe would wait for a writer.
-    if (!fs.statSync(resolved).isFile()) return { ok: false, error: 'This is not a file' };
-    const fd = fs.openSync(resolved, 'r');
-    try {
-      const stat = fs.fstatSync(fd);
-      if (!Number.isInteger(offset) || offset < 0 || offset > stat.size) return { ok: false, error: 'The file changed on the computer' };
-      const buffer = Buffer.alloc(Math.min(chunkBytes, stat.size - offset));
-      const read = buffer.length ? fs.readSync(fd, buffer, 0, buffer.length, offset) : 0;
-      return { ok: true, size: stat.size, modified: stat.mtimeMs, base64: buffer.subarray(0, read).toString('base64') };
-    } finally {
-      fs.closeSync(fd);
-    }
+    return readPiece(resolved, offset, chunkBytes);
   } catch (err) {
     return { ok: false, error: errorMessage(err) };
   }
 }
 
 // --- Uploads from a phone ---
-
-// A phone sends a file a piece at a time (one message each, well under the
-// protocol's frame limit). The pieces go into a part file under the data
-// folder, named after the upload; the last one moves it into the project
-// folder, so a file half sent never shows up there.
-const UPLOAD_ID = /^[A-Za-z0-9_-]{16,64}$/;
-// A part file nobody finished (the phone gave up, the app quit) goes after this long.
-const STALE_UPLOAD_MS = 24 * 60 * 60 * 1000;
-const UPLOAD_INTERRUPTED = 'The upload was interrupted. Try again.';
 
 /** For a `name` that `folder` has an entry of already: "name (1).ext", "name (2).ext"… the first that is free. */
 function freeEntryName(folder: string, name: string): string {
@@ -311,27 +288,6 @@ function freeEntryName(folder: string, name: string): string {
     if (!entryExists(path.join(folder, candidate))) return candidate;
   }
   throw new Error('Could not find a free name for the file');
-}
-
-function removeStaleUploads(dir: string, now: number = Date.now()): void {
-  let names: string[];
-  try { names = fs.readdirSync(dir); } catch { return; }
-  for (const name of names) {
-    if (!name.endsWith('.part')) continue;
-    const file = path.join(dir, name);
-    try { if (now - fs.statSync(file).mtimeMs > STALE_UPLOAD_MS) fs.rmSync(file, { force: true }); } catch {}
-  }
-}
-
-/** The part file into the folder: a rename, or a copy when the folder is on another volume. */
-function moveIntoPlace(part: string, target: string): void {
-  try {
-    fs.renameSync(part, target);
-  } catch (err) {
-    if (errorCode(err) !== 'EXDEV') throw err;
-    fs.copyFileSync(part, target);
-    fs.rmSync(part, { force: true });
-  }
 }
 
 /**
@@ -349,37 +305,15 @@ export async function uploadProjectFileChunk(projectPath: string, folderRelative
   try {
     const { upload, offset, base64 = '', last = false, conflict = 'keep-both', abort = false } = (piece || {}) as UploadPiece;
     if (typeof upload !== 'string' || !UPLOAD_ID.test(upload)) return { ok: false, error: 'Invalid upload' };
-    const part = path.join(uploadsDir, `${upload}.part`);
     if (abort) {
-      fs.rmSync(part, { force: true });
+      dropPart(uploadsDir, upload);
       return { ok: true, aborted: true };
     }
     if (!Number.isInteger(offset) || offset < 0) return { ok: false, error: 'Invalid upload' };
     checkEntryName(name);
     const { root, folder } = resolveTargetFolder(projectPath, folderRelative);
-    const data = Buffer.from(base64, 'base64');
-    if (offset === 0) {
-      fs.mkdirSync(uploadsDir, { recursive: true });
-      removeStaleUploads(uploadsDir);
-      fs.writeFileSync(part, data);
-    } else {
-      let fd: number;
-      try {
-        fd = fs.openSync(part, 'r+');
-      } catch (err) {
-        if (errorCode(err) === 'ENOENT') return { ok: false, error: UPLOAD_INTERRUPTED };
-        return { ok: false, error: errorMessage(err) };
-      }
-      try {
-        if (fs.fstatSync(fd).size < offset) return { ok: false, error: UPLOAD_INTERRUPTED };
-        // A piece sent again replaces what it wrote the first time.
-        fs.ftruncateSync(fd, offset);
-        if (data.length) fs.writeSync(fd, data, 0, data.length, offset);
-      } finally {
-        fs.closeSync(fd);
-      }
-    }
-    const received = offset + data.length;
+    const received = writePiece(uploadsDir, { upload, offset, data: Buffer.from(base64, 'base64') });
+    if (received === null) return { ok: false, error: UPLOAD_INTERRUPTED };
     if (!last) return { ok: true, received };
     let target = path.join(folder, name);
     if (entryExists(target)) {
@@ -390,7 +324,7 @@ export async function uploadProjectFileChunk(projectPath: string, folderRelative
         target = path.join(folder, freeEntryName(folder, name));
       }
     }
-    moveIntoPlace(part, target);
+    moveIntoPlace(partFile(uploadsDir, upload), target);
     return { ok: true, received, relativePath: path.relative(root, target), name: path.basename(target), size: received };
   } catch (err) {
     return { ok: false, error: errorMessage(err) };
@@ -399,10 +333,6 @@ export async function uploadProjectFileChunk(projectPath: string, folderRelative
 
 /** `child` is `folder` or inside it (both real paths). */
 const isInside = (folder: string, child: string): boolean => child === folder || child.startsWith(folder.endsWith(path.sep) ? folder : folder + path.sep);
-
-// Uploads finished lately, by id: the last piece sent again (its answer got
-// lost) gets the same answer instead of an interrupted upload.
-const FINISHED_UPLOADS_KEPT = 100;
 
 /**
  * File access for a phone, inside the folders `roots()` lists (project roots
@@ -413,7 +343,7 @@ const FINISHED_UPLOADS_KEPT = 100;
  */
 export function createPhoneFiles({ roots, readRoots = () => [], shell, uploadsDir = null }: PhoneFilesDeps): PhoneFiles {
   const refused: Failure = { ok: false, error: 'Not a folder of a project' };
-  const finishedUploads = new Map<unknown, UploadResult>();
+  const finishedUploads = new FinishedUploads<UploadResult>();
   const known = (projectPath: unknown): projectPath is string => typeof projectPath === 'string' && roots().includes(projectPath);
   const readable = (projectPath: unknown): projectPath is string => known(projectPath) || (typeof projectPath === 'string' && readRoots().includes(projectPath));
   /**
@@ -518,12 +448,10 @@ export function createPhoneFiles({ roots, readRoots = () => [], shell, uploadsDi
       if (!known(projectPath)) return refused;
       if (!uploadsDir) return { ok: false, error: 'This computer does not take uploads' };
       const id = piece?.upload;
-      if (!piece?.abort && finishedUploads.has(id)) return finishedUploads.get(id) as UploadResult;
+      const finished = piece?.abort ? undefined : finishedUploads.get(id);
+      if (finished) return finished;
       const result = await uploadProjectFileChunk(projectPath, folderRelative, name, piece, { uploadsDir, trash: (p) => shell.trashItem(p) });
-      if (result.ok && result.relativePath) {
-        finishedUploads.set(id, result);
-        if (finishedUploads.size > FINISHED_UPLOADS_KEPT) finishedUploads.delete(finishedUploads.keys().next().value);
-      }
+      if (result.ok && result.relativePath) finishedUploads.keep(id, result);
       return result;
     },
     /** Several entries to the Trash at once; the phone has asked its user already. */

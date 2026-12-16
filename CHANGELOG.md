@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-16
+
 ### Added
 
 - The notification center: every notification is kept, in a bubble that the new bell on top of the sidebar opens, or in a window of its own. Unread, read and archived ones, each moved or deleted alone or all at once; a click opens the session. A session's own alerts share one unread line, with how many times it was raised in its icon.

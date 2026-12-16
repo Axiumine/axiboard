@@ -3,6 +3,7 @@
 // What the tests of the Task Manager's controller share: stand-ins for the page it reads, the owners it lists and a controller over them.
 import { vi } from 'vitest';
 import * as UsageChart from '../../../../shared/src/usage-chart';
+import type { GraphState, GraphUsage, GraphsDeleted } from '../../../../shared/src/graph-groups';
 import type { LegacyGlobals, MainWindowGlobals } from './legacy';
 import type { Owner, Proc, ProcessUsage, SessionInfo, TaskManagerHost } from './types';
 
@@ -99,10 +100,16 @@ export function hostOf(sessions: Record<string, SessionInfo> = {}, standalone = 
 
 export const diskUsage = vi.fn<(again?: boolean) => Promise<unknown>>();
 
+/** The answer of get-graph-usage before the graphs were measured. */
+export const noGraphs: GraphUsage = { ok: true, measuring: false, measuredAt: null, graphs: null, totalBytes: null, error: null };
+
 export const api = {
   getProcessUsage: vi.fn<() => Promise<ProcessUsage>>(),
   getProjectDiskUsage: diskUsage as typeof diskUsage | undefined,
   getDiskFolderChildren: vi.fn(),
+  getGraphUsage: vi.fn<(force: boolean) => Promise<GraphUsage>>(),
+  deleteGraphs: vi.fn<(state: GraphState, names: string[]) => Promise<GraphsDeleted>>(),
+  reindexGraph: vi.fn<(name: string) => Promise<{ ok: boolean; error?: string }>>(),
   stopOwner: vi.fn<(ref: unknown) => Promise<{ ok?: boolean; error?: string } | null>>(),
   forceStopOwner: vi.fn<(ref: unknown) => Promise<{ ok?: boolean; error?: string } | null>>(),
   killOwnedProcess: vi.fn<(ref: unknown, pid: number, force: boolean) => Promise<{ ok?: boolean; error?: string } | null>>(),
@@ -120,6 +127,9 @@ export function resetTaskManagerPage(): void {
   api.getProjectDiskUsage = diskUsage;
   diskUsage.mockImplementation(() => Promise.resolve(null));
   api.getDiskFolderChildren.mockImplementation(() => Promise.resolve({ ok: true, entries: [], others: { count: 0, bytes: 0 } }));
+  api.getGraphUsage.mockImplementation(() => Promise.resolve(noGraphs));
+  api.deleteGraphs.mockImplementation(() => Promise.resolve({ ok: true, deleted: [], freedBytes: 0, failed: [], skipped: [] }));
+  api.reindexGraph.mockImplementation(() => Promise.resolve({ ok: true }));
   api.stopOwner.mockImplementation(() => Promise.resolve({ ok: true }));
   api.forceStopOwner.mockImplementation(() => Promise.resolve({ ok: true }));
   api.killOwnedProcess.mockImplementation(() => Promise.resolve({ ok: true }));

@@ -12,8 +12,9 @@ vi.mock('./legacy', async () => (await import('./controller.scenarios')).legacyM
 vi.mock('../../ui/overlay-target', async () => (await import('./controller.scenarios')).overlayModule);
 
 import { renderTaskManagerWindow, standaloneHost, TaskManagerWindow } from './TaskManager';
-import { Summary } from './Summary';
-import { hostOf } from './controller.scenarios';
+import { DiskCard, MemoryCard } from './Summary';
+import { GraphStore } from './graph-store';
+import { LayoutStore } from './layout-store';
 
 const windowApi = {
   getProjects: vi.fn<(includeArchived: boolean) => Promise<{ sessions?: { sessionId: string; name?: string }[] }[] | null>>(),
@@ -110,9 +111,10 @@ describe('renderTaskManagerWindow', () => {
 describe('the memory card of a snapshot with no ring', () => {
   const snap = (extra: Partial<Snapshot> = {}): Snapshot => ({
     drawn: true, data: null, error: null, expanded: new Set(), stopAsked: new Set(), stopInFlight: new Set(), killAsked: new Set(),
-    activeSlice: null, projectDisk: null, openLegend: new Set(), diskDirs: new Map(), mem: null, disk: null, ...extra,
+    activeSlice: null, projectDisk: null, openLegend: new Set(), diskDirs: new Map(), mem: null, disk: null,
+    layout: new LayoutStore(() => {}).snapshot(), graphs: new GraphStore(() => {}).snapshot(), ...extra,
   });
-  const draw = (data: ProcessUsage, owners: Owner[] = []) => render(<Summary snap={snap()} data={{ ...data, owners }} host={hostOf()} />);
+  const draw = (data: ProcessUsage, owners: Owner[] = []) => render(<><MemoryCard snap={snap()} data={{ ...data, owners }} /><DiskCard snap={snap()} data={{ ...data, owners }} /></>);
 
   test('draws the card with an empty ring', () => {
     const { container } = draw(usage());

@@ -63,7 +63,7 @@ interface Detail {
   readonly b: Readonly<Record<string, readonly number[]>>;
   readonly branchMap: Readonly<Record<string, { readonly locations: readonly { readonly start: { readonly line: number } }[] }>>;
   readonly f: Readonly<Record<string, number>>;
-  readonly fnMap: Readonly<Record<string, { readonly name: string }>>;
+  readonly fnMap: Readonly<Record<string, { readonly name: string; readonly loc: { readonly start: { readonly line: number } } }>>;
 }
 
 const NONE: Misses = { lines: 0, branches: 0, functions: 0 };
@@ -114,10 +114,14 @@ function loaderBranches(detail: Detail): number {
   }, 0);
 }
 
-/** The helper functions of the loader that never ran. */
+/** The helper functions of the loader that never ran: the named ones, and the `get` of `__copyProps` (line 1, unnamed in the source). */
 function loaderFunctions(detail: Detail): number {
-  const names = new Map(Object.entries(detail.fnMap).map(([id, fn]) => [id, fn.name]));
-  return Object.entries(detail.f).filter(([id, count]) => count === 0 && LOADER_HELPERS.has(names.get(id) ?? '')).length;
+  const fns = new Map(Object.entries(detail.fnMap));
+  const isHelper = (id: string): boolean => {
+    const fn = fns.get(id);
+    return fn !== undefined && (LOADER_HELPERS.has(fn.name) || (fn.name === 'get' && fn.loc.start.line === 1));
+  };
+  return Object.entries(detail.f).filter(([id, count]) => count === 0 && isHelper(id)).length;
 }
 
 /** For each file of the node suite that ran: the loader's branches and functions that did not (see the head of this file). */

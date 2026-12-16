@@ -26,9 +26,10 @@ The release never trusts the hooks: a hook can be skipped (`git push --no-verify
 | pre-push | import rules and cycles | dependency-cruiser (`.dependency-cruiser.cjs`) | zero new, `.dependency-cruiser-known-violations.json` |
 | pre-push | code caps, secrets of the whole tree | as above | as above |
 | pre-push | the phone app, when `shared/` changed | `scripts/pre-push-shared.mjs` | as before |
-| by hand: `npm run check` | everything the pre-push hook runs, then the tests | `scripts/hooks.ts`, `npm test` (node:test, vitest) | all pass |
+| by hand: `npm run check` | everything the pre-push hook runs: the static checks, the tests with coverage and the coverage gate | `scripts/hooks.ts`, `npm run test:coverage` (node:test under c8, vitest) | all pass |
 | release tag; by hand (`integration`); a pull request from outside (`fast`) | everything `npm run check` runs, plus the workflows | `.github/actions/checks`, actionlint | as above |
-| the same | coverage per file | c8 and `@vitest/coverage-v8`, `scripts/check-coverage.ts` | new file 100%, no file with more uncovered lines, branches or functions than before, `.coverage-baseline.json` |
+| the same | coverage per file | c8 and `@vitest/coverage-v8`, `scripts/check-coverage.ts` | new file 100%, no file with more uncovered lines, branches or functions than before, `.coverage-baseline.json` (when it lists no file, every file at 100%) |
+| release tag | coverage per file, strict | `scripts/check-coverage.ts --strict` (`npm run coverage:strict`) | every file at 100% lines, branches and functions, whatever `.coverage-baseline.json` still lists |
 | the same | type coverage per tsconfig | type-coverage `--strict`, `scripts/check-type-coverage.ts` | no project below its floor, `.type-coverage-baseline.json` |
 | release tag; a pull request from outside | CodeQL (also weekly on `main`), dependency review (a release: since the previous one) | `codeql.yml`, `dependency-review.yml` | the analysis runs; no new dependency of high severity or with a denied licence |
 | release tag | known vulnerabilities, registry signatures | `npm audit --omit=dev`, `npm audit signatures` | high and above; every signature valid |
@@ -58,6 +59,8 @@ The code was not written against these gates, so most of them start from a basel
 | `.type-coverage-baseline.json` | `npm run type-coverage -- --update-baseline` |
 
 No update ever adds a finding: the count gates refuse to update while something is new or grown. A baseline is never raised by hand to make a change pass.
+
+The target is 100% of every file, and the baseline is the debt that is left: `.coverage-baseline.json` lists each file below 100% with what it leaves uncovered, may only shrink, and when it lists no file the hook and the pull request CI are strict by themselves. The release is strict now: its check job runs `npm run coverage:strict`, which reads no baseline, so a tag fails while any file is below 100%. Two things are not counted against a file, because they are not its code: the line esbuild adds to every module tsx loads (`0&&(module.exports={...})`, blanked by `testing/blank-export-annotation.cjs` before the module is compiled) and esbuild's helpers at the top of such a module (their branches at line 1, taken off a file that ran by `scripts/check-coverage.ts`). A test that runs esbuild's output of a TypeScript file in a `vm` context gives the script a name of its own (`test/shared-golden.test.js` adds `#shared-golden`): under the file's name, V8's coverage of code with no source map is laid over the lines of the TypeScript, which counted lines as covered that no test ran and made the numbers depend on the order of the processes.
 
 Coverage counts what is uncovered (lines, branches, functions of each file), not a percentage: V8 counts some branches only when the code around them ran in a given way, so a file's total moves a little between two runs of the same code while what is uncovered does not.
 

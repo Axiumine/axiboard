@@ -117,7 +117,7 @@ test('runGroups does not fail a task that exits without reading its input', asyn
 });
 
 const BIN = ['eslint', 'secretlint'];
-const TASK_SCRIPTS = ['check-code-caps.ts', 'check-strict-types.ts', 'check-knip.ts'];
+const TASK_SCRIPTS = ['check-code-caps.ts', 'check-strict-types.ts', 'check-knip.ts', 'check-coverage.ts'];
 
 /**
  * A repository the hooks run in: stub tools in node_modules/.bin, stub gate scripts, and stubs of npm, shellcheck
@@ -232,7 +232,7 @@ test('pre-commit fails, with the output of the check, when a check fails', async
   assert.equal(text, 'ok   check-code-caps.ts (Ns)\nFAIL secrets (Ns)\nnotes.md\npre-commit: failed. Fix the above, or see docs/quality-gates.md.\n');
 });
 
-test('pre-push runs the static checks and no test, with git\'s refs on the standard input of the phone-app check', async (t) => {
+test('pre-push runs the static checks, then the tests with coverage and the coverage gate, with git\'s refs on the standard input of the phone-app check', async (t) => {
   const { root, stubs } = repository(t);
   put(root, 'tracked.txt', 'x\n');
   git(root, 'add', 'tracked.txt');
@@ -250,21 +250,23 @@ test('pre-push runs the static checks and no test, with git\'s refs on the stand
       'ok   check-code-caps.ts (Ns)',
       'ok   secrets (Ns)',
       'ok   phone app (shared/) (Ns)',
+      'ok   tests with coverage (Ns)',
+      'ok   check-coverage.ts (Ns)',
       'pre-push: all checks passed in Ns\n',
     ].join('\n'),
   );
-  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent typecheck']);
+  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent test:coverage', 'run --silent typecheck']);
   assert.equal(read(root, 'refs.log'), refs);
   assert.deepEqual(callsOf(root, 'secretlint'), ['--maskSecrets tracked.txt']);
   assert.deepEqual(callsOf(root, 'eslint'), ['. --max-warnings 0 --concurrency auto --cache --cache-location node_modules/.cache/eslint/']);
 });
 
-test('check runs the static checks, then the tests, and reads no refs', async (t) => {
+test('check runs the static checks, then the tests with coverage and the coverage gate, and reads no refs', async (t) => {
   const { root, stubs } = repository(t);
   const { status, text } = await hook('check', { root, refs: () => assert.fail('nothing is pushed') });
   assert.equal(status, 0, text);
-  assert.ok(text.endsWith('ok   phone app (shared/) (Ns)\nok   tests (Ns)\ncheck: all checks passed in Ns\n'), text);
-  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent typecheck', 'test --silent']);
+  assert.ok(text.endsWith('ok   tests with coverage (Ns)\nok   check-coverage.ts (Ns)\ncheck: all checks passed in Ns\n'), text);
+  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent test:coverage', 'run --silent typecheck']);
   assert.equal(read(root, 'refs.log'), '');
 });
 
@@ -287,7 +289,7 @@ test('check does not run the tests when a static check fails', async (t) => {
   assert.ok(text.startsWith('FAIL typecheck (Ns)\nfailed: run --silent typecheck\nok   check-strict-types.ts (Ns)\n'), text);
   assert.ok(text.endsWith('ok   phone app (shared/) (Ns)\ncheck: failed. Fix the above, or see docs/quality-gates.md.\n'), text);
   assert.equal(text.includes('tests'), false);
-  assert.equal(callsOf(stubs, 'npm').includes('test --silent'), false);
+  assert.equal(callsOf(stubs, 'npm').includes('run --silent test:coverage'), false);
 });
 
 test('pre-push reads git\'s refs from the standard input unless it is given them', async (t) => {
@@ -339,8 +341,8 @@ test('the command line, in a repository of its own: the hooks and check pass and
   assert.match(push.stderr, /pre-push: all checks passed in \d+\.\ds\n$/);
   assert.equal(read(dir, 'refs.log'), options.input);
 
-  put(stubs, 'failing', 'test --silent\n');
-  const failed = cli('hooks.ts', ['check'], options);
+  put(stubs, 'failing', 'run --silent test:coverage\n');
+  const failed = cli('hooks.ts', ['pre-push'], options);
   assert.equal(failed.status, 1);
-  assert.match(failed.stderr, /FAIL tests \(\d+\.\ds\)\nfailed: test --silent\ncheck: failed\./);
+  assert.match(failed.stderr, /FAIL tests with coverage \(\d+\.\ds\)\nfailed: run --silent test:coverage\npre-push: failed\./);
 });

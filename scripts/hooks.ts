@@ -9,8 +9,10 @@
  *   pre-commit  what the staged files can break, in seconds: secrets, ESLint on the staged files, licence
  *               headers, code caps, shellcheck and actionlint (when installed).
  *   pre-push    the static checks of the whole tree side by side (typecheck, the strict-types ratchet, ESLint,
- *               Knip, dependency-cruiser, code caps, secrets, the phone app when shared/ changed).
- *   check       no hook (npm run check, by hand): the checks of pre-push, then the tests.
+ *               Knip, dependency-cruiser, code caps, secrets, the phone app when shared/ changed), then the
+ *               tests with coverage and the coverage gate (every file at 100%, the baseline lists what is
+ *               not yet). CI runs the same checks again, plus type coverage.
+ *   check       no hook (npm run check, by hand): the same tasks as pre-push, with no refs to give the phone-app check.
  *
  *   node scripts/hooks.ts pre-commit|pre-push|check
  *
@@ -114,12 +116,13 @@ function prePushTasks(refs: string, root: string = ROOT): Task[][] {
     { name: 'secrets', command: bin(root, 'secretlint'), args: ['--maskSecrets', ...tracked] },
     { name: 'phone app (shared/)', command: NODE, args: ['scripts/pre-push-shared.mjs'], input: refs },
   ];
-  return [statics];
+  // The tests are measured, and the coverage gate (the ratchet while .coverage-baseline.json lists files, 100% of every file when it lists none) reads the result.
+  return [statics, [{ name: 'tests with coverage', command: 'npm', args: ['run', '--silent', 'test:coverage'] }], [script('check-coverage.ts')]];
 }
 
-/** What `npm run check` runs: nothing is being pushed, so git gives no refs. */
+/** What `npm run check` runs: the same as the pre-push hook (nothing is being pushed, so git gives no refs). */
 function checkTasks(root: string = ROOT): Task[][] {
-  return [...prePushTasks('', root), [{ name: 'tests', command: 'npm', args: ['test', '--silent'] }]];
+  return prePushTasks('', root);
 }
 
 /**

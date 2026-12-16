@@ -122,7 +122,7 @@ test('pre-commit asks the real PATH for the optional tools when it is not told',
   assert.equal(shell[1].command, path.join(path.resolve(__dirname, '..'), 'node_modules', '.bin', 'secretlint'));
 });
 
-test('pre-push runs the static checks side by side, with the tracked files and git\'s refs; check runs them, then the tests', async (t) => {
+test('pre-push runs the static checks side by side, then the tests with coverage, then the coverage gate, with the tracked files and git\'s refs', async (t) => {
   isolateGit(t);
   const { checkTasks, prePushTasks } = await load();
   const root = tempDir(t);
@@ -132,8 +132,7 @@ test('pre-push runs the static checks side by side, with the tracked files and g
   put(root, 'untracked.txt', 'u');
   git(root, 'add', 'b.txt', 'a dir/a.txt');
   const refs = 'refs/heads/x 1111 refs/heads/x 2222\n';
-  const [statics, ...rest] = prePushTasks(refs, root);
-  assert.deepEqual(rest, []);
+  const [statics, tests, coverage] = prePushTasks(refs, root);
   assert.deepEqual(statics, [
     { name: 'typecheck', command: 'npm', args: ['run', '--silent', 'typecheck'] },
     { name: 'check-strict-types.ts', command: NODE, args: [TS, 'scripts/check-strict-types.ts'] },
@@ -148,7 +147,9 @@ test('pre-push runs the static checks side by side, with the tracked files and g
     { name: 'secrets', command: bin(root, 'secretlint'), args: ['--maskSecrets', 'a dir/a.txt', 'b.txt'] },
     { name: 'phone app (shared/)', command: NODE, args: ['scripts/pre-push-shared.mjs'], input: refs },
   ]);
-  assert.deepEqual(checkTasks(root), [prePushTasks('', root)[0], [{ name: 'tests', command: 'npm', args: ['test', '--silent'] }]]);
+  assert.deepEqual(tests, [{ name: 'tests with coverage', command: 'npm', args: ['run', '--silent', 'test:coverage'] }]);
+  assert.deepEqual(coverage, [{ name: 'check-coverage.ts', command: NODE, args: [TS, 'scripts/check-coverage.ts'] }]);
+  assert.deepEqual(checkTasks(root), [statics, tests, coverage].map((group, index) => (index === 0 ? prePushTasks('', root)[0] : group)), 'npm run check runs the same tasks, with no refs');
 });
 
 test('pre-push in a repository with no tracked file hands secretlint no file', async (t) => {

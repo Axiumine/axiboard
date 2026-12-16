@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { Alert } from 'react-native';
 
 import { cancelDownload, useDownload } from '@/files/download';
 
@@ -114,17 +113,13 @@ describe('the Send dialog', () => {
   });
 
   it('comes back as it was when it was not sent, saying why', async () => {
-    const said = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     mockRequest.mockResolvedValue({ error: 'There is no device to send it to' });
     dialogs().change({ text: 'Look' });
     await sendDraft();
-    expect([dialogs().shown, dialogs().draft.text]).toEqual([{ kind: 'send' }, 'Look']);
-    expect(said).toHaveBeenCalledWith('It was not sent', 'There is no device to send it to');
-    said.mockClear();
+    expect([dialogs().shown, dialogs().draft.text]).toEqual([{ kind: 'send', problem: 'It was not sent: There is no device to send it to' }, 'Look']);
     mockRequest.mockImplementation(async () => { cancelDownload(); return { ok: true, file: { id: 'a' } }; });
     dialogs().addFiles([file('a.pdf'), file('b.mp4')]);
     await sendDraft();
     expect([dialogs().shown, dialogs().draft.files.length]).toEqual([{ kind: 'send' }, 2]);
-    expect(said).not.toHaveBeenCalled();
   });
 });

@@ -91,10 +91,10 @@ function Targets({ to }: { to: SendTo }) {
  * and the bar every transfer has shows the files on their way; it comes back as
  * it was when they did not arrive (notifications/send.ts).
  */
-export function SendSheet() {
+export function SendSheet({ problem: before }: { problem?: string }) {
   const draft = useCenterDialogs((s) => s.draft);
   const { change, addFiles, close, clear } = useCenterDialogs.getState();
-  const [problem, setProblem] = useState('');
+  const [problem, setProblem] = useState(before ?? '');
   const cancel = () => {
     close();
     clear();

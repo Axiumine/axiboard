@@ -16,12 +16,13 @@ export type Draft = { to: SendTo; text: string; files: UploadItem[] };
 
 export const EMPTY: Draft = { to: 'all', text: '', files: [] };
 
-type CenterDialog = { kind: 'send' } | { kind: 'sent'; item: UserNotification };
+/** `problem` is why what is written was not sent. */
+type CenterDialog = { kind: 'send'; problem?: string } | { kind: 'sent'; item: UserNotification };
 
 type CenterDialogs = {
   shown: CenterDialog | null;
   draft: Draft;
-  openSend(): void;
+  openSend(problem?: string): void;
   openSent(item: UserNotification): void;
   close(): void;
   change(draft: Partial<Draft>): void;
@@ -34,7 +35,7 @@ type CenterDialogs = {
 export const useCenterDialogs = create<CenterDialogs>((set) => ({
   shown: null,
   draft: EMPTY,
-  openSend: () => set({ shown: { kind: 'send' } }),
+  openSend: (problem) => set({ shown: { kind: 'send', problem } }),
   openSent: (item) => set({ shown: { kind: 'sent', item } }),
   close: () => set({ shown: null }),
   change: (draft) => set((s) => ({ draft: { ...s.draft, ...draft } })),

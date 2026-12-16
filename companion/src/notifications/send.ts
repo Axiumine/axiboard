@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import * as Crypto from 'expo-crypto';
-import { Alert } from 'react-native';
 
 import type { SentUploadAnswer } from '@axiboard/shared/remote/dto-files';
 import { SENT_PIECE_BYTES, sendProblem, type SendAnswer } from '@axiboard/shared/send-model';
@@ -66,7 +65,6 @@ export async function sendDraft(): Promise<void> {
     if (await sendToDevices(draft) === null) openSend();
     else clear();
   } catch (err: any) {
-    openSend();
-    Alert.alert('It was not sent', err?.message || String(err));
+    openSend(`It was not sent: ${err?.message || String(err)}`);
   }
 }

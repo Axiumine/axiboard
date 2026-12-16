@@ -11,7 +11,7 @@ import { SentSheet } from './SentSheet';
 export function NotificationDialogs() {
   const shown = useCenterDialogs((s) => s.shown);
   if (!shown) return null;
-  return shown.kind === 'send' ? <SendSheet /> : <SentSheet item={shown.item} />;
+  return shown.kind === 'send' ? <SendSheet problem={shown.problem} /> : <SentSheet item={shown.item} />;
 }
 
 /** Whether the computer in use knows Send: an older one does not. */
@@ -20,5 +20,5 @@ export const useCanSend = (): boolean => useCapability('send-notification');
 /** The button of a header that opens Send; nothing with a computer from before it. */
 export function SendHeaderButton() {
   const openSend = useCenterDialogs((s) => s.openSend);
-  return useCanSend() ? <HeaderButton variant="primary" icon="paper-plane-outline" label="Send" accessibilityLabel="Send a text or files to your devices" onPress={openSend} /> : null;
+  return useCanSend() ? <HeaderButton variant="primary" icon="paper-plane-outline" label="Send" accessibilityLabel="Send a text or files to your devices" onPress={() => openSend()} /> : null;
 }

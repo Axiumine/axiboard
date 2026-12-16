@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-16
+
 ### Added
 
 - Installers, the last tab of a session's Commands: a list of skills, plugins and frameworks an agent can install, by category. Insert the install prompt in the session, run it there, or run it in the background with no session; how it ended is kept and goes to the notification center. Add, change and delete entries; the first six come with the app, from a JSON file that pull requests can add to.

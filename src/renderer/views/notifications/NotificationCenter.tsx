@@ -6,9 +6,11 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { BOXES, actionsFor, deleteAllQuestion } from '../../../../shared/src/notifications-model';
+import type { UserNotification } from '../../../../shared/src/notifications-model';
 import { useValue } from '../../state/useStore';
 import { ConfirmDestructive } from '../../ui/FormDialog';
 import { NotificationRow } from './NotificationRow';
+import { openSent } from './dialogs';
 import type { CenterState, NotificationsStore } from './store';
 
 const MINUTE_MS = 60_000;
@@ -55,18 +57,24 @@ function List({ store, state, onOpened }: Readonly<PartProps & { onOpened: () =>
   useMinutes();
   if (!state.items) return null;
   if (!state.items.length) return <p className="notif-empty">{BOXES.find(box => box.key === state.box)?.empty}</p>;
-  const open = async (id: number): Promise<void> => { if (await store.open(id)) onOpened(); };
+  const open = async (item: UserNotification): Promise<void> => {
+    if (item.kind === 'sent') {
+      openSent(item);
+      void store.read(item);
+      onOpened();
+    } else if (await store.open(item.id)) onOpened();
+  };
   return (
     <ul className="notif-list">
       {state.items.map(item => (
-        <NotificationRow key={item.id} item={item} onOpen={(id) => { void open(id); }} onAction={(action, id) => { void store.act(action, id); }} />
+        <NotificationRow key={item.id} item={item} onOpen={(one) => { void open(one); }} onAction={(action, id) => { void store.act(action, id); }} />
       ))}
       {state.more ? <li><button type="button" className="notif-more" onClick={() => { void store.showMore(); }}>Show older</button></li> : null}
     </ul>
   );
 }
 
-/** `onOpened` runs once a click has opened a notification's session. */
+/** `onOpened` runs once a click has opened a notification's session, or what another device sent. */
 export function NotificationCenter({ store, onOpened }: Readonly<{ store: NotificationsStore; onOpened: () => void }>): ReactElement {
   const state = useValue(store.state);
   const { question } = state;

@@ -3862,22 +3862,19 @@
       "count": 2
     },
     "complexity": {
-      "count": 6
-    },
-    "max-lines": {
-      "count": 1
+      "count": 5
     },
     "max-lines-per-function": {
-      "count": 2
+      "count": 1
     },
     "max-params": {
       "count": 3
     },
     "no-empty": {
-      "count": 4
+      "count": 3
     },
     "sonarjs/cognitive-complexity": {
-      "count": 3
+      "count": 2
     },
     "sonarjs/hashing": {
       "count": 1

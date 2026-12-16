@@ -17,6 +17,7 @@ import { useReloadHold } from '@/app-theme/holds';
 import { CommandsWindow } from '@/components/composer/CommandsWindow';
 import { GitChanges } from '@/components/git/GitChanges';
 import { NoteEditor } from '@/components/notes/NoteEditor';
+import { NotificationDialogs, SendHeaderButton } from '@/components/notifications/NotificationDialogs';
 import { PullRequestWebPage } from '@/components/pulls/PullRequestWebPage';
 import { useProject } from '@/projects/queries';
 import { queryClient } from '@/remote/query';
@@ -63,13 +64,15 @@ function Window({ spec }: { spec: WindowSpec }) {
       <WindowNavigation
         title={title}
         tabs={spec.kind === 'project' ? <WindowTabs active={tab} onChange={setTab} /> : undefined}
+        action={spec.kind === 'notifications' ? <SendHeaderButton /> : undefined}
       >
         <View style={styles.fill}>
           {spec.kind === 'project' ? <ProjectWindow projectId={spec.projectId} tab={tab} onTab={setTab} /> : null}
           {spec.kind === 'note' ? <NoteEditor projectId={spec.projectId} /> : null}
           {spec.kind === 'stats' ? <StatsScreen /> : null}
           {spec.kind === 'processes' ? <ProcessesScreen /> : null}
-          {spec.kind === 'notifications' ? <NotificationsScreen /> : null}
+          {/* On a computer this page is apart and has its own dialogs; elsewhere the app's one draws them. */}
+          {spec.kind === 'notifications' ? <><NotificationsScreen />{ON_COMPUTER ? <NotificationDialogs /> : null}</> : null}
           {spec.kind === 'web' ? <PullRequestWebPage url={spec.url} /> : null}
           {spec.kind === 'git-changes' ? <GitChanges projectId={spec.projectId} folder={spec.folder} /> : null}
           {spec.kind === 'commands' ? <CommandsWindow sessionId={spec.sessionId} runtime={spec.runtime} type={spec.type} /> : null}

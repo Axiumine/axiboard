@@ -6,6 +6,7 @@ import type { GenUiRecord } from '../genui-types';
 import type { GithubStar } from '../repository';
 import type { CommandsApi } from './commands-api';
 import type { NotificationsApi } from './notifications-api';
+import type { SentApi } from './sent-api';
 import type { ShortcutsApi } from './shortcuts-api';
 import type { UntitledApi } from './untitled-api';
 import type { UpdaterApi } from './updater-api';
@@ -19,7 +20,7 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi extends CommandsApi, NotificationsApi, ShortcutsApi, UntitledApi, UpdaterApi {
+export interface WindowApi extends CommandsApi, NotificationsApi, SentApi, ShortcutsApi, UntitledApi, UpdaterApi {
   getPlans(): Promise<unknown>;
   getGithubStar(): Promise<GithubStar>;
   getSidebarCounts(): Promise<unknown>;

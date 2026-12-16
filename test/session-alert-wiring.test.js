@@ -39,7 +39,7 @@ function harness(t, { settings = {} } = {}) {
     Notification, powerMonitor: { getSystemIdleState: () => 'active' }, emit, addSink: sink => sinks.push(sink), log: { warn() {} }, createCenter: deps => new NotificationCenter({ ...deps, store }),
     settings: () => state.settings,
     windows: {
-      focused: () => state.focused, main: () => state.main, ofSession: id => state.own.get(id), ofNotifications: () => state.list,
+      focused: () => state.focused, main: () => state.main, ofSession: id => state.own.get(id), ofNotifications: () => state.list, openNotifications: () => did.push('open the list'),
       bringForward: () => did.push('bring its window'), showMain: () => did.push('show the main window'), createMain: () => did.push('make the main window'),
     },
     sessions: {
@@ -191,4 +191,12 @@ test('once a day what is too old goes', (t) => {
   h.sessionAlerts.opened('a');
   h.tick(2 * SWEEP_MS);
   assert.equal(h.notifications.page('archived').items.length, 1);
+});
+
+test('a click on what another device sent opens the list', (t) => {
+  const h = harness(t);
+  h.notifications.receive(['desktop'], { title: 'From Phone', body: 'Hi', summary: 'Hi', shareId: 's1' });
+  h.popups[0].click();
+  assert.deepEqual(h.did, ['open the list']);
+  assert.equal(h.unread().length, 1);
 });

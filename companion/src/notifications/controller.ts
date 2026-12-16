@@ -10,9 +10,10 @@ import { useNotificationPrefs } from '@/store/notificationPrefs';
 
 import { keepAliveAvailable, registerKeepAliveWork, startKeepAlive, startsOnScreenOnly, stopKeepAlive, updateKeepAlive } from '../../modules/axiboard-keepalive';
 import { useAlertBanner } from './banner';
-import { missedSent } from './center';
+import { alertOf, missedSent, readSent, type CenterAlert } from './center';
 import { inFront, onFront } from './front';
 import { alertFromEvent, catchUp, keepAliveText, onScreen, readAlert, type SessionAlert } from './model';
+import { unreadPage } from './own';
 import { dismiss, dismissSent, notificationsAllowed, present, setUpNotifications, shownAlerts, shownSent } from './presenter';
 
 // The phone's notifications, from the start of the app and apart from any
@@ -50,8 +51,8 @@ function knowsUpTo(id: number): void {
   if (computer && id > (lastSent()[computer] ?? -1)) savePrefs({ lastNotification: { ...lastSent(), [computer]: id } });
 }
 
-/** What an agent sent has its own place beside its session's alert, which does not take it back. */
-function show(alert: SessionAlert): void {
+/** What an agent sent, or another device, has its own place beside the sessions' alerts, which do not take it back. */
+function show(alert: CenterAlert): void {
   if (alert.notificationId === undefined) had.set(alert.sessionId, alert.at);
   else knowsUpTo(alert.notificationId);
   if (!useNotificationPrefs.getState().enabled) return;
@@ -70,25 +71,25 @@ function takeBack(sessionId: string): void {
   quiet(dismiss(sessionId));
 }
 
-/** Another computer, or notifications turned off: nothing agents sent stays in the system's list. */
+/** Another computer, or notifications turned off: nothing agents or devices sent stays in the system's list. */
 async function takeBackSent(): Promise<void> {
   for (const id of await shownSent()) quiet(dismissSent(id));
 }
 
-/** What agents sent that was read, archived or deleted anywhere goes from the system's list here. */
+/** What was sent here that was read, archived or deleted anywhere goes from the system's list here. */
 async function takeBackRead(): Promise<void> {
   const shown = await shownSent();
   if (!shown.length) return;
-  const { items } = await request('get-notifications', ['unread']);
+  const { items } = await unreadPage();
   const unread = new Set(items.map((item) => item.id));
   for (const id of shown) if (!unread.has(id)) quiet(dismissSent(id));
 }
 
-/** Connected again: what agents sent meanwhile is shown, unless the app is on screen, where the tab's number says it. */
+/** Connected again: what was sent here meanwhile is shown, unless the app is on screen, where the tab's number says it. */
 async function catchUpWithCenter(): Promise<void> {
   const { status, desktop } = useConnection.getState();
   if (!desktop || !hasCapability(status, 'get-notifications')) return;
-  const { items } = await request('get-notifications', ['unread']);
+  const { items } = await unreadPage();
   const { missed, last } = missedSent(items, lastSent()[desktop.deviceId] ?? null);
   if (!inFront()) for (const alert of missed) show(alert);
   knowsUpTo(last);
@@ -98,6 +99,11 @@ async function catchUpWithCenter(): Promise<void> {
 function hear(event: string, args: any[]): void {
   if (event === 'notifications-changed') {
     quiet(takeBackRead());
+    return;
+  }
+  if (event === 'notification-sent') {
+    const sent = readSent(args[0]);
+    if (sent) show(alertOf(sent));
     return;
   }
   if (computerAlerts()) {

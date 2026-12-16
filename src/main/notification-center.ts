@@ -6,17 +6,22 @@
 // The sessions' own alerts (it needs you, it finished) come from
 // session-alerts.ts and share one unread line for each session: a new one takes
 // its place and counts. Agents send theirs through notify_user and send_message
-// (session-control.ts), a line each. The windows and the phones
+// (session-control.ts), a line each, and so does what one of the user's devices
+// sends to others (sent-center.ts): a line for each device that gets it, in its
+// boxes alone. The windows and the phones
 // (remote-notifications.ts) read pages of it and change it here, and hear
 // 'notifications-changed' with how many each box has. Which moves a box allows
 // is shared/src/notifications-model.ts. What is read here is taken back from the
 // system's notifications and from the phones.
 
 import type Database from 'better-sqlite3';
-import type { NotificationBox, NotificationChange, NotificationCounts, NotificationPage, UserNotification } from '../../shared/src/notifications-model';
+import type { NotificationBox, NotificationChange, NotificationCounts, NotificationPage, OwnCounts, UserNotification } from '../../shared/src/notifications-model';
 import { BOXES, actionsFor, isAutomatic, isBox, mayMove } from '../../shared/src/notifications-model';
+import { DESKTOP } from '../../shared/src/send-model';
 import type { IpcMainLike } from './ipc/handler-types';
-import type { NewNotification, NotificationCenterDeps, NotificationCenterLike, NotificationStoreLike, PageStart, SentNotification } from './notification-center-types';
+import type {
+  NewNotification, NotificationCenterDeps, NotificationCenterLike, NotificationStoreLike, PageStart, ReceivedNotification, SentFilesLike, SentNotification,
+} from './notification-center-types';
 import type { SaidAlert } from './session-alerts';
 
 /** How many notifications one page of a box has. */
@@ -30,8 +35,9 @@ const TURNED_OFF = 'The user has turned off notifications from agents in Axiboar
 const TOO_MANY = `The user has ${MAX_UNREAD_SENT} notifications of yours to read. Send no more until they have read some.`;
 const WRONG = { error: 'Wrong notification.' };
 
-interface NotificationRow extends Omit<UserNotification, 'diffId'> {
+interface NotificationRow extends Omit<UserNotification, 'diffId' | 'files'> {
   diffId: string | null;
+  shareId: string | null;
 }
 
 const SCHEMA = `
@@ -54,34 +60,43 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS idx_notifications_session ON notifications(sessionId, box);
 `;
 
-const COLUMNS = 'id, sessionId, kind, title, body, session, project, diffId, count, box, createdAt, lastAt';
+/** Columns a database from before Send does not have: whose line it is alone, and what was sent. */
+const ADDED = ['target', 'shareId'];
 
-function notificationOf({ diffId, ...row }: NotificationRow): UserNotification {
-  return diffId ? { ...row, diffId } : row;
+const COLUMNS = 'id, sessionId, kind, title, body, session, project, diffId, count, box, createdAt, lastAt, shareId';
+/** The lines every device shows, and those of one device; with null for it, only the first. */
+const SEEN = '(target IS NULL OR target = ?)';
+
+function makeTable(db: Database.Database): void {
+  db.exec(SCHEMA);
+  const there = new Set(db.prepare<[], { name: string }>('PRAGMA table_info(notifications)').all().map(column => column.name));
+  for (const column of ADDED) if (!there.has(column)) db.exec(`ALTER TABLE notifications ADD COLUMN ${column} TEXT`);
 }
 
 function prepareAll(db: Database.Database) {
   return {
-    get: db.prepare<[number], NotificationRow>(`SELECT ${COLUMNS} FROM notifications WHERE id = ?`),
-    page: db.prepare<[NotificationBox, number, number, number], NotificationRow>(`
-      SELECT ${COLUMNS} FROM notifications WHERE box = ? AND (lastAt, id) < (?, ?) ORDER BY lastAt DESC, id DESC LIMIT ?
+    get: db.prepare<[number, string | null], NotificationRow>(`SELECT ${COLUMNS} FROM notifications WHERE id = ? AND ${SEEN}`),
+    page: db.prepare<[NotificationBox, string | null, number, number, number], NotificationRow>(`
+      SELECT ${COLUMNS} FROM notifications WHERE box = ? AND ${SEEN} AND (lastAt, id) < (?, ?) ORDER BY lastAt DESC, id DESC LIMIT ?
     `),
-    counts: db.prepare<[], { box: NotificationBox; n: number }>('SELECT box, COUNT(*) AS n FROM notifications GROUP BY box'),
+    counts: db.prepare<[string | null], { box: NotificationBox; n: number }>(`SELECT box, COUNT(*) AS n FROM notifications WHERE ${SEEN} GROUP BY box`),
+    ownCounts: db.prepare<[], { target: string; box: NotificationBox; n: number }>('SELECT target, box, COUNT(*) AS n FROM notifications WHERE target IS NOT NULL GROUP BY target, box'),
     ownUnread: db.prepare<[string], { id: number }>(`
       SELECT id FROM notifications WHERE sessionId = ? AND box = 'unread' AND ${AUTOMATIC} ORDER BY lastAt DESC, id DESC LIMIT 1
     `),
     insert: db.prepare<[Record<string, unknown>]>(`
-      INSERT INTO notifications (sessionId, kind, title, body, session, project, diffId, createdAt, lastAt, movedAt)
-      VALUES (@sessionId, @kind, @title, @body, @session, @project, @diffId, @at, @at, @at)
+      INSERT INTO notifications (sessionId, kind, title, body, session, project, diffId, target, shareId, createdAt, lastAt, movedAt)
+      VALUES (@sessionId, @kind, @title, @body, @session, @project, @diffId, @target, @shareId, @at, @at, @at)
     `),
     raiseAgain: db.prepare<[Record<string, unknown>]>(`
       UPDATE notifications SET kind = @kind, title = @title, body = @body, session = @session, project = @project, diffId = @diffId,
         count = count + 1, lastAt = @at WHERE id = @id
     `),
-    move: db.prepare<[NotificationBox, number, number, NotificationBox]>('UPDATE notifications SET box = ?, movedAt = ? WHERE id = ? AND box = ?'),
-    moveAll: db.prepare<[NotificationBox, number, NotificationBox, number]>('UPDATE notifications SET box = ?, movedAt = ? WHERE box = ? AND lastAt <= ?'),
-    remove: db.prepare<[number, NotificationBox]>('DELETE FROM notifications WHERE id = ? AND box = ?'),
-    removeAll: db.prepare<[NotificationBox, number]>('DELETE FROM notifications WHERE box = ? AND lastAt <= ?'),
+    move: db.prepare<[NotificationBox, number, number, NotificationBox, string | null]>(`UPDATE notifications SET box = ?, movedAt = ? WHERE id = ? AND box = ? AND ${SEEN}`),
+    moveAll: db.prepare<[NotificationBox, number, NotificationBox, number, string | null]>(`UPDATE notifications SET box = ?, movedAt = ? WHERE box = ? AND lastAt <= ? AND ${SEEN}`),
+    remove: db.prepare<[number, NotificationBox, string | null]>(`DELETE FROM notifications WHERE id = ? AND box = ? AND ${SEEN}`),
+    removeAll: db.prepare<[NotificationBox, number, string | null]>(`DELETE FROM notifications WHERE box = ? AND lastAt <= ? AND ${SEEN}`),
+    removeDevice: db.prepare<[string]>('DELETE FROM notifications WHERE target = ?'),
     readSession: db.prepare<[number, string]>(`UPDATE notifications SET box = 'read', movedAt = ? WHERE sessionId = ? AND box = 'unread' AND ${AUTOMATIC}`),
     unreadSessions: db.prepare<[], { sessionId: string }>(`SELECT DISTINCT sessionId FROM notifications WHERE box = 'unread' AND ${AUTOMATIC} ORDER BY sessionId`),
     unreadSent: db.prepare<[string], { id: number }>(`SELECT id FROM notifications WHERE sessionId = ? AND box = 'unread' AND NOT ${AUTOMATIC}`),
@@ -91,37 +106,60 @@ function prepareAll(db: Database.Database) {
   };
 }
 
-/** The notifications of an open database, whose table it makes when it is not there. */
+const NO_FILES: SentFilesLike = { ofShare: () => [], clean: () => undefined, expire: () => undefined };
+const none = (): NotificationCounts => ({ unread: 0, read: 0, archived: 0 });
+
+/** The notifications of an open database, whose table it makes when it is not there; as the computer sees them, or the device of `seenBy`. */
 class NotificationStore implements NotificationStoreLike {
   readonly #db: Database.Database;
+  readonly #files: SentFilesLike;
+  readonly #device: string | null;
   readonly #stmts: ReturnType<typeof prepareAll>;
 
-  constructor(db: Database.Database) {
-    db.exec(SCHEMA);
+  constructor(db: Database.Database, files: SentFilesLike = NO_FILES, seen?: { device: string | null; stmts: ReturnType<typeof prepareAll> }) {
+    if (!seen) makeTable(db);
     this.#db = db;
-    this.#stmts = prepareAll(db);
+    this.#files = files;
+    this.#device = seen ? seen.device : DESKTOP;
+    this.#stmts = seen?.stmts ?? prepareAll(db);
+  }
+
+  /** The same notifications for another device; with null, only those every device shows. */
+  seenBy(device: string | null): NotificationStore {
+    return new NotificationStore(this.#db, this.#files, { device, stmts: this.#stmts });
   }
 
   get(id: number): UserNotification | null {
-    const row = this.#stmts.get.get(id);
-    return row ? notificationOf(row) : null;
+    const row = this.#stmts.get.get(id, this.#device);
+    return row ? this.#notificationOf(row) : null;
   }
 
   counts(): NotificationCounts {
-    const out: NotificationCounts = { unread: 0, read: 0, archived: 0 };
-    for (const { box, n } of this.#stmts.counts.all()) out[box] = n;
+    const out = none();
+    for (const { box, n } of this.#stmts.counts.all(this.#device)) out[box] = n;
+    return out;
+  }
+
+  /** How many of its own each device has. */
+  ownCounts(): OwnCounts {
+    const out: OwnCounts = {};
+    for (const { target, box, n } of this.#stmts.ownCounts.all()) {
+      const counts = out[target] ?? none();
+      counts[box] = n;
+      out[target] = counts;
+    }
     return out;
   }
 
   /** Newest first, from the start of the box or after `before`. */
   page(box: NotificationBox, before?: PageStart | null): NotificationPage {
-    const rows = this.#stmts.page.all(box, before?.lastAt ?? Number.MAX_SAFE_INTEGER, before?.id ?? 0, PAGE_SIZE + 1);
-    return { items: rows.slice(0, PAGE_SIZE).map(notificationOf), counts: this.counts(), more: rows.length > PAGE_SIZE };
+    const rows = this.#stmts.page.all(box, this.#device, before?.lastAt ?? Number.MAX_SAFE_INTEGER, before?.id ?? 0, PAGE_SIZE + 1);
+    return { items: rows.slice(0, PAGE_SIZE).map(row => this.#notificationOf(row)), counts: this.counts(), more: rows.length > PAGE_SIZE };
   }
 
   /** Adds it, or raises again the unread line its session has for its own alerts. Returns the line's id. */
   add(notification: NewNotification): number {
-    const row = { ...notification, diffId: notification.diffId ?? null };
+    const row = { ...notification, diffId: notification.diffId ?? null, target: notification.target ?? null, shareId: notification.shareId ?? null };
     return this.#once(() => {
       const open = isAutomatic(notification.kind) ? this.#stmts.ownUnread.get(notification.sessionId) : undefined;
       if (!open) return Number(this.#stmts.insert.run(row).lastInsertRowid);
@@ -132,20 +170,25 @@ class NotificationStore implements NotificationStoreLike {
 
   /** How many of them moved: those that were in `from`. */
   move(ids: readonly number[], from: NotificationBox, to: NotificationBox, at: number): number {
-    return this.#once(() => ids.reduce((moved, id) => moved + this.#stmts.move.run(to, at, id, from).changes, 0));
+    return this.#once(() => ids.reduce((moved, id) => moved + this.#stmts.move.run(to, at, id, from, this.#device).changes, 0));
   }
 
   /** A whole box, but what was raised after `upTo`. */
   moveAll(from: NotificationBox, to: NotificationBox, upTo: number, at: number): number {
-    return this.#stmts.moveAll.run(to, at, from, upTo).changes;
+    return this.#stmts.moveAll.run(to, at, from, upTo, this.#device).changes;
   }
 
   remove(ids: readonly number[], box: NotificationBox): number {
-    return this.#once(() => ids.reduce((removed, id) => removed + this.#stmts.remove.run(id, box).changes, 0));
+    return this.#removing(() => ids.reduce((removed, id) => removed + this.#stmts.remove.run(id, box, this.#device).changes, 0));
   }
 
   removeAll(box: NotificationBox, upTo: number): number {
-    return this.#stmts.removeAll.run(box, upTo).changes;
+    return this.#removing(() => this.#stmts.removeAll.run(box, upTo, this.#device).changes);
+  }
+
+  /** A device that is paired no more: what it was sent goes. */
+  removeDevice(device: string): void {
+    this.#removing(() => this.#stmts.removeDevice.run(device).changes);
   }
 
   /** The session was looked at: its own alerts are read. What its agent sent is not. */
@@ -169,7 +212,8 @@ class NotificationStore implements NotificationStoreLike {
 
   /** Archives what was read, and deletes what was archived, that many days ago or more; 0 days is never. Returns how many it touched. */
   sweep({ archiveDays, deleteDays }: { archiveDays: number; deleteDays: number }, now: number): number {
-    return this.#once(() => {
+    this.#files.expire();
+    return this.#removing(() => {
       const deleted = deleteDays > 0 ? this.#stmts.deleteOld.run(now - deleteDays * DAY_MS).changes : 0;
       const archived = archiveDays > 0 ? this.#stmts.archiveOld.run(now, now - archiveDays * DAY_MS).changes : 0;
       return deleted + archived;
@@ -179,6 +223,17 @@ class NotificationStore implements NotificationStoreLike {
   /** In one transaction. */
   #once<T>(change: () => T): T {
     return this.#db.transaction(change)();
+  }
+
+  /** So too, and then the files whose last notification went. */
+  #removing(change: () => number): number {
+    const removed = this.#once(change);
+    if (removed > 0) this.#files.clean();
+    return removed;
+  }
+
+  #notificationOf({ diffId, shareId, ...row }: NotificationRow): UserNotification {
+    return { ...row, ...(diffId ? { diffId } : {}), ...(shareId ? { files: this.#files.ofShare(shareId) } : {}) };
   }
 }
 
@@ -217,37 +272,62 @@ class NotificationCenter implements NotificationCenterLike {
     return { id };
   }
 
-  /** One clicked: read, with its session in front; `opened` is false when there is none any more. */
+  /** What one device sent: a line for each that gets it. The computer's own pops up here; the others are told by who sends (sent-center.ts). */
+  receive(devices: readonly string[], { title, body, summary, shareId }: ReceivedNotification): Map<string, UserNotification> {
+    const { store } = this.#deps;
+    const at = this.#now();
+    const got = new Map<string, UserNotification>();
+    for (const target of devices) {
+      const id = store.add({ sessionId: '', kind: 'sent', title, body, session: title, project: null, target, shareId, at });
+      got.set(target, store.seenBy(target).get(id) as UserNotification);
+    }
+    this.#tell();
+    const here = got.get(DESKTOP);
+    if (here) this.#show(here.id, { sessionId: '', title, body: summary });
+    return got;
+  }
+
+  /** One clicked: read, with its session in front; `opened` is false when there is none any more. What a device sent opens the list, where it is still to be read. */
   open(id: number): { opened: boolean } {
     const item = this.#deps.store.get(id);
     if (!item) return { opened: false };
+    if (item.kind === 'sent') {
+      this.#deps.openList();
+      return { opened: true };
+    }
     if (item.box === 'unread') this.move([id], 'read');
     return { opened: this.#deps.openSession(item.sessionId) };
   }
 
-  page(box: NotificationBox, before?: PageStart | null): NotificationPage {
-    return this.#deps.store.page(box, before);
+  // What follows is asked by the computer's windows or, with `device`, by a phone: each changes and counts what it shows.
+
+  page(box: NotificationBox, before?: PageStart | null, device: string | null = DESKTOP): NotificationPage {
+    return this.#deps.store.seenBy(device).page(box, before);
   }
 
   /** Moves each to a box, where its own has a button for it; the others stay. */
-  move(ids: readonly number[], to: NotificationBox): NotificationChange {
+  move(ids: readonly number[], to: NotificationBox, device: string | null = DESKTOP): NotificationChange {
+    const store = this.#deps.store.seenBy(device);
     const from = BOXES.map(box => box.key).filter(box => mayMove(box, to));
-    return this.#changed(from.reduce((moved, box) => moved + this.#deps.store.move(ids, box, to, this.#now()), 0));
+    return this.#changed(from.reduce((moved, box) => moved + store.move(ids, box, to, this.#now()), 0), store);
   }
 
   /** A whole box, but what was raised after `upTo`: the user had not seen it. */
-  moveAll(from: NotificationBox, to: NotificationBox, upTo: number): NotificationChange {
+  moveAll(from: NotificationBox, to: NotificationBox, upTo: number, device: string | null = DESKTOP): NotificationChange {
     if (!actionsFor(from).all.some(action => action.to === to)) return { error: `The ${from} notifications cannot all go there.` };
-    return this.#changed(this.#deps.store.moveAll(from, to, upTo, this.#now()));
+    const store = this.#deps.store.seenBy(device);
+    return this.#changed(store.moveAll(from, to, upTo, this.#now()), store);
   }
 
   /** Only archived ones are deleted one by one. */
-  remove(ids: readonly number[]): NotificationChange {
-    return this.#changed(this.#deps.store.remove(ids, 'archived'));
+  remove(ids: readonly number[], device: string | null = DESKTOP): NotificationChange {
+    const store = this.#deps.store.seenBy(device);
+    return this.#changed(store.remove(ids, 'archived'), store);
   }
 
-  removeAll(box: NotificationBox, upTo: number): NotificationChange {
-    return this.#changed(this.#deps.store.removeAll(box, upTo));
+  removeAll(box: NotificationBox, upTo: number, device: string | null = DESKTOP): NotificationChange {
+    const store = this.#deps.store.seenBy(device);
+    return this.#changed(store.removeAll(box, upTo), store);
   }
 
   /** The session was opened: its own alerts are read. */
@@ -265,33 +345,40 @@ class NotificationCenter implements NotificationCenterLike {
     this.#changed(this.#deps.store.sweep({ archiveDays, deleteDays }, this.#now()));
   }
 
-  /** A broadcast.ts event: a session keeps its notifications when its id changes. */
+  /** A broadcast.ts event: a session keeps its notifications when its id changes, and a phone that is removed leaves none of its own. */
   hear(channel: string, args: unknown[]): void {
-    if (channel !== 'session-detected' && channel !== 'session-forked') return;
     const [from, to] = args;
+    if (channel === 'remote-device-removed' && typeof from === 'string') this.#deps.store.removeDevice(from);
+    if (channel !== 'session-detected' && channel !== 'session-forked') return;
     if (typeof from === 'string' && typeof to === 'string' && to && from !== to) this.#deps.store.rekey(from, to);
   }
 
   /** The computer's notification and the phones'. */
   #popUp(id: number, { at, ...words }: { sessionId: string; title: string; body: string; at: number }): void {
-    this.#popped.add(id);
-    this.#deps.show({ ...words, key: keyOf(id) }, () => { this.open(id); });
+    this.#show(id, words);
     // A phone from before the notification centre knows this event, and this kind.
     this.#deps.emit('session-alert', { ...words, kind: 'attention', at, notificationId: id });
   }
 
-  /** Every window and phone hears how many there are. */
-  #tell(): NotificationCounts {
-    const counts = this.#deps.store.counts();
-    this.#deps.emit('notifications-changed', counts);
-    return counts;
+  #show(id: number, words: { sessionId: string; title: string; body: string }): void {
+    this.#popped.add(id);
+    this.#deps.show({ ...words, key: keyOf(id) }, () => { this.open(id); });
   }
 
-  /** After a change of `touched` notifications: the counts, which everyone hears when any did. */
-  #changed(touched: number): { counts: NotificationCounts } {
-    if (touched === 0) return { counts: this.#deps.store.counts() };
-    this.#takeBack();
-    return { counts: this.#tell() };
+  /** Every window and phone hears how many there are: those all of them show, then what each has of its own (countsFor). */
+  #tell(): void {
+    const { store, emit } = this.#deps;
+    const own = store.ownCounts();
+    emit('notifications-changed', store.seenBy(null).counts(), ...(Object.keys(own).length ? [own] : []));
+  }
+
+  /** After a change of `touched` notifications, which everyone hears when any did: the counts of who asked for it. */
+  #changed(touched: number, store: NotificationStoreLike = this.#deps.store): { counts: NotificationCounts } {
+    if (touched > 0) {
+      this.#takeBack();
+      this.#tell();
+    }
+    return { counts: store.counts() };
   }
 
   /** Takes back what was said of notifications that are not unread any more. */
@@ -325,4 +412,4 @@ function registerNotifications(ipcMain: IpcMainLike, get: () => NotificationCent
   ipcMain.handle('open-notification', (_event: unknown, id: unknown) => get().open(Number(id)));
 }
 
-module.exports = { NotificationStore, NotificationCenter, registerNotifications, PAGE_SIZE, MAX_UNREAD_SENT };
+export { NotificationStore, NotificationCenter, registerNotifications, PAGE_SIZE, MAX_UNREAD_SENT };

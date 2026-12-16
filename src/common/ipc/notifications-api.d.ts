@@ -8,5 +8,5 @@ export interface NotificationsApi {
   deleteNotifications(ids: unknown): Promise<unknown>;
   deleteAllNotifications(box: unknown, upTo: unknown): Promise<unknown>;
   openNotification(id: unknown): Promise<unknown>;
-  onNotificationsChanged(callback: (counts: unknown) => void): () => void;
+  onNotificationsChanged(callback: (counts: unknown, own: unknown) => void): () => void;
 }

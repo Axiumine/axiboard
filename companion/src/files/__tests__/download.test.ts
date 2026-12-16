@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { ConnectionError } from '@/remote/client';
 import { useConnection } from '@/store/connection';
 
-import { CHANGED, DownloadCancelled, freeName, localFileName, readFileChunks, useDownload, waitForComputer } from '../download';
+import { CHANGED, DownloadCancelled, freeName, localFileName, readFileChunks, readPieces, useDownload, waitForComputer } from '../download';
 
 const b64 = (bytes: number[]) => btoa(String.fromCharCode(...bytes));
 const decode = (pieces: string[]) => pieces.flatMap((piece) => [...atob(piece)].map((c) => c.charCodeAt(0)));
@@ -22,6 +22,15 @@ function fakeDesktop(bytes: number[], { chunk = 4, modified = 1, changeAt = -1 }
   };
   return { request, calls };
 }
+
+describe('readPieces', () => {
+  it('reads from anywhere on the computer that gives the piece at an offset', async () => {
+    const asked: number[] = [];
+    const written: string[] = [];
+    const size = await readPieces(async (offset) => { asked.push(offset); return { ok: true, size: 3, modified: 1, base64: b64([7, 8, 9].slice(offset, offset + 2)) }; }, async (piece) => { written.push(piece); }, {});
+    expect([size, asked, decode(written)]).toEqual([3, [0, 2], [7, 8, 9]]);
+  });
+});
 
 describe('readFileChunks', () => {
   it('asks for each piece at the offset it got to and writes them in order', async () => {

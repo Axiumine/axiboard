@@ -29,6 +29,8 @@ export interface AlertWiringDeps {
     ofSession: (sessionId: string) => BrowserWindow | null | undefined;
     /** The notification centre in a window of its own, while it is open. */
     ofNotifications: () => BrowserWindow | undefined;
+    /** Opens it there, or brings it to the front. */
+    openNotifications: () => void;
     bringForward: (win: BrowserWindow) => void;
     showMain: (win: BrowserWindow) => void;
     createMain: () => void;

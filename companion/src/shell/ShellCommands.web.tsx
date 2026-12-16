@@ -4,7 +4,7 @@ import { router, type Href } from 'expo-router';
 import { useEffect } from 'react';
 
 import { useAlertBanner } from '@/notifications/banner';
-import { readAlert } from '@/notifications/model';
+import { readShown } from '@/notifications/center';
 import { useConnection } from '@/store/connection';
 import { notificationClicked } from './shims/notifications';
 import { shell } from './shell';
@@ -20,7 +20,7 @@ export function ShellCommands() {
     else if (command.type === 'push') router.push(command.path as Href);
     else if (command.type === 'notification') notificationClicked(command.data);
     else if (command.type === 'notification-failed') {
-      const alert = readAlert(command.data);
+      const alert = readShown(command.data);
       if (alert) useAlertBanner.getState().show(alert);
     }
     else if (command.type === 'back') { if (router.canGoBack()) router.back(); }

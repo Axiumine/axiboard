@@ -9,7 +9,7 @@ import {
 import type { NotificationAction, NotificationBox, NotificationKind } from '../../../../shared/src/notifications-model';
 
 const KEYS: NotificationBox[] = ['unread', 'read', 'archived'];
-const KINDS: NotificationKind[] = ['attention', 'finished', 'agent', 'message'];
+const KINDS: NotificationKind[] = ['attention', 'finished', 'agent', 'message', 'sent'];
 const said = (actions: readonly NotificationAction[]): string[] => actions.map(action => `${action.to}: ${action.label}`);
 
 test('the boxes, in the order they show', () => {
@@ -66,5 +66,5 @@ test('deleting a whole box asks first, with how many', () => {
 });
 
 test('every kind has a name for who does not see its icon', () => {
-  expect(KINDS.map(kindLabel)).toEqual(['Needs you', 'Finished', 'From the agent', 'Message']);
+  expect(KINDS.map(kindLabel)).toEqual(['Needs you', 'Finished', 'From the agent', 'Message', 'Sent to you']);
 });

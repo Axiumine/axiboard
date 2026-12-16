@@ -4,7 +4,7 @@
 // one box at a time, a page of it, read again when the main process says that
 // something changed (onNotificationsChanged), here or on a phone.
 import type {
-  NotificationAction, NotificationBox, NotificationChange, NotificationCounts, NotificationPage, UserNotification,
+  NotificationAction, NotificationBox, NotificationChange, NotificationCounts, NotificationPage, OwnCounts, UserNotification,
 } from '../../../../shared/src/notifications-model';
 import { ObservableValue } from '../../state/observable';
 
@@ -16,7 +16,8 @@ export interface NotificationsApi {
   deleteNotifications(ids: number[]): Promise<NotificationChange>;
   deleteAllNotifications(box: NotificationBox, upTo: number): Promise<NotificationChange>;
   openNotification(id: number): Promise<{ opened: boolean }>;
-  onNotificationsChanged(listener: (counts: NotificationCounts) => void): () => void;
+  /** How many every device shows, and what each has of its own (countsFor). */
+  onNotificationsChanged(listener: (counts: NotificationCounts, own?: OwnCounts) => void): () => void;
 }
 
 export const notificationsApi = (): NotificationsApi => window.api as unknown as NotificationsApi;
@@ -71,7 +72,7 @@ export class NotificationsStore {
   }
 
   /** One action of a notification: moved to another box, or deleted. */
-  async act({ to }: NotificationAction, id: number): Promise<void> {
+  async act({ to }: Pick<NotificationAction, 'to'>, id: number): Promise<void> {
     const api = notificationsApi();
     this.#say(await (to === 'deleted' ? api.deleteNotifications([id]) : api.moveNotifications([id], to)));
   }
@@ -92,6 +93,11 @@ export class NotificationsStore {
 
   keepAll(): void {
     this.#set({ question: null });
+  }
+
+  /** One that was opened here, without a session to show. */
+  async read({ id, box }: UserNotification): Promise<void> {
+    if (box === 'unread') await this.act({ to: 'read' }, id);
   }
 
   /** Reads one and opens its session, in the main window or its own; whether there was one to open. */

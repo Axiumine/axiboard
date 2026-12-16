@@ -9,7 +9,9 @@ import type { NotificationAction, NotificationBox, NotificationChange, Notificat
 import { request, useCapability, useConnection } from '@/store/connection';
 
 import { COUNTS, PAGES, notificationsChanged } from './cache';
-import { placeOf } from './center';
+import { placeOf, type CenterAlert } from './center';
+import { useCenterDialogs } from './dialogs';
+import { ownToo, unreadPage } from './own';
 
 // The computer's notification center (remote-notifications.ts there): read a
 // page of a box at a time, and again when the computer says that something
@@ -24,7 +26,7 @@ export function useNotificationCounts(): NotificationCounts | undefined {
   const supported = useHasNotifications();
   return useQuery({
     queryKey: COUNTS,
-    queryFn: async () => (await request('get-notifications', ['unread'])).counts,
+    queryFn: async () => (await unreadPage()).counts,
     enabled: online && supported,
     meta: { quiet: true },
   }).data;
@@ -36,7 +38,7 @@ export function useNotifications(box: NotificationBox) {
   const supported = useHasNotifications();
   return useInfiniteQuery({
     queryKey: [PAGES, box],
-    queryFn: ({ pageParam }) => request('get-notifications', [box, pageParam]),
+    queryFn: ({ pageParam }) => request('get-notifications', [box, pageParam, ...ownToo()]),
     initialPageParam: null as { lastAt: number; id: number } | null,
     getNextPageParam: ({ items, more }: NotificationPage) => {
       const last = items[items.length - 1];
@@ -63,7 +65,7 @@ export const actOnOne = ({ to }: NotificationAction, id: number): Promise<void> 
 
 /** One action of a whole box, for what was raised up to `upTo`: the ones in sight. A delete is asked about before. */
 export const actOnAll = ({ to }: NotificationAction, box: NotificationBox, upTo: number): Promise<void> => (
-  change(to === 'deleted' ? request('delete-all-notifications', [box, upTo]) : request('move-all-notifications', [box, to, upTo])));
+  change(to === 'deleted' ? request('delete-all-notifications', [box, upTo, ...ownToo()]) : request('move-all-notifications', [box, to, upTo, ...ownToo()])));
 
 /** One of the system's was tapped, or one of the list: read on the computer too. */
 export function readNotification(id: number): void {
@@ -73,6 +75,18 @@ export function readNotification(id: number): void {
 /** Reads a notification and opens what it is about. */
 export function openNotification(item: UserNotification): void {
   if (item.box === 'unread') readNotification(item.id);
+  if (item.kind === 'sent') {
+    useCenterDialogs.getState().openSent(item);
+    return;
+  }
   const { diffs } = useConnection.getState();
   router.push(placeOf(item, (diffId) => diffId in diffs));
+}
+
+/** An alert was tapped, in the system's list or on the banner: opens the session, the change to review, or what another device sent. */
+export function openAlert({ notificationId, diffId, sessionId, sent }: CenterAlert): void {
+  if (notificationId !== undefined) readNotification(notificationId);
+  if (sent) useCenterDialogs.getState().openSent(sent);
+  else if (diffId) router.push({ pathname: '/ide-diff', params: { diffId } });
+  else router.push({ pathname: '/session/[id]', params: { id: sessionId } });
 }

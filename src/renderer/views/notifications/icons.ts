@@ -16,6 +16,7 @@ const KIND_ICONS: Readonly<Record<NotificationKind, (size: number) => string>> =
   finished: draw('<circle cx="12" cy="12" r="10"/><path d="m8 11 3 3 5-6"/>'),
   agent: bellIcon,
   message: draw('<path d="M3 4h18v13H10l-5 4v-4H3z"/><path d="M7 9h10"/>'),
+  sent: draw('<path d="M21 3 3 10l7 3 3 7z"/><path d="m21 3-11 10"/>'),
 };
 
 export function kindIcon(kind: NotificationKind, size: number): string {

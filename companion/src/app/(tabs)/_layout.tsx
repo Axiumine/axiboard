@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { Tabs } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 
 import { AppTabBar } from '@/components/AppTabBar';
 import { HeaderButton, headerEdgeOptions } from '@/components/HeaderButton';
+import { SendHeaderButton } from '@/components/notifications/NotificationDialogs';
 import { SideTabs } from '@/computer/SideTabs';
 import { DuoTabs } from '@/layout/DuoTabs';
 import { useTwoPanes } from '@/layout/hinge';
@@ -13,9 +15,9 @@ import { openWindow, useCanOpenWindows } from '@/windows/open';
 import type { WindowSpec } from '@/windows/window-spec';
 
 /** The header button that opens Stats, the Task Manager or Notifications in a window of its own, as the desktop's tooltip does. */
-const popOut = (spec: WindowSpec, label: string) => ({
-  headerRight: () => <HeaderButton icon="open-outline" accessibilityLabel={`Open ${label} in a window`} onPress={() => openWindow(spec)} />,
-});
+const PopOut = ({ spec, label }: { spec: WindowSpec; label: string }) => (
+  <HeaderButton icon="open-outline" accessibilityLabel={`Open ${label} in a window`} onPress={() => openWindow(spec)} />);
+const popOut = (spec: WindowSpec, label: string) => ({ headerRight: () => <PopOut spec={spec} label={label} /> });
 
 // The app opens on Sessions, though Projects comes first in the bar, as on the desktop.
 export const unstable_settings = { initialRouteName: 'index' };
@@ -56,8 +58,16 @@ export default function TabsLayout() {
       <TabsNavigator.Screen name="opened" options={{ title: 'Files' }} />
       <TabsNavigator.Screen name="stats" options={{ title: 'Stats', ...(canPopOut ? popOut({ kind: 'stats' }, 'Stats') : {}) }} />
       <TabsNavigator.Screen name="processes" options={{ title: 'Task Manager', ...(canPopOut ? popOut({ kind: 'processes' }, 'the Task Manager') : {}) }} />
-      <TabsNavigator.Screen name="notifications" options={{ title: 'Notifications', ...(canPopOut ? popOut({ kind: 'notifications' }, 'Notifications') : {}) }} />
+      <TabsNavigator.Screen name="notifications" options={{
+        title: 'Notifications',
+        // As on the desktop: Send, then the button of its window.
+        headerRight: () => <View style={styles.buttons}><SendHeaderButton />{canPopOut ? <PopOut spec={{ kind: 'notifications' }} label="Notifications" /> : null}</View>,
+      }} />
       <TabsNavigator.Screen name="settings" options={{ title: 'Settings' }} />
     </TabsNavigator>
   );
 }
+
+const styles = StyleSheet.create({
+  buttons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+});

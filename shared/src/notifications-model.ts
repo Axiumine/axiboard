@@ -9,14 +9,19 @@
 /**
  * Why there is a notification: the session needs you ('attention') or finished
  * its turn ('finished'), which Axiboard sees by itself; its agent sent one
- * ('agent', notify_user) or a message to you ('message', send_message to "owner").
+ * ('agent', notify_user) or a message to you ('message', send_message to "owner");
+ * or a text and files another of your devices sent to this one ('sent', send-model.ts).
  */
-type NotificationKind = 'attention' | 'finished' | 'agent' | 'message';
+type NotificationKind = 'attention' | 'finished' | 'agent' | 'message' | 'sent';
 
 type NotificationBox = 'unread' | 'read' | 'archived';
 
+/** A file that came with a 'sent' one. It waits on the computer until it is `gone`. */
+type SentFile = { id: string; name: string; size: number; gone?: boolean };
+
 type UserNotification = {
   id: number;
+  /** '' for a 'sent' one, which is about no session. */
   sessionId: string;
   kind: NotificationKind;
   /** Its first line: the session's name, or what the agent wrote. */
@@ -28,6 +33,8 @@ type UserNotification = {
   project: string | null;
   /** A change that waited for a review. */
   diffId?: string;
+  /** What came with a 'sent' one. */
+  files?: SentFile[];
   /** How many times it was raised while unread. */
   count: number;
   box: NotificationBox;
@@ -37,6 +44,9 @@ type UserNotification = {
 };
 
 type NotificationCounts = Record<NotificationBox, number>;
+
+/** What was sent to one device is in its boxes alone: how many, by the device's id (send-model.ts). */
+type OwnCounts = Record<string, NotificationCounts>;
 
 /** One page of a box, newest first; `more` when older ones are left. */
 type NotificationPage = { items: UserNotification[]; counts: NotificationCounts; more: boolean };
@@ -66,10 +76,16 @@ const ACTIONS: Readonly<Record<NotificationBox, { one: readonly NotificationActi
   archived: { one: [READ, { to: 'deleted', label: 'Delete' }], all: [READ_ALL, DELETE_ALL] },
 };
 
-const KIND_LABELS: Readonly<Record<NotificationKind, string>> = { attention: 'Needs you', finished: 'Finished', agent: 'From the agent', message: 'Message' };
+const KIND_LABELS: Readonly<Record<NotificationKind, string>> = { attention: 'Needs you', finished: 'Finished', agent: 'From the agent', message: 'Message', sent: 'Sent to you' };
 
 /** A number this large is written as it and a plus. */
 const MOST = 99;
+
+/** How many one device has in each box: those every device shows, and its own. */
+function countsFor(shared: NotificationCounts, own: OwnCounts | undefined, device: string | undefined): NotificationCounts {
+  const mine = device === undefined ? undefined : own?.[device];
+  return mine ? { unread: shared.unread + mine.unread, read: shared.read + mine.read, archived: shared.archived + mine.archived } : shared;
+}
 
 /** What can be done in a box: with `one` of its notifications, and with `all` of them. */
 function actionsFor(box: NotificationBox): { one: readonly NotificationAction[]; all: readonly NotificationAction[] } {
@@ -121,6 +137,6 @@ function kindLabel(kind: NotificationKind): string {
   return KIND_LABELS[kind];
 }
 
-export type { NotificationKind, NotificationBox, UserNotification, NotificationCounts, NotificationPage, NotificationChange, NotificationAction };
+export type { NotificationKind, NotificationBox, SentFile, UserNotification, NotificationCounts, OwnCounts, NotificationPage, NotificationChange, NotificationAction };
 
-export { BOXES, actionsFor, isBox, mayMove, isAutomatic, countText, unreadText, aboutText, deleteAllQuestion, kindLabel };
+export { BOXES, countsFor, actionsFor, isBox, mayMove, isAutomatic, countText, unreadText, aboutText, deleteAllQuestion, kindLabel };

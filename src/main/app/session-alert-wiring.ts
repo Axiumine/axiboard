@@ -8,7 +8,6 @@
 
 import { createDesktopNotifications, createLookingCheck } from '../desktop-notifications';
 import { createSessionAlerts } from '../session-alerts';
-import '../remote-notifications';
 import type { AlertWiringDeps } from './session-alert-wiring-types';
 
 /** How often what is too old leaves the notification centre. */
@@ -75,6 +74,7 @@ function createAlertCentre(deps: AlertWiringDeps) {
       bringSession(sessionId);
       return true;
     },
+    openList: windows.openNotifications,
   });
 
   addSink(sessionAlerts.eventSink);

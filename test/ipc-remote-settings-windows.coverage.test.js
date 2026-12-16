@@ -141,7 +141,7 @@ test('pairing is cancelled, devices are listed, and a revoked one is disconnecte
   assert.deepEqual(rec.invoke('remote-access-revoke-device', undefined), [{ id: 'd1' }]);
   assert.deepEqual(log, [
     'cancelPairing',
-    ['revoke', 'd1'], ['disconnect', 'd1'], ['emit', 'remote-access-status', { status: true }],
+    ['revoke', 'd1'], ['disconnect', 'd1'], ['emit', 'remote-device-removed', 'd1'], ['emit', 'remote-access-status', { status: true }],
     ['revoke', ''], ['emit', 'remote-access-status', { status: true }],
   ]);
 });

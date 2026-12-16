@@ -14,7 +14,7 @@ export const UPLOAD_INTERRUPTED = 'The upload was interrupted. Try again.';
 /** A part file nobody finished (the phone gave up, the app quit) goes after this long. */
 export const STALE_UPLOAD_MS = 24 * 60 * 60 * 1000;
 /** A download to the phone comes in pieces this big. */
-export const DOWNLOAD_PIECE_BYTES = 2 * 1024 * 1024;
+const DOWNLOAD_PIECE_BYTES = 2 * 1024 * 1024;
 /** How many finished uploads are remembered. */
 const FINISHED_KEPT = 100;
 

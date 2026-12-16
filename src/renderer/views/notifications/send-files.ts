@@ -14,7 +14,8 @@ export interface SendFiles {
   dragging: boolean;
 }
 
-const hasFiles = (event: DragEvent): boolean => event.dataTransfer?.types.includes('Files') === true;
+/** What is dragged, when it is files. */
+const filesIn = ({ dataTransfer }: DragEvent): DataTransfer | null => (dataTransfer?.types.includes('Files') ? dataTransfer : null);
 
 /** Something dragged from a page or another program, which is in no file here. */
 const placeless = ({ name, size }: File): PickedFile => ({ path: name, name, size, problem: `${name} is not a file of this computer` });
@@ -29,18 +30,20 @@ async function describeDropped(dropped: readonly File[]): Promise<PickedFile[]> 
 function useDrop(inside: RefObject<HTMLElement | null>, onDrop: (files: File[]) => void): boolean {
   const [dragging, setDragging] = useState(false);
   useEffect(() => {
-    const page = inside.current?.ownerDocument ?? document;
-    const heard = (handle: (event: DragEvent) => void) => (event: DragEvent): void => {
-      if (!hasFiles(event)) return;
+    // The dialog is in its page by now.
+    const page = (inside.current as HTMLElement).ownerDocument;
+    const heard = (handle: (event: DragEvent, dragged: DataTransfer) => void) => (event: DragEvent): void => {
+      const dragged = filesIn(event);
+      if (!dragged) return;
       event.preventDefault();
       event.stopPropagation();
-      handle(event);
+      handle(event, dragged);
     };
     const over = heard(() => { setDragging(true); });
     const leave = heard((event) => { if (!event.relatedTarget) setDragging(false); });
-    const drop = heard((event) => {
+    const drop = heard((_event, dragged) => {
       setDragging(false);
-      onDrop([...(event.dataTransfer?.files ?? [])]);
+      onDrop([...dragged.files]);
     });
     page.addEventListener('dragover', over, true);
     page.addEventListener('dragleave', leave, true);

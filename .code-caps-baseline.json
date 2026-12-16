@@ -513,7 +513,7 @@
     "src/renderer/views/settings/sections.tsx::function::ImproverContent": 52,
     "src/renderer/views/settings/sections.tsx::function::KnowledgeSection": 55,
     "src/renderer/views/sidebar/files-drop.tsx::function::SidebarFileDrop": 100,
-    "src/renderer/views/sidebar/overlays-detached-a.scenarios.tsx::function::overlayCasesA": 100,
+    "src/renderer/views/sidebar/overlays-detached-a.scenarios.tsx::function::overlayCasesA": 97,
     "src/renderer/views/sidebar/overlays-detached-b.scenarios.tsx::function::overlayBCases": 106,
     "src/renderer/views/sidebar/overlays-detached-ui.scenarios.tsx::function::overlayUiCases": 219,
     "src/renderer/views/sidebar/page-lookups.ts::params::addHere": 5,

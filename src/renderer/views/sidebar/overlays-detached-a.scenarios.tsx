@@ -14,6 +14,22 @@ import { installViewerToolbarKeys } from '../viewer/viewer-toolbar';
 import { gitCommitToast } from '../git-changes/commit-dialog';
 import { gitGraphDrawComparePopup, gitGraphUndrawComparePopup } from '../git-graph/compare/ComparePopup';
 
+function pressIn(win: Window): void {
+  win.dispatchEvent(new (win as unknown as typeof globalThis).MouseEvent('pointerdown'));
+}
+
+function key(win: Window, name: string, init: KeyboardEventInit = {}): KeyboardEvent {
+  const event = new (win as unknown as typeof globalThis).KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init });
+  win.document.dispatchEvent(event);
+  return event;
+}
+
+/** The window whose body holds `selector`: the sidebar's (`child`), this one, or none. */
+function whichWindow(child: Window, selector: string): 'child' | 'main' | null {
+  const holders = [['child', child.document], ['main', document]] as const;
+  return holders.find(([, doc]) => doc.body.querySelector(selector))?.[0] ?? null;
+}
+
 export function overlayCasesA(makeBridge: (win: Window) => SidebarBridge): void {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -40,21 +56,7 @@ export function overlayCasesA(makeBridge: (win: Window) => SidebarBridge): void 
     }
   });
 
-  function pressIn(win: Window): void {
-    win.dispatchEvent(new (win as unknown as typeof globalThis).MouseEvent('pointerdown'));
-  }
-
-  function key(win: Window, name: string, init: KeyboardEventInit = {}): KeyboardEvent {
-    const event = new (win as unknown as typeof globalThis).KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init });
-    win.document.dispatchEvent(event);
-    return event;
-  }
-
-  function whereIs(selector: string): 'child' | 'main' | null {
-    if (child.document.body.querySelector(selector)) return 'child';
-    if (document.body.querySelector(selector)) return 'main';
-    return null;
-  }
+  const whereIs = (selector: string): 'child' | 'main' | null => whichWindow(child, selector);
 
   describe('dialogs of the files and git views', () => {
     test('the Git changes confirm dialog stays in the main window, brings it forward once, and Escape in the sidebar window cancels it', async () => {
@@ -111,6 +113,17 @@ export function overlayCasesA(makeBridge: (win: Window) => SidebarBridge): void 
       bridge.attach(child);
       expect(key(window, 's', { ctrlKey: true }).defaultPrevented).toBe(true);
       expect(key(child, 's', { ctrlKey: true }).defaultPrevented).toBe(false);
+    });
+  });
+
+  describe('the sweep after each test: what one leaves open in either window must not reach the next', () => {
+    test('a dialog left open in both windows', () => {
+      for (const doc of [document, child.document]) doc.body.append(Object.assign(doc.createElement('div'), { className: 'add-project-overlay' }));
+      expect(whereIs('.add-project-overlay')).toBe('child');
+    });
+
+    test('is gone in the next test', () => {
+      expect(whereIs('.add-project-overlay')).toBeNull();
     });
   });
 }

@@ -98,7 +98,7 @@ export function overlayBCases(makeBridge: (win: Window) => SidebarBridge): void 
       pressIn(child);
       const onCancel = vi.fn();
       const root = createRoot(document.createElement('div'));
-      act(() => root.render(createElement(ConfirmDialog, { title: 'Cancel run', primaryLabel: 'Cancel run', onSubmit: () => Promise.resolve(), onCancel, children: 'Sure?' })));
+      act(() => root.render(createElement(ConfirmDialog, { title: 'Cancel run', primaryLabel: 'Cancel run', onSubmit: vi.fn().mockResolvedValue(undefined), onCancel, children: 'Sure?' })));
       expect(whereIs('.gg-dialog-overlay')).toBe('main');
       expect(document.body.querySelector('.gg-dialog-overlay')?.hasAttribute('data-react-owned')).toBe(true);
       expect(reveals).toEqual([[true]]);
@@ -111,7 +111,7 @@ export function overlayBCases(makeBridge: (win: Window) => SidebarBridge): void 
     test('attached, it reveals nothing and hears Escape in the main window', () => {
       const onCancel = vi.fn();
       const root = createRoot(document.createElement('div'));
-      act(() => root.render(createElement(ConfirmDialog, { title: 'Cancel run', primaryLabel: 'Cancel run', onSubmit: () => Promise.resolve(), onCancel, children: 'Sure?' })));
+      act(() => root.render(createElement(ConfirmDialog, { title: 'Cancel run', primaryLabel: 'Cancel run', onSubmit: vi.fn().mockResolvedValue(undefined), onCancel, children: 'Sure?' })));
       expect(whereIs('.gg-dialog-overlay')).toBe('main');
       expect(reveals).toEqual([]);
       act(() => key(window, 'Escape'));

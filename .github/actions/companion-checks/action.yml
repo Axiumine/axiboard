@@ -1,0 +1,46 @@
+name: Companion checks
+description: The checks of companion/ (Axiboard Mobile and Axiboard Remote) - the tests, the typechecks, the lint and the audit of what it ships (docs/quality-gates.md).
+runs:
+  using: composite
+  steps:
+    # Our private runners carry no Node: this installs Node 24 into the runner's tool cache once, and the next steps need it.
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+        # The runner's tool cache may hold an older 24.x: take the newest.
+        check-latest: true
+        cache: npm
+        cache-dependency-path: |
+          companion/package-lock.json
+          companion/desktop/package-lock.json
+
+    # Its packages alone, never the ones of the root: what it takes from the desktop app's by mistake is missing here.
+    - shell: bash
+      working-directory: companion
+      run: npm ci
+    # The types of Electron are enough: no check here runs it.
+    - shell: bash
+      working-directory: companion
+      env:
+        ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      run: npm run desktop:install
+    - shell: bash
+      working-directory: companion
+      run: npm run typecheck
+    - shell: bash
+      working-directory: companion
+      run: npm run desktop:typecheck
+    - shell: bash
+      working-directory: companion
+      run: npm run lint
+    - shell: bash
+      working-directory: companion
+      run: npm test -- --ci
+    - name: Known vulnerabilities in what the app ships
+      shell: bash
+      working-directory: companion
+      run: npm audit --omit=dev --audit-level=high
+    - name: Registry signatures and provenance of the installed packages
+      shell: bash
+      working-directory: companion
+      run: npm audit signatures

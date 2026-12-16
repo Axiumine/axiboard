@@ -4,6 +4,7 @@
 // app's, the theme, accent and font objects of the head script, and the neighbours the page reaches as stand-ins. Each test
 // file mocks the modules with `factories` (vi.mock(path, async () => (await import('./settings.scenarios')).factories.name())).
 import { vi } from 'vitest';
+import { DEFAULT_SETTINGS } from '../../../common/installers/prompt';
 import { openSessions } from '../../app/shell/state';
 
 export type Fn = ReturnType<typeof vi.fn>;
@@ -58,6 +59,8 @@ export function defaultApi(): Api {
     setKnowledgeConfig: vi.fn((key: string, value: string) => Promise.resolve({ values: { ...KNOWLEDGE_VALUES, [key]: value } })),
     getSideAnswers: vi.fn(ok({ on: false, file: '/answers.jsonl' })),
     getClaudeAccounts: vi.fn(ok({ accounts: [] })),
+    getInstallers: vi.fn(ok({ installers: [], runs: {}, settings: { ...DEFAULT_SETTINGS }, changedDefaults: 0, clis: ['claude', 'codex'] })),
+    onInstallersChanged: vi.fn(() => () => {}),
   };
 }
 

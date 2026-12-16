@@ -41,3 +41,34 @@ test('the clock is the system clock unless a test gives another, and a phone wit
   assert.equal(result.device.name, 'Phone');
   assert.ok(result.device.pairedAt >= before);
 });
+
+test('the access key is made once, kept, and made again when what is stored is not a key', () => {
+  const settings = new Map();
+  const auth = createRemoteAuth({
+    nacl,
+    getSetting: (key) => (settings.has(key) ? settings.get(key) : null),
+    setSetting: (key, value) => settings.set(key, value),
+  });
+  const key = auth.accessKey();
+  assert.match(key, /^[A-Za-z0-9_-]{22}$/);
+  assert.equal(auth.accessKey(), key);
+  for (const stored of [5, '']) {
+    settings.set('remoteAccessKey', stored);
+    const fresh = auth.accessKey();
+    assert.match(fresh, /^[A-Za-z0-9_-]{22}$/);
+    assert.equal(settings.get('remoteAccessKey'), fresh);
+  }
+});
+
+test('a phone paired without a name is called Phone, and a device seen is the only one that changes', () => {
+  const { auth, clock } = setup();
+  const first = auth.startPairing();
+  const one = auth.completePairing(first.code, nacl.box.keyPair().publicKey).device;
+  const second = auth.startPairing();
+  const two = auth.completePairing(second.code, nacl.box.keyPair().publicKey, 'Tablet').device;
+  assert.equal(one.name, 'Phone');
+  clock.now += 5000;
+  auth.touchDevice(two.id);
+  const listed = Object.fromEntries(auth.listDevices().map((device) => [device.id, device.lastSeenAt]));
+  assert.deepEqual(listed, { [one.id]: null, [two.id]: clock.now });
+});

@@ -101,3 +101,121 @@ test('a ready file that cannot be written fails the start with its sentence', as
   });
   assert.deepEqual(result, { ok: false, error: 'ready could not be written' });
 });
+
+// --- the script and the launch folders, where a link or a failure is in the way ---
+
+test('a folder that is a link is no folder for the script or a launch', onPosix, (t) => {
+  const dir = tempDir(t);
+  fs.mkdirSync(path.join(dir, 'real'));
+  fs.symlinkSync(path.join(dir, 'real'), path.join(dir, 'link'));
+  assert.throws(() => launch.createLaunchFolder(path.join(dir, 'link')), /is not a folder/);
+  assert.throws(() => launch.ensureWrapper(path.join(dir, 'link')), /is not a folder/);
+});
+
+test('a script of another mode or another text is written again, and a right one is left as it is', onPosix, (t) => {
+  const launchDir = path.join(tempDir(t), 'launch');
+  const file = launch.ensureWrapper(launchDir);
+  const script = fs.readFileSync(file, 'utf8');
+  const inode = fs.statSync(file).ino;
+  assert.equal(launch.ensureWrapper(launchDir), file);
+  assert.equal(fs.statSync(file).ino, inode, 'a right script is not replaced');
+
+  fs.chmodSync(file, 0o400);
+  assert.equal(launch.ensureWrapper(launchDir), file);
+  assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  assert.equal(fs.readFileSync(file, 'utf8'), script);
+
+  fs.writeFileSync(file, 'changed', { mode: 0o600 });
+  assert.equal(launch.ensureWrapper(launchDir), file);
+  assert.equal(fs.readFileSync(file, 'utf8'), script);
+});
+
+test('a launch folder that cannot be removed is no error', onPosix, (t) => {
+  const folder = launch.createLaunchFolder(path.join(tempDir(t), 'launch'));
+  t.mock.method(fs, 'rmSync', () => { throw Object.assign(new Error('EBUSY'), { code: 'EBUSY' }); });
+  assert.doesNotThrow(() => launch.removeLaunchFolder(folder));
+  t.mock.restoreAll();
+  assert.equal(fs.existsSync(folder), true);
+});
+
+// --- a launch that stops on the way ---
+
+const LAUNCH = '/data/launch/abc';
+const OK = { ok: true };
+const base = { sessions: { create: async () => OK, setInstructions: async () => OK, choose: async () => OK, state: async () => 'idle', setModel: async () => OK } };
+
+/** prepareOpencodeLaunch over fakes: the script has said where the service is; `link` and `options` replace what a test needs. */
+function prepare({ link = {}, options = {}, timers = { now: () => 1000, setTimeout, clearTimeout }, realpath = (folder) => folder } = {}) {
+  const files = { [`${LAUNCH}/state`]: '/home/u/.local/state\nrecent\n' };
+  const fsFake = {
+    readFileSync(file) {
+      if (!(file in files)) throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+      return files[file];
+    },
+    writeFileSync(file, text) { files[file] = text; },
+  };
+  const connection = {
+    service: { discover: async () => ({ ok: true, id: 'svc' }), supportsClientMcp: async () => 'yes' },
+    sessions: base.sessions,
+    attach: (folder) => folder,
+    ready: async () => true,
+    instructions: () => 'text',
+    tooOld() {},
+    graph: async () => null,
+    ...link,
+  };
+  return launch.prepareOpencodeLaunch(
+    { launchFolder: LAUNCH, openCodeId: 'ses_a', directory: '/home/u/app', isNew: true, tools: true, deadlineMs: 2500, ...options },
+    { fs: fsFake, timers, realpath, connect: () => connection },
+  );
+}
+
+test('a service that does not say whether it has the route in time fails the start', async () => {
+  let clock = 0;
+  const result = await prepare({
+    link: { service: { discover: async () => ({ ok: true }), supportsClientMcp: async () => 'unknown' } },
+    timers: { now: () => (clock += 400), setTimeout, clearTimeout },
+    options: { deadlineMs: 1000 },
+  });
+  assert.deepEqual(result, { ok: false, error: 'the service did not say in time whether it has the route' });
+});
+
+test('a folder that is not there fails the start, with the tools or without', async () => {
+  assert.deepEqual(await prepare({ link: { attach: () => null } }), { ok: false, error: 'the folder is not there' });
+  const missing = () => { throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' }); };
+  assert.deepEqual(await prepare({ options: { tools: false }, realpath: missing }), { ok: false, error: 'the folder is not there' });
+});
+
+test('a session that ended before the start gets nothing more', async () => {
+  const ended = AbortSignal.abort();
+  assert.deepEqual(await prepare({ options: { tools: false, signal: ended } }), { ok: false, error: 'the session ended' });
+});
+
+test('a session that ends while its instructions are written does not start', async () => {
+  const controller = new AbortController();
+  const result = await prepare({
+    options: { signal: controller.signal },
+    link: { sessions: { create: async () => OK, setInstructions: async () => { controller.abort(); return OK; } } },
+  });
+  assert.deepEqual(result, { ok: false, error: 'the session ended' });
+});
+
+test('a new session is not created after the deadline', async () => {
+  assert.deepEqual(await prepare({ options: { deadlineMs: 0 } }), { ok: false, error: 'it was too late to create the session' });
+});
+
+test('a resumed session that ends while it is idle gets no new model; one that does not end gets it', async () => {
+  const resumed = { isNew: false, model: 'p/m', isChecked: true, checkedIn: '/home/u/.local/state' };
+  const choice = [];
+  const sessions = (state) => ({ ...base.sessions, state, setModel: async (id, folder, picked) => { choice.push(picked); return OK; } });
+  assert.deepEqual(await prepare({ options: resumed, link: { sessions: sessions(async () => 'idle') } }), OK);
+  assert.deepEqual(choice, [{ model: 'p/m', variant: undefined }]);
+
+  const controller = new AbortController();
+  const result = await prepare({
+    options: { ...resumed, signal: controller.signal },
+    link: { sessions: sessions(async () => { controller.abort(); return 'idle'; }) },
+  });
+  assert.deepEqual(result, { ok: false, error: 'the session ended' });
+  assert.equal(choice.length, 1, 'no model was set for the session that ended');
+});

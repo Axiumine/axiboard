@@ -186,7 +186,6 @@ export function createOpencodeMcpHost({ service, handleRpc, callerOf, name, WebS
   }
 
   function retry(entry: Entry, { slow = false }: { slow?: boolean } = {}): void {
-    if (isGone(entry)) return;
     entry.state = 'waiting';
     const now = timers.now();
     entry.lostAt ??= now;
@@ -246,7 +245,6 @@ export function createOpencodeMcpHost({ service, handleRpc, callerOf, name, WebS
     if (entry.link !== link) return;
     entry.link = null;
     entry.isReady = false;
-    if (isGone(entry)) return;
     const isFailedAttach = code === 1011;
     if (link.servedAt !== null && !isFailedAttach) {
       entry.lostAt = null;

@@ -88,3 +88,17 @@ test('a folder of attachments that is not a folder any more, a file that cannot 
   });
   assert.equal(attachments.save('again', 'c.txt', Buffer.from('z')).ok, true);
 });
+
+test('a session folder that cannot be listed is left as it is and does not stop the save', (t) => {
+  const dir = path.join(tempDir(t), 'attachments');
+  const attachments = createAttachments({ dir, now: NOW });
+  attachments.save('old', 'a.txt', Buffer.from('x'));
+  const readdir = fs.readdirSync;
+  t.mock.method(fs, 'readdirSync', (target, ...rest) => {
+    if (String(target).endsWith(`${path.sep}old`)) throw Object.assign(new Error('EACCES'), { code: 'EACCES' });
+    return readdir(target, ...rest);
+  });
+  assert.equal(attachments.save('new', 'b.txt', Buffer.from('y')).ok, true);
+  t.mock.restoreAll();
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'old')).length, 1, 'the folder that could not be listed was not touched');
+});

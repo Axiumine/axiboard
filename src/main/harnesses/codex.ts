@@ -12,9 +12,9 @@
 //   - the transcript is only written on the first turn, so a launched-but-unused
 //     session leaves nothing on disk at all.
 
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, statSync, type Stats } from 'node:fs';
+import { homedir } from 'node:os';
+import { basename, join, resolve } from 'node:path';
 import { scanLines } from '../jsonl-scan';
 import { messageWindowsOf, messageWindowColumns } from '../message-windows';
 import { SERVER_NAME } from '../session-mcp-config';
@@ -166,12 +166,12 @@ const ROLLOUT_RE = /^rollout-.*-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}
 
 function codexHome(): string {
   return process.env.CODEX_HOME
-    ? path.resolve(process.env.CODEX_HOME)
-    : path.join(os.homedir(), '.codex');
+    ? resolve(process.env.CODEX_HOME)
+    : join(homedir(), '.codex');
 }
 
 function sessionsRoot(): string {
-  return path.join(codexHome(), 'sessions');
+  return join(codexHome(), 'sessions');
 }
 
 /**
@@ -180,16 +180,16 @@ function sessionsRoot(): string {
  * updated_at } records, with the newest record for an id winning.
  */
 function titleIndexPath(): string {
-  return path.join(codexHome(), 'session_index.jsonl');
+  return join(codexHome(), 'session_index.jsonl');
 }
 
 let cachedTitleIndex: TitleIndexCache | null = null;
 
 function readSessionTitles(): Map<string, string | null> | null {
   const filePath = titleIndexPath();
-  let stat: fs.Stats;
+  let stat: Stats;
   try {
-    stat = fs.statSync(filePath);
+    stat = statSync(filePath);
   } catch (err) {
     // A missing index is a valid empty state (for example before Codex has
     // named its first thread). Other read errors must not erase cached titles.
@@ -207,7 +207,7 @@ function readSessionTitles(): Map<string, string | null> | null {
   }
 
   let body: string;
-  try { body = fs.readFileSync(filePath, 'utf8'); } catch { return null; }
+  try { body = readFileSync(filePath, 'utf8'); } catch { return null; }
 
   const titles = new Map<string, string | null>();
   for (const line of body.split('\n')) {
@@ -239,12 +239,12 @@ function readSessionTitles(): Map<string, string | null> | null {
  * surfaces the shell's own error.
  */
 function available(): boolean {
-  return fs.existsSync(sessionsRoot());
+  return existsSync(sessionsRoot());
 }
 
 function subdirs(dir: string): string[] {
   try {
-    return fs.readdirSync(dir, { withFileTypes: true })
+    return readdirSync(dir, { withFileTypes: true })
       .filter(d => d.isDirectory())
       .map(d => d.name);
   } catch {
@@ -263,9 +263,9 @@ function listFolders(): string[] {
   const folders: string[] = [];
   for (const y of subdirs(root)) {
     if (!/^\d{4}$/.test(y)) continue;
-    for (const m of subdirs(path.join(root, y))) {
+    for (const m of subdirs(join(root, y))) {
       if (!/^\d{2}$/.test(m)) continue;
-      for (const d of subdirs(path.join(root, y, m))) {
+      for (const d of subdirs(join(root, y, m))) {
         if (!/^\d{2}$/.test(d)) continue;
         // Always '/' — this is a stored key, not a filesystem path.
         folders.push(`${folderPrefix}${y}/${m}/${d}`);
@@ -277,7 +277,7 @@ function listFolders(): string[] {
 
 /** Takes the key with folderPrefix already stripped, e.g. '2026/08/26'. */
 function folderPath(folder: string): string {
-  return path.join(sessionsRoot(), ...String(folder).split('/'));
+  return join(sessionsRoot(), ...String(folder).split('/'));
 }
 
 /** Codex has no per-project directory, so a project cannot be created here. */
@@ -292,9 +292,9 @@ function deriveProjectPath(): null {
 
 function listTranscripts(dir: string): string[] {
   try {
-    return fs.readdirSync(dir)
+    return readdirSync(dir)
       .filter(f => ROLLOUT_RE.test(f))
-      .map(f => path.join(dir, f));
+      .map(f => join(dir, f));
   } catch {
     return [];
   }
@@ -310,7 +310,7 @@ function listTranscripts(dir: string): string[] {
  * session_index.jsonl keys on. Reading it costs no file access.
  */
 function sessionIdFromPath(filePath: string): string | null {
-  const m = ROLLOUT_RE.exec(path.basename(filePath));
+  const m = ROLLOUT_RE.exec(basename(filePath));
   return m ? m[1] : null;
 }
 
@@ -399,7 +399,7 @@ function messageText(content: unknown): string {
  */
 function readSessionFile(filePath: string, folder: string) {
   try {
-    const stat = fs.statSync(filePath);
+    const stat = statSync(filePath);
 
     const sessionId = sessionIdFromPath(filePath);
     if (!sessionId) return null;
@@ -413,7 +413,6 @@ function readSessionFile(filePath: string, folder: string) {
     let subagent = false as boolean;
 
     const onLine = (line: string): false | void => {
-      if (!line) return;
       let entry: RolloutEntry;
       try { entry = JSON.parse(line); } catch { return; }
 
@@ -621,13 +620,13 @@ function launchEnv(tempId: string): { CODEX_INTERNAL_ORIGINATOR_OVERRIDE: string
 function readLaunchSignals(filePath: string): LaunchSignals | null {
   let head: string;
   try {
-    const fd = fs.openSync(filePath, 'r');
+    const fd = openSync(filePath, 'r');
     try {
       const buf = Buffer.alloc(65536);
-      const bytes = fs.readSync(fd, buf, 0, buf.length, 0);
+      const bytes = readSync(fd, buf, 0, buf.length, 0);
       head = buf.toString('utf8', 0, bytes);
     } finally {
-      fs.closeSync(fd);
+      closeSync(fd);
     }
   } catch { return null; }
 
@@ -760,7 +759,7 @@ const REASONING_EFFORTS = new Set<unknown>(['low', 'medium', 'high', 'xhigh', 'm
 function readModelCatalog(): ModelCatalogEntry[] {
   let data: { models?: unknown } | null;
   try {
-    data = JSON.parse(fs.readFileSync(path.join(codexHome(), 'models_cache.json'), 'utf8'));
+    data = JSON.parse(readFileSync(join(codexHome(), 'models_cache.json'), 'utf8'));
   } catch {
     return [];
   }

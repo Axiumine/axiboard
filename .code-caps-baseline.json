@@ -463,8 +463,6 @@
     "src/renderer/views/project-page/plan-actions.ts::params::deleteEntry": 5,
     "src/renderer/views/project-page/start-menu.ts::params::showStartItemMenu": 5,
     "src/renderer/views/projects/ProjectList.tsx::function::ProjectRowView": 52,
-    "src/renderer/views/projects/ProjectList.tsx::function::SessionPaneList": 53,
-    "src/renderer/views/projects/drawers-model.ts::function::groupSessions": 62,
     "src/renderer/views/projects/helpers.ts::file::-": 616,
     "src/renderer/views/projects/helpers.ts::function::createProjectHelpers": 544,
     "src/renderer/views/projects/hover-preview.ts::function::createHoverPreview": 115,

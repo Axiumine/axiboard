@@ -10245,13 +10245,13 @@
       "count": 3
     },
     "max-lines-per-function": {
-      "count": 2
+      "count": 1
     },
     "no-irregular-whitespace": {
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/prefer-read-only-props": {
       "count": 8
@@ -10270,15 +10270,6 @@
       "count": 1
     },
     "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     },
     "sonarjs/different-types-comparison": {

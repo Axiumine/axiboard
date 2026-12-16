@@ -39,6 +39,7 @@ import { renderPlanTab } from './plan-tab';
 import { renderSettings } from './settings';
 import { renderSideCards } from './side-cards';
 import { lazy } from './lazy';
+import type { SplitGroup } from '../projects/split-groups';
 import type { PFolder, PProject, PSession, PTrack, ProjectNavigation } from '../projects/types';
 
 type MenuAnchor = { anchor: Element } | { x: number; y: number };
@@ -96,8 +97,8 @@ export const call = {
   refreshProjectDrawers: lazy<() => void>(() => refreshProjectDrawers),
   setSessionGroupMode: lazy<(mode: string) => void>(() => setSessionGroupMode),
   paneGroupMode: lazy<(project: PProject) => string>(() => paneGroupMode),
-  groupSessions: lazy<(project: PProject, mode: string) => Array<{ key: string; unlimited?: boolean; sessions: PSession[] }>>(() => groupSessions),
-  sessionsWithoutProject: lazy<() => Array<{ folder: { projectPath: string }; sessions: PSession[] }>>(() => sessionsWithoutProject),
+  groupSessions: lazy<(project: PProject, mode: string) => Array<{ key: string; unlimited?: boolean; sessions: PSession[]; splits?: SplitGroup[] }>>(() => groupSessions),
+  sessionsWithoutProject: lazy<() => Array<{ folder: { projectPath: string }; sessions: PSession[]; splits?: SplitGroup[] }>>(() => sessionsWithoutProject),
   trackMenuItems: lazy<(project: PProject, track: PTrack) => unknown>(() => trackMenuItems),
   projectMenuItems: lazy<(project: PProject, options: { fromPage: boolean }) => unknown>(() => projectMenuItems),
   showNewSessionMenu: lazy<(project: PProject, track: PTrack | null, anchor: Element) => unknown>(() => showNewSessionMenu),

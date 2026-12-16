@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- In the sidebar, the sessions and terminals split in one page are a group, under the name of the one at the top left of the page; when that one leaves, the next gives the name. A new session beside another no longer goes to the top of the project's list by itself. The group folds, and a click on its name shows the page.
+
 ## [1.16.0] - 2026-12-16
 
 ### Added

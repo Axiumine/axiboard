@@ -68,6 +68,7 @@ describe('focus, maximize and leaving the split', () => {
     document.body.append(sidebarRow, rowB);
     fns.projectForSession.mockReturnValue({ project: { id: 'p' } });
     entryOf(entries, 'A').terminal.focus.mockClear();
+    fns.refreshProjectDrawers.mockClear();
     expect(focusTilePane('B')).toBe(true);
     expect(fns.setActiveSession).toHaveBeenCalledWith('B');
     expect(fns.clearNotifications).toHaveBeenCalledWith('B');
@@ -80,6 +81,19 @@ describe('focus, maximize and leaving the split', () => {
     expect(fns.refreshProjectDrawers).toHaveBeenCalledTimes(1);
     expect(tileState.focusedId).toBe('B');
     expect(entryOf(entries, 'B').terminal.focus).toHaveBeenCalledTimes(1);
+  });
+
+  it('the drawers of the sidebar are drawn again when the page has other sessions, or another order of them, not when a divider moves', () => {
+    drawn(['A', 'B', 'C'], row(leaf('A'), row(leaf('B'), leaf('C'))));
+    const drawnAgain = (change: () => void): number => {
+      fns.refreshProjectDrawers.mockClear();
+      change();
+      return fns.refreshProjectDrawers.mock.calls.length;
+    };
+    const inOrder = row(leaf('B'), row(leaf('A'), leaf('C')));
+    expect(drawnAgain(() => { tileStore().set('L1', inOrder, 'main'); })).toBe(1);
+    expect(drawnAgain(() => { tileStore().set('L1', { ...inOrder, ratio: 0.7 }, 'main'); })).toBe(0);
+    expect(drawnAgain(() => { removeFromSplit('B'); })).toBeGreaterThan(0);
   });
 
   it('focus without the terminal, for the pane that is in focus already, and for a project the helpers do not know', () => {

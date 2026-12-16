@@ -20,6 +20,10 @@ import { renderProjectList } from './list-render';
 import { projectMenuItems, sessionMenuItems, showNewSessionMenu, trackMenuItems } from './menus-items';
 import { setPinnedOrder, setStarredOrder } from './order-drag';
 import { useOrderRow } from './order-row';
+import { SplitRows } from './SplitRows';
+import { foldSplit, splitFolded } from './split-folds';
+import { itemSessions, shownItems, splitTarget } from './split-groups';
+import type { SplitGroup } from './split-groups';
 import type { PProject, PSession } from './types';
 import { usePainter } from '../../theme/react';
 
@@ -146,6 +150,32 @@ function PaneRow({ project, session, showTrack, className, orderGroup }: { proje
   return <SessionRow project={project} session={session} showTrack={showTrack} className={className} extraClass={order.marks || undefined} rowProps={order.props} />;
 }
 
+/** The sessions split in one page: `children`, their rows, under a heading that folds them and shows the page. */
+function PageSplit({ split, children }: Readonly<{ split: SplitGroup; children: ReactNode }>): ReactElement {
+  const folded = splitFolded(split.id);
+  const state = folded ? E.groupState(split.sessions) : '';
+  const onFold = (): void => {
+    foldSplit(split.id, !folded);
+    standIn('refreshProjectDrawers', refreshProjectDrawers)();
+  };
+  return (
+    <SplitRows
+      title={E.sessionTitle(split.head)} count={split.sessions.length} folded={folded} here={split.sessions.some(s => s.sessionId === E.activeSessionId)}
+      dotHtml={state ? E.stateDot(state) : ''} onFold={onFold} onOpen={() => { E.selectSession(splitTarget(split, E.activeSessionId, id => E.isSessionRunning(id))); }}
+    >{children}</SplitRows>
+  );
+}
+
+/** The rows of a list of `limit`, `rowOf` a session each: the ones split in one page under their heading. Then "+ N more", when some are left. */
+function paneRows(list: { sessions: PSession[]; splits?: SplitGroup[] }, rowOf: (session: PSession) => ReactElement, limit: number, moreOf: (left: number) => ReactElement): ReactNode[] {
+  const items = shownItems(list, limit, s => E.sessionEventTime(s));
+  const rows: ReactNode[] = items.map(item => ('split' in item
+    ? <PageSplit key={`split:${item.split.id}`} split={item.split}>{item.split.sessions.map(rowOf)}</PageSplit>
+    : rowOf(item.session)));
+  const left = list.sessions.length - items.flatMap(itemSessions).length;
+  return left ? [...rows, moreOf(left)] : rows;
+}
+
 /**
  * A project's sessions as one list, grouped by time, track or state (the drawer under its row).
  * `rev` tells one refresh from the next.
@@ -180,24 +210,19 @@ export function SessionPaneList({ project }: { project: PProject; rev: number })
             ) : null}
           </div>,
         ];
-        for (const s of group.sessions.slice(0, limit)) {
-          out.push(
-            <PaneRow
-              key={`${group.key}:${s.sessionId}`} project={project} session={s} showTrack={!!group.ordered || mode !== 'track'}
-              className={s.archived ? 'pane-session pane-session--archived' : 'pane-session'} orderGroup={group.ordered ? `pinned:${project.id}` : null}
-            />,
-          );
-        }
         if (!group.sessions.length) out.push(<div key={`none:${group.key}`} className="pane-empty">No sessions yet.</div>);
-        if (group.sessions.length > limit) {
-          out.push(
-            <button
-              key={`more:${group.key}`} type="button" className="pane-more"
-              onClick={() => { expanded[id] = true; standIn('refreshProjectDrawer', refreshProjectDrawer)(project.id); }}
-            >{`+ ${group.sessions.length - limit} ${mode === 'time' ? 'older' : 'more'}`}</button>,
-          );
-        }
-        return out;
+        return [...out, ...paneRows(group, s => (
+          // In Pinned a page's other sessions come with the starred one: only what is starred has a place to drag.
+          <PaneRow
+            key={`${group.key}:${s.sessionId}`} project={project} session={s} showTrack={!!group.ordered || mode !== 'track'}
+            className={s.archived ? 'pane-session pane-session--archived' : 'pane-session'} orderGroup={group.ordered && s.starred ? `pinned:${project.id}` : null}
+          />
+        ), limit, left => (
+          <button
+            key={`more:${group.key}`} type="button" className="pane-more"
+            onClick={() => { expanded[id] = true; standIn('refreshProjectDrawer', refreshProjectDrawer)(project.id); }}
+          >{`+ ${left} ${mode === 'time' ? 'older' : 'more'}`}</button>
+        ))];
       })}
       {archived.length ? <ArchivedSection project={project} sessions={archived} sectionKey={`pane:${project.id}`} options={{ showTrack: mode !== 'track', rowClass: 'pane-session pane-session--archived' }} /> : null}
     </div>
@@ -210,7 +235,8 @@ export function OtherSessionsList(_props: { rev: number }): ReactElement {
   const { SessionRow } = E;
   return (
     <div className="pane-scroll">
-      {sessionsWithoutProject().map(({ folder, sessions }) => {
+      {sessionsWithoutProject().map((group) => {
+        const { folder, sessions } = group;
         const open = otherFolderOpen(folder, sessions);
         const key = `other:${folder.projectPath}`;
         const out: ReactNode[] = [
@@ -228,18 +254,14 @@ export function OtherSessionsList(_props: { rev: number }): ReactElement {
         ];
         if (!open) return out;
         const limit = searching || E.projectsUi.expandedLists[key] ? Infinity : E.visibleSessionCount;
-        for (const s of sessions.slice(0, limit)) {
-          out.push(<SessionRow key={`${folder.projectPath}:${s.sessionId}`} project={NO_PROJECT} session={s} showTrack={false} className={s.archived ? 'pane-session pane-session--archived' : 'pane-session'} />);
-        }
-        if (sessions.length > limit) {
-          out.push(
-            <button
-              key={`more:${folder.projectPath}`} type="button" className="pane-more"
-              onClick={() => { E.projectsUi.expandedLists[key] = true; standIn('refreshProjectDrawers', refreshProjectDrawers)(); }}
-            >{`+ ${sessions.length - limit} older`}</button>,
-          );
-        }
-        return out;
+        return [...out, ...paneRows(group, s => (
+          <SessionRow key={`${folder.projectPath}:${s.sessionId}`} project={NO_PROJECT} session={s} showTrack={false} className={s.archived ? 'pane-session pane-session--archived' : 'pane-session'} />
+        ), limit, left => (
+          <button
+            key={`more:${folder.projectPath}`} type="button" className="pane-more"
+            onClick={() => { E.projectsUi.expandedLists[key] = true; standIn('refreshProjectDrawers', refreshProjectDrawers)(); }}
+          >{`+ ${left} older`}</button>
+        ))];
       })}
     </div>
   );

@@ -52,7 +52,7 @@
 // disposeTilePane has it give the terminal back to #terminals. The pane's own
 // ResizeObserver fits it, as before (the slot does not).
 import type { MouseEvent } from 'react';
-import { createTileStore, graftTile, placeTile, pruneTiles, removeTile, setTileRatio, splitTile, tileIds, tileIsCards, tileIsSplit, tileNeighbor } from './tile-layout-model';
+import { createTileStore, graftTile, placeTile, pruneTiles, removeTile, setTileRatio, splitTile, tileIds, tileIsCards, tileIsSplit, tileNeighbor, watchTileStore } from './tile-layout-model';
 import type { TileLayout, TileNode, TileRect, TileStore } from './tile-layout-model';
 import { rekeyLaunchSpec, splitKindItems, splitSession } from '../split/session-split';
 import type { SplitKind, SplitMenuItem, SplitSourceSession } from '../split/session-split';
@@ -62,7 +62,7 @@ import { openSession, showTerminalHeader } from '../../app/shell/open-session';
 import { confirmAndStopSession } from '../../app/shell/running';
 import { app, el, ideLostSessions, openSessions, projectWindow, sessionBusyState, sessionMap, sessionWindow } from '../../app/shell/state';
 import { isAtBottom, fitAndScroll, platformIsMac, safeFit, showSession } from '../../terminal/terminal-manager';
-import { ICONS } from '../../ui/icons';
+import { ICONS, splitIcon } from '../../ui/icons';
 import { cleanDisplayName } from '../../ui/utils';
 import { showContextMenu } from '../../ui/context-menu';
 import {
@@ -213,7 +213,7 @@ export const TILE_DOTS_MS = 2000; // the panes' dots and names follow the sessio
 
 export const tileSvg = (size: number, paths: string): string => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 export const TILE_ICONS: Record<'split' | 'splitRight' | 'splitDown' | 'maximize' | 'remove' | 'more', (size?: number) => string> = {
-  split: (s = 12) => tileSvg(s, '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 12h9"/>'),
+  split: splitIcon,
   splitRight: (s = 12) => tileSvg(s, '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>'),
   splitDown: (s = 12) => tileSvg(s, '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18"/>'),
   maximize: (s = 12) => tileSvg(s, '<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/>'),
@@ -248,7 +248,7 @@ export const tileState: TileState = {
 // The page variable tileStoreInstance (tileViewPageVariables gives the tests' page names an accessor bound to this one).
 let tileStoreInstance: TileStore | null = null;
 export function tileStore(): TileStore {
-  if (!tileStoreInstance) tileStoreInstance = createTileStore(localStorage);
+  if (!tileStoreInstance) tileStoreInstance = watchTileStore(createTileStore(localStorage), () => refreshProjectDrawers());
   return tileStoreInstance;
 }
 

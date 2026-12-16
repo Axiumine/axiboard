@@ -27,7 +27,7 @@ export function prMarkIn(roots: Element | ArrayLike<Element> | null | undefined,
       if (prSearchRanges(node.nodeValue, search).length) nodes.push(node as Text);
     }
     for (const node of nodes) {
-      const text = node.nodeValue ?? '';
+      const text = node.data;
       const fragment = doc.createDocumentFragment();
       let at = 0;
       for (const [start, end] of prSearchRanges(text, search)) {

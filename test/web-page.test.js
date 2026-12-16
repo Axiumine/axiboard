@@ -52,6 +52,10 @@ test('a right click offers the link, the selection or the fields, then the page'
 
   assert.deepEqual(labels(webPage.webPageMenuItems({ selectionText: 'text', pageURL: page }, actions)), ['copy', 'separator', 'Open Page in the Browser', 'Copy Page Address']);
   assert.deepEqual(labels(webPage.webPageMenuItems({ isEditable: true }, actions)), ['cut', 'copy', 'paste', 'selectAll']);
+  // After a link, a field or a selection comes after a separator.
+  const link = 'https://example.com/docs';
+  assert.deepEqual(labels(webPage.webPageMenuItems({ linkURL: link, isEditable: true }, actions)), ['Open Link in the Browser', 'Copy Link Address', 'separator', 'cut', 'copy', 'paste', 'selectAll']);
+  assert.deepEqual(labels(webPage.webPageMenuItems({ linkURL: link, selectionText: 'text' }, actions)), ['Open Link in the Browser', 'Copy Link Address', 'separator', 'copy']);
   // A link that is not a web one is left out.
   assert.deepEqual(labels(webPage.webPageMenuItems({ linkURL: 'javascript:alert(1)' }, actions)), []);
 });
@@ -152,5 +156,22 @@ test('a redirect off the Lens or off https is stopped', () => {
   lens.emit('will-redirect', { preventDefault: () => { stopped = true; } }, 'http://127.0.0.1:9749/api/x');
   assert.equal(stopped, false);
   lens.emit('will-redirect', { preventDefault: () => { stopped = true; } }, 'http://evil.example.com/');
+  assert.equal(stopped, true);
+});
+
+test('a redirect of a GitHub page off https is stopped, and one within it is let through', () => {
+  const app = new EventEmitter();
+  const sessions = {};
+  const session = { fromPartition: (name) => (sessions[name] ||= { setPermissionRequestHandler() {}, setPermissionCheckHandler() {} }) };
+  webPage.setupWebPages({ app, session, shell: { openExternal: () => Promise.resolve() }, clipboard: { writeText() {} }, Menu: { buildFromTemplate: () => ({ popup() {} }) }, log: { warn() {} } });
+  const guest = new EventEmitter();
+  guest.getType = () => 'webview';
+  guest.session = sessions[webPage.WEB_PARTITION];
+  guest.setWindowOpenHandler = () => {};
+  app.emit('web-contents-created', {}, guest);
+  let stopped = false;
+  guest.emit('will-redirect', { preventDefault: () => { stopped = true; } }, 'https://github.com/acme/widgets/pull/4');
+  assert.equal(stopped, false);
+  guest.emit('will-redirect', { preventDefault: () => { stopped = true; } }, 'http://127.0.0.1:9749/');
   assert.equal(stopped, true);
 });

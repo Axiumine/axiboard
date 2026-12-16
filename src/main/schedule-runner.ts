@@ -4,9 +4,9 @@
 // Only the scan survives: main imports what it finds as folder schedules
 // (projects.importLegacySchedules) once per file, retrying missed files at startup.
 // cronMatches stays for tests and for parity with src/common/schedule-time.ts.
-import fs from 'node:fs';
-import path from 'node:path';
-import os from 'node:os';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { homedir } from 'node:os';
 import { readHead } from './jsonl-scan';
 
 /** Frontmatter values: a string, or one level of nested `key: value` lines. */
@@ -38,8 +38,8 @@ interface FolderMetaSource {
   getAllFolderMeta(): Map<string, { projectPath?: string | null } | null | undefined>;
 }
 
-const CLAUDE_DIR = path.join(os.homedir(), '.claude');
-const PROJECTS_DIR = path.join(CLAUDE_DIR, 'projects');
+const CLAUDE_DIR = join(homedir(), '.claude');
+const PROJECTS_DIR = join(CLAUDE_DIR, 'projects');
 
 /** Parse YAML-like frontmatter from a markdown file (simple key: value parser). */
 function parseFrontmatter(content: string): { meta: Frontmatter; body: string } {
@@ -132,11 +132,11 @@ function loadFolderMetaMap(): Map<string, string> {
 /** Read a project folder's first JSONL just enough to extract its cwd. */
 function readProjectPathFromJsonl(folderPath: string): string | null {
   try {
-    const jsonlFiles = fs.readdirSync(folderPath).filter(f => f.endsWith('.jsonl'));
+    const jsonlFiles = readdirSync(folderPath).filter(f => f.endsWith('.jsonl'));
     for (const jf of jsonlFiles) {
       // Head only: legacy schedule import scans every project folder, and a
       // session .jsonl can be hundreds of MB.
-      const head = readHead(path.join(folderPath, jf), 4096);
+      const head = readHead(join(folderPath, jf), 4096);
       for (const line of head.split('\n').filter(Boolean)) {
         try {
           const entry = JSON.parse(line) as { cwd?: string };
@@ -152,8 +152,8 @@ function readProjectPathFromJsonl(folderPath: string): string | null {
 function scanSchedules(log?: ScanLog | null): LegacySchedule[] {
   const schedules: LegacySchedule[] = [];
   try {
-    if (!fs.existsSync(PROJECTS_DIR)) return schedules;
-    const folders = fs.readdirSync(PROJECTS_DIR, { withFileTypes: true })
+    if (!existsSync(PROJECTS_DIR)) return schedules;
+    const folders = readdirSync(PROJECTS_DIR, { withFileTypes: true })
       .filter(d => d.isDirectory());
 
     // Prefer the cached folder→projectPath mapping; only read JSONLs for
@@ -162,25 +162,25 @@ function scanSchedules(log?: ScanLog | null): LegacySchedule[] {
     const folderMeta = loadFolderMetaMap();
 
     for (const folder of folders) {
-      const folderPath = path.join(PROJECTS_DIR, folder.name);
+      const folderPath = join(PROJECTS_DIR, folder.name);
       let projectPath = folderMeta.get(folder.name) || null;
       if (!projectPath) {
         projectPath = readProjectPathFromJsonl(folderPath);
       }
       if (!projectPath) continue;
 
-      const commandsDir = path.join(projectPath, '.claude', 'commands');
+      const commandsDir = join(projectPath, '.claude', 'commands');
       try {
-        if (!fs.existsSync(commandsDir)) continue;
-        const files = fs.readdirSync(commandsDir).filter(f => f.startsWith('schedule-') && f.endsWith('.md'));
+        if (!existsSync(commandsDir)) continue;
+        const files = readdirSync(commandsDir).filter(f => f.startsWith('schedule-') && f.endsWith('.md'));
         for (const file of files) {
           try {
-            const content = fs.readFileSync(path.join(commandsDir, file), 'utf8');
+            const content = readFileSync(join(commandsDir, file), 'utf8');
             const { meta, body } = parseFrontmatter(content);
             if (!meta.cron || !body) continue;
             // Disabled files are imported too, as schedules that are off.
             schedules.push({
-              file, filePath: path.join(commandsDir, file),
+              file, filePath: join(commandsDir, file),
               projectPath, folder: folder.name,
               name: meta.name || file, cron: meta.cron, enabled: meta.enabled !== 'false',
               slug: meta.slug || file.replace(/^schedule-/, '').replace(/\.md$/, ''),

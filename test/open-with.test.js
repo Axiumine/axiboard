@@ -23,6 +23,10 @@ test('filesFromArgv turns file URLs into paths', () => {
   assert.deepEqual(filesFromArgv(['/x/Axiboard', 'file:///docs/my%20notes%20%C3%A8.md'], { defaultApp: false, cwd: '/w' }), ['/docs/my notes è.md']);
 });
 
+test('filesFromArgv leaves out a file URL that is not a local file, and keeps the other arguments', () => {
+  assert.deepEqual(filesFromArgv(['/x/Axiboard', 'file:///a%2Fb.md', 'notes.md'], { defaultApp: false, cwd: '/w' }), ['/w/notes.md']);
+});
+
 /** An open-with over fakes: every file exists unless named in `missing`. */
 function setup({ missing = [] } = {}) {
   const calls = { windows: [], saved: [], emitted: [], warned: [] };

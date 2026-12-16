@@ -141,3 +141,48 @@ test('sessions nobody attached to keep no ring', () => {
   assert.equal(s.outputSeq, 5);
   assert.equal(s.remoteRing, undefined);
 });
+
+test('a client that follows nothing, or a session nobody follows, is let go of without a word', () => {
+  const { fanout } = setup();
+  const phone = client();
+  assert.equal(fanout.detach(session(), phone), false);
+  assert.doesNotThrow(() => fanout.detachClient(phone));
+  assert.deepEqual(phone.sent, []);
+});
+
+test('a client let go of has its waiting batch cancelled, and one with nothing waiting has none to cancel', () => {
+  const { fanout, fire } = setup();
+  const s = session();
+  const phone = client();
+  fanout.attach(s, 's1', phone);
+  assert.equal(fanout.detach(s, phone), true);
+  output(fanout, s, 'unseen');
+  fire();
+  assert.equal(phone.sent.length, 1, 'only the replay');
+  const waiting = client();
+  fanout.attach(s, 's1', waiting);
+  output(fanout, s, 'queued');
+  assert.equal(fanout.detach(s, waiting), true);
+  fire();
+  assert.equal(waiting.sent.length, 1, 'only the replay: the batch was cancelled');
+});
+
+test('a session without a buffer replays as an empty screen', () => {
+  const { fanout } = setup();
+  const phone = client();
+  fanout.attach({ outputSeq: 0 }, 's1', phone);
+  assert.deepEqual(phone.sent[0].args.slice(1, 3), ['\x1b[?25l', 0]);
+});
+
+test('a batch timer that fires after a resize has sent its data sends nothing', () => {
+  const timers = [];
+  const fanout = createTerminalFanout({ setTimer: (fn) => { timers.push(fn); return fn; }, clearTimer: () => {} });
+  const s = session();
+  const phone = client();
+  fanout.attach(s, 's1', phone);
+  output(fanout, s, 'abc');
+  fanout.resized(s, 80, 24);
+  assert.deepEqual(phone.sent.map((m) => m.event), ['terminal-reset', 'terminal-data', 'terminal-size']);
+  for (const fire of timers) fire();
+  assert.equal(phone.sent.length, 3);
+});

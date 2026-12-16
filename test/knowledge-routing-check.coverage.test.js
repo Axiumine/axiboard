@@ -219,6 +219,29 @@ test('a file in two graphs, one in the wrong graph, a repository out of place an
   }
 }));
 
+test('an edge type with no name or no count is not a cross-repo link, and a CBM that lists no projects lacks every graph', () => withTemp(async (dir) => {
+  fs.writeFileSync(path.join(dir, 'CLAUDE.md'), brief([`| \`${dir}\` (x) | \`x\` |`]));
+  const edges = [{}, { type: 'CROSS_NONE' }, { type: 'CROSS_TWO', count: 2 }, ['CALLS', 5]];
+  const { client } = fakeClient({ projects: [{ name: 'x', root_path: dir }], rows: { x: [] }, schema: { x: { edge_types: edges } } });
+  const { mod, restore } = load({ client });
+  try {
+    const { out, code } = await captured(() => mod.main([dir]));
+    assert.equal(code, 0);
+    assert.match(out.join('\n'), /x\s+0 files, 2 cross-repo links/);
+  } finally {
+    restore();
+  }
+  const none = fakeClient({ projects: undefined });
+  const again = load({ client: none.client });
+  try {
+    const { out, code } = await captured(() => again.mod.main([dir]));
+    assert.equal(code, 0);
+    assert.match(out.join('\n'), /x\s+not in CBM/);
+  } finally {
+    again.restore();
+  }
+}));
+
 test('the check needs a folder, a brief with the table and a CBM that is recent enough', () => withTemp(async (dir) => {
   const { client } = fakeClient({ projects: [] });
   let { mod, restore } = load({ client });
@@ -269,3 +292,10 @@ test('run as a command, a folder without a brief is said in one line, with exit 
   assert.equal(usage.status, 2);
   assert.match(usage.stderr, /^Usage: node scripts\/knowledge-routing-check\.js <project folder>/);
 }));
+
+test('run as a command without tsx in the environment, it registers tsx itself to read the TypeScript modules', () => {
+  const env = { ...process.env, NODE_OPTIONS: '' };
+  const usage = spawnSync(process.execPath, [scriptPath], { encoding: 'utf8', env });
+  assert.equal(usage.status, 2);
+  assert.match(usage.stderr, /^Usage: node scripts\/knowledge-routing-check\.js <project folder>/);
+});

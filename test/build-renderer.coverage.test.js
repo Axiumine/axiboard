@@ -83,3 +83,10 @@ test('a Vite build that fails, or an add-on that is in no chunk, stops the build
   assert.ok(wrong.stderr.startsWith(`The renderer build's editor chunks are wrong:\nthe editor's ${left} add-on is in no chunk\n`));
   assert.equal(wrong.writes.length, 0);
 });
+
+test('Vite that arrives as transpiled CommonJS (a default export that is the module) is run as well', () => {
+  const asDefault = `${VITE}\nexport default { build, __esModule: true };\n`;
+  const result = runScript({ script: SCRIPT, stubs: { esbuild: ESBUILD, vite: asDefault }, preload: preload(metafile()) });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.split('\n')[0], 'VITE vite.config.mts warn');
+});

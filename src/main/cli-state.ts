@@ -94,7 +94,7 @@ export function takeStatusRecords(text: string): { reports: string[]; rest: stri
   let end = 0;
   for (const m of text.matchAll(STATUS_RECORD_RE)) {
     reports.push(m[1]);
-    end = (m.index ?? 0) + m[0].length;
+    end = m.index + m[0].length;
   }
   const tail = text.slice(end);
   let rest = '';

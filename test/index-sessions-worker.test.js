@@ -27,19 +27,20 @@ test('the indexing worker reports progress once in a quarter of a second, refres
         fs.writeFileSync(path.join(root, name, name + '.jsonl'), line);
       }
       const worker = new Worker(appPaths.worker('index-sessions'), { workerData: { projectsDir: root } });
-      // The messages the worker posts for one request, up to its done.
-      const ask = (request) => new Promise((resolve, reject) => {
+      // The messages a worker posts for one request, up to its done.
+      const askOf = (target, request) => new Promise((resolve, reject) => {
         const seen = [];
         const onMessage = (message) => {
           seen.push(message);
           if (message.type !== 'done') return;
-          worker.off('message', onMessage);
+          target.off('message', onMessage);
           resolve(seen);
         };
-        worker.on('message', onMessage);
-        worker.once('error', reject);
-        worker.postMessage(request);
+        target.on('message', onMessage);
+        target.once('error', reject);
+        target.postMessage(request);
       });
+      const ask = (request) => askOf(worker, request);
       // A worker that is only waiting for a request does not keep this process alive.
       const keepAlive = setInterval(() => {}, 1000);
       (async () => {
@@ -62,6 +63,16 @@ test('the indexing worker reports progress once in a quarter of a second, refres
         assert.equal(failed.length, 1);
         assert.equal(failed[0].type, 'done');
         assert.match(failed[0].error, /TypeError/);
+
+        // An error with no stack to show is told by its message.
+        const noStack = path.join(process.env.AXIBOARD_DATA_DIR, 'no-stack.cjs');
+        fs.writeFileSync(noStack, "Error.prepareStackTrace = () => '';");
+        const bare = new Worker(appPaths.worker('index-sessions'), { workerData: { projectsDir: root }, execArgv: ['--require', noStack] });
+        const bareFailed = await askOf(bare, null);
+        assert.equal(bareFailed.length, 1);
+        assert.match(bareFailed[0].error, /^Cannot read properties of null/);
+        assert.doesNotMatch(bareFailed[0].error, /\\n\\s+at /);
+        await bare.terminate();
 
         assert.throws(() => require(appPaths.worker('index-sessions')), /index-sessions must run in a worker thread/);
         await worker.terminate();

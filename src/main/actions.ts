@@ -326,7 +326,7 @@ function repoInfo(repository: GqlRepository, target: Target) {
   };
 }
 
-export async function readRepo(target: Target) {
+async function readRepo(target: Target) {
   const answer = await pr.graphql(target, REPO_QUERY, { owner: target.owner, repo: target.repo }) as GqlAnswer<{ repository: GqlRepository }>;
   if (!answer.ok) return reword(answer);
   return { ok: true as const, repo: repoInfo(answer.data.repository, target) };

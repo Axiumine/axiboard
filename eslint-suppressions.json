@@ -64,11 +64,6 @@
       "count": 1
     }
   },
-  "scripts/build-file-icons.mjs": {
-    "sonarjs/no-nested-conditional": {
-      "count": 1
-    }
-  },
   "scripts/check-node.mjs": {
     "security/detect-unsafe-regex": {
       "count": 1
@@ -138,7 +133,7 @@
   },
   "scripts/postinstall.js": {
     "no-empty": {
-      "count": 4
+      "count": 3
     },
     "sonarjs/file-permissions": {
       "count": 1
@@ -1666,9 +1661,6 @@
     "@typescript-eslint/no-redundant-type-constituents": {
       "count": 3
     },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
     "no-control-regex": {
       "count": 1
     },
@@ -2993,7 +2985,7 @@
       "count": 1
     }
   },
-  "src/main/main-types.ts": {
+  "src/main/main-types.d.ts": {
     "@typescript-eslint/no-duplicate-type-constituents": {
       "count": 5
     },

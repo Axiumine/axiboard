@@ -28,6 +28,19 @@ syncBuiltinESMExports();
   return file;
 }
 
+/** A preload: the palette sheet does not exist yet (the first run). */
+function withoutPalette(dir) {
+  const file = path.join(dir, 'no-palette.cjs');
+  fs.writeFileSync(file, `
+const fs = require('node:fs');
+const { syncBuiltinESMExports } = require('node:module');
+const exists = fs.existsSync;
+fs.existsSync = (p) => (String(p).endsWith('palette.css') ? false : exists(p));
+syncBuiltinESMExports();
+`);
+  return file;
+}
+
 function convert(args, preload) {
   return spawnSync(process.execPath, [...(preload ? ['--require', preload] : []), path.join(SCRIPTS, 'convert.mjs'), ...args], { encoding: 'utf8', cwd: ROOT });
 }
@@ -46,6 +59,18 @@ test('convert --check names what is out of date and exits 1', () => {
     assert.match(result.stderr, /^out of date: src[\\/]renderer[\\/]theme[\\/]palette\.generated\.json\n/);
     assert.match(result.stderr, /Run node scripts\/css-vars\/convert\.mjs and commit what it writes\.\n$/);
     assert.equal(result.stdout, '');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('convert --check without palette.css starts from the sheets as they are, and names palette.css as out of date', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'css-vars-'));
+  try {
+    const result = convert(['--check'], withoutPalette(dir));
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /^out of date: src[\\/]renderer[\\/]legacy[\\/]palette\.css\n/);
+    assert.match(result.stderr, /Run node scripts\/css-vars\/convert\.mjs and commit what it writes\.\n$/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

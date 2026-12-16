@@ -58,6 +58,19 @@ test('a new picture gets a new file, and the old one goes', () => {
   }
 });
 
+test('what is not a picture of the project is left where it is', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'project-icons-'));
+  try {
+    const version = writeIcon(dir, 'p1', pngHeader(256, 256, 1));
+    fs.writeFileSync(path.join(dir, 'p1-notes.txt'), 'mine');
+    fs.writeFileSync(path.join(dir, `p1-${version}.png.bak`), 'mine');
+    removeIcons(dir, 'p1');
+    assert.deepEqual(fs.readdirSync(dir).sort(), [`p1-${version}.png.bak`, 'p1-notes.txt']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('a version that is not one, or a folder not there, finds nothing', () => {
   const dir = path.join(os.tmpdir(), 'project-icons-missing');
   assert.equal(findIcon(dir, 'p1', null), null);

@@ -122,6 +122,17 @@ test('auto: the SHELL of the environment, then zsh, bash and sh, then sh', (t) =
   assert.deepEqual(shells.resolveShell(), { id: 'auto', name: 'Auto', path: '/bin/sh' });
 });
 
+test('on Windows with no ProgramFiles or LOCALAPPDATA auto looks in the usual folders, and in the folder of the program itself', (t) => {
+  withEnv(t, { SHELL: undefined, ProgramFiles: undefined, LOCALAPPDATA: undefined, COMSPEC: undefined });
+  const shells = load('win32');
+  const path = require('node:path');
+  fakeFiles(t, [path.join('C:\\Program Files', 'Git', 'bin', 'bash.exe')]);
+  assert.equal(shells.resolveShell().path, path.join('C:\\Program Files', 'Git', 'bin', 'bash.exe'));
+  fs.existsSync.mock.restore();
+  fakeFiles(t, [path.join('', 'Programs', 'Git', 'bin', 'bash.exe')]);
+  assert.equal(shells.resolveShell().path, path.join('', 'Programs', 'Git', 'bin', 'bash.exe'));
+});
+
 test('on Windows auto looks for Git Bash and MSYS2, then falls back to the command interpreter', (t) => {
   withEnv(t, { SHELL: undefined, COMSPEC: 'C:\\WINDOWS\\system32\\cmd.exe', ProgramFiles: 'C:\\Program Files', LOCALAPPDATA: 'C:\\L' });
   const shells = load('win32');
@@ -194,4 +205,5 @@ test('the arguments a shell starts with, with and without a command', () => {
   assert.deepEqual(shells.shellArgs('C:\\cmd.exe'), []);
   assert.deepEqual(shells.shellArgs('wsl.exe', 'echo hi', ['-d', 'Ubuntu']), ['-d', 'Ubuntu', '--', 'bash', '-l', '-i', '-c', 'echo hi']);
   assert.deepEqual(shells.shellArgs('wsl.exe'), ['--', 'bash', '-l', '-i']);
+  assert.deepEqual(shells.shellArgs('wsl.exe', 'echo hi'), ['--', 'bash', '-l', '-i', '-c', 'echo hi']);
 });

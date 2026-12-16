@@ -67,7 +67,7 @@ const lowerKeys = (map) => {
   return out;
 };
 /** @param {Record<string, string>} map */
-const sorted = (map) => Object.fromEntries(Object.entries(map).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+const sorted = (map) => Object.fromEntries(Object.entries(map).sort(([a], [b]) => (a < b ? -1 : 1)));
 /** @type {IconTheme} */
 const theme = {
   version: pkg.version,

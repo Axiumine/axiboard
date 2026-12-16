@@ -63,7 +63,7 @@ const errorMessage = (err: unknown): string => (err as Error).message;
 
 // Resolve the parent, not the leaf: renaming/trashing a symlink must act on
 // the link itself. Parents still have to resolve inside the project.
-export function resolveManagedEntry(projectPath: string, relativePath: string): ManagedEntry {
+function resolveManagedEntry(projectPath: string, relativePath: string): ManagedEntry {
   if (typeof relativePath !== 'string' || !relativePath || path.isAbsolute(relativePath)) {
     throw new Error('Invalid project-relative path');
   }

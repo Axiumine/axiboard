@@ -292,10 +292,7 @@ export function replaceInRoot(root: string, rawOptions: RawSearchOptions | undef
       if (!edits.has(index)) edits.set(index, []);
       (edits.get(index) as ReplaceEdit[]).push({ column, length, value });
     };
-    const content = (index: number): string => {
-      const piece = pieces[index] ?? '';
-      return piece.replace(/\r?\n$/, '');
-    };
+    const content = (index: number): string => pieces[index].replace(/\r?\n$/, '');
     let stale = 0;
     if (Array.isArray(target.matches)) {
       for (const match of target.matches as ReplaceMatch[]) {

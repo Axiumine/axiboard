@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { createDraftStore } = require(srcPaths.file('file-drafts'));
 
 function setup(t) {
@@ -77,4 +78,48 @@ test('drafts follow a file or folder renamed, moved or trashed', (t) => {
   assert.deepEqual(names(), [at('lib', 'a.js'), at('src-old', 'c.js')].sort());
   store.follow({ ok: true, action: 'trash-many', changes: [{ filePath: at('lib') }, { filePath: at('src-old', 'c.js') }] });
   assert.deepEqual(names(), []);
+});
+
+const nameOf = (filePath) => `${crypto.createHash('sha256').update(filePath).digest('hex')}.json`;
+
+test('a draft with no base is kept with an empty one, and a store with no folder yet lists nothing', (t) => {
+  const { home, dir, store } = setup(t);
+  const filePath = path.join(home, 'a.txt');
+  assert.deepEqual(store.list(), []);
+  assert.equal(store.set(filePath, { content: 'typed' }).ok, true);
+  assert.equal(store.get(filePath).base, '');
+  assert.equal(store.set(filePath, { content: 'typed', base: 7 }).ok, true);
+  assert.equal(store.get(filePath).base, '');
+  fs.writeFileSync(path.join(dir, 'stray.json'), 'null');
+  assert.equal(store.get(filePath).content, 'typed');
+  assert.deepEqual(store.list().map(d => d.filePath), [filePath]);
+});
+
+test('a draft file that holds null is no draft', (t) => {
+  const { home, dir, store } = setup(t);
+  const filePath = path.join(home, 'a.txt');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, nameOf(filePath)), 'null');
+  assert.equal(store.get(filePath), null);
+});
+
+test('removing, moving or trashing what is not an absolute path touches nothing', (t) => {
+  const { home, store } = setup(t);
+  const filePath = path.join(home, 'a.txt');
+  store.set(filePath, { content: 'x', base: '' });
+  store.remove('a.txt');
+  store.remove(null);
+  store.move(filePath, 'relative.txt');
+  store.removeUnder('a.txt');
+  store.follow({ ok: true, action: 'trash-many' });
+  assert.deepEqual(store.list().map(d => d.filePath), [filePath]);
+  assert.equal(store.get(filePath).content, 'x');
+});
+
+test('a draft that cannot be removed is left where it is, with no error', { skip: process.platform === 'win32' }, (t) => {
+  const { home, dir, store } = setup(t);
+  const stuck = path.join(home, 'stuck.txt');
+  fs.mkdirSync(path.join(dir, nameOf(stuck)), { recursive: true });
+  assert.doesNotThrow(() => store.remove(stuck));
+  assert.equal(fs.statSync(path.join(dir, nameOf(stuck))).isDirectory(), true);
 });

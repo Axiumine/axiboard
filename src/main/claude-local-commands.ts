@@ -53,7 +53,7 @@ export interface LocalEntry {
 
 interface ScanOptions {
   source: string;
-  origin?: (name: string) => string;
+  origin: (name: string) => string;
   prefix?: string;
   fsImpl: FsImpl;
   skip?: RegExp | null;
@@ -188,16 +188,14 @@ export function projectDirs(cwd: string | null | undefined, fsImpl: FsImpl, { ma
   for (;;) {
     dirs.push(at);
     if (!root || at === root) break;
-    const parent = path.dirname(at);
-    if (parent === at) break;
-    at = parent;
+    at = path.dirname(at); // root is `start` or one of its parents: the loop ends there
   }
   // A linked worktree without skills of its own loads the main checkout's.
   if (mainFallback && root && mainRoot && !isDir(path.join(root, '.claude', 'skills'), fsImpl)) dirs.push(mainRoot);
   return dirs;
 }
 
-function skillEntry({ dir, name: folder, source, origin, prefix = '', fsImpl }: { dir: string; name: string; source: string; origin?: string; prefix?: string; fsImpl: FsImpl }): LocalEntry | null {
+function skillEntry({ dir, name: folder, source, origin, prefix = '', fsImpl }: { dir: string; name: string; source: string; origin: string; prefix?: string; fsImpl: FsImpl }): LocalEntry | null {
   const file = path.join(dir, folder, 'SKILL.md');
   const text = readHead(file, fsImpl);
   if (text === null) return null;
@@ -207,7 +205,7 @@ function skillEntry({ dir, name: folder, source, origin, prefix = '', fsImpl }: 
   return makeEntry({ kind: 'skill', name: prefix + own, data, body, source, origin });
 }
 
-function makeEntry({ kind, name, data, body, source, origin }: { kind: string; name: string; data: FrontmatterData; body: string; source: string; origin?: string }): LocalEntry | null {
+function makeEntry({ kind, name, data, body, source, origin }: { kind: string; name: string; data: FrontmatterData; body: string; source: string; origin: string }): LocalEntry | null {
   const safe = safeName(name);
   if (!safe) return null;
   const hint = oneLine(data['argument-hint']);
@@ -220,7 +218,7 @@ function makeEntry({ kind, name, data, body, source, origin }: { kind: string; n
     ...(hint ? { inputArgs: hint.slice(0, 200) } : {}),
     description: describe(data, body),
     source,
-    ...(origin ? { origin } : {}),
+    origin,
   };
 }
 
@@ -230,7 +228,7 @@ function scanSkills(dir: string, { source, origin, prefix, fsImpl, skip = RESERV
   for (const d of listDir(dir, fsImpl)) {
     if (skip && skip.test(d.name)) continue;
     if (!d.isDirectory() && !d.isSymbolicLink()) continue;
-    const entry = skillEntry({ dir, name: d.name, source, origin: origin ? origin(d.name) : undefined, prefix, fsImpl });
+    const entry = skillEntry({ dir, name: d.name, source, origin: origin(d.name), prefix, fsImpl });
     if (entry) out.push(entry);
   }
   return out;
@@ -252,7 +250,7 @@ function scanCommands(dir: string, { source, origin, prefix = '', fsImpl }: Scan
       const { data, body } = readFrontmatter(text);
       if (boolField(data['user-invocable']) === false) continue;
       const name = prefix + [...parts, base].join(':');
-      const entry = makeEntry({ kind: 'custom', name, data, body, source, origin: origin ? origin([...parts, d.name].join('/')) : undefined });
+      const entry = makeEntry({ kind: 'custom', name, data, body, source, origin: origin([...parts, d.name].join('/')) });
       if (entry) out.push(entry);
     }
   };
@@ -359,7 +357,7 @@ function mcpServers({ configFile, shownFile, projectDirs: dirs, fsImpl }: { conf
         description: `MCP server (${scope})${what ? `: ${what.slice(0, 160)}` : ''}.`,
         outputBehavior: `Also /mcp enable ${safe} and /mcp disable ${safe}; /mcp alone lists every server with its state.`,
         source: scope === 'user' ? 'user' : scope === 'project' ? 'project' : 'config',
-        ...(origin ? { origin } : {}),
+        origin,
       });
     }
   };

@@ -72,3 +72,50 @@ test('a folder that cannot be made is refused with the system error', () => {
   assert.equal(result.ok, false);
   assert.match(result.error, /ENOTDIR|not a directory/i);
 });
+
+test('a CLAUDE_CONFIG_DIR that is the default folder, or a link to it, is not a second account', () => {
+  const settings = {};
+  const viaLink = path.join(home, 'link-to-default');
+  fs.symlinkSync(path.join(home, '.claude'), viaLink);
+  for (const dir of [path.join(home, '.claude'), viaLink]) {
+    const same = accountsModule.createClaudeAccounts({ home, env: { CLAUDE_CONFIG_DIR: dir }, getSetting: k => settings[k] ?? null, setSetting: (k, v) => { settings[k] = v; } });
+    assert.deepEqual(same.ids(), ['default']);
+  }
+});
+
+test('an account outside the home is labelled with its whole path', () => {
+  const outside = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'accounts-out-')));
+  try {
+    assert.equal(accounts.add(outside).ok, true);
+    assert.equal(accounts.label(outside), outside);
+    assert.equal(accounts.label('default'), '~/.claude');
+  } finally {
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test('a folder that is not there yet is the id of an account that is not listed, and add() wants text', () => {
+  const missing = path.join(home, 'not-made-yet');
+  assert.deepEqual(accounts.remember(missing), { id: missing, added: false });
+  assert.equal(accounts.ids().includes(missing), false);
+  for (const text of [undefined, null, 42, {}, '   ']) assert.deepEqual(accounts.add(text), { ok: false, error: 'Write a folder, for example ~/.claude-work' });
+});
+
+test('the key of a folder of an account that is not known is under that account', () => {
+  const stranger = path.join(home, 'stranger');
+  assert.equal(accounts.folderKey(stranger, '-x-y'), path.join(stranger, 'projects', '-x-y'));
+  assert.equal(accounts.folderKey('default', '-x-y'), '-x-y');
+});
+
+test('the account of a folder with nothing to go by is the fallback, and a note of the account already used changes nothing', () => {
+  const settings = {};
+  const own = accountsModule.createClaudeAccounts({ home, env: {}, getSetting: k => settings[k] ?? null, setSetting: (k, v) => { settings[k] = v; } });
+  assert.equal(own.lastUsedIn(null), 'default');
+  assert.equal(own.lastUsedIn(undefined), 'default');
+  own.noteUsed(null, 'default');
+  own.noteUsed(path.join(home, 'proj'), 'default');
+  assert.deepEqual(settings, {}, 'nothing was saved');
+  const work = own.add('~/.claude-work').id;
+  own.noteUsed(path.join(home, 'proj'), work);
+  assert.equal(own.lastUsedIn(path.join(home, 'proj')), work);
+});

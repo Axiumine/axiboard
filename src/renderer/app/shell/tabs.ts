@@ -126,7 +126,7 @@ export function startTabs(): void {
       el('searchBar').style.display = 'none';
       // The grouping combo beside the field belongs to the Projects tab.
       el('searchBar').classList.remove('with-group');
-      // So does the donation box at its foot (donate-box.js).
+      // So does the box at its foot that asks for a star (views/star).
       const donateBar = el('donateBar') as HTMLElement | null;
       if (donateBar) donateBar.hidden = tabName !== 'projects';
 

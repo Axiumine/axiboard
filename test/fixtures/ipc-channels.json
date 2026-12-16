@@ -100,6 +100,7 @@
   "getGitGraphRepoConfig": "invoke get-git-graph-repo-config",
   "getGitGraphTagDetails": "invoke get-git-graph-tag-details",
   "getGitGraphUserDetails": "invoke get-git-graph-user-details",
+  "getGithubStar": "invoke get-github-star",
   "getGraphUsage": "invoke get-graph-usage",
   "getHarnesses": "invoke get-harnesses",
   "getInstallers": "invoke get-installers",

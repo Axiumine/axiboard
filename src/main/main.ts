@@ -58,7 +58,7 @@ const { isTokenVar, newLaunchId, sessionMcpOptions, removeSessionMcpFiles, remov
 const { launchedClaudeSettings, guardHooks, writeGuardRules, followGuardRules } = require('./launched-settings') as typeof import('./launched-settings');
 const { createSessionNotices } = require('./session-notices') as typeof import('./session-notices');
 const { createAlertCentre } = require('./app/session-alert-wiring') as import('./app/session-alert-wiring-types').AlertWiringModule;
-const { NotificationCenter, NotificationStore, registerNotifications } = require('./notification-center') as import('./notification-center-types').NotificationCenterModule;
+const { createNotifications } = require('./app/notifications-wiring') as typeof import('./app/notifications-wiring');
 const { createSessionWindows } = require('./session-windows') as typeof import('./session-windows');
 const { createSidebarWindow } = require('./sidebar-window') as typeof import('./sidebar-window');
 const { listFoldersForPhone, createFolder, createPhoneFiles } = require('./remote-files') as typeof import('./remote-files');
@@ -125,7 +125,7 @@ const FileSelection = require('../../shared/src/file-selection') as typeof impor
 const { createDraftStore } = require('./file-drafts') as typeof import('./file-drafts');
 const fileTimeline = require('./file-timeline') as typeof import('./file-timeline');
 const projectSearch = require('./project-search') as typeof import('./project-search');
-const { readPlans, linkPlans, projectResolver } = require('./plans-source') as typeof import('./plans-source');
+const { readPlans, linkPlans, projectResolver, planPathForPhone } = require('./plans-source') as typeof import('./plans-source');
 const { resolveTerminalFiles, resolveDocumentLink } = require('./terminal-file-links') as typeof import('./terminal-file-links');
 const { createCommandCatalog } = require('./command-catalog') as typeof import('./command-catalog');
 const { createDocsRefresher } = require('./command-docs-refresh') as typeof import('./command-docs-refresh');
@@ -1462,10 +1462,15 @@ addSink(sessionWindows.windowSink);
 
 // A session that needs you, or finishes, while nobody looks at it, and what an agent
 // tells you: a system notification here, one on each paired phone, and the list that
-// keeps them (session-alerts.ts, notification-center.ts, app/session-alert-wiring.ts).
+// keeps them (session-alerts.ts, notification-center.ts, app/session-alert-wiring.ts),
+// with what one device sends to others (sent-center.ts, app/notifications-wiring.ts).
 let frontSessionId: string | null = null; // the session in front in the main window
+const { createCenter, phoneMethods: phoneNotificationMethods } = createNotifications(ipcMain, {
+  db: dbModule.database, sentDir: path.join(dbModule.DATA_DIR, 'sent'), desktopName, remote: () => ({ auth: remoteAuth, server: remoteServer }),
+  dialog, BrowserWindow, downloads: () => app.getPath('downloads'),
+});
 const { sessionAlerts, notifications: userNotifications } = createAlertCentre({
-  app, Notification, powerMonitor, emit, addSink, log, createCenter: deps => new NotificationCenter({ ...deps, store: new NotificationStore(dbModule.database) }),
+  app, Notification, powerMonitor, emit, addSink, log, createCenter,
   settings: () => SettingsModel.effectiveGlobalValues(getSetting('global') as GlobalSettings | null, SETTING_DEFAULTS) as unknown as AlertSettings,
   windows: {
     // The sidebar's own window is part of the main one.
@@ -1473,13 +1478,12 @@ const { sessionAlerts, notifications: userNotifications } = createAlertCentre({
       const focused = BrowserWindow.getFocusedWindow();
       return sidebarWindow.isSidebarWindow(focused) ? mainWindow : focused;
     },
-    main: () => mainWindow, ofSession: id => sessionWindows.windowFor(id), ofNotifications: () => toolWindows.get('notifications'),
+    main: () => mainWindow, ofSession: id => sessionWindows.windowFor(id), ofNotifications: () => toolWindows.get('notifications'), openNotifications: () => openToolWindow('notifications'),
     bringForward, showMain: showWindow, createMain: createWindow,
   },
   sessions: { front: () => frontSessionId, onPhone: sessionNotices.viewedByPhone, live: liveSession, row: getCachedSession, meta: getMeta },
   projects: { byId: id => dbModule.getProject(id), ofFolder: folder => projects.projectForCwd(folder) },
 });
-registerNotifications(ipcMain, () => userNotifications);
 
 // A phone's change to a line of the plan, only if the line still holds the
 // text the phone saw there (remote-plan.js), checked and made in one go on
@@ -1492,15 +1496,6 @@ function remotePlanEdit(channel: string) {
 // Files a phone may list, read and save: inside a project's folder or one attached to it.
 // Claude's plans too, to read and save only: the chat opens the plan a session wrote.
 const phoneRoots = () => [...dbModule.listProjects().map(p => p.root), ...dbModule.listAllProjectFolders().map(f => f.path)];
-/**
- * A phone from before the Claude accounts looks for every plan in
- * ~/.claude/plans: one that is not there is looked for in the other accounts'.
- */
-function planPathForPhone(filePath: string) {
-  const name = /^~\/\.claude\/plans\/([^/\\]+\.md)$/.exec(filePath)?.[1];
-  if (!name) return filePath;
-  return claudePlanDirs().map(dir => path.join(dir, name)).find(file => fs.existsSync(file)) || filePath;
-}
 const phoneFiles = createPhoneFiles({ roots: phoneRoots, readRoots: claudePlanDirs, shell, uploadsDir: path.join(dbModule.DATA_DIR, 'uploads') });
 // The sidebar's Files tab, for a phone: its files one by one (remote-listed-files.ts), the
 // opened and pinned ones and the agent files main last answered a phone with.
@@ -1536,7 +1531,7 @@ const phonePlanFiles = withPlanFiles({
   'read-project-file': (_client, projectPath, relativePath) => phoneFiles.read(projectPath, projects.phoneEnvFilePath(projectPath, relativePath)),
   'read-project-file-chunk': (_client, projectPath, relativePath, offset) => phoneFiles.chunk(projectPath, relativePath, offset),
   'save-project-file': (_client, projectPath, relativePath, content, expectedVersion) => phoneFiles.save(projectPath, projects.phoneEnvFilePath(projectPath, relativePath), content, expectedVersion),
-  'locate-file': (_client, filePath, cwd) => phoneFiles.locate(planPathForPhone(filePath), cwd),
+  'locate-file': (_client, filePath, cwd) => phoneFiles.locate(planPathForPhone(filePath, claudePlanDirs()), cwd),
 }, { projects, roots: phoneRoots });
 
 // Remote methods that need to know which phone is calling, or are not IPC handlers.
@@ -1619,7 +1614,7 @@ const remoteLocalMethods = {
   'replace-in-project-files': (_client: ClientHandle, root: string, options: Parameters<typeof phoneFiles.replace>[1]) => phoneFiles.replace(root, options),
   'add-project-file-bytes': (_client: ClientHandle, projectId: string, name: string, base64: string) => projects.addProjectFileBytes(projectId, name, Buffer.from(base64, 'base64')),
   'save-session-attachment': (_client: ClientHandle, sessionId: string, name: string, base64: string) => phoneAttachments.save(sessionId, name, Buffer.from(base64, 'base64')),
-  ...phoneTasks.methods,
+  ...phoneTasks.methods, ...phoneNotificationMethods,
   'set-plan-item': remotePlanEdit('set-plan-item'),
   'edit-plan-item': remotePlanEdit('edit-plan-item'),
   'mcp-diff-response': (_client: ClientHandle, sessionId: string, diffId: string, action: string) => ({ ok: resolvePendingDiff(sessionId, diffId, action, null) }),

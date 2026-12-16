@@ -5,6 +5,7 @@
 import type { GenUiRecord } from '../genui-types';
 import type { CommandsApi } from './commands-api';
 import type { NotificationsApi } from './notifications-api';
+import type { SentApi } from './sent-api';
 import type { ShortcutsApi } from './shortcuts-api';
 import type { UntitledApi } from './untitled-api';
 
@@ -17,7 +18,7 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi extends CommandsApi, NotificationsApi, ShortcutsApi, UntitledApi {
+export interface WindowApi extends CommandsApi, NotificationsApi, SentApi, ShortcutsApi, UntitledApi {
   getPlans(): Promise<unknown>;
   getSidebarCounts(): Promise<unknown>;
   readPlan(filename?: unknown, dir?: unknown): Promise<unknown>;

@@ -59,6 +59,18 @@ export interface RemoteDeps {
   emit(channel: string, ...args: unknown[]): void;
 }
 
+/** Ends what a paired device has here: its connections, and what others keep for it ('remote-device-removed'). */
+function revokeDevice({ remoteAuth, remoteServer, emit, remoteAccessStatus }: RemoteDeps, id: unknown): unknown {
+  if (remoteAuth.revokeDevice(String(id || ''))) {
+    remoteServer.disconnectDevice(id);
+    emit('remote-device-removed', id);
+  }
+  // Removing a device that was not connected changes no connection, only the
+  // paired count the window shows.
+  emit('remote-access-status', remoteAccessStatus());
+  return remoteAuth.listDevices();
+}
+
 export function register(ipcMain: IpcMainLike, get: () => RemoteDeps): void {
   ipcMain.handle('remote-access-status', () => get().remoteAccessStatus());
   ipcMain.handle('remote-access-set-enabled', (_event: unknown, enabled: unknown) => get().setRemoteAccessEnabled(!!enabled));
@@ -110,12 +122,5 @@ export function register(ipcMain: IpcMainLike, get: () => RemoteDeps): void {
   });
   ipcMain.handle('remote-access-cancel-pairing', () => { get().remoteAuth.cancelPairing(); return true; });
   ipcMain.handle('remote-access-list-devices', () => get().remoteAuth.listDevices());
-  ipcMain.handle('remote-access-revoke-device', (_event: unknown, id: unknown) => {
-    const { remoteAuth, remoteServer, emit, remoteAccessStatus } = get();
-    if (remoteAuth.revokeDevice(String(id || ''))) remoteServer.disconnectDevice(id);
-    // Removing a device that was not connected changes no connection, only the
-    // paired count the window shows.
-    emit('remote-access-status', remoteAccessStatus());
-    return remoteAuth.listDevices();
-  });
+  ipcMain.handle('remote-access-revoke-device', (_event: unknown, id: unknown) => revokeDevice(get(), id));
 }

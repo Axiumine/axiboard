@@ -12,7 +12,7 @@ import { colors, spacing } from '@/theme';
 type Icon = keyof typeof Ionicons.glyphMap;
 
 const KIND_ICONS: Record<NotificationKind, Icon> = {
-  attention: 'alert-circle-outline', finished: 'checkmark-circle-outline', agent: 'notifications-outline', message: 'chatbox-outline',
+  attention: 'alert-circle-outline', finished: 'checkmark-circle-outline', agent: 'notifications-outline', message: 'chatbox-outline', sent: 'paper-plane-outline',
 };
 const ACTION_ICONS: Record<NotificationAction['to'], Icon> = {
   read: 'mail-open-outline', unread: 'mail-unread-outline', archived: 'archive-outline', deleted: 'trash-outline',

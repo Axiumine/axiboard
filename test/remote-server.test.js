@@ -257,3 +257,23 @@ test('the cards of virtual machines and containers are tried last', () => {
   }, 'DESKTOP');
   assert.deepEqual(addresses, ['192.168.1.30', 'DESKTOP.local', '100.101.102.103', '172.20.0.1', '192.168.56.1']);
 });
+
+test('an event for one device goes to every connection it has, and to no other device', async () => {
+  const { server, auth, port } = await setup({});
+  try {
+    const desktopPublicKey = auth.identity().publicKey;
+    const pair = async () => {
+      const device = nacl.box.keyPair();
+      const { code } = auth.startPairing();
+      return { device, phone: await connectPhone(port, { device, desktopPublicKey, mode: 'pair', code }) };
+    };
+    const [one, other] = [await pair(), await pair()];
+    const second = await connectPhone(port, { device: one.device, desktopPublicKey });
+    server.sendTo(one.phone.hello.device.id, 'notification-sent', [{ id: 1 }]);
+    server.sendTo('nobody', 'notification-sent', [{ id: 2 }]);
+    await wait(50);
+    assert.deepEqual([one.phone.events, second.events, other.phone.events], [[['notification-sent', { id: 1 }]], [['notification-sent', { id: 1 }]], []]);
+  } finally {
+    await server.stop();
+  }
+});

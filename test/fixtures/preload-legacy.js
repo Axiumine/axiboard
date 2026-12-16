@@ -401,8 +401,13 @@ contextBridge.exposeInMainWorld('api', {
   deleteNotifications: (ids) => ipcRenderer.invoke('delete-notifications', ids),
   deleteAllNotifications: (box, upTo) => ipcRenderer.invoke('delete-all-notifications', box, upTo),
   openNotification: (id) => ipcRenderer.invoke('open-notification', id),
+  getSendTargets: () => ipcRenderer.invoke('get-send-targets'),
+  chooseFilesToSend: () => ipcRenderer.invoke('choose-files-to-send'),
+  describeFilesToSend: (paths) => ipcRenderer.invoke('describe-files-to-send', paths),
+  sendNotification: (outgoing) => ipcRenderer.invoke('send-notification', outgoing),
+  saveSentFile: (id) => ipcRenderer.invoke('save-sent-file', id),
   onNotificationsChanged: (callback) => {
-    ipcRenderer.on('notifications-changed', (_event, counts) => callback(counts));
+    ipcRenderer.on('notifications-changed', (_event, counts, own) => callback(counts, own));
   },
   onOpenSessionAlert: (callback) => {
     ipcRenderer.on('open-session-alert', (_event, sessionId) => callback(sessionId));

@@ -7,7 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { planTitle, readPlans, projectResolver, linkPlans } = require(srcPaths.file('plans-source'));
+const { planTitle, readPlans, projectResolver, linkPlans, planPathForPhone } = require(srcPaths.file('plans-source'));
 
 function tempPlans(t, files) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'plans-source-'));
@@ -149,6 +149,12 @@ test('projectResolver: asks for each folder once', () => {
   resolve([{ projectPath: '/work/site' }]);
   assert.equal(calls, 2);
   assert.equal(resolve([{ projectPath: null }]), null);
+});
+
+test("planPathForPhone: a plan of ~/.claude/plans that is in another account's folder", (t) => {
+  const dirs = [tempPlans(t, {}), tempPlans(t, { 'brave-otter.md': { content: '# Plan' } })];
+  assert.equal(planPathForPhone('~/.claude/plans/brave-otter.md', dirs), path.join(dirs[1], 'brave-otter.md'));
+  for (const other of ['~/.claude/plans/quiet-fox.md', '~/.claude/settings.json', 'src/plan.md']) assert.equal(planPathForPhone(other, dirs), other);
 });
 
 test('linkPlans and projectResolver: nothing given is nothing linked', () => {

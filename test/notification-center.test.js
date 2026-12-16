@@ -222,3 +222,12 @@ test('old ones go after the days chosen, and nobody is told when none did', () =
   assert.equal(h.store.get(id), null);
   assert.equal(h.counts().length, before + 2);
 });
+
+test('a phone that is removed leaves nothing it was sent', () => {
+  const h = harness();
+  h.centre.receive(['phone', 'tablet'], { title: 'From Studio', body: 'Hi', summary: 'Hi', shareId: 's1' });
+  h.centre.hear('remote-device-removed', [null]);
+  h.centre.hear('remote-device-removed', ['phone']);
+  assert.deepEqual(Object.keys(h.store.ownCounts()), ['tablet']);
+  assert.equal(h.shown.size, 0, 'the computer shows only its own');
+});

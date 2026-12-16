@@ -30,6 +30,11 @@
       "url": "https://github.com/DietrichGebert/ponytail",
       "description": "Makes your agent think like a lazy senior developer: the best code is the code you never wrote.\nBefore writing anything it checks whether the thing is needed, whether the project, the standard library or the platform already has it, and only then writes the minimum that works. Validation, security and accessibility are never cut.\nAlso has commands that review a change or audit a whole repository.",
       "category": "Code quality"
+    },
+    {
+      "url": "https://github.com/cline/cline/tree/main/.agents/skills/opentui",
+      "description": "OpenTUI is a comprehensive skill designed for developers looking to create terminal user interfaces (TUIs) using the OpenTUI framework.\nThis skill provides detailed guidance on utilizing the core imperative API, as well as React and Solid reconciler options for building interactive and responsive TUIs.\nIt encompasses a wide range of functionalities, including component creation, layout management, keyboard handling, animations, and testing, making it a valuable resource for any TUI development task.",
+      "category": "Developer tools"
     }
   ]
 }

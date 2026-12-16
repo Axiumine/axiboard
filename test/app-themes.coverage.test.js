@@ -127,3 +127,24 @@ test('a high contrast theme keeps its contrast border', () => {
   assert.equal(A.regionColors(null), null);
   assert.ok(A.createRecolor(A.getAppTheme('hc-light')).color('#cccccc', 'border'));
 });
+
+// A theme of the test's own, for what no built-in theme has. The id must be new each time: the module keeps what it made of one.
+const madeUp = (id, type, colors, syntax = {}) => ({
+  id, name: id, category: 'test', type, ansi: [],
+  colors: { 'editor.background': '#101010', 'editor.foreground': '#cccccc', ...colors },
+  syntax: { function: '#888888', keyword: '#aaaaaa', ...syntax },
+});
+
+test('a theme of greys only takes its keyword colour as the accent', () => {
+  assert.equal(A.accentOf(madeUp('test-greys', 'dark', {})), '#aaaaaa');
+});
+
+test('a high contrast theme with no contrast border draws borders in its focus colour', () => {
+  const theme = madeUp('test-hc-focus', 'hcDark', { focusBorder: '#ff8800' });
+  assert.equal(A.createRecolor(theme).color('#333333', 'borderColor'), '#ff8800');
+});
+
+test('a background no colour reads well on gets the plainest text there is', () => {
+  const recolor = A.createRecolor(madeUp('test-mid-grey', 'hcDark', { 'editor.background': '#777777' }));
+  assert.equal(recolor.color('rgba(255, 255, 255, 0.5)'), 'rgb(255, 255, 255)');
+});

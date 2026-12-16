@@ -40,8 +40,8 @@ export function substitute(text, values) {
 
 /** A slot's colour as hex digits (rrggbb, or rrggbbaa when not opaque), for a variable's name. */
 function hexOf(text) {
+  // Every colour of a slot can be read: AppThemes.scanColors gives no other.
   const c = AppThemes.parseColor(text);
-  if (!c) return String(text).toLowerCase().replace(/[^a-z0-9]+/g, '');
   const two = (n) => Math.round(n).toString(16).padStart(2, '0');
   const alpha = c.a >= 1 ? '' : two(c.a * 255);
   return `${two(c.r)}${two(c.g)}${two(c.b)}${alpha}`;
@@ -54,8 +54,7 @@ function baseName(slot) {
     case 'border': return `--axc-border-${hexOf(slot.text)}`;
     case 'onFill': return `--axc-onfill-${hexOf(slot.text)}-on-${'accent' in slot.fill ? 'accent' : hexOf(slot.fill.color)}`;
     case 'accentDecl': return '--axc-accent';
-    case 'scheme': return `--axc-scheme-${slot.text.toLowerCase()}`;
-    default: throw new Error(`Unknown slot ${slot.kind}`);
+    default: return `--axc-scheme-${slot.text.toLowerCase()}`; // 'scheme', the last kind AppThemes.scanColors gives
   }
 }
 

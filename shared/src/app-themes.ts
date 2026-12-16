@@ -499,7 +499,7 @@ function accentOf(theme: AppTheme | null): string {
 // ── Recolouring ────────────────────────────────────────────────────
 
 const BORDER_PROPERTY = /^(?:border|outline|column-rule)(?:-|$)|-border(?:-color)?$/;
-const kebab = (name: unknown): string => String(name || '').replace(/[A-Z]/g, c => `-${c.toLowerCase()}`).toLowerCase();
+const kebab = (name: unknown): string => String(name).replace(/[A-Z]/g, c => `-${c.toLowerCase()}`).toLowerCase();
 const isAccentLiteral = (c: Rgba): boolean => c.r === 128 && c.g === 136 && c.b === 255;
 
 /** One colour of the app in the theme's terms. */

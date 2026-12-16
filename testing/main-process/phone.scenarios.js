@@ -85,14 +85,14 @@ test('the notices and the alerts a phone reads and marks go to the session notic
     setRead: (id, value) => { seen.push(['setRead', id, value]); return 'read-answer'; },
     setViewing: (who, id) => { seen.push(['setViewing', who, id]); return 'viewing-answer'; },
   });
-  Object.assign(alerts, { read: (id) => { seen.push(['alertRead', id]); }, snapshot: () => ({ alerts: true }) });
+  Object.assign(alerts, { opened: (id) => { seen.push(['alertOpened', id]); }, snapshot: () => ({ alerts: true }) });
   assert.deepEqual(methods['get-session-notices'](), { snapshot: true });
   assert.equal(methods['mark-read'](client, 's1'), 'read-answer');
   assert.equal(methods['mark-unread'](client, 's2'), 'read-answer');
   assert.equal(methods['set-viewing'](client, 's3'), 'viewing-answer');
   assert.equal(methods['set-viewing'](client, undefined), 'viewing-answer');
   assert.deepEqual(methods['get-session-alerts'](), { alerts: true });
-  assert.deepEqual(seen, [['alertRead', 's1'], ['setRead', 's1', true], ['setRead', 's2', false], ['alertRead', 's3'], ['setViewing', client, 's3'], ['setViewing', client, null]]);
+  assert.deepEqual(seen, [['alertOpened', 's1'], ['setRead', 's1', true], ['setRead', 's2', false], ['alertOpened', 's3'], ['setViewing', client, 's3'], ['setViewing', client, null]]);
   ctx.fakes.bridge.diffs = [{ id: 'd1' }];
   assert.deepEqual(methods['list-pending-diffs'](), [{ id: 'd1' }]);
   assert.deepEqual(methods['mcp-diff-response'](client, 's1', 'd1', 'accept'), { ok: true });

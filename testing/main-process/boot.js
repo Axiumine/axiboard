@@ -24,6 +24,9 @@ const MAIN = path.join(SRC_MAIN, 'main.ts');
 // What of the modules main wires is recorded: factories, registrations and the hooks it adds.
 const SPIED = /^(create[A-Z]\w*|register|init|add[A-Z]\w*|on[A-Z]\w*|apply[A-Z]\w*)$/;
 
+// The modules main.ts requires that create other modules' parts themselves (main.ts passes them its state).
+const REWIRED = ['app/session-alert-wiring'];
+
 const world = { prepared: false, current: null, load: null };
 
 /** The folders of the run, the loader of the sources and the timers: once per process. */
@@ -147,6 +150,8 @@ async function bootMain(options = {}) {
   if (packaged) setProcess('resourcesPath', path.join(world.root, 'resources'));
   if (before) before(ctx);
   delete require.cache[MAIN];
+  // A module of main's own that calls what other modules export holds the recording of the run it was loaded in: loaded again, it records into this one.
+  for (const key of REWIRED) delete require.cache[path.join(SRC_MAIN, `${key}.ts`)];
   try {
     require(MAIN);
     // The ready callback reads the platform too (the window is made there).

@@ -53,9 +53,11 @@ function setup(initial = {}) {
   return { api, windows, saved, calls };
 }
 
-test('the tool windows are the Task Manager, on top, and Stats', () => {
-  assert.deepEqual(Object.keys(TOOL_WINDOWS), ['task-manager', 'stats']);
+test('the tool windows are the Task Manager, on top, Stats and the notification centre', () => {
+  assert.deepEqual(Object.keys(TOOL_WINDOWS), ['task-manager', 'stats', 'notifications']);
   assert.equal(TOOL_WINDOWS['task-manager'].onTop, true);
+  assert.equal(TOOL_WINDOWS.notifications.onTop, false);
+  assert.equal(TOOL_WINDOWS.notifications.page, 'notifications.html');
 });
 
 test('a kind\'s settings come from toolWindows, the Task Manager\'s old key, or nothing', () => {

@@ -74,15 +74,15 @@ test('a notification is shown unless the setting is off, and a click brings the 
   noGlobal();
   assert.equal(options.enabled(), true);
   db().setSetting('global', {});
-  const read = [];
-  ctx.first('createSessionAlerts').result.read = (id) => { read.push(id); };
+  const opened = [];
+  ctx.first('createSessionAlerts').result.opened = (id) => { opened.push(id); };
   const win = mainOf(ctx);
   const own = new ctx.electron.BrowserWindow({ width: 800, height: 600 });
   own.state.minimized = true;
   ctx.first('createSessionWindows').result.windowFor = (id) => (id === 'own' ? own : null);
   options.open('own');
   assert.equal(own.state.visible, true);
-  assert.deepEqual(read, ['own']);
+  assert.deepEqual(opened, ['own']);
   win.state.visible = false;
   options.open('main-one');
   assert.equal(win.state.visible, true);

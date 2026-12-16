@@ -49,9 +49,11 @@ test('the disk numbers are forced only by a literal true', () => {
   ipc.invoke('get-project-disk-usage', 'yes');
   ipc.invoke('get-disk-folder-children', '/d', true);
   ipc.invoke('get-disk-folder-children', '/d');
+  ipc.invoke('get-disk-folder-children', '/d', false, 25);
   assert.deepEqual(calls, [
     ['get', { force: true }], ['get', { force: false }],
-    ['children', '/d', { force: true }], ['children', '/d', { force: false }],
+    ['children', '/d', { force: true, limit: undefined }], ['children', '/d', { force: false, limit: undefined }],
+    ['children', '/d', { force: false, limit: 25 }],
   ]);
 });
 

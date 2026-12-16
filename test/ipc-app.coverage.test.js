@@ -44,6 +44,7 @@ function world(over = {}) {
     claudeAccountPrefix: (shell, dir) => `PREFIX(${shell},${dir}) `,
     app: { getVersion: () => '1.2.3' },
     autoUpdater: null,
+    unsavedClose: { thenInstall: async (install) => { log.asked = (log.asked ?? 0) + 1; if (log.settled !== false) install(); } },
     BrowserWindow: { fromWebContents: () => null },
     CLAUDE_DIR: claudeDir,
     cleanPtyEnv: { PATH: '/bin' },
@@ -314,6 +315,19 @@ test('the version, the licence documents and the updater', () => {
   assert.equal(live.invoke('updater-download'), 'downloading');
   live.invoke('updater-install');
   assert.deepEqual(calls, ['install']);
+  assert.equal(live.log.asked, 1);
+});
+
+test('an update is installed only once the untitled files are settled', () => {
+  const calls = [];
+  const live = world({ autoUpdater: { checkForUpdates: () => 'checking', downloadUpdate: () => 'downloading', quitAndInstall: () => calls.push('install') } });
+  live.log.settled = false;
+  live.invoke('updater-install');
+  assert.deepEqual(calls, []);
+  assert.equal(live.log.asked, 1);
+  const idle = world();
+  idle.invoke('updater-install');
+  assert.equal(idle.log.asked, undefined);
 });
 
 test('the memories: global files per account, project files from the folder, the project and .claude, sorted, hidden projects left out', () => {

@@ -43,7 +43,9 @@ test('the improver reads its settings from the global ones and hides the session
 
 test('a plain terminal gives the improver nothing but that it is one', async () => {
   const ctx = await fresh();
-  assert.deepEqual(await improverOf(ctx).getContext('anything', 'terminal'), { isPlainTerminal: true });
+  const context = await improverOf(ctx).getContext('anything', 'terminal');
+  assert.equal(context.isPlainTerminal, true);
+  assert.deepEqual([context.version, context.entries, context.readEntries], ['', [], undefined]);
 });
 
 test('a session with no project is improved from its folder, its catalog and its transcript', async () => {
@@ -80,8 +82,8 @@ test('a session without a row or a folder gets the home folder and no transcript
   const catalog = ctx.first('createCommandCatalog').result;
   catalog.forSession = () => failWith('no catalog');
   const context = await improverOf(ctx).getContext('unknown-session', 'codex');
-  assert.deepEqual([context.runtime, context.projectPath, context.project, context.readEntries], ['codex', os.homedir(), path.basename(os.homedir()), null]);
-  assert.ok(ctx.logCalls.some(([level, text, why]) => level === 'warn' && text === '[prompt-improver] catalog' && why === 'no catalog'));
+  assert.deepEqual([context.runtime, context.projectPath, context.project, context.readEntries], ['codex', os.homedir(), path.basename(os.homedir()), undefined]);
+  assert.ok(ctx.logCalls.some(([level, text, why]) => level === 'warn' && text === '[cli-run] catalog' && why === 'no catalog'));
 });
 
 test('a session of a project gets the project environment, its files and no token from it', async () => {
@@ -111,8 +113,8 @@ test('a session of a project gets the project environment, its files and no toke
   state.launchError = true;
   const failing = await options.getContext('proj-session', null);
   assert.deepEqual(failing.launch.envFiles, []);
-  assert.ok(ctx.logCalls.some(([, text, why]) => text === '[prompt-improver] env files' && why === 'env broke'));
-  assert.ok(ctx.logCalls.some(([, text, why]) => text === '[prompt-improver] launch context' && why === 'launch broke'));
+  assert.ok(ctx.logCalls.some(([, text, why]) => text === '[cli-run] env files' && why === 'env broke'));
+  assert.ok(ctx.logCalls.some(([, text, why]) => text === '[cli-run] launch context' && why === 'launch broke'));
   sessionsOf(ctx).clear();
 });
 

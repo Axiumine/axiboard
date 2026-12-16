@@ -129,3 +129,61 @@ test('a parent whose env file has a relative path is read there, and the functio
   assert.equal(config.expandString(5, { workspaceFolder: '/w' }), 5);
   assert.equal(config.normalizeTask({ label: 'x', command: 'y' }, {}, { workspaceFolder: '/w', env: {} }, 'linux').executable, 'y');
 });
+
+test('options and presentation are merged from the file, its platform, the task and the task\'s platform, the env of each over the one before', () => {
+  const [task] = load({
+    version: '2.0.0',
+    options: { env: { A: 'root', B: 'root' } },
+    presentation: { reveal: 'always', panel: 'shared' },
+    linux: { options: { env: { B: 'linux', C: 'linux' } }, presentation: { panel: 'new' } },
+    tasks: [{
+      label: 'Merged', command: 'x', options: { env: { C: 'task', D: 'task' } }, presentation: { echo: false },
+      linux: { options: { env: { D: 'task-linux' } }, presentation: { focus: true } },
+    }],
+  });
+  assert.deepEqual(task.env, { A: 'root', B: 'linux', C: 'task', D: 'task-linux' });
+  assert.deepEqual(task.presentation, { reveal: 'always', panel: 'new', echo: false, focus: true });
+  const [plain] = load({ version: '2.0.0', presentation: { reveal: 'never' }, tasks: [{ label: 'Plain', command: 'x' }] });
+  assert.deepEqual(plain.presentation, { reveal: 'never' }, 'a file with a presentation and no platform part');
+  const [odd] = load({ version: '2.0.0', options: { env: 'junk' }, tasks: [{ label: 'Odd', command: 'x', options: { env: ['junk'] } }] });
+  assert.deepEqual(odd.env, {}, 'an env that is not a map is dropped');
+  const [later] = load({ version: '2.0.0', options: { env: null }, tasks: [{ label: 'Later', command: 'x', options: { env: { A: '1' } } }] });
+  assert.deepEqual(later.env, { A: '1' });
+});
+
+test('an env variable that is not set is empty, with or without an env given to the expansion', () => {
+  assert.equal(config.expandString('<${env:AXI_TASK_CONFIG_UNSET}>', { workspaceFolder: '/w', env: {} }), '<>');
+  assert.equal(config.expandString('<${env:AXI_TASK_CONFIG_SET}>', { workspaceFolder: '/w', env: { AXI_TASK_CONFIG_SET: 'v' } }), '<v>');
+  assert.equal(config.expandString('<${env:AXI_TASK_CONFIG_UNSET}>', { workspaceFolder: '/w' }), '<>');
+});
+
+test('without an env of its own a task reads the one of the process, and without a platform it takes the one it runs on', (t) => {
+  process.env.AXI_TASK_CONFIG_FROM = 'process';
+  t.after(() => { delete process.env.AXI_TASK_CONFIG_FROM; });
+  const task = config.normalizeTask({ label: 'Env', command: 'echo', args: ['${env:AXI_TASK_CONFIG_FROM}'] }, {}, { workspaceFolder: '/w' });
+  assert.deepEqual(task.args, ['process']);
+  assert.throws(() => config.normalizeTask(null, {}, { workspaceFolder: '/w', env: {} }), /Every task must have a string label/);
+  assert.throws(() => load({ version: '2.0.0', tasks: [5] }), /Every task must have a string label/);
+});
+
+test('a task with a sequence of dependencies, one with dependencies and its own npm script, and two with the same label', () => {
+  const tasks = load({ version: '2.0.0', tasks: [
+    { label: 'seq', dependsOn: 'one', dependsOrder: 'sequence' },
+    { label: 'one', type: 'npm', script: 'build', dependsOn: ['seq'] },
+  ] });
+  assert.deepEqual(tasks.map((task) => [task.label, task.type, task.dependsOrder, task.dependsOn]), [
+    ['seq', 'compound', 'sequence', ['one']], ['one', 'npm', 'parallel', ['seq']],
+  ]);
+  assert.throws(() => load({ version: '2.0.0', tasks: [{ label: 'twice', command: 'a' }, { label: 'twice', command: 'b' }] }, { filePath: 'x/tasks.json' }),
+    /x\/tasks\.json: duplicate task label "twice"/);
+});
+
+test('an npm task runs npm.cmd on Windows and npm elsewhere', (t) => {
+  const real = Object.getOwnPropertyDescriptor(process, 'platform');
+  t.after(() => Object.defineProperty(process, 'platform', real));
+  const run = () => load({ version: '2.0.0', tasks: [{ label: 'Build', type: 'npm', script: 'build' }] })[0].executable;
+  Object.defineProperty(process, 'platform', { ...real, value: 'win32' });
+  assert.equal(run(), 'npm.cmd');
+  Object.defineProperty(process, 'platform', { ...real, value: 'linux' });
+  assert.equal(run(), 'npm');
+});

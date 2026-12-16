@@ -104,6 +104,7 @@ interface Tree {
   todos: PlanEntryRow[];
 }
 
+const itemsOf = (tree: Tree, phase: PlanEntryRow) => tree.items.get(phase.id) as PlanEntryRow[]; // treeOf gives every phase its list
 function treeOf(rows: PlanEntryRow[]): Tree {
   const all = new Map(rows.map(row => [row.id, row]));
   const live = rows.filter(row => !row.deletedAt);
@@ -333,7 +334,7 @@ const HANDLERS = new Map<unknown, (run: Run, op: PlanOp) => void>(Object.entries
   restore: (run, op) => {
     const row = entryOf(run, op.id);
     if (!row.deletedAt) return;
-    if (row.kind === 'item' && !(run.lists.get('phase') || []).some(phase => phase.id === row.phaseId)) fail('Its phase is deleted: restore the phase first.');
+    if (row.kind === 'item' && !listOf(run, { kind: 'phase', phaseId: null }).some(phase => phase.id === row.phaseId)) fail('Its phase is deleted: restore the phase first.');
     const goneAt = row.deletedAt;
     if (row.kind === 'item') reach(run, row.phaseId);
     update(run, row, { deletedAt: null });
@@ -385,9 +386,9 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
       id: phase.id,
       text: phase.text,
       done: phase.done === null ? null : !!phase.done,
-      isDone: phaseDone(phase, tree.items.get(phase.id) || []),
+      isDone: phaseDone(phase, itemsOf(tree, phase)),
       archivedAt: phase.archivedAt,
-      items: (tree.items.get(phase.id) || []).map(item => ({ id: item.id, text: item.text, done: !!item.done })),
+      items: itemsOf(tree, phase).map(item => ({ id: item.id, text: item.text, done: !!item.done })),
     }));
     const todos = tree.todos.map(todo => ({ id: todo.id, text: todo.text, done: !!todo.done, archivedAt: todo.archivedAt }));
     const tracker = serializer.renderTracker(phases);
@@ -395,9 +396,9 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
     const trackerLines = linesOf(tracker.ids);
     const todoLines = linesOf(todoText.ids);
     const phaseViews: PhaseView[] = phases.map(phase => {
-      const items = phase.items.map(item => ({ id: item.id, line: trackerLines.get(item.id) ?? -1, text: item.text, done: item.done }));
+      const items = phase.items.map(item => ({ id: item.id, line: trackerLines.get(item.id) as number, text: item.text, done: item.done }));
       const ticked = items.filter(item => item.done).length;
-      return { id: phase.id, title: phase.text, line: trackerLines.get(phase.id) ?? -1, headingDone: phase.done, items, ticked, done: phase.isDone, archivedAt: phase.archivedAt };
+      return { id: phase.id, title: phase.text, line: trackerLines.get(phase.id) as number, headingDone: phase.done, items, ticked, done: phase.isDone, archivedAt: phase.archivedAt };
     });
     const archivedPhases = phaseViews.filter(phase => phase.archivedAt);
     const archivedTodos = todos.filter(todo => todo.archivedAt);
@@ -408,7 +409,7 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
         total: phaseViews.length,
         next: phaseViews.find(phase => !phase.done && !phase.archivedAt) || null,
       },
-      todos: todos.map(todo => ({ id: todo.id, line: todoLines.get(todo.id) ?? -1, text: todo.text, done: todo.done, archivedAt: todo.archivedAt })),
+      todos: todos.map(todo => ({ id: todo.id, line: todoLines.get(todo.id) as number, text: todo.text, done: todo.done, archivedAt: todo.archivedAt })),
       archive: {
         phases: archivedPhases.length,
         phasesDone: archivedPhases.filter(phase => phase.done).length,

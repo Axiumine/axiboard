@@ -150,3 +150,22 @@ test('projectResolver: asks for each folder once', () => {
   assert.equal(calls, 2);
   assert.equal(resolve([{ projectPath: null }]), null);
 });
+
+test('linkPlans and projectResolver: nothing given is nothing linked', () => {
+  assert.deepEqual(linkPlans(null, [{ slug: 'a' }], null), []);
+  const [bare] = linkPlans([PLAN('bare')], null, null);
+  assert.deepEqual([bare.sessionId, bare.sessionCount, bare.archived], [null, 0, false]);
+  const resolve = projectResolver(null, byRoot);
+  assert.equal(resolve([{ projectId: 'p-app', projectPath: '/work/app' }]), null, 'no project rows, so no project filed');
+  assert.equal(projectResolver(undefined, null)([{ projectPath: '/work/app' }]), null);
+});
+
+test('linkPlans: rows without a slug are left out, and sessions with no date keep their order of arrival', () => {
+  const rows = [null, { sessionId: 'no-slug' }, { slug: 'a', sessionId: 'one' }, { slug: 'a', sessionId: 'two', modified: 'x' }, { slug: 'a', sessionId: 'three' }];
+  const [p] = linkPlans([PLAN('a', { dir: 'sub' })], rows, null);
+  assert.equal(p.sessionCount, 3);
+  assert.equal(p.sessionId, 'two', 'the one with a date is the later');
+  assert.equal(p.dir, 'sub');
+  const [dateless] = linkPlans([PLAN('b', { modified: undefined })], [{ slug: 'b', sessionId: 's', created: '2026-01-05T00:00:00Z' }], null);
+  assert.equal(dateless.created, '2026-01-05T00:00:00.000Z', 'a plan without an edit date does not cut the start');
+});

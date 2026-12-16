@@ -207,6 +207,18 @@ test('a file that cannot be written is an error, and leaves nothing', (t) => {
   }
 });
 
+test('when the temporary file cannot be removed either, the first error is the one thrown', onPosix, (t) => {
+  const dir = newFolder(t);
+  const rename = t.mock.method(fs, 'renameSync', () => { throw Object.assign(new Error('rename failed'), { code: 'ENOSPC' }); });
+  const remove = t.mock.method(fs, 'rmSync', () => { throw Object.assign(new Error('rm failed'), { code: 'EACCES' }); });
+  assert.throws(() => forClaude(dir), { code: 'ENOSPC' });
+  const removed = remove.mock.callCount();
+  rename.mock.restore();
+  remove.mock.restore();
+  assert.equal(removed, 1);
+  assert.equal(fs.readdirSync(dir).length, 1, 'it stays for the next clean-up');
+});
+
 test('a temporary file of somebody else is neither used nor removed', onPosix, (t) => {
   const dir = newFolder(t);
   fs.mkdirSync(dir);

@@ -42,7 +42,7 @@ function fakeWorkers(t) {
 }
 
 /** The database calls of the cache, over rows kept in memory. */
-function makeDb() {
+function makeDb(metas = new Map()) {
   const rows = new Map();
   const calls = { settings: [], folderMeta: [], deletedFolders: [], searchEntries: [], names: [] };
   const none = () => {};
@@ -56,7 +56,7 @@ function makeDb() {
     getAllCached: () => [...rows.values()],
     getSetting: () => ({}),
     setSetting: (key, value) => calls.settings.push([key, value]),
-    getMeta: () => null,
+    getMeta: (id) => metas.get(id) || null,
     setFolderMeta: (...args) => calls.folderMeta.push(args),
     deleteCachedFolder: (folder) => calls.deletedFolders.push(folder),
     deleteSearchFolder: none, deleteSearchSession: none,
@@ -66,14 +66,14 @@ function makeDb() {
   return { db, rows, calls };
 }
 
-function start(t, { inlineReadLimitBytes, files = {} } = {}) {
+function start(t, { inlineReadLimitBytes, files = {}, metas } = {}) {
   const dir = fs.mkdtempSync(path.join(SANDBOX, 'projects-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   for (const [name, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
     fs.writeFileSync(path.join(dir, name), text);
   }
-  const made = makeDb();
+  const made = makeDb(metas);
   const logged = [];
   sessionCache.init({
     PROJECTS_DIR: dir, activeSessions: new Map(), log: { info: (...a) => logged.push(a.join(' ')), error: (...a) => logged.push(a.join(' ')) },
@@ -133,7 +133,7 @@ test('a worker that fails, or exits with a code, ends the pass with the reason, 
 test('the scan of all the projects tells its progress, and writes what the worker found', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const made = fakeWorkers(t);
-  const { rows, calls, logged } = start(t);
+  const { rows, calls, logged } = start(t, { metas: new Map([['s2', { name: 'Renamed' }]]) });
   sessionCache.populateCacheViaWorker();
   sessionCache.populateCacheViaWorker();
   assert.equal(made.length, 1, 'one scan at a time');
@@ -145,16 +145,18 @@ test('the scan of all the projects tells its progress, and writes what the worke
       { folder: 'one', projectPath: '/work/one', indexMtimeMs: 5, sessions: [
         { sessionId: 's1', folder: 'one', projectPath: '/work/one', customTitle: 'Mine', aiTitle: 'AI', summary: 'First', textContent: 'text', modified: '2026-06-01T00:00:00.000Z' },
         { sessionId: 's2', folder: 'one', projectPath: '/work/one', customTitle: null, aiTitle: null, summary: 'Second', textContent: '', modified: '2026-06-01T00:00:00.000Z' },
+        { sessionId: 's3', folder: 'one', projectPath: '/work/one', customTitle: null, aiTitle: 'Only AI', summary: 'Third', textContent: '', modified: '2026-06-01T00:00:00.000Z' },
+        { sessionId: 's4', folder: 'one', projectPath: '/work/one', customTitle: null, aiTitle: null, summary: 'Fourth', textContent: '', modified: '2026-06-01T00:00:00.000Z' },
       ] },
       { folder: 'empty', projectPath: '/work/empty', indexMtimeMs: 6, sessions: [] },
     ],
   });
-  assert.deepEqual([...rows.keys()].sort(), ['s1', 's2']);
+  assert.deepEqual([...rows.keys()].sort(), ['s1', 's2', 's3', 's4']);
   assert.deepEqual(calls.names, [['s1', 'Mine']]);
-  assert.deepEqual(calls.searchEntries.map((entry) => [entry.id, entry.title]), [['s1', 'Mine First'], ['s2', 'Second']]);
+  assert.deepEqual(calls.searchEntries.map((entry) => [entry.id, entry.title]), [['s1', 'Mine First'], ['s2', 'Renamed Second'], ['s3', 'Only AI Third'], ['s4', 'Fourth']]);
   assert.deepEqual(calls.deletedFolders, ['one', 'empty']);
   assert.deepEqual(calls.folderMeta.map((args) => args.slice(0, 3)), [['one', '/work/one', 5], ['empty', '/work/empty', 6]]);
-  assert.ok(logged.some((line) => line.includes('Indexed 2 sessions across 2 projects')));
+  assert.ok(logged.some((line) => line.includes('Indexed 4 sessions across 2 projects')));
   made[0].emit('exit', 0);
   t.mock.timers.tick(5000);
   assert.ok(logged.some((line) => line.includes('(active) Scanning one')));
@@ -195,4 +197,11 @@ test('a refresh of a folder whose transcript has a title the user gave writes it
   sessionCache.refreshFolder('one');
   assert.deepEqual([...rows.keys()], ['a']);
   assert.deepEqual(calls.names, [['a', 'My title']]);
+});
+
+test('a pass over a projects folder that is gone indexes nothing and does not fail', (t) => {
+  const { rows, dir } = start(t, { files: { 'one/a.jsonl': transcript('/work/one') } });
+  fs.rmSync(dir, { recursive: true, force: true });
+  assert.equal(sessionCache.reconcileCacheFromFilesystem(), null);
+  assert.equal(rows.size, 0);
 });

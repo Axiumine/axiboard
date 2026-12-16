@@ -289,3 +289,104 @@ test('a folder of .vscode that cannot be watched is said in the log, and the wat
   assert.ok(logged.some((line) => line.includes('could not watch') && line.includes('EMFILE')));
   manager.shutdown();
 });
+
+test('a manager given nothing but a shell profile reads the tasks file of a folder, and keeps the failure of a task that is not there', async (t) => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'task-manager-defaults-'));
+  t.after(() => fs.rmSync(project, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(project, '.vscode'));
+  fs.writeFileSync(path.join(project, '.vscode', 'tasks.json'), JSON.stringify({ version: '2.0.0', tasks: [{ label: 'Hello', type: 'shell', command: 'echo hi' }] }));
+  const manager = createTaskManager({ getShellProfile: () => ({ path: '/bin/sh' }) });
+  t.after(() => manager.shutdown());
+  const listed = manager.listTasks(project);
+  assert.deepEqual([listed.tasks.map((task) => task.label), listed.hasTaskFile, listed.error], [['Hello'], true, null]);
+  const missing = manager.startTask(project, 'Nothing');
+  assert.deepEqual([missing.state, missing.error], ['failed', 'Task "Nothing" was not found']);
+});
+
+test('a failure that is not an Error is kept as its text', () => {
+  const { manager } = makeManager(() => { throw 'the tasks are locked'; });
+  assert.equal(manager.startTask('/project', 'dev').error, 'the tasks are locked');
+  assert.equal(manager.listTasks('/project').error, 'the tasks are locked');
+});
+
+test('the environment of a process: the base one with the terminal defaults, what the task sets over it, and what it sets to null taken out', async () => {
+  const { manager, spawns } = makeManager([leaf('dev', { env: { PATH: null, KEEP: 'x', NUM: 7, GONE: undefined } }), leaf('bare', { env: undefined })]);
+  manager.startTask('/project', 'dev');
+  manager.startTask('/project', 'bare');
+  await nextTurn();
+  assert.deepEqual(spawns[0].options.env, { TERM: 'xterm-256color', COLORTERM: 'truecolor', FORCE_COLOR: '1', KEEP: 'x', NUM: '7' });
+  assert.deepEqual(spawns[1].options.env, { PATH: '/usr/bin', TERM: 'xterm-256color', COLORTERM: 'truecolor', FORCE_COLOR: '1' });
+});
+
+test('the command line of a task: a shell task as it is written, a process task quoted, each with or without arguments, and none when the task has neither', async () => {
+  const { manager, spawns } = makeManager([
+    leaf('shell-args', { type: 'shell', executable: 'echo', args: ['a b'] }),
+    leaf('shell-bare', { type: 'shell', executable: 'make', args: [] }),
+    leaf('process-args', { executable: 'node', args: ['a b'] }),
+    leaf('process-bare', { executable: 'node', args: [] }),
+    leaf('nothing', { type: 'shell', executable: undefined, args: undefined }),
+  ], { getShellProfile: () => ({ path: '/bin/zsh' }) });
+  for (const label of ['shell-args', 'shell-bare', 'process-args', 'process-bare', 'nothing']) manager.startTask('/project', label);
+  await nextTurn();
+  assert.deepEqual(spawns.slice(0, 4).map((spawn) => spawn.args.at(-1)), ["echo 'a b'", 'make', "'node' 'a b'", "'node'"]);
+  assert.ok(!spawns[4].args.includes('-c'), 'no command: the shell is left open');
+});
+
+test('what a compound is sent goes to the processes of its children, and a task that has ended or never was takes nothing', async () => {
+  const tasks = [leaf('api'), { label: 'all', type: 'compound', dependsOn: ['api'], dependsOrder: 'parallel', supported: true }];
+  const { manager, spawns } = makeManager(tasks);
+  manager.startTask('/project', 'all');
+  await nextTurn();
+  manager.sendInput('/project', 'all', 'typed');
+  assert.deepEqual(spawns[0].process.writes, ['typed']);
+  spawns[0].process.exit(0);
+  manager.sendInput('/project', 'all', 'late');
+  manager.resize('/project', 'all', 80, 24);
+  assert.deepEqual([spawns[0].process.writes, spawns[0].process.resizes], [['typed'], []]);
+});
+
+test('the process of a running task is listed with its start, null when the clock gave none, and one that cannot be killed does not stop the shutdown', async (t) => {
+  t.mock.method(Date, 'now', () => 0);
+  const { manager, spawns } = makeManager([leaf('dev'), leaf('stuck')]);
+  manager.startTask('/project', 'dev');
+  manager.startTask('/project', 'stuck');
+  await nextTurn();
+  spawns.forEach((spawn, index) => { spawn.process.pid = 100 + index; });
+  assert.deepEqual(manager.listProcesses().map((run) => [run.label, run.pid, run.startedAt]), [['dev', 100, null], ['stuck', 101, null]]);
+  spawns[0].process.kill = () => { throw new Error('already gone'); };
+  assert.doesNotThrow(() => manager.shutdown());
+  assert.deepEqual(['dev', 'stuck'].map((label) => manager.getRun('/project', label).state), ['running', 'exited']);
+});
+
+test('output that comes back round through tasks that follow each other is written once to each', async () => {
+  let compoundIsTop = true;
+  const compound = (label, dependsOn) => ({ label, type: 'compound', dependsOn, dependsOrder: 'parallel', supported: true });
+  const { manager, spawns } = makeManager(() => (compoundIsTop ? [compound('top', ['low']), leaf('low')] : [compound('low', ['top']), leaf('top')]));
+  manager.startTask('/project', 'top');
+  await nextTurn();
+  spawns[0].process.exit(0);
+  await nextTurn();
+  assert.equal(manager.getRun('/project', 'top').state, 'exited');
+  compoundIsTop = false;
+  manager.startTask('/project', 'low');
+  await nextTurn();
+  spawns[1].process.output('once');
+  assert.equal(manager.getRun('/project', 'top').output, 'once');
+  assert.equal(manager.getRun('/project', 'low').output, 'once');
+});
+
+test('a compound with a child that fails fails, and stopping it leaves alone a child that has already ended', async () => {
+  const tasks = [leaf('api'), leaf('web'), { label: 'all', type: 'compound', dependsOn: ['api', 'web'], dependsOrder: 'parallel', supported: true }];
+  const { manager, spawns } = makeManager(tasks);
+  manager.startTask('/project', 'all');
+  await nextTurn();
+  spawns[0].process.exit(0);
+  assert.equal(manager.getRun('/project', 'all').state, 'running', 'web still runs');
+  assert.deepEqual(manager.stopTask('/project', 'all'), { ok: true });
+  assert.equal(manager.getRun('/project', 'all').state, 'stopped');
+  manager.startTask('/project', 'all');
+  await nextTurn();
+  spawns[2].process.exit(2);
+  spawns[3].process.exit(0);
+  assert.deepEqual([manager.getRun('/project', 'all').state, manager.getRun('/project', 'api').exitCode], ['failed', 2]);
+});

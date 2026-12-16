@@ -40,6 +40,12 @@ test('new-session requests always start fresh', () => {
   }), true);
 });
 
+test('a plain terminal never starts a fresh session, cached or not', () => {
+  for (const hasCachedSession of [true, false]) {
+    assert.equal(shouldStartFresh({ isNew: false, isPlainTerminal: true, hasCachedSession, resumeExisting: false }), false);
+  }
+});
+
 test('a cached existing session resumes normally', () => {
   assert.equal(shouldStartFresh({
     isNew: false,

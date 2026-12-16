@@ -156,6 +156,7 @@ test('a hidden project without a usable time, a missing setting or no hidden pro
   }
   const db = { withImmediateTransaction: (fn) => fn() };
   assert.deepEqual(refreshHidden(t, { global: {}, db }).calls.settings, []);
+  assert.deepEqual(refreshHidden(t, { global: null, db }).calls.settings, [], 'with no setting at all too');
 });
 
 test('a transcript with no file to stat and no date of its own does not bring a hidden project back', (t) => {

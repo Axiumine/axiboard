@@ -1151,7 +1151,7 @@ function matchSessionBodyIds(query: unknown): string[] | null {
   try {
     return stmts.searchSessionBodyIds.all('body:"' + text.replace(/"/g, '""') + '"').map(row => row.id);
   } catch (err) {
-    if (!isRefusedFtsQuery(err)) console.warn('[search] The message index could not be read:', (err as { message?: unknown } | null | undefined)?.message || err);
+    if (!isRefusedFtsQuery(err)) console.warn('[search] The message index could not be read:', (err as Error).message);
     return null;
   }
 }

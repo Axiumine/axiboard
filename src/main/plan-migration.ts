@@ -388,7 +388,7 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
         flushDir(backupDir);
         flushDir(backupRoot(project));
       }
-      const text = (name: PlanFile) => { const data = files.get(name); return data ? lfText(data) : ''; };
+      const text = (name: PlanFile) => lfText(files.get(name) as Buffer); // only asked for a file that was read
       const sections: NoteSection[] = [];
       const ops: PlanOp[] = [];
       if (files.has('plan.md')) sections.push({ heading: `plan.md, moved here from the project folder (${date})`, text: text('plan.md') });
@@ -554,10 +554,8 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
     const shot = store.snapshot(projectId);
     const ops: PlanOp[] = [];
     const key = (value: string) => serializer.oneLine(value);
-    const tick = (id: string, done: boolean, was: boolean | null | undefined, now: boolean | null | undefined) => {
-      if (now === was || now === null || now === undefined) return;
-      ops.push({ op: 'set_done', id, done });
-    };
+    // The callers have seen that the line's tick is a change, and not null.
+    const tick = (id: string, done: boolean) => { ops.push({ op: 'set_done', id, done }); };
     if (name === 'todos.md') {
       const old = new Map(readTodos(before).todos.map(todo => [key(todo.text), todo.done]));
       const seen = new Set<string>();
@@ -571,7 +569,7 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
           else if (todo.done && !found.done) ops.push({ op: 'set_done', id: found.id, done: true });
           continue;
         }
-        if (found && todo.done !== old.get(k) && found.done !== todo.done) tick(found.id, todo.done, old.get(k), todo.done);
+        if (found && todo.done !== old.get(k) && found.done !== todo.done) tick(found.id, todo.done);
       }
       return ops;
     }
@@ -587,7 +585,7 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
       } else if (!was && found && phase.done === true && found.headingDone !== true) {
         ops.push({ op: 'set_done', id: found.id, done: true });
       } else if (was && found && phase.done !== was.done && phase.done !== null && found.headingDone !== phase.done) {
-        tick(found.id, phase.done, was.done, phase.done);
+        tick(found.id, phase.done);
       }
       // A phase the plan no longer has (deleted or renamed there) is not brought back, nor are its items.
       if (!phaseRef) return;
@@ -600,7 +598,7 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
           else if (item.done && !inPlan.done) ops.push({ op: 'set_done', id: inPlan.id, done: true });
           continue;
         }
-        if (inPlan && item.done !== oldItems.get(ik) && inPlan.done !== item.done) tick(inPlan.id, item.done, oldItems.get(ik), item.done);
+        if (inPlan && item.done !== oldItems.get(ik) && inPlan.done !== item.done) tick(inPlan.id, item.done);
       }
       found = undefined;
     });

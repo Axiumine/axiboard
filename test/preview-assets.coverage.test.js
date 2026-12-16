@@ -38,6 +38,7 @@ test('a file that is not there, or a folder named like a picture, is not found',
 test('a request with a user name, a password, a port or another scheme is not the preview of a project', async (t) => {
   const { preview } = setup(t);
   const url = new URL(preview.previewUrl);
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username, ajinabraham.njsscan.generic.hardcoded_secrets.node_password -- a fixture name of a test, not a credential
   for (const change of [(u) => { u.username = 'me'; }, (u) => { u.password = 'secret'; }, (u) => { u.port = '8080'; }]) {
     const copy = new URL(url.href);
     change(copy);

@@ -145,6 +145,7 @@ describe('saving the title', () => {
 
 describe('prSaveTitle itself', () => {
   const setup = (): { data: PrRepoData; run: (item: Pr) => Promise<void>; project: { id: string }; state: ReturnType<typeof prTabState> } => {
+    // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator -- a unique id for a test, not a secret
     const project = { id: `title-${Math.random()}` };
     seams = installSeams(project, [REPO_A]);
     const state = prTabState(project.id);
@@ -206,6 +207,7 @@ describe('prSaveTitle itself', () => {
 
 describe('the row\'s live handlers', () => {
   test('the pencil starts the draft with the title, or nothing; typing keeps the text; Cancel takes the edit away', () => {
+    // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator -- a unique id for a test, not a secret
     const project = { id: `live-${Math.random()}` };
     seams = installSeams(project, [REPO_A]);
     const state = prTabState(project.id);

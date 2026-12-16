@@ -286,7 +286,7 @@ function hashHead(fd: number, stat: Stats): string {
   // Version the state: v2 cached capped text and included non-conversation records.
   // Rebuild those rows only when their transcript next changes.
   // Include file identity so an atomic replacement with the same prefix resets.
-  return 'v3:' + createHash('sha1')
+  return 'v3:' + createHash('sha1') // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- a short content fingerprint to tell versions apart, not a security use
     .update(`${stat.dev}:${stat.ino}:`).update(buf).digest('hex');
 }
 

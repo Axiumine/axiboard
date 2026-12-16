@@ -30,6 +30,7 @@ const callsOf = (name: string) => calls.filter(([n]) => n === name);
 
 /** Draw the form body and wire it, as the dialog's onReady does. */
 function open(repos: readonly WorktreeRepo[] = [app, lib], start: WorktreeRepo = app, wired: readonly WorktreeRepo[] = repos): void {
+  // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the test renders markup the app itself built, to read it back
   const view = render(<div dangerouslySetInnerHTML={{ __html: createDialogHtml(repos, start, {}, '') }} />);
   dialog = must(view.container.firstElementChild instanceof HTMLElement ? view.container.firstElementChild : null);
   handle = wireCreateForm({ dialog, setError: (text) => { errors.push(text); } }, { projectId: 'p', repos: wired, start, api });

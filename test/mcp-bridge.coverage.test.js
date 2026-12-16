@@ -79,6 +79,7 @@ async function connect(server) {
     ws.send(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } }));
     return reply;
   };
+  // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator -- a unique id for a test, not a secret
   return { ws, send, call: (name, args) => send(Math.floor(Math.random() * 1e9), name, args) };
 }
 

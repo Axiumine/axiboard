@@ -354,6 +354,7 @@ function toPreviewUrl(filePath: string): string {
 // --- Provider lookups (email -> image bytes), each host-gated ---
 
 async function lookupGravatar(email: string): Promise<LookedUpAvatar | null> {
+  // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_md5 -- Gravatar identifies an address by its MD5: the protocol, not a security use
   const hash = crypto.createHash('md5').update(String(email).trim().toLowerCase()).digest('hex');
   const res = await fetchSafely('gravatar.com', `/avatar/${hash}?s=80&d=404`);
   if (res.statusCode !== 200) return null;

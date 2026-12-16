@@ -52,6 +52,7 @@ afterEach(() => {
 test('on macOS the Keychain comes first, under a service name hashed from CLAUDE_CONFIG_DIR', () => {
   fs.writeFileSync(path.join(tmp, '.credentials.json'), JSON.stringify({ claudeAiOauth: { accessToken: 'tok-file' } }));
   const { getOAuthToken } = load(() => ' {"claudeAiOauth":{"accessToken":"tok-keychain"}}\n');
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username -- a fixture name of a test, not a credential
   process.env.USER = 'someone';
   assert.deepEqual(getOAuthToken(), { accessToken: 'tok-keychain' });
   const [command, args, options] = execCalls[0];

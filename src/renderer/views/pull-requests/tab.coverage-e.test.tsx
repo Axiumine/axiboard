@@ -165,6 +165,7 @@ describe('Prompt', () => {
 
 describe('the tab\'s actions, as the controller calls them', () => {
   const fake = (repos: string[] = [REPO_A, REPO_B]): { ctl: PrTabCtl; project: Project; api: ReturnType<typeof installApi> } => {
+    // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator -- a unique id for a test, not a secret
     const project: Project = { id: `actions-${Math.random()}` };
     const api = installApi({ getPullRequests: () => Promise.resolve(listAnswer([pr(7)])), getPullRequestsPage: () => Promise.resolve(pageAnswer([closed(3)], { hasNextPage: true, endCursor: 'X' })) });
     seams = installSeams(project, repos);

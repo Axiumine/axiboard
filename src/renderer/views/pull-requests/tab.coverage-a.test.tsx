@@ -30,6 +30,7 @@ const withOpen = (items: Pr[], extra: Partial<PrRepoData> = {}): PrRepoData => (
   ...prRepoData(), open: { repo: { nameWithOwner: 'acme/widgets', url: 'https://github.com/acme/widgets' }, items, totalCount: items.length, truncated: false }, ...extra,
 });
 const stateOf = (repos: { path: string; git?: boolean; label?: string; colorKey?: string }[], extra: Partial<PrTabState> = {}): PrTabState => ({
+  // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator -- a unique id for a test, not a secret
   ...prTabState(`pure-${Math.random()}`), repositories: repos, ...extra,
 });
 

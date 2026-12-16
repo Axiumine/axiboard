@@ -206,6 +206,7 @@ test('a bridge that cannot be spawned is logged, and the attempt fails', async (
 test('a bridge that does not answer an open is reported after the timeout, and its late answer is ignored', async () => {
   const dataDir = dataDirOf();
   let answer = null;
+  // nosemgrep: ajinabraham.njsscan.xss.xss_node.express_xss -- a line written to a local socket of a test, not to a web page
   await playBridge(dataDir, { onMessage: (m, socket) => { if (m.t === 'open') answer = () => socket.write(line({ t: 'opened', rid: m.rid, key: m.key, port: 1234 })); } });
   const { client } = makeClient(dataDir);
   await assert.rejects(client.open('k', ['/f'], 5000), /The IDE bridge did not answer/);
@@ -230,13 +231,18 @@ test('the bridge opens a server, calls a tool, reports a CLI, and a failed open 
   const bridge = await playBridge(dataDir, {
     onMessage: (m, socket) => {
       if (m.t !== 'open') return;
+      // nosemgrep: ajinabraham.njsscan.xss.xss_node.express_xss -- a line written to a local socket of a test, not to a web page
       if (m.key === 'bad') socket.write(line({ t: 'failed', rid: m.rid, error: 'no port left' }));
       else {
         socket.write(line({ t: 'opened', rid: 999, key: 'other', port: 1 }));
+        // nosemgrep: ajinabraham.njsscan.xss.xss_node.express_xss -- a line written to a local socket of a test, not to a web page
         socket.write(line({ t: 'call', key: m.key, callId: 7, name: 'openFile' }));
+        // nosemgrep: ajinabraham.njsscan.xss.xss_node.express_xss -- a line written to a local socket of a test, not to a web page
         socket.write(line({ t: 'call', key: m.key, callId: 8, name: 'openDiff', args: { tab_name: 'A' } }));
+        // nosemgrep: ajinabraham.njsscan.xss.xss_node.express_xss -- a line written to a local socket of a test, not to a web page
         socket.write(line({ t: 'cli', key: m.key, connected: true }));
         socket.write(line({ t: 'surprise' }));
+        // nosemgrep: ajinabraham.njsscan.xss.xss_node.express_xss -- a line written to a local socket of a test, not to a web page
         socket.write(line({ t: 'opened', rid: m.rid, key: m.key, port: 5555 }));
       }
     },

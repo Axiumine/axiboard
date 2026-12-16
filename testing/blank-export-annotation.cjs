@@ -14,6 +14,7 @@ const ANNOTATION = /0\s*&&\s*\(module\.exports\s*=\s*\{[^}]*\}\);?/;
 const compile = Module.prototype._compile;
 
 Module.prototype._compile = function blanked(content, filename) {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the pattern runs once over the test loader’s own input, with no nested quantifier that can backtrack
   const code = /0\s*&&\s*\(module\.exports/.test(content) ? content.replace(ANNOTATION, (text) => text.replace(/[^\n]/g, ' ')) : content;
   return compile.call(this, code, filename);
 };

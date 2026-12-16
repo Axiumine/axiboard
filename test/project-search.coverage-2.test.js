@@ -101,6 +101,7 @@ test('a replacement names why a file is left alone: outside the folder, not text
   const said = Object.fromEntries(result.skipped.map((skip) => [skip.path, skip.reason]));
   for (const [target, reason] of Object.entries(reasons)) assert.equal(said[target], reason, JSON.stringify(target));
   assert.match(said['missing.txt'], /ENOENT/);
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a file the test made, not a secret
   assert.equal(fs.readFileSync(path.join(outside, 'secret.txt'), 'utf8'), 'foo');
   assert.equal(result.replaced, 0);
 });

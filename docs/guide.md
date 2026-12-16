@@ -48,6 +48,7 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 - **Numbers on the sidebar's icons** — Each icon on top of the sidebar has a number in its lower part: Projects the active projects, Sessions the ones running, Plans the plans, Files the open files (as its "Opened files" lists them), Stats the Claude accounts, the Task Manager the share of the computer's memory Axiboard and its sessions use, the bell the unread notifications, and the gear Axiboard's version. They follow what the app reads anyway, every 15 seconds at most.
 - **Detachable sidebar** — The button beside Hide sidebar moves the sidebar into a floating window of its own, say on a second screen; the same button there, the rail left in the main window, or closing that window puts it back. What you pick in it opens in the main window, its pin keeps it above the others (on at first), and a sidebar left detached opens detached again, where it was.
 - **Prompt improver** — A button next to Commands in a session's terminal (Cmd/Ctrl+Shift+P) reads the prompt you are typing to the CLI, has it rewritten with the commands, skills and MCP servers the session has, and puts the result back in its place (or inserts or copies it); nothing is sent. It runs the CLI you are signed in to (`claude -p`, `codex exec --ephemeral`, `opencode run`) once and out of sight, on your subscription, with no API key, and leaves no session behind. The window says which session the prompt goes into and stays tied to it: Expand it, or open it in a window of its own, and Insert or Replace still go there even after you switch to another session. The rewriting instructions are yours to edit in Settings › Prompt improver; the phone has the same button beside "/".
+- **Installers** — The last tab of a session's Commands lists tools an agent can install (skills, plugins, frameworks), each with a link, a description and a category. Insert an install prompt in the session and change it, run it there, or run it in the background with no session. Add your own, and see [Installers](#installers).
 - **Per-CLI launch options** — Permission mode, worktree, sandbox, approval policy, model, and effort, set per session, per project, or globally.
 - **IDE emulation** (Claude only) — Review and edit Claude's proposed diffs in a side panel before they land.
 - **Projects** — Group work by what it is, not where it lives: a folder on disk, a brief the agent reads, a plan, a todo list, and the sessions filed under it.
@@ -84,6 +85,30 @@ Each CLI exposes its own options when you start or resume a session:
 Set them per session, per project, or globally in Settings. Model and effort are chosen per session or per schedule (Codex's model can also be set in Settings); left blank, each CLI uses its own default.
 
 The optional settings (model, effort, allowed tools, additional system prompt, pre-launch command, and additional directories) sit under **More options**, and show on their own once they have a value. Codex's reasoning effort is limited to what the chosen model supports, read from Codex's own model list: choosing a model that does not support the current effort sets it back to Default.
+
+### Installers
+
+The last tab of a session's **Commands** (Cmd/Ctrl+Shift+K) is a list of tools an agent can install: skills, plugins, frameworks. Each has a link, a description and a category; the box beside the tabs narrows the list to one category or several. With an entry selected:
+
+- **Insert** types the install prompt in the session and does not send it: change it first if you like. **Run** sends it too. In a plain terminal there is no agent to ask, so the prompt is copied instead. While the CLI shows a question in place of its prompt ("Update now", "Trust this folder?"), Insert asks first and Run does not go, as what is typed would answer it; from the Commands window of its own, which does not see the terminal, look at it yourself.
+- **Run in background** gives the prompt to the session's CLI, in the session's folder, once and out of sight, and leaves no session behind. Nobody can answer it, so **it has every permission from the start** (`--dangerously-skip-permissions` for Claude Code, and the same for Codex and OpenCode) while it follows the steps of somebody else's page: do it only for a link you trust. The prompt tells the agent to run only the documented steps and to stop where it would need `sudo`, a password, or to overwrite something, but that is a request, not a lock. One install runs at a time; **Cancel** stops it, and so does quitting Axiboard. How it ended, in the agent's words, stays under the entry and goes to the notification center.
+- **Open link** opens the page in your browser.
+
+**+** adds an entry of your own: a link (`https://` only), a description, and a category from the list or a new one. The pencil and the bin change and delete any entry, also the ones the app brings.
+
+Settings › Installers:
+
+| Setting | Default | What it does |
+|---|---|---|
+| Ask before running | on | Run and Run in background ask first. |
+| Where to install | As the project recommends | What the prompt asks: where the tool's docs recommend, for you in every project, or only in this project. |
+| CLI for installs in the background | The session's CLI | Who installs, and for which CLI. |
+| Time limit | 15 minutes (2–60) | When an install in the background is stopped. |
+| Install prompt | the default one | The same for every entry, with placeholders for its name, link, description, category, CLI and place. |
+| Your installers | | Import and export your own entries as a file. |
+| The app's installers | | **Restore defaults** brings back the ones you changed or deleted; yours stay. |
+
+The entries the app brings are in [`src/common/installers/default-installers.json`](../src/common/installers/default-installers.json). To propose one, add it there (`url`, `description`, `category`, in English) and open a pull request: an entry you exported has the same format, and the tests check it.
 
 ### Scheduled tasks
 

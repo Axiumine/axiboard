@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.1] - 2026-12-16
+
+### Changed
+
+- "Copy file path" is beside the path of every open file, the ones beside a session's terminal too; it is larger, and lights up with the pointer on the name or the path.
+
+### Fixed
+
+- A project's note moves by the whole of its bar, its path too. It is no longer left held by the pointer, with nothing in it to click, when the release of the mouse is lost to a menu or another window.
+
 ## [1.14.0] - 2026-12-16
 
 ### Added

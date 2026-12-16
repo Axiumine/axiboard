@@ -548,7 +548,7 @@ function fileEditors(sessionId: string, state: SessionState): EditorTabs {
     createPanel: (element, tab, shared) => new Viewer(element, {
       ...shared,
       history: shared.history as ViewerHistory,
-      language: 'auto',
+      copyPath: true, language: 'auto',
       storageKey: 'markdownPreviewMode', previewByDefault: true,
       onSave: (filePath, content, options) => api().saveFileForPanel(filePath, content, options),
       onPopOut: () => { void state.editors?.openInWindow(tab); }, onClose: () => { void state.editors?.close(tab); },

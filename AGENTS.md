@@ -126,7 +126,7 @@ Run `npm run check` (the typecheck, the gates and the tests) before declaring a 
 
 ## Quality gates
 
-The hooks (`.githooks/pre-commit`, `.githooks/pre-push`, through `scripts/hooks.ts`) and the release run the gates of `docs/quality-gates.md`. The hooks are quick, a minute or so, and run no test: the tests and the rest hold the release of a tag, never a pull request.
+The hooks (`.githooks/pre-commit`, `.githooks/pre-push`, through `scripts/hooks.ts`) and the release run the gates of `docs/quality-gates.md`. The hooks are quick, a minute or so, and run no test: the tests and the rest hold the release of a tag, never a pull request. Where ESLint on the whole tree and the tests with coverage are too heavy for the computer, `AXIBOARD_SKIP_SLOW_CHECKS=1` in the environment leaves them out of the pre-push hook, and only there; never `--no-verify`.
 
 - New code meets the target: a new file at 100% lines, branches and functions, no ESLint finding, no code-cap violation (file 500 lines, function 50, class 300, 4 params, 4 levels of nesting), no error under `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`, no Knip finding, no new import cycle.
 - Code that was there before the gates is held by a baseline (`.code-caps-baseline.json`, `.strict-types-baseline.json`, `.knip-baseline.json`, `eslint-suppressions.json`, `.dependency-cruiser-known-violations.json`, `.coverage-baseline.json`, `.type-coverage-baseline.json`): it may not get worse, and an improvement is locked in with the update command `docs/quality-gates.md` lists, in the same pull request. Never add an entry to a baseline, raise a count or lower a floor to make a change pass; never add an `eslint-disable` without the reason in the same comment.

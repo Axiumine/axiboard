@@ -5,7 +5,7 @@
 // domains (ipc/*) and the app's parts (app/*) read through getters, and the
 // helpers that stayed here. Modules are required, not imported, so that they
 // load in this order and when they are needed.
-import { register as registerSidebarCounts } from './ipc/sidebar-counts';
+import os from 'os';
 import type { BrowserWindow as BrowserWindowType, MenuItemConstructorOptions, WindowOpenHandlerResponse } from 'electron';
 import type { HcEngine } from './hc-engine';
 import type { ClientHandle } from './remote-server';
@@ -70,7 +70,6 @@ const { Worker } = require('worker_threads') as typeof import('worker_threads');
 const { execFile } = require('child_process') as typeof import('child_process');
 const path = require('path') as typeof import('path');
 const fs = require('fs') as typeof import('fs');
-const os = require('os') as typeof import('os');
 const pty = require('node-pty') as typeof import('node-pty');
 const log = require('electron-log') as typeof import('electron-log');
 // getFolderIndexMtimeMs moved to session-cache.js
@@ -836,7 +835,8 @@ require('./ipc/app').register(ipcMain, {
 });
 
 // --- IPC: MCP bridge ---
-registerSidebarCounts(ipcMain, () => ({ claudeAccounts, readOpenedFilesState }));
+// The plans and the opened files counted, for the sidebar's icons and a phone's tabs.
+(require('./ipc/sidebar-counts') as import('./ipc/sidebar-counts-types').SidebarCountsModule).register(ipcMain, () => ({ claudeAccounts, readOpenedFilesState }));
 // The diff answers, and files as the panels, the editor and the Files tab use them (ipc/files.ts).
 require('./ipc/files').register(ipcMain, () => ({
   resolvePendingDiff, resolveTerminalFiles, resolveDocumentLink, openFileExternally, shell, BrowserWindow, ShareMenu, shareFile,

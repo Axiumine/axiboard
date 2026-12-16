@@ -122,9 +122,9 @@ test('pre-commit asks the real PATH for the optional tools when it is not told',
   assert.equal(shell[1].command, path.join(path.resolve(__dirname, '..'), 'node_modules', '.bin', 'secretlint'));
 });
 
-test('pre-push runs the static checks side by side, then the tests, with the tracked files and git\'s refs', async (t) => {
+test('pre-push runs the static checks side by side, with the tracked files and git\'s refs; check runs them, then the tests', async (t) => {
   isolateGit(t);
-  const { prePushTasks } = await load();
+  const { checkTasks, prePushTasks } = await load();
   const root = tempDir(t);
   initRepo(root);
   put(root, 'b.txt', 'b');
@@ -132,7 +132,8 @@ test('pre-push runs the static checks side by side, then the tests, with the tra
   put(root, 'untracked.txt', 'u');
   git(root, 'add', 'b.txt', 'a dir/a.txt');
   const refs = 'refs/heads/x 1111 refs/heads/x 2222\n';
-  const [statics, tests] = prePushTasks(refs, root);
+  const [statics, ...rest] = prePushTasks(refs, root);
+  assert.deepEqual(rest, []);
   assert.deepEqual(statics, [
     { name: 'typecheck', command: 'npm', args: ['run', '--silent', 'typecheck'] },
     { name: 'check-strict-types.ts', command: NODE, args: [TS, 'scripts/check-strict-types.ts'] },
@@ -147,7 +148,7 @@ test('pre-push runs the static checks side by side, then the tests, with the tra
     { name: 'secrets', command: bin(root, 'secretlint'), args: ['--maskSecrets', 'a dir/a.txt', 'b.txt'] },
     { name: 'phone app (shared/)', command: NODE, args: ['scripts/pre-push-shared.mjs'], input: refs },
   ]);
-  assert.deepEqual(tests, [{ name: 'tests', command: 'npm', args: ['test', '--silent'] }]);
+  assert.deepEqual(checkTasks(root), [prePushTasks('', root)[0], [{ name: 'tests', command: 'npm', args: ['test', '--silent'] }]]);
 });
 
 test('pre-push in a repository with no tracked file hands secretlint no file', async (t) => {
@@ -159,9 +160,10 @@ test('pre-push in a repository with no tracked file hands secretlint no file', a
   assert.deepEqual(statics.find((task) => task.name === 'secrets').args, ['--maskSecrets']);
 });
 
-test('pre-push reads the repository of the hook when it is given no root', async () => {
-  const { prePushTasks } = await load();
+test('pre-push and check read the repository of the hook when they are given no root', async () => {
+  const { checkTasks, prePushTasks } = await load();
   const [statics] = prePushTasks('refs');
+  assert.deepEqual(checkTasks()[0], prePushTasks('')[0]);
   const secrets = statics.find((task) => task.name === 'secrets');
   assert.equal(secrets.command, path.join(path.resolve(__dirname, '..'), 'node_modules', '.bin', 'secretlint'));
   assert.ok(secrets.args.includes('package.json'));

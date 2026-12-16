@@ -3,18 +3,18 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 /*
  * The checks of the git hooks (.githooks/pre-commit and .githooks/pre-push call this). docs/quality-gates.md
- * has the whole pipeline and why each check runs where it does. The budget: each hook stays under 5 minutes on
- * a 10-core laptop; anything slower runs in CI or when a release is tagged.
+ * has the whole pipeline and why each check runs where it does. The hooks are quick, about a minute at most: the
+ * tests, and all the rest, run when a version is tagged, and its release waits for them.
  *
  *   pre-commit  what the staged files can break, in seconds: secrets, ESLint on the staged files, licence
  *               headers, code caps, shellcheck and actionlint (when installed).
  *   pre-push    the static checks of the whole tree side by side (typecheck, the strict-types ratchet, ESLint,
- *               Knip, dependency-cruiser, code caps, secrets, the phone app when shared/ changed), then the
- *               tests. CI runs the same checks again, plus coverage and type coverage.
+ *               Knip, dependency-cruiser, code caps, secrets, the phone app when shared/ changed).
+ *   check       no hook (npm run check, by hand): the checks of pre-push, then the tests.
  *
- *   node scripts/hooks.ts pre-commit|pre-push
+ *   node scripts/hooks.ts pre-commit|pre-push|check
  *
- * CI does not trust the hooks: every check here runs again in the pull request.
+ * A release does not trust the hooks: every check here runs again for its tag.
  */
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -114,7 +114,12 @@ function prePushTasks(refs: string, root: string = ROOT): Task[][] {
     { name: 'secrets', command: bin(root, 'secretlint'), args: ['--maskSecrets', ...tracked] },
     { name: 'phone app (shared/)', command: NODE, args: ['scripts/pre-push-shared.mjs'], input: refs },
   ];
-  return [statics, [{ name: 'tests', command: 'npm', args: ['test', '--silent'] }]];
+  return [statics];
+}
+
+/** What `npm run check` runs: nothing is being pushed, so git gives no refs. */
+function checkTasks(root: string = ROOT): Task[][] {
+  return [...prePushTasks('', root), [{ name: 'tests', command: 'npm', args: ['test', '--silent'] }]];
 }
 
 /**
@@ -195,26 +200,26 @@ async function preCommit(write: (text: string) => void, root: string, has: Conte
   return runGroups('pre-commit', [preCommitTasks(files, root, has)], write, root);
 }
 
-async function prePush(write: (text: string) => void, root: string, refs: Context['refs'], node: string): Promise<number> {
-  // The tests run on the Node of CI (package.json, engines.node): another one fails them for reasons of its own.
+/** The checks of the whole tree, on the Node of CI (package.json, engines.node): another one fails them for reasons of its own. */
+async function wholeTree(hook: 'pre-push' | 'check', write: (text: string) => void, { root, refs, node }: Omit<Context, 'has'>): Promise<number> {
   const range = requiredNode();
   if (!satisfies(node, range)) {
-    write(`pre-push: Axiboard needs Node ${range}; this is Node ${node.replace(/^v/, '')}. Switch to it (.nvmrc).\n`);
+    write(`${hook}: Axiboard needs Node ${range}; this is Node ${node.replace(/^v/, '')}. Switch to it (.nvmrc).\n`);
     return 1;
   }
-  return runGroups('pre-push', prePushTasks(refs(), root), write, root);
+  return runGroups(hook, hook === 'check' ? checkTasks(root) : prePushTasks(refs(), root), write, root);
 }
 
 async function main(argv: readonly string[], write = STDERR, context: Partial<Context> = {}): Promise<number> {
   const { root = ROOT, has = onPath, refs = readStdin, node = process.version } = context;
   const [hook] = argv;
   if (hook === 'pre-commit') return preCommit(write, root, has);
-  if (hook === 'pre-push') return prePush(write, root, refs, node);
-  write('usage: node scripts/hooks.ts pre-commit|pre-push\n');
+  if (hook === 'pre-push' || hook === 'check') return wholeTree(hook, write, { root, refs, node });
+  write('usage: node scripts/hooks.ts pre-commit|pre-push|check\n');
   return 2;
 }
 
-export { main, missingHeaders, onPath, preCommitTasks, prePushTasks, readStdin, runGroups, taskEnvironment };
+export { checkTasks, main, missingHeaders, onPath, preCommitTasks, prePushTasks, readStdin, runGroups, taskEnvironment };
 
 const entry = process.argv.at(1);
 if (entry !== undefined && import.meta.url === pathToFileURL(resolve(entry)).href) {

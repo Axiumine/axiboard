@@ -1,22 +1,25 @@
-# The default branch needs its own baseline analysis, and every pull request
-# is analysed: no branch filter on pull_request.
+# Runs for every release (release.yml calls it, and the release waits for it), for a pull request from outside (a
+# fork's, or Dependabot's), and once a week on main, whose alerts need an analysis of its own.
 name: CodeQL
 
 on:
-  push:
-    branches: [main]
+  workflow_call:
   pull_request:
+  schedule:
+    - cron: "17 4 * * 1"
 
 permissions:
   contents: read
 
 concurrency:
+  # A called workflow has the caller's github.workflow and ref: the name keeps it apart from the release's own group.
   group: codeql-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   analyze:
     name: CodeQL
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork || github.event.pull_request.user.login == 'dependabot[bot]'
     # Our private runners. A pull request from a fork runs on a GitHub-hosted
     # runner: code from outside never runs on our machines.
     runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || fromJSON('["self-hosted","Linux","X64"]') }}
@@ -29,12 +32,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
-      # Markdown files in the root and docs/ hold no code to analyse. The job still passes, so that the
-      # required check is reported.
+      # Markdown files in the root and docs/ hold no code to analyse. Asked of a pull request only: a release and the
+      # weekly run analyse everything.
       - id: scope
+        if: github.event_name == 'pull_request'
         uses: ./.github/actions/docs-only
-        with:
-          base: ${{ github.event_name == 'push' && github.event.before || '' }}
       # CodeQL starts Node for the TypeScript extraction; our runners carry none.
       - if: steps.scope.outputs.docs-only != 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

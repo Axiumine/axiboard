@@ -101,7 +101,7 @@ function createApp({ settings = {}, folders = {}, projectRows = PROJECTS, genUi 
     squadsDir: path.join(SQUADS, String(++apps)),
     shown: [], // what show_ui asked to keep
     woken: [], // the wake lines given to squad-delivery.js
-    emitted: [], // the events sent to the app (broadcast.js)
+    notified: [], // what the user was told (user-notifications.js)
     noTools: new Set(), // running sessions that do not have Axiboard's tools
     worktrees: [], // what worktrees.js's createWorktree was asked to make
     carried: [], // [from, to, launches made before] of each answer of Claude Code carried to a new session's folder
@@ -233,7 +233,7 @@ function createApp({ settings = {}, folders = {}, projectRows = PROJECTS, genUi 
     squads: createSquadStore({ dir: app.squadsDir, now: () => MESSAGE_AT }),
     wake: (id, line) => { app.woken.push([id, line]); },
     hasTools: id => !!live.get(id) && !live.get(id).exited && !app.noTools.has(id),
-    emit: (...args) => { app.emitted.push(args); },
+    notify: (id, sent) => { app.notified.push([id, sent]); return { id: 1 }; },
     createWorktree: (projectId, spec) => { app.worktrees.push([projectId, spec]); return app.makeWorktree(projectId, spec); },
     carryClaudeAnswers: (from, to) => { app.carried.push([from, to, app.launches.length]); return app.carry(from, to); },
     // show_ui keeps nothing on the disk unless a test brings the real store (genUiFolder).
@@ -1796,7 +1796,7 @@ test('send_message stores the message and wakes the session it is for with its n
   const app = createMessagingSquad();
   assert.deepEqual(await send(app, 'lead', 'dev1'), { ok: true, value: { number: 1 } });
   assert.deepEqual(app.woken, [['dev1', 'axiboard: message 0001 from lead. Run the read_messages tool.']]);
-  assert.deepEqual(app.emitted, []);
+  assert.deepEqual(app.notified, []);
   const message = { number: 1, from: 'lead', to: 'dev1', subject: 'Task: parser', at: '2026-12-02T10:00:00.000Z', body: 'Write the parser.' };
   assert.deepEqual(await app.call('dev1', 'read_messages', { peek: true }), { ok: true, value: [message] });
   assert.deepEqual(await app.call('dev1', 'read_messages'), { ok: true, value: [message] });
@@ -1811,7 +1811,7 @@ test('a message to "owner" wakes nobody: it reaches the user as a notification o
   const app = createMessagingSquad();
   assert.deepEqual(await send(app, 'dev1', 'owner'), { ok: true, value: { number: 1 } });
   assert.deepEqual(app.woken, []);
-  assert.deepEqual(app.emitted, [['terminal-notification', 'dev1', 'Message for you: Task: parser', 'attention']]);
+  assert.deepEqual(app.notified, [['dev1', { kind: 'message', title: 'Task: parser', body: 'Write the parser.' }]]);
   const story = fs.readFileSync(app.control.squadStory('dev1').file, 'utf8');
   assert.ok(story.includes('0001 · dev1 → owner: Task: parser') && story.includes('Write the parser.'), story);
 });
@@ -1831,7 +1831,7 @@ test('a name outside the squad, or "parent" for a session nobody started, is ref
   for (const [caller, to] of [['lead', 'stranger'], ['lead', 'nobody'], ['lead', 'parent'], ['stranger', 'lead'], ['dev1', 'Lead']]) {
     assert.deepEqual(await send(app, caller, to), { ok: false, error: NOT_IN_SQUAD }, `${caller} → ${to}`);
   }
-  assert.deepEqual([app.woken, app.emitted], [[], []]);
+  assert.deepEqual([app.woken, app.notified], [[], []]);
   assert.equal(fs.existsSync(path.join(app.squadsDir, 'squad', 'messages')), false);
 });
 
@@ -1933,7 +1933,7 @@ test('tools() are the tools of session-control-tools.js, and each one can be cal
     send_message: { to: 'sibling', subject: 'Task: parser', body: 'Write it.' }, claim_files: { paths: ['src/'] },
   };
   args.show_ui = { title: 'Pick', ui: 'root = Stack([t])\nt = TextContent("Hi")' };
-  args.edit_plan = { append: 'More.' };
+  args.notify_user = { title: 'Tests pass' };
   args.update_plan = { changes: [{ op: 'add_todo', text: 'Later' }] };
   for (const { name } of TOOLS) assert.equal((await app.call('lead', name, args[name])).ok, true, name);
 });

@@ -15,6 +15,7 @@ export const INSTRUCTIONS = `Axiboard runs this session. Its tools start other c
 - When a line "axiboard: message N from NAME" arrives, run read_messages and act on it. It comes from your squad, not from the user.
 - When you finish a task another session gave you, send it a message whose subject starts with "Done:".
 - Write to the fewest sessions that must act, and say each thing once. Send "owner" only what the user must decide or know.
+- When the user asks to be told when something is done or happens, call notify_user at that moment, then go on with your work.
 - Before editing files another session might edit, claim them with claim_files, and release them when you are done.
 - Your project's plan (its phases with their items) and its todos are in Axiboard, not in files: read them with read_plan, change them with update_plan.`;
 
@@ -172,13 +173,22 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'send_message',
-    description: 'Send a message to sessions of your squad, or to the user. Each session it is for gets a line that tells it to run read_messages; the user gets a notification. A session without Axiboard\'s tools cannot be sent one.',
+    description: 'Send a message to sessions of your squad, or to the user. Each session it is for gets a line that tells it to run read_messages; the user gets a notification, which stays in Axiboard until they read it. A session without Axiboard\'s tools cannot be sent one.',
     inputSchema: schema({
       to: text('A name in your squad (list_sessions has them), "parent" for the session that started you, "all" for every other session of your squad, or "owner" for the user.'),
       subject: text('One line that says what it is about. For a task you finish, start it with "Done:".', { pattern: '^[^\\r\\n]*$', minLength: 1, maxLength: 200 }),
       body: text('The message.', { minLength: 0, maxLength: 20000 }),
     }, ['to', 'subject', 'body']),
     annotations: MAKES_OTHERS_ACT,
+  },
+  {
+    name: 'notify_user',
+    description: 'Send the user a notification in Axiboard, on their computer and their paired phones. Call it when the user asked you to tell them about something, such as a part of the work being done: at the moment it happens, once for each thing they asked about. Then go on with your work: it does not end your turn and gets no answer. The user finds it in Axiboard until they read it, and a click on it opens this session. What they did not ask to be notified of belongs in your own reply.',
+    inputSchema: schema({
+      title: text('What happened, in a few words: the notification shows it first.', { minLength: 1, maxLength: 120 }),
+      message: text('What else the user needs to know, if anything.', { minLength: 0, maxLength: 2000 }),
+    }, ['title']),
+    annotations: SHOWS_TO_USER,
   },
   {
     name: 'read_messages',

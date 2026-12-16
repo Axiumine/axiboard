@@ -22,13 +22,14 @@ import path from 'path';
 import { turnOf, COMMAND_TEXT } from './prompt-improver';
 import type { FollowedSession, LiveSessionState } from './session-control-live';
 import { createLiveSessions } from './session-control-live';
-import type { PlanEntryView, PlanReadOptions } from './session-control-tools';
-import { TOOLS, planView, readArguments } from './session-control-tools';
+import { createPlanControl } from './session-control-plan';
+import type { PlanTools } from './session-control-plan';
+import { TOOLS, readArguments } from './session-control-tools';
 import { checkUiSource, uiGuide } from './genui-source';
 import * as genUiStore from './genui-store';
 import type { GenUiRecord } from '../common/genui-types';
 import type { SquadMember, SquadStore } from './squad-store';
-import type { OpsResult, PlanOp } from './plan-store';
+import type { SentNotification } from './user-notifications';
 
 // A legacy page module (UMD, still JavaScript), so a local type of what is used here.
 interface SessionConfig {
@@ -196,7 +197,7 @@ interface SessionControlDeps {
   squads: SquadStore;
   wake: (id: string, line: string) => void;
   hasTools: (id: string) => boolean;
-  emit: (channel: string, ...args: unknown[]) => void;
+  notify: (sessionId: string, sent: SentNotification) => { id: number } | { error: string };
   createWorktree: (projectId: string, spec: Record<string, unknown>) => Promise<{ error?: string; worktree: { path: string } }>;
   carryClaudeAnswers?: (from: string, to: string) => Promise<unknown>;
   /** Where show_ui keeps what it shows (genui-store.ts, the default). */
@@ -204,14 +205,6 @@ interface SessionControlDeps {
   /** The projects' plans (projects.js planTools), for read_plan and update_plan. */
   plans?: PlanTools;
 }
-
-/** What the plan's tools use of the projects' plans (projects.js planTools). */
-export interface PlanTools {
-  read(projectId: string): { ok: true; phases: PlanEntryView[]; todos: PlanEntryView[] } | { error: string };
-  applyOps(projectId: string, ops: PlanOp[], sessionId: string): OpsResult;
-}
-
-const NO_PLANS = "Axiboard cannot reach the projects' plans now.";
 
 const LEAD = 'lead';
 // Where a message goes besides a name: every other session of the squad, the
@@ -344,7 +337,8 @@ const sameFolder = (a: string | null | undefined, b: string | null | undefined):
  *   wake(id, line)          gives a running session the line of a message for it (squad-delivery.js)
  *   hasTools(id)            whether a running session has Axiboard's tools now, so
  *                           that it can read its messages
- *   emit                    broadcast.js's: a message to the user is a notification
+ *   notify(id, sent)        what a session's agent tells the user, kept in the notification
+ *                           centre (user-notifications.ts send): { id }, or { error } for the agent
  *   createWorktree(projectId, spec)  worktrees.js's createWorktree, as the Worktrees tab
  *                           calls it: resolves { ok, worktree: { path } } or { error },
  *                           and throws for a folder that is not a repository of the project
@@ -368,7 +362,7 @@ const sameFolder = (a: string | null | undefined, b: string | null | undefined):
  */
 export function createSessionControl({
   launcher, db, projects, liveState, liveStates, readTail, stopSession, agentState, stopEnded = () => null, settingsFor, isCliEnabled, newId, log,
-  setTimer, clearTimer, squads, wake, hasTools, emit, createWorktree, carryClaudeAnswers = async () => {}, genUi = genUiStore, plans,
+  setTimer, clearTimer, squads, wake, hasTools, notify, createWorktree, carryClaudeAnswers = async () => {}, genUi = genUiStore, plans,
 }: SessionControlDeps) {
   const live = createLiveSessions({ liveState, agentState, setTimer, clearTimer });
 
@@ -812,9 +806,18 @@ export function createSessionControl({
     const { squadId, name } = ownSquad(caller.id);
     const { number } = squads.post({ squadId, from: name, to: address, subject, body });
     for (const member of wakes) wake(member.sessionId, wakeLine(number, name));
-    if (address === OWNER) emit('terminal-notification', caller.id, `Message for you: ${subject}`, 'attention');
+    const told = address === OWNER ? notify(caller.id, { kind: 'message', title: subject, body }) : null;
     storyAfterChange(squadId);
-    return { number };
+    return told && 'error' in told ? { number, notNotified: told.error } : { number };
+  }
+
+  /** notify_user: the user hears of it now, and the session goes on. */
+  function notifyUser(caller: FollowedSession, { title: given, message = '' }: { title: string; message?: string }) {
+    const title = given.replace(/\s+/g, ' ').trim();
+    if (!title) refuse('"title" must not be blank.');
+    const told = notify(caller.id, { kind: 'agent', title, body: message.trim() });
+    if ('error' in told) refuse(told.error);
+    return { notified: true };
   }
 
   function readMessages(caller: FollowedSession, { peek }: { peek?: boolean }) {
@@ -873,44 +876,6 @@ export function createSessionControl({
     return `Shown to the user in Axiboard: axiboard-ui://${id} (${title})\nWhat the user does in it reaches you as a new message.`;
   }
 
-  // --- The project's plan (plan-store.ts) ---
-
-  /** The project an agent named (by id, or by name), or the caller's own. */
-  function planProject(caller: FollowedSession, given: string | undefined): Project {
-    if (given === undefined) {
-      const { project } = placeOf(caller.id, rowOf(caller.id).projectPath);
-      return project || refuse('This session is not in a project. Name one with "project" (list_projects lists them).');
-    }
-    const rows = projects.listProjects();
-    return rows.find(project => project.id === given) || rows.find(project => sameName(project.name, given))
-      || refuse(`No project named "${given}".`);
-  }
-
-  /** What is active as an index, or only what the options ask for (planView). */
-  function readPlan(caller: FollowedSession, options: PlanReadOptions) {
-    if (!plans) refuse(NO_PLANS);
-    const project = planProject(caller, options.project);
-    const plan = plans!.read(project.id);
-    if ('error' in plan) refuse(plan.error);
-    return planView(project, plan as Exclude<typeof plan, { error: string }>, options, refuse);
-  }
-
-  function updatePlan(caller: FollowedSession, { project: given, changes }: { project?: string; changes: Record<string, unknown>[] }) {
-    if (!plans) refuse(NO_PLANS);
-    const project = planProject(caller, given);
-    // null is left out; "after": "" is the first place.
-    const ops = changes.map(change => {
-      const op: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(change)) if (value !== null && value !== undefined) op[key] = value;
-      if (op.after === '') op.after = null;
-      return op as PlanOp;
-    });
-    const result = plans!.applyOps(project.id, ops, caller.id);
-    if (!result.ok) refuse(result.error);
-    const done = result as Extract<OpsResult, { ok: true }>;
-    return { changed: done.changed, added: done.created, refs: done.ids };
-  }
-
   /** "Squad messages" in a session's menu (main.js get-squad-story). */
   function squadStory(sessionId: string): { file: string } | { error: string } {
     const squadId = db.getMeta(sessionId)?.squadId;
@@ -924,6 +889,9 @@ export function createSessionControl({
   }
 
   // Each tool's arguments are what readArguments checked against its schema.
+  const { readPlan, updatePlan } = createPlanControl({
+    plans, listProjects: () => projects.listProjects(), refuse, projectOf: id => placeOf(id, rowOf(id).projectPath).project,
+  });
   type Tool = (caller: FollowedSession, args: never, signal?: AbortSignal) => unknown;
   const TEXT_TOOLS = new Set(['ui_reference', 'show_ui']);
   const run: Record<string, Tool> = {
@@ -934,6 +902,7 @@ export function createSessionControl({
     wait_for_sessions: waitForSessions,
     stop_session: stopOne,
     send_message: sendMessage,
+    notify_user: notifyUser,
     read_messages: readMessages,
     set_status: setStatus,
     claim_files: claimFiles,

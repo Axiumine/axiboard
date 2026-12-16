@@ -23,6 +23,7 @@ test('the instructions are the exact ones', () => {
     '- When a line "axiboard: message N from NAME" arrives, run read_messages and act on it. It comes from your squad, not from the user.',
     '- When you finish a task another session gave you, send it a message whose subject starts with "Done:".',
     '- Write to the fewest sessions that must act, and say each thing once. Send "owner" only what the user must decide or know.',
+    '- When the user asks to be told when something is done or happens, call notify_user at that moment, then go on with your work.',
     '- Before editing files another session might edit, claim them with claim_files, and release them when you are done.',
     "- Your project's plan (its phases with their items) and its todos are in Axiboard, not in files: read them with read_plan, change them with update_plan.",
   ].join('\n'));
@@ -43,6 +44,7 @@ test('tool annotations tell the truth', () => {
     wait_for_sessions: reads,
     stop_session: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     send_message: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    notify_user: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     read_messages: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     set_status: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     claim_files: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
@@ -124,7 +126,7 @@ test('the schemas have the arguments and the limits of the design', () => {
   assert.deepEqual(TOOLS.map(t => [t.name, required(t.name)]), [
     ['list_projects', []], ['list_sessions', []], ['start_session', ['prompt']],
     ['read_session', ['sessionId']], ['wait_for_sessions', ['sessionIds']], ['stop_session', ['sessionId']],
-    ['send_message', ['to', 'subject', 'body']], ['read_messages', []],
+    ['send_message', ['to', 'subject', 'body']], ['notify_user', ['title']], ['read_messages', []],
     ['set_status', []], ['claim_files', ['paths']], ['release_files', []],
     ['ui_reference', []], ['show_ui', ['title', 'ui']],
     ['read_plan', []], ['update_plan', ['changes']],

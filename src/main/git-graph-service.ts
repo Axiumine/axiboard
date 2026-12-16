@@ -1066,9 +1066,9 @@ export async function getGitGraphUserDetails(dir: string) {
 
 // --- Global preferences ---
 
-function mergeOneLevel<T extends object>(base: T, patch: object | null | undefined): Mutable<T> {
+function mergeOneLevel<T extends object>(base: T, patch: object): Mutable<T> {
   const baseDict = base as Dict;
-  const patchDict = (patch || {}) as Dict;
+  const patchDict = patch as Dict;
   const out: Dict = { ...baseDict };
   for (const key of Object.keys(patchDict)) {
     const value = patchDict[key];
@@ -1130,11 +1130,10 @@ function validateDialogDefaultsPatch(patch: unknown): void {
   }
 }
 
-function validateGlobalPrefsPatch(patch: Dict | null | undefined): void {
-  const source: Dict = patch || {};
-  for (const key of Object.keys(source)) {
+function validateGlobalPrefsPatch(patch: Dict): void {
+  for (const key of Object.keys(patch)) {
     if (!(key in DEFAULT_GLOBAL_PREFS)) throw new Error(`Unknown Git Graph preference: '${key}'`);
-    const value = source[key];
+    const value = patch[key];
     if (key === 'dialogDefaults') {
       if (value !== undefined) validateDialogDefaultsPatch(value);
       continue;

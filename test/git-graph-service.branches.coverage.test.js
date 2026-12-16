@@ -253,3 +253,81 @@ test('an action that returns nothing, a value that is not an object, or an error
   assert.equal((await service.runGitGraphAction('/r', 'fetchRemote', {})).error, 'git-graph: "fetchRemote" timed out');
   assert.equal((await service.runGitGraphAction('/r', 'commitStaged', {})).error, 'git-graph: "commitStaged" timed out');
 });
+
+const changed = (name, status = 'modified') => ({ path: name, oldPath: null, status, staged: false });
+
+test('a file with lines deleted and none added is counted so, and a numstat that git cannot make leaves the counts at 0', async () => {
+  const dir = tmp();
+  setup({ methods: { parsePorcelain: () => [changed('only-deleted.txt')] }, run: async (args) => (args.includes('--numstat') ? '0\t4\tonly-deleted.txt' : '') });
+  const counted = await service.getProjectGitGraph(dir, { branches: [], tags: [], showTags: false });
+  assert.deepEqual(counted.uncommitted.changes.map(c => [c.insertions, c.deletions]), [[0, 4]]);
+  const noHead = async (args) => {
+    if (args.includes('--numstat')) throw new Error('no HEAD yet');
+    return '';
+  };
+  setup({ methods: { parsePorcelain: () => [changed('new.txt')] }, run: noHead });
+  const unborn = await service.getProjectGitGraph(dir, { branches: [], tags: [], showTags: false });
+  assert.deepEqual(unborn.uncommitted.changes.map(c => [c.path, c.insertions, c.deletions]), [['new.txt', 0, 0]]);
+});
+
+test('a git that knows no refs marks no head, and several refs on one commit are all listed on it', async () => {
+  setup({ log: [commit('c1')], run: async (args) => (args.includes('rev-parse') ? 'c1' : ''), methods: { forEachRef: async () => null } });
+  const none = await service.getProjectGitGraph('/r', {});
+  assert.equal(none.commits[0].isHead, undefined);
+  const refs = {
+    heads: [{ name: 'main', hash: 'c1' }, { name: 'dev', hash: 'c1' }],
+    remotes: [{ remote: 'o', name: 'main', hash: 'c1' }, { remote: 'o', name: 'dev', hash: 'c1' }],
+    tags: [{ name: 'v1', hash: 'c1' }, { name: 'v2', hash: 'c1' }],
+  };
+  refs.remotes.push({ remote: 'o', name: 'side', hash: 'c2' });
+  refs.tags.push({ name: 'v3', hash: 'c3' });
+  setup({ log: [commit('c1'), commit('c2'), commit('c3')], refs });
+  const graph = await service.getProjectGitGraph('/r', {});
+  assert.deepEqual(graph.commits[0].refs, { heads: ['main', 'dev'], remotes: [{ remote: 'o', name: 'main' }, { remote: 'o', name: 'dev' }], tags: ['v1', 'v2'] });
+  assert.deepEqual(graph.commits[1].refs, { heads: [], remotes: [{ remote: 'o', name: 'side' }], tags: [] });
+  assert.deepEqual(graph.commits[2].refs, { heads: [], remotes: [], tags: ['v3'] });
+});
+
+test('a numstat record whose path is the next field is read as that file\'s counts', async () => {
+  const dir = tmp();
+  setup({ run: async (args) => {
+    if (args.includes('--name-status')) return 'M\0kept.txt\0';
+    if (args.includes('--numstat')) return '5\t2\0kept.txt\0';
+    return '';
+  } });
+  const compare = await service.getGitGraphCompareDetail(dir, 'b'.repeat(40), 'c'.repeat(40));
+  assert.deepEqual(compare.files.map(f => [f.path, f.insertions, f.deletions]), [['kept.txt', 5, 2]]);
+});
+
+test('a trusted config file that is too big, a folder, not an object or not JSON leaves the stored settings in force', async () => {
+  const dir = tmp();
+  setup();
+  const file = path.join(dir, '.axiboard-git-graph.json');
+  fs.writeFileSync(file, JSON.stringify({ customDisplayName: 'Shared name' }));
+  assert.equal((await service.trustGitGraphRepoConfig(dir, true)).config.customDisplayName, 'Shared name');
+  const unused = async () => {
+    const answer = await service.getGitGraphRepoConfig(dir);
+    assert.deepEqual([answer.trusted, answer.config.customDisplayName], [true, service.DEFAULT_REPO_CONFIG.customDisplayName]);
+  };
+  for (const text of ['x'.repeat(65 * 1024), 'null', '5', '{ broken']) {
+    fs.writeFileSync(file, text);
+    await unused();
+  }
+  fs.rmSync(file);
+  fs.mkdirSync(file);
+  await unused();
+});
+
+test('a stored config with no list of root commits, in a repository that has none to tell, is the config of that repository', async () => {
+  service.init({ db: { getSetting: () => ({ customDisplayName: 'Mine' }), setSetting() {} }, log: { info() {}, error() {} }, git: fakeGit({ methods: { rootCommitHashes: async () => null } }) });
+  const answer = await service.getGitGraphRepoConfig('/r');
+  assert.deepEqual([answer.ok, answer.config.customDisplayName], [true, 'Mine']);
+});
+
+test('a progress line that cannot be sent does not stop the action', async () => {
+  const actions = { ACTIONS: { slow: { run: async (d, params, opts) => { opts.onProgress('half way'); return { done: true }; } } } };
+  let tried = 0;
+  setup({}, { gitActions: actions, send: () => { tried += 1; throw new Error('window is gone'); } });
+  assert.deepEqual(await service.runGitGraphAction('/r', 'slow', {}), { ok: true, done: true });
+  assert.equal(tried, 1);
+});

@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The tabs of Settings go to a second row when there is no room for all of them, instead of scrolling out of sight.
+- A number wider than its icon, such as the app's version on the gear, is no longer squeezed to the icon's width: it has the size of the others and comes out at both sides.
 
 ### Fixed
 

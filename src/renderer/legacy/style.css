@@ -264,7 +264,8 @@ body { display: flex; flex-direction: column; }
 }
 
 /* The number in the lower part of an icon of the strip (views/sidebar/TabFigures.tsx),
-   in the icon's own box: the icon opens behind the digits, as wide as they are.
+   as high as the icon: the icon opens behind the digits, as wide as they are, and
+   a number wider than it, such as the version, comes out of it at both sides.
    The digits have the colour of a lit icon, a little fainter until theirs is lit. */
 .tab-figure {
   position: absolute;
@@ -272,6 +273,7 @@ body { display: flex; flex-direction: column; }
   width: 18px;
   height: 18px;
   margin: auto;
+  overflow: visible;
   fill: var(--axc-plain-b0b0c4);
   opacity: 0.8;
   pointer-events: none;

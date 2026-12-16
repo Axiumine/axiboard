@@ -28,7 +28,7 @@ function walk(relative, out) {
   const full = path.join(ROOT, relative);
   if (!fs.existsSync(full)) return out;
   if (fs.statSync(full).isDirectory()) {
-    if (SKIP.some(re => re.test(`${relative}/`))) return out;
+    if (SKIP.some(re => re.test(`${relative}/`))) return out; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the patterns are the test's own, over paths of this repository
     for (const name of fs.readdirSync(full)) walk(`${relative}/${name}`, out);
   } else if (SOURCE.test(relative) && !SKIP.some(re => re.test(relative))) out.push(relative);
   return out;

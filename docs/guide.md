@@ -678,7 +678,8 @@ scripts/           Build and postinstall scripts (build-main.mjs: esbuild, main 
                    build-renderer.mjs: Vite, pages into out/renderer)
 testing/           Test helpers (run-node-tests.mjs, paths.js)
 test/              Node test suite (npm test runs it, then vitest)
-shared/            Modules the phone app uses too (@axiboard/shared)
+shared/            Modules both apps use (@axiboard/shared)
+companion/         Axiboard Mobile (Android, iOS) and Axiboard Remote (companion/desktop): companion/README.md
 build/             Icons, entitlements, builder resources
 .github/workflows/ CI/CD
 ```

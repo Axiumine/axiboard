@@ -36,17 +36,17 @@ jobs:
       # weekly run analyse everything.
       - id: scope
         if: github.event_name == 'pull_request'
-        uses: ./.github/actions/docs-only
+        uses: ./.github/actions/scope
       # CodeQL starts Node for the TypeScript extraction; our runners carry none.
-      - if: steps.scope.outputs.docs-only != 'true'
+      - if: steps.scope.outputs.code != 'false'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           check-latest: true
-      - if: steps.scope.outputs.docs-only != 'true'
+      - if: steps.scope.outputs.code != 'false'
         uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: javascript-typescript,actions
           build-mode: none
-      - if: steps.scope.outputs.docs-only != 'true'
+      - if: steps.scope.outputs.code != 'false'
         uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6

@@ -1,0 +1,381 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { create } from 'zustand';
+
+import { ConnectionError, pairWithDesktop, RemoteClient, type ConnectionStatus, type RequestOptions, type RouteName } from '@/remote/client';
+import type { Params, RemoteMethod, Result } from '@axiboard/shared/remote/contract';
+import type { DesktopEvent } from '@axiboard/shared/remote/events';
+import { queryClient } from '@/remote/query';
+import type { PairingPayload } from '@/remote/pairing';
+import { notificationsChanged } from '@/notifications/cache';
+import { applyDiffEvent, diffsFrom, type PendingDiffs } from '@/diffs/model';
+import { OWN_WINDOW } from '@/shell/own-window';
+import { tellWindows } from '@/shell/windows';
+import { applyLiveEvent, liveFromStates, noticesFrom, type LiveState, type Notices } from '@/sessions/model';
+import { desktopFromPairing, keyPairOf, linkOf, loadPaired, removeAllDesktops, removeDesktop, removeOlder, saveDesktop, setActiveDesktop, withHello, type SavedDesktop } from './desktops';
+
+// The paired computers, the one in use, the connection to it, and the live
+// state of its sessions. Screens read this store; desktop events update it and refresh
+// the query cache.
+
+type ConnectionStore = {
+  loaded: boolean;
+  /** Why the keychain did not give the paired computers, until it does; nothing is loaded then. */
+  unreadable: string | null;
+  /** Every paired computer; one is connected at a time. */
+  desktops: SavedDesktop[];
+  /** The computer in use. */
+  desktop: SavedDesktop | null;
+  status: ConnectionStatus;
+  live: Record<string, LiveState>;
+  /** Unread and needs-you marks, shared with the desktop. */
+  notices: Notices;
+  /** IDE diffs waiting for an answer, by diff id. */
+  diffs: PendingDiffs;
+  /** The session open on screen: not announced as needing you, and read on the desktop too. */
+  viewing: string | null;
+  setViewing(sessionId: string | null): void;
+  /** The app came to the foreground or left it: in the background nothing is on screen. */
+  setForeground(active: boolean): void;
+  /** Read every live session's state again. */
+  refreshLive(): Promise<void>;
+  /** Load the saved computer and connect to it. */
+  init(): Promise<void>;
+  /** Forget every computer, when they cannot be read. */
+  startOver(): Promise<void>;
+  /** Pair with the computer in a scanned QR code, through `route`, then connect to it. */
+  pair(payload: PairingPayload, deviceName: string, route?: RouteName): Promise<void>;
+  /** Reach the computer another way (local network, Cloudflare, ngrok), from now on. */
+  setRoute(route: RouteName): Promise<void>;
+  /** Use another paired computer. Ask through switchComputer (store/switch-computer.ts), which sees that nothing is lost. */
+  switchTo(deviceId: string): Promise<void>;
+  /** Call a paired computer `name` on this phone. */
+  rename(deviceId: string, name: string): Promise<void>;
+  /** Forget a computer on this phone, the one in use when not said; the next one, if any, takes its place. */
+  forget(deviceId?: string): Promise<void>;
+  /** Reconnect now instead of waiting for the next retry. */
+  reconnect(): void;
+  /** Ask the computer something small, and connect again when nothing answers. */
+  checkConnection(): void;
+};
+
+/** How long the computer has to answer a check. */
+const CHECK_TIMEOUT_MS = 15_000;
+
+let client: RemoteClient | null = null;
+let foreground = true;
+const noNotices = (): Notices => ({ ready: new Set(), attention: new Set() });
+
+type DesktopEventListener = (event: DesktopEvent, args: any[]) => void;
+const eventListeners = new Set<DesktopEventListener>();
+
+/** Hear every event from the computer (terminal output, state changes). Returns the unsubscribe. */
+export function onDesktopEvent(listener: DesktopEventListener): () => void {
+  eventListeners.add(listener);
+  return () => { eventListeners.delete(listener); };
+}
+
+const computerListeners = new Set<() => void>();
+
+/** Hear that another computer is in use (or none): what was kept of the last one goes. Returns the unsubscribe. */
+export function onComputerChange(listener: () => void): () => void {
+  computerListeners.add(listener);
+  return () => { computerListeners.delete(listener); };
+}
+
+/**
+ * Forget every answer of the last computer. Not queryClient.clear(), which the
+ * screens on show do not hear: they would keep the last computer's data.
+ */
+function forgetAnswers() {
+  queryClient.removeQueries({ type: 'inactive' });
+  queryClient.resetQueries().catch(() => {});
+}
+
+/** Call the computer. Rejects when not connected. */
+export function request<M extends RemoteMethod>(method: M, params?: Params<M>, options?: RequestOptions): Promise<Result<M>>;
+/** A method whose answer the contract does not describe yet: the caller says what it expects. */
+export function request<T>(method: RemoteMethod, params?: readonly unknown[], options?: RequestOptions): Promise<T>;
+export function request(method: RemoteMethod, params: readonly unknown[] = [], options?: RequestOptions): Promise<unknown> {
+  if (!client) return Promise.reject(new Error('No computer is paired'));
+  return client.request<unknown>(method, params, options);
+}
+
+/**
+ * The queries a knowledge-changed event reads again (remote-knowledge.js): an
+ * index job moved, or a project's settings or ADR changed, for its project;
+ * without a project, CBM's program or its own settings changed (a phone, the
+ * computer's Settings, the defaults the app applies, a download): every
+ * project's, and Settings › Node Knowledge's (settings/knowledge.ts, its keys
+ * here because it imports this module). Only the queries on screen are read again.
+ */
+export function knowledgeChangedKeys(payload: unknown): string[][] {
+  const projectId = payload && typeof payload === 'object' ? (payload as { projectId?: string | null }).projectId : null;
+  if (projectId) return [['knowledge', projectId], ['knowledge-data', projectId]];
+  return [['knowledge'], ['knowledge-data'], ['knowledge-config'], ['knowledge-binary']];
+}
+
+/** Whether the computer is connected and offers `method` (older desktops lack newer ones). */
+export function hasCapability(status: ConnectionStatus, method: string): boolean {
+  return status.state === 'online' && status.hello.methods.includes(method);
+}
+
+/** `hasCapability` for the connection now. */
+export function useCapability(method: RemoteMethod): boolean {
+  return useConnection((s) => hasCapability(s.status, method));
+}
+
+export const useConnection = create<ConnectionStore>((set, get) => {
+  async function refreshLive() {
+    try {
+      const states = await request<any[]>('get-session-states');
+      set({ live: liveFromStates(states, get().live) });
+    } catch {}
+  }
+
+  async function refreshDiffs() {
+    try {
+      set({ diffs: diffsFrom(await request('list-pending-diffs')) });
+    } catch {}
+  }
+
+  async function refreshNotices() {
+    try {
+      set({ notices: noticesFrom(await request('get-session-notices')) });
+    } catch {}
+  }
+
+  // The desktop counts the session on this screen as seen, so it stays read there.
+  function tellViewing() {
+    if (get().status.state !== 'online') return;
+    request('set-viewing', [foreground ? get().viewing : null]).catch(() => {});
+  }
+
+  /** `desktop` as it is now, in the list and, when it is the one in use, there too. */
+  function put(desktop: SavedDesktop) {
+    const { desktops, desktop: current } = get();
+    set({
+      desktops: desktops.some((d) => d.deviceId === desktop.deviceId)
+        ? desktops.map((d) => (d.deviceId === desktop.deviceId ? desktop : d))
+        : [...desktops, desktop],
+      ...(current?.deviceId === desktop.deviceId ? { desktop } : {}),
+    });
+  }
+
+  /** Put `desktop` (or none) in use, with nothing left of the last one, and connect to it. */
+  function startUsing(desktop: SavedDesktop | null) {
+    client?.stop();
+    client = null;
+    set({ desktop, status: { state: desktop ? 'connecting' : 'closed' }, live: {}, notices: noNotices(), diffs: {}, viewing: null });
+    // First: the screens on show ask again at once, and the new computer is the one they ask.
+    if (desktop) connect(desktop);
+    forgetAnswers();
+    for (const listener of computerListeners) {
+      try { listener(); } catch {}
+    }
+  }
+
+  function connect(desktop: SavedDesktop) {
+    client?.stop();
+    const own: RemoteClient = new RemoteClient({
+      link: linkOf(desktop),
+      device: keyPairOf(desktop),
+      onStatus: (status) => {
+        // A connection that was left behind has nothing to say about this one.
+        if (client !== own) return;
+        set({ status });
+        if (status.state === 'online') {
+          // Everything may have changed while offline.
+          refreshLive();
+          refreshNotices();
+          refreshDiffs();
+          tellViewing();
+          queryClient.invalidateQueries();
+          // The address that worked, and the access key and Internet routes the hello brings.
+          const current = get().desktop ?? desktop;
+          const learned = withHello(current, status.hello) ?? current;
+          const lastAddress = (desktop.route ?? 'lan') === 'lan' ? status.address : current.lastAddress;
+          if (learned !== current || lastAddress !== current.lastAddress) {
+            const updated = { ...learned, lastAddress };
+            put(updated);
+            // A window of its own hears the same as the main one, which may know more by now (a name given): that one saves.
+            if (OWN_WINDOW === null) saveDesktop(updated).catch(() => {});
+          }
+        }
+      },
+      onEvent: (event, args) => {
+        if (client !== own) return;
+        for (const listener of eventListeners) {
+          try { listener(event, args); } catch {}
+        }
+        if (event === 'session-notices-changed') {
+          set({ notices: noticesFrom(args[0]) });
+          return;
+        }
+        if (event === 'projects-changed') {
+          queryClient.invalidateQueries({ queryKey: ['projects'] });
+          // A session just started sends nothing else until it works.
+          refreshLive();
+          // Project pages list sessions too.
+          queryClient.invalidateQueries({ queryKey: ['project-tree'] });
+          // Worktree changes reach phones only through this event (remote-worktrees.js).
+          queryClient.invalidateQueries({ queryKey: ['worktrees'] });
+          if (args[0] === 'project') queryClient.invalidateQueries({ queryKey: ['project-plan'] });
+          return;
+        }
+        if (event === 'prompt-improver-settings-changed') {
+          // Changed on the computer or by another phone (remote-prompt-improver.js).
+          // Inline, not through prompt-improver/queries, which imports this module.
+          if (args[0] && typeof args[0] === 'object') {
+            queryClient.setQueryData<any>(['prompt-improver-settings'], (old: any) => (old ? { ...old, settings: args[0] } : old));
+          }
+          return;
+        }
+        if (event === 'global-settings-changed') {
+          // Changed on the computer, by another phone or by this one (remote-settings.js).
+          // The event carries the stored settings, not the values in force: read those again.
+          queryClient.invalidateQueries({ queryKey: ['global-settings'] });
+          return;
+        }
+        if (event === 'notifications-changed') {
+          // Read, archived, deleted or come, on the computer or on any phone.
+          notificationsChanged(args[0]);
+          return;
+        }
+        if (event === 'command-catalog-updated') {
+          // The computer read newer CLI docs for the command catalog (command-docs-refresh.js).
+          queryClient.invalidateQueries({ queryKey: ['command-catalog'] });
+          return;
+        }
+        if (event === 'project-plan-changed') {
+          queryClient.invalidateQueries({ queryKey: ['project-plan', args[0]] });
+          return;
+        }
+        if (event === 'knowledge-changed') {
+          // A finished job, or CBM's settings changed elsewhere, changes their answers.
+          for (const queryKey of knowledgeChangedKeys(args[0])) queryClient.invalidateQueries({ queryKey });
+          return;
+        }
+        if (event === 'process-exited' || event === 'session-detected' || event === 'session-forked') {
+          queryClient.invalidateQueries({ queryKey: ['projects'] });
+        }
+        const live = applyLiveEvent(get().live, event, args);
+        if (live !== get().live) set({ live });
+        const diffs = applyDiffEvent(get().diffs, event, args);
+        if (diffs !== get().diffs) set({ diffs });
+      },
+    });
+    client = own;
+    own.start();
+  }
+
+  return {
+    loaded: false,
+    unreadable: null,
+    desktops: [],
+    desktop: null,
+    status: { state: 'closed' },
+    live: {},
+    notices: noNotices(),
+    diffs: {},
+    viewing: null,
+    setViewing: (sessionId) => {
+      set({ viewing: sessionId });
+      tellViewing();
+    },
+    setForeground: (active) => {
+      foreground = active;
+      tellViewing();
+    },
+    refreshLive,
+
+    async init() {
+      set({ unreadable: null });
+      try {
+        const { desktops, active } = await loadPaired();
+        set({ desktops, desktop: active, loaded: true });
+        if (active) connect(active);
+      } catch (err) {
+        set({ unreadable: (err as Error).message || 'The keychain gave no reason' });
+      }
+    },
+
+    async startOver() {
+      await removeAllDesktops();
+      await get().init();
+    },
+
+    async pair(payload, deviceName, route = 'lan') {
+      const link = {
+        addresses: payload.addresses, port: payload.port, desktopKey: payload.desktopKey,
+        accessKey: payload.accessKey, internet: payload.routes, route,
+      };
+      const { device, hello, address } = await pairWithDesktop(link, payload.code, deviceName);
+      const paired = desktopFromPairing(payload, device, hello, route === 'lan' ? address : payload.addresses[0], route);
+      // Paired before: this pairing takes the place of the old one, and keeps the name given here.
+      const before = get().desktops.filter((d) => d.desktopKey === paired.desktopKey && d.deviceId !== paired.deviceId);
+      const named = before.find((d) => d.renamed);
+      const desktop = named ? { ...paired, name: named.name, renamed: true } : paired;
+      await saveDesktop(desktop, { makeActive: true });
+      set({ desktops: [...get().desktops.filter((d) => d.deviceId !== desktop.deviceId && !before.includes(d)), desktop] });
+      startUsing(desktop);
+      await removeOlder(desktop).catch(() => {});
+    },
+
+    async switchTo(deviceId) {
+      const desktop = get().desktops.find((d) => d.deviceId === deviceId);
+      if (!desktop || get().desktop?.deviceId === deviceId) return;
+      startUsing(desktop);
+      await setActiveDesktop(deviceId);
+    },
+
+    async rename(deviceId, name) {
+      const desktop = get().desktops.find((d) => d.deviceId === deviceId);
+      const given = name.trim();
+      if (!desktop || !given || given === desktop.name) return;
+      const updated = { ...desktop, name: given, renamed: true };
+      put(updated);
+      await saveDesktop(updated);
+    },
+
+    async forget(deviceId = get().desktop?.deviceId) {
+      const gone = get().desktops.find((d) => d.deviceId === deviceId);
+      if (!gone) return;
+      const desktops = get().desktops.filter((d) => d !== gone);
+      const inUse = get().desktop?.deviceId === deviceId;
+      set({ desktops });
+      if (inUse) startUsing(desktops[0] ?? null);
+      await removeDesktop(gone);
+      if (inUse && desktops[0]) await setActiveDesktop(desktops[0].deviceId);
+    },
+
+    reconnect() {
+      if (client && get().status.state === 'offline') client.start();
+    },
+
+    checkConnection() {
+      const checked = client;
+      if (!checked) return;
+      if (get().status.state !== 'online') {
+        get().reconnect();
+        return;
+      }
+      checked.request('get-app-version', [], { timeoutMs: CHECK_TIMEOUT_MS }).catch((err) => {
+        // An error the computer sends back is an answer too.
+        if (err instanceof ConnectionError && client === checked) checked.restart();
+      });
+    },
+
+    async setRoute(route) {
+      const desktop = get().desktop;
+      if (!desktop || (desktop.route ?? 'lan') === route) return;
+      // In the list before it is saved: a name given, or the computer forgotten, meanwhile comes after it.
+      const updated = { ...desktop, route };
+      put(updated);
+      set({ status: { state: 'connecting' } });
+      connect(updated);
+      await saveDesktop(updated);
+      tellWindows('computer');
+    },
+  };
+});

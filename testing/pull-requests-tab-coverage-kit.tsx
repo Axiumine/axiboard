@@ -8,6 +8,7 @@ import { vi } from 'vitest';
 import { pageDeps, pageHas } from '../src/renderer/views/pull-requests/page-deps';
 import { renderProjectPullRequestsTab, prTabState } from '../src/renderer/views/pull-requests/tab';
 import type { Pr, PrTabState, Project } from '../src/renderer/views/pull-requests/tab';
+import { unmountIsland } from '../src/renderer/app/mount';
 
 export const REPO_A = '/work/demo-a';
 export const REPO_B = '/work/demo-b';
@@ -127,7 +128,12 @@ export async function mountTab(options: MountOptions = {}): Promise<Mounted> {
   if (options.draw !== false) await draw();
   return {
     project, state, body, api, seams, redraw: draw,
-    cleanup: () => { body.remove(); seams.restore(); },
+    // The roots go before the page does: a render React still has scheduled would run after jsdom is torn down and fail the run.
+    cleanup: () => {
+      act(() => { for (const node of [body, ...document.body.children]) unmountIsland(node, { sync: true }); });
+      body.remove();
+      seams.restore();
+    },
   };
 }
 

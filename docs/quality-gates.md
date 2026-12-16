@@ -25,9 +25,12 @@ The release never trusts the hooks: a hook can be skipped (`git push --no-verify
 | pre-push | unused locals, private members and imports | `noUnusedLocals` in `tsconfig.base.json` (typecheck), and ESLint `no-unused-vars` | none: no new one |
 | pre-push | import rules and cycles | dependency-cruiser (`.dependency-cruiser.cjs`) | zero new, `.dependency-cruiser-known-violations.json` |
 | pre-push | code caps, secrets of the whole tree | as above | as above |
-| pre-push | the phone app, when `shared/` changed | `scripts/pre-push-shared.mjs` | as before |
-| by hand: `npm run check` | everything the pre-push hook runs: the static checks, the tests with coverage and the coverage gate | `scripts/hooks.ts`, `npm run test:coverage` (node:test under c8, vitest) | all pass |
+| pre-commit | lint of the staged files of `companion/` | its own ESLint (`companion/eslint.config.js`), when its packages are installed | zero findings |
+| pre-push | typecheck and lint of `companion/`, when it or `shared/` changed and its packages are installed | `scripts/check-companion.ts` | zero errors, zero findings |
+| by hand: `npm run check` | everything the pre-push hook runs: the static checks, `companion/`'s too, the tests with coverage and the coverage gate | `scripts/hooks.ts`, `npm run test:coverage` (node:test under c8, vitest), Jest in `companion/` | all pass |
 | release tag; by hand (`integration`); a pull request from outside (`fast`) | everything `npm run check` runs, plus the workflows | `.github/actions/checks`, actionlint | as above |
+| the same | `companion/`: typecheck, lint, tests, known vulnerabilities, registry signatures | `.github/actions/companion-checks` | all pass; high and above; every signature valid |
+| the same | one version in the seven files that carry it | `scripts/version.mjs --check` | all the same |
 | the same | coverage per file | c8 and `@vitest/coverage-v8`, `scripts/check-coverage.ts` | new file 100%, no file with more uncovered lines, branches or functions than before, `.coverage-baseline.json` (when it lists no file, every file at 100%) |
 | release tag | coverage per file, strict | `scripts/check-coverage.ts --strict` (`npm run coverage:strict`) | every file at 100% lines, branches and functions, whatever `.coverage-baseline.json` still lists |
 | the same | type coverage per tsconfig | type-coverage `--strict`, `scripts/check-type-coverage.ts` | no project below its floor, `.type-coverage-baseline.json` |
@@ -38,7 +41,9 @@ The release never trusts the hooks: a hook can be skipped (`git push --no-verify
 | release tag | mutation score of the renderer | StrykerJS (`npm run test:mutation`, `stryker.config.mjs`) | `thresholds.break` (76) |
 | release tag | the packed Linux app, end to end: smoke, memory leaks, visual snapshots | Playwright (`npm run test:e2e`, `playwright.config.ts`) | all pass |
 
-A pull request from outside is a fork's or Dependabot's.
+A pull request from outside is a fork's or Dependabot's: it runs the suites of the apps it reaches (`.github/actions/scope`).
+
+`companion/` (Axiboard Mobile and Axiboard Remote) joined the repository after these gates. The caps, the strict options, Knip, dependency-cruiser, the coverage, Semgrep and Qodana do not hold it yet; secrets, licence headers, CodeQL and the dependency review do, as for the rest.
 
 ## Ratchets: 100% as the target, never less than today
 

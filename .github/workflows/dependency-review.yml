@@ -40,3 +40,6 @@ jobs:
           fail-on-severity: high
           # The app is also sold under its own licence: no copyleft in what it ships.
           deny-licenses: GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later, LGPL-2.1-only, LGPL-2.1-or-later, LGPL-3.0-only, LGPL-3.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later
+          # "BSD-3-Clause OR GPL-2.0": taken under the BSD licence. A tool of Expo's command line in companion/, which
+          # ships in no app (companion/src/licenses).
+          allow-dependencies-licenses: pkg:npm/node-forge

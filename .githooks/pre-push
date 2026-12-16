@@ -1,9 +1,10 @@
 #!/bin/sh
-# Before a push: the static checks of the whole tree, and the phone app's typecheck and tests when the pushed
-# commits change shared/. The tests run for a release, or by hand with npm run check (scripts/hooks.ts, scripts/pre-push-shared.mjs, docs/quality-gates.md).
+# Before a push: the static checks of the whole tree, and companion/'s typecheck and lint when the pushed commits
+# change it or shared/. The tests run for a release, or by hand with npm run check (scripts/hooks.ts,
+# scripts/check-companion.ts, docs/quality-gates.md).
 # npm install sets core.hooksPath to .githooks (scripts/install-hooks.mjs).
 cd "$(git rev-parse --show-toplevel)" || exit 1
 # A Node that engines.node accepts first on the PATH, found without a version manager (.githooks/use-node).
-# shellcheck source=.githooks/use-node
+# shellcheck source=/dev/null
 . .githooks/use-node
 exec node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/hooks.ts pre-push

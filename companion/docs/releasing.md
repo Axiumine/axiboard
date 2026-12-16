@@ -1,0 +1,122 @@
+# Releasing
+
+There are three ways to make a build:
+
+- **A tag**: GitHub Actions builds the Android APK and Axiboard Remote (the app for computers) with the desktop app, and puts them all in one draft GitHub release. This page starts there.
+- **A script on your computer**: it builds for Google Play or the App Store and uploads the build there. See [From your computer, to the stores](#from-your-computer-to-the-stores).
+- **An APK built on your computer**, without EAS or an Expo account: see [An APK from your computer](#an-apk-from-your-computer).
+
+Axiboard Remote alone can be built on your computer too: see [Axiboard Remote from your computer](#axiboard-remote-from-your-computer).
+
+The commands of this page run in `companion/`, unless they say otherwise.
+
+Local builds are made by hand, whenever you want one; only a tag starts the builds on GitHub.
+
+## A tag
+
+Axiboard, Axiboard Mobile and Axiboard Remote carry one version, and one tag releases them together. `npm run version:set -- 1.2.3`, in the root of the repository, writes it in the seven files that hold it. A release is the commit on `main` that numbers them, tagged with that number:
+
+```bash
+git tag v1.2.3 && git push origin v1.2.3
+```
+
+The **Release** workflow (`../.github/workflows/release.yml`) checks that the tag is the version every file carries, and stops before any build when it is not. It builds at once, beside the desktop app, an APK for arm64, signed with the key in the repository's secrets, and Axiboard Remote for macOS and Windows (on a Mac) and for Linux (on Linux).
+
+The tests, the typecheck and the lint of this app run beside the builds, with the gates of the desktop app (`../docs/quality-gates.md`), and hold none of them: a build can be downloaded from the run's artifacts as soon as it is made. When the builds have finished **and every gate passes**, one **draft** GitHub release holds the files of Axiboard, Axiboard Mobile and Axiboard Remote. Publishing it is up to you, on GitHub. When a build or a gate fails, no release is made: fix it on `main` and tag the next version.
+
+There is no iOS build: without a paid Apple Developer account there is nothing to sign it with. [From your computer, to the stores](#from-your-computer-to-the-stores) makes one when there is, and [An IPA to sign yourself](#an-ipa-to-sign-yourself) one for your own iPhone.
+
+From the Actions tab, **Release** also runs on a branch: it builds without a release, and the builds stay as workflow artifacts. The APK is made on `main` only: the signing key is for `main` and the `v*` tags.
+
+The APK is made as [An APK from your computer](#an-apk-from-your-computer) makes it: `expo prebuild` and Gradle, no EAS and no Expo account. Its version code is the number of commits, so a newer APK installs over an older one, and over one built on your computer from an older commit.
+
+## One-time setup (Android)
+
+The workflow signs the APK with the key `npm run build:apk` made on your computer, in `~/.config/axiboard-companion/`, so an APK from a release and one built at home install over each other. Add that key to the GitHub repository as two secrets of the `android-signing` environment (Settings › Environments), which only `main` and the `v*` tags may use:
+
+```bash
+base64 -i ~/.config/axiboard-companion/android-apk.keystore | gh secret set ANDROID_KEYSTORE_BASE64 --env android-signing
+gh secret set ANDROID_KEYSTORE_PASSWORD --env android-signing < ~/.config/axiboard-companion/android-apk.password
+```
+
+Without them the Android build stops with an error, and no release is made.
+
+## Installing
+
+- **Android**: download the APK on the phone and open it; allow installs from that source when asked. A newer APK installs over the old one and keeps the pairing.
+
+- **Axiboard Remote**: on macOS the dmg, on Windows the installer, on Linux the AppImage, the deb or the pacman package. None is signed with a paid certificate: macOS wants right-click › Open the first time, Windows shows SmartScreen (More info › Run anyway). A newer version installs over the old one and keeps the paired computers; on a Mac the system then asks once whether the new version may use the old one's key ("Axiboard Remote Safe Storage"): choose Always Allow. An Apple Developer ID would end both questions. There is no automatic update.
+
+## From your computer, to the stores
+
+Two scripts build on your computer and upload to the stores:
+
+```bash
+npm run release:android -- 1.2.3   # Google Play: a draft release on the internal testing track
+npm run release:ios -- 1.2.3       # App Store Connect, then TestFlight
+```
+
+Each one runs the tests, builds with `eas build --local` (the `production` profile: an App Bundle for Android, an App Store IPA for iOS) and uploads with `eas submit`. The version works as in a tag; when you leave it out, the script uses the version in `app.json`. The build is kept in `dist/`. `--no-submit` builds without uploading, and is the only way to build with uncommitted changes: an upload must come from a commit. `--no-test` skips the tests. `--help` lists the options.
+
+Nothing reaches users by itself. On Google Play the build is a draft, rolled out from Play Console. On iOS it lands in TestFlight; sending it for review is done in App Store Connect.
+
+Both commands are interactive, so the first time EAS asks for what it is missing (signing keys, store logins) and keeps it for next time. The signing keys live on EAS.
+
+### What each needs
+
+- **Both**: an EAS project for the app (`npx eas-cli@latest init`, which writes its id in `app.json`), and EAS logged in with the account that owns it (`npx eas-cli@latest whoami`).
+- **Android**: JDK 17 (`brew install openjdk@17`), the Android SDK (`ANDROID_HOME`, from Android Studio) and a [Google Play developer account](https://play.google.com/console/signup).
+- **iOS**: Xcode, CocoaPods and fastlane (`brew install cocoapods fastlane`), and a paid [Apple Developer Program](https://developer.apple.com/programs/) membership. A free Apple ID can sign a build for your own phone (Sideloadly, AltStore) but not for the App Store.
+
+### First time on Google Play
+
+1. In Play Console, create the app with the package name in `app.json`.
+2. `npm run release:android -- 1.0.0 --no-submit`. If EAS has no Android signing key for the app yet, the build offers to create one: accept. Upload the `.aab` from `dist/` by hand to a release on the internal testing track, because Google accepts an app's first upload only through Play Console.
+3. Create a Google service account with access to the app ([how](https://expo.fyi/creating-google-service-account)). The next `npm run release:android` asks for its JSON key and keeps it on EAS. Keep the file outside this repository.
+
+From then on, the script uploads by itself. The Play Store app and the APK from a GitHub release are signed with different keys, because Google signs store builds again with its own key. To switch from one to the other, uninstall the app and pair it again.
+
+### First time on App Store Connect
+
+The first `npm run release:ios` asks you to log in with the Apple ID of your developer account. EAS creates the distribution certificate and the provisioning profile. `eas submit` creates the app in App Store Connect if it is missing, and an App Store Connect API key for later uploads.
+
+To skip the Apple login on later uploads, put the app's Apple ID in `eas.json` as `submit.production.ios.ascAppId`. It is the number under App Store Connect › App Information.
+
+## An APK from your computer
+
+```bash
+npm run build:apk -- 1.2.3 --install
+```
+
+This builds an APK on your computer, with no EAS and no Expo account. `npx expo prebuild` generates the native project from `app.json`, and Gradle builds a release APK into `dist/`. With `--install`, the script installs it on the phone connected with USB; without it, copy the APK to the phone and open it there. The version works as in a tag. The version code is the number of commits, so a newer APK installs over an older one.
+
+The APK is signed with a key of your own, made the first time in `~/.config/axiboard-companion/`. Keep a copy of that folder: an update must be signed with the same key. The folder was `~/.config/axiboard-mobile/` until the app joined this repository: the script stops when it finds the key only there, and says how to copy it. The APK of a GitHub release is signed with this key too (see the [one-time setup](#one-time-setup-android)), so the two install over each other. The stores sign with other keys, so to switch from a store build to this one, uninstall the app first.
+
+It needs JDK 17 and the Android SDK, as the Google Play script does. The APK is for arm64 phones, which is nearly all of them; for others, set `ANDROID_ABIS` (for example `ANDROID_ABIS=armeabi-v7a,arm64-v8a`).
+
+## An IPA to sign yourself
+
+On a Mac with Xcode and CocoaPods, without any Apple account:
+
+```bash
+npx expo prebuild --platform ios && git checkout package.json
+xcodebuild -workspace ios/AxiboardMobile.xcworkspace -scheme AxiboardMobile -configuration Release \
+  -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath dist/ios CODE_SIGNING_ALLOWED=NO build
+mkdir -p dist/Payload && cp -R dist/ios/Build/Products/Release-iphoneos/AxiboardMobile.app dist/Payload/
+(cd dist && zip -qr -y Axiboard-Mobile-unsigned.ipa Payload && rm -r Payload ios)
+```
+
+Sideloadly or AltStore signs it with your own Apple ID and puts it on your iPhone; with a free one the app runs for seven days, then it must be signed again. With the iPhone connected, `npx expo run:ios --device --configuration Release` does it all through Xcode.
+
+## Axiboard Remote from your computer
+
+```bash
+npm run desktop:install     # once: Electron and its tools, in desktop/node_modules
+npm run desktop:build:mac   # on a Mac: a dmg and a zip, for Apple silicon and Intel
+npm run desktop:build:win   # an installer, for x64 and arm64
+npm run desktop:build:linux # an AppImage, a deb and a pacman package, x64
+```
+
+The files go to `dist/desktop/`. Nothing in Axiboard Remote is native, so a Mac builds it for all three (the pacman package needs `bsdtar`, which a Mac has). On Linux the Windows installer needs `wine`, and the Mac's build needs a Mac. A Mac build is signed ad hoc, a Windows one is not signed, whatever certificates the computer has.
+
+While changing the code, `npm run desktop:dev` runs it from Metro, with reload on save and data of its own in `~/.axiboard-remote-dev`; `npm run desktop:start` runs it as it is packed.

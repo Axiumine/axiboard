@@ -108,6 +108,13 @@ test('runGroups with no group passes at once, and runs in the repository when it
   assert.ok(ran.includes(`\n${fs.realpathSync(REPO)}\n`), ran);
 });
 
+test('runGroups runs a task in the folder it asks for, from the root', async (t) => {
+  const root = tempDir(t);
+  put(root, 'companion/x', '');
+  const { text } = await run('demo', [[js('cwd', 'process.stdout.write(process.cwd()); process.exit(1)', { cwd: 'companion/' })]], root);
+  assert.ok(text.includes(`\n${path.join(root, 'companion')}\n`), text);
+});
+
 test('runGroups does not fail a task that exits without reading its input', async (t) => {
   const root = tempDir(t);
   const input = 'x'.repeat(4 * 1024 * 1024);
@@ -141,7 +148,7 @@ function repository(t) {
     put(root, `node_modules/.bin/${name}`, body.join('\n'), 0o755);
   }
   for (const name of TASK_SCRIPTS) put(root, `scripts/${name}`, `require('node:fs').appendFileSync('${name}.log', 'ran\\n');\n`);
-  put(root, 'scripts/pre-push-shared.mjs', "import fs from 'node:fs';\nfs.writeFileSync('refs.log', fs.readFileSync(0, 'utf8'));\n");
+  put(root, 'scripts/check-companion.ts', "const fs = require('node:fs');\nfs.writeFileSync('refs.log', fs.readFileSync(0, 'utf8') + process.argv.slice(2).join(' '));\n");
   return { root, stubs };
 }
 
@@ -232,7 +239,7 @@ test('pre-commit fails, with the output of the check, when a check fails', async
   assert.equal(text, 'ok   check-code-caps.ts (Ns)\nFAIL secrets (Ns)\nnotes.md\npre-commit: failed. Fix the above, or see docs/quality-gates.md.\n');
 });
 
-test('pre-push runs the static checks, then the tests with coverage and the coverage gate, with git\'s refs on the standard input of the phone-app check', async (t) => {
+test('pre-push runs the static checks and no test, with git\'s refs on the standard input of the companion check', async (t) => {
   const { root, stubs } = repository(t);
   put(root, 'tracked.txt', 'x\n');
   git(root, 'add', 'tracked.txt');
@@ -249,7 +256,7 @@ test('pre-push runs the static checks, then the tests with coverage and the cove
       'ok   dependency-cruiser (Ns)',
       'ok   check-code-caps.ts (Ns)',
       'ok   secrets (Ns)',
-      'ok   phone app (shared/) (Ns)',
+      'ok   check-companion.ts (Ns)',
       'ok   tests with coverage (Ns)',
       'ok   check-coverage.ts (Ns)',
       'pre-push: all checks passed in Ns\n',
@@ -265,9 +272,9 @@ test('check runs the static checks, then the tests with coverage and the coverag
   const { root, stubs } = repository(t);
   const { status, text } = await hook('check', { root, refs: () => assert.fail('nothing is pushed') });
   assert.equal(status, 0, text);
-  assert.ok(text.endsWith('ok   tests with coverage (Ns)\nok   check-coverage.ts (Ns)\ncheck: all checks passed in Ns\n'), text);
+  assert.ok(text.endsWith('ok   check-companion.ts (Ns)\nok   tests with coverage (Ns)\nok   check-coverage.ts (Ns)\ncheck: all checks passed in Ns\n'), text);
   assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent test:coverage', 'run --silent typecheck']);
-  assert.equal(read(root, 'refs.log'), '');
+  assert.equal(read(root, 'refs.log'), '--all');
 });
 
 test('pre-push and check stop before any check on a Node that package.json does not accept, and say which one they need', async (t) => {
@@ -287,7 +294,7 @@ test('check does not run the tests when a static check fails', async (t) => {
   const { status, text } = await hook('check', { root, refs: () => '' });
   assert.equal(status, 1);
   assert.ok(text.startsWith('FAIL typecheck (Ns)\nfailed: run --silent typecheck\nok   check-strict-types.ts (Ns)\n'), text);
-  assert.ok(text.endsWith('ok   phone app (shared/) (Ns)\ncheck: failed. Fix the above, or see docs/quality-gates.md.\n'), text);
+  assert.ok(text.endsWith('ok   check-companion.ts (Ns)\ncheck: failed. Fix the above, or see docs/quality-gates.md.\n'), text);
   assert.equal(text.includes('tests'), false);
   assert.equal(callsOf(stubs, 'npm').includes('run --silent test:coverage'), false);
 });
@@ -329,7 +336,7 @@ test('the command line, in a repository of its own: the hooks and check pass and
   put(dir, 'node_modules/.bin/secretlint', '#!/bin/sh\nexit 0\n', 0o755);
   put(dir, 'node_modules/.bin/eslint', '#!/bin/sh\nexit 0\n', 0o755);
   for (const name of TASK_SCRIPTS) put(dir, `scripts/${name}`, '');
-  put(dir, 'scripts/pre-push-shared.mjs', "import fs from 'node:fs';\nfs.writeFileSync('refs.log', fs.readFileSync(0, 'utf8'));\n");
+  put(dir, 'scripts/check-companion.ts', "const fs = require('node:fs');\nfs.writeFileSync('refs.log', fs.readFileSync(0, 'utf8') + process.argv.slice(2).join(' '));\n");
   const options = { from: dir, cwd: dir, input: 'refs/heads/x 1 refs/heads/x 2\n' };
 
   const commit = cli('hooks.ts', ['pre-commit'], options);
@@ -342,7 +349,7 @@ test('the command line, in a repository of its own: the hooks and check pass and
   assert.equal(read(dir, 'refs.log'), options.input);
 
   put(stubs, 'failing', 'run --silent test:coverage\n');
-  const failed = cli('hooks.ts', ['pre-push'], options);
+  const failed = cli('hooks.ts', ['check'], options);
   assert.equal(failed.status, 1);
-  assert.match(failed.stderr, /FAIL tests with coverage \(\d+\.\ds\)\nfailed: run --silent test:coverage\npre-push: failed\./);
+  assert.match(failed.stderr, /FAIL tests with coverage \(\d+\.\ds\)\nfailed: run --silent test:coverage\ncheck: failed\./);
 });

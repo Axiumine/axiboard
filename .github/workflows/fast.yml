@@ -29,6 +29,23 @@ jobs:
           fetch-depth: 2
       # A change to Markdown files in the root and docs/ cannot break the suite.
       - id: scope
-        uses: ./.github/actions/docs-only
-      - if: steps.scope.outputs.docs-only != 'true'
+        uses: ./.github/actions/scope
+      - if: steps.scope.outputs.desktop == 'true'
         uses: ./.github/actions/checks
+
+  companion:
+    name: companion
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork || github.event.pull_request.user.login == 'dependabot[bot]'
+    # Our private runners. A pull request from a fork runs on a GitHub-hosted
+    # runner: code from outside never runs on our machines.
+    runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || fromJSON('["self-hosted","Linux","X64"]') }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      # A change that does not reach companion/ cannot break its suite.
+      - id: scope
+        uses: ./.github/actions/scope
+      - if: steps.scope.outputs.companion == 'true'
+        uses: ./.github/actions/companion-checks

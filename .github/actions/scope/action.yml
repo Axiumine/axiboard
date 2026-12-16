@@ -1,0 +1,36 @@
+name: Scope
+description: Says what a pull request can break, so that a suite it cannot affect can skip its steps. The desktop app is the root; companion/ is Axiboard Mobile and Axiboard Remote. A release asks nothing, and runs everything.
+outputs:
+  code:
+    description: '"false" when every changed file is a Markdown file in the root or under docs/; "true" otherwise, and whenever it cannot tell.'
+    value: ${{ steps.scope.outputs.code }}
+  desktop:
+    description: '"true" when some of the code is outside companion/, and whenever it cannot tell.'
+    value: ${{ steps.scope.outputs.desktop }}
+  companion:
+    description: '"true" when some of the code is in companion/, or in what it takes from the root, and whenever it cannot tell.'
+    value: ${{ steps.scope.outputs.companion }}
+runs:
+  using: composite
+  steps:
+    - id: scope
+      shell: bash
+      run: |
+        code=true
+        desktop=true
+        companion=true
+        # The merge commit of a pull request has the base as its first parent (checkout with fetch-depth 2).
+        # --no-renames: a file moved out of src/ into docs/ shows up as its old path too.
+        if files=$(git diff --no-renames --name-only HEAD^1 HEAD 2>/dev/null) && [ -n "$files" ]; then
+          changed=$(printf '%s\n' "$files" | grep -vE '^(docs/|[^/]+\.md$)' || true)
+          [ -n "$changed" ] || code=false
+          printf '%s' "$changed" | grep -qv '^companion/' || desktop=false
+          # shared/ is in both apps; companion/ also reads scripts/ (the licences, the hooks) and the licence of the root.
+          printf '%s' "$changed" | grep -qE '^(companion/|shared/|scripts/|\.github/|LICENSE$)' || companion=false
+        fi
+        {
+          echo "code=$code"
+          echo "desktop=$desktop"
+          echo "companion=$companion"
+        } >> "$GITHUB_OUTPUT"
+        echo "Code: $code. Desktop: $desktop. Companion: $companion."

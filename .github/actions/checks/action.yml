@@ -1,5 +1,5 @@
 name: Checks
-description: One version in package.json and package-lock.json, the static checks of the pre-push hook, the tests with the coverage gate and type coverage (docs/quality-gates.md).
+description: One version in every file that carries it, the static checks of the pre-push hook, the tests with the coverage gate and type coverage (docs/quality-gates.md).
 runs:
   using: composite
   steps:
@@ -16,15 +16,9 @@ runs:
       shell: bash
       run: node scripts/check-node.mjs
 
-    - name: package.json and package-lock.json carry one version
+    - name: One version in the seven files that carry it, companion/'s too
       shell: bash
-      run: |
-        version=$(node -p 'require("./package.json").version')
-        lock=$(node -p 'require("./package-lock.json").version')
-        if [ "$lock" != "$version" ]; then
-          echo "::error::package.json carries $version and package-lock.json $lock."
-          exit 1
-        fi
+      run: node scripts/version.mjs --check
 
     # The install fetches Electron and rebuilds better-sqlite3 for it: the
     # database tests run under Electron as Node.

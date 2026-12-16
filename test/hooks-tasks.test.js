@@ -30,6 +30,14 @@ test('missingHeaders lists the staged files that need the licence header and do 
     'testing/swapped.js': `${COPYRIGHT}\n${SPDX}\n`,
     'src/empty.tsx': '',
     'scripts/only-shebang.js': '#!/usr/bin/env node',
+    'companion/src/ok.tsx': `${HEADER}export {};\n`,
+    'companion/scripts/__tests__/node.test.js': `/** @jest-environment node */\n${HEADER}`,
+    'companion/modules/a/ios/Module.swift': 'import ExpoModulesCore\n',
+    'companion/modules/a/Module.kt': `${HEADER}package a\n`,
+    'companion/src/no-header.ts': '/** @jest-environment node */\nexport {};\n',
+    'companion/src/x.generated.ts': 'generated\n',
+    'companion/node_modules/dep/index.js': 'vendored\n',
+    'companion/app.json': '{}\n',
     'agent-guard.js': "'use strict';\n",
     'btw-hook.js': `${HEADER}`,
     'README.md': '# no header needed\n',
@@ -49,6 +57,8 @@ test('missingHeaders lists the staged files that need the licence header and do 
     'testing/swapped.js',
     'src/empty.tsx',
     'scripts/only-shebang.js',
+    'companion/modules/a/ios/Module.swift',
+    'companion/src/no-header.ts',
     'agent-guard.js',
   ]);
   assert.deepEqual(missingHeaders([], root), []);
@@ -105,6 +115,21 @@ test('pre-commit runs shellcheck on the shell scripts and the hooks, and actionl
   assert.deepEqual(missing.map((task) => task.name), ['check-code-caps.ts', 'secrets', 'eslint']);
 });
 
+test('pre-commit lints companion/ with its own ESLint, in its folder, and only when its packages are there', async (t) => {
+  const { preCommitTasks } = await load();
+  const root = tempDir(t);
+  const files = ['companion/src/a.tsx', 'src/b.ts', 'companion/README.md', 'companion/metro.config.js'];
+  const lint = (tasks) => tasks.filter((task) => task.name.startsWith('eslint'));
+  const options = ['--max-warnings', '0', '--no-warn-ignored', ...CACHE];
+  const desktop = { name: 'eslint', command: bin(root, 'eslint'), args: [...options, 'src/b.ts'] };
+  assert.deepEqual(lint(preCommitTasks(files, root, () => false)), [desktop]);
+
+  const own = put(root, 'companion/node_modules/.bin/eslint', '');
+  const companion = { name: 'eslint (companion/)', command: own, args: [...options, 'src/a.tsx', 'metro.config.js'], cwd: 'companion/' };
+  assert.deepEqual(lint(preCommitTasks(files, root, () => false)), [desktop, companion]);
+  assert.deepEqual(lint(preCommitTasks(['companion/src/a.tsx'], root, () => false)), [{ ...companion, args: [...options, 'src/a.tsx'] }]);
+});
+
 test('pre-commit leaves shellcheck and actionlint out for files that are neither scripts nor workflows', async () => {
   const { preCommitTasks } = await load();
   const never = () => assert.fail('no optional tool is asked about');
@@ -122,7 +147,7 @@ test('pre-commit asks the real PATH for the optional tools when it is not told',
   assert.equal(shell[1].command, path.join(path.resolve(__dirname, '..'), 'node_modules', '.bin', 'secretlint'));
 });
 
-test('pre-push runs the static checks side by side, then the tests with coverage, then the coverage gate, with the tracked files and git\'s refs', async (t) => {
+test('pre-push runs the static checks side by side, then the tests with coverage and the gate, with the tracked files and git\'s refs; check too', async (t) => {
   isolateGit(t);
   const { checkTasks, prePushTasks } = await load();
   const root = tempDir(t);
@@ -132,7 +157,7 @@ test('pre-push runs the static checks side by side, then the tests with coverage
   put(root, 'untracked.txt', 'u');
   git(root, 'add', 'b.txt', 'a dir/a.txt');
   const refs = 'refs/heads/x 1111 refs/heads/x 2222\n';
-  const [statics, tests, coverage] = prePushTasks(refs, root);
+  const [statics, ...rest] = prePushTasks(refs, root);
   assert.deepEqual(statics, [
     { name: 'typecheck', command: 'npm', args: ['run', '--silent', 'typecheck'] },
     { name: 'check-strict-types.ts', command: NODE, args: [TS, 'scripts/check-strict-types.ts'] },
@@ -145,11 +170,16 @@ test('pre-push runs the static checks side by side, then the tests with coverage
     { name: 'dependency-cruiser', command: 'npm', args: ['run', '--silent', 'deps'] },
     { name: 'check-code-caps.ts', command: NODE, args: [TS, 'scripts/check-code-caps.ts'] },
     { name: 'secrets', command: bin(root, 'secretlint'), args: ['--maskSecrets', 'a dir/a.txt', 'b.txt'] },
-    { name: 'phone app (shared/)', command: NODE, args: ['scripts/pre-push-shared.mjs'], input: refs },
+    { name: 'check-companion.ts', command: NODE, args: [TS, 'scripts/check-companion.ts'], input: refs },
   ]);
-  assert.deepEqual(tests, [{ name: 'tests with coverage', command: 'npm', args: ['run', '--silent', 'test:coverage'] }]);
-  assert.deepEqual(coverage, [{ name: 'check-coverage.ts', command: NODE, args: [TS, 'scripts/check-coverage.ts'] }]);
-  assert.deepEqual(checkTasks(root), [statics, tests, coverage].map((group, index) => (index === 0 ? prePushTasks('', root)[0] : group)), 'npm run check runs the same tasks, with no refs');
+  const gate = [{ name: 'check-coverage.ts', command: NODE, args: [TS, 'scripts/check-coverage.ts'] }];
+  const measured = [{ name: 'tests with coverage', command: 'npm', args: ['run', '--silent', 'test:coverage'] }];
+  assert.deepEqual(rest, [measured, gate]);
+  assert.deepEqual(checkTasks(root), [
+    [...statics.slice(0, -1), { name: 'check-companion.ts', command: NODE, args: [TS, 'scripts/check-companion.ts', '--all'] }],
+    measured,
+    gate,
+  ]);
 });
 
 test('pre-push in a repository with no tracked file hands secretlint no file', async (t) => {
@@ -164,7 +194,7 @@ test('pre-push in a repository with no tracked file hands secretlint no file', a
 test('pre-push and check read the repository of the hook when they are given no root', async () => {
   const { checkTasks, prePushTasks } = await load();
   const [statics] = prePushTasks('refs');
-  assert.deepEqual(checkTasks()[0], prePushTasks('')[0]);
+  assert.deepEqual(checkTasks()[0].slice(0, -1), prePushTasks('')[0].slice(0, -1));
   const secrets = statics.find((task) => task.name === 'secrets');
   assert.equal(secrets.command, path.join(path.resolve(__dirname, '..'), 'node_modules', '.bin', 'secretlint'));
   assert.ok(secrets.args.includes('package.json'));

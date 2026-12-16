@@ -6,13 +6,13 @@
  * has the whole pipeline and why each check runs where it does. The hooks are quick, about a minute at most: the
  * tests, and all the rest, run when a version is tagged, and its release waits for them.
  *
- *   pre-commit  what the staged files can break, in seconds: secrets, ESLint on the staged files, licence
- *               headers, code caps, shellcheck and actionlint (when installed).
+ *   pre-commit  what the staged files can break, in seconds: secrets, ESLint on the staged files (companion/
+ *               has its own), licence headers, code caps, shellcheck and actionlint (when installed).
  *   pre-push    the static checks of the whole tree side by side (typecheck, the strict-types ratchet, ESLint,
- *               Knip, dependency-cruiser, code caps, secrets, the phone app when shared/ changed), then the
- *               tests with coverage and the coverage gate (every file at 100%, the baseline lists what is
- *               not yet). CI runs the same checks again, plus type coverage.
- *   check       no hook (npm run check, by hand): the same tasks as pre-push, with no refs to give the phone-app check.
+ *               Knip, dependency-cruiser, code caps, secrets, and companion/'s own when it or shared/ changed), then
+ *               the tests with coverage and the coverage gate (every file at 100%, the baseline lists what is not
+ *               yet). CI runs the same checks again, plus type coverage.
+ *   check       no hook (npm run check, by hand): the same tasks as pre-push, companion/ checked whatever changed.
  *
  *   node scripts/hooks.ts pre-commit|pre-push|check
  *
@@ -28,7 +28,14 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const NODE = process.execPath;
 const TS = ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON'];
 const LINTED = /\.(?:[cm]?[jt]s|[jt]sx)$/;
-const HEADED = /^(?:src|shared\/src|scripts|test|testing)\/.*\.(?:ts|tsx|js|mjs|mts|cjs)$|^(?:agent-guard|btw-hook)\.js$/;
+const COMPANION = 'companion/';
+const HEADED = [
+  /^(?:src|shared\/src|scripts|test|testing|companion)\/.*\.(?:ts|tsx|js|mjs|mts|cjs)$/,
+  /^companion\/.*\.(?:kt|swift)$/,
+  /^(?:agent-guard|btw-hook)\.js$/,
+];
+/** What may come before the header: a #! line, and the environment Jest reads from a file's first comment alone. */
+const FIRST = /^#!|^\/\*\* @jest-environment /;
 const UNHEADED = [/(^|\/)node_modules\//, /^test\/fixtures\//, /^testing\/classic\//, /\.generated\./];
 const SPDX = '// SPDX-License-Identifier: GPL-3.0-only';
 const COPYRIGHT = '// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni';
@@ -39,6 +46,8 @@ interface Task {
   readonly command: string;
   readonly args: readonly string[];
   readonly input?: string;
+  /** The folder it runs in, from the root. Left out, the root. */
+  readonly cwd?: string;
 }
 
 interface Done {
@@ -78,35 +87,46 @@ function stagedFiles(root: string): string[] {
     .filter((file) => file !== '' && existsSync(join(root, file)));
 }
 
-/** Staged files that need the licence header and do not start with it (after a #! line). */
+/** Staged files that need the licence header and do not start with it (after a line of FIRST). */
 function missingHeaders(files: readonly string[], root: string = ROOT): string[] {
   return files.filter((file) => {
-    if (!HEADED.test(file) || UNHEADED.some((pattern) => pattern.test(file))) return false;
-    const lines = readFileSync(join(root, file), 'utf8').split('\n', 3);
-    const head = lines[0]?.startsWith('#!') ? lines.slice(1) : lines;
+    if (!HEADED.some((pattern) => pattern.test(file)) || UNHEADED.some((pattern) => pattern.test(file))) return false;
+    const text = readFileSync(join(root, file), 'utf8');
+    const lines = text.split('\n', 3);
+    const head = FIRST.test(text) ? lines.slice(1) : lines;
     return head[0] !== SPDX || head[1] !== COPYRIGHT;
   });
 }
 
-function preCommitTasks(files: readonly string[], root: string = ROOT, has: Context['has'] = onPath): Task[] {
+/** ESLint on the staged files: the desktop's with the one of the root, companion/'s with its own, when it is installed. */
+function lintTasks(files: readonly string[], root: string): Task[] {
   const linted = files.filter((file) => LINTED.test(file));
+  const desktop = linted.filter((file) => !file.startsWith(COMPANION));
+  const companion = linted.filter((file) => file.startsWith(COMPANION)).map((file) => file.slice(COMPANION.length));
+  const args = ['--max-warnings', '0', '--no-warn-ignored', ...ESLINT_CACHE];
+  const tasks: Task[] = [];
+  if (desktop.length > 0) tasks.push({ name: 'eslint', command: bin(root, 'eslint'), args: [...args, ...desktop] });
+  const own = bin(join(root, COMPANION), 'eslint');
+  if (companion.length > 0 && existsSync(own)) tasks.push({ name: 'eslint (companion/)', command: own, args: [...args, ...companion], cwd: COMPANION });
+  return tasks;
+}
+
+function preCommitTasks(files: readonly string[], root: string = ROOT, has: Context['has'] = onPath): Task[] {
   const shells = files.filter((file) => file.endsWith('.sh') || file.startsWith('.githooks/'));
   const workflows = files.filter((file) => /^\.github\/workflows\/.+\.ya?ml$/.test(file));
   const tasks: Task[] = [script('check-code-caps.ts')];
   if (files.length > 0) tasks.push({ name: 'secrets', command: bin(root, 'secretlint'), args: ['--maskSecrets', ...files] });
-  if (linted.length > 0) {
-    const args = ['--max-warnings', '0', '--no-warn-ignored', ...ESLINT_CACHE, ...linted];
-    tasks.push({ name: 'eslint', command: bin(root, 'eslint'), args });
-  }
+  tasks.push(...lintTasks(files, root));
   if (shells.length > 0 && has('shellcheck')) tasks.push({ name: 'shellcheck', command: 'shellcheck', args: shells });
   if (workflows.length > 0 && has('actionlint')) tasks.push({ name: 'actionlint', command: 'actionlint', args: workflows });
   return tasks;
 }
 
-function prePushTasks(refs: string, root: string = ROOT): Task[][] {
+/** The static checks of the whole tree, with the ones of companion/ as `companion` says. */
+function staticTasks(companion: Task, root: string): Task[] {
   // eslint-disable-next-line sonarjs/no-os-command-from-path -- git from the PATH, as every hook
   const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root }).toString('utf8').split('\0').filter(Boolean);
-  const statics: Task[] = [
+  return [
     { name: 'typecheck', command: 'npm', args: ['run', '--silent', 'typecheck'] },
     script('check-strict-types.ts'),
     { name: 'eslint', command: bin(root, 'eslint'), args: ['.', '--max-warnings', '0', '--concurrency', 'auto', ...ESLINT_CACHE] },
@@ -114,15 +134,22 @@ function prePushTasks(refs: string, root: string = ROOT): Task[][] {
     { name: 'dependency-cruiser', command: 'npm', args: ['run', '--silent', 'deps'] },
     script('check-code-caps.ts'),
     { name: 'secrets', command: bin(root, 'secretlint'), args: ['--maskSecrets', ...tracked] },
-    { name: 'phone app (shared/)', command: NODE, args: ['scripts/pre-push-shared.mjs'], input: refs },
+    companion,
   ];
-  // The tests are measured, and the coverage gate (the ratchet while .coverage-baseline.json lists files, 100% of every file when it lists none) reads the result.
+}
+
+/** The static checks, then the tests with coverage, then the coverage gate (the ratchet while .coverage-baseline.json lists files, 100% of every file when it lists none). */
+function gated(statics: Task[]): Task[][] {
   return [statics, [{ name: 'tests with coverage', command: 'npm', args: ['run', '--silent', 'test:coverage'] }], [script('check-coverage.ts')]];
 }
 
-/** What `npm run check` runs: the same as the pre-push hook (nothing is being pushed, so git gives no refs). */
+function prePushTasks(refs: string, root: string = ROOT): Task[][] {
+  return gated(staticTasks({ ...script('check-companion.ts'), input: refs }, root));
+}
+
+/** What `npm run check` runs: nothing is being pushed, so companion/ is checked whatever changed, its tests too. */
 function checkTasks(root: string = ROOT): Task[][] {
-  return prePushTasks('', root);
+  return gated(staticTasks(script('check-companion.ts', '--all'), root));
 }
 
 /**
@@ -139,7 +166,7 @@ function taskEnvironment(root: string, env: NodeJS.ProcessEnv = process.env): No
 
 function run(task: Task, root: string, env: NodeJS.ProcessEnv): Promise<Done> {
   const started = performance.now();
-  const child = spawn(task.command, task.args, { cwd: root, env });
+  const child = spawn(task.command, task.args, { cwd: join(root, task.cwd ?? ''), env });
   let output = '';
   child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString('utf8')));
   child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString('utf8')));

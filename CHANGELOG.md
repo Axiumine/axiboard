@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The OpenTUI skill, for building terminal user interfaces, is one of the installers that come with the app, in a new category, Developer tools.
+
 ## [1.14.1] - 2026-12-16
 
 ### Changed

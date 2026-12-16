@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { SentFile } from '../../shared/src/notifications-model';
 import type { FileChunk, SentUploadAnswer } from '../../shared/src/remote/dto-files';
-import { fileProblem } from '../../shared/src/send-model';
+import { SENT_PIECE_BYTES, fileProblem } from '../../shared/src/send-model';
 import { checkEntryName } from './file-management';
 import { FinishedUploads, UPLOAD_INTERRUPTED, dropPart, moveIntoPlace, partFile, readPiece, writePiece } from './file-pieces';
 
@@ -169,7 +169,7 @@ export class SentFiles {
     const found = this.find(id, device);
     if (!found) return { ok: false, error: GONE };
     try {
-      return readPiece(found.file, offset);
+      return readPiece(found.file, offset, SENT_PIECE_BYTES);
     } catch {
       return { ok: false, error: GONE };
     }

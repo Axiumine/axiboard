@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Send, in the notification center: a text and files, up to 500 MB each, from the computer to your phones and the computers with Axiboard Remote, from one of them to the computer, or from one to the others. Write, drop or choose the files (on a phone, pick files, photos and videos) and tick who gets it. It arrives as a notification on each, read on one and still to read on the others; its files are saved where you want them, and wait on the computer for who is offline. A device whose app is older is shown as one to update.
+
 ## [1.16.0] - 2026-12-16
 
 ### Added

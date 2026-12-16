@@ -49,8 +49,9 @@ export type Uploaded = { relativePath: string; name: string };
 /** One piece of a file on its way: where it goes in the file, its bytes, and whether they are the last. */
 export type Outgoing = { offset: number; base64: string; last: boolean };
 
-/** How a transfer is followed: what it moved so far, whether to stop, and what to do while the computer is out of reach. */
+/** How a transfer is followed: what it moved so far, whether to stop, and what to do while the computer is out of reach. `pieceBytes` is how much goes at a time. */
 export type Following = {
+  pieceBytes?: number;
   onProgress?: (moved: number, size: number) => void;
   cancelled?: () => boolean;
   waitForConnection?: () => Promise<void>;
@@ -67,12 +68,12 @@ export type Following = {
 export async function sendPieces<A extends { ok?: boolean; error?: string }>(
   reader: PieceReader,
   put: (piece: Outgoing) => Promise<A>,
-  { onProgress, cancelled = () => false, waitForConnection, onWaiting }: Following,
+  { pieceBytes = UPLOAD_CHUNK_BYTES, onProgress, cancelled = () => false, waitForConnection, onWaiting }: Following,
 ): Promise<A> {
   let offset = 0;
   for (;;) {
     if (cancelled()) throw new DownloadCancelled();
-    const bytes = await reader.read(UPLOAD_CHUNK_BYTES);
+    const bytes = await reader.read(pieceBytes);
     const last = offset + bytes.length >= reader.size;
     // Nothing more to read before the end: the file got shorter.
     if (!bytes.length && !last) throw new Error(`The file changed on the ${DEVICE} while it uploaded.`);

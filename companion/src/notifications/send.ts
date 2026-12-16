@@ -4,7 +4,7 @@ import * as Crypto from 'expo-crypto';
 import { Alert } from 'react-native';
 
 import type { SentUploadAnswer } from '@axiboard/shared/remote/dto-files';
-import { sendProblem, type SendAnswer } from '@axiboard/shared/send-model';
+import { SENT_PIECE_BYTES, sendProblem, type SendAnswer } from '@axiboard/shared/send-model';
 
 import { barProgress, DownloadCancelled, keptAwake, oneTransfer, showInBar } from '@/files/download';
 import { ABORT_TIMEOUT_MS, CHUNK_TIMEOUT_MS, sendPieces, withFile, type UploadItem } from '@/files/upload';
@@ -22,7 +22,7 @@ async function bring({ uri, name }: UploadItem): Promise<string> {
   const upload = Crypto.randomUUID();
   const put = (piece: object) => request('upload-sent-file-chunk', [name, { upload, offset: 0, ...piece }], { timeoutMs: CHUNK_TIMEOUT_MS });
   try {
-    const answer = await withFile(uri, (reader) => sendPieces<SentUploadAnswer>(reader, (piece) => put({ ...piece, size: reader.size }), barProgress));
+    const answer = await withFile(uri, (reader) => sendPieces<SentUploadAnswer>(reader, (piece) => put({ ...piece, size: reader.size }), { ...barProgress, pieceBytes: SENT_PIECE_BYTES }));
     if (!answer.file) throw new Error('The computer did not take the file');
     return answer.file.id;
   } catch (err) {

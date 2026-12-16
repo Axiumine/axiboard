@@ -13,7 +13,7 @@ const { memoryDatabase } = require('../testing/memory-sqlite');
 
 const { KEEP_MS, SentFiles, UNSENT_MS } = require(paths.file('sent-files'));
 const { NotificationStore } = require(paths.file('notification-center'));
-const { DESKTOP, MAX_SENT_FILE_BYTES } = require(paths.file('shared/src/send-model'));
+const { DESKTOP, MAX_SENT_FILE_BYTES, SENT_PIECE_BYTES } = require(paths.file('shared/src/send-model'));
 
 function setup(t, deps = {}) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sent-files-'));
@@ -132,6 +132,16 @@ test('only who it was sent to reads a file', (t) => {
   assert.deepEqual(h.files.find(file.id, DESKTOP), { file: path.join(h.dir, file.id), name: 'a.txt' });
   for (const stranger of ['phone', 'watch', '']) assert.match(h.files.read(file.id, stranger, 0).error, /no longer available/);
   assert.equal(h.files.find('nothing', 'tablet'), null);
+});
+
+test('a large file comes a piece at a time', (t) => {
+  const h = setup(t);
+  const text = 'x'.repeat(SENT_PIECE_BYTES + 3);
+  const file = h.bring('phone', 'a.bin', text);
+  h.files.send([file.id], 'phone', 's1');
+  h.name('tablet', 's1');
+  const piece = offset => Buffer.from(h.files.read(file.id, 'tablet', offset).base64, 'base64').length;
+  assert.deepEqual([piece(0), piece(SENT_PIECE_BYTES)], [SENT_PIECE_BYTES, 3]);
 });
 
 test('a file that is not in its folder any more is said to be gone', (t) => {

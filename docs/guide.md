@@ -147,6 +147,16 @@ The bell before the gear, on top of the sidebar, opens every notification you go
 - **Delete all** asks first, and leaves what arrived after the list you were looking at.
 - **On a paired phone** the same list is the Notifications tab: what you read or archive there is read or archived here.
 
+#### Send
+
+**Send**, beside the title of the notification center, is for a text and files from one of your devices to the others: from the computer to the phones and to the computers with Axiboard Remote, from one of them to the computer, or from one to another.
+
+- **Write** something, add **files**, or both. On a computer, drop the files anywhere in the window or choose them; on a phone, pick files, or photos and videos. Up to 20 files of 500 MB each, and 10,000 characters.
+- **To**: every device, or the ones you tick. One that is offline gets it when it connects. One whose app is from before Send cannot get it, and says so: update it.
+- **Who gets it** has a line of its own in Unread, *From* the device that sent it, and a system notification. A click opens its text, to copy, and its files, to save. What you read on one device is still to read on the others.
+- **The files** wait on the computer, in Axiboard's data folder, and travel encrypted like everything else between your devices. They go with the last notification that has them, or after 30 days: the notification then says that they are no longer available. A transfer that is interrupted goes on from where it was.
+- An iPhone shows what was sent when the app is opened; Android at once, while it stays connected in the background.
+
 Settings › Notifications says which notifications there are at all (a session that needs you, one that finishes, an agent's), whether the bell has the number, and after how many days the read ones are archived and the archived ones deleted (never, unless you choose).
 
 ### Session Overview

@@ -12,6 +12,12 @@ const DESKTOP = 'desktop';
 
 const MB = 1024 * 1024;
 const MAX_SENT_FILE_BYTES = 500 * MB;
+/**
+ * A file travels in pieces this big. The computer encrypts them on the thread
+ * that answers its windows too: with 2 MB each one held it for some 150 ms, with
+ * these for less than 20, and a file came faster.
+ */
+const SENT_PIECE_BYTES = 512 * 1024;
 const MAX_SENT_FILES = 20;
 const MAX_SENT_TEXT = 10_000;
 
@@ -73,4 +79,4 @@ function targetNote({ online, ready }: SendTarget): string {
 
 export type { SendTarget, SendTo, SendAnswer };
 
-export { DESKTOP, MAX_SENT_FILE_BYTES, MAX_SENT_FILES, MAX_SENT_TEXT, sentTitle, filesText, sentSummary, fileProblem, sendProblem, pickTarget, targetNote };
+export { DESKTOP, MAX_SENT_FILE_BYTES, SENT_PIECE_BYTES, MAX_SENT_FILES, MAX_SENT_TEXT, sentTitle, filesText, sentSummary, fileProblem, sendProblem, pickTarget, targetNote };

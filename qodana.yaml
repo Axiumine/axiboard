@@ -89,9 +89,10 @@ exclude:
   # Two reasons, one entry (Qodana reads the first entry of a name):
   # - The page stubs of the golden harness are template strings of JavaScript that the harness injects ahead of the code
   #   under test: the declarations in them are read, as globals, by scripts loaded after them, which Qodana cannot see.
-  # - Qodana reports private members of three classes as unused although the class reads them through `this` (`versions`
-  #   in `version()`, `ringColors` in the chart call, `read` in `load()`): a false positive of its TypeScript analysis,
-  #   which reports other private members of the same classes as used. tsc and ESLint check them.
+  # - Qodana reports private members of five classes as unused although the class reads them through `this` (`versions`
+  #   in `version()`, `ringColors` in the chart call, `read` in `load()`, `listeners` in `subscribe()`, `onChange` in
+  #   `notify()`): a false positive of its TypeScript analysis, which reports other private members of the same classes
+  #   as used. tsc and ESLint check them.
   - name: JSUnusedLocalSymbols
     paths:
       - testing/golden/r13b/file-panel.fixtures.ts
@@ -100,6 +101,8 @@ exclude:
       - src/renderer/views/pull-requests/tab-ctl.ts
       - src/renderer/views/task-manager/controller.ts
       - src/renderer/views/task-manager/disk-dirs.ts
+      - src/renderer/views/session-config-form/form-model.ts
+      - src/renderer/views/settings/field-state.ts
   - name: All
     paths:
       - node_modules

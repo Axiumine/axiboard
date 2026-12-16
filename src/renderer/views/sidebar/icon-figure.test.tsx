@@ -9,21 +9,27 @@ import type { UsageData } from '../../../../shared/src/usage-chart';
 test('a short number leaves the icon at its sides, the same at both', () => {
   const one = figureShape('3');
   const two = figureShape('12');
-  expect([one.fitted, two.fitted]).toEqual([false, false]);
+  expect(two.width).toBeCloseTo(one.width * 2);
+  expect(two.width).toBeLessThan(1);
   expect(two.side).toBeGreaterThan(0);
   expect(one.side).toBeGreaterThan(two.side);
   expect(one.side).toBeLessThan(0.5);
 });
 
-test('a long one takes the whole width, squeezed to the box', () => {
-  for (const text of ['1.11.0', '100%', '10/12', '1.11.0-test.1']) expect(figureShape(text), text).toEqual({ fitted: true, side: 0 });
+test('a long one is wider than the box, and the icon gives way to all of it', () => {
+  for (const text of ['1.11.0', '100%', '10/12', '1.11.0-test.1']) {
+    expect(figureShape(text).width, text).toBeGreaterThan(1);
+    expect(figureShape(text).side, text).toBe(0);
+  }
 });
 
-test('one that just fits is not squeezed, and the icon gives way to all of it', () => {
-  expect(figureShape('19%')).toEqual({ fitted: false, side: 0 });
+test('one that just fits leaves nothing of the icon beside it', () => {
+  const { width, side } = figureShape('19%');
+  expect(width).toBeLessThan(1);
+  expect(side).toBe(0);
 });
 
-test('the number stays in the box', () => {
+test('the number stays in the height of the box', () => {
   expect(FIGURE.baseline).toBeLessThanOrEqual(FIGURE.box);
   expect(FIGURE.top).toBeLessThan(FIGURE.baseline - FIGURE.fontSize * 0.7);
 });

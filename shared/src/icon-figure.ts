@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A number in the lower part of an icon, as the sidebar's icons have it on the
 // desktop and the tabs on the phone: how wide it is, and how much of the icon
-// gives way to it. The number takes no room of its own: it stays in the icon's
-// box, and a long one is squeezed to its width.
+// gives way to it. The number takes no room of its own, and always has the same
+// size: a long one, such as the version, comes out of the icon at both sides.
 
 import { formatPercent, memoryTotals } from './usage-chart';
 import type { UsageData } from './usage-chart';
@@ -19,13 +19,13 @@ const DIGIT = 0.62;
 const WIDTHS: Readonly<Record<string, number>> = { '.': 0.28, '/': 0.38, '-': 0.45, '%': 0.87 };
 
 /**
- * The shape of `text`: `fitted` when it must be squeezed to the box's width,
- * and `side`, what stays of the icon at each side of it, as a share of the box
- * (0 when it takes the whole width).
+ * The shape of `text`, in shares of the box: about how wide it is (over 1 when
+ * it comes out of the icon), and `side`, what stays of the icon at each side of
+ * it (0 when it takes the whole width).
  */
-function figureShape(text: string): { fitted: boolean; side: number } {
+function figureShape(text: string): { width: number; side: number } {
   const width = Array.from(text).reduce((sum, char) => sum + (WIDTHS[char] ?? DIGIT), 0) * FIGURE.fontSize;
-  return { fitted: width > FIGURE.box, side: Math.max(0, (FIGURE.box - width) / 2 - GAP) / FIGURE.box };
+  return { width: width / FIGURE.box, side: Math.max(0, (FIGURE.box - width) / 2 - GAP) / FIGURE.box };
 }
 
 /** The Task Manager's number: what Axiboard and its sessions use of the memory installed ('19%'); empty before a measurement. */

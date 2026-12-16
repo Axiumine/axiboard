@@ -46,12 +46,12 @@ test('before the Files view starts, the dropped files alone are counted', async 
   expect(tabFigures.get()).toEqual({ plans: '48', files: '2' });
 });
 
-test('the version is drawn over the gear, squeezed to its box, and the button keeps its icon and name', async () => {
+test('the version is drawn over the gear at the size of the other numbers, and the button keeps its icon and name', async () => {
   await act(() => startTabFigures());
   const gear = button('#global-settings-btn');
   expect(figure('#global-settings-btn')).toBe('1.11.0');
   expect(gear.querySelector('.tab-figure')?.getAttribute('aria-hidden')).toBe('true');
-  expect(gear.querySelector('.tab-figure text')?.getAttribute('textLength')).toBe('24');
+  expect(gear.querySelector('.tab-figure text')?.hasAttribute('textLength')).toBe(false);
   expect(gear.style.getPropertyValue('--figure-side')).toBe('0.0%');
   expect(gear.querySelectorAll('svg:not(.tab-figure)')).toHaveLength(1);
   expect(gear.getAttribute('aria-label')).toBe('Global settings');
@@ -62,7 +62,6 @@ test('a short number leaves the icon at its sides, and goes with an empty text',
   act(() => { setTabFigure('projects', 3); });
   const projects = button('[data-tab="projects"]');
   expect(figure('[data-tab="projects"]')).toBe('3');
-  expect(projects.querySelector('.tab-figure text')?.hasAttribute('textLength')).toBe(false);
   expect(Number.parseFloat(projects.style.getPropertyValue('--figure-side'))).toBeGreaterThan(25);
   act(() => { setTabFigure('projects', ''); });
   expect(projects.querySelector('.tab-figure')).toBeNull();

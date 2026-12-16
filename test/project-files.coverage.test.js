@@ -85,3 +85,20 @@ test('a file is opened by the system where the project allows it, and the refusa
   await assert.rejects(files.openFileExternally(path.join(root, 'folder'), root, shell), /Not a file/);
   await assert.rejects(files.openFileExternally(path.join(root, 'a.txt'), root, { openPath: async () => 'no program for this file' }), /no program for this file/);
 });
+
+test('a picture is read with the version of its bytes when that is asked for, and the folders come first in whatever order the folder lists them', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'project-files-cov-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, 'picture.png'), Buffer.from([1, 2, 3]));
+  fs.mkdirSync(path.join(dir, 'a-folder'));
+  const picture = files.readProjectFile(dir, 'picture.png', { withVersion: true });
+  assert.equal(picture.base64, Buffer.from([1, 2, 3]).toString('base64'));
+  assert.match(picture.version, /^[0-9a-f]{40}$/);
+  assert.equal('version' in files.readProjectFile(dir, 'picture.png'), false);
+  const list = fs.readdirSync;
+  for (const order of [1, -1]) {
+    const mocked = t.mock.method(fs, 'readdirSync', (target, options) => list.call(fs, target, options).sort((a, b) => order * a.name.localeCompare(b.name)));
+    assert.deepEqual(files.listProjectDirectory(dir).map((entry) => entry.name), ['a-folder', 'picture.png']);
+    mocked.mock.restore();
+  }
+});

@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { manageProjectEntry, createProjectEntry, copyName, entryExists, resolveTargetFolder, pasteProjectEntry } = require(srcPaths.file('file-management'));
+const { manageProjectEntry, createProjectEntry, copyName, entryExists, checkEntryName, resolveTargetFolder, pasteProjectEntry } = require(srcPaths.file('file-management'));
 
 function fixture(t) {
   const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-file-cov-')));
@@ -68,4 +68,9 @@ test('a link is pasted as a link, never followed', { skip: process.platform === 
   assert.equal(pasted.newRelativePath, path.join('to', 'link.txt'));
   assert.equal(fs.lstatSync(path.join(root, 'to', 'link.txt')).isSymbolicLink(), true);
   assert.equal(fs.readlinkSync(path.join(root, 'to', 'link.txt')), 'real.txt');
+});
+
+test('an entry name is one name: text, not empty, not a dot, and with no separator', () => {
+  assert.doesNotThrow(() => checkEntryName('notes.md'));
+  for (const bad of [5, null, '', '  ', '.', '..', 'a/b', 'a\\b', 'a\0b']) assert.throws(() => checkEntryName(bad), /without path separators/, String(bad));
 });

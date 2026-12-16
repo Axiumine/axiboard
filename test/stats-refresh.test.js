@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { runStatsCommand, refreshStatsCache } = require(srcPaths.file('stats-refresh'));
 
-function ptyFixture(t, { writeError = false, timeoutMs = 10000 } = {}) {
+function ptyFixture(t, { writeError = false, killError = false, timeoutMs = 10000 } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let onData, onExit, killed = 0;
   const writes = [];
@@ -18,7 +18,7 @@ function ptyFixture(t, { writeError = false, timeoutMs = 10000 } = {}) {
         if (writeError) throw new Error('closed');
         writes.push(value);
       },
-      kill() { killed++; },
+      kill() { killed++; if (killError) throw new Error('already gone'); },
       onData(fn) { onData = fn; return { dispose() {} }; },
       onExit(fn) { onExit = fn; return { dispose() {} }; },
     }),
@@ -108,6 +108,41 @@ test('reports a failed PTY write and stops the process', async t => {
   assert.equal(p.kills(), 1);
 });
 
+test('a second end of the command, after stats came out, changes nothing', async t => {
+  const p = ptyFixture(t);
+  p.data('Current streak: 2 days');
+  p.exit(0);
+  assert.deepEqual(await p.result, { error: null });
+  assert.equal(p.kills(), 1);
+});
+
+test('a process that cannot be stopped does not hold up the answer', async t => {
+  const p = ptyFixture(t, { killError: true });
+  p.data('Current streak: 2 days');
+  assert.deepEqual(await p.result, { error: null });
+  assert.equal(p.kills(), 1);
+});
+
+test('a Down that waits to be sent is dropped when the selection went to Yes by itself', async t => {
+  const p = ptyFixture(t);
+  p.data(noSelected);
+  p.data(yesSelected);
+  t.mock.timers.tick(1000);
+  assert.deepEqual(p.writes, []);
+  t.mock.timers.tick(10000);
+  assert.match((await p.result).error, /timed out/);
+});
+
+test('an Enter that waits to be sent is dropped when the selection went back to No', async t => {
+  const p = ptyFixture(t);
+  p.data(yesSelected);
+  p.data(noSelected);
+  t.mock.timers.tick(1000);
+  assert.deepEqual(p.writes, []);
+  t.mock.timers.tick(10000);
+  assert.match((await p.result).error, /timed out/);
+});
+
 test('reports a failed spawn', async () => {
   const result = await runStatsCommand({ spawn() { throw new Error('ENOENT'); } });
   assert.match(result.error, /Could not start/);
@@ -181,3 +216,13 @@ test('a first successful cache creation succeeds', async t => {
   }, c.now);
   assert.equal(result.statsError, null);
 });
+
+for (const [name, content] of [['an array', '[]'], ['null', 'null'], ['a number', '5']]) {
+  test(`a cache that holds ${name} is no cache`, async t => {
+    const c = cacheFixture(t, null);
+    fs.writeFileSync(c.file, content);
+    const result = await refreshStatsCache(c.file, async () => ({ error: null }), c.now);
+    assert.match(result.statsError, /readable cache/);
+    assert.equal(result.stats, null);
+  });
+}

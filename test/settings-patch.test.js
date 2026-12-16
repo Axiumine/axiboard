@@ -116,6 +116,15 @@ test('the settings announced and returned are the ones stored after the side eff
   assert.deepEqual(ctx.events, [['global-settings-changed', { settings: expected, changed: ['languageServers'] }]]);
 });
 
+test('a patch of editorPrefs with none stored yet, or stored as something else, becomes the editor preferences', async () => {
+  const fresh = setup();
+  assert.equal((await fresh.patcher.patch('global', { editorPrefs: { vim: true } })).ok, true);
+  assert.deepEqual(fresh.store.global.editorPrefs, { vim: true });
+  const odd = setup({ global: { editorPrefs: 'broken' } });
+  assert.equal((await odd.patcher.patch('global', { editorPrefs: { minimap: false } })).ok, true);
+  assert.deepEqual(odd.store.global.editorPrefs, { minimap: false });
+});
+
 test('a patch of editorPrefs is merged into the stored ones', async () => {
   const { patcher, store, events } = setup({ global: { editorPrefs: { minimap: false } } });
   const result = await patcher.patch('global', { editorPrefs: { vim: true } });

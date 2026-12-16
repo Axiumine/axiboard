@@ -77,7 +77,6 @@ export function runStatsCommand({ spawn, shell, args, options, timeoutMs = 10000
     function sendAfterRender(key: string, delay: number): void {
       inputTimer = setTimeout(() => {
         inputTimer = null;
-        if (settled) return;
         // Recheck in case another render changed the selection while waiting.
         const selected = selectedTrustOption(stripTerminal(output));
         if (key === '\r' ? selected !== 'yes' : selected !== 'no') return;

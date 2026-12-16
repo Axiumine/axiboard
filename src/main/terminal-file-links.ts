@@ -69,8 +69,8 @@ export function parseTerminalFileReference(reference: unknown, { platform = proc
     url.hash = '';
     try {
       if (scheme === 'file:') {
+        // Only this computer: any other host fails here, and URL reads localhost as an empty host.
         if (!/^file:\/\/(?:localhost)?\//i.test(reference)) return [];
-        if (url.hostname && url.hostname !== 'localhost') return [];
         value = fileURLToPath(url, { windows: platform === 'win32' });
       } else {
         if (url.hostname !== 'file') return [];
@@ -95,7 +95,6 @@ export function parseTerminalFileReference(reference: unknown, { platform = proc
     }
     if (platform === 'win32' && !/^[a-z]:[/\\]/i.test(candidate.path)) return [];
     const filePath = paths.normalize(candidate.path);
-    if (/^[/\\]{2}/.test(filePath)) return [];
     return [{ filePath, ...(candidate.line ? { line: candidate.line, column: candidate.column } : {}),
       ...(uriLocation.line ? { line: uriLocation.line, column: uriLocation.column } : {}) }];
   });

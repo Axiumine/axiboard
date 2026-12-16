@@ -40,7 +40,6 @@ export function checkUiSource(source: string): string[] {
     return [`The source could not be read: ${(err as Error).message}`];
   }
   for (const error of result.meta.errors) {
-    if (error.severity === 'warning') continue;
     const where = error.statementId ? ` (in "${error.statementId}")` : '';
     problems.push(`${error.message}${where}`);
   }

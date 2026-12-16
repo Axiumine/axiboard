@@ -2985,7 +2985,7 @@
       "count": 1
     }
   },
-  "src/main/main-types.ts": {
+  "src/main/main-types.d.ts": {
     "@typescript-eslint/no-duplicate-type-constituents": {
       "count": 5
     },

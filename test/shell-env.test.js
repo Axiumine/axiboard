@@ -40,6 +40,12 @@ test('terminalEnvLaunch: zsh through ZDOTDIR, bash through --rcfile without -l, 
   assert.ok(!gitBash.args[1].includes('\\'));
 });
 
+test('terminalEnvLaunch: sh with no ENV of its own passes on an empty one', () => {
+  const sh = terminalEnvLaunch('/bin/sh', FILES, { wrapperDir: '/data/shell-env', env: { HOME: '/home/dev' }, args: ['-l', '-i'], windows: false });
+  assert.equal(sh.env.ENV, path.join('/data/shell-env', 'sh', 'env'));
+  assert.equal(sh.env.AXIBOARD_USER_ENV, '');
+});
+
 test('terminalEnvLaunch leaves the terminal alone without files, without a POSIX shell, and drops a path with a line break', () => {
   const env = { HOME: '/home/dev' };
   for (const [shell, files] of [['/bin/zsh', []], ['/bin/zsh', undefined], ['/opt/homebrew/bin/fish', FILES], ['powershell.exe', FILES], ['wsl.exe', FILES]]) {

@@ -21,5 +21,8 @@ templates/
 src/renderer/legacy/
 *.generated.*
 
+# Axiboard Mobile and Axiboard Remote, an app of its own that this gate does not hold yet.
+companion/
+
 # Lock files hold hashes and URLs of every package: the secrets rules read them as keys.
 package-lock.json

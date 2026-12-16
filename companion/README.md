@@ -1,0 +1,105 @@
+# Axiboard Mobile
+
+The phone companion of [Axiboard](../README.md), the desktop app: browse and manage your Claude Code, Codex and OpenCode sessions and projects from your phone.
+
+The app talks directly to the Axiboard desktop app running on your computer, over your local network or your own [Tailscale](https://tailscale.com/) network. There is no cloud relay and no account: the phone and the computer only ever talk to each other, and every message between them is encrypted end to end.
+
+**Axiboard Remote** is the same app for a computer: install it on a Windows, macOS or Linux computer and drive Axiboard on another one, with a sidebar, the keyboard and the mouse. See [On a computer](#on-a-computer).
+
+## What it does today
+
+- Pairs with a computer by scanning the QR code from Axiboard's **Mobile app access** dialog.
+- **More than one computer**: Settings › Computer lists the paired ones; the name over Sessions and Projects switches from one to another. One is connected at a time, and notifications come from that one. Two Axiboards on one computer count as two, told apart by their port.
+- **Sessions**, with the filters, sorts and groups of the desktop's Sessions tab: the open sessions with their live state (working, waiting for you, unread, running), and the closed and archived ones when asked for, with their last message and **Resume**. **Filter & view** filters by status, pinned, CLI, period and place, sorts six ways in either direction and groups by folder, project, CLI, kind, status, period, pinned or who started them; the list keeps its order until you re-sort it. The search finds titles and folders and, with **Search in messages**, what was said in the first or last messages or all of them. A project has the same list for its own sessions, on its Sessions tab. Unread and waiting-for-you are the same marks the desktop shows: opening a session on the phone reads it on the computer too.
+- Opens a session as a **chat** (the conversation, with tool calls you can expand) or as a **live terminal** (xterm.js), with keys a phone keyboard lacks (Esc, Tab, arrows, Ctrl-C, Shift+Enter) and a line to type into.
+- **Photos with notes on them**: a photo taken or chosen for a session opens first in an editor, to crop it, turn it, and draw on it by hand or with arrows, circles and boxes, in six colours and three sizes; two fingers zoom. What is added is what is seen, at the photo's own size. A picture attached already opens there with a tap, until it is sent.
+- Loads a long conversation's earlier messages: scroll to the oldest one and tap the button for 10 more, or hold it and slide up to choose how many, 10 at a time up to 100, then let go
+- **Fit to phone** resizes the session's terminal to the phone while you look at it; the computer gets its own size back when you leave.
+- Starts a new Claude, Codex, OpenCode or terminal session in a project, track or folder, with a first message and the same options as the desktop; resumes (with or without changed options) and forks (not OpenCode sessions yet).
+- Renames, pins, moves to a project, marks as read or unread, archives or stops a session (long-press a row).
+- Shows which session started a session: a `↳` chip with its title (and the session's name in their squad) on its row, and **Launched by** under the session's header, which opens it. The settings of sessions started by sessions are in Settings › Agents.
+- Shows a system notification when a session needs you, finishes its turn or wants to change a file, also while the app is in the background; a tap opens it. When the phone does not allow the app's notifications, a banner at the top says it instead, while the app is open. On Android a foreground service keeps the connection to the computer for that, with a notification of its own and some battery use (Settings › Computer turns either off). Everything goes straight from your computer to your phone: no push service.
+- **Notifications**: the computer's notification center, unread, read and archived, the same list on the computer and on every paired device: what you read, archive or delete here is there too. A tap opens the session. What you asked an agent to notify you about is here as well, with a system notification of its own.
+- **Projects**: active, snoozed and done; a project's plan and todos to tick, add to and start a session on; its tracks, sessions, schedules (run now, pause, edit) and folders; snooze, finish, rename, add tracks and attach folders, in place or as a worktree (from the ⋯ of a project, or by long-pressing it in the list). Starred projects, and each project's pinned sessions, go in the order you drag them into by the handle at the end of their row.
+- **Files**: browse a project's folders with file-type icons, read and edit text and Markdown, look at images, and search and replace across a folder (query with match case, whole word and regular expression, files to include and exclude, results by file, replace one match, one file or all).
+- **Git**: what changed in each repository, as a list or a tree, with diffs, and Merge Changes, Staged Changes and Changes with stage and unstage for a file, a hunk or the lines you pick; the **Git Graph** with branches, tags, stashes and uncommitted changes, each commit's files and diffs, and its actions (check out, merge, rebase, push, pull, fetch, branch, tag, cherry-pick, revert, reset, stash), asking first for the ones that lose work.
+- **Worktrees**: every git worktree of a project's repositories, with their state and the sessions running in each; create one (new, existing or remote branch, or detached, with the local files to copy and the post-create command), start a session in it, attach or detach it, lock, move, repair, prune, remove it or all the merged ones, and change the worktree settings.
+- **GitHub Actions** (Git → Actions): the workflows and their runs, filtered by status or with GitHub's qualifiers; a run's jobs as stages, annotations and artifacts; a job's steps and their logs as each step finishes; Run workflow, re-run, cancel, delete, review deployments; caches, runners and deployments. Through the computer's GitHub CLI.
+- **Project settings**: the name, where sessions start, the attached folders with their branch and the worktree branch, the tracks with their start folder and CLI, and marking the project done (asking first about running work, schedules and worktrees), waking or removing it.
+- **IDE diffs**: a change Claude proposes in a session started on the computer with IDE emulation, to accept or reject from the phone.
+- Usage limits of Claude and Codex, and Claude's recent activity.
+- **Plans** (a tab of its own, as in the desktop sidebar): the plans Claude Code wrote on the computer, grouped, sorted and filtered by project as there; a plan opens formatted, to read or edit.
+- **Files** (a tab of its own, as in the desktop sidebar): the files other apps opened on this phone, then the computer's opened, pinned and agent files (CLAUDE.md, AGENTS.md, memory); pin a file or take it off the list with a long press.
+- **Opens Markdown files from other apps**: Axiboard is among the apps Android's "Open with" and iOS's Files app and share sheet offer for `.md` files. The file opens formatted (or as you last left it), can be edited and saved to the original when the other app allows it, or saved as a copy through the share sheet; it stays under "On this phone" in the Files tab, with a copy of its text for when the original is out of reach. It needs no computer. This takes a development or release build: Expo Go registers neither the intent filter nor the document type (`app.json`, and the local module `modules/axiboard-documents`).
+- Reconnects on its own when the computer comes back, picking each terminal up where it left off, and says why when it cannot.
+
+## On a computer
+
+Axiboard Remote (`desktop/`) is this app in an Electron window: the screens are the same, laid out as the desktop app has them (`src/computer`), and `src/shell` puts the system's keychain, files, notifications and connections where a phone has native modules.
+
+- **Pair**: on the computer that runs Axiboard, open **Mobile app access** › **Add a device** and click **Copy link** (Axiboard 1.5.0 or later); paste it in Axiboard Remote, or open the `axiboard://` link there. Its camera reads the QR code too. The link works once, within ten minutes, while that dialog stays open.
+- A right click does what a long press does on the phone. Enter sends a message and Shift+Enter makes a new line. Files dropped on a session, or pictures pasted in it, go with the next message; dropped on a project's Files tab, they are uploaded.
+- In the terminal, Ctrl (Cmd on a Mac) and a click on a file's path opens it. On Windows and Linux Ctrl+C copies the selection, if there is one.
+- With **Stay connected in the background** on (Settings › Computer), closing the window leaves the app in the tray (on a Mac, in the Dock), and its notifications keep coming.
+- The keys of the paired computers are encrypted with the system's keychain. A Linux without one (GNOME Keyring, KWallet) is told so when pairing.
+- **Laid out as Axiboard is**: the strip of tabs on top of the sidebar, a project's header with its folders and actions, Stats, the Task Manager and Settings in the workspace, the status bar at the bottom (a click on the computer's name chooses another). View › Zoom makes everything larger or smaller; used with the fingers it is a little larger by itself, and it stays above Windows' touch keyboard. The bell opens the notifications in a bubble over the sidebar, as there.
+- **Windows of their own**, wherever DeX has them: the button beside a project's tab, in Stats, in the Task Manager, in Notifications, in a note, over a repository's changes, a pull request's page and a session's commands. Each has a connection of its own to the same computer; a session or a file opened from one shows in the main window, as on the desktop. Closing one saves its note, and asks about edits that were not saved.
+- Not on a computer: opening Markdown files from other apps.
+
+To build it, see [Releasing](docs/releasing.md#axiboard-remote-from-your-computer).
+
+## Use it with Expo Go
+
+You need Axiboard on the computer, and [Expo Go](https://expo.dev/go) for SDK 58 on the phone. The phone and the computer must be on the same network (or the same Tailscale tailnet).
+
+1. Clone the repository, and start the app's dev server from this folder on the computer:
+
+   ```bash
+   git clone https://github.com/Axiumine/axiboard.git
+   cd axiboard/companion
+   npm ci
+   npx expo start
+   ```
+
+2. Open it on the phone: scan the QR code in the terminal with the iPhone camera, or from Expo Go on Android.
+3. In Axiboard on the computer, turn on the **Mobile app access** switch in the sidebar header. With no phone paired yet, it shows a pairing QR code.
+4. In the app, tap **Scan the pairing code** and scan that QR code, then **Pair**.
+
+Expo Go does not include the background connection (`modules/axiboard-keepalive`): there, notifications come only while Expo Go keeps the app running. In Expo Go, scan the pairing code from inside the app: the phone's own camera cannot open `axiboard://` links, because Expo Go does not register that scheme. A development build (`npx expo run:ios` / `npx expo run:android`) does.
+
+The pairing code works once and expires after two minutes. To pair again, right-click the switch on the computer and choose **Pair a phone…**. To remove a phone, right-click the switch and choose **Phones and port…**.
+
+## Install it on a phone
+
+Expo Go is the quickest way to try the app. The app is not in the stores yet. Every [release of Axiboard](https://github.com/Axiumine/axiboard/releases) has an Android APK, beside the desktop app; a build can also be made on your computer, for the stores or as an APK (`npm run build:apk`): see [docs/releasing.md](docs/releasing.md). To build it yourself instead:
+
+- **iPhone, free Apple ID.** On a Mac with Xcode, plug the phone in and run `npx expo run:ios --device --configuration Release`. Xcode signs the app with your personal team (add your Apple ID in Xcode › Settings › Accounts and pick the team when asked). An app signed this way stops opening after 7 days: run the same command again to reinstall it.
+- **iPhone, Apple Developer account.** Build with EAS and install through TestFlight: `npx eas-cli@latest build:configure`, then `npx eas-cli@latest build --platform ios` and `npx eas-cli@latest submit --platform ios`.
+- **Android.** With Android Studio's SDK installed, `npx expo run:android --variant release` builds and installs a release APK on a phone connected over USB (with USB debugging on). To build an APK to share instead, use EAS: `npx eas-cli@latest build:configure`, set the profile's Android build type to an APK, then `npx eas-cli@latest build --platform android --profile preview`.
+
+A build of its own registers the `axiboard://` scheme, so the phone's camera can open a pairing QR code directly.
+
+## How it works
+
+- With the switch on, Axiboard listens on every network interface, on port 47200 by default. With the switch off, nothing listens.
+- The pairing QR code carries the computer's addresses, its public key and a one-time code. The phone makes its own key pair, keeps the secret key in the iOS keychain or the Android keystore, and registers its public key on the computer.
+- Each connection starts with a handshake in which both sides prove their keys, then uses fresh keys for that connection only (NaCl box, via [tweetnacl](https://github.com/dchest/tweetnacl-js)).
+- One WebSocket carries requests, replies and live events. The phone can only call the methods the computer allows.
+
+The protocol lives in one file shared with the desktop app, in [`shared/`](../shared) with the other shared modules, linked as `@axiboard/shared` (`file:../shared`).
+
+## Development
+
+```bash
+npm test              # Jest: the protocol client, pairing links, sessions, projects, Git, diffs, usage
+npm run typecheck
+npm run lint
+npm run build-terminal # rebuild the terminal page from @xterm/xterm (also runs after npm install)
+node scripts/build-file-icons.mjs # rebuild the file icon subset from material-icon-theme
+```
+
+Add dependencies with `npx expo install <package>`, so their versions match the Expo SDK. Keep to modules Expo Go includes, so the app keeps running in Expo Go.
+
+## License
+
+GNU General Public License, version 3, as the desktop app. See [LICENSE](../LICENSE). The terminal's font, Adwaita Mono, is under the SIL Open Font License 1.1, and the file icons are a subset of the MIT-licensed Material Icon Theme; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

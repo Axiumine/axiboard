@@ -54,8 +54,8 @@ const EXCLUDED_DIRS = new Set([
   'reports',
   'test-results',
 ]);
-// Generated, vendored or frozen code: nobody writes it by hand.
-const EXCLUDED_PREFIXES = ['testing/classic/', 'test/fixtures/', 'templates/', 'src/renderer/legacy/'];
+// Generated, vendored or frozen code: nobody writes it by hand. And companion/, an app of its own that the caps do not hold yet.
+const EXCLUDED_PREFIXES = ['companion/', 'testing/classic/', 'test/fixtures/', 'templates/', 'src/renderer/legacy/'];
 const GENERATED = /\.generated\./;
 const TEST_CODE = [/^test\//, /^testing\//, /^e2e\//, /\.test\.[cm]?[jt]sx?$/];
 

@@ -52,6 +52,8 @@ export default tseslint.config(
       'testing/classic/**',
       'test/fixtures/**',
       'templates/**',
+      // An app of its own, with its own ESLint (companion/eslint.config.js).
+      'companion/**',
       'src/renderer/legacy/**',
       '**/*.generated.*',
     ],

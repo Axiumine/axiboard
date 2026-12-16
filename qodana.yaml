@@ -46,6 +46,7 @@ exclude:
       - test/fixtures
       - templates
       - src/renderer/legacy
+      - companion
       - '**/*.generated.*'
       - '**/package-lock.json'
 

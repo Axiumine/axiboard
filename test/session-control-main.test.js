@@ -194,7 +194,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     projects: { importLegacySchedules: () => 0, resolveScheduleContext: nothing, isInside: nothing, buildProjectTree: nothing, planTools: () => ({}), migrateAllPlans: nothing },
     setTimeout: () => ({ unref: nothing }),
     remoteAccessSettings: () => ({ enabled: false }), startRemoteAccess: nothing, searchFtsRecreated: false,
-    populateCacheViaWorker: nothing, autoUpdater: null, BrowserWindow: {},
+    populateCacheViaWorker: nothing, appUpdates: { start: nothing }, stopsWithTheApp: session => !session.exited && !session.pty?.detach, BrowserWindow: {},
 
     // Before it quits
     unsavedClose: { mayQuit: event => !unkept.length || app.closeAnyway || (event.preventDefault(), false) },

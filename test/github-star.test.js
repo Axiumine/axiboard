@@ -12,7 +12,7 @@ const path = require('node:path');
 const pr = require(srcPaths.file('pull-requests'));
 const { githubStar, gitToken } = require(srcPaths.file('github-star'));
 const { register } = require(srcPaths.file('ipc/github'));
-const { REPOSITORY, REPOSITORY_URL } = require('../src/common/repository');
+const { REPOSITORY, REPOSITORY_URL, releasePage } = require('../src/common/repository');
 
 const says = (viewerHasStarred) => ({ code: 0, stderr: '', stdout: JSON.stringify({ data: { repository: { viewerHasStarred } } }) });
 const SIGNED_OUT = { code: 4, stderr: 'To get started with GitHub CLI, please run:  gh auth login', stdout: '' };
@@ -106,4 +106,6 @@ test('the channel gives the answer', async () => {
 test('the repository has one address', () => {
   assert.deepEqual(REPOSITORY, { owner: 'Axiumine', name: 'axiboard' });
   assert.equal(REPOSITORY_URL, 'https://github.com/Axiumine/axiboard');
+  assert.equal(releasePage('1.2.3'), 'https://github.com/Axiumine/axiboard/releases/tag/v1.2.3');
+  assert.equal(releasePage(), 'https://github.com/Axiumine/axiboard/releases/latest');
 });

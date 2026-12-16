@@ -5,8 +5,10 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createSessionAlerts, FINISHED_DELAY_MS, ATTENTION_DELAY_MS } = require(srcPaths.file('session-alerts'));
 
-function harness({ looking = new Set(), onPhone = new Set() } = {}) {
+function harness({ looking = new Set(), onPhone = new Set(), off = new Set(), unread = new Set() } = {}) {
   const events = [];
+  const recorded = [];
+  const seen = [];
   const shown = new Map();
   const timers = new Map();
   let clock = 0;
@@ -18,6 +20,10 @@ function harness({ looking = new Set(), onPhone = new Set() } = {}) {
     onPhone: (id) => onPhone.has(id),
     show: (alert) => shown.set(alert.sessionId, alert),
     close: (id) => shown.delete(id),
+    wanted: (kind) => !off.has(kind),
+    record: (alert) => recorded.push(alert),
+    seen: (id) => { seen.push(id); unread.delete(id); },
+    unreadSessions: () => [...unread],
     now: () => clock,
     setTimer: (run, delay) => {
       timers.set(nextTimer, { run, at: clock + delay });
@@ -39,7 +45,7 @@ function harness({ looking = new Set(), onPhone = new Set() } = {}) {
     send('cli-busy-state', id, true);
     send('cli-busy-state', id, false);
   };
-  return { alerts, send, advance, said, events, shown, looking, onPhone, turn };
+  return { alerts, send, advance, said, events, shown, looking, onPhone, turn, recorded, seen };
 }
 
 test('a turn that ends is announced once, after a moment', () => {
@@ -194,4 +200,90 @@ test('a session with no name yet is "A session"', () => {
   h.turn('untitled');
   h.advance(FINISHED_DELAY_MS);
   assert.equal(h.said()[0].title, 'A session');
+});
+
+// --- The notification centre (user-notifications.ts) ---
+
+test('each alert is kept once, as it was said', () => {
+  const h = harness();
+  h.turn('a');
+  h.advance(FINISHED_DELAY_MS);
+  assert.deepEqual(h.recorded, h.said());
+  h.turn('a');
+  h.advance(FINISHED_DELAY_MS);
+  assert.equal(h.recorded.length, 2, 'the next turn is another one');
+});
+
+test('a session whose id changes is not a new alert', () => {
+  const h = harness();
+  h.turn('a');
+  h.advance(FINISHED_DELAY_MS);
+  h.send('session-detected', 'a', 'b');
+  assert.equal(h.said().length, 2, 'the phones hear it under its new id');
+  assert.equal(h.recorded.length, 1);
+});
+
+test('an alert nobody has to hear is not kept', () => {
+  const h = harness({ looking: new Set(['a']) });
+  h.turn('a');
+  h.advance(FINISHED_DELAY_MS);
+  assert.deepEqual(h.recorded, []);
+});
+
+test('a kind of alert turned off is neither said nor kept', () => {
+  const h = harness({ off: new Set(['finished']) });
+  h.turn('a');
+  h.advance(FINISHED_DELAY_MS);
+  assert.deepEqual([h.said(), h.recorded, h.shown.size], [[], [], 0]);
+  h.send('terminal-notification', 'a', 'Allow Bash?', 'attention');
+  h.advance(ATTENTION_DELAY_MS);
+  assert.equal(h.recorded.length, 1, 'the other kind still comes');
+});
+
+test('a session opened is seen: its alert goes and its notifications are read', () => {
+  const h = harness();
+  h.turn('a');
+  h.advance(FINISHED_DELAY_MS);
+  h.alerts.opened('a');
+  assert.deepEqual(h.seen, ['a']);
+  assert.equal(h.shown.size, 0);
+});
+
+test('a session that goes back to work was not seen', () => {
+  const h = harness();
+  h.turn('a');
+  h.advance(FINISHED_DELAY_MS);
+  h.alerts.noticesChanged({ ready: ['a'] });
+  h.send('cli-busy-state', 'a', true);
+  h.alerts.noticesChanged({});
+  assert.equal(h.shown.size, 0, 'the alert is over');
+  assert.deepEqual(h.seen, []);
+});
+
+test('nor was one that ended, whose marks go with it', () => {
+  const h = harness();
+  h.turn('a');
+  h.advance(FINISHED_DELAY_MS);
+  h.alerts.noticesChanged({ ready: ['a'] });
+  h.send('process-exited', 'a', 0);
+  h.alerts.noticesChanged({});
+  assert.deepEqual(h.seen, []);
+});
+
+test('a mark the user takes away reads the notifications too', () => {
+  const h = harness();
+  h.turn('a');
+  h.advance(FINISHED_DELAY_MS);
+  h.alerts.noticesChanged({ ready: ['a'] });
+  h.alerts.noticesChanged({});
+  assert.deepEqual(h.seen, ['a']);
+  h.alerts.noticesChanged({ ready: ['never-heard-of'] });
+  h.alerts.noticesChanged({});
+  assert.deepEqual(h.seen, ['a', 'never-heard-of'], 'also one kept from before the app started');
+});
+
+test('what is in front reads its notifications, also those whose alert is long over', () => {
+  const h = harness({ looking: new Set(['a']), unread: new Set(['a', 'b']) });
+  h.alerts.refresh();
+  assert.deepEqual(h.seen, ['a']);
 });

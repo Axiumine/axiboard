@@ -6,6 +6,7 @@
 // helpers that stayed here. Modules are required, not imported, so that they
 // load in this order and when they are needed.
 import os from 'os';
+import type { AlertSettings } from './app/session-alert-wiring';
 import type { BrowserWindow as BrowserWindowType, MenuItemConstructorOptions, WindowOpenHandlerResponse } from 'electron';
 import type { HcEngine } from './hc-engine';
 import type { ClientHandle } from './remote-server';
@@ -54,8 +55,7 @@ const { startSquad } = require('./squad-launch') as typeof import('./squad-launc
 const { isTokenVar, newLaunchId, sessionMcpOptions, removeSessionMcpFiles, removeLaunchFiles, withoutToken } = require('./session-mcp-config') as typeof import('./session-mcp-config');
 const { launchedClaudeSettings, guardHooks, writeGuardRules, followGuardRules } = require('./launched-settings') as typeof import('./launched-settings');
 const { createSessionNotices } = require('./session-notices') as typeof import('./session-notices');
-const { createSessionAlerts } = require('./session-alerts') as typeof import('./session-alerts');
-const { createLookingCheck, createDesktopNotifications } = require('./desktop-notifications') as typeof import('./desktop-notifications');
+const { createAlertCentre } = require('./app/session-alert-wiring') as typeof import('./app/session-alert-wiring');
 const { createSessionWindows } = require('./session-windows') as typeof import('./session-windows');
 const { createSidebarWindow } = require('./sidebar-window') as typeof import('./sidebar-window');
 const { listFoldersForPhone, createFolder, createPhoneFiles } = require('./remote-files') as typeof import('./remote-files');
@@ -1490,60 +1490,25 @@ addSink(sessionNotices.eventSink);
 const sessionWindows = createSessionWindows({ createPageWindow, getMainWindow: () => mainWindow, activeSessions, sessionNotices, emit, bringForward, log });
 addSink(sessionWindows.windowSink);
 
-// A session that needs you, or finishes, while nobody looks at it: a system
-// notification here, and one on each paired phone (session-alerts.js).
+// A session that needs you, or finishes, while nobody looks at it, and what an agent
+// tells you: a system notification here, one on each paired phone, and the list that
+// keeps them (session-alerts.ts, user-notifications.ts, app/session-alert-wiring.ts).
 let frontSessionId: string | null = null; // the session in front in the main window
-const isLookingAtSession = createLookingCheck({
-  powerMonitor,
-  // The sidebar's own window is part of the main one.
-  focusedWindow: () => {
-    const focused = BrowserWindow.getFocusedWindow();
-    return sidebarWindow.isSidebarWindow(focused) ? mainWindow : focused;
+const { sessionAlerts, notifications: userNotifications } = createAlertCentre({
+  app, ipcMain, Notification, powerMonitor, emit, addSink, log, store: dbModule.notifications,
+  settings: () => SettingsModel.effectiveGlobalValues(getSetting('global') as GlobalSettings | null, SETTING_DEFAULTS) as unknown as AlertSettings,
+  windows: {
+    // The sidebar's own window is part of the main one.
+    focused: () => {
+      const focused = BrowserWindow.getFocusedWindow();
+      return sidebarWindow.isSidebarWindow(focused) ? mainWindow : focused;
+    },
+    main: () => mainWindow, ofSession: id => sessionWindows.windowFor(id), ofNotifications: () => toolWindows.get('notifications'),
+    bringForward, showMain: showWindow, createMain: createWindow,
   },
-  mainWindow: () => mainWindow,
-  frontSessionId: () => frontSessionId,
-  sessionWindow: (sessionId: string) => sessionWindows.windowFor(sessionId),
+  sessions: { front: () => frontSessionId, onPhone: sessionNotices.viewedByPhone, live: liveSession, row: getCachedSession, meta: getMeta },
+  projects: { byId: id => dbModule.getProject(id), ofFolder: folder => projects.projectForCwd(folder) },
 });
-const desktopNotifications = createDesktopNotifications({
-  Notification,
-  enabled: () => ((getSetting('global') || {}) as GlobalSettings).desktopNotifications !== false,
-  open: openAlertSession,
-  log,
-});
-const sessionAlerts = createSessionAlerts({
-  emit,
-  titleOf: alertTitle,
-  isLooking: isLookingAtSession,
-  onPhone: sessionNotices.viewedByPhone,
-  show: desktopNotifications.show as Parameters<typeof createSessionAlerts>[0]['show'],
-  close: desktopNotifications.close,
-});
-addSink(sessionAlerts.eventSink);
-app.on('browser-window-focus', () => sessionAlerts.refresh());
-
-/** The session's name as the lists show it, on one short line. */
-function alertTitle(sessionId: string) {
-  const row = getCachedSession(sessionId);
-  const name = getMeta(sessionId)?.name || row?.aiTitle || row?.summary || liveSession(sessionId)?._cliTitle || '';
-  return String(name).replace(/<\/?[a-zA-Z][^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
-}
-
-/** A notification was clicked: the window that shows the session comes forward. */
-function openAlertSession(sessionId: string) {
-  sessionAlerts.read(sessionId);
-  const own = sessionWindows.windowFor(sessionId);
-  if (own) {
-    bringForward(own);
-    return;
-  }
-  if (!mainWindow || mainWindow.isDestroyed()) {
-    createWindow();
-    return;
-  }
-  showWindow(mainWindow);
-  if (process.platform === 'darwin') app.focus({ steal: true });
-  mainWindow.webContents.send('open-session-alert', sessionId);
-}
 
 // A phone's change to a line of the plan, only if the line still holds the
 // text the phone saw there (remote-plan.js), checked and made in one go on
@@ -1631,12 +1596,12 @@ const remoteLocalMethods = {
   },
   'get-session-notices': () => sessionNotices.snapshot(),
   'mark-read': (_client: ClientHandle, sessionId: string) => {
-    sessionAlerts.read(sessionId);
+    sessionAlerts.opened(sessionId);
     return sessionNotices.setRead(sessionId, true);
   },
   'mark-unread': (_client: ClientHandle, sessionId: string) => sessionNotices.setRead(sessionId, false),
   'set-viewing': (client: ClientHandle, sessionId: string | null | undefined) => {
-    if (sessionId) sessionAlerts.read(sessionId);
+    if (sessionId) sessionAlerts.opened(sessionId);
     return sessionNotices.setViewing(client as unknown as string, sessionId || null);
   },
   'get-session-alerts': () => sessionAlerts.snapshot(),
@@ -1810,7 +1775,7 @@ const sessionControl = createSessionControl({
   squads: squadStore,
   wake: (id, line) => squadDelivery.enqueue(id, line),
   hasTools: sessionHasTools,
-  emit,
+  notify: (id, sent) => userNotifications.send(id, sent),
   createWorktree: (projectId, spec) => createProjectWorktree(projectId, spec) as ReturnType<ControlDeps['createWorktree']>,
   carryClaudeAnswers,
   // read_plan and update_plan: the projects' plans in the database (plan-store.ts).

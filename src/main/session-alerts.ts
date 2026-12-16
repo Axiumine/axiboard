@@ -30,6 +30,9 @@ export interface SessionAlert {
   at?: number;
 }
 
+/** An alert as it is said: with the session's name, and when. */
+export type SaidAlert = SessionAlert & { title: string; at: number };
+
 type Timer = ReturnType<typeof setTimeout>;
 
 export interface SessionAlertsDeps {
@@ -37,8 +40,12 @@ export interface SessionAlertsDeps {
   titleOf: (sessionId: string) => string | null | undefined;
   isLooking: (sessionId: string) => boolean;
   onPhone: (sessionId: string) => boolean;
-  show: (alert: SessionAlert) => void;
+  show: (alert: SaidAlert) => void;
   close: (sessionId: string) => void;
+  wanted?: (kind: SessionAlert['kind']) => boolean;
+  record?: (alert: SaidAlert) => void;
+  seen?: (sessionId: string) => void;
+  unreadSessions?: () => string[];
   now?: () => number;
   setTimer?: (callback: () => void, ms: number) => Timer;
   clearTimer?: (timer: Timer | null) => void;
@@ -52,30 +59,83 @@ interface NoticeMarks {
 
 interface AlertState {
   busy: boolean;
+  /** Its CLI has ended. */
+  over: boolean;
   said: boolean;
   pending: { alert: SessionAlert; timer: Timer | null } | null;
-  alert: SessionAlert | null;
+  alert: SaidAlert | null;
+}
+
+/** What the router below tells: each with the session's id first. */
+interface AlertEvents {
+  busyChanged: (id: string, busy: boolean) => void;
+  attention: (id: string, body: string, diffId?: string) => void;
+  finished: (id: string) => void;
+  diffGone: (id: string, diffId?: string) => void;
+  exited: (id: string) => void;
+  rekey: (id: string, newId: unknown) => void;
+}
+
+/** The app's events as what they mean for the alerts. */
+function createRouter(on: AlertEvents) {
+  const toNotification = (id: string, args: unknown[]): void => {
+    if (args[2] === 'attention') on.attention(id, (args[1] as string) || ATTENTION_BODY);
+    else if (args[2] === 'idle') on.finished(id);
+  };
+  const routes = new Map<string, (id: string, args: unknown[]) => void>([
+    ['cli-busy-state', (id, args) => { on.busyChanged(id, !!args[1]); }],
+    ['terminal-notification', toNotification],
+    ['mcp-open-diff', (id, args) => {
+      on.attention(id, `Wants to change ${baseName((args[2] as { oldFilePath?: unknown } | undefined)?.oldFilePath) || 'a file'}`, args[1] as string | undefined);
+    }],
+    ['mcp-close-tab', (id, args) => { on.diffGone(id, args[1] as string | undefined); }],
+    ['mcp-diff-resolved', (id, args) => { on.diffGone(id, args[1] as string | undefined); }],
+    ['mcp-close-all-diffs', (id) => { on.diffGone(id); }],
+    ['process-exited', (id) => { on.exited(id); }],
+    ['session-detected', (id, args) => { on.rekey(id, args[1]); }],
+    ['session-forked', (id, args) => { on.rekey(id, args[1]); }],
+  ]);
+  return function eventSink(channel: string, args: unknown[]): void {
+    const [id] = args;
+    if (typeof id === 'string' && id) routes.get(channel)?.(id, args);
+  };
+}
+
+/** The window's marks (session-notices.js), followed: `gone` gets each one that is there no more. */
+function createMarksFollower(gone: (id: string) => void) {
+  // The sessions the window marks as unread or needing you.
+  let marked = new Set<string>();
+  return function noticesChanged(notices?: NoticeMarks | null): void {
+    const next = new Set([...(notices?.ready || []), ...(notices?.attention || [])]);
+    for (const id of marked) if (!next.has(id)) gone(id);
+    marked = next;
+  };
 }
 
 /**
- * deps, all required but the clock and the timers:
+ * deps, all required but the notification centre's, the clock and the timers:
  *   emit(channel, ...args)  broadcast.js
  *   titleOf(sessionId)      the session's name, or '' when it has none
  *   isLooking(sessionId)    someone has it in front on this computer
  *   onPhone(sessionId)      a paired phone has it on screen
  *   show(alert)             the computer's notification
  *   close(sessionId)        takes that notification back
+ *   wanted(kind)            the user wants this kind of alert (Settings)
+ *   record(alert)           the notification centre keeps it (user-notifications.ts)
+ *   seen(sessionId)         someone saw the session: what the centre has of it is read
+ *   unreadSessions()        the sessions the centre has something unread of
  */
-export function createSessionAlerts({ emit, titleOf, isLooking, onPhone, show, close, now = Date.now, setTimer = setTimeout, clearTimer = clearTimeout as (timer: Timer | null) => void }: SessionAlertsDeps) {
-  // session id → { busy, said, pending: { alert, timer } | null, alert | null }
+export function createSessionAlerts({
+  emit, titleOf, isLooking, onPhone, show, close, wanted = () => true, record = () => {}, seen = () => {}, unreadSessions = () => [],
+  now = Date.now, setTimer = setTimeout, clearTimer = clearTimeout as (timer: Timer | null) => void,
+}: SessionAlertsDeps) {
+  // session id → { busy, over, said, pending: { alert, timer } | null, alert | null }
   // `said`: this turn's end or question is spoken for, until the CLI works again.
   const sessions = new Map<string, AlertState>();
-  // The sessions the window marks as unread or needing you.
-  let marked = new Set<string>();
 
   function stateOf(id: string): AlertState {
     let state = sessions.get(id);
-    if (!state) sessions.set(id, state = { busy: false, said: false, pending: null, alert: null });
+    if (!state) sessions.set(id, state = { busy: false, over: false, said: false, pending: null, alert: null });
     return state;
   }
 
@@ -85,6 +145,12 @@ export function createSessionAlerts({ emit, titleOf, isLooking, onPhone, show, c
     if (!state.pending) return;
     clearTimer(state.pending.timer);
     state.pending = null;
+  }
+
+  /** Someone opened the session, or marked it read. */
+  function opened(id: string): void {
+    read(id);
+    seen(id);
   }
 
   /** The session was looked at, answered or is gone: nothing more to say about it. */
@@ -98,7 +164,7 @@ export function createSessionAlerts({ emit, titleOf, isLooking, onPhone, show, c
     emit('session-alert-cleared', id);
   }
 
-  function publish(state: AlertState, alert: SessionAlert): void {
+  function publish(state: AlertState, alert: SaidAlert): void {
     state.alert = alert;
     emit('session-alert', alert);
     show(alert);
@@ -106,8 +172,10 @@ export function createSessionAlerts({ emit, titleOf, isLooking, onPhone, show, c
 
   function announce(state: AlertState, alert: SessionAlert): void {
     const id = alert.sessionId;
-    if (onPhone(id) || isLooking(id)) return;
-    publish(state, { ...alert, title: titleOf(id) || 'A session', at: now() });
+    if (!wanted(alert.kind) || onPhone(id) || isLooking(id)) return;
+    const said = { ...alert, title: titleOf(id) || 'A session', at: now() };
+    publish(state, said);
+    record(said);
   }
 
   function schedule(state: AlertState, alert: SessionAlert, delay: number): void {
@@ -145,6 +213,7 @@ export function createSessionAlerts({ emit, titleOf, isLooking, onPhone, show, c
     }
     const state = stateOf(id);
     state.busy = true;
+    state.over = false;
     state.said = false;
     // A question was answered, or a new turn began.
     read(id);
@@ -162,6 +231,7 @@ export function createSessionAlerts({ emit, titleOf, isLooking, onPhone, show, c
     // A question nobody can answer any more goes; "finished" stays true.
     if (latest(state)?.kind === 'attention') read(id);
     state.busy = false;
+    state.over = true;
     state.said = false;
   }
 
@@ -178,41 +248,28 @@ export function createSessionAlerts({ emit, titleOf, isLooking, onPhone, show, c
   }
 
   /** A broadcast.js destination. */
-  function eventSink(channel: string, args: unknown[]): void {
-    const [id] = args as [unknown];
-    if (typeof id !== 'string' || !id) return;
-    switch (channel) {
-      case 'cli-busy-state': busyChanged(id, !!args[1]); break;
-      case 'terminal-notification':
-        if (args[2] === 'attention') attention(id, (args[1] as string) || ATTENTION_BODY);
-        else if (args[2] === 'idle') finished(id);
-        break;
-      case 'mcp-open-diff': attention(id, `Wants to change ${baseName((args[2] as { oldFilePath?: unknown } | undefined)?.oldFilePath) || 'a file'}`, args[1] as string | undefined); break;
-      case 'mcp-close-tab':
-      case 'mcp-diff-resolved': diffGone(id, args[1] as string | undefined); break;
-      case 'mcp-close-all-diffs': diffGone(id); break;
-      case 'process-exited': exited(id); break;
-      case 'session-detected':
-      case 'session-forked': rekey(id, args[1]); break;
-    }
-  }
+  const eventSink = createRouter({ busyChanged, attention, finished, diffGone, exited, rekey });
 
-  /** The window's marks changed (session-notices.js): a mark that went was read. */
-  function noticesChanged(notices?: NoticeMarks | null): void {
-    const next = new Set([...(notices?.ready || []), ...(notices?.attention || [])]);
-    for (const id of marked) if (!next.has(id)) read(id);
-    marked = next;
-  }
+  /**
+   * A mark of the window's went. The user read it, unless the session works
+   * again or has ended, which take its marks away by themselves.
+   */
+  const noticesChanged = createMarksFollower((id) => {
+    const state = sessions.get(id);
+    if (state?.busy || state?.over) read(id);
+    else opened(id);
+  });
 
   /** What is in front changed: the alerts of what is looked at now are read. */
   function refresh(): void {
     for (const [id, state] of sessions) if (state.alert && isLooking(id)) read(id);
+    for (const id of unreadSessions()) if (isLooking(id)) seen(id);
   }
 
   /** The alerts that stand, for a phone that connects. */
-  function snapshot(): SessionAlert[] {
-    return [...sessions.values()].map(state => state.alert).filter((alert): alert is SessionAlert => Boolean(alert));
+  function snapshot(): SaidAlert[] {
+    return [...sessions.values()].map(state => state.alert).filter((alert): alert is SaidAlert => Boolean(alert));
   }
 
-  return { eventSink, read, noticesChanged, refresh, snapshot };
+  return { eventSink, read, opened, noticesChanged, refresh, snapshot };
 }

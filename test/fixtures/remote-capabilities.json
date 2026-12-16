@@ -71,8 +71,16 @@
   "params": 2,
   "kind": "channel"
  },
+ "delete-all-notifications": {
+  "params": 2,
+  "kind": "channel"
+ },
  "delete-graphs": {
   "params": 2,
+  "kind": "channel"
+ },
+ "delete-notifications": {
+  "params": 1,
   "kind": "channel"
  },
  "delete-project": {
@@ -298,6 +306,10 @@
  "get-memories": {
   "params": 0,
   "kind": "local"
+ },
+ "get-notifications": {
+  "params": 2,
+  "kind": "channel"
  },
  "get-opened-files": {
   "params": 0,
@@ -566,6 +578,14 @@
  "mcp-diff-response": {
   "params": 3,
   "kind": "local"
+ },
+ "move-all-notifications": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "move-notifications": {
+  "params": 2,
+  "kind": "channel"
  },
  "paste-project-entry": {
   "params": 5,

@@ -304,6 +304,13 @@ export interface WindowApi {
   onRemoteMarkRead(callback: (sessionId: unknown, read: unknown) => void): Unsubscribe;
   publishSessionNotices(notices?: unknown): void;
   setFrontSession(sessionId?: unknown): void;
+  getNotifications(box: unknown, before?: unknown): Promise<unknown>;
+  moveNotifications(ids: unknown, to: unknown): Promise<unknown>;
+  moveAllNotifications(from: unknown, to: unknown, upTo: unknown): Promise<unknown>;
+  deleteNotifications(ids: unknown): Promise<unknown>;
+  deleteAllNotifications(box: unknown, upTo: unknown): Promise<unknown>;
+  openNotification(id: unknown): Promise<unknown>;
+  onNotificationsChanged(callback: (counts: unknown) => void): Unsubscribe;
   onOpenSessionAlert(callback: (sessionId: unknown) => void): Unsubscribe;
   onStatusUpdate(callback: (text: unknown, type: unknown) => void): Unsubscribe;
   onTaskOutput(callback: (projectPath: unknown, label: unknown, data: unknown) => void): Unsubscribe;

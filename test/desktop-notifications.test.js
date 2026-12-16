@@ -75,3 +75,17 @@ test('none shows when the setting is off or the system has none', () => {
     assert.equal(made.length, 0);
   }
 });
+
+test('what an agent sent stays beside its session\'s own, each with its click', () => {
+  const { notifications, made, opened } = popups();
+  const clicked = [];
+  notifications.show({ sessionId: 'a', title: 'Fix the parser', body: 'Finished' });
+  notifications.show({ sessionId: 'a', title: 'Tests pass', body: '', key: 'notification:7' }, () => clicked.push(7));
+  assert.deepEqual(made.map(one => one.closed), [false, false]);
+  made[1].handlers.click();
+  assert.deepEqual([clicked, opened], [[7], []]);
+  notifications.close('a');
+  assert.deepEqual(made.map(one => one.closed), [true, false]);
+  notifications.close('notification:7');
+  assert.equal(made[1].closed, true);
+});

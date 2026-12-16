@@ -55,6 +55,15 @@ test('writes the answer and exits with 0', () => {
   assert.deepStrictEqual(app.exits, [0]);
 });
 
+test('without a writer of its own the answer goes to standard output, on file descriptor 1', (t) => {
+  const written = [];
+  t.mock.method(fs, 'writeSync', (fd, text) => { written.push([fd, text]); return text.length; });
+  const app = fakeApp('4.5.6');
+  assert.strictEqual(answerCliFlags(['app', '-v'], app), true);
+  assert.deepStrictEqual(written, [[1, '4.5.6\n']]);
+  assert.deepStrictEqual(app.exits, [0]);
+});
+
 test('does nothing without a flag', () => {
   const app = fakeApp();
   const written = [];

@@ -15,7 +15,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const paths = require('../testing/paths');
-const { recordSideAnswer } = require(paths.file('src/main/side-answers'));
+const { recordSideAnswer, readAnswers, ANSWERS_FILE_NAME } = require(paths.file('src/main/side-answers'));
 const hooks = require(paths.file('src/main/claude-hook-settings'));
 
 const AT = Date.UTC(2026, 0, 2, 10, 0, 0);
@@ -72,6 +72,8 @@ describe('saving an answer', () => {
     assert.equal(record({ agent_type: 'general-purpose' }), false);
     assert.equal(record({ agent_transcript_path: own }), false);
     assert.equal(record({ last_assistant_message: '  ' }), false);
+    assert.equal(record({ last_assistant_message: 42 }), false);
+    assert.equal(record({ last_assistant_message: undefined }), false);
     assert.equal(record({ hook_event_name: 'Stop' }), false);
   });
 
@@ -87,6 +89,34 @@ describe('saving an answer', () => {
     assert.equal(run('not json'), '');
     assert.equal(run(JSON.stringify(input())), '');
     assert.equal(readRows(files.answersFile)[0].answer, 'Because.');
+  });
+});
+
+describe('the file of saved answers', () => {
+  test('it has a name of its own, and what it holds is read back row by row, a missing file or a damaged row giving nothing', (t) => {
+    assert.equal(ANSWERS_FILE_NAME, 'btw-answers.jsonl');
+    const file = path.join(folder(t), ANSWERS_FILE_NAME);
+    assert.deepEqual(readAnswers(file), []);
+    const row = { sessionId: 's1', askedAt: ISO, question: 'why?', answer: 'Because.', answeredAt: ISO };
+    fs.writeFileSync(file, `${JSON.stringify(row)}\nnot json\nnull\n${JSON.stringify({ sessionId: 's2' })}\n`);
+    assert.deepEqual(readAnswers(file), [row]);
+  });
+
+  test('the hook program saves nothing without a file to save in, and reads the history from ~/.claude without CLAUDE_CONFIG_DIR', (t) => {
+    const home = folder(t);
+    fs.mkdirSync(path.join(home, '.claude'));
+    fs.writeFileSync(path.join(home, '.claude', 'history.jsonl'), jsonl([{ display: '/btw why?', sessionId: 's1', timestamp: Date.now() }]));
+    const input = JSON.stringify({ hook_event_name: 'SubagentStop', session_id: 's1', agent_type: '', last_assistant_message: 'Because.' });
+    const run = (args) => {
+      const env = { ...process.env, HOME: home, USERPROFILE: home };
+      delete env.CLAUDE_CONFIG_DIR;
+      return execFileSync(process.execPath, ['--import', 'tsx', paths.file('src/main/btw-hook'), ...args], { input, env, encoding: 'utf8' });
+    };
+    const answersFile = path.join(home, ANSWERS_FILE_NAME);
+    assert.equal(run([]), '');
+    assert.equal(fs.existsSync(answersFile), false);
+    assert.equal(run([answersFile]), '');
+    assert.equal(readRows(answersFile)[0].answer, 'Because.');
   });
 });
 

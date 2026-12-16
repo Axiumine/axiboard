@@ -366,3 +366,19 @@ test('a former Terminal Theme choice becomes the Theme, once', () => {
   const at = main.indexOf('SettingsModel.migrateTheme(');
   assert.ok(at > 0 && at < main.indexOf('windowTheme.apply();', at));
 });
+
+test('the app starts with the moved Terminal Theme saved as the Theme, and with the settings as they are when nothing moves', () => {
+  const { applyStartTheme } = require(srcPaths.file('src/main/app/start-theme.ts'));
+  const run = (stored) => {
+    const calls = [];
+    applyStartTheme({
+      SettingsModel,
+      getSetting: (key) => { calls.push(['get', key]); return stored; },
+      setSetting: (key, value) => calls.push(['set', key, value]),
+      windowTheme: { apply: () => calls.push(['apply']) },
+    });
+    return calls;
+  };
+  assert.deepEqual(run({ terminalTheme: 'nord' }), [['get', 'global'], ['set', 'global', { terminalTheme: 'nord', appTheme: 'nord' }], ['apply']]);
+  assert.deepEqual(run({ terminalTheme: 'nord', appTheme: 'dracula' }), [['get', 'global'], ['apply']]);
+});

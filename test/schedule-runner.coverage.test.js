@@ -51,6 +51,30 @@ test('the database says where a project is, so its transcripts are not read; a s
   assert.equal(runner.scanSchedules(null).length, 1);
 });
 
+test('a project with no commands folder, a commands folder that cannot be read, or a transcript folder that cannot be listed gives no schedule and stops no other', (t) => {
+  const withCwd = (folder, cwd) => {
+    fs.mkdirSync(path.join(projects, folder), { recursive: true });
+    fs.writeFileSync(path.join(projects, folder, 's.jsonl'), `${JSON.stringify({ type: 'summary' })}\n${JSON.stringify({ cwd })}\n`);
+  };
+  const bare = path.join(home, 'work', 'bare');
+  const broken = path.join(home, 'work', 'broken');
+  fs.mkdirSync(bare, { recursive: true });
+  fs.mkdirSync(path.join(broken, '.claude'), { recursive: true });
+  fs.writeFileSync(path.join(broken, '.claude', 'commands'), 'a file where the folder should be');
+  withCwd('-work-bare', bare);
+  withCwd('-work-broken', broken);
+  fs.mkdirSync(path.join(projects, '-work-locked'), { recursive: true });
+  const list = fs.readdirSync;
+  t.mock.method(fs, 'readdirSync', (dir, ...rest) => {
+    if (String(dir).endsWith('-work-locked')) throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
+    return list.call(fs, dir, ...rest);
+  });
+  const warnings = [];
+  const found = runner.scanSchedules({ warn: (...args) => warnings.push(args.join(' ')), error() {} });
+  assert.deepEqual(found.map((schedule) => schedule.folder), ['-work-demo']);
+  assert.equal(warnings.length, 1, 'only the folder named schedule-folder.md of the first test is said');
+});
+
 test('a projects folder that cannot be read is said in the log, and no schedule comes of it', () => {
   fs.rmSync(projects, { recursive: true, force: true });
   fs.writeFileSync(projects, 'a file where the folder should be');

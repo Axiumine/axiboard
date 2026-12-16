@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import fs from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { DEFAULT_RULES, parseRules, forbiddenBy } from './agent-forbid';
 import type { ParsedRules } from './agent-forbid';
 
@@ -20,14 +20,14 @@ function deny(reason: string): void {
 function main(): void {
   let event: HookEvent | null;
   try {
-    event = JSON.parse(fs.readFileSync(0, 'utf8')) as HookEvent | null;
+    event = JSON.parse(readFileSync(0, 'utf8')) as HookEvent | null;
   } catch {
     return;
   }
   if (event?.tool_name !== 'Bash' || typeof event.tool_input?.command !== 'string') return;
   let parsed: ParsedRules;
   try {
-    const text = process.argv[2] ? fs.readFileSync(process.argv[2], 'utf8') : DEFAULT_RULES;
+    const text = process.argv[2] ? readFileSync(process.argv[2], 'utf8') : DEFAULT_RULES;
     parsed = parseRules(text);
   } catch {
     deny('Axiboard could not load the command rules for this session.');

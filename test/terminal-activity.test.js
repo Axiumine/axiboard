@@ -108,3 +108,23 @@ test('with no usable process name, marks are the only source', () => {
   b.feedData(mark('C'), 1000);
   assert.equal(b.tick(1400), true);
 });
+
+test('with no timings given it counts from now, and waits 300 ms of quiet, 4 s of grace and 300 ms of work', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+  const a = createTerminalActivity({ shellName: 'zsh' });
+  assert.equal(a.feedProcess('zsh', 1_000_299), null);
+  assert.equal(a.state().baseline, null, 'the shell was still writing 299 ms ago');
+  assert.equal(a.feedProcess('zsh', 1_000_300), null);
+  assert.equal(a.state().baseline, 'zsh');
+  assert.equal(a.feedProcess('npm', 1_000_400), null);
+  assert.equal(a.tick(1_003_999), null, 'inside the grace window');
+  assert.equal(a.feedProcess(undefined, 1_004_000), true, 'a reading with no name still lets the time pass');
+  assert.equal(a.state().mode, 'poll');
+});
+
+test('a process reading without a name changes nothing before the grace is over', () => {
+  const a = createTerminalActivity(opts);
+  assert.equal(a.feedProcess('', 100), null);
+  assert.equal(a.feedProcess(null, 200), null);
+  assert.equal(a.state().baseline, null);
+});

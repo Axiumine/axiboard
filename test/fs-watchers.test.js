@@ -74,6 +74,15 @@ test('a file is watched once for every editor that has it open, and let go when 
   assert.equal(world.watchers.length, 2, 'watched again from the start');
 });
 
+test('a file watched by one editor alone is let go when that editor closes it', () => {
+  const world = fakeWorld();
+  const handlers = fileWatching(world);
+  const file = path.resolve('only.md');
+  handlers['watch-file'](null, file);
+  assert.deepEqual({ ...handlers['unwatch-file'](null, file) }, { ok: true });
+  assert.equal(world.watchers[0].closed, 1);
+});
+
 test('changes to a watched file reach the windows once they settle, and a rename does not', () => {
   const world = fakeWorld();
   const handlers = fileWatching(world);

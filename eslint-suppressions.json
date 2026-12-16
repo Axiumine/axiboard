@@ -1661,9 +1661,6 @@
     "@typescript-eslint/no-redundant-type-constituents": {
       "count": 3
     },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
     "no-control-regex": {
       "count": 1
     },

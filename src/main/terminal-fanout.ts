@@ -16,7 +16,7 @@
 // chunk can fall between the two.
 
 export const RING_BYTES = 256 * 1024;
-export const BATCH_MS = 33;
+const BATCH_MS = 33;
 export const MAX_BUFFERED_BYTES = 4 * 1024 * 1024;
 
 type Timer = ReturnType<typeof setTimeout>;

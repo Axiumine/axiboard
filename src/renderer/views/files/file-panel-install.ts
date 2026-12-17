@@ -6,11 +6,14 @@
 // the shell (app/shell/status-bar.ts) calls initFilePanel() once the body is parsed.
 import { setViewerPageHooks } from '../viewer/page-hooks';
 import { page } from './file-panel-page';
-import { applyBrowserFileAction, canManageBrowserEntry, resetFilePanel } from './file-panel';
+import { applyBrowserFileAction, canManageBrowserEntry, forgetFilePanelState, resetFilePanel } from './file-panel';
+import { onSessionForgotten } from '../projects/helpers-island';
 
 /** Reset the panel and give the viewers the index page's hooks. */
 export function installFilePanel(): void {
   resetFilePanel();
   // What the viewers call that only index.html has (the file window never runs this install).
   setViewerPageHooks({ ...page.indexHooks(), applyBrowserFileAction, canManageBrowserEntry });
+  // A session whose terminal is destroyed takes its panel's tabs with it.
+  onSessionForgotten(forgetFilePanelState);
 }

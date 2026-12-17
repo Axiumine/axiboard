@@ -840,7 +840,7 @@ require('./ipc/drafts').register(ipcMain, () => ({ drafts, BrowserWindow, log })
 // ── File Watching (for viewer panels) ────────────────────────────────
 // The files the viewer panels follow (app/file-watch.ts). main.js's state is
 // read when a window asks and when a file changes.
-require('./app/file-watch').register(ipcMain, () => ({ path, fs, emit, setTimeout, clearTimeout }));
+require('./app/file-watch').register(ipcMain, () => ({ path, fs, emit, setTimeout, clearTimeout, log }));
 
 // --- IPC: get-memories ---
 function folderToShortPath(folder: string) {

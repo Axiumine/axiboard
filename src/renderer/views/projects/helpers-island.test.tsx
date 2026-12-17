@@ -53,7 +53,9 @@ describe('installProjectHelpers', () => {
     const island = await load();
     expect(island.installProjectHelpers()).toBe(helpers);
     expect(island.projectsUi()).toBe(ui);
-    expect(island.projectHelpers()).toEqual({ ...helpers, ...launches, ...hover });
+    const { forgetProjectSessionState, ...installed } = island.projectHelpers();
+    expect(installed).toEqual({ ...helpers, ...launches, ...hover });
+    expect(typeof forgetProjectSessionState).toBe('function');
     const env: unknown = must(mocks.createSessionLaunches.mock.calls[0])[0];
     // The environment is a proxy that throws until the page sets its own: compare by identity only (a failing `toBe` would read it).
     expect(must(mocks.createHoverPreview.mock.calls[0])[0]).toBe(env);
@@ -63,6 +65,19 @@ describe('installProjectHelpers', () => {
     expect(givenHover).toBe(hover);
     expect(mocks.sessionRowViewsOf).toHaveBeenCalledWith(helpers);
     expect(mocks.setSessionRowViews).toHaveBeenCalledWith({ SessionRow: 'row' });
+  });
+
+  test('a session whose terminal is destroyed is forgotten by the helpers and by each part that asked, once', async () => {
+    const forgetOwn = vi.fn();
+    mocks.createProjectHelpers.mockReturnValue({ ...helpers, forgetProjectSessionState: forgetOwn });
+    const island = await load();
+    const asked = vi.fn();
+    island.onSessionForgotten(asked);
+    island.onSessionForgotten(asked);
+    island.installProjectHelpers();
+    island.projectHelpers().forgetProjectSessionState('s1');
+    expect(forgetOwn).toHaveBeenCalledWith('s1');
+    expect(asked.mock.calls).toEqual([['s1']]);
   });
 
   test('gives the helpers an environment that is read from the page\'s own, when they use it', async () => {

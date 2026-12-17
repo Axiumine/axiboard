@@ -9,7 +9,7 @@
 import { EditorTabs, editorProjectName, editorProjectRoot, editorRelativePath } from '../viewer/editor-tabs';
 import { bindFileEntryMenu, openUnsupportedFile, projectEntryPath, remapFileActionPath, remapFileActionRelative } from '../viewer/file-actions';
 import type { FileActionChange, FileEntry } from '../viewer/file-actions';
-import { ViewerPanel } from '../viewer/viewer-panel';
+import { ViewerPanel, flushViewerDrafts } from '../viewer/viewer-panel';
 import { flashButtonText } from '../viewer/viewer-toolbar';
 import { applyProjectFileAction, projectTreeReveal } from '../project-files/files-tab';
 import { gitChangesConfirm } from '../git-workspace/workspace';
@@ -48,6 +48,8 @@ export const page = {
   editorProjectRoot: (filePath: string): { root: string } | null => editorProjectRoot(filePath),
   editorRelativePath: (root: string | null | undefined, filePath: string): string | null => editorRelativePath(root, filePath),
   flashButtonText: (button: HTMLElement, text: string): void => flashButtonText(button, text),
+  /** What is typed in every viewer goes into the drafts now; false when one could not be written. */
+  flushViewerDrafts: (): boolean => flushViewerDrafts(),
   /** Reveal in Explorer View of the project's Files tab (a session window has none: it answers null). */
   projectTreeReveal: (tab: { path: string; data?: unknown }): (() => void) | null => projectTreeReveal(tab as Parameters<typeof projectTreeReveal>[0]) as (() => void) | null,
   // The diff views are the editor bundle's (a classic script: importing them would put a second CodeMirror in the page).

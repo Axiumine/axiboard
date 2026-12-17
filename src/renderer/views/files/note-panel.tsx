@@ -101,14 +101,26 @@ function noteEditorOptions(extra: PanelOptions = {}): PanelOptions {
   };
 }
 
-async function saveProjectNote(filePath: string, content: string, options?: { create?: boolean }): Promise<{ ok: boolean }> {
-  let result: { ok?: boolean; error?: string } | null | undefined;
-  try { result = (await window.api.saveFileForPanel(filePath, content, options)) as typeof result; } catch (err) { result = { ok: false, error: errorMessage(err) }; }
+/** What the note's editor is told of a save: whether it was made, and for a file that changed on disk, so that it asks. */
+type NoteSaved = { ok: boolean; code?: string; error?: string; version?: string };
+type SaveAnswer = { ok?: boolean; error?: string; code?: string; version?: string };
+
+/** What an answer of the main process to a save means for the note's editor. */
+function noteSaved(result: SaveAnswer | null | undefined): NoteSaved {
+  // The file was written by something else meanwhile: the editor asks what to do (Reload, Keep Mine, Compare).
+  if (result?.code === 'CHANGED') return { ok: false, code: 'CHANGED', ...(result.error ? { error: result.error } : {}) };
   if (!result || result.error || result.ok === false) {
     alertOnTarget(result?.error || 'Could not save the note.');
     return { ok: false };
   }
-  return { ok: true };
+  // The version of what was written is the one the next save is held to.
+  return result.version ? { ok: true, version: result.version } : { ok: true };
+}
+
+async function saveProjectNote(filePath: string, content: string, options?: { create?: boolean; expectedVersion?: string }): Promise<NoteSaved> {
+  let result: SaveAnswer | null | undefined;
+  try { result = (await window.api.saveFileForPanel(filePath, content, options)) as typeof result; } catch (err) { result = { ok: false, error: errorMessage(err) }; }
+  return noteSaved(result);
 }
 
 /** note.md of the project, made when it is not there yet: its path, its text and how to show it. */

@@ -14,6 +14,8 @@ import type { BrowserWindow, Dialog, Shell, WebContents } from 'electron';
 import type * as FsModule from 'fs';
 import type * as PathModule from 'path';
 import type { IpcMainLike } from './handler-types';
+import { savePanelFile } from '../panel-save';
+import type { PanelSaveOptions } from '../panel-save';
 
 interface IpcEvent {
   sender: WebContents;
@@ -39,7 +41,7 @@ export interface FilesDeps {
   BrowserWindow: Pick<typeof BrowserWindow, 'fromWebContents'>;
   ShareMenu: new (options: { filePaths: string[] }) => { popup(options: { window: BrowserWindow | null }): void };
   shareFile(filePath: unknown, options: { share(file: string): void }): Done;
-  readPreviewFile(filePath: unknown): Done;
+  readPreviewFile(filePath: unknown, projectRoot?: unknown, options?: { withVersion?: boolean }): Done;
   stagedVersion(filePath: unknown): Promise<unknown>;
   listProjectDirectory(projectPath: unknown, relativePath: unknown): unknown;
   manageProjectEntry(projectPath: unknown, relativePath: unknown, action: unknown, newName: unknown, options: {
@@ -99,10 +101,11 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
     }
   });
 
+  // With the file's version, which a save sends back to write only over the file that was read.
   ipcMain.handle('read-file-for-panel', async (_event: unknown, filePath: unknown) => {
     const { readPreviewFile } = get();
     try {
-      return { ok: true, ...readPreviewFile(filePath) };
+      return { ok: true, ...readPreviewFile(filePath, undefined, { withVersion: true }) };
     } catch (err) {
       return { ok: false, error: (err as ErrorWithCode).message, code: (err as ErrorWithCode).code };
     }
@@ -233,18 +236,5 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
     }
   });
 
-  ipcMain.handle('save-file-for-panel', async (_event: unknown, filePath: string, content: string, options: { create?: boolean } | null | undefined) => {
-    const { path, fs } = get();
-    try {
-      const resolved = path.resolve(filePath);
-      // `create`: unsaved text kept for a file that is gone is written back, into a folder still there.
-      if (!fs.existsSync(resolved) && !(options?.create === true && fs.existsSync(path.dirname(resolved)))) {
-        return { ok: false, error: 'File does not exist' };
-      }
-      fs.writeFileSync(resolved, content, 'utf8');
-      return { ok: true };
-    } catch (err) {
-      return { ok: false, error: (err as Error).message };
-    }
-  });
+  ipcMain.handle('save-file-for-panel', async (_event: unknown, filePath: string, content: string, options: PanelSaveOptions | null | undefined) => savePanelFile(get(), filePath, content, options));
 }

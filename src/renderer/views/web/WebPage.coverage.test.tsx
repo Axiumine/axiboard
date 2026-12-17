@@ -200,6 +200,29 @@ describe('WebPage', () => {
     expect(document.querySelector('.web-page-error')?.hasAttribute('hidden')).toBe(true);
   });
 
+  test('a page whose process died or hangs shows the error with Try again, which loads it again', () => {
+    const api = setApi();
+    mount();
+    // A process that ended on its own leaves nothing wrong.
+    fire('render-process-gone', { reason: 'clean-exit' });
+    expect(document.querySelector('.web-page-error')?.hasAttribute('hidden')).toBe(true);
+    fire('render-process-gone', { reason: 'crashed' });
+    expect(screen.getByRole('alert').textContent).toContain('The page stopped working.');
+    fireEvent.click(button('error-browser'));
+    expect(api.openExternal).toHaveBeenCalledWith(PR);
+    fireEvent.click(button('retry'));
+    expect(calls).toEqual(['reload']);
+    expect(document.querySelector('.web-page-error')?.hasAttribute('hidden')).toBe(true);
+    fire('unresponsive');
+    expect(screen.getByRole('alert').textContent).toContain('The page is not responding.');
+    fire('responsive');
+    expect(document.querySelector('.web-page-error')?.hasAttribute('hidden')).toBe(true);
+    // A page that answers again does not take down the error of one that died meanwhile.
+    fire('render-process-gone', { reason: 'oom' });
+    fire('responsive');
+    expect(screen.getByRole('alert').textContent).toContain('The page stopped working.');
+  });
+
   test('Copy, Open in the browser and Open in a window go through the preload api', () => {
     vi.useFakeTimers();
     const api = setApi();

@@ -16,6 +16,7 @@ import { gitGraphApi, gitGraphDetailsView } from './state';
 import { gitGraphDetailsKey } from './paint';
 import { gitGraphPlainHash } from './render';
 import { gitGraphDraw, gitGraphDrawInBody, gitGraphUndraw, gitGraphUndrawInBody } from './root';
+import { dropKeptFileView, holdFileViewer, parkFileViewer, releaseFileViewer, releaseFileViewersIn, releaseGoneFileViewers, unparkFileViewer } from './file-viewers';
 import {
   GgDetailsDiffNone, GgDiffHost, GgFileWindow, GgLoading, gitGraphOpenFileFor, gitGraphRenderDetailsPanel,
   type GgDetailsData, type GgFileChange,
@@ -145,6 +146,9 @@ export function gitGraphMountFileView(host: HTMLElement, file: GgOpenFile): void
   const hadViewer = !!slot.ggMounted;
   slot.ggFileKey = file.key;
   slot.ggMounted = false;
+  // The viewer this slot held, and any whose slot went with an earlier draw, are destroyed, not just dropped.
+  releaseFileViewer(slot);
+  releaseGoneFileViewers();
   // The slot of a panel drawn with keep stays the same element across draws and files:
   // what the last viewer put in it goes before the next draw of the slot.
   if (hadViewer && typeof slot.replaceChildren === 'function') slot.replaceChildren();
@@ -153,7 +157,7 @@ export function gitGraphMountFileView(host: HTMLElement, file: GgOpenFile): void
   // The viewer fills an empty slot (CodeMirror hosts stay imperative).
   gitGraphUndraw(slot);
   slot.replaceChildren();
-  gitGraphCreateFileViewer(slot, file);
+  holdFileViewer(slot, gitGraphCreateFileViewer(slot, file));
   slot.ggMounted = true;
 }
 
@@ -167,7 +171,20 @@ export function gitGraphKeepFileView(root: HTMLElement | null | undefined, state
   if (!file || !host || !host.ggMounted || host.ggFileKey !== file.key) return;
   const scrolls = [...host.querySelectorAll<HTMLElement>('.cm-scroller')].map((el): [HTMLElement, number, number] => [el, el.scrollTop, el.scrollLeft]);
   host.remove();
+  parkFileViewer(host);
   state.keptFileView = { host, key: file.key, scrolls } satisfies GgKeptFileView;
+}
+
+/** The details panel drops the viewer kept out of it when the record has no open file (file-viewers.ts). */
+export { dropKeptFileView };
+
+/** The viewer kept from before back in the panel, at its scroll, when it is the open file's. False when it is not. */
+function placeKeptFileView(slot: HTMLElement, kept: GgKeptFileView | null, file: GgOpenFile): boolean {
+  if (!kept || kept.key !== file.key || typeof slot.replaceWith !== 'function') return false;
+  slot.replaceWith(kept.host);
+  unparkFileViewer(kept.host);
+  for (const [el, top, left] of kept.scrolls) { el.scrollTop = top; el.scrollLeft = left; }
+  return true;
 }
 
 /** The open file in the panel just drawn: the viewer kept from before, or a new one.
@@ -178,13 +195,11 @@ export function gitGraphPlaceFileView(container: HTMLElement, state: GgState): v
   state.keptFileView = null;
   const file = gitGraphOpenFileFor(state);
   const slot = file ? container.querySelector<HTMLElement>('#gg-inline-diff-body') : null;
+  if (file && slot && placeKeptFileView(slot, kept, file)) return;
+  // The viewer kept from before is not for this slot: it goes.
+  if (kept) releaseFileViewer(kept.host);
   if (!file || !slot) return;
   if (!kept && (slot as GgFileHost).ggFileKey === file.key) return;
-  if (kept && kept.key === file.key && typeof slot.replaceWith === 'function') {
-    slot.replaceWith(kept.host);
-    for (const [el, top, left] of kept.scrolls) { el.scrollTop = top; el.scrollLeft = left; }
-    return;
-  }
   gitGraphMountFileView(slot, file);
 }
 
@@ -193,8 +208,9 @@ export function gitGraphExpandOpenFile(state: GgState): boolean {
   const file = gitGraphOpenFileFor(state);
   if (!file || file.loading || file.error) return false;
   const host = gitGraphEnsureDiffHost();
+  releaseFileViewer(host);
   host.replaceChildren();
-  gitGraphCreateFileViewer(host, file);
+  holdFileViewer(host, gitGraphCreateFileViewer(host, file));
   return true;
 }
 
@@ -229,7 +245,7 @@ export function gitGraphOpenFileWindow(project: GgProject, state: GgState): Retu
 /** × on the open file: the record shows the commit's text alone again. */
 export function gitGraphCloseOpenFile(project: GgProject, state: GgState, body: GgBody): void {
   state.openFile = null;
-  state.keptFileView = null;
+  dropKeptFileView(state);
   gitGraphRenderDetailsPanel(project, state, body);
 }
 
@@ -283,5 +299,7 @@ export function gitGraphEnsureDiffHost(): HTMLElement {
 
 export function gitGraphCloseDiffHost(): void {
   const host = document.getElementById('gg-diff-host');
-  if (host) gitGraphUndrawInBody(host);
+  if (!host) return;
+  releaseFileViewersIn(host);
+  gitGraphUndrawInBody(host);
 }

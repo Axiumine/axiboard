@@ -2,14 +2,18 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The JSON reader's tree (json-reader.ts, renderTree) as React: one component
 // per node, with the same elements, classes and text the hand-built tree had.
-// A container's children are rendered when it is first opened, so a large file
-// costs only what is on screen; they stay once built, even when it is closed.
+// A container's children are rendered when it is first opened, a page at a time,
+// so a large file costs only what is on screen; they stay once built, even when
+// it is closed.
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { JsonReaderNode, JsonReaderState } from './json-reader';
 
 // The top level opens its containers only while there are few of them.
 const AUTO_OPEN_CHILDREN = 20;
+// A container draws this many children when it opens, and this many more each time "Show more" is pressed: the
+// top level of a file with 100,000 items drawn at once would freeze the window.
+const PAGE_SIZE = 500;
 
 interface NodeKey {
   name: string | number;
@@ -114,35 +118,60 @@ function Node({ node, field, path, depth, open, firstRender, siblings }: NodePro
   );
 }
 
-function Children({ node, path, depth, open, firstRender, count }: {
-  node: Extract<JsonReaderNode, { type: 'object' | 'array' }>; path: string; depth: number; open: Set<string>; firstRender: boolean; count: number;
-}): ReactElement {
-  if (node.type === 'array') {
-    return (
-      <>
-        {node.items.map((item, index) => (
-          <Node key={index} node={item} field={{ name: index, index: true }} path={`${path}/${index}`}
-            depth={depth + 1} open={open} firstRender={firstRender} siblings={count} />
-        ))}
-      </>
-    );
-  }
+type ArrayNode = Extract<JsonReaderNode, { type: 'array' }>;
+type ObjectNode = Extract<JsonReaderNode, { type: 'object' }>;
+
+interface ChildrenProps {
+  node: ArrayNode | ObjectNode;
+  path: string;
+  depth: number;
+  open: Set<string>;
+  firstRender: boolean;
+  count: number;
+}
+
+/** The first `shown` items of an array. */
+function arrayChildren(node: ArrayNode, { path, depth, open, firstRender, count }: ChildrenProps, shown: number): ReactElement[] {
+  return node.items.slice(0, shown).map((item, index) => (
+    <Node key={index} node={item} field={{ name: index, index: true }} path={`${path}/${index}`}
+      depth={depth + 1} open={open} firstRender={firstRender} siblings={count} />
+  ));
+}
+
+/** The first `shown` entries of an object, a key that is in the object more than once marked wherever it comes. */
+function objectChildren(node: ObjectNode, { path, depth, open, firstRender, count }: ChildrenProps, shown: number): ReactElement[] {
   const totals = new Map<string, number>();
   for (const entry of node.entries) totals.set(entry.key, (totals.get(entry.key) || 0) + 1);
   const seen = new Map<string, number>();
+  return node.entries.slice(0, shown).map((entry, index) => {
+    const nth = seen.get(entry.key) || 0;
+    seen.set(entry.key, nth + 1);
+    // encodeURIComponent never emits '#', so a duplicate's marker cannot
+    // collide with another key's name.
+    const childPath = `${path}/${encodeURIComponent(entry.key)}${nth ? `#${nth}` : ''}`;
+    return (
+      <Node key={index} node={entry.value} field={{ name: entry.key, duplicate: (totals.get(entry.key) as number) > 1 }}
+        path={childPath} depth={depth + 1} open={open} firstRender={firstRender} siblings={count} />
+    );
+  });
+}
+
+/** The row under the children drawn so far: the rest of them, a page more at a time. */
+function MoreRow({ left, onMore }: Readonly<{ left: number; onMore: () => void }>): ReactElement {
+  return (
+    <div className="json-reader-row json-reader-leaf json-reader-more">
+      <button type="button" className="json-reader-jump" onClick={onMore}>{`Show ${Math.min(PAGE_SIZE, left)} more (${left} left)`}</button>
+    </div>
+  );
+}
+
+function Children(props: ChildrenProps): ReactElement {
+  const { node, count } = props;
+  const [shown, setShown] = useState(PAGE_SIZE);
   return (
     <>
-      {node.entries.map((entry, index) => {
-        const nth = seen.get(entry.key) || 0;
-        seen.set(entry.key, nth + 1);
-        // encodeURIComponent never emits '#', so a duplicate's marker cannot
-        // collide with another key's name.
-        const childPath = `${path}/${encodeURIComponent(entry.key)}${nth ? `#${nth}` : ''}`;
-        return (
-          <Node key={index} node={entry.value} field={{ name: entry.key, duplicate: (totals.get(entry.key) as number) > 1 }}
-            path={childPath} depth={depth + 1} open={open} firstRender={firstRender} siblings={count} />
-        );
-      })}
+      {node.type === 'array' ? arrayChildren(node, props, shown) : objectChildren(node, props, shown)}
+      {count > shown ? <MoreRow left={count - shown} onMore={() => setShown(shown + PAGE_SIZE)} /> : null}
     </>
   );
 }

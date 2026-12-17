@@ -237,11 +237,17 @@ test('in open-terminal the check comes after the last change of the options, rig
 
 // --- herdr-core ---
 
-/** The helpers of hc-engine.test.js: its fake core, and the engine over connections that come and go. */
-const cutHc = cutter('hc-engine.test.js');
+/** The helpers of testing/hc-fake-core.js: the fake core, and the engine over connections that come and go. */
+const hcCore = fs.readFileSync(path.join(__dirname, '..', 'testing', 'hc-fake-core.js'), 'utf8');
+const cutHc = (from, to) => {
+  const start = hcCore.indexOf(from);
+  const end = hcCore.indexOf(to, start);
+  assert.ok(start >= 0 && end > start, `hc-fake-core.js has nothing from "${from}" to "${to}"`);
+  return hcCore.slice(start, end);
+};
 const { reconnectingEngine, soon, turns } = new Function(
   'assert', 'PassThrough', 'createHcEngine', 'frameBytes', 'KIND',
-  `${cutHc('function fakeCore(', '// Waits with a deadline')}${cutHc('const turns = ', 'for (const count of [1, 3])')}
+  `${cutHc('function fakeCore(', 'const turns = ')}${cutHc('const turns = ', 'module.exports')}
    return { reconnectingEngine, soon, turns };`,
 )(assert, PassThrough, hcEngine.createHcEngine, hcEngine.frameBytes, hcEngine.KIND);
 

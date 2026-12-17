@@ -10,11 +10,12 @@
 // HcPty has the shape of node-pty's IPty (onData, onExit, write, resize, kill,
 // pid, process), so main.js treats both engines alike.
 
-import childProcess from 'child_process';
 import crypto from 'crypto';
 import path from 'path';
 import { EventEmitter } from 'events';
 import { StringDecoder } from 'string_decoder';
+import { HcLink, attachAgain, openCore } from './hc-link';
+import type { Dialing, HcTiming } from './hc-link';
 
 // session-mcp-config is typed by another worker: only what this file uses of it.
 const { tokensIn, withoutSecrets } = require('./session-mcp-config') as {
@@ -122,7 +123,7 @@ export interface Wire {
 }
 
 /** Where the engine logs to (console by default). */
-interface HcLog {
+export interface HcLog {
   warn?: (...args: unknown[]) => void;
   error?: (...args: unknown[]) => void;
   info?: (...args: unknown[]) => void;
@@ -596,6 +597,8 @@ export interface HcEngine {
   readonly version: string | null | undefined;
   /** Would a request made now be sent without waiting for a reconnection? A drop not noticed yet does not show. */
   isConnected: () => boolean;
+  /** Start a reconnection when the connection is lost and none runs: a request would, but one that is refused beforehand does not make any. */
+  reconnectIfLost: () => void;
   _wire: () => Wire;
   _call: <T = unknown>(method: string, params?: object, options?: { wait?: boolean }) => Promise<T>;
   _forget: (pty: HcPty) => void;
@@ -618,11 +621,12 @@ export interface HcEngine {
  * pair (tests pass a fake core). Resolves to the engine, or rejects when hc
  * cannot be reached or speaks another protocol generation.
  */
-export async function createHcEngine({ binary, env, log = console, connect }: {
+export async function createHcEngine({ binary, env, log = console, connect, timing }: {
   binary?: string;
   env?: NodeJS.ProcessEnv;
   log?: HcLog;
   connect?: () => HcConnection;
+  timing?: Partial<HcTiming>;
 } = {}): Promise<HcEngine> {
   // Every token a terminal was started with: the core may quote it at any time, also once its program has ended.
   const tokens = new Set<string>();
@@ -637,27 +641,16 @@ export async function createHcEngine({ binary, env, log = console, connect }: {
     if ((error as { data?: { kind?: string } } | null | undefined)?.data?.kind === 'not_found') safe.kind = 'not_found';
     return safe;
   }
-  const open: () => HcConnection = connect || (() => {
-    // windowsHide: `connect` is a console program, which would open a console window on Windows.
-    const child = childProcess.spawn(binary as string, ['connect'], { env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
-    child.on('error', err => log.error?.('[hc] connect failed', err));
-    return { input: child.stdin, output: child.stdout, stderr: child.stderr, kill: () => child.kill() };
-  });
   const live = new Map<string, HcPty>(); // address -> HcPty
-  let wire: Wire | null = null;
-  let conn: HcConnection | null = null;
-  let closing = false;
-  let reconnecting: Promise<void> | null = null;
   let info: { version: string | null } | null = null;
   let listed: TerminalRecord[] | null | undefined = null; // what the last terminal.list answered, whatever it is
 
   let inventory: () => Promise<ListResult>;
-  async function dial(): Promise<void> {
-    const replacing = !!wire;
+  /** A wire on the connection, and what introduces it to the core: hello, then the subscription and the inventory. */
+  function dial(conn: HcConnection, dropped: (wire: Wire) => void): Dialing {
     const trust = { known: false };
-    conn = open();
     if (conn.stderr) readDiagnostics(conn.stderr, trust, log, clean);
-    const next = createWire({ input: conn.input, output: conn.output, readError: error => readError(error, trust), onClose: () => onDrop(next) });
+    const next: Wire = createWire({ input: conn.input, output: conn.output, readError: error => readError(error, trust), onClose: () => dropped(next) });
     let first = true;
     let sawUnknown = false;
     function observe(records: TerminalRecord[] | undefined): void {
@@ -675,21 +668,22 @@ export async function createHcEngine({ binary, env, log = console, connect }: {
       if (initial && !sawUnknown) trust.known = true;
       return result;
     };
-    wire = next;
-    const hello = await next.hello();
-    if (hello.generation !== GENERATION) {
-      next.end();
-      const generation = Number.isSafeInteger(hello.generation) ? hello.generation : 'unknown';
-      throw new Error(`hc speaks protocol generation ${generation}, Axiboard speaks ${GENERATION}`);
+    async function introduce(replacing: boolean): Promise<void> {
+      const hello = await next.hello();
+      if (hello.generation !== GENERATION) {
+        const generation = Number.isSafeInteger(hello.generation) ? hello.generation : 'unknown';
+        throw new Error(`hc speaks protocol generation ${generation}, Axiboard speaks ${GENERATION}`);
+      }
+      info = { version: hello.core?.version || null };
+      const sub = await next.call<SubscribeResult>('events.subscribe', { labels: { app: APP_LABEL } });
+      observe(sub.terminals);
+      for (const record of sub.terminals || []) applyRecord(record);
+      if (replacing) {
+        try { await inventory(); } catch { /* Continue reattaching with private diagnostics. */ }
+      }
+      if (sub.channel !== null && sub.channel !== undefined) listenEvents(next, sub.channel, onEvent);
     }
-    info = { version: hello.core?.version || null };
-    const sub = await next.call<SubscribeResult>('events.subscribe', { labels: { app: APP_LABEL } });
-    observe(sub.terminals);
-    for (const record of sub.terminals || []) applyRecord(record);
-    if (replacing) {
-      try { await inventory(); } catch { /* Continue reattaching with private diagnostics. */ }
-    }
-    if (sub.channel !== null && sub.channel !== undefined) listenEvents(next, sub.channel, onEvent);
+    return { wire: next, introduce };
   }
 
   function applyRecord(record: TerminalRecord): void {
@@ -709,56 +703,28 @@ export async function createHcEngine({ binary, env, log = console, connect }: {
     else if (type === 'removed') pty._finish({});
   }
 
-  // A drop during a reconnection is for that one to deal with. Another one next
-  // to it would connect too, and attach every terminal a second time.
-  function onDrop(dropped: Wire): void {
-    if (closing || reconnecting || dropped !== wire) return;
-    log.warn?.('[hc] connection lost; reconnecting');
-    reconnecting = reconnect();
-  }
-
-  async function reconnect(): Promise<void> {
-    for (const delay of [500, 1000, 2000, 5000, 5000, 10000]) {
-      await new Promise(r => setTimeout(r, delay));
-      if (closing) return;
-      try {
-        await dial();
-        // A terminal not attached yet is left out: its first attach waits for this to end.
-        const attached = [...live.values()].filter(pty => pty._wasAttached);
-        // All at once: on this connection, an old number may be another terminal's.
-        for (const pty of attached) pty.channel = null;
-        for (const pty of attached) {
-          await pty._attach({ resumed: true }).catch((err: HcError) => {
-            if (err.kind === 'not_found') pty._finish({});
-          });
-        }
-        if (closing) return;
-        if (wire!.closed) {
-          // It had connected, so this is a new drop: the tries start over, and what waits goes on waiting.
-          log.warn?.('[hc] connection lost; reconnecting');
-          return reconnect();
-        }
-        log.info?.('[hc] reconnected');
-        reconnecting = null;
-        return;
-      } catch (err) {
-        log.warn?.(`[hc] reconnect failed: ${(err as Error).message}`);
-      }
-    }
+  const link: HcLink = new HcLink({
+    open: connect || (() => openCore(binary as string, env, log)),
+    dial,
+    // A terminal not attached yet is left out: its first attach waits for this to end.
+    reattach: () => attachAgain([...live.values()].filter(pty => pty._wasAttached), link.wire, log),
     // hc is gone for good: whatever it ran is out of reach.
-    for (const pty of [...live.values()]) pty._finish({ lost: true });
-  }
-
-  await dial();
+    lost: () => { for (const pty of [...live.values()]) pty._finish({ lost: true }); },
+    log,
+    timing,
+  });
+  await link.connect();
 
   const engine: HcEngine = {
     get version() { return info?.version; },
     /** Would a request made now be sent without waiting for a reconnection? A drop not noticed yet does not show. */
-    isConnected: () => !reconnecting && !wire!.closed,
-    _wire: () => wire as Wire,
+    isConnected: () => link.isConnected(),
+    reconnectIfLost: () => link.wake(),
+    _wire: () => link.wire,
     _call: async <T = unknown>(method: string, params?: object, { wait = true }: { wait?: boolean } = {}): Promise<T> => {
-      if (reconnecting && wait) await reconnecting;
-      return wire!.call<T>(method, params);
+      const reconnection = wait ? link.waiting() : null;
+      if (reconnection) await reconnection;
+      return link.wire.call<T>(method, params);
     },
     _forget: (pty: HcPty) => { if (pty.address && live.get(pty.address) === pty) live.delete(pty.address); },
 
@@ -800,7 +766,8 @@ export async function createHcEngine({ binary, env, log = console, connect }: {
     /** The live terminals Axiboard started (in this hc session), with their labels. */
     async list(): Promise<TerminalRecord[]> {
       listed = null;
-      if (reconnecting) await reconnecting;
+      const reconnection = link.waiting();
+      if (reconnection) await reconnection;
       const result = await inventory();
       listed = result.terminals;
       return (result.terminals || []).filter(t => t.state === 'live' && !t.reason);
@@ -823,10 +790,8 @@ export async function createHcEngine({ binary, env, log = console, connect }: {
 
     /** Detach every terminal and drop the connection; the programs keep running. */
     close(): void {
-      closing = true;
       for (const pty of [...live.values()]) pty.detach();
-      wire?.end();
-      try { conn?.kill?.(); } catch {}
+      link.close();
     },
   };
   return engine;

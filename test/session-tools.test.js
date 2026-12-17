@@ -23,9 +23,9 @@ const path = require('node:path');
 const DESKTOP = path.join(__dirname, '..');
 const onPosix = { skip: process.platform === 'win32' && 'it needs /bin/sh' };
 
-const hcTest = fs.readFileSync(path.join(__dirname, 'hc-engine.test.js'), 'utf8');
+const hcTest = fs.readFileSync(path.join(__dirname, '../testing/hc-fake-core.js'), 'utf8');
 const fakeCoreCode = hcTest.slice(hcTest.indexOf('function fakeCore('), hcTest.indexOf('const quiet = '));
-assert.ok(fakeCoreCode.length > 0, 'hc-engine.test.js has its fake core');
+assert.ok(fakeCoreCode.length > 0, 'testing/hc-fake-core.js has the fake core');
 
 /**
  * Everything that stays when the app closes, and `start`, which starts it. It

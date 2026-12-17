@@ -175,6 +175,21 @@ export function openNewSession(project: LaunchProject): Promise<string | undefin
   return launchNewSession(project);
 }
 
+// The shells only name the profile in the terminal header. Main finds them again at each ask (on Windows that
+// starts wsl.exe), so the header asks at most this often: the Settings panel asks for itself, and always.
+const SHELL_PROFILES_MAX_AGE_MS = 5 * 60_000;
+type ShellProfileName = { id: string; name: string };
+let shellProfilesAsked: { at: number; list: Promise<ShellProfileName[]> } | null = null;
+
+function shellProfiles(): Promise<ShellProfileName[]> {
+  if (shellProfilesAsked && Date.now() - shellProfilesAsked.at < SHELL_PROFILES_MAX_AGE_MS) return shellProfilesAsked.list;
+  const list = Promise.resolve(window.api.getShellProfiles() as Promise<ShellProfileName[]>);
+  shellProfilesAsked = { at: Date.now(), list };
+  // A list that could not be read is asked again by the next header.
+  list.catch(() => { shellProfilesAsked = null; });
+  return list;
+}
+
 export async function showTerminalHeader(session: AppSession): Promise<void> {
   const displayName = cleanDisplayName((session.name || session.aiTitle || session.summary) as string | null | undefined);
   el('terminalHeaderName').textContent = displayName as string | null;
@@ -189,8 +204,7 @@ export async function showTerminalHeader(session: AppSession): Promise<void> {
     if (profileId === 'auto') {
       el('terminalHeaderShell').style.display = 'none';
     } else {
-      const profiles = (await window.api.getShellProfiles()) as { id: string; name: string }[];
-      const profile = profiles.find(p => p.id === profileId);
+      const profile = (await shellProfiles()).find(p => p.id === profileId);
       el('terminalHeaderShell').textContent = profile ? profile.name : profileId;
       el('terminalHeaderShell').style.display = '';
     }

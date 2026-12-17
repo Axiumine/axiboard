@@ -183,6 +183,16 @@ describe('launchNewSession', () => {
 describe('showTerminalHeader', () => {
   const session = { sessionId: 's1', name: 'My name', projectPath: '/p' } as AppSession;
   const shell = () => document.getElementById('terminal-header-shell') as HTMLElement;
+  const FIVE_MINUTES = 5 * 60_000;
+  // The header keeps the shells it was told for a while, across tests: each test starts an hour after the one before.
+  let hour = 0;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(++hour * 3_600_000);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('names the session and hides the shell when the profile is auto', async () => {
     api.getEffectiveSettings.mockResolvedValue({});
@@ -191,6 +201,7 @@ describe('showTerminalHeader', () => {
     expect(document.getElementById('terminal-header-id')?.textContent).toBe('s1');
     expect(shell().style.display).toBe('none');
     expect(doubles.updateTerminalHeader).toHaveBeenCalled();
+    expect(api.getShellProfiles).not.toHaveBeenCalled();
   });
 
   it('shows the name of the profile, or its id when the profile is gone', async () => {
@@ -200,9 +211,34 @@ describe('showTerminalHeader', () => {
     expect(shell().textContent).toBe('Zsh');
     expect(shell().style.display).toBe('');
     api.getShellProfiles.mockResolvedValue([]);
+    vi.setSystemTime(Date.now() + FIVE_MINUTES);
     await open.showTerminalHeader({ sessionId: 's2', summary: 'Summary', projectPath: '/p' });
     expect(shell().textContent).toBe('zsh');
     expect(document.getElementById('terminal-header-name')?.textContent).toBe('Summary');
+  });
+
+  it('asks main for the shells once, however many sessions are shown, and again after five minutes', async () => {
+    api.getEffectiveSettings.mockResolvedValue({ shellProfile: 'zsh' });
+    api.getShellProfiles.mockResolvedValue([{ id: 'zsh', name: 'Zsh' }]);
+    await Promise.all([open.showTerminalHeader(session), open.showTerminalHeader(session)]);
+    await open.showTerminalHeader(session);
+    vi.setSystemTime(Date.now() + FIVE_MINUTES - 1);
+    await open.showTerminalHeader(session);
+    expect(api.getShellProfiles).toHaveBeenCalledTimes(1);
+    expect(shell().textContent).toBe('Zsh');
+    vi.setSystemTime(Date.now() + 1);
+    await open.showTerminalHeader(session);
+    expect(api.getShellProfiles).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks again at the next header when the shells could not be read', async () => {
+    api.getEffectiveSettings.mockResolvedValue({ shellProfile: 'zsh' });
+    api.getShellProfiles.mockRejectedValueOnce(new Error('boom')).mockResolvedValue([{ id: 'zsh', name: 'Zsh' }]);
+    await open.showTerminalHeader(session);
+    expect(shell().style.display).toBe('none');
+    await open.showTerminalHeader(session);
+    expect(api.getShellProfiles).toHaveBeenCalledTimes(2);
+    expect(shell().textContent).toBe('Zsh');
   });
 
   it('hides the shell when the settings cannot be read', async () => {

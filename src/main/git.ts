@@ -11,22 +11,12 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { didNotAnswer, execGit, readStatus, run, runCapture, runRaw, runWithInput } from './git-exec';
+import { didNotAnswer, execGit, readStatus, readStatusList, run, runCapture, runRaw, runWithInput } from './git-exec';
 import type { GitError } from './git-exec';
+import { parsePorcelain, parseShortStat } from './git-parse';
+import type { PorcelainChange, ShortStat } from './git-parse';
 import { untrackedLineCounts } from './git-untracked-stats';
 
-/** What one entry of `git status --porcelain=v1 -z` says about a path. */
-type ChangeStatus = 'modified' | 'conflicted' | 'untracked' | 'renamed' | 'deleted' | 'added';
-interface PorcelainChange {
-  path: string;
-  oldPath: string | null;
-  code: string;
-  status: ChangeStatus;
-  indexStatus: string;
-  worktreeStatus: string;
-  staged: boolean;
-}
-interface ShortStat { insertions: number; deletions: number }
 type DiffSide = 'unstaged' | 'staged';
 
 const errorMessage = (err: unknown): string => String((err as { message?: unknown } | null | undefined)?.message || '');
@@ -403,51 +393,6 @@ async function status(dir: string, { withPaths = false }: { withPaths?: boolean 
   return result;
 }
 
-const CONFLICT_CODES = new Set<string>(['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU']);
-
-/** Parse `git status --porcelain=v1 -z` without losing unusual filenames. */
-function parsePorcelain(output: unknown): PorcelainChange[] {
-  const records = String(output || '').split('\0');
-  const changes: PorcelainChange[] = [];
-  for (let i = 0; i < records.length; i += 1) {
-    const record = records[i];
-    if (!record || record.length < 3) continue;
-    const code = record.slice(0, 2);
-    const indexStatus = code[0];
-    const worktreeStatus = code[1];
-    const filePath = record.slice(3);
-    let oldPath: string | null = null;
-    // With -z, a rename/copy is the destination followed by a second,
-    // NUL-terminated source pathname.
-    if (/[RC]/.test(code) && i + 1 < records.length) oldPath = records[++i] || null;
-
-    let statusName: ChangeStatus = 'modified';
-    if (CONFLICT_CODES.has(code)) statusName = 'conflicted';
-    else if (code === '??') statusName = 'untracked';
-    else if (/[RC]/.test(code)) statusName = 'renamed';
-    else if (code.includes('D')) statusName = 'deleted';
-    else if (code.includes('A')) statusName = 'added';
-
-    changes.push({
-      path: filePath,
-      oldPath,
-      code,
-      status: statusName,
-      indexStatus,
-      worktreeStatus,
-      staged: indexStatus !== ' ' && indexStatus !== '?',
-    });
-  }
-  return changes;
-}
-
-function parseShortStat(output: unknown): ShortStat {
-  const text = String(output || '');
-  const insertions = Number(text.match(/(\d+) insertion/)?.[1] || 0);
-  const deletions = Number(text.match(/(\d+) deletion/)?.[1] || 0);
-  return { insertions, deletions };
-}
-
 interface Commit { hash: string; shortHash: string; author: string; date: string; subject: string }
 
 function parseCommits(output: unknown): Commit[] {
@@ -699,8 +644,14 @@ async function stageLines(dir: string, filePath: string, side: DiffSide, expecte
 // Paths are pathspecs read literally (--literal-pathspecs), so a file named
 // "a*.txt" never takes "ab.txt" with it.
 
+/** The changes of the checkout at `top`, and whether its untracked files are named one by one (else a folder is one entry). */
+async function workingList(top: string): Promise<{ changes: PorcelainChange[]; whole: boolean }> {
+  const { text, whole } = await readStatusList(runRaw, STATUS_ARGS, top);
+  return { changes: parsePorcelain(text), whole };
+}
+
 async function workingChanges(top: string): Promise<PorcelainChange[]> {
-  return parsePorcelain(await readStatus(runRaw, STATUS_ARGS, top));
+  return (await workingList(top)).changes;
 }
 
 /** Remove the folders between `abs` and `top` that are now empty, nearest first. */
@@ -721,7 +672,7 @@ async function pruneEmptyFolders(abs: string, top: string): Promise<void> {
  */
 async function discardFiles(dir: string, paths: string[] | null, { trash }: { trash?: (abs: string) => unknown } = {}): Promise<{ restored: number; trashed: number; failed: { path: string; error: string }[] }> {
   const { top } = await stagingTarget(dir);
-  const changes = await workingChanges(top);
+  const { changes, whole } = await workingList(top);
   let targets: PorcelainChange[];
   if (paths === null) {
     targets = changeActions.discardTargets(changes, null);
@@ -738,6 +689,8 @@ async function discardFiles(dir: string, paths: string[] | null, { trash }: { tr
   const tracked = targets.filter(change => change.status !== 'untracked').map(change => change.path);
   const untracked = targets.filter(change => change.status === 'untracked').map(change => change.path);
   if (untracked.length && typeof trash !== 'function') throw new Error('Untracked files cannot be moved to the Trash here');
+  // A folder that stands for files the list does not name may hold ones Git ignores: it is not taken whole.
+  if (!whole && untracked.some(rel => rel.endsWith('/'))) throw new Error('This checkout has too many new files to list them one by one, and a new folder may hold files that Git ignores. Move the folder to the Trash yourself.');
   if (tracked.length) {
     await runWithInput(['--literal-pathspecs', 'restore', '--worktree', '--pathspec-from-file=-', '--pathspec-file-nul'], top, tracked.join('\0'));
   }

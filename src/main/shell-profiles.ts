@@ -69,7 +69,7 @@ export function discoverShellProfiles(wslList?: string): ShellProfile[] {
 
     // WSL distributions
     try {
-      const raw = wslList ?? execSync('wsl.exe --list --quiet', { timeout: 5000, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
+      const raw = wslList ?? execSync('wsl.exe --list --quiet', { timeout: 5000, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
       const distros = raw.replace(/\0/g, '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
       for (const distro of distros) {
         profiles.push({ id: 'wsl:' + distro, name: 'WSL — ' + distro, path: 'wsl.exe', args: ['-d', distro] });
@@ -114,16 +114,21 @@ export function discoverShellProfiles(wslList?: string): ShellProfile[] {
   return profiles;
 }
 
-/** The same profiles without stopping the app for `wsl.exe`, which can take seconds: its list is waited for in the background. */
-export async function discoverShellProfilesAsync(): Promise<ShellProfile[]> {
+const isWslProfile = (profile: ShellProfile): boolean => profile.id.startsWith('wsl:');
+
+/**
+ * The same profiles without stopping the app for `wsl.exe`, which can take seconds: its list is waited for in the background.
+ * A wsl.exe that fails or does not answer says nothing about the distributions: the ones in `known` stay.
+ */
+export async function discoverShellProfilesAsync(known: readonly ShellProfile[] = []): Promise<ShellProfile[]> {
   if (!isWindows) return discoverShellProfiles();
-  const list = await new Promise<string>((resolve) => {
-    // A WSL that is not installed or does not answer has no distributions to list.
+  const list = await new Promise<string | null>((resolve) => {
     // From System32, not from the PATH: nothing a folder of the PATH holds may stand in for it.
     const wsl = path.join(process.env.SystemRoot || 'C:\\WINDOWS', 'System32', 'wsl.exe');
-    childProcess.execFile(wsl, ['--list', '--quiet'], { timeout: 5000, encoding: 'utf8' }, (err, stdout) => resolve(err ? '' : stdout));
+    childProcess.execFile(wsl, ['--list', '--quiet'], { timeout: 5000, encoding: 'utf8', windowsHide: true }, (err, stdout) => resolve(err ? null : stdout));
   });
-  return discoverShellProfiles(list);
+  const profiles = discoverShellProfiles(list ?? '');
+  return list === null ? profiles.concat(known.filter(isWslProfile)) : profiles;
 }
 
 // Cache profiles (discovered once on startup, refreshed via IPC if needed)
@@ -136,11 +141,16 @@ export function getShellProfiles(): ShellProfile[] {
 let _refreshing: Promise<ShellProfile[]> | null = null;
 /** Discovers the profiles again, one discovery at a time, and keeps them for the callers that cannot wait (getShellProfiles). */
 export function refreshShellProfiles(): Promise<ShellProfile[]> {
-  _refreshing ??= discoverShellProfilesAsync().then((profiles) => {
+  _refreshing ??= discoverShellProfilesAsync(_shellProfiles ?? []).then((profiles) => {
     _shellProfiles = profiles;
     return profiles;
   }).finally(() => { _refreshing = null; });
   return _refreshing;
+}
+
+// On Windows the list is made as the app starts, so that the first look that cannot wait (getShellProfiles) has it.
+if (isWindows) {
+  refreshShellProfiles().catch((err: unknown) => console.warn('[shell-profiles] could not list the shells', (err as Error).message));
 }
 
 export function resolveShell(profileId?: string | null): ShellProfile {

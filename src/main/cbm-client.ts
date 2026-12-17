@@ -7,7 +7,10 @@
 // daemon, which every CBM process of the user shares (the agents' sessions
 // too). The session starts on the first call and stays up until the app
 // quits; when it dies, the next call starts it again, unless it keeps dying,
-// and then it waits for reset().
+// and then it waits for reset(). A call that times out is only rejected: CBM
+// answers one request at a time, so a busy session says nothing. One that said
+// nothing at all for minutes while it owed an answer is ended (cbm-liveness.ts),
+// and reset() ends it whenever the user asks (Restart).
 //
 // The tools' input schemas are read once per session (tools/list): a call
 // keeps only the arguments its tool declares (some refuse any other), and asks
@@ -59,7 +62,7 @@ interface CbmClientOptions {
   clientInfo?: { name: string; version: string };
   callTimeoutMs?: number;
   startTimeoutMs?: number;
-  probeTimeoutMs?: number;
+  hungAfterMs?: number;
   now?: () => number;
   locateTtlMs?: number;
 }
@@ -87,13 +90,15 @@ interface ToolCallResult {
 
 interface RequestOptions {
   timeoutMs?: number;
+  /** The call asks after an index job the app follows: while such calls are made, the session may be busy with the job for long. */
+  job?: boolean;
 }
 
 const PROTOCOL_VERSION = '2025-06-18';
 const CALL_TIMEOUT_MS = 60_000;
 const START_TIMEOUT_MS = 20_000;
-// A session that let a request time out has this long to answer a ping.
-const PROBE_TIMEOUT_MS = 5000;
+// A session that owes an answer and has said nothing at all for this long is hung (cbm-liveness.ts).
+const HUNG_AFTER_MS = 5 * 60_000;
 const STOP_GRACE_MS = 2000;
 // Crashes in this window that stop the automatic restarts until reset().
 const CRASH_WINDOW_MS = 60_000;
@@ -137,6 +142,18 @@ function argumentsFor(known: Set<string> | undefined, args: Record<string, unkno
   return out;
 }
 
+type ListedTool = { name?: string; inputSchema?: { properties?: unknown } } | null | undefined;
+
+/** The arguments each tool declares, from the answer to tools/list. */
+function schemasOf(listed: { tools?: unknown } | null | undefined): Map<string, Set<string>> {
+  const schemas = new Map<string, Set<string>>();
+  for (const tool of (Array.isArray(listed?.tools) ? listed.tools : []) as ListedTool[]) {
+    const props = tool?.inputSchema?.properties;
+    if (tool?.name && props && typeof props === 'object') schemas.set(tool.name, new Set(Object.keys(props)));
+  }
+  return schemas;
+}
+
 interface BinaryInfo { path: string; version: string; source: string | undefined }
 
 /** What the app shows of the session. */
@@ -165,7 +182,7 @@ function createCbmClient({
   clientInfo = { name: 'axiboard', version: '0' },
   callTimeoutMs = CALL_TIMEOUT_MS,
   startTimeoutMs = START_TIMEOUT_MS,
-  probeTimeoutMs = PROBE_TIMEOUT_MS,
+  hungAfterMs = HUNG_AFTER_MS,
   now = () => Date.now(),
   locateTtlMs = LOCATE_TTL_MS,
 }: CbmClientOptions = {} as CbmClientOptions) {
@@ -181,7 +198,8 @@ function createCbmClient({
   let located: { at: number; found: FoundBinary | null } | null = null; // { at, found }
   let schemas = new Map<string, Set<string>>(); // tool → Set of argument names, from tools/list
   const pending = new Map<number, Pending>();
-  const liveness = createLiveness<CbmProcess>({ ping: proc => rawRequest(proc, 'ping', {}, probeTimeoutMs), hung: endHung });
+  // The app asks after a job about once a second, and each ask can wait a call's time limit.
+  const liveness = createLiveness({ now, hungAfterMs, jobGraceMs: 2 * callTimeoutMs });
 
   /** The binary, found again at most every locateTtlMs (reset() and a start look again). */
   function find({ fresh = false }: { fresh?: boolean } = {}): FoundBinary | null {
@@ -220,6 +238,7 @@ function createCbmClient({
     if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return;
     liveness.heard();
     if (msg.id != null && ('result' in msg || 'error' in msg)) {
+      liveness.answered(msg.id as number);
       const entry = pending.get(msg.id as number);
       if (!entry) return;
       pending.delete(msg.id as number);
@@ -242,9 +261,12 @@ function createCbmClient({
       const id = nextId++;
       const timer = setTimeout(() => {
         pending.delete(id);
+        liveness.gaveUp(id);
         reject(new CbmError(`codebase-memory-mcp did not answer ${method} within ${Math.round(timeoutMs / 1000)} s`, 'cbm-timeout'));
+        if (liveness.hung()) endHung(proc);
       }, timeoutMs);
       pending.set(id, { resolve, reject, timer });
+      liveness.sent(id, timeoutMs);
       send(proc, { jsonrpc: '2.0', id, method, params });
     });
   }
@@ -260,6 +282,7 @@ function createCbmClient({
       throw new CbmError(`codebase-memory-mcp could not start: ${(err as Error).message}`, 'cbm-start');
     }
     child = proc;
+    liveness.reset();
     binary = { path: found.path, version: found.version, source: found.source };
     const stderr: string[] = [];
     proc.stderr?.on('data', (d: unknown) => { if (stderr.length < 50) stderr.push(String(d)); });
@@ -292,12 +315,7 @@ function createCbmClient({
       send(proc, { jsonrpc: '2.0', method: 'notifications/initialized', params: {} });
       schemas = new Map();
       try {
-        const listed = await rawRequest(proc, 'tools/list', {}, startTimeoutMs) as { tools?: unknown } | null | undefined;
-        type ListedTool = { name?: string; inputSchema?: { properties?: unknown } } | null | undefined;
-        for (const tool of (Array.isArray(listed?.tools) ? listed.tools : []) as ListedTool[]) {
-          const props = tool?.inputSchema?.properties;
-          if (tool?.name && props && typeof props === 'object') schemas.set(tool.name, new Set(Object.keys(props)));
-        }
+        schemas = schemasOf(await rawRequest(proc, 'tools/list', {}, startTimeoutMs) as { tools?: unknown } | null | undefined);
       } catch (err) {
         log.warn?.('[cbm] tools/list failed; arguments are sent as given', (err as Error).message);
       }
@@ -327,6 +345,7 @@ function createCbmClient({
   }
 
   async function ensure(): Promise<CbmProcess> {
+    if (child && serverInfo && liveness.hung()) endHung(child);
     if (child && serverInfo) return child;
     if (starting) return starting;
     if (halted) throw new CbmError(lastError || 'codebase-memory-mcp keeps stopping', 'cbm-halted');
@@ -334,24 +353,25 @@ function createCbmClient({
     return starting;
   }
 
-  async function request(method: string, params: unknown, { timeoutMs = callTimeoutMs }: RequestOptions = {}): Promise<unknown> {
+  async function request(method: string, params: unknown, { timeoutMs = callTimeoutMs, job = false }: RequestOptions = {}): Promise<unknown> {
     const proc = await ensure();
-    const heard = liveness.count();
-    return rawRequest(proc, method, params, timeoutMs).catch((err: unknown) => {
-      if ((err as CbmError).code === 'cbm-timeout') void liveness.timedOut(proc, heard);
-      throw err;
-    });
+    if (job) liveness.job();
+    return rawRequest(proc, method, params, timeoutMs);
   }
 
-  /** A session that answers nothing, not even a ping, is ended: the next call starts a new one, and it counts as a crash. */
+  /** The session ends and the calls waiting on it are told at once (they would only wait for their time-out); the next call starts a new one. */
+  function endSession(proc: CbmProcess | null, err: CbmError): void {
+    failPending(err);
+    stopProcess(proc);
+    serverInfo = null;
+    events.emit('change');
+  }
+
+  /** A session that has said nothing for minutes while it owed an answer is ended. */
   function endHung(proc: CbmProcess): void {
-    crashed();
     lastError = 'codebase-memory-mcp stopped answering';
     log.warn?.(`[cbm] ${lastError}`);
-    serverInfo = null;
-    failPending(new CbmError(lastError, 'cbm-exited'));
-    stopProcess(proc);
-    events.emit('change');
+    endSession(proc, new CbmError(lastError, 'cbm-exited'));
   }
 
   /** Call a tool; resolves to its JSON answer. */
@@ -376,22 +396,19 @@ function createCbmClient({
   function refresh({ fresh = false }: { fresh?: boolean } = {}): FoundBinary | null {
     const found = find({ fresh });
     if (child && (!found || found.path !== binary?.path || found.version !== binary?.version)) {
-      // The calls on the old session would only wait for their time-out.
-      failPending(new CbmError('codebase-memory-mcp changed; ask again', 'cbm-restarting'));
-      stopProcess(child);
-      serverInfo = null;
-      events.emit('change');
+      endSession(child, new CbmError('codebase-memory-mcp changed; ask again', 'cbm-restarting'));
     }
     return found;
   }
 
-  /** Start again after repeated crashes or a fixed install. */
+  /** Start again after repeated crashes or a fixed install: the session ends, busy or not, and the next call starts a new one. */
   function reset(): void {
     halted = false;
     crashes = [];
     lastError = null;
     located = null;
     refresh({ fresh: true });
+    if (child) endSession(child, new CbmError('codebase-memory-mcp was restarted; ask again', 'cbm-restarting'));
   }
 
   function stop(): void {

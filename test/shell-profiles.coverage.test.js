@@ -11,15 +11,18 @@ const fs = require('node:fs');
 
 const file = srcPaths.file('shell-profiles');
 
-/** A copy of the module loaded as if the process ran on `platform`. */
+/** A copy of the module loaded as if the process ran on `platform`. On Windows it lists the WSL distributions as it loads: here, by a wsl.exe that is not there. */
 function load(platform) {
   const real = Object.getOwnPropertyDescriptor(process, 'platform');
+  const realExecFile = childProcess.execFile;
   Object.defineProperty(process, 'platform', { value: platform, configurable: true });
+  childProcess.execFile = (program, args, options, callback) => setImmediate(() => callback(new Error('no wsl.exe here')));
   delete require.cache[file];
   try {
     return require(file);
   } finally {
     Object.defineProperty(process, 'platform', real);
+    childProcess.execFile = realExecFile;
   }
 }
 

@@ -49,11 +49,12 @@ function rig({ configured = (bin) => bin.main, home = root } = {}) {
   const versions = { [bin.main]: '0.13.0', [bin.other]: '0.13.0' };
   const configFile = path.join(home, '.claude.json');
   let running = 0;
-  const state = { maxRunning: 0, failAsync: false, failSync: false, readFails: false };
+  const state = { maxRunning: 0, failAsync: false, failSync: false, readFails: false, now: 1_000_000 };
   const locate = createCbmLocate({
     configured: () => configured(bin),
     home,
     env: {},
+    now: () => state.now,
     execSync: (file) => {
       calls.sync.push(file);
       if (state.failSync) throw new Error('spawn EACCES');
@@ -132,13 +133,64 @@ test('what is read again, the binaries and the config, is read one at a time', a
   assert.equal(state.maxRunning, 1);
 });
 
-test('a binary that cannot run is not run again while it is the same file, and answers nothing', async () => {
+test('a binary that cannot run is no answer to keep: a fresh look runs it again, and answers nothing until it runs', async () => {
   const { bin, calls, locate, state } = rig();
   state.failSync = true;
   assert.equal(locate(), null);
   assert.equal(locate(), null);
-  assert.equal(locate({ fresh: true }), null);
+  assert.equal(calls.sync.length, 1, 'a look from what was kept does not run it at once again');
+  state.failSync = false;
+  assert.equal(locate(), null, 'nor does it hear that the program is fine now');
   assert.equal(calls.sync.length, 1);
+  assert.equal(locate({ fresh: true }).version, '0.13.0', 'a fresh look runs it again');
+  assert.deepEqual(calls.sync, [bin.main, bin.main]);
+  assert.equal(locate().version, '0.13.0', 'and what it found is kept');
+  assert.equal(calls.sync.length, 2);
+});
+
+test('a look from what was kept asks again for a binary that did not run, after a short while and in the background', async () => {
+  const { bin, calls, locate, state } = rig();
+  state.failSync = true;
+  assert.equal(locate(), null);
+  state.failSync = false;
+  state.now += 29_999;
+  assert.equal(locate(), null);
+  await wait();
+  assert.equal(calls.async.length, 0, 'not yet');
+  state.now += 1;
+  assert.equal(locate(), null, 'the answer for now is the one it has');
+  assert.equal(locate(), null, 'asked again while it is read: no second read');
+  assert.equal(calls.sync.length, 1, 'the thread did not run it');
+  await wait();
+  assert.deepEqual(calls.async, [bin.main]);
+  assert.equal(locate().version, '0.13.0');
+});
+
+test('a binary that still cannot run when it is asked again in the background waits another while', async () => {
+  const { bin, calls, locate, state } = rig();
+  state.failSync = true;
+  state.failAsync = true;
+  assert.equal(locate(), null);
+  state.now += 30_000;
+  locate();
+  await wait();
+  assert.equal(locate(), null);
+  state.now += 29_999;
+  locate();
+  await wait();
+  assert.equal(calls.async.length, 1);
+  state.now += 1;
+  state.failAsync = false;
+  locate();
+  await wait();
+  assert.deepEqual(calls.async, [bin.main, bin.main]);
+  assert.equal(locate().version, '0.13.0');
+});
+
+test('a binary that changed is asked again whether or not it ran before, and the file that answers nothing is read when it is repaired', async () => {
+  const { bin, calls, locate, state } = rig();
+  state.failSync = true;
+  assert.equal(locate(), null);
   write(bin.main, 'main, repaired');
   state.failSync = false;
   assert.equal(locate(), null, 'the answer for the old file, until the new one is read');

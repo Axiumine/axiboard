@@ -43,7 +43,7 @@ const skipWindows = { skip: process.platform === 'win32' && 'a shell script stan
 test('the commands that only read are the ones with a time limit, whatever options come before their name', () => {
   const reads = [
     ['--version'], ['rev-parse', 'HEAD'], ['rev-list', '--count', 'HEAD'], ['log', '-1'], ['show', 'HEAD:a'], ['diff', '--cached'],
-    ['status', '--porcelain'], ['for-each-ref'], ['ls-files', '-z'], ['cat-file', '--filters', ':a'], ['check-ignore', '-q', 'a'],
+    ['status', '--porcelain'], ['blame', '-L', '1,5', 'a'], ['for-each-ref'], ['ls-files', '-z'], ['cat-file', '--filters', ':a'], ['check-ignore', '-q', 'a'],
     ['check-ref-format', '--branch', 'x'], ['worktree', 'list', '--porcelain', '-z'], ['stash', 'list'], ['remote'], ['remote', '-v'],
     ['config', '--list', '--includes', '-z'], ['config', '--local', '--get', 'user.name'], ['config', '-z', '-f', '.gitmodules', '--get-regexp', 'x'],
     ['symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD'],
@@ -98,17 +98,33 @@ test('a git that fails after the limit was reached is not heard twice', skipWind
   assert.deepEqual(heard, [exec.TIMEOUT_CODE]);
 });
 
-test('the limit of a read is a minute, and run, runRaw and runCapture reject with the error when it is over', skipWindows, async () => {
+test('the limit of a quick read is a minute, and run, runRaw and runCapture reject with the error when it is over', skipWindows, async () => {
   fakeGit('exec sleep 30');
   mock.timers.enable({ apis: ['setTimeout'] });
-  for (const call of [() => exec.run(['status'], tmp()), () => exec.runRaw(['log'], tmp()), () => exec.runCapture(['diff'], tmp())]) {
+  for (const call of [() => exec.run(['rev-parse', 'HEAD'], tmp()), () => exec.runRaw(['ls-files'], tmp()), () => exec.runCapture(['rev-list', 'HEAD'], tmp())]) {
     const pending = call();
-    const caught = assert.rejects(pending, error => error.code === 'ETIMEDOUT' && /^git \w+ did not answer within 60 s$/.test(error.message));
+    const caught = assert.rejects(pending, error => error.code === 'ETIMEDOUT' && /^git [\w-]+ did not answer within 60 s$/.test(error.message));
     mock.timers.tick(exec.GIT_READ_TIMEOUT_MS - 1);
     mock.timers.tick(1);
     await caught;
   }
   assert.equal(exec.GIT_READ_TIMEOUT_MS, 60000);
+});
+
+test('a read that goes through a history or a tree has five minutes, which a log --follow, a status and a big diff can need', skipWindows, async () => {
+  fakeGit('exec sleep 30');
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const reads = [['log', '--follow', '--', 'a'], ['status', '--porcelain'], ['diff', 'HEAD'], ['show', 'HEAD'], ['blame', 'a'], ['cat-file', '-p', 'HEAD:a'], ['-C', '.', '--no-optional-locks', 'log']];
+  for (const args of reads) {
+    let heard = null;
+    exec.execGit(args, tmp(), err => { heard = err; });
+    mock.timers.tick(exec.GIT_READ_TIMEOUT_MS * 4 + 59_999);
+    assert.equal(heard, null, `${args.join(' ')} is still running after four minutes and a bit`);
+    mock.timers.tick(1);
+    assert.equal(heard.code, exec.TIMEOUT_CODE, args.join(' '));
+    assert.match(heard.message, /^git [\w-]+ did not answer within 300 s$/);
+  }
+  assert.equal(exec.GIT_LONG_READ_TIMEOUT_MS, 300000);
 });
 
 test('a git that cannot be started, or that is stood in for and answers at once, is heard as it answers', async () => {
@@ -178,4 +194,12 @@ test('a status that does not fit the buffer is read again with the untracked fol
   await assert.rejects(exec.readStatus(async () => { throw new Error('fatal: not a git repository'); }, full, '/r'), /not a git repository/);
   await assert.rejects(exec.readStatus(async () => { throw null; }, full, '/r'), error => error === null);
   await assert.rejects(exec.readStatus(async () => { throw overflow; }, ['status', '-z'], '/r'), overflow);
+});
+
+test('a status says whether its untracked files are named one by one, or each untracked folder is one entry', async () => {
+  const full = ['status', '--porcelain=v1', '-z', '--untracked-files=all'];
+  const overflow = Object.assign(new Error('stdout maxBuffer length exceeded'), { code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' });
+  assert.deepEqual(await exec.readStatusList(async () => '?? a\0', full, '/r'), { text: '?? a\0', whole: true });
+  const read = async (args) => (args.includes('--untracked-files=all') ? Promise.reject(overflow) : '?? dir/\0');
+  assert.deepEqual(await exec.readStatusList(read, full, '/r'), { text: '?? dir/\0', whole: false });
 });

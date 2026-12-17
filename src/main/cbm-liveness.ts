@@ -1,41 +1,66 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Whether a codebase-memory-mcp session that let a request time out still
-// lives. A call may take long on purpose (the index of a large repository), so
-// a time-out alone proves nothing: the session is hung only when it has said
-// nothing at all since the request went out, and does not answer a ping either.
+// Whether a codebase-memory-mcp session that says nothing is hung.
+//
+// CBM answers one request at a time: while a call runs (the index of a large
+// repository can take many seconds) it answers nothing, a ping included, until
+// that call ends. So a request that times out proves nothing about the session,
+// and a ping cannot tell a busy one from a hung one. A request that times out
+// is only rejected. The session counts as hung only when nothing at all has
+// come from it for a long time, counted from the oldest request that is still
+// unanswered or that was given up, no request with a longer time limit of its
+// own is still waiting, and no index job is known to run.
 
-interface Probe<P> {
-  /** Asks the session `proc` for a ping; rejects with code 'cbm-timeout' when it does not answer in time. */
-  ping: (proc: P) => Promise<unknown>;
-  /** The session `proc` answers nothing. */
-  hung: (proc: P) => void;
+interface Options {
+  now: () => number;
+  /** How long a session that owes an answer must say nothing before it counts as hung. */
+  hungAfterMs: number;
+  /** How long an index job stays known to run after the last time the app asked after it. */
+  jobGraceMs: number;
 }
 
-export function createLiveness<P>({ ping, hung }: Probe<P>) {
-  let lines = 0;
-  let probing = false;
+/** A request the session owes an answer to: `limitMs` is its own time limit while it waits, null once it was given up. */
+interface Owed { sentAt: number; limitMs: number | null }
+
+export function createLiveness({ now, hungAfterMs, jobGraceMs }: Options) {
+  let heardAt = 0;
+  let jobAt = -Infinity;
+  // By request id, which is the order they were sent in.
+  const owed = new Map<number, Owed>();
   return {
+    /** A new session: it owes nothing and has said nothing. */
+    reset(): void {
+      heardAt = 0;
+      jobAt = -Infinity;
+      owed.clear();
+    },
     /** A line came from the session. */
     heard(): void {
-      lines++;
+      heardAt = now();
     },
-    /** How much the session has said so far; given back to `timedOut` for a request sent now. */
-    count(): number {
-      return lines;
+    /** A request went to the session, with its own time limit. */
+    sent(id: number, limitMs: number): void {
+      owed.set(id, { sentAt: now(), limitMs });
     },
-    /** A request sent when the session had said `heard` lines timed out. */
-    async timedOut(proc: P, heard: number): Promise<void> {
-      if (probing || lines > heard) return;
-      probing = true;
-      try {
-        await ping(proc);
-      } catch (err) {
-        // Any other answer, an error included, shows it is there; one that exited is handled where it exits.
-        if ((err as { code?: string }).code === 'cbm-timeout') hung(proc);
-      } finally {
-        probing = false;
-      }
+    /** The caller stopped waiting for a request; the session may still answer it. */
+    gaveUp(id: number): void {
+      const entry = owed.get(id);
+      if (entry) entry.limitMs = null;
+    },
+    /** The answer to request `id` came. A session that answers a later request is past the earlier ones, whether or not it ever answers them. */
+    answered(id: number): void {
+      for (const key of owed.keys()) if (key <= id) owed.delete(key);
+    },
+    /** The app is following an index job: the session may be busy with it for long. */
+    job(): void {
+      jobAt = now();
+    },
+    /** Whether the session has said nothing for long, while it owes an answer that nothing excuses. */
+    hung(): boolean {
+      const oldest = owed.values().next().value;
+      if (!oldest || now() - jobAt < jobGraceMs) return false;
+      for (const { limitMs } of owed.values()) if (limitMs !== null && limitMs > hungAfterMs) return false;
+      return now() - Math.max(oldest.sentAt, heardAt) >= hungAfterMs;
     },
   };
 }

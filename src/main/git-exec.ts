@@ -7,13 +7,16 @@
 // as their message.
 //
 // A command that only reads the repository on this computer gets a time
-// limit: git ends such a command by itself, so one that is still running
-// after a minute waits for a dead network mount or a lock, and would keep the
-// Git tab spinning and leave one process behind per refresh. The child is
-// killed and the error says that git did not answer in time. Every other
-// command has no limit: those that run hooks (worktree add, commit, merge,
-// rebase), talk to a remote (fetch, pull, push, clone) or copy a whole tree
-// (worktree add and remove) take as long as they take.
+// limit. A read ends when git has read what it was asked, and that can be
+// minutes on a long history or a huge tree (log --follow, a status of a
+// checkout never read before, a big diff), so the reads that can take long
+// get five minutes and the quick ones a minute. A read still running then
+// waits for a dead network mount or a lock, and would keep the Git tab
+// spinning and leave one process behind per refresh. The child is killed and
+// the error says that git did not answer in time. Every other command has no
+// limit: those that run hooks (worktree add, commit, merge, rebase), talk to a
+// remote (fetch, pull, push, clone) or copy a whole tree (worktree add and
+// remove) take as long as they take.
 
 import cp from 'child_process';
 
@@ -21,8 +24,10 @@ import cp from 'child_process';
 const MAX_BUFFER = 4 * 1024 * 1024;
 /** The room `git status` gets for a checkout with a long list of untracked files. */
 const STATUS_MAX_BUFFER = 16 * 1024 * 1024;
-/** How long a command that only reads may run. */
+/** How long a quick read may run. */
 export const GIT_READ_TIMEOUT_MS = 60_000;
+/** How long a read that goes through a history or a tree may run. */
+export const GIT_LONG_READ_TIMEOUT_MS = 5 * 60_000;
 /** The code of the error a command that did not answer in time rejects with. */
 export const TIMEOUT_CODE = 'ETIMEDOUT';
 
@@ -57,9 +62,11 @@ function commandOf(args: readonly string[]): { name: string; rest: string[] } {
 // The commands that only read, whatever follows them. A name that is not
 // here has no time limit: the unknown is never killed.
 const READ_COMMANDS = new Set([
-  '--version', 'rev-parse', 'rev-list', 'log', 'show', 'diff', 'status', 'for-each-ref', 'ls-files',
+  '--version', 'rev-parse', 'rev-list', 'log', 'show', 'diff', 'status', 'blame', 'for-each-ref', 'ls-files',
   'cat-file', 'check-ignore', 'check-ref-format',
 ]);
+// Of those, the reads that go through a history or a tree and can take minutes on a large one.
+const LONG_READ_COMMANDS = new Set(['log', 'status', 'diff', 'show', 'blame', 'cat-file']);
 // The commands that read or write by what follows them.
 const READ_BY_ARGUMENTS = new Map<string, (rest: string[]) => boolean>([
   ['worktree', rest => rest[0] === 'list'],
@@ -73,6 +80,11 @@ const READ_BY_ARGUMENTS = new Map<string, (rest: string[]) => boolean>([
 export function readsLocally(args: readonly string[]): boolean {
   const { name, rest } = commandOf(args);
   return READ_COMMANDS.has(name) || (READ_BY_ARGUMENTS.get(name)?.(rest) ?? false);
+}
+
+/** How long a read may run: five minutes for the ones that go through a history or a tree, else a minute. */
+function readLimitOf(args: readonly string[]): number {
+  return LONG_READ_COMMANDS.has(commandOf(args).name) ? GIT_LONG_READ_TIMEOUT_MS : GIT_READ_TIMEOUT_MS;
 }
 
 /** Whether an error says that git did not answer in time. */
@@ -91,12 +103,12 @@ type Done = (err: cp.ExecFileException | null, stdout: string, stderr: string) =
 interface ExecOptions {
   /** The room git's answer gets, in bytes. */
   maxBuffer?: number;
-  /** The time limit of a command that only reads, in ms. */
+  /** The time limit of a command that only reads, in ms; by default the one of its command. */
   readTimeoutMs?: number;
 }
 
 /** Run git; `done` hears how it ended, once, and for a command that only reads, at the latest when the time limit is over. */
-export function execGit(args: string[], cwd: string | undefined, done: Done, { maxBuffer = MAX_BUFFER, readTimeoutMs = GIT_READ_TIMEOUT_MS }: ExecOptions = {}): void {
+export function execGit(args: string[], cwd: string | undefined, done: Done, { maxBuffer = MAX_BUFFER, readTimeoutMs }: ExecOptions = {}): void {
   const wait: { heard: boolean; timer: NodeJS.Timeout | undefined } = { heard: false, timer: undefined };
   const hear: Done = (err, stdout, stderr) => {
     if (wait.heard) return;
@@ -110,10 +122,11 @@ export function execGit(args: string[], cwd: string | undefined, done: Done, { m
   // No git waits for what nobody will type: a hook that reads its input gets the end of it.
   child?.stdin?.end();
   if (wait.heard || !readsLocally(args)) return;
+  const limit = readTimeoutMs ?? readLimitOf(args);
   wait.timer = setTimeout(() => {
     child?.kill();
-    hear(timeoutError(args, readTimeoutMs), '', '');
-  }, readTimeoutMs);
+    hear(timeoutError(args, limit), '', '');
+  }, limit);
   wait.timer.unref();
 }
 
@@ -197,20 +210,30 @@ function runWithInput(args: string[], cwd: string, input: string): Promise<strin
 /** A run of git that gives `git status` its text: run, runRaw, or what a test puts in their place. */
 type StatusReader = (args: string[], cwd: string, options: { maxBuffer: number }) => Promise<string>;
 
+/** What `readStatusList` read: the status, and whether it names every untracked file (else each untracked folder is one entry). */
+interface StatusList { text: string; whole: boolean }
+
 /**
  * `git status` with the untracked files one by one. A checkout with a huge
  * untracked tree gives a list longer than the buffer holds: the same status
  * then shows each untracked folder as one entry, so the tab still works.
+ * `whole` says which of the two it is: an entry that is a folder stands for
+ * files the list does not name, ignored ones among them.
  */
-async function readStatus(read: StatusReader, args: string[], cwd: string): Promise<string> {
+async function readStatusList(read: StatusReader, args: string[], cwd: string): Promise<StatusList> {
   const options = { maxBuffer: STATUS_MAX_BUFFER };
   try {
-    return await read(args, cwd, options);
+    return { text: await read(args, cwd, options), whole: true };
   } catch (err) {
     if ((err as { code?: unknown } | null)?.code !== 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') throw err;
-    return read(args.map(arg => (arg === '--untracked-files=all' ? '--untracked-files=normal' : arg)), cwd, options);
+    return { text: await read(args.map(arg => (arg === '--untracked-files=all' ? '--untracked-files=normal' : arg)), cwd, options), whole: false };
   }
 }
 
-export { run, runRaw, runCapture, runWithInput, readStatus };
+/** The text of `readStatusList`. */
+async function readStatus(read: StatusReader, args: string[], cwd: string): Promise<string> {
+  return (await readStatusList(read, args, cwd)).text;
+}
+
+export { run, runRaw, runCapture, runWithInput, readStatus, readStatusList };
 export type { GitError, StatusReader };

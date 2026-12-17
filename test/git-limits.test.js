@@ -71,9 +71,9 @@ test('a git that stalls on one of the reads of the snapshot fails it, not an emp
   });
   mock.timers.enable({ apis: ['setTimeout'] });
   const pending = git.snapshot('/r');
-  const caught = assert.rejects(pending, /git log did not answer within 60 s/);
+  const caught = assert.rejects(pending, /git log did not answer within 300 s/);
   await untilStarted(calls, 'log');
-  mock.timers.tick(60000);
+  mock.timers.tick(300000);
   await caught;
   assert.equal(children.filter(child => child.killed).length, 1, 'only the stalled one was killed');
 });
@@ -83,7 +83,7 @@ test('where "no" is an answer, a git that does not answer is a no as before', as
   mock.timers.enable({ apis: ['setTimeout'] });
   const answers = Promise.all([git.isGitRepo('/r'), git.version(), git.isIgnored('/r', 'a.txt'), git.lastCommit('/r')]);
   await untilStarted(calls, 'check-ignore');
-  mock.timers.tick(60000);
+  mock.timers.tick(300000);
   assert.deepEqual(await answers, [false, null, null, null]);
 });
 
@@ -92,7 +92,7 @@ test('a read that is a best effort still fails when git does not answer, so a li
   mock.timers.enable({ apis: ['setTimeout'] });
   const caught = assert.rejects(git.logWithParents('/r'), /git log did not answer/);
   await untilStarted(calls, 'log');
-  mock.timers.tick(60000);
+  mock.timers.tick(300000);
   await caught;
 });
 
@@ -124,4 +124,65 @@ test('with more untracked files than even the large buffer holds, the snapshot l
   const shown = await git.snapshot('/r');
   assert.deepEqual(shown.changes.map(change => [change.path, change.status]), [['build/', 'untracked']]);
   assert.deepEqual(calls.filter(args => args[0] === 'status').map(args => args.at(-1)), ['--untracked-files=all', '--untracked-files=normal']);
+});
+
+/** A repository with a changed file, and a new folder that holds a file of its own and one that .gitignore leaves out; its status is too long for the buffer. */
+function repoWithBigStatus() {
+  const repo = tmp();
+  const sh = (...args) => spawnSync(GIT, args, { cwd: repo });
+  sh('init', '-q', '-b', 'main');
+  sh('config', 'user.email', 'test@example.com');
+  sh('config', 'user.name', 'Test');
+  fs.writeFileSync(path.join(repo, '.gitignore'), '*.log\n');
+  fs.writeFileSync(path.join(repo, 'a.txt'), 'a\n');
+  sh('add', '-A');
+  sh('commit', '-q', '-m', 'init');
+  fs.writeFileSync(path.join(repo, 'a.txt'), 'changed\n');
+  fs.mkdirSync(path.join(repo, 'build'));
+  fs.writeFileSync(path.join(repo, 'build', 'out.txt'), 'out\n');
+  fs.writeFileSync(path.join(repo, 'build', 'keep.log'), 'ignored, and worth keeping\n');
+  const real = cp.execFile;
+  const overflow = Object.assign(new Error('stdout maxBuffer length exceeded'), { code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' });
+  mock.method(cp, 'execFile', (file, args, options, done) => (
+    args.includes('--untracked-files=all') ? done(overflow, '', '') : real(file, args, options, done)
+  ));
+  return repo;
+}
+
+const trashing = () => {
+  const trashed = [];
+  return { trashed, trash: async (abs) => { trashed.push(abs); } };
+};
+
+test('"discard all" does not take a folder of new files whole when the list could not name its files', { skip }, async () => {
+  const repo = repoWithBigStatus();
+  const { trashed, trash } = trashing();
+  await assert.rejects(git.discardFiles(repo, null, { trash }), /too many new files to list them one by one.*Move the folder to the Trash yourself/);
+  assert.deepEqual(trashed, [], 'nothing went to the Trash');
+  assert.equal(fs.readFileSync(path.join(repo, 'a.txt'), 'utf8'), 'changed\n', 'nothing was put back either');
+  assert.equal(fs.readFileSync(path.join(repo, 'build', 'keep.log'), 'utf8'), 'ignored, and worth keeping\n');
+  await assert.rejects(git.discardFiles(repo, ['build'], { trash }), /too many new files/);
+  assert.deepEqual(trashed, []);
+});
+
+test('a changed file is still discarded when the list is made of folders, and a folder entry is still ignored', { skip }, async () => {
+  const repo = repoWithBigStatus();
+  const { trashed, trash } = trashing();
+  const result = await git.discardFiles(repo, ['a.txt'], { trash });
+  assert.deepEqual({ ...result, failed: [...result.failed] }, { restored: 1, trashed: 0, failed: [] });
+  assert.equal(fs.readFileSync(path.join(repo, 'a.txt'), 'utf8'), 'a\n');
+  assert.deepEqual(trashed, []);
+  assert.deepEqual(await git.ignorePaths(repo, ['build/']), { patterns: ['/build/'], untracked: 0 });
+});
+
+test('a folder that git lists as one entry with every file named, a repository inside it, is still taken whole', { skip }, async () => {
+  const repo = tmp();
+  spawnSync(GIT, ['init', '-q', '-b', 'main'], { cwd: repo });
+  fs.mkdirSync(path.join(repo, 'inner'));
+  spawnSync(GIT, ['init', '-q', '-b', 'main'], { cwd: path.join(repo, 'inner') });
+  fs.writeFileSync(path.join(repo, 'inner', 'f.txt'), 'f\n');
+  const { trashed, trash } = trashing();
+  const result = await git.discardFiles(repo, null, { trash });
+  assert.equal(result.trashed, 1);
+  assert.deepEqual(trashed, [path.join(repo, 'inner')]);
 });

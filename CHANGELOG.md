@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-17
+
 ### Added
 
 - Sessions can look at Axiboard itself, through two new tools. `read_axiboard` tells what you have in front, how each project is, which sessions wait for you, the unread notifications, memory and CPU, how much of your plans is used, the CLIs and the scheduled tasks; `search_sessions` finds past sessions by the words in their titles and messages.

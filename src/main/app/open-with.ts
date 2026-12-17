@@ -14,7 +14,7 @@ import type { OpenedFilesState } from '../opened-files';
 
 export interface OpenWithDeps {
   openedFiles: {
-    checkDroppedPaths(paths: unknown): { files: string[]; rejected: { filePath: string; reason: string }[] };
+    checkDroppedPaths(paths: unknown): Promise<{ files: string[]; rejected: { filePath: string; reason: string }[] }>;
     addOpened(state: unknown, filePaths: unknown): OpenedFilesState;
   };
   readOpenedFilesState(): OpenedFilesState;
@@ -46,27 +46,34 @@ export function createOpenWith(get: () => OpenWithDeps) {
   let isReady = false;
   const waiting: string[] = [];
 
-  function openNow(paths: readonly string[]): void {
+  async function openNow(paths: readonly string[]): Promise<void> {
     if (!paths.length) return;
     const deps = get();
-    const { files, rejected } = deps.openedFiles.checkDroppedPaths([...paths]);
+    const { files, rejected } = await deps.openedFiles.checkDroppedPaths([...paths]);
     for (const { filePath, reason } of rejected) deps.log.warn(`[open-with] not opened: ${filePath} (${reason})`);
     if (!files.length) return;
-    deps.saveOpenedFilesState(deps.openedFiles.addOpened(deps.readOpenedFilesState(), files), { reindex: true });
+    const described = deps.saveOpenedFilesState(deps.openedFiles.addOpened(deps.readOpenedFilesState(), files), { reindex: true });
     deps.emit('opened-files-changed');
     for (const file of files) deps.openFileWindow(file, { reuse: true });
+    // Saved and opened at once; the lists' description, which looks the files up, fails here if it does.
+    await described;
+  }
+
+  /** openNow, whose failure is logged: what hands a file over does not wait for it. */
+  function openLogged(paths: readonly string[]): void {
+    openNow(paths).catch((err: unknown) => get().log.warn(`[open-with] ${(err as Error).message}`));
   }
 
   return {
     /** Open these files now, or once the app is ready. */
     open(paths: readonly string[]): void {
-      if (isReady) openNow(paths);
+      if (isReady) openLogged(paths);
       else waiting.push(...paths);
     },
     /** The app is ready: the files that came before it open now, in order. */
     ready(): void {
       isReady = true;
-      openNow(waiting.splice(0));
+      openLogged(waiting.splice(0));
     },
   };
 }

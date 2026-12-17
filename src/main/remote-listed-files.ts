@@ -9,37 +9,29 @@
 // the first time an app opens one there, macOS asks the user, and an open made
 // on the main thread waits for the answer with the whole app frozen, while
 // the person is at the phone, not at the computer. So a phone's request first
-// touches the files on libuv's threads (probeFile, probeStats, probeFiles):
-// a prompt waits there, the app goes on, and the window's synchronous code
-// runs once the files are reachable.
+// opens the file on libuv's threads (probeFile): a prompt waits there, the app
+// goes on, and the synchronous code runs once the file is reachable. The paths
+// are resolved off the main thread too, with a time limit (file-lookup.ts).
 
 import fs from 'fs';
 import path from 'path';
 import { readProjectFileForPhone, saveProjectFile } from './remote-files';
+import { fileLookup, inTurns } from './file-lookup';
 
 type Failure = { ok: false; error: string; code?: string };
 
 const refused: Failure = { ok: false, error: 'Not a file of the Files tab' };
 
-function realPath(filePath: unknown): string | null {
+/** The file's real path; null when there is none, or when it does not answer. */
+async function realPath(filePath: unknown): Promise<string | null> {
   if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) return null;
-  try { return fs.realpathSync(filePath); } catch { return null; }
+  return fileLookup.run(filePath, () => fs.promises.realpath(filePath), { key: `real:${filePath}` }).catch(() => null);
 }
 
 /** Opens and closes the file on libuv's threads: what macOS asks first is answered there. */
 export async function probeFile(filePath: string): Promise<void> {
   const handle = await fs.promises.open(filePath, 'r');
   await handle.close();
-}
-
-/** Stats every file on libuv's threads, before code that stats them on the main thread; a missing one is fine. */
-export async function probeStats(paths: readonly string[]): Promise<void> {
-  await Promise.all(paths.map(filePath => fs.promises.stat(filePath).catch(() => null)));
-}
-
-/** Opens every file on libuv's threads, before code that reads them on the main thread; one that fails is fine. */
-export async function probeFiles(paths: readonly string[]): Promise<void> {
-  await Promise.all(paths.map(filePath => probeFile(filePath).catch(() => null)));
 }
 
 function unreachable(err: unknown): Failure {
@@ -49,6 +41,31 @@ function unreachable(err: unknown): Failure {
   }
   if (code === 'ENOENT') return { ok: false, code, error: 'The file does not exist' };
   return { ok: false, error: (err as Error)?.message || String(err) };
+}
+
+/** The file's real path when `paths` hold it; null otherwise. */
+async function within(paths: readonly string[], filePath: unknown): Promise<string | null> {
+  const real = await realPath(filePath);
+  if (!real) return null;
+  // Listed as asked: the other files are not resolved, so one that does not answer is not waited for.
+  if (paths.some(listedPath => listedPath === filePath)) return real;
+  return (await Promise.all(paths.map(realPath))).includes(real) ? real : null;
+}
+
+/**
+ * The changes to the lists a phone asks for, made in the order asked, after
+ * the check a pin needs (`pinning`, the file to pin). A change's own answer,
+ * which is slower, is not waited for by the next one.
+ */
+function changesInTurn(canPin: (filePath: string) => Promise<boolean>) {
+  const turn = inTurns();
+  return async (pinning: string | null, apply: () => unknown): Promise<unknown> => {
+    const made = await turn(async () => {
+      if (pinning !== null && !(await canPin(pinning))) return { answer: { error: 'Only a file of the Files tab can be pinned' } };
+      return { answer: apply() };
+    });
+    return made.answer;
+  };
 }
 
 /**
@@ -61,17 +78,13 @@ export function createListedFiles({ listed, pinnable = () => [], probe = probeFi
   pinnable?: () => readonly string[];
   probe?: (filePath: string) => Promise<void>;
 }) {
-  /** The file's real path when `paths` hold it; null otherwise. */
-  function within(paths: readonly string[], filePath: unknown): string | null {
-    const real = realPath(filePath);
-    if (!real) return null;
-    return paths.some(candidate => realPath(candidate) === real) ? real : null;
-  }
-  const allowed = (filePath: unknown): string | null => within(listed(), filePath);
+  const allowed = (filePath: unknown): Promise<string | null> => within(listed(), filePath);
+  /** Whether a phone may pin this file: only one the opened or agent files already hold. */
+  const canPin = async (filePath: unknown): Promise<boolean> => !!(await within(pinnable(), filePath));
 
   /** The real path once the file can be opened without waiting on the main thread, or why not. */
   async function reachable(filePath: unknown): Promise<{ real: string } | Failure> {
-    const real = allowed(filePath);
+    const real = await allowed(filePath);
     if (!real) return refused;
     try {
       await probe(real);
@@ -82,10 +95,8 @@ export function createListedFiles({ listed, pinnable = () => [], probe = probeFi
   }
 
   return {
-    /** Whether a phone may pin this file: only one the opened or agent files already hold. */
-    canPin(filePath: unknown): boolean {
-      return !!within(pinnable(), filePath);
-    },
+    canPin,
+    change: changesInTurn(canPin),
     async read(filePath: unknown): Promise<ReturnType<typeof readProjectFileForPhone>> {
       const found = await reachable(filePath);
       if (!('real' in found)) return found;

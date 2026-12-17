@@ -211,19 +211,22 @@ test('the opened files are kept as a setting and their text goes into the search
   const now = new Date().toISOString();
   const state = { opened: [...Object.values(files), 'gone.md'].map((name) => ({ filePath: path.join(dir, name), openedAt: now })), pinned: [], pinnedProjects: [] };
   assert.deepEqual(app.readOpenedFilesState().opened, []);
-  const described = app.saveOpenedFilesState(state);
+  const described = await app.saveOpenedFilesState(state);
   assert.equal(described.opened.length, 5);
   assert.equal(app.readOpenedFilesState().opened.length, 5);
   assert.equal(db().searchByType('opened', 'search').length, 0);
-  app.saveOpenedFilesState(state, { reindex: true });
+  await app.saveOpenedFilesState(state, { reindex: true });
+  // The files are read in the background: the save does not wait for them.
+  while (!db().searchByType('opened', 'search').length) await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(db().searchByType('opened', 'search').map((hit) => hit.id), [path.join(dir, files.text)]);
-  assert.equal(app.describeOpenedFilesState(state).opened.length, 5);
-  app.indexOpenedFiles({ opened: [] });
+  assert.equal((await app.describeOpenedFilesState()).opened.length, 5);
+  await app.indexOpenedFiles({ opened: [] });
   assert.equal(db().searchByType('opened', 'search').length, 0);
 });
 
 test('an index that cannot be written does not fail the save of the opened files', async () => {
   const ctx = await fresh({ stubs: { 'db.deleteSearchType': () => { throw new Error('index closed'); } } });
   const app = ctx.first('register', 'ipc/app').args[1];
-  assert.doesNotThrow(() => app.saveOpenedFilesState({ opened: [], pinned: [], pinnedProjects: [] }, { reindex: true }));
+  await assert.doesNotReject(() => app.saveOpenedFilesState({ opened: [], pinned: [], pinnedProjects: [] }, { reindex: true }));
+  await assert.doesNotReject(() => app.indexOpenedFiles({ opened: [] }));
 });

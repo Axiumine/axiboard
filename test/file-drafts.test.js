@@ -16,7 +16,7 @@ function setup(t) {
   return { home, dir, store: createDraftStore({ dir }) };
 }
 
-test('a draft is found again by a new store, as after a restart', (t) => {
+test('a draft is found again by a new store, as after a restart', async (t) => {
   const { home, dir, store } = setup(t);
   const filePath = path.join(home, 'a.txt');
   assert.equal(store.get(filePath), null);
@@ -25,13 +25,13 @@ test('a draft is found again by a new store, as after a restart', (t) => {
   const again = createDraftStore({ dir });
   assert.equal(again.get(filePath).content, 'typed more');
   assert.equal(again.get(filePath).base, 'saved');
-  assert.deepEqual(again.list().map(d => [d.filePath, d.exists]), [[filePath, false]]);
+  assert.deepEqual((await again.list()).map(d => [d.filePath, d.exists]), [[filePath, false]]);
   fs.writeFileSync(filePath, 'saved');
-  assert.equal(again.list()[0].exists, true);
+  assert.equal((await again.list())[0].exists, true);
   assert.equal(fs.readdirSync(dir).length, 1, 'no temporary file left');
   again.remove(filePath);
   assert.equal(again.get(filePath), null);
-  assert.deepEqual(again.list(), []);
+  assert.deepEqual(await again.list(), []);
 });
 
 test('drafts are readable by their owner alone', { skip: process.platform === 'win32' }, (t) => {
@@ -62,25 +62,25 @@ test('a draft that cannot be written is remembered until one is, or it is droppe
   assert.deepEqual(store.failed(), []);
 });
 
-test('drafts follow a file or folder renamed, moved or trashed', (t) => {
+test('drafts follow a file or folder renamed, moved or trashed', async (t) => {
   const { home, store } = setup(t);
   const at = (...parts) => path.join(home, ...parts);
   for (const file of [at('src', 'a.js'), at('src', 'deep', 'b.js'), at('src-old', 'c.js')]) {
     store.set(file, { content: file, base: '' });
   }
-  const names = () => store.list().map(d => d.filePath).sort();
+  const names = async () => (await store.list()).map(d => d.filePath).sort();
   store.follow({ ok: true, action: 'rename', filePath: at('src'), newFilePath: at('lib') });
-  assert.deepEqual(names(), [at('lib', 'a.js'), at('lib', 'deep', 'b.js'), at('src-old', 'c.js')].sort());
+  assert.deepEqual(await names(), [at('lib', 'a.js'), at('lib', 'deep', 'b.js'), at('src-old', 'c.js')].sort());
   assert.equal(store.get(at('lib', 'a.js')).content, at('src', 'a.js'));
   store.follow({ ok: true, action: 'move', cancelled: true, filePath: at('lib'), newFilePath: at('x') });
-  assert.equal(names().length, 3);
+  assert.equal((await names()).length, 3);
   store.follow({ ok: true, action: 'trash', filePath: at('lib', 'deep') });
-  assert.deepEqual(names(), [at('lib', 'a.js'), at('src-old', 'c.js')].sort());
+  assert.deepEqual(await names(), [at('lib', 'a.js'), at('src-old', 'c.js')].sort());
   store.follow({ ok: true, action: 'trash-many', changes: [{ filePath: at('lib') }, { filePath: at('src-old', 'c.js') }] });
-  assert.deepEqual(names(), []);
+  assert.deepEqual(await names(), []);
 });
 
-test('trashing several files reads the drafts once, not once for each file', (t) => {
+test('trashing several files reads the drafts once, not once for each file', async (t) => {
   const { home, dir, store } = setup(t);
   const at = (...parts) => path.join(home, ...parts);
   const files = ['a', 'b', 'c', 'd'].map(name => at('lib', `${name}.js`));
@@ -95,7 +95,7 @@ test('trashing several files reads the drafts once, not once for each file', (t)
   t.after(() => { fs.readFileSync = readFileSync; });
   store.follow({ ok: true, action: 'trash-many', changes: [{ filePath: files[0] }, { filePath: files[1] }, { filePath: at('lib') }, { filePath: at('nothing') }] });
   assert.equal(reads, 5, 'each of the five drafts once');
-  assert.deepEqual(store.list().map(d => d.filePath), [at('keep.js')]);
+  assert.deepEqual((await store.list()).map(d => d.filePath), [at('keep.js')]);
   reads = 0;
   store.follow({ ok: true, action: 'trash-many', changes: [] });
   assert.equal(reads, 0, 'no change, nothing to read');
@@ -103,17 +103,17 @@ test('trashing several files reads the drafts once, not once for each file', (t)
 
 const nameOf = (filePath) => `${crypto.createHash('sha256').update(filePath).digest('hex')}.json`;
 
-test('a draft with no base is kept with an empty one, and a store with no folder yet lists nothing', (t) => {
+test('a draft with no base is kept with an empty one, and a store with no folder yet lists nothing', async (t) => {
   const { home, dir, store } = setup(t);
   const filePath = path.join(home, 'a.txt');
-  assert.deepEqual(store.list(), []);
+  assert.deepEqual(await store.list(), []);
   assert.equal(store.set(filePath, { content: 'typed' }).ok, true);
   assert.equal(store.get(filePath).base, '');
   assert.equal(store.set(filePath, { content: 'typed', base: 7 }).ok, true);
   assert.equal(store.get(filePath).base, '');
   fs.writeFileSync(path.join(dir, 'stray.json'), 'null');
   assert.equal(store.get(filePath).content, 'typed');
-  assert.deepEqual(store.list().map(d => d.filePath), [filePath]);
+  assert.deepEqual((await store.list()).map(d => d.filePath), [filePath]);
 });
 
 test('a draft file that holds null is no draft', (t) => {
@@ -124,7 +124,7 @@ test('a draft file that holds null is no draft', (t) => {
   assert.equal(store.get(filePath), null);
 });
 
-test('removing, moving or trashing what is not an absolute path touches nothing', (t) => {
+test('removing, moving or trashing what is not an absolute path touches nothing', async (t) => {
   const { home, store } = setup(t);
   const filePath = path.join(home, 'a.txt');
   store.set(filePath, { content: 'x', base: '' });
@@ -133,7 +133,7 @@ test('removing, moving or trashing what is not an absolute path touches nothing'
   store.move(filePath, 'relative.txt');
   store.removeUnder('a.txt');
   store.follow({ ok: true, action: 'trash-many' });
-  assert.deepEqual(store.list().map(d => d.filePath), [filePath]);
+  assert.deepEqual((await store.list()).map(d => d.filePath), [filePath]);
   assert.equal(store.get(filePath).content, 'x');
 });
 

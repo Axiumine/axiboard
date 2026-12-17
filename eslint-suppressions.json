@@ -3013,7 +3013,7 @@
       "count": 8
     },
     "no-empty": {
-      "count": 8
+      "count": 6
     },
     "prefer-const": {
       "count": 1
@@ -3243,9 +3243,6 @@
   },
   "src/main/opened-files.ts": {
     "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
-    "complexity": {
       "count": 1
     },
     "no-empty": {
@@ -14078,9 +14075,6 @@
     }
   },
   "test/remote-listed-files.test.js": {
-    "sonarjs/assertions-in-tests": {
-      "count": 1
-    },
     "sonarjs/hashing": {
       "count": 1
     }

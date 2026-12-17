@@ -398,7 +398,7 @@ test("the Sessions tab's search in messages and previews take only what the wind
 });
 
 test("the agent files and the Files tab's files are local methods with checked parameters", async () => {
-  // Local: main touches the files off the main thread first (a macOS folder prompt must not freeze the app).
+  // Local: a phone's pins are checked, its list does not reindex, and a file is opened off the main thread first.
   const names = ['get-memories', 'read-listed-file', 'save-listed-file', 'set-file-pinned', 'get-opened-files', 'remove-opened-file'];
   const calls = [];
   const api = createRemoteApi({ getHandler: () => null, localMethods: Object.fromEntries(names.map(n => [n, (client, ...args) => { calls.push([n, ...args]); return { ok: true }; }])) });

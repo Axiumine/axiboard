@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const srcPaths = require('../testing/paths');
-const { test, after } = require('node:test');
+const { test, after, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { spawn, spawnSync } = require('node:child_process');
 
 // What Claude Code's registry of the sessions that run (sessions/<pid>.json of an account's folder) says of one session,
 // as claude.liveStatus reads it.
@@ -21,7 +22,13 @@ function account(files = []) {
   for (const [name, content] of files) fs.writeFileSync(path.join(dir, 'sessions', name), typeof content === 'string' ? content : JSON.stringify(content));
   return dir;
 }
-const entry = (sessionId, status, more = {}) => ({ pid: 1, sessionId, status, ...more });
+const entry = (sessionId, status, more = {}) => ({ pid: process.pid, sessionId, status, ...more });
+
+// A process that is gone (it ran and ended), and one that runs until the test ends.
+const gone = spawnSync(process.execPath, ['-e', '']).pid;
+const runner = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore' });
+after(() => runner.kill());
+const put = (dir, name, content) => fs.writeFileSync(path.join(dir, 'sessions', name), JSON.stringify(content));
 
 test('a session is found by its id in the folder of its account, and what it does is read', () => {
   const dir = account([
@@ -99,5 +106,85 @@ test("the folder is the account's: its id when it is a folder, ~/.claude for the
       if (value === undefined) delete process.env[name];
       else process.env[name] = value;
     }
+  }
+});
+
+test('a file of a process that is gone is not used, and a pid that is not a pid is no process', () => {
+  const dir = account([
+    ['50.json', entry('ghost', 'waiting', { pid: gone, waitingFor: 'input needed', updatedAt: 9 })],
+    ['51.json', entry('nopid', 'waiting', { pid: undefined })],
+    ['52.json', entry('zero', 'waiting', { pid: 0 })],
+    ['53.json', entry('negative', 'waiting', { pid: -1 })],
+    ['54.json', entry('text', 'waiting', { pid: String(process.pid) })],
+    ['55.json', entry('fraction', 'waiting', { pid: process.pid + 0.5 })],
+    ['56.json', entry('alive', 'waiting', { pid: runner.pid })],
+  ]);
+  for (const id of ['ghost', 'nopid', 'zero', 'negative', 'text', 'fraction']) assert.equal(liveStatus(dir, id), null, id);
+  assert.equal(liveStatus(dir, 'alive').waiting, true);
+  // The leftover of a process that is gone, beside the file of the one that runs, is not what is read, even when it is newer than it.
+  put(dir, '57.json', entry('ghost', 'idle', { updatedAt: 1 }));
+  assert.deepEqual(liveStatus(dir, 'ghost'), { busy: false, waiting: false });
+});
+
+test('a process of another user (EPERM) runs, and one that is not found (ESRCH or anything else) does not', () => {
+  const dir = account([['60.json', entry('other-user', 'busy', { pid: 4242 })], ['61.json', entry('lost', 'busy', { pid: 4243 })]]);
+  const kill = mock.method(process, 'kill', (pid, signal) => {
+    assert.equal(signal, 0);
+    throw Object.assign(new Error('kill'), { code: pid === 4242 ? 'EPERM' : 'ESRCH' });
+  });
+  try {
+    assert.equal(liveStatus(dir, 'other-user').busy, true);
+    assert.equal(liveStatus(dir, 'lost'), null);
+  } finally {
+    kill.mock.restore();
+  }
+});
+
+test('a retried session reuses its id with a new pid: the file its first process left, killed hard, is not read any more', () => {
+  const dir = account();
+  const first = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore' });
+  after(() => first.kill());
+  put(dir, `${first.pid}.json`, entry('retried', 'waiting', { pid: first.pid, waitingFor: 'permission prompt', updatedAt: 1000 }));
+  assert.deepEqual(liveStatus(dir, 'retried'), { busy: false, waiting: true });
+  first.kill('SIGKILL');
+  // Its file stays, as a process killed hard leaves it; the retried process writes its own.
+  put(dir, `${process.pid}.json`, entry('retried', 'idle', { updatedAt: 2000 }));
+  return new Promise(resolve => first.once('exit', resolve)).then(() => {
+    assert.deepEqual(liveStatus(dir, 'retried'), { busy: false, waiting: false });
+    fs.rmSync(path.join(dir, 'sessions', `${process.pid}.json`));
+    assert.equal(liveStatus(dir, 'retried'), null);
+  });
+});
+
+test('a new file of a process that runs wins over the one it used, even when the old one still looks alive (its pid taken by another program)', () => {
+  const dir = account([['70.json', entry('reused', 'waiting', { pid: runner.pid, waitingFor: 'input needed', updatedAt: 1000 })]]);
+  assert.equal(liveStatus(dir, 'reused').waiting, true);
+  put(dir, '71.json', entry('reused', 'idle', { updatedAt: 2000 }));
+  assert.deepEqual(liveStatus(dir, 'reused'), { busy: false, waiting: false });
+  // And the other way: an older file that comes later does not take its place.
+  put(dir, '72.json', entry('reused', 'busy', { pid: runner.pid, updatedAt: 500 }));
+  assert.deepEqual(liveStatus(dir, 'reused'), { busy: false, waiting: false });
+});
+
+test('while the file it used is the one of a process that runs, and no file came or went, it reads that file alone, and never a .key one', () => {
+  const dir = account([
+    ['80.json', entry('cheap', 'busy')],
+    ['81.json', entry('neighbour-1', 'idle')],
+    ['82.json', entry('neighbour-2', 'idle')],
+    ['82.0123abcd.key', 'secret'],
+  ]);
+  assert.equal(liveStatus(dir, 'cheap').busy, true);
+  const read = mock.method(fs, 'readFileSync');
+  try {
+    put(dir, '80.json', entry('cheap', 'waiting', { waitingFor: 'input needed' }));
+    for (let i = 0; i < 3; i++) assert.equal(liveStatus(dir, 'cheap').waiting, true);
+    assert.deepEqual(read.mock.calls.map(call => path.basename(call.arguments[0])), ['80.json', '80.json', '80.json']);
+    // A file that comes is looked at: the folder is read again, the .key files still left alone.
+    put(dir, '83.json', entry('cheap', 'idle', { updatedAt: Date.now() + 1000 }));
+    assert.equal(liveStatus(dir, 'cheap').waiting, false);
+    assert.ok(read.mock.calls.length > 3);
+    assert.ok(read.mock.calls.every(call => !String(call.arguments[0]).endsWith('.key')));
+  } finally {
+    read.mock.restore();
   }
 });

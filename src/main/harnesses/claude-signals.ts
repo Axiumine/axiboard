@@ -101,37 +101,56 @@ function configDirOf(account: string | undefined): string {
   return (!account && process.env.CLAUDE_CONFIG_DIR) || join(homedir(), '.claude');
 }
 
-/** The registry's file of each session read so far, so that the folder is not searched at every look. */
-const registryFiles = new Map<string, string>();
+/** The registry's file of each session read so far, with the files of the folder then, so that the folder is not read at every look. */
+const registryFiles = new Map<string, { file: string; listing: string }>();
 
 interface RegistryEntry {
+  pid?: unknown;
   sessionId?: unknown;
   status?: unknown;
   waitingFor?: unknown;
   updatedAt?: unknown;
 }
 
-/** One file of the registry, or null when it is not there, is half written, or is another session's. */
+/** Whether a process runs. Signal 0 only asks (on Windows too); EPERM is a process of another user, which runs; a pid that is not a pid (0 would reach the whole group) is no process. */
+function runs(pid: unknown): boolean {
+  if (typeof pid !== 'number' || !Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+/** One file of the registry, or null when it is not there, is half written, is another session's, or is left by a process that is gone. */
 function readEntry(file: string, sessionId: string): RegistryEntry | null {
   try {
     const entry = JSON.parse(readFileSync(file, 'utf8')) as RegistryEntry | null;
-    return entry?.sessionId === sessionId && typeof entry.status === 'string' ? entry : null;
+    return entry?.sessionId === sessionId && typeof entry.status === 'string' && runs(entry.pid) ? entry : null;
   } catch {
     return null;
   }
 }
 
-/** The file of a session: the one that was updated last, when a process that ended badly left another with its id. */
-function findEntry(dir: string, sessionId: string): { file: string; entry: RegistryEntry } | null {
+/** The files of the registry (not the `.key` ones beside them), or none when there is no folder: Claude Code is older, or has not run. */
+function registryNames(dir: string): string[] {
+  try {
+    return readdirSync(dir).filter(name => name.endsWith('.json'));
+  } catch {
+    return [];
+  }
+}
+
+/** The file of a session: the one that was updated last, when a process that is still there, or a pid that another program has taken, leaves another with its id. */
+function findEntry(dir: string, names: string[], sessionId: string): { file: string; entry: RegistryEntry } | null {
   let found: { file: string; entry: RegistryEntry } | null = null;
   const stamp = (entry: RegistryEntry): number => (typeof entry.updatedAt === 'number' ? entry.updatedAt : 0);
-  try {
-    for (const name of readdirSync(dir)) {
-      const file = join(dir, name);
-      const entry = name.endsWith('.json') ? readEntry(file, sessionId) : null;
-      if (entry && (!found || stamp(entry) > stamp(found.entry))) found = { file, entry };
-    }
-  } catch { /* no registry: Claude Code is older, or has not run */ }
+  for (const name of names) {
+    const file = join(dir, name);
+    const entry = readEntry(file, sessionId);
+    if (entry && (!found || stamp(entry) > stamp(found.entry))) found = { file, entry };
+  }
   return found;
 }
 
@@ -143,16 +162,19 @@ function findEntry(dir: string, sessionId: string): { file: string; entry: Regis
  * milliseconds after it. `waitingFor` is "input needed" for a question of Claude's or of an MCP server's,
  * "permission prompt" for a permission and for the approval of a plan, "sandbox request" and "worker request": each one
  * is asked of the user. A "dialog open" is one that the user opened (/model, /config...): it asks nothing.
- * Null when there is no file for the session.
+ * Null when there is no file for the session, or only a file of a process that is gone.
  */
 export function liveStatus(account: string | undefined, sessionId: string): LiveStatus | null {
   const dir = join(configDirOf(account), 'sessions');
   const key = `${dir}\0${sessionId}`;
+  const names = registryNames(dir);
+  const listing = names.join('\0');
   const known = registryFiles.get(key);
-  let entry = known ? readEntry(known, sessionId) : null;
+  // The file it used is the one of a process that runs, and no file has come or gone since: that is all it looks at. Else the folder is read again, and the newest file of a process that runs wins.
+  let entry = known?.listing === listing ? readEntry(known.file, sessionId) : null;
   if (!entry) {
-    const found = findEntry(dir, sessionId);
-    if (found) registryFiles.set(key, found.file);
+    const found = findEntry(dir, names, sessionId);
+    if (found) registryFiles.set(key, { file: found.file, listing });
     else registryFiles.delete(key);
     entry = found?.entry ?? null;
   }

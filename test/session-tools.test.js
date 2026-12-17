@@ -995,7 +995,7 @@ inApp('a launch that does not start leaves nothing, also one that had a token', 
     const old = app.tokens.issue(id);
     let ide = 0;
     app.hooks = { ide: () => { ide = world.locks().length; } };
-    app.context.hcEngine = { isConnected: () => false };
+    app.context.hcEngine = { isConnected: () => false, reconnectIfLost() {} };
     const result = await app.handlers['open-terminal'](null, id, folders.app, true,
       { runtime, launch: { launchedBy: 'lead', squadId: 'sq', squadName: 'one' } });
     app.context.hcEngine = null;

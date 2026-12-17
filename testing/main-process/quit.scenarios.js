@@ -91,3 +91,58 @@ test('herdr-core is closed with the app, and the language servers and the databa
   ctx.electron.app.emit('will-quit');
   assert.deepEqual(closed, ['lsp', 'db']);
 });
+
+test('a step of the quit that fails is logged, and the sessions are still stopped and herdr-core closed', async () => {
+  const cleared = [];
+  const ctx = await fresh({ 'db.clearControlTokenHash': (hash) => { cleared.push(hash); } }, {
+    before: (c) => {
+      c.fakes.hc.found = { path: '/opt/hc', version: '1.2.3', source: 'path' };
+      c.fakes.cbm.client.stop = () => { throw new Error('cbm gone'); };
+      const make = c.fakes.remote.make;
+      c.fakes.remote.make = (options) => ({ ...make(options), stop: async () => { throw new Error('port gone'); } });
+    },
+  });
+  await ctx.flush();
+  const killed = [];
+  const sessions = sessionsOf(ctx);
+  sessions.set('running', { exited: false, tools: { launchId: null, tokenHash: 'h-running' }, pty: { kill: () => killed.push('running') } });
+  sessions.set('refusing', { exited: false, tools: { launchId: null, tokenHash: 'h-refusing' }, pty: { kill: () => Promise.reject(new Error('already gone')) } });
+  const event = quit(ctx);
+  await ctx.flush();
+  assert.equal(event.prevented, false);
+  assert.deepEqual(killed, ['running']);
+  assert.deepEqual(cleared.sort(), ['h-refusing', 'h-running']);
+  assert.equal(ctx.fakes.hc.closed, 1);
+  const failures = ctx.logCalls.filter(([level]) => level === 'error').map(([, text, err]) => [text, err.message]).sort();
+  assert.deepEqual(failures, [['[quit] code graph failed', 'cbm gone'], ['[quit] phone server failed', 'port gone'], ['[quit] stopping refusing failed', 'already gone']]);
+  assert.equal(ctx.fakes.control.stops, 1, 'the steps before and after the failing ones ran');
+  sessions.clear();
+});
+
+test('a language server that cannot be killed does not keep the database open', async () => {
+  const closed = [];
+  const ctx = await fresh({ 'db.closeDb': () => { closed.push('db'); } });
+  ctx.first('createLspManager').result.killAll = () => { throw new Error('already gone'); };
+  ctx.electron.app.emit('will-quit');
+  assert.deepEqual(closed, ['db']);
+  assert.ok(ctx.logCalls.some(([level, text, err]) => level === 'error' && text === '[quit] language servers failed' && err.message === 'already gone'));
+});
+
+test('an update whose quit the user stops at the question about unsaved text can be installed again', async () => {
+  const ctx = await fresh({}, { env: { FORCE_UPDATER: '1' } });
+  const { updater } = ctx.fakes;
+  const installs = [];
+  updater.quitAndInstall = (...args) => installs.push(args);
+  const phases = () => ctx.fakes.remote.events.filter(([channel]) => channel === 'updater-event').map(([, state]) => state.phase);
+  updater.emit('update-downloaded', { version: '2.0.0' });
+  await ctx.invoke('updater-install');
+  assert.deepEqual(installs, [[true, true]]);
+  assert.equal(phases().at(-1), 'installing');
+  ctx.first('createDraftStore').result.failed = () => ['draft-1'];
+  ctx.dialog.answer = 0;
+  assert.equal(quit(ctx).prevented, true);
+  assert.equal(phases().at(-1), 'ready', 'the user kept the app open: the update is not "installing" any more');
+  await ctx.invoke('updater-install');
+  assert.equal(installs.length, 2);
+  ctx.dialog.answer = 0;
+});

@@ -127,6 +127,21 @@ test('the window saves its bounds after a move, unless it is minimized, and at c
   assert.equal(db().getSetting('global').windowBounds.width, 1200);
 });
 
+test('a place that cannot be saved is logged, and the window goes on', async () => {
+  const real = h.real('db');
+  const state = { fail: false };
+  const ctx = await h.bootMain({
+    stubs: { 'db.setSetting': (...args) => { if (state.fail) { throw new Error('database is closed'); } return real.setSetting(...args); } },
+    before: seedGlobal({}),
+  });
+  const win = mainOf(ctx);
+  state.fail = true;
+  win.emit('move');
+  await ctx.fire(500);
+  assert.ok(ctx.logCalls.some(([level, text, err]) => level === 'error' && text === '[main window] remembering its place failed' && err.message === 'database is closed'));
+  state.fail = false;
+});
+
 test('on macOS closing the window hides it while remote access runs', async () => {
   const ctx = await h.bootMain({ platform: 'darwin', before: seedGlobal({}) });
   const win = mainOf(ctx);
@@ -162,4 +177,68 @@ test('closing the main window ends the sessions it started and its other windows
   assert.equal(sidebar.state.destroyed, true);
   activeSessions.clear();
   assert.equal(ctx.first('createTaskManager').result.listProcesses().length, 0);
+});
+
+// ctx.calls also holds the calls of the modules main wires (objects): the ones of the web contents are lists.
+const webContentsCalls = (ctx, name) => ctx.calls.filter((call) => Array.isArray(call) && call[0] === `webContents.${name}`);
+const throttling = (ctx) => webContentsCalls(ctx, 'setBackgroundThrottling').map(([, allowed]) => allowed);
+
+test('the main window\'s page runs in the background while a session runs or the sidebar shows it, and is throttled otherwise', async () => {
+  const ctx = await h.bootMain({ before: seedGlobal({}) });
+  await ctx.flush();
+  const { emit } = h.real('broadcast');
+  const { activeSessions } = ctx.first('init', 'session-cache').args[0];
+  assert.deepEqual(throttling(ctx), [true], 'a window starts throttled');
+  emit('terminal-data', 'nobody', 'x');
+  assert.deepEqual(throttling(ctx), [true], 'output of no session holds nothing');
+  const first = { exited: false, pty: {} };
+  activeSessions.set('s1', first);
+  emit('terminal-data', 's1', 'x');
+  emit('terminal-data', 's1', 'y');
+  assert.deepEqual(throttling(ctx), [true, false], 'told once');
+  const second = { exited: false, pty: {} };
+  activeSessions.set('s2', second);
+  first.exited = true;
+  emit('process-exited', 's1', 0);
+  assert.deepEqual(throttling(ctx), [true, false], 'another one runs');
+  const { throttle } = ctx.first('createSidebarWindow').args[0];
+  throttle.hold('sidebar', true);
+  second.exited = true;
+  emit('process-exited', 's2', 0);
+  assert.deepEqual(throttling(ctx), [true, false], 'the sidebar holds it');
+  throttle.hold('sidebar', false);
+  assert.deepEqual(throttling(ctx), [true, false, true]);
+  activeSessions.clear();
+  const win = mainOf(ctx);
+  activeSessions.set('s3', { exited: false, pty: {} });
+  emit('terminal-data', 's3', 'x');
+  win.emit('closed');
+  const before = throttling(ctx).length;
+  ctx.app.emit('activate');
+  assert.deepEqual(throttling(ctx).slice(before), [false], 'a window made while a session runs does not start throttled');
+  activeSessions.clear();
+});
+
+test('a main window that cannot load its page says so in the log', async () => {
+  const ctx = await h.bootMain({ before: (c) => { seedGlobal({})(); c.electron.BrowserWindow.prototype.loadFile = () => Promise.reject(new Error('ERR_FILE_NOT_FOUND')); } });
+  await ctx.flush();
+  assert.ok(ctx.logCalls.some(([level, text, err]) => level === 'warn' && text === '[window] the main window did not load' && err.message === 'ERR_FILE_NOT_FOUND'));
+});
+
+test('a crashed page of the main window loads again, a hung one is asked about, and nothing is done while the app quits', async () => {
+  const ctx = await h.bootMain({ before: seedGlobal({}) });
+  const win = mainOf(ctx);
+  ctx.electron.BrowserWindow.fromContents = win;
+  const reloads = () => webContentsCalls(ctx, 'reload').length;
+  ctx.app.emit('render-process-gone', {}, win.webContents, { reason: 'crashed', exitCode: 139 });
+  assert.equal(reloads(), 1);
+  assert.ok(ctx.logCalls.some(([level, text]) => level === 'error' && text === '[page] window 1 (index.html) is gone: crashed, exit code 139'));
+  ctx.app.emit('web-contents-created', {}, win.webContents);
+  win.webContents.emit('unresponsive');
+  await ctx.flush();
+  assert.equal(ctx.dialog.calls.at(-1)[2].message, 'This window is not responding');
+  ctx.app.emit('before-quit', { preventDefault() {} });
+  ctx.app.emit('render-process-gone', {}, win.webContents, { reason: 'killed', exitCode: 0 });
+  assert.equal(reloads(), 1);
+  ctx.electron.BrowserWindow.fromContents = null;
 });

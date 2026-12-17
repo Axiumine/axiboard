@@ -123,17 +123,16 @@ function spy(ctx, key, exports, functions) {
 }
 
 /**
- * Start main.ts. `platform` and `packaged` are what the app runs on; `lock` is
- * the single-instance lock's answer; `stubs` replace `<module>.<export>` (read
+ * Start main.ts. `platform` and `packaged` are what the app runs on; `stubs` replace `<module>.<export>` (read
  * when main loads and at each call); `patches` change a module's exports;
  * `env` is set for the load; `before(ctx)` runs just before main.ts loads.
  */
 async function bootMain(options = {}) {
   prepare();
-  const { platform = process.platform, packaged = false, lock = true, stubs = {}, patches = {}, env = {}, before, argv = [process.execPath] } = options;
+  const { platform = process.platform, packaged = false, stubs = {}, patches = {}, env = {}, before, argv = [process.execPath] } = options;
   world.timers.length = 0;
   const calls = [];
-  const fake = createElectron({ platform, packaged, lock, userData: path.join(process.env.AXIBOARD_DATA_DIR, 'electron'), appPath: ROOT, calls });
+  const fake = createElectron({ platform, packaged, userData: path.join(process.env.AXIBOARD_DATA_DIR, 'electron'), appPath: ROOT, calls });
   const ctx = { ...fake, stubs: { 'session-cache.populateCacheViaWorker': () => {}, ...stubs }, calls, timers: world.timers, root: world.root, logCalls: [], spawned: [], leaf: {}, patches: {}, cache: { wrapped: new WeakMap(), functions: new WeakMap() } };
   const made = createFakes(ctx);
   ctx.fakes = made.fakes;

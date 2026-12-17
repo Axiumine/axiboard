@@ -39,7 +39,7 @@ class FakeWebContents extends EventEmitter {
 }
 
 /** The part of the electron module main uses: one fresh set for each boot. */
-function createElectron({ platform, packaged, userData, appPath, lock = true, calls = [] }) {
+function createElectron({ platform, packaged, userData, appPath, calls = [] }) {
   const ids = { next: 0 };
   const windows = [];
   class BrowserWindow extends EventEmitter {
@@ -109,7 +109,6 @@ function createElectron({ platform, packaged, userData, appPath, lock = true, ca
     getAppPath: () => appPath,
     setAboutPanelOptions: (options) => { app.about = options; },
     setAppUserModelId: (id) => { app.userModelId = id; },
-    requestSingleInstanceLock: () => lock,
     quit: () => { app.quits += 1; },
     exit: () => {},
     focus: (options) => { app.focused += 1; app.focusOptions = options; },

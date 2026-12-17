@@ -106,11 +106,7 @@ test('each platform gets its own start: the Windows app id, and the macOS quit f
   assert.equal(closeEvent(), false);
 });
 
-test('a second copy of the app quits at once, and a copy that starts later is told by the first', async () => {
-  const second = await fresh({}, { lock: false });
-  assert.equal(second.app.quits, 1);
-  assert.equal(second.readyRuns.length, 0);
-  assert.equal(second.windows.length, 0);
+test('a copy that starts later is told by the first (the lock is taken before main.ts loads: app/entry.ts)', async () => {
   const opened = [];
   const ctx = await fresh({ 'app/open-with.createOpenWith': (get) => { opened.get = get; return { open: (files) => opened.push(files), ready: () => opened.push('ready') }; } });
   assert.equal(opened[0], 'ready');
@@ -194,6 +190,7 @@ test('the schedule clock fires the due schedules on the minute and the missed on
     'projects.resolveScheduleLaunch': (id) => (id === 'bad' ? { error: 'folder is gone' } : { schedule: { name: `schedule ${id}` }, id }),
   };
   const ctx = await fresh(stubs);
+  mainOf(ctx).webContents.emit('did-finish-load');
   const first = ctx.timers[ctx.timers.findLastIndex((t) => t.ms === 20_000) - 1];
   assert.ok(first);
   const events = ctx.fakes.remote.events;
@@ -232,4 +229,60 @@ test('the schedule clock fires the due schedules on the minute and the missed on
   ctx.stubs['projects.dueSchedules'] = () => { throw new Error('tick broke'); };
   minute.fn();
   assert.ok(ctx.logCalls.some(([level, text]) => level === 'error' && text === '[schedule] tick failed'));
+});
+
+test('a launch that comes due while the main window has not loaded waits for it, and goes once', async () => {
+  const state = { due: [] };
+  const stubs = {
+    'projects.dueSchedules': () => state.due,
+    'projects.resolveScheduleLaunch': (id) => ({ schedule: { name: `schedule ${id}` }, id }),
+  };
+  const ctx = await fresh(stubs);
+  const page = mainOf(ctx).webContents;
+  const first = ctx.timers[ctx.timers.findLastIndex((t) => t.ms === 20_000) - 1];
+  const launches = () => ctx.fakes.remote.events.filter(([channel]) => channel === 'schedule-due').map(([, launch]) => launch.id);
+  ctx.fakes.remote.events.length = 0;
+  state.due = ['a', 'b'];
+  await first.fn();
+  assert.deepEqual(launches(), []);
+  assert.ok(ctx.logCalls.some(([level, text]) => level === 'info' && text === '[schedule] 2 launch(es) wait for the main window to be loaded'));
+  const minute = timer(ctx, (t) => t.repeat && t.ms === 60_000);
+  state.due = ['a'];
+  minute.fn();
+  assert.deepEqual(launches(), [], 'still not loaded');
+  page.emit('did-finish-load');
+  assert.deepEqual(launches(), ['a', 'b'], 'once each, though a came due twice');
+  page.emit('did-start-loading');
+  state.due = ['c'];
+  minute.fn();
+  assert.deepEqual(launches(), ['a', 'b'], 'a page that loads again is not there');
+  page.emit('did-finish-load');
+  assert.deepEqual(launches(), ['a', 'b', 'c']);
+  page.emit('render-process-gone');
+  state.due = ['d'];
+  minute.fn();
+  assert.deepEqual(launches(), ['a', 'b', 'c'], 'nor is a page whose process is gone');
+});
+
+test('a step of the start that fails, or whose promise rejects, is logged, and the others still run', async () => {
+  const stubs = {
+    'web-page.setupWebPages': () => { throw new Error('no session'); },
+    'knowledge.startWatching': async () => { throw new Error('no watcher'); },
+  };
+  const ctx = await fresh(stubs, { before: () => db().setSetting('remoteAccess', { enabled: true, port: 47333 }) });
+  await ctx.until(() => ctx.logCalls.some(([, text]) => text === '[start] code graph failed'), 'the rejection to be logged');
+  const failures = ctx.logCalls.filter(([level, text]) => level === 'error' && /^\[start\]/.test(text)).map(([, text, err]) => [text, err.message]);
+  assert.deepEqual(failures, [['[start] web pages failed', 'no session'], ['[start] code graph failed', 'no watcher']]);
+  assert.ok(mainOf(ctx), 'the window was made');
+  assert.ok(timer(ctx, 20_000), 'the schedule clock started');
+  assert.ok(timer(ctx, 30_000), 'the graph sweep was planned');
+  assert.deepEqual(ctx.fakes.remote.starts, [47333], 'remote access came up');
+});
+
+test('a main window that cannot be made is a start that failed: nothing after it runs', async () => {
+  let ctx;
+  const refuse = (c) => { ctx = c; c.electron.BrowserWindow = class { constructor() { throw new Error('no display'); } }; };
+  await assert.rejects(fresh({}, { before: refuse }), /no display/);
+  assert.ok(!timer(ctx, 20_000), 'the schedule clock did not start');
+  assert.equal(ctx.fakes.remote.starts.length, 0);
 });

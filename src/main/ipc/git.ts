@@ -57,7 +57,7 @@ export function register(ipcMain: IpcMainLike, { guarded }: Pick<Wrappers, 'guar
     const { projects, shell } = get();
     return projects.discardProjectGitFiles(id, String(folderPath || ''), paths ?? null, { trash: (filePath: string) => shell.trashItem(filePath) });
   }));
-  ipcMain.handle('ignore-project-git-paths', guarded((id: unknown, folderPath: unknown, paths: unknown, untrack: unknown) => get().projects.ignoreProjectGitPaths(id, String(folderPath || ''), Array.isArray(paths) ? paths : [], !!untrack)));
+  ipcMain.handle('ignore-project-git-paths', guarded((id: unknown, folderPath: unknown, paths: unknown, ...how: unknown[]) => get().projects.ignoreProjectGitPaths(id, String(folderPath || ''), Array.isArray(paths) ? paths : [], { untrack: !!how[0], folders: how[1] })));
   ipcMain.handle('read-project-git-edit-file', guarded((id: unknown, folderPath: unknown, filePath: unknown) => get().projects.readProjectGitEditFile(id, String(folderPath || ''), String(filePath || ''))));
   ipcMain.handle('save-project-git-edit-file', guarded((id: unknown, folderPath: unknown, filePath: unknown, content: unknown, version: unknown) => get().projects.saveProjectGitEditFile(id, String(folderPath || ''), String(filePath || ''), content, version)));
   ipcMain.handle('get-folder-git-status', guarded((folderPath: unknown) => get().projects.folderGitInfo(String(folderPath || ''))));

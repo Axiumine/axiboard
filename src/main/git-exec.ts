@@ -207,6 +207,34 @@ function runWithInput(args: string[], cwd: string, input: string): Promise<strin
   });
 }
 
+/**
+ * Run a read and hand `each` every NUL-terminated record it prints, keeping
+ * none: for a list that may be too long to hold. Rejects when git fails or
+ * does not answer within `timeoutMs`.
+ */
+function runEachRecord(args: string[], cwd: string, each: (record: string) => void, timeoutMs = GIT_READ_TIMEOUT_MS): Promise<void> {
+  return new Promise((resolve, reject) => {
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app
+    const child = cp.spawn('git', args, { cwd, env: gitEnv(), timeout: timeoutMs });
+    let rest = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', (chunk: string) => {
+      const records = (rest + chunk).split('\0');
+      rest = records.pop() as string;
+      records.forEach(each);
+    });
+    child.stderr.on('data', (chunk: string) => { stderr += chunk; });
+    child.on('error', reject);
+    child.on('close', (code) => {
+      if (code === 0) resolve();
+      // No exit code: the time limit stopped it.
+      else reject(code === null ? timeoutError(args, timeoutMs) : new Error(stderr.trim() || `git ${args[0]} failed`));
+    });
+  });
+}
+
 /** A run of git that gives `git status` its text: run, runRaw, or what a test puts in their place. */
 type StatusReader = (args: string[], cwd: string, options: { maxBuffer: number }) => Promise<string>;
 
@@ -235,5 +263,5 @@ async function readStatus(read: StatusReader, args: string[], cwd: string): Prom
   return (await readStatusList(read, args, cwd)).text;
 }
 
-export { run, runRaw, runCapture, runWithInput, readStatus, readStatusList };
+export { run, runRaw, runCapture, runWithInput, runEachRecord, readStatus, readStatusList };
 export type { GitError, StatusReader };

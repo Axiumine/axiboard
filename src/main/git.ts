@@ -11,7 +11,9 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { didNotAnswer, execGit, readStatus, readStatusList, run, runCapture, runRaw, runWithInput } from './git-exec';
+import { didNotAnswer, execGit, readStatusList, run, runCapture, runRaw, runWithInput } from './git-exec';
+import { ignorePlan } from './git-ignore';
+import type { FolderRefusal } from './git-ignore';
 import type { GitError } from './git-exec';
 import { parsePorcelain, parseShortStat } from './git-parse';
 import type { PorcelainChange, ShortStat } from './git-parse';
@@ -436,10 +438,10 @@ interface GitSnapshot {
 async function snapshot(dir: string, { commitLimit = 20 }: { commitLimit?: number } = {}): Promise<GitSnapshot | { git: false }> {
   if (!await isGitRepo(dir, { strict: true })) return { git: false };
 
-  const [branchName, head, porcelain, counts, logOutput, statOutput, gitDirOutput] = await Promise.all([
+  const [branchName, head, { text: porcelain, whole }, counts, logOutput, statOutput, gitDirOutput] = await Promise.all([
     runOr(['rev-parse', '--abbrev-ref', 'HEAD'], dir),
     runOr(['rev-parse', '--short', 'HEAD'], dir),
-    readStatus(runRaw, STATUS_ARGS, dir),
+    readStatusList(runRaw, STATUS_ARGS, dir),
     runOr(['rev-list', '--left-right', '--count', '@{upstream}...HEAD'], dir, ''),
     runOr(['log', `-${Math.max(1, Math.min(100, Number(commitLimit) || 20))}`, '--date=iso-strict', '--pretty=format:%H%x00%h%x00%an%x00%aI%x00%s%x1e'], dir, ''),
     runOr(['diff', '--no-color', '--shortstat', 'HEAD', '--'], dir, ''),
@@ -462,6 +464,7 @@ async function snapshot(dir: string, { commitLimit = 20 }: { commitLimit?: numbe
     detached,
     head: head.trim(),
     dirty: changes.length > 0,
+    ...(!whole && { untrackedFolded: true }),
     ahead: Number.isFinite(ahead) ? ahead : null,
     behind: Number.isFinite(behind) ? behind : null,
     operation: gitDir ? gitOperation(gitDir) : null,
@@ -791,20 +794,17 @@ async function saveEditedFile(dir: string, filePath: string, content: string, ex
  * Add files and folders to the .gitignore at the top of the checkout, one
  * anchored line each (git-change-actions.js ignorePattern), never twice. With
  * `untrack`, what Git tracks under them first leaves the index (git rm
- * --cached): the files stay on disk and the removal is staged.
+ * --cached): the files stay on disk and the removal is staged. A folder shown
+ * as one entry is taken only when `folders` names it, else nothing is done.
  */
-async function ignorePaths(dir: string, paths: string[], { untrack = false }: { untrack?: boolean } = {}): Promise<{ patterns: string[]; untracked: number }> {
+async function ignorePaths(dir: string, paths: string[], { untrack = false, folders }: { untrack?: boolean; folders?: unknown } = {}): Promise<{ patterns: string[]; untracked: number } | FolderRefusal> {
   const { top } = await stagingTarget(dir);
   if (!Array.isArray(paths) || !paths.length) throw new Error('No files to add to .gitignore');
-  const relatives: string[] = [];
-  for (const p of paths) relatives.push((await stagingTarget(top, p)).relative);
-  const changes = await workingChanges(top);
-  const wanted: string[] = [];
-  for (const rel of relatives) {
-    let isDir: boolean;
-    try { isDir = (await fs.promises.stat(path.join(top, ...rel.split('/')))).isDirectory(); } catch { isDir = changes.some(change => change.path.startsWith(`${rel}/`)); }
-    wanted.push(changeActions.ignorePattern(rel, isDir));
-  }
+  const rows: { sent: string; relative: string }[] = [];
+  for (const sent of paths) rows.push({ sent, relative: (await stagingTarget(top, sent)).relative });
+  const relatives = rows.map(row => row.relative);
+  const plan = await ignorePlan({ top, rows, list: await workingList(top), agreed: folders });
+  if (!('wanted' in plan)) return plan;
   let untracked = 0;
   if (untrack) {
     const listed = await runRaw(['--literal-pathspecs', 'ls-files', '-z', '--', ...relatives], top);
@@ -815,7 +815,7 @@ async function ignorePaths(dir: string, paths: string[], { untrack = false }: { 
   let text = '';
   try { text = await fs.promises.readFile(file, 'utf8'); } catch (err) { if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err; }
   const present = new Set(text.split('\n').map(line => line.replace(/\r$/, '')));
-  const patterns = [...new Set(wanted)].filter(line => !present.has(line));
+  const patterns = [...new Set(plan.wanted)].filter(line => !present.has(line));
   if (patterns.length) {
     const lead = text && !text.endsWith('\n') ? '\n' : '';
     await fs.promises.writeFile(file, `${text}${lead}${patterns.join('\n')}\n`);

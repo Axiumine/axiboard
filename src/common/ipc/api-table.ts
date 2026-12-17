@@ -148,7 +148,7 @@ export const API_TABLE = {
   getProjectGitCommitMessage: { kind: 'invoke', channel: 'get-project-git-commit-message', args: ['id', 'folderPath'] },
   stageProjectGitLines: { kind: 'invoke', channel: 'stage-project-git-lines', args: ['id', 'folderPath', 'filePath', 'side', 'diffId', 'lines'] },
   discardProjectGitFiles: { kind: 'invoke', channel: 'discard-project-git-files', args: ['id', 'folderPath', 'paths'] },
-  ignoreProjectGitPaths: { kind: 'invoke', channel: 'ignore-project-git-paths', args: ['id', 'folderPath', 'paths', 'untrack'] },
+  ignoreProjectGitPaths: { kind: 'invoke', channel: 'ignore-project-git-paths', args: ['id', 'folderPath', 'paths', 'untrack', 'folders'] },
   readProjectGitEditFile: { kind: 'invoke', channel: 'read-project-git-edit-file', args: ['id', 'folderPath', 'filePath'] },
   saveProjectGitEditFile: { kind: 'invoke', channel: 'save-project-git-edit-file', args: ['id', 'folderPath', 'filePath', 'content', 'version'] },
   getFolderGitStatus: { kind: 'invoke', channel: 'get-folder-git-status', args: ['folderPath'] },

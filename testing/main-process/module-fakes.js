@@ -34,13 +34,14 @@ function fakeCbm() {
 }
 
 function fakeHc() {
-  const hc = { found: null, created: [], error: null, located: [], closed: 0, records: [], mayBe: [], spawned: [], connected: true, listError: null };
+  const hc = { found: null, created: [], error: null, located: [], closed: 0, records: [], mayBe: [], spawned: [], connected: true, reconnects: 0, listError: null };
   hc.engine = {
     mayBeRunning: () => hc.mayBe,
     close: () => { hc.closed += 1; },
     list: async () => (hc.listError ? Promise.reject(hc.listError) : hc.records),
     adopt: async (record) => ({ record, detach: true, kill() {} }),
     isConnected: () => hc.connected,
+    reconnectIfLost: () => { hc.reconnects += 1; },
     spawn: (...args) => { hc.spawned.push(args); return { hc: true }; },
   };
   return hc;

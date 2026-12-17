@@ -76,6 +76,9 @@ updates:
         update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
       - dependency-name: "@types/jest"
         update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      # The eslint-plugin-react of eslint-config-expo takes no ESLint 10: the lint stops with it.
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
       - dependency-name: "eslint-config-expo"
         update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
       - dependency-name: "typescript"
@@ -95,6 +98,9 @@ updates:
       prefix: "chore(deps)"
     ignore:
       - dependency-name: "electron"
+        update-types: ["version-update:semver-major"]
+      # Electron 45 runs Node 24, so the types stay on 24.
+      - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions

@@ -212,7 +212,7 @@ export interface WindowApi extends CommandsApi, NotificationsApi, SentApi, Short
   saveActionsArtifact(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   saveActionsLog(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   listEnvFiles(folderPath?: unknown): Promise<unknown>;
-  saveProjectBrief(id?: unknown, content?: unknown): Promise<unknown>;
+  saveProjectBrief(id?: unknown, content?: unknown, read?: unknown): Promise<unknown>;
   createProjectFile(id?: unknown, name?: unknown, content?: unknown): Promise<unknown>;
   projectEnvFiles(id?: unknown): Promise<unknown>;
   createProjectEnvFile(id?: unknown, folderPath?: unknown): Promise<unknown>;

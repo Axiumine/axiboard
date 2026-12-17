@@ -30,6 +30,8 @@ import type { PlanFile, PlanMigration } from './plan-migration';
 import type { PlanDb } from './plan-types';
 import { planLineText } from './remote-plan';
 import { writeFileThrough } from './atomic-write';
+import { BRIEF_FILES, savedBrief, writeBrief } from './brief-save';
+import type { BriefRead } from './brief-save';
 import { ENV_SKIP_DIRS, listEnvFiles } from './env-files';
 import { makeFolder } from './made-folder';
 // The CommonJS modules this one requires, typed by what it calls on them.
@@ -413,7 +415,6 @@ function uniqueSlug(name: unknown) {
 const MANAGED_START = '<!-- axiboard:managed -->';
 const MANAGED_END = '<!-- /axiboard:managed -->';
 const MANAGED_NOTE = '<!-- Managed by Axiboard: this block is replaced on update. Put your own notes outside it. -->';
-const BRIEF_FILES = ['CLAUDE.md', 'AGENTS.md'];
 
 function foldersSection(folderPaths: string[]) {
   const lines = ['## Attached folders'];
@@ -1150,19 +1151,14 @@ async function excludeEnvFile(projectId: string, folderPath: unknown) {
  * the same text in the project root. The managed folder block is re-synced, which
  * puts it back if the user deleted it. Returns the text as written.
  */
-async function saveBrief(projectId: string, content: unknown) {
+async function saveBrief(projectId: string, content: unknown, read?: BriefRead) {
   const project = db.getProject(projectId);
   if (!project) return { error: 'Project not found' };
   if (typeof content !== 'string') return { error: 'Brief must be text' };
-  const text = content.endsWith('\n') || content === '' ? content : content + '\n';
-  try {
-    for (const file of BRIEF_FILES) writeFileThrough(path.join(project.root, file), text);
-  } catch (err) {
-    return { error: `Could not write the brief: ${errMessage(err)}` };
-  }
+  const refused = writeBrief(project.root, content, read);
+  if (refused) return refused;
   await syncProjectBrief(projectId);
-  const saved = fs.readFileSync(path.join(project.root, 'CLAUDE.md'), 'utf8');
-  return { ok: true, content: saved };
+  return savedBrief(project.root, read);
 }
 
 // --- Validation helpers ---

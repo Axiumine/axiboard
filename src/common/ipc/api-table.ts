@@ -208,7 +208,7 @@ export const API_TABLE = {
   saveActionsArtifact: { kind: 'invoke', channel: 'save-actions-artifact', args: ['id', 'folderPath', 'opts'] },
   saveActionsLog: { kind: 'invoke', channel: 'save-actions-log', args: ['id', 'folderPath', 'opts'] },
   listEnvFiles: { kind: 'invoke', channel: 'list-env-files', args: ['folderPath'] },
-  saveProjectBrief: { kind: 'invoke', channel: 'save-project-brief', args: ['id', 'content'] },
+  saveProjectBrief: { kind: 'invoke', channel: 'save-project-brief', args: ['id', 'content', 'read'] },
   createProjectFile: { kind: 'invoke', channel: 'create-project-file', args: ['id', 'name', 'content'] },
   projectEnvFiles: { kind: 'invoke', channel: 'project-env-files', args: ['id'] },
   createProjectEnvFile: { kind: 'invoke', channel: 'create-project-env-file', args: ['id', 'folderPath'] },

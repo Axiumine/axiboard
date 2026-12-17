@@ -310,8 +310,8 @@ describe('saveProjectEditorFile', () => {
 
   test('a file is saved by its path; a refusal or no answer is shown', async () => {
     const api = installApi({ saveFileForPanel: { ok: true } });
-    expect(await world.tab.saveProjectEditorFile(target('src/a.ts'), `${ROOT}/src/a.ts`, 'code', { o: 1 })).toEqual({ ok: true });
-    expect(api.saveFileForPanel).toHaveBeenCalledWith(`${ROOT}/src/a.ts`, 'code', { o: 1 });
+    expect(await world.tab.saveProjectEditorFile(target('src/a.ts'), `${ROOT}/src/a.ts`, 'code', { create: true })).toEqual({ ok: true });
+    expect(api.saveFileForPanel).toHaveBeenCalledWith(`${ROOT}/src/a.ts`, 'code', { create: true });
     api.saveFileForPanel.mockResolvedValueOnce({ error: 'Read only' });
     expect(await world.tab.saveProjectEditorFile(target('src/a.ts'), `${ROOT}/src/a.ts`, 'code')).toEqual({ ok: false });
     api.saveFileForPanel.mockResolvedValueOnce({ ok: false });
@@ -319,6 +319,17 @@ describe('saveProjectEditorFile', () => {
     api.saveFileForPanel.mockResolvedValueOnce(null);
     expect(await world.tab.saveProjectEditorFile(target('src/a.ts'), `${ROOT}/src/a.ts`, 'code')).toEqual({ ok: false });
     expect(h.alerts).toEqual(['Read only', 'Could not save the file.', 'Could not save the file.']);
+  });
+
+  test('the brief is saved over the version that was read, and one that comes back changed is opened with its version', async () => {
+    const api = installApi({ saveProjectBrief: { ok: true, content: 'with its block', version: 'v2' } });
+    const open = target('AGENTS.md');
+    expect(await world.tab.saveProjectEditorFile(open, `${ROOT}/AGENTS.md`, 'mine', { expectedVersion: 'v1' })).toEqual({ ok: true, version: 'v2' });
+    expect(api.saveProjectBrief).toHaveBeenCalledWith('p1', 'mine', { file: 'AGENTS.md', version: 'v1' });
+    expect(open.panel.open).toHaveBeenCalledWith('AGENTS.md', `${ROOT}/AGENTS.md`, 'with its block', { fresh: true, version: 'v2' });
+    api.saveProjectBrief.mockResolvedValueOnce({ ok: false, code: 'CHANGED', error: 'The file changed on the computer', version: 'v3' });
+    expect(await world.tab.saveProjectEditorFile(open, `${ROOT}/AGENTS.md`, 'mine', { expectedVersion: 'v2' })).toEqual({ ok: false, code: 'CHANGED', error: 'The file changed on the computer' });
+    expect(h.alerts).toEqual([]);
   });
 
   test('a file that changed on disk is told to the editor, which asks what to do, with no alert; the version of what was written goes back', async () => {

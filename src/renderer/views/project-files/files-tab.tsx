@@ -472,13 +472,13 @@ export function isBriefFile(ed: { root: string | null; rel: string | null }, pro
   return ed.root === project.root && (ed.rel === 'CLAUDE.md' || ed.rel === 'AGENTS.md');
 }
 
-export async function saveProjectEditorFile(ed: SaveTarget | null | undefined, filePath: string, content: string, options?: unknown): Promise<PanelSaved> {
+export async function saveProjectEditorFile(ed: SaveTarget | null | undefined, filePath: string, content: string, options?: { create?: boolean; expectedVersion?: string }): Promise<PanelSaved> {
   if (!ed) return { ok: false };
   const project = env.findTreeProject(ed.projectId);
   const brief = !!project && isBriefFile(ed, project);
   let result: (SaveAnswer & { content?: unknown }) | null | undefined;
   if (brief) {
-    result = await window.api.saveProjectBrief((project as Project).id, content) as typeof result;
+    result = await window.api.saveProjectBrief((project as Project).id, content, ...(options?.expectedVersion ? [{ file: ed.rel, version: options.expectedVersion }] : [])) as typeof result;
   } else {
     result = await window.api.saveFileForPanel(filePath, content, options) as typeof result;
   }
@@ -486,7 +486,7 @@ export async function saveProjectEditorFile(ed: SaveTarget | null | undefined, f
   // The brief comes back with its folder block restored when the user had
   // removed it; show what is on disk now.
   if (brief && typeof result.content === 'string' && result.content !== content) {
-    ed.panel.open(env.pathBasename(ed.rel as string), filePath, result.content, { fresh: true });
+    ed.panel.open(env.pathBasename(ed.rel as string), filePath, result.content, { fresh: true, ...(result.version && { version: result.version }) });
   }
   const saved = brief && typeof result.content === 'string' ? result.content : content;
   if (project && ed.root === project.root && ed.rel === 'CLAUDE.md') {

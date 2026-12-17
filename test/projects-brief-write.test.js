@@ -10,6 +10,7 @@ const path = require('path');
 const { makeFakeDb } = require('../testing/projects-fixture');
 
 const projects = require(srcPaths.file('projects'));
+const { sha1Hex } = require(srcPaths.file('project-files'));
 
 /** The module started on an in-memory database, with a log that keeps what it is told. */
 function start(t, { projectsRoot } = {}) {
@@ -35,6 +36,33 @@ test('the brief is saved in both files, whole, and nothing is left beside them',
   for (const file of ['CLAUDE.md', 'AGENTS.md']) assert.match(fs.readFileSync(path.join(project.root, file), 'utf8'), /My rules/);
   assert.deepEqual(names(project.root).filter((name) => /\.tmp$/.test(name)), []);
   assert.equal(project.root.startsWith(root), true);
+});
+
+test('a brief that an agent wrote since the editor read it is not written over, whichever of the two files was open', async (t) => {
+  start(t);
+  const { project } = await projects.createProject({ name: 'Two writers' });
+  const at = (file) => path.join(project.root, file);
+  const version = (file) => sha1Hex(fs.readFileSync(at(file)));
+  for (const file of ['CLAUDE.md', 'AGENTS.md']) {
+    const read = { file, version: version(file) };
+    fs.writeFileSync(at(file), 'Written by an agent\n');
+    assert.deepEqual(await projects.saveBrief(project.id, 'Mine', read), {
+      ok: false, code: 'CHANGED', error: 'The file changed on the computer', version: version(file),
+    });
+    assert.equal(fs.readFileSync(at(file), 'utf8'), 'Written by an agent\n');
+    const saved = await projects.saveBrief(project.id, 'Mine', { file, version: version(file) });
+    assert.equal(saved.ok, true);
+    assert.equal(saved.version, version(file), 'the next save is held to what is on disk, its folder block included');
+    assert.equal((await projects.saveBrief(project.id, 'Mine again', { file, version: saved.version })).ok, true);
+  }
+});
+
+test('a brief whose file is gone is made again, though a version of it was read', async (t) => {
+  start(t);
+  const { project } = await projects.createProject({ name: 'Gone' });
+  fs.rmSync(path.join(project.root, 'CLAUDE.md'));
+  assert.equal((await projects.saveBrief(project.id, 'Back', { file: 'CLAUDE.md', version: 'x' })).ok, true);
+  assert.match(fs.readFileSync(path.join(project.root, 'CLAUDE.md'), 'utf8'), /Back/);
 });
 
 test('the brief is written through a link, which stays a link, and the file keeps its mode', posix, async (t) => {

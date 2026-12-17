@@ -244,7 +244,7 @@ contextBridge.exposeInMainWorld('api', {
   saveActionsArtifact: (id, folderPath, opts) => ipcRenderer.invoke('save-actions-artifact', id, folderPath, opts),
   saveActionsLog: (id, folderPath, opts) => ipcRenderer.invoke('save-actions-log', id, folderPath, opts),
   listEnvFiles: (folderPath) => ipcRenderer.invoke('list-env-files', folderPath),
-  saveProjectBrief: (id, content) => ipcRenderer.invoke('save-project-brief', id, content),
+  saveProjectBrief: (id, content, read) => ipcRenderer.invoke('save-project-brief', id, content, read),
   createProjectFile: (id, name, content) => ipcRenderer.invoke('create-project-file', id, name, content),
   projectEnvFiles: (id) => ipcRenderer.invoke('project-env-files', id),
   createProjectEnvFile: (id, folderPath) => ipcRenderer.invoke('create-project-env-file', id, folderPath),

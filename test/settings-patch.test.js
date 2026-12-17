@@ -187,3 +187,41 @@ test('a shell profile the computer does not have is refused', async () => {
   assert.equal((await patcher.patch('global', { shellProfile: 'zsh' })).ok, true);
   assert.equal((await patcher.patch('global', { shellProfile: 'fish' })).ok, false);
 });
+
+/** Shells that are listed when the test says so, as wsl.exe answers: `asked` counts how often they were asked for. */
+function heldShells() {
+  const held = { asked: 0 };
+  const listed = new Promise((resolve) => { held.answer = () => resolve(['zsh']); });
+  held.ids = () => { held.asked++; return listed; };
+  return held;
+}
+
+test('a patch without a shell profile does not wait for the shells', async () => {
+  const shells = heldShells();
+  const { patcher, store } = setup({}, { shellProfileIds: shells.ids });
+  assert.equal((await patcher.patch('global', { visibleSessionCount: 8 })).ok, true);
+  assert.equal(store.global.visibleSessionCount, 8);
+  assert.equal((await patcher.patch('global', 'not a patch')).ok, false);
+  assert.equal(shells.asked, 0);
+});
+
+test('patches are saved in the order they came, also when only the first waits for the shells', async () => {
+  const shells = heldShells();
+  const { patcher, writes } = setup({}, { shellProfileIds: shells.ids });
+  const first = patcher.patch('global', { shellProfile: 'zsh', visibleSessionCount: 3 });
+  const second = patcher.patch('global', { visibleSessionCount: 8 });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(writes, [], 'the second does not go before the one that waits');
+  shells.answer();
+  assert.equal((await first).ok, true);
+  assert.equal((await second).ok, true);
+  assert.deepEqual(writes.map(([, value]) => value.visibleSessionCount), [3, 8]);
+});
+
+test('a patch that fails does not hold the ones after it', async () => {
+  const { patcher } = setup({}, { shellProfileIds: async () => { throw new Error('no shells'); } });
+  const failed = patcher.patch('global', { shellProfile: 'zsh' });
+  const next = patcher.patch('global', { visibleSessionCount: 8 });
+  await assert.rejects(failed, /no shells/);
+  assert.equal((await next).ok, true);
+});

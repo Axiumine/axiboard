@@ -29,6 +29,10 @@ export interface LocatedServer { bin: string; path: string; args: string[] }
 export interface SearchOptions { login?: string | null; envPath?: string; home?: string; platform?: NodeJS.Platform }
 
 const LOGIN_PATH_TIMEOUT = 5000;
+// How long after the limit the answer is given even if the shell's pipes are still held open.
+const LOGIN_PATH_GRACE = 1000;
+// A login shell that gave no PATH is asked again after this long, not never.
+const LOGIN_PATH_RETRY_MS = 60_000;
 const VERIFY_TIMEOUT = 8000;
 export const MARK = '__AX_LOGIN_PATH__';
 
@@ -71,19 +75,35 @@ export function readLoginPath({ shell = process.env.SHELL, run = childProcess.ex
   if (platform === 'win32') return Promise.resolve(null);
   const program = shell || (platform === 'darwin' ? '/bin/zsh' : '/bin/sh');
   return new Promise((resolve) => {
+    // SIGKILL: an interactive shell ignores SIGTERM. A program its rc file started may still hold the pipes,
+    // and then the callback waits for it, so the answer is given when the grace is over all the same.
+    const giveUp = setTimeout(() => resolve(null), LOGIN_PATH_TIMEOUT + LOGIN_PATH_GRACE);
+    giveUp.unref();
     run(program, ['-l', '-i', '-c', `printf '%s%s%s' '${MARK}' "$PATH" '${MARK}'`], {
       timeout: LOGIN_PATH_TIMEOUT,
+      killSignal: 'SIGKILL',
       env: { ...process.env, TERM: 'dumb' },
       maxBuffer: 1024 * 1024,
-    }, (err, stdout) => resolve(parseLoginPath(String(stdout || ''))));
+    }, (err, stdout) => {
+      clearTimeout(giveUp);
+      resolve(parseLoginPath(String(stdout || '')));
+    });
   });
 }
 
 let loginPathPromise: Promise<string | null> | null = null;
+let loginPathFailedAt = 0;
 
-/** The login shell's PATH, read once for the app's life. */
+/** The login shell's PATH, read once for the app's life; when the shell gave none, again after a minute. */
 export function loginPath(): Promise<string | null> {
-  if (!loginPathPromise) loginPathPromise = readLoginPath();
+  if (loginPathFailedAt && Date.now() - loginPathFailedAt >= LOGIN_PATH_RETRY_MS) loginPathPromise = null;
+  if (!loginPathPromise) {
+    loginPathFailedAt = 0;
+    loginPathPromise = readLoginPath().then((value) => {
+      if (value === null) loginPathFailedAt = Date.now();
+      return value;
+    });
+  }
   return loginPathPromise;
 }
 

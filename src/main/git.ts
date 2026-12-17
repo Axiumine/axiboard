@@ -13,20 +13,10 @@ import fs from 'fs';
 import path from 'path';
 import { didNotAnswer, execGit, readStatus, run, runCapture, runRaw, runWithInput } from './git-exec';
 import type { GitError } from './git-exec';
+import { parsePorcelain, parseShortStat } from './git-parse';
+import type { PorcelainChange, ShortStat } from './git-parse';
 import { untrackedLineCounts } from './git-untracked-stats';
 
-/** What one entry of `git status --porcelain=v1 -z` says about a path. */
-type ChangeStatus = 'modified' | 'conflicted' | 'untracked' | 'renamed' | 'deleted' | 'added';
-interface PorcelainChange {
-  path: string;
-  oldPath: string | null;
-  code: string;
-  status: ChangeStatus;
-  indexStatus: string;
-  worktreeStatus: string;
-  staged: boolean;
-}
-interface ShortStat { insertions: number; deletions: number }
 type DiffSide = 'unstaged' | 'staged';
 
 const errorMessage = (err: unknown): string => String((err as { message?: unknown } | null | undefined)?.message || '');
@@ -401,51 +391,6 @@ async function status(dir: string, { withPaths = false }: { withPaths?: boolean 
   const result: GitStatus = { branch, dirty: porcelain.length > 0, ahead, behind };
   if (withPaths) result.changed = parsePorcelain(porcelain).map(change => change.path);
   return result;
-}
-
-const CONFLICT_CODES = new Set<string>(['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU']);
-
-/** Parse `git status --porcelain=v1 -z` without losing unusual filenames. */
-function parsePorcelain(output: unknown): PorcelainChange[] {
-  const records = String(output || '').split('\0');
-  const changes: PorcelainChange[] = [];
-  for (let i = 0; i < records.length; i += 1) {
-    const record = records[i];
-    if (!record || record.length < 3) continue;
-    const code = record.slice(0, 2);
-    const indexStatus = code[0];
-    const worktreeStatus = code[1];
-    const filePath = record.slice(3);
-    let oldPath: string | null = null;
-    // With -z, a rename/copy is the destination followed by a second,
-    // NUL-terminated source pathname.
-    if (/[RC]/.test(code) && i + 1 < records.length) oldPath = records[++i] || null;
-
-    let statusName: ChangeStatus = 'modified';
-    if (CONFLICT_CODES.has(code)) statusName = 'conflicted';
-    else if (code === '??') statusName = 'untracked';
-    else if (/[RC]/.test(code)) statusName = 'renamed';
-    else if (code.includes('D')) statusName = 'deleted';
-    else if (code.includes('A')) statusName = 'added';
-
-    changes.push({
-      path: filePath,
-      oldPath,
-      code,
-      status: statusName,
-      indexStatus,
-      worktreeStatus,
-      staged: indexStatus !== ' ' && indexStatus !== '?',
-    });
-  }
-  return changes;
-}
-
-function parseShortStat(output: unknown): ShortStat {
-  const text = String(output || '');
-  const insertions = Number(text.match(/(\d+) insertion/)?.[1] || 0);
-  const deletions = Number(text.match(/(\d+) deletion/)?.[1] || 0);
-  return { insertions, deletions };
 }
 
 interface Commit { hash: string; shortHash: string; author: string; date: string; subject: string }

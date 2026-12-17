@@ -19,7 +19,7 @@ import type { BrowserMessage, BrowserTreeHandlers } from './FilePanelBrowserTree
 import { FilePanelShell, HeaderControls, SessionSlot } from './FilePanelShell';
 import type { HeaderModel, SessionHost, ShellHooks, ShellModel } from './FilePanelShell';
 import { page } from './file-panel-page';
-import type { DiffView } from './file-panel-page';
+import type { CurrentTab, DiffCurrent, FileCurrent, SessionState } from './file-panel-types';
 import type { EditorTab, EditorTabPanel, EditorTabs } from '../viewer/editor-tabs';
 import type { FileActionChange, FileEntry } from '../viewer/file-actions';
 import type { ViewerHistory } from '../viewer/viewer-panel';
@@ -27,6 +27,8 @@ import { alertOnTarget } from '../../ui/overlay-target';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 
 // ── Types ──────────────────────────────────────────────────────────
+
+export type { SessionState };
 
 /** A file read for the panel, or the data of the CLI's openFile (which has no `ok`). */
 export interface PanelFileData {
@@ -49,45 +51,6 @@ type FileViewer = EditorTabPanel & {
   goToLocation(line: number, column?: number): void;
   editorView?: { requestMeasure?: () => void; focus?: () => void; scrollDOM?: HTMLElement } | null;
 };
-
-/** The file shown: its tab is in the session's EditorTabs. */
-interface FileCurrent { type: 'file'; filePath: string }
-
-/** A diff shown, in the files' place. */
-interface DiffCurrent {
-  type: 'diff';
-  label: string;
-  filePath: string;
-  diffId: string;
-  oldContent: string;
-  newContent: string;
-  resolved: boolean;
-  editorView: DiffView | null;
-  _diffMode?: 'inline' | 'side-by-side';
-}
-
-type CurrentTab = FileCurrent | DiffCurrent;
-
-/** What a session keeps in the panel. */
-export interface SessionState {
-  currentTab: CurrentTab | null;
-  panelVisible: boolean;
-  panelWidth: number;
-  mcpActive: boolean;
-  explorerVisible: boolean;
-  projectPath: string;
-  expandedPaths: Set<string>;
-  directoryCache: Map<string, FileEntry[]>;
-  loadingDirectories: Set<string>;
-  selectedPath: string;
-  browserError: string;
-  browserGeneration: number;
-  /** The session's file tabs, made when first needed. */
-  editors: EditorTabs | null;
-  editorHost: HTMLElement | null;
-  revealPath?: string;
-  fileOpenRequest?: number;
-}
 
 /** The members of window.api this file calls (window.api is typed loosely: see common/ipc/types.d.ts). */
 interface PanelApi {

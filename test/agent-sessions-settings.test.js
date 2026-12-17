@@ -44,14 +44,44 @@ const GUARD_WORDS = {
   },
 };
 
+// What a session may read of others: its squad, unless the user lets it read more.
+const READ_KEY = 'agentSessionsRead';
+const READ_WORDS = {
+  label: 'What sessions can read of other sessions',
+  help: 'What was said in them, and what their agents tell you. A session always sees the names and the state of those of its project.',
+};
+
 const field = key => M.FIELDS.find(f => f.key === key);
 
-test('the catalog has the six settings, in the Agents tab and in this order, after Session Launch', () => {
+test('the catalog has the seven settings, in the Agents tab and in this order, after Session Launch', () => {
   const agents = M.FIELDS.filter(f => f.tab === 'agents');
-  const all = [...KEYS, ...GUARD_KEYS];
-  assert.deepEqual(agents.slice(-6).map(f => f.key), all);
-  assert.deepEqual(agents.slice(-6).map(f => f.section), Array(6).fill(SECTION));
+  const all = [...KEYS, READ_KEY, ...GUARD_KEYS];
+  assert.deepEqual(agents.slice(-7).map(f => f.key), all);
+  assert.deepEqual(agents.slice(-7).map(f => f.section), Array(7).fill(SECTION));
   assert.deepEqual(M.FIELDS.filter(f => all.includes(f.key)).map(f => f.key), all);
+});
+
+test('what sessions can read: the squad by default, and only the user widens it, for the whole app', () => {
+  const { label, help, kind, default: byDefault, folder, choices } = field(READ_KEY);
+  assert.deepEqual({ label, help }, READ_WORDS);
+  assert.deepEqual([kind, byDefault, folder], ['choice', 'squad', false]);
+  assert.deepEqual(choices, [{ value: 'squad', label: 'Their squad' }, { value: 'project', label: 'Their project' }, { value: 'all', label: 'Every project' }]);
+  assert.equal(SETTING_DEFAULTS[READ_KEY], 'squad');
+  for (const { value } of choices) assert.deepEqual(M.validateGlobalPatch({ [READ_KEY]: value }), { ok: true, patch: { [READ_KEY]: value } });
+  for (const bad of ['everything', null, true, '']) assert.equal(M.validateGlobalPatch({ [READ_KEY]: bad }).ok, false, String(bad));
+  assert.deepEqual(M.validateFolderPatch({ [READ_KEY]: 'all' }), { ok: false, error: `Unsupported setting: ${READ_KEY}` });
+});
+
+test('the panel: the choice is on the global page, between the limits and the guard, and not on a folder\'s', async () => {
+  const html = await drawAgents(false);
+  const select = /<select [^>]*id="sv-agent-sessions-read"[^>]*>(.*?)<\/select>/s.exec(html)?.[1] ?? '';
+  assert.deepEqual([...select.matchAll(/<option value="(\w+)"[^>]*>([^<]*)</g)].map(([, value, label]) => [value, label]),
+    [['squad', 'Their squad'], ['project', 'Their project'], ['all', 'Every project']]);
+  for (const words of Object.values(READ_WORDS)) assert.ok(html.includes(`>${words}<`), words);
+  const [last, own, guard] = ['sv-agent-sessions-max-running', 'sv-agent-sessions-read', 'sv-agent-sessions-guard'].map(id => html.indexOf(`id="${id}"`));
+  assert.ok(last < own && own < guard);
+  assert.equal((await drawAgents(true)).includes('sv-agent-sessions-read'), false);
+  assert.deepEqual([CONTROL_IDS[READ_KEY], FALLBACKS[READ_KEY]], ['sv-agent-sessions-read', 'squad']);
 });
 
 test('the guard: its words, off by default, and its rules empty, up to 8000 characters, for the whole app', () => {
@@ -199,7 +229,7 @@ test('nothing saved: the defaults; the saved global values win; the catalog agre
 function app(initial = {}) {
   const store = new Map(Object.entries(initial));
   const patcher = createSettingsPatcher({
-    getSetting: k => store.get(k), setSetting: (k, v) => store.set(k, v),
+    getSetting: k => store.get(k), setSetting: (k, v) => store.set(k, v), withTransaction: fn => fn(),
     harnessIds: () => ['claude', 'codex'], launchableHarnessIds: () => ['claude', 'codex'], shellProfileIds: () => [],
     onHarnessesChanged() {}, onLanguageServers() {}, emit() {},
   });

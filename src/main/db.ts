@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import Database from 'better-sqlite3';
+import type Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import * as starTints from '../../shared/src/star-tints';
+import { migrate, openDatabase } from './db-open';
+import type { SessionCacheFolderRow, SessionCacheInfoRow, SessionCacheListRow, SessionCacheRow } from './db-session-rows';
 import type { PlanDocRevisionRow, PlanDocRow, PlanEntryPatch, PlanEntryRow, PlanImportInput, PlanImportRow } from './plan-types';
 
 /** A value SQLite can store; `undefined` is what a caller leaves out of an optional field. */
@@ -29,36 +31,6 @@ interface SessionMetaRow {
   controlTokenHash: string | null;
   opencodeText: number | null;
 }
-
-interface SessionCacheRow {
-  sessionId: string;
-  folder: string;
-  projectPath: string | null;
-  summary: string | null;
-  firstPrompt: string | null;
-  created: string | null;
-  modified: string | null;
-  messageCount: number | null;
-  slug: string | null;
-  aiTitle: string | null;
-  fileMtime: string | null;
-  runtime: string;
-  sessionFile: string | null;
-  customTitle: string | null;
-  textContent: string | null;
-  headHash: string | null;
-  indexedBytes: number | null;
-  firstTimestamp: string | null;
-  lastTimestamp: string | null;
-  headTexts: string | null;
-  tailTexts: string | null;
-}
-
-type SessionCacheListRow = Pick<SessionCacheRow,
-  'sessionId' | 'folder' | 'projectPath' | 'summary' | 'firstPrompt' | 'created' | 'modified' |
-  'messageCount' | 'slug' | 'aiTitle' | 'fileMtime' | 'runtime' | 'sessionFile'>;
-
-type SessionCacheFolderRow = Pick<SessionCacheRow, 'sessionId' | 'fileMtime' | 'indexedBytes'>;
 
 interface SlugSessionRow {
   slug: string;
@@ -248,10 +220,7 @@ const DB_PATH = path.join(DATA_DIR, 'axiboard.db');
 
 // Asked before the database is opened, which creates the file.
 const freshInstall = !fs.existsSync(DB_PATH);
-const db = new Database(DB_PATH);
-
-db.pragma('journal_mode = WAL');
-db.pragma('busy_timeout = 5000');
+const db = openDatabase(DB_PATH);
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS session_meta (
@@ -345,12 +314,7 @@ const currentDbVersion: number = (() => {
   } catch { return 0; }
 })();
 
-for (let i = currentDbVersion; i < migrations.length; i++) {
-  migrations[i](db);
-}
-if (migrations.length > currentDbVersion) {
-  db.prepare<[string]>("INSERT OR REPLACE INTO settings (key, value) VALUES ('db_version', ?)").run(JSON.stringify(migrations.length));
-}
+migrate(db, DB_PATH, migrations, currentDbVersion);
 
 // --- Schema reconciliation ---
 // Version-numbered migrations cannot be trusted to add columns: a DB already
@@ -776,6 +740,12 @@ const stmts = {
   `),
   cacheGetByFolder: db.prepare<[string], SessionCacheFolderRow>('SELECT sessionId, fileMtime, indexedBytes FROM session_cache WHERE folder = ?'),
   cacheGetSession: db.prepare<[string], SessionCacheRow>('SELECT * FROM session_cache WHERE sessionId = ?'),
+  // The same without textContent, the session's whole text: copying megabytes at each look stops the main thread.
+  cacheGetSessionInfo: db.prepare<[string], SessionCacheInfoRow>(`
+    SELECT sessionId, folder, projectPath, summary, firstPrompt, created, modified, messageCount, slug, aiTitle, fileMtime, runtime,
+      sessionFile, customTitle, headHash, indexedBytes, firstTimestamp, lastTimestamp, headTexts, tailTexts
+    FROM session_cache WHERE sessionId = ?
+  `),
   // What search in messages reads (message-windows.js): every row, or the rows asked for.
   cacheGetMessageWindows: db.prepare<[], MessageWindowRow>('SELECT sessionId, headTexts, tailTexts FROM session_cache'),
   cacheGetMessageWindowsOf: db.prepare<[string], MessageWindowRow>(`
@@ -1033,8 +1003,14 @@ function getSlugSessions(): Array<Omit<SlugSessionRow, 'archived'> & { archived:
   return stmts.cacheGetSlugSessions.all().map(r => ({ ...r, archived: !!r.archived }));
 }
 
+/** The whole row, its text too: for the indexer, which adds to it. */
 function getCachedSession(sessionId: string): SessionCacheRow | null {
   return stmts.cacheGetSession.get(sessionId) || null;
+}
+
+/** The row without the session's text: for everything else. */
+function getCachedSessionInfo(sessionId: string): SessionCacheInfoRow | null {
+  return stmts.cacheGetSessionInfo.get(sessionId) || null;
 }
 
 function updateCachedAiTitle(sessionId: string, aiTitle: string | null, runtime: string): number {
@@ -1588,7 +1564,7 @@ function withImmediateTransaction<T>(fn: () => T): T {
 
 const api = {
   getMeta, getAllMeta, setName, toggleStar, setPinnedOrder, setArchived,
-  isCachePopulated, getAllCached, getCachedByFolder, getCachedSession, upsertCachedSessions,
+  isCachePopulated, getAllCached, getCachedByFolder, getCachedSession, getCachedSessionInfo, upsertCachedSessions,
   updateCachedAiTitle, getSlugSessions,
   deleteCachedSession, deleteCachedFolder,
   getFolderMeta, getAllFolderMeta, setFolderMeta,

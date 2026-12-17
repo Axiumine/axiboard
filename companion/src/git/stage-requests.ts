@@ -8,7 +8,7 @@ import { request, useCapability } from '@/store/connection';
 
 import { commitOutcome, pullError, type CommitOutcome } from './commit';
 import { stageOutcome, type Side, type StageOutcome } from './staging';
-import type { DiscardFailure } from '@axiboard/shared/remote/dto-git';
+import type { DiscardFailure, IgnoreResult } from '@axiboard/shared/remote/dto-git';
 export type { DiscardFailure };
 
 /** Whether the computer can stage files and lines; an older one keeps the read-only list and diff. */
@@ -92,10 +92,19 @@ export async function discardFiles(projectId: string, folder: string, paths: str
   return failed;
 }
 
-/** Add files or folders to the repository's .gitignore; with `untrack`, take them out of Git too. */
-export async function ignorePaths(projectId: string, folder: string, paths: string[], untrack: boolean): Promise<void> {
-  const result = await request<{ ok?: boolean; error?: string } | null>('ignore-project-git-paths', [projectId, folder, paths, untrack]);
+/** A folder the computer would ignore whole though it was shown as one row, and how many files it holds. */
+export type IgnoredFolder = NonNullable<IgnoreResult['folders']>[number];
+
+/**
+ * Add files or folders to the repository's .gitignore; with `untrack`, take them out of Git too. When that would take a
+ * whole folder shown as one row, a newer computer writes nothing and the folders come back to be asked about; call
+ * again with their paths as `folders`. Throws with the computer's message when it says no.
+ */
+export async function ignorePaths(projectId: string, folder: string, paths: string[], untrack: boolean, folders?: string[]): Promise<IgnoredFolder[]> {
+  const result = await request<IgnoreResult | null>('ignore-project-git-paths', [projectId, folder, paths, untrack, ...(folders ? [folders] : [])]);
+  if (result?.code === 'FOLDER' && result.folders?.length) return result.folders;
   if (!result || result.error || result.ok === false) throw new Error(result?.error || 'Git could not add this to .gitignore');
+  return [];
 }
 
 /** Whether the computer can open a changed file for editing from its diff, and save it. */

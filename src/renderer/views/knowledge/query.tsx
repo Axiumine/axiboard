@@ -8,12 +8,12 @@
 // in a slot React never fills), else a textarea. It is made when the page is drawn, never again by
 // a React update.
 import { memo, useLayoutEffect, useRef, useState } from 'react';
-import type { ChangeEvent } from 'react';
+import type { ChangeEvent, RefObject } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { QueryTable } from '../../../../shared/src/knowledge-model';
 import { editorGlobal } from '../../editor/factories';
 import { KnIcon } from './components';
-import { knErrorText, useFullRedraw, useOnceAfterDraw, useRepaint, viewConnected } from './explore-common';
+import { knErrorText, useFullRedraw, useOnceAfterDraw, useRepaint, useWhileDrawn, viewConnected } from './explore-common';
 import { knLoadOverview } from './overview';
 import type { KnOverviewData } from './overview';
 import type { KnowledgeViewProps } from './registry';
@@ -57,12 +57,24 @@ interface KnEditor {
   state: { doc: { toString(): string; length: number }; replaceSelection(text: string): unknown };
   dispatch(spec: unknown): void;
   focus(): void;
+  destroy(): void;
 }
 
 type EditableViewerFn = (host: HTMLElement, text: string, name: string, options: { wrap: boolean; statusBar: boolean; onChange: () => void }) => KnEditor;
 
 interface QueryApi {
   paint: (() => void) | null;
+}
+
+/** The query box's editor: made when the page is on screen, destroyed with it (a view left alone keeps its listeners on window). */
+function useQueryEditor(slot: RefObject<HTMLDivElement | null>, editor: RefObject<KnEditor | null>, d: QueryView, make: EditableViewerFn | null): void {
+  useWhileDrawn(() => {
+    const host = slot.current;
+    if (!host || !make) return undefined;
+    // A query box: the editor without its status bar.
+    editor.current = make(host, d.text, 'query.cypher', { wrap: true, statusBar: false, onChange: () => { d.text = (editor.current as KnEditor).state.doc.toString(); } });
+    return () => { editor.current?.destroy(); editor.current = null; };
+  });
 }
 
 /** The rows of the answer (legacy knQueryResultHtml, and its More button). */
@@ -123,12 +135,8 @@ const QueryPageView = memo(function QueryPageView({ project, folder, state: s, h
   };
 
   // The editor is made once, when the page is drawn (not by an update of it).
+  useQueryEditor(slot, editor, d, init.editable);
   useOnceAfterDraw(() => {
-    const host = slot.current;
-    if (host && init.editable) {
-      // A query box: the editor without its status bar.
-      editor.current = init.editable(host, d.text, 'query.cypher', { wrap: true, statusBar: false, onChange: () => { d.text = (editor.current as KnEditor).state.doc.toString(); } });
-    }
     // The schema chips need the Overview's schema: read it when the page has none.
     if (!schema) {
       const data = knViewData<KnOverviewData>(s, 'overview', folder);

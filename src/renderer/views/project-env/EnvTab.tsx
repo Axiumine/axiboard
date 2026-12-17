@@ -17,6 +17,8 @@ import { bindFilesDivider } from '../project-files/files-tab';
 import { shortPathLabel } from '../project-page/settings';
 import { projectHelpers } from '../projects/helpers-island';
 import { ViewerPanel as PageViewerPanel } from '../viewer/viewer-panel';
+import { saveRefused, saveWritten } from '../viewer/save-answer';
+import type { SaveAnswer } from '../viewer/save-answer';
 
 export type Project = { id: string; name: string; root: string; folders?: unknown[] };
 type Root = { path: string; label: string; kind: string };
@@ -28,11 +30,11 @@ type Panel = { filePath?: string | null; open(title: string, filePath: string, c
 type PanelClass = new (host: HTMLElement, options: Record<string, unknown>) => Panel;
 
 type EnvApi = {
-  saveFileForPanel(filePath: string, content: string, options: unknown): Promise<{ ok?: boolean; error?: string } | null>;
+  saveFileForPanel(filePath: string, content: string, options: unknown): Promise<SaveAnswer | null>;
   projectEnvFiles(projectId: string): Promise<{ ok?: boolean; entries?: Known[]; error?: string } | null>;
   createProjectEnvFile(projectId: string, dir: string): Promise<{ ok?: boolean; error?: string } | null>;
   excludeProjectEnvFile(projectId: string, dir: string): Promise<{ ok?: boolean; error?: string } | null>;
-  readProjectFile(dir: string, name: string): Promise<{ ok?: boolean; content?: string; filePath?: string; error?: string } | null>;
+  readProjectFile(dir: string, name: string): Promise<{ ok?: boolean; content?: string; filePath?: string; error?: string; version?: string } | null>;
 };
 const api = (): EnvApi => (window as unknown as { api: EnvApi }).api;
 type Icons = { dashboard(size: number): string; folder(size: number): string; plus(size: number): string };
@@ -85,11 +87,8 @@ function ensureEnvEditor() {
     copyPath: true, copyContent: true, language: 'auto',
     onSave: async (filePath: string, content: string, options: unknown) => {
       const result = await api().saveFileForPanel(filePath, content, options);
-      if (!result || result.error || result.ok === false) {
-        showEnvError(envEditor?.projectId ?? null, result?.error || 'Could not save the file.');
-        return { ok: false };
-      }
-      return { ok: true };
+      if (!result || result.error || result.ok === false) return saveRefused(result, message => showEnvError(envEditor?.projectId ?? null, message), 'Could not save the file.');
+      return saveWritten(result);
     },
   });
   envEditor = { host, panel, projectId: null, dir: null };

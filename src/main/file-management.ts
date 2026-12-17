@@ -3,6 +3,7 @@
 import fs from 'fs';
 import path from 'path';
 import { resolveProjectEntry } from './project-files';
+import { copyEntry, inOrder, moveEntry } from './entry-copy';
 import { topLevelPicks } from '../../shared/src/file-selection';
 
 /** The Electron shell calls the file actions use. */
@@ -251,26 +252,25 @@ export function copyName(folder: string, name: string, isDirectory: boolean): st
   throw new Error('Could not find a free name for the copy');
 }
 
-function copyEntry(from: string, to: string): void {
-  fs.cpSync(from, to, { recursive: true, errorOnExist: true, force: false, verbatimSymlinks: true });
-}
-
 /** A copy of a file or folder next to it. */
-export function duplicateProjectEntry(projectPath: string, relativePath: string): { action: string; projectPath: string; relativePath: string; filePath: string; newFilePath: string; newRelativePath: string } {
+export async function duplicateProjectEntry(projectPath: string, relativePath: string): Promise<{ action: string; projectPath: string; relativePath: string; filePath: string; newFilePath: string; newRelativePath: string }> {
   const { root, filePath, stat } = resolveManagedEntry(projectPath, relativePath);
   const folder = path.dirname(filePath);
-  const newFilePath = path.join(folder, copyName(folder, path.basename(filePath), stat.isDirectory()));
-  copyEntry(filePath, newFilePath);
-  return { action: 'duplicate', projectPath, relativePath, filePath, newFilePath, newRelativePath: path.relative(root, newFilePath) };
+  return inOrder(folder, async () => {
+    const newFilePath = path.join(folder, copyName(folder, path.basename(filePath), stat.isDirectory()));
+    await copyEntry(filePath, newFilePath);
+    return { action: 'duplicate', projectPath, relativePath, filePath, newFilePath, newRelativePath: path.relative(root, newFilePath) };
+  });
 }
 
 /**
  * Paste an entry copied or cut in the file explorer into a folder, possibly
  * of another root (the project folder or an attached folder). A copy that
  * lands next to its own name gets a "copy" name; a move never replaces
- * anything. The answer has the old and new paths, for open editors.
+ * anything. The answer has the old and new paths, for open editors. The work
+ * does not stop the app, and two pastes into one folder run one after the other.
  */
-export function pasteProjectEntry(sourceProjectPath: string, sourceRelative: string, targetProjectPath: string, targetFolderRelative: string, mode: string): ManageResult & { newProjectPath: string } {
+export async function pasteProjectEntry(sourceProjectPath: string, sourceRelative: string, targetProjectPath: string, targetFolderRelative: string, mode: string): Promise<ManageResult & { newProjectPath: string }> {
   if (mode !== 'copy' && mode !== 'move') throw new Error('Unknown paste mode');
   const source = resolveManagedEntry(sourceProjectPath, sourceRelative);
   const { root, folder } = resolveTargetFolder(targetProjectPath, targetFolderRelative);
@@ -280,21 +280,16 @@ export function pasteProjectEntry(sourceProjectPath: string, sourceRelative: str
     throw new Error('A folder cannot be pasted inside itself');
   }
   const result: ManageResult & { newProjectPath: string } = { action: mode, projectPath: sourceProjectPath, relativePath: sourceRelative, filePath: source.filePath, newProjectPath: targetProjectPath };
-  let newFilePath = path.join(folder, name);
-  if (mode === 'move') {
-    if (newFilePath === source.filePath) return { ...result, cancelled: true };
-    if (entryExists(newFilePath)) throw new Error(`"${name}" already exists in that folder`);
-    try {
-      fs.renameSync(source.filePath, newFilePath);
-    } catch (err) {
-      if (errorCode(err) !== 'EXDEV') throw err;
-      // Another volume: copy, then remove the original only once the copy is whole.
-      copyEntry(source.filePath, newFilePath);
-      fs.rmSync(source.filePath, { recursive: true, force: true });
+  return inOrder(folder, async () => {
+    let newFilePath = path.join(folder, name);
+    if (mode === 'move') {
+      if (newFilePath === source.filePath) return { ...result, cancelled: true };
+      if (entryExists(newFilePath)) throw new Error(`"${name}" already exists in that folder`);
+      await moveEntry(source.filePath, newFilePath);
+    } else {
+      if (entryExists(newFilePath)) newFilePath = path.join(folder, copyName(folder, name, source.stat.isDirectory()));
+      await copyEntry(source.filePath, newFilePath);
     }
-  } else {
-    if (entryExists(newFilePath)) newFilePath = path.join(folder, copyName(folder, name, source.stat.isDirectory()));
-    copyEntry(source.filePath, newFilePath);
-  }
-  return { ...result, newFilePath, newRelativePath: path.relative(root, newFilePath) };
+    return { ...result, newFilePath, newRelativePath: path.relative(root, newFilePath) };
+  });
 }

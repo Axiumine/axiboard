@@ -66,11 +66,20 @@ interface AlertState {
   alert: SaidAlert | null;
 }
 
+const latest = (state: AlertState): SessionAlert | null | undefined => state.pending?.alert || state.alert;
+
+/** Whether what is said of a session is a question of its CLI, and not a change to review. */
+function isQuestion(state: AlertState | undefined): boolean {
+  const alert = state && latest(state);
+  return alert?.kind === 'attention' && !alert.diffId;
+}
+
 /** What the router below tells: each with the session's id first. */
 interface AlertEvents {
   busyChanged: (id: string, busy: boolean) => void;
   attention: (id: string, body: string, diffId?: string) => void;
   finished: (id: string) => void;
+  answered: (id: string) => void;
   diffGone: (id: string, diffId?: string) => void;
   exited: (id: string) => void;
   rekey: (id: string, newId: unknown) => void;
@@ -81,6 +90,7 @@ function createRouter(on: AlertEvents) {
   const toNotification = (id: string, args: unknown[]): void => {
     if (args[2] === 'attention') on.attention(id, (args[1] as string) || ATTENTION_BODY);
     else if (args[2] === 'idle') on.finished(id);
+    else if (args[2] === 'answered') on.answered(id);
   };
   const routes = new Map<string, (id: string, args: unknown[]) => void>([
     ['cli-busy-state', (id, args) => { on.busyChanged(id, !!args[1]); }],
@@ -138,8 +148,6 @@ export function createSessionAlerts({
     if (!state) sessions.set(id, state = { busy: false, over: false, said: false, pending: null, alert: null });
     return state;
   }
-
-  const latest = (state: AlertState): SessionAlert | null | undefined => state.pending?.alert || state.alert;
 
   function dropPending(state: AlertState): void {
     if (!state.pending) return;
@@ -248,7 +256,8 @@ export function createSessionAlerts({
   }
 
   /** A broadcast.js destination. */
-  const eventSink = createRouter({ busyChanged, attention, finished, diffGone, exited, rekey });
+  const answered = (id: string): void => { if (isQuestion(sessions.get(id))) read(id); };
+  const eventSink = createRouter({ busyChanged, attention, finished, answered, diffGone, exited, rekey });
 
   /**
    * A mark of the window's went. The user read it, unless the session works

@@ -31,7 +31,6 @@
     "src/main/actions.ts::exports::stepLog": 1,
     "src/main/actions.ts::exports::workflowFile": 1,
     "src/main/actions.ts::exports::workflows": 1,
-    "src/main/app-paths.ts::exports::applyDataDir": 1,
     "src/main/app-paths.ts::exports::ideBridgeScript": 1,
     "src/main/app-paths.ts::exports::preload": 1,
     "src/main/app-paths.ts::exports::sideAnswersScript": 1,

@@ -66,7 +66,7 @@ test('a server that was never started can be stopped: it says it is off', async 
   assert.equal(statuses.at(-1).running, false);
 });
 
-test('a plain HTTP request is a 404, and a phone that says nothing is closed when the handshake runs out', async (t) => {
+test('a plain HTTP request is a 404, and a phone that says nothing is cut at once when the handshake runs out', async (t) => {
   const { server } = newServer();
   const { port } = await server.start(0);
   t.after(() => server.stop());
@@ -79,13 +79,16 @@ test('a plain HTTP request is a 404, and a phone that says nothing is closed whe
   });
   assert.deepEqual(answer, { status: 404, type: 'text/plain', body: 'Not found\n' });
 
+  // The handshake's time is a timer made when the connection comes, so the clock is stopped before it does.
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const ws = new WebSocket(`ws://127.0.0.1:${port}${WS_PATH}`);
   const closing = new Promise((resolve) => ws.on('close', (code, reason) => resolve([code, reason.toString()])));
   await new Promise((resolve) => ws.once('open', resolve));
-  t.mock.timers.enable({ apis: ['setTimeout'] });
   t.mock.timers.tick(10_000);
   t.mock.timers.reset();
-  assert.deepEqual(await closing, [CLOSE.PROTOCOL, 'Handshake timed out']);
+  // A peer that has not answered in all this time is not reading a close frame: no frame, and no waiting for its answer.
+  assert.deepEqual(await closing, [1006, '']);
+  assert.ok(log.warns.some((line) => line.includes('Handshake timed out')));
 });
 
 test('a frame after the handshake that cannot be opened closes the connection with the reason', async (t) => {

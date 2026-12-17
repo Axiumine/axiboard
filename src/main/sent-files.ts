@@ -40,6 +40,8 @@ export interface SentFilesDeps {
   now?: () => number;
   /** How many bytes the disk of `dir` has left. */
   freeBytes?: (dir: string) => number;
+  /** Where a file that cannot be removed is told; the console when none is given. */
+  log?: { warn(...args: unknown[]): void };
 }
 
 interface FileRow { id: string; name: string; size: number; gone: number }
@@ -88,14 +90,16 @@ export class SentFiles {
   readonly #dir: string;
   readonly #now: () => number;
   readonly #freeBytes: (dir: string) => number;
+  readonly #log: { warn(...args: unknown[]): void };
   readonly #finished = new FinishedUploads<SentUploadAnswer>();
   #prepared: ReturnType<typeof prepareAll> | null = null;
 
-  constructor({ db, dir, now = Date.now, freeBytes = freeBytesOf }: SentFilesDeps) {
+  constructor({ db, dir, now = Date.now, freeBytes = freeBytesOf, log = console }: SentFilesDeps) {
     this.#db = db;
     this.#dir = dir;
     this.#now = now;
     this.#freeBytes = freeBytes;
+    this.#log = log;
   }
 
   /** One piece of a file a device brings here; `file` in the answer to the last. */
@@ -175,11 +179,10 @@ export class SentFiles {
     }
   }
 
-  /** Files brought here that will not be sent. */
+  /** Files brought here that will not be sent. One that cannot be removed now stays listed, for the next sweep. */
   drop(ids: readonly string[]): void {
     for (const id of ids) {
-      fs.rmSync(this.#place(id), { force: true });
-      this.#stmts.remove.run(id);
+      if (this.#removeFile(id)) this.#stmts.remove.run(id);
     }
   }
 
@@ -193,8 +196,7 @@ export class SentFiles {
     const now = this.#now();
     this.drop(this.#stmts.neverSent.all(now - UNSENT_MS).map(row => row.id));
     for (const { id } of this.#stmts.old.all(now - KEEP_MS)) {
-      fs.rmSync(this.#place(id), { force: true });
-      this.#stmts.markGone.run(id);
+      if (this.#removeFile(id)) this.#stmts.markGone.run(id);
     }
   }
 
@@ -209,6 +211,22 @@ export class SentFiles {
 
   #place(id: string): string {
     return path.join(this.#dir, id);
+  }
+
+  /**
+   * Takes a file off the disk. A file another program holds open (Windows says
+   * EBUSY or EPERM) cannot go now: that is told, false is answered, and the
+   * caller keeps its record so that the next sweep tries again, and the sweep
+   * goes on with the other files.
+   */
+  #removeFile(id: string): boolean {
+    try {
+      fs.rmSync(this.#place(id), { force: true });
+      return true;
+    } catch (err) {
+      this.#log.warn('[sent-files] a file could not be removed, it stays for the next sweep', id, (err as Error).message);
+      return false;
+    }
   }
 
   /** In the table before it is in the folder: one that gets no further is found, and goes (expire). */

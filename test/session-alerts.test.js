@@ -155,6 +155,27 @@ test('a mark the window drops reads its alert; a mark that never was does nothin
   assert.deepEqual(h.alerts.snapshot().map((a) => a.sessionId), ['b']);
 });
 
+test('a question that is answered or dropped is taken back, and a change to review stands', () => {
+  const h = harness();
+  h.send('terminal-notification', 'nothing', '', 'answered');
+  h.send('terminal-notification', 'a', 'Red or blue?', 'attention');
+  h.advance(ATTENTION_DELAY_MS);
+  assert.equal(h.shown.size, 1);
+  h.send('terminal-notification', 'a', '', 'answered');
+  assert.equal(h.shown.size, 0);
+  assert.deepEqual(h.events.at(-1), ['session-alert-cleared', 'a']);
+  h.send('terminal-notification', 'b', 'Too quick', 'attention');
+  h.send('terminal-notification', 'b', '', 'answered');
+  h.send('mcp-open-diff', 'c', 'd1', { oldFilePath: '/x/a.txt' });
+  h.advance(60_000);
+  h.send('terminal-notification', 'c', '', 'answered');
+  assert.deepEqual([...h.shown.keys()], ['c']);
+  h.turn('e');
+  h.advance(FINISHED_DELAY_MS);
+  h.send('terminal-notification', 'e', '', 'answered');
+  assert.deepEqual([...h.shown.keys()], ['c', 'e'], 'a finished turn is no question');
+});
+
 test('a change to review is announced and goes when it is answered', () => {
   const h = harness();
   h.send('mcp-open-diff', 'a', 'd1', { oldFilePath: '/work/app/index.js' });

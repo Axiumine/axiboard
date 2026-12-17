@@ -59,12 +59,12 @@ test('a copy name is searched up to 9999 and then the search ends with an error'
   assert.throws(() => copyName(root, 'a.txt', false), /Could not find a free name for the copy/);
 });
 
-test('a link is pasted as a link, never followed', { skip: process.platform === 'win32' }, (t) => {
+test('a link is pasted as a link, never followed', { skip: process.platform === 'win32' }, async (t) => {
   const { root } = fixture(t);
   fs.mkdirSync(path.join(root, 'to'));
   fs.writeFileSync(path.join(root, 'real.txt'), 'target');
   fs.symlinkSync('real.txt', path.join(root, 'link.txt'));
-  const pasted = pasteProjectEntry(root, 'link.txt', root, 'to', 'copy');
+  const pasted = await pasteProjectEntry(root, 'link.txt', root, 'to', 'copy');
   assert.equal(pasted.newRelativePath, path.join('to', 'link.txt'));
   assert.equal(fs.lstatSync(path.join(root, 'to', 'link.txt')).isSymbolicLink(), true);
   assert.equal(fs.readlinkSync(path.join(root, 'to', 'link.txt')), 'real.txt');

@@ -29,6 +29,12 @@ import { BACKUP_DIR, PLAN_FILES, createPlanMigration, readPlanSteps } from './pl
 import type { PlanFile, PlanMigration } from './plan-migration';
 import type { PlanDb } from './plan-types';
 import { planLineText } from './remote-plan';
+import { writeFileThrough } from './atomic-write';
+import { BRIEF_FILES, savedBrief, writeBrief } from './brief-save';
+import type { BriefRead } from './brief-save';
+import { ENV_SKIP_DIRS, listEnvFiles } from './env-files';
+import { makeFolder } from './made-folder';
+import { readRepositories } from './git-overview';
 // The CommonJS modules this one requires, typed by what it calls on them.
 type Result = Record<string, unknown>;
 type AsyncResult = (...args: unknown[]) => Promise<Result>;
@@ -127,9 +133,6 @@ const BRANCH_NAME_RE = /^(?!-)[A-Za-z0-9._\/-]+$/;
 const SLUG_MAX = 60;
 const FOLDER_MODES = new Set(['in-place', 'worktree']);
 const PROJECT_STATUSES = new Set(['active', 'done']);
-// A .env is a few lines; anything larger under that name is something else.
-const ENV_FILE_MAX_BYTES = 1024 * 1024;
-const ENV_SKIP_DIRS = new Set(['.git', 'node_modules', 'vendor', '.venv', 'venv']);
 
 interface ScheduleTimeApi {
   EVERY_VALUES: Set<unknown>;
@@ -413,7 +416,6 @@ function uniqueSlug(name: unknown) {
 const MANAGED_START = '<!-- axiboard:managed -->';
 const MANAGED_END = '<!-- /axiboard:managed -->';
 const MANAGED_NOTE = '<!-- Managed by Axiboard: this block is replaced on update. Put your own notes outside it. -->';
-const BRIEF_FILES = ['CLAUDE.md', 'AGENTS.md'];
 
 function foldersSection(folderPaths: string[]) {
   const lines = ['## Attached folders'];
@@ -944,7 +946,7 @@ function syncBriefFile(filePath: string, block: string) {
   };
   let next = text.replace(/<!-- axiboard:managed -->(?:(?!<!-- axiboard:managed -->)[\s\S])*?<!-- \/axiboard:managed -->\r?\n?/g, replacement);
   if (!inserted) next = block.trimEnd() + '\n\n' + next.trimStart();
-  if (next !== text) fs.writeFileSync(filePath, next, 'utf8');
+  if (next !== text) writeFileThrough(filePath, next);
   return true;
 }
 
@@ -1150,19 +1152,14 @@ async function excludeEnvFile(projectId: string, folderPath: unknown) {
  * the same text in the project root. The managed folder block is re-synced, which
  * puts it back if the user deleted it. Returns the text as written.
  */
-async function saveBrief(projectId: string, content: unknown) {
+async function saveBrief(projectId: string, content: unknown, read?: BriefRead) {
   const project = db.getProject(projectId);
   if (!project) return { error: 'Project not found' };
   if (typeof content !== 'string') return { error: 'Brief must be text' };
-  const text = content.endsWith('\n') || content === '' ? content : content + '\n';
-  try {
-    for (const file of BRIEF_FILES) fs.writeFileSync(path.join(project.root, file), text, 'utf8');
-  } catch (err) {
-    return { error: `Could not write the brief: ${errMessage(err)}` };
-  }
+  const refused = writeBrief(project.root, content, read);
+  if (refused) return refused;
   await syncProjectBrief(projectId);
-  const saved = fs.readFileSync(path.join(project.root, 'CLAUDE.md'), 'utf8');
-  return { ok: true, content: saved };
+  return savedBrief(project.root, read);
 }
 
 // --- Validation helpers ---
@@ -1339,6 +1336,17 @@ interface CreateProjectSpec {
   sharedBranch?: unknown;
 }
 
+/** The rows that go with a new project's own: its in-place folders, and the tracks of its template. */
+function insertProjectParts(row: ProjectInput, inPlace: Array<{ path: string }>, template: Template | null): void {
+  inPlace.forEach((f, i) => db.upsertProjectFolder({ projectId: row.id, path: f.path, mode: 'in-place', sortOrder: i }));
+  // A template's tracks start in the project folder and inherit the default CLI
+  // unless the template names one.
+  template?.tracks.forEach((t, i) => db.insertTrack({
+    id: crypto.randomUUID(), projectId: row.id, name: t.name, cwd: null,
+    cli: t.cli && isHarnessId(t.cli) ? t.cli : null, status: 'active', sortOrder: i, created: row.created,
+  }));
+}
+
 async function createProject(spec?: CreateProjectSpec | null) {
   const name = typeof spec?.name === 'string' ? spec.name.trim() : '';
   if (!spec || !name) return { error: 'Project name is required' };
@@ -1369,14 +1377,6 @@ async function createProject(spec?: CreateProjectSpec | null) {
   // are added after the row exists, since their path is only known once the
   // checkout is made.
   const inPlace = folders.filter(f => f.mode === 'in-place');
-  try {
-    fs.mkdirSync(root, { recursive: true });
-    const header = template ? applyTemplate(template, root, { name, slug, root }) : null;
-    writeProjectFiles(root, name, inPlace.map(f => f.path), header);
-  } catch (err) {
-    return { error: `Could not create ${root}: ${errMessage(err)}` };
-  }
-
   const now = new Date().toISOString();
   const row: ProjectInput = {
     id: crypto.randomUUID(), name, slug, root,
@@ -1385,16 +1385,17 @@ async function createProject(spec?: CreateProjectSpec | null) {
     branchName,
     created: now, modified: now,
   };
-  db.insertProject(row);
-  inPlace.forEach((f, i) => db.upsertProjectFolder({ projectId: row.id, path: f.path, mode: 'in-place', sortOrder: i }));
-  // A template's tracks start in the project folder and inherit the default CLI
-  // unless the template names one.
-  if (template) {
-    template.tracks.forEach((t, i) => db.insertTrack({
-      id: crypto.randomUUID(), projectId: row.id, name: t.name, cwd: null,
-      cli: t.cli && isHarnessId(t.cli) ? t.cli : null, status: 'active', sortOrder: i, created: now,
-    }));
+  // The folder and its row are made together: when a write or the row fails, the folder this call made is removed.
+  try {
+    makeFolder(root, () => {
+      const header = template ? applyTemplate(template, root, { name, slug, root }) : null;
+      writeProjectFiles(root, name, inPlace.map(f => f.path), header);
+      db.insertProject(row);
+    }, err => log.error?.(`[projects] could not remove ${root} after a failure`, err));
+  } catch (err) {
+    return { error: `Could not create ${root}: ${errMessage(err)}` };
   }
+  insertProjectParts(row, inPlace, template);
   projectCreated(row.id);
   for (const f of inPlace) folderChanged(row.id, { path: f.path, mode: 'in-place' }, 'attached');
 
@@ -1597,38 +1598,6 @@ async function attachFolder(id: string, spec: FolderSpec | null | undefined) {
 /** A sample file is listed but never picked by default: it is usually tracked already. */
 function isEnvSample(name: string) {
   return /^\.env\.(example|sample|template|dist)$/i.test(path.basename(name));
-}
-
-/**
- * The .env files recursively within a folder: `.env` and `.env.*`, sorted, files
- * only, as relative paths. Hidden directories, dependency folders and symlinks are skipped.
- * Big files are left out — a .env is a few lines, and anything large
- * under that name is something else.
- */
-function listEnvFiles(dir: unknown) {
-  const root = typeof dir === 'string' ? path.resolve(dir.trim()) : '';
-  if (!root || !isDirectory(root)) return [];
-  const names: string[] = [];
-  const pending = [''];
-  while (pending.length) {
-    const relativeDir = pending.pop()!;
-    let entries: fs.Dirent[];
-    try { entries = fs.readdirSync(path.join(root, relativeDir), { withFileTypes: true }); } catch { continue; }
-    for (const entry of entries) {
-      const relativePath = path.join(relativeDir, entry.name);
-      if (entry.isDirectory()) {
-        if (!entry.name.startsWith('.') && !ENV_SKIP_DIRS.has(entry.name)) pending.push(relativePath);
-        continue;
-      }
-      // Do not follow symlinks, including links to directories outside the repo.
-      if (!entry.isFile()) continue;
-      if (entry.name !== '.env' && !entry.name.startsWith('.env.')) continue;
-      try { if (fs.statSync(path.join(root, relativePath)).size > ENV_FILE_MAX_BYTES) continue; } catch { continue; }
-      names.push(relativePath);
-    }
-  }
-  names.sort();
-  return names;
 }
 
 /** The names the dialog ticks for the user: everything but the samples. */
@@ -3131,19 +3100,13 @@ async function initProjectGit(projectId: string) {
 }
 
 /** Detailed, read-only Git information for the project's repositories (projectGitFolders). */
-async function projectGitInfo(projectId: string) {
+async function projectGitInfo(projectId: string, { patient = false }: { patient?: boolean } = {}) {
   const folders = projectGitFolders(projectId);
   if (folders[0] && folders[0].project) {
     const project = db.getProject(projectId);
     if (project) ensureProjectGitignore(project);
   }
-  const repositories = await Promise.all(folders.map(async (folder) => ({
-    path: folder.path,
-    mode: folder.mode || 'in-place',
-    sourcePath: folder.sourcePath || null,
-    ...(folder.project ? { project: true, label: PROJECT_REPO_LABEL } : {}),
-    ...(await git.snapshot(folder.path)),
-  })));
+  const repositories = await readRepositories(folders, { projectLabel: PROJECT_REPO_LABEL, read: git.snapshot, patient });
   // Whether the project folder is a repository: the History offers git init there when it is not.
   const { path: rootPath, git: rootGit } = projectFolderGit(projectId);
   return { ok: true, repositories, projectFolder: { path: rootPath, git: rootGit } };
@@ -3194,9 +3157,9 @@ async function discardProjectGitFiles(projectId: string, folderPath: string, pat
 }
 
 /** Add files and folders to the repository's .gitignore; with `untrack`, take what is tracked out of Git too. */
-async function ignoreProjectGitPaths(projectId: string, folderPath: string, paths: unknown, untrack: unknown) {
+async function ignoreProjectGitPaths(projectId: string, folderPath: string, paths: unknown, how: { untrack?: unknown; folders?: unknown }) {
   const folder = requireGitFolder(projectId, folderPath);
-  return { ok: true, ...(await git.ignorePaths(folder.path, paths, { untrack: !!untrack })) };
+  return { ok: true, ...(await git.ignorePaths(folder.path, paths, { untrack: !!how.untrack, folders: how.folders })) };
 }
 
 /** A changed file's text to edit from the Git tab, with its version and the staged copy it is compared with. */

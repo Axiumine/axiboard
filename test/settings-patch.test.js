@@ -14,9 +14,23 @@ function setup(initial = { global: { sidebarWidth: 340 } }, over = {}) {
   const events = [];
   const logged = [];
   const calls = { harnesses: 0, languageServers: [] };
+  // Where the saved settings are read and written: inside the transaction, or not.
+  const state = { inside: false, transactions: 0, outside: [] };
   const patcher = createSettingsPatcher({
-    getSetting: key => (key in store ? JSON.parse(JSON.stringify(store[key])) : null),
-    setSetting: (key, value) => { writes.push([key, value]); store[key] = JSON.parse(JSON.stringify(value)); },
+    getSetting: key => {
+      if (!state.inside) { state.outside.push(['read', key]); }
+      return key in store ? JSON.parse(JSON.stringify(store[key])) : null;
+    },
+    setSetting: (key, value) => {
+      if (!state.inside) { state.outside.push(['write', key]); }
+      writes.push([key, value]);
+      store[key] = JSON.parse(JSON.stringify(value));
+    },
+    withTransaction: fn => {
+      state.transactions++;
+      state.inside = true;
+      try { return fn(); } finally { state.inside = false; }
+    },
     harnessIds: () => ['claude', 'codex'],
     launchableHarnessIds: () => ['claude', 'codex'],
     shellProfileIds: () => ['zsh'],
@@ -26,7 +40,7 @@ function setup(initial = { global: { sidebarWidth: 340 } }, over = {}) {
     log: { error: (...args) => logged.push(args) },
     ...over,
   });
-  return { patcher, store, writes, events, calls, logged };
+  return { patcher, store, writes, events, calls, logged, state };
 }
 
 test('a valid global patch is merged into the stored object and announced', async () => {
@@ -35,6 +49,13 @@ test('a valid global patch is merged into the stored object and announced', asyn
   assert.deepEqual(result, { ok: true, settings: { sidebarWidth: 340, visibleSessionCount: 8 } });
   assert.deepEqual(store.global, { sidebarWidth: 340, visibleSessionCount: 8 });
   assert.deepEqual(events, [['global-settings-changed', { settings: { sidebarWidth: 340, visibleSessionCount: 8 }, changed: ['visibleSessionCount'] }]]);
+});
+
+test('the saved settings are read and written in one transaction, so a write another thread commits between the two is not lost', async () => {
+  const { patcher, state } = setup();
+  await patcher.patch('global', { visibleSessionCount: 8 });
+  assert.equal(state.transactions, 1);
+  assert.deepEqual(state.outside, [['read', 'global']], 'only the answer, read again after the side effects, is outside it');
 });
 
 test('an invalid patch writes nothing and announces nothing', async () => {
@@ -165,4 +186,42 @@ test('a shell profile the computer does not have is refused', async () => {
   const { patcher } = setup();
   assert.equal((await patcher.patch('global', { shellProfile: 'zsh' })).ok, true);
   assert.equal((await patcher.patch('global', { shellProfile: 'fish' })).ok, false);
+});
+
+/** Shells that are listed when the test says so, as wsl.exe answers: `asked` counts how often they were asked for. */
+function heldShells() {
+  const held = { asked: 0 };
+  const listed = new Promise((resolve) => { held.answer = () => resolve(['zsh']); });
+  held.ids = () => { held.asked++; return listed; };
+  return held;
+}
+
+test('a patch without a shell profile does not wait for the shells', async () => {
+  const shells = heldShells();
+  const { patcher, store } = setup({}, { shellProfileIds: shells.ids });
+  assert.equal((await patcher.patch('global', { visibleSessionCount: 8 })).ok, true);
+  assert.equal(store.global.visibleSessionCount, 8);
+  assert.equal((await patcher.patch('global', 'not a patch')).ok, false);
+  assert.equal(shells.asked, 0);
+});
+
+test('patches are saved in the order they came, also when only the first waits for the shells', async () => {
+  const shells = heldShells();
+  const { patcher, writes } = setup({}, { shellProfileIds: shells.ids });
+  const first = patcher.patch('global', { shellProfile: 'zsh', visibleSessionCount: 3 });
+  const second = patcher.patch('global', { visibleSessionCount: 8 });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(writes, [], 'the second does not go before the one that waits');
+  shells.answer();
+  assert.equal((await first).ok, true);
+  assert.equal((await second).ok, true);
+  assert.deepEqual(writes.map(([, value]) => value.visibleSessionCount), [3, 8]);
+});
+
+test('a patch that fails does not hold the ones after it', async () => {
+  const { patcher } = setup({}, { shellProfileIds: async () => { throw new Error('no shells'); } });
+  const failed = patcher.patch('global', { shellProfile: 'zsh' });
+  const next = patcher.patch('global', { visibleSessionCount: 8 });
+  await assert.rejects(failed, /no shells/);
+  assert.equal((await next).ok, true);
 });

@@ -42,6 +42,7 @@ vi.mock('../../views/commands/CommandPalette', () => ({ commandsMain: doubles.co
 vi.mock('../../views/prompt-improver/PromptImproverMain', () => ({ improverMain: doubles.improverMain }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: doubles.alertOnTarget, confirmOnTarget: doubles.confirmOnTarget }));
 
+import { getChatDraft, setChatDraft } from '../../views/chat/chat-drafts';
 import * as running from './running';
 import {
   app, attentionSessions, ELEMENT_IDS, ideLostSessions, openSessions, pendingSessions, responseReadySessions,
@@ -108,7 +109,9 @@ describe('dismissing a row', () => {
     app.cachedAllProjects = [{ projectPath: '/p', sessions: [gone] }];
     attentionSessions.add('a');
     responseReadySessions.add('a');
+    setChatDraft('a', 'not sent');
     running.dismissSession('a');
+    expect(getChatDraft('a')).toBe('');
 
     expect(project.sessions).toEqual([keep]);
     expect(app.cachedAllProjects[0]?.sessions).toEqual([]);

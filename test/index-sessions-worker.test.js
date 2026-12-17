@@ -88,3 +88,39 @@ test('the indexing worker reports progress once in a quarter of a second, refres
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });
+
+test('the indexing worker says it is alive while it waits, so that the indexer can tell a hung one from a busy one', () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-index-alive-'));
+  try {
+    const result = spawnSync(require('electron'), ['-e', `
+      const assert = require('node:assert/strict');
+      const path = require('path');
+      const { Worker } = require('worker_threads');
+      const appPaths = require(${JSON.stringify(srcPaths.file('src/main/app-paths'))});
+      const root = path.join(process.env.AXIBOARD_DATA_DIR, 'projects');
+      const worker = new Worker(appPaths.worker('index-sessions'), { workerData: { projectsDir: root, heartbeatMs: 10 } });
+      const fail = (err) => { console.error(err); process.exit(1); };
+      worker.once('error', fail);
+      // The second starts once the first has spoken: two at once would both create the new database, which the app never does.
+      worker.once('message', (first) => {
+        assert.deepEqual(first, { type: 'alive' });
+        const seen = [];
+        const quiet = new Worker(appPaths.worker('index-sessions'), { workerData: { projectsDir: root } });
+        quiet.on('message', (message) => seen.push(message));
+        quiet.once('error', fail);
+        quiet.once('online', () => worker.once('message', async (message) => {
+          assert.deepEqual(message, { type: 'alive' });
+          assert.deepEqual(seen, [], 'one with the usual interval has said nothing yet');
+          await Promise.all([worker.terminate(), quiet.terminate()]);
+          console.log('ALL ASSERTIONS RAN');
+        }));
+      });
+    `], { cwd: path.join(__dirname, '..'),
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dataDir },
+      encoding: 'utf8', timeout: 60000 });
+    assert.equal(result.status, 0, result.stderr || result.error?.message);
+    assert.match(result.stdout, /ALL ASSERTIONS RAN/);
+  } finally {
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+});

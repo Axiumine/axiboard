@@ -773,8 +773,8 @@ function startApp(root, db = null) {
     // Read by the command guard's getter (app/open-terminal-launch.ts); called only with the guard on, which it is not here.
     sessionMcpDir: () => { throw new ReferenceError('sessionMcpDir is not defined'); },
     // Read by open-terminal's getter (app/open-terminal.ts); used only for a window's launch with
-    // attached folders, WSL, a plain terminal's environment files or Axiboard's tools, which no launch here has.
-    ...notDefined('confirmFolderTrust', 'windowsToWslPath', 'bypassLoopbackProxy', 'shellEnvWrapperDir'),
+    // attached folders, WSL, a plain terminal's environment files or Axiboard's tools, which no launch here has; then by the PTY's output.
+    ...notDefined('confirmFolderTrust', 'windowsToWslPath', 'bypassLoopbackProxy', 'shellEnvWrapperDir', 'sendTerminalBusy', 'isOwnStatusReport', 'applyStatusReport', 'markBusy', 'markIdle', 'progressBusyState', 'MAX_BUFFER_SIZE', 'terminalFanout'),
     BrowserWindow: { fromWebContents: notDefined('BrowserWindow').BrowserWindow },
     shellEnv: { terminalEnvLaunch: notDefined('shellEnv').shellEnv },
     sessionControlReady: { then: notDefined('sessionControlReady').sessionControlReady },

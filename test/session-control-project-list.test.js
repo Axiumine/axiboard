@@ -69,7 +69,7 @@ function startWorld(t, order) {
 
   const db = {
     getAllMeta: () => meta, getMeta: id => meta.get(id) || null,
-    getAllCached: () => cached, getCachedSession: id => cached.find(row => row.sessionId === id) || null,
+    getAllCached: () => cached, getCachedSessionInfo: id => cached.find(row => row.sessionId === id) || null,
     getSetting: () => null, getAllFolderMeta: () => new Map(), setFolderMeta() {},
     listProjects: () => projectRows, getProject: id => projectRows.find(row => row.id === id) || null,
     listProjectFolders: id => folderRows.filter(row => row.projectId === id), listAllProjectFolders: () => folderRows,

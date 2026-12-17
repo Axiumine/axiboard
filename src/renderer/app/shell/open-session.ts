@@ -29,6 +29,9 @@ import { loadProjects } from './projects';
 import { showSession } from '../../terminal/terminal-manager';
 import { withReveal } from '../../views/sidebar/reveal';
 import { replaceable } from './replaceable';
+import { answerOfStart, sayStartFailed } from './answer-of-start';
+import type { StartedTerminal } from './answer-of-start';
+import { throttled } from '../throttle';
 
 type Rec = Record<string, unknown>;
 
@@ -60,6 +63,13 @@ export type LaunchNewSessionFn = (
   sessionOptions?: Rec | null,
   options?: { focus?: boolean },
 ) => Promise<string | undefined>;
+
+/** A start that failed: said in its terminal, drawn as not running, and shown when asked for while the terminal is still the session's. */
+function startFailed(sessionId: string, entry: StartedTerminal, result: OpenTerminalResult, show: boolean): void {
+  sayStartFailed(entry, result);
+  if (pendingSessions.has(sessionId)) refreshSidebar();
+  if (show && openSessions.get(sessionId) as unknown === entry) showSession(sessionId);
+}
 
 async function launchNewSessionNow(
   project: LaunchProject,
@@ -123,10 +133,9 @@ async function launchNewSessionNow(
   const entry = createTerminalEntry(session);
 
   // Open terminal in main process with session options
-  const result = (await window.api.openTerminal(sessionId, projectPath, true, Object.keys(options).length ? options : null)) as OpenTerminalResult;
+  const result = await answerOfStart(async () => (await window.api.openTerminal(sessionId, projectPath, true, Object.keys(options).length ? options : null)) as OpenTerminalResult);
   if (!result.ok) {
-    entry.terminal.write(`\r\nError: ${result.error}\r\n`);
-    entry.closed = true;
+    startFailed(sessionId, entry, result, focus);
     return;
   }
   setSessionMcpActive(sessionId, !!result.mcpActive);
@@ -159,6 +168,21 @@ export function openNewSession(project: LaunchProject): Promise<string | undefin
   return launchNewSession(project);
 }
 
+// The shells only name the profile in the terminal header. Main finds them again at each ask (on Windows that
+// starts wsl.exe), so the header asks at most this often: the Settings panel asks for itself, and always.
+const SHELL_PROFILES_MAX_AGE_MS = 5 * 60_000;
+type ShellProfileName = { id: string; name: string };
+let shellProfilesAsked: { at: number; list: Promise<ShellProfileName[]> } | null = null;
+
+function shellProfiles(): Promise<ShellProfileName[]> {
+  if (shellProfilesAsked && Date.now() - shellProfilesAsked.at < SHELL_PROFILES_MAX_AGE_MS) return shellProfilesAsked.list;
+  const list = Promise.resolve(window.api.getShellProfiles() as Promise<ShellProfileName[]>);
+  shellProfilesAsked = { at: Date.now(), list };
+  // A list that could not be read is asked again by the next header.
+  list.catch(() => { shellProfilesAsked = null; });
+  return list;
+}
+
 export async function showTerminalHeader(session: AppSession): Promise<void> {
   const displayName = cleanDisplayName((session.name || session.aiTitle || session.summary) as string | null | undefined);
   el('terminalHeaderName').textContent = displayName as string | null;
@@ -173,8 +197,7 @@ export async function showTerminalHeader(session: AppSession): Promise<void> {
     if (profileId === 'auto') {
       el('terminalHeaderShell').style.display = 'none';
     } else {
-      const profiles = (await window.api.getShellProfiles()) as { id: string; name: string }[];
-      const profile = profiles.find(p => p.id === profileId);
+      const profile = (await shellProfiles()).find(p => p.id === profileId);
       el('terminalHeaderShell').textContent = profile ? profile.name : profileId;
       el('terminalHeaderShell').style.display = '';
     }
@@ -205,12 +228,26 @@ export async function unarchiveSession(session: AppSession): Promise<boolean> {
   return true;
 }
 
+/** The options a session is resumed with: those it is given, or the defaults of its folder, and the CLI that wrote it. */
+async function resumeOptionsOf(session: AppSession, customOptions?: Rec | null): Promise<Rec> {
+  const options: Rec = { ...(customOptions || await resolveDefaultSessionOptions({ projectPath: session.projectPath as string })) };
+  // Which CLI to resume with. Main re-reads this from the cached row and only
+  // trusts the hint for sessions it has never indexed.
+  if (session.runtime) options.runtime = session.runtime;
+  return options;
+}
+
+/** How a session is opened: `showFailure` false when the one who asks says itself why it could not start. */
+export interface OpenHow {
+  showFailure?: boolean;
+}
+
 /**
  * Open a session's terminal, starting the session when it is not running:
  * what a Resume button does. A click on a session goes through selectSession
  * (stopped-session.js). Returns main's answer when it could not start.
  */
-async function openSessionNow(session: AppSession, customOptions?: Rec | null): Promise<OpenTerminalResult | undefined> {
+async function openSessionNow(session: AppSession, customOptions?: Rec | null, how?: OpenHow): Promise<OpenTerminalResult | undefined> {
   if (!await unarchiveSessionBeforeOpen(session)) return;
 
   const { sessionId, projectPath } = session as AppSession & { projectPath: string };
@@ -244,15 +281,13 @@ async function openSessionNow(session: AppSession, customOptions?: Rec | null): 
   const entry = createTerminalEntry(session);
 
   // Open terminal in main process
-  const resumeOptions: Rec = { ...(customOptions || await resolveDefaultSessionOptions({ projectPath })) };
-  // Which CLI to resume with. Main re-reads this from the cached row and only
-  // trusts the hint for sessions it has never indexed.
-  if (session.runtime) resumeOptions.runtime = session.runtime;
-  const result = (await window.api.openTerminal(sessionId, projectPath, false, resumeOptions)) as OpenTerminalResult;
+  const result = await answerOfStart(async () => {
+    const resumeOptions = await resumeOptionsOf(session, customOptions);
+    return (await window.api.openTerminal(sessionId, projectPath, false, resumeOptions)) as OpenTerminalResult;
+  });
   endTerminalReplay(entry, result);
   if (!result.ok) {
-    entry.terminal.write(`\r\nError: ${result.error}\r\n`);
-    entry.closed = true;
+    startFailed(sessionId, entry, result, how?.showFailure !== false);
     return result;
   }
   setSessionMcpActive(sessionId, !!result.mcpActive);
@@ -268,7 +303,7 @@ async function openSessionNow(session: AppSession, customOptions?: Rec | null): 
 }
 
 /** openSession's signature, for its wrappers. */
-export type OpenSessionFn = (session: AppSession, customOptions?: Rec | null) => Promise<OpenTerminalResult | undefined>;
+export type OpenSessionFn = (session: AppSession, customOptions?: Rec | null, how?: OpenHow) => Promise<OpenTerminalResult | undefined>;
 
 // openSession as the page calls it: the detached sidebar's press first brings
 // the main window forward, and a project window relays it to the main window
@@ -276,8 +311,8 @@ export type OpenSessionFn = (session: AppSession, customOptions?: Rec | null) =>
 const openSessionChain = replaceable<OpenSessionFn>((...args) => withReveal('openSession', openSessionNow)(...args));
 
 /** Open a session's terminal (through its wrappers: wrapOpenSession). */
-export function openSession(session: AppSession, customOptions?: Rec | null): Promise<OpenTerminalResult | undefined> {
-  return openSessionChain.call(session, customOptions);
+export function openSession(session: AppSession, customOptions?: Rec | null, how?: OpenHow): Promise<OpenTerminalResult | undefined> {
+  return how ? openSessionChain.call(session, customOptions, how) : openSessionChain.call(session, customOptions);
 }
 
 /** Wraps openSession: from now on every caller goes through `wrap(current)`. */
@@ -295,20 +330,26 @@ export const globals = {
   openNewSession, showTerminalHeader, unarchiveSession,
 };
 
+/** Refits what a resize of the window changed: every terminal of the grid, or the one in front. */
+function refitTerminals(): void {
+  if (app.gridViewActive) {
+    for (const entry of openSessions.values()) {
+      fitAndScroll(entry);
+    }
+    return;
+  }
+  if (app.activeSessionId && openSessions.has(app.activeSessionId)) {
+    const entry = openSessions.get(app.activeSessionId)!;
+    safeFit(entry);
+  }
+}
+
+/** A drag of the window's edge sends a resize per frame, and every refit tells the process its new size: at most one in this time. */
+const RESIZE_REFIT_MS = 100;
+
 /** Runs the statements of app.js's lines 1162-1361 that are not declarations: the window resize listener. */
 export function startOpenSession(): void {
   // Handle window resize
   // Registered after the bridge existed: a resize of the sidebar's window is heard too, as before.
-  listenOnBothWindows('window', 'resize', () => {
-    if (app.gridViewActive) {
-      for (const entry of openSessions.values()) {
-        fitAndScroll(entry);
-      }
-      return;
-    }
-    if (app.activeSessionId && openSessions.has(app.activeSessionId)) {
-      const entry = openSessions.get(app.activeSessionId)!;
-      safeFit(entry);
-    }
-  });
+  listenOnBothWindows('window', 'resize', throttled(refitTerminals, RESIZE_REFIT_MS));
 }

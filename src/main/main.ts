@@ -1,27 +1,32 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The main process: its startup, in order (cli-flags first, then the IPC
-// registry, then the data folder, then everything else), the state the IPC
-// domains (ipc/*) and the app's parts (app/*) read through getters, and the
-// helpers that stayed here. Modules are required, not imported, so that they
-// load in this order and when they are needed.
+// The main process: its startup, in order (app/entry.ts has done the flags, the
+// data folder and the lock; then the IPC registry, then everything else), the
+// state the IPC domains (ipc/*) and the app's parts (app/*) read through getters, and the
+// helpers that stayed here. Modules are required, so that they load in this order and
+// when they are needed; only types, Node's own modules and helpers that do nothing at load are imported.
 import { execFile, spawn } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { createRemoteAccessRun } from './remote-access-run';
+import { createOpenedIndex } from './opened-files-index';
 import type { AlertSettings } from './app/session-alert-wiring-types';
 import type { BrowserWindow as BrowserWindowType, MenuItemConstructorOptions, WindowOpenHandlerResponse } from 'electron';
 import type { HcEngine } from './hc-engine';
 import type { ClientHandle } from './remote-server';
 import type { Harness, SessionRow } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
-import type { TranscriptHarness } from './transcript-reader';
+import { backgroundThrottle, trackPageLoad, WINDOW_OPEN_SCRIPT } from './app/main-page';
+import { logLoad } from './app/page-load';
+import { PlaceAsker } from './app/place-asker';
+import { watchPages } from './app/page-crash';
+import { createScheduleClock } from './app/schedule-clock';
+import { attempt, runStartup, runSteps } from './app/steps';
 type OpenedFilesState = ReturnType<typeof import('./opened-files').normalizeOpenedFiles>;
-import type { CatalogLocalScanner, CbmClientModule, CbmLocatorModule, CommandCatalogOptions, DbModule, ElectronMain, GlobalSettings, HarnessesModule, KnowledgeModule, LauncherDeps, LaunchErrorOptions, McpGraphArg, ControlDeps, MainSession, ProcessOwner, SessionMetaRow, ProjectSettings, ProjectWindowsDeps, ScheduleRunnerModule, SessionTools, SpawnPtyArgs, SessionIndexerModule, SidebarOptions } from './main-types';
+import type { CatalogLocalScanner, CbmClientModule, CbmLocatorModule, CommandCatalogOptions, DbModule, ElectronMain, GlobalSettings, HarnessesModule, KnowledgeModule, LauncherDeps, LaunchErrorOptions, MainSession, ProcessOwner, ProjectSettings, ProjectWindowsDeps, ScheduleRunnerModule, SpawnPtyArgs, SessionIndexerModule, SidebarOptions } from './main-types';
 
 const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, Notification, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session: electronSession, shell, ShareMenu, webContents } = require('electron') as ElectronMain;
-// `--help` and `--version` answer and exit here, before anything below runs (cli-flags.js).
-require('./cli-flags').answerCliFlags(process.argv, app);
 // Capture every IPC handler as it is registered, so the remote-access server
 // can call the same functions. Must run before the first registration below.
 const { install: installIpcRegistry, getHandler } = require('./ipc-registry') as typeof import('./ipc-registry');
@@ -37,24 +42,23 @@ const webPage = require('./web-page') as typeof import('./web-page');
 const { createRemoteTunnels } = require('./remote-tunnels') as typeof import('./remote-tunnels');
 const { sessionStates } = require('./session-states') as typeof import('./session-states');
 const { subagentsDirFor, subagentsRunning } = require('./subagent-activity') as typeof import('./subagent-activity');
-const { readViewerEntriesSince, conversationTail, conversationBefore } = require('./transcript-reader') as typeof import('./transcript-reader');
+const transcripts = (require('./transcript-reads') as typeof import('./transcript-reads')).createTranscriptReads();
 const { sideQuestionReader } = require('./side-questions') as typeof import('./side-questions');
 const { ANSWERS_FILE_NAME } = require('./side-answers') as typeof import('./side-answers');
 const { createPromptImprover, runThroughShell } = require('./prompt-improver') as typeof import('./prompt-improver');
 const { createPromptImproverWindows } = require('./prompt-improver-windows') as typeof import('./prompt-improver-windows');
 const PromptImproverModel = require('../../shared/src/prompt-improver-model') as typeof import('../../shared/src/prompt-improver-model');
-const { markBusy, markIdle, applyStatusReport, isOwnStatusReport, takeStatusRecords } = require('./cli-state') as typeof import('./cli-state');
+const { markBusy, markIdle, applyStatusReport, isOwnStatusReport } = require('./cli-state') as typeof import('./cli-state');
 const { createTerminalFanout } = require('./terminal-fanout') as typeof import('./terminal-fanout');
 const { createSessionLauncher } = require('./remote-launch') as typeof import('./remote-launch');
-const { createSessionControl, lastMessages, STOP_NOT_CONFIRMED } = require('./session-control') as typeof import('./session-control');
+const { createSessionControl, STOP_NOT_CONFIRMED } = require('./session-control') as typeof import('./session-control');
 const { createControlTokens } = require('./session-control-tokens') as typeof import('./session-control-tokens');
 const { createMcpHttpServer, createRpcHandler } = require('./session-control-mcp') as typeof import('./session-control-mcp');
 const { createOpencodeTools } = require('./opencode-tools') as typeof import('./opencode-tools');
-const { newMessageId } = require('./opencode-sessions') as typeof import('./opencode-sessions');
 const { createSquadStore } = require('./squad-store') as typeof import('./squad-store');
 const { createSquadDelivery } = require('./squad-delivery') as typeof import('./squad-delivery');
 const { startSquad } = require('./squad-launch') as typeof import('./squad-launch');
-const { isTokenVar, newLaunchId, sessionMcpOptions, removeSessionMcpFiles, removeLaunchFiles, withoutToken } = require('./session-mcp-config') as typeof import('./session-mcp-config');
+const { isTokenVar, withoutToken } = require('./session-mcp-config') as typeof import('./session-mcp-config');
 const { launchedClaudeSettings, guardHooks, writeGuardRules, followGuardRules } = require('./launched-settings') as typeof import('./launched-settings');
 const { createSessionNotices } = require('./session-notices') as typeof import('./session-notices');
 const { createAlertCentre } = require('./app/session-alert-wiring') as import('./app/session-alert-wiring-types').AlertWiringModule;
@@ -62,7 +66,7 @@ const { createNotifications } = require('./app/notifications-wiring') as typeof 
 const { createSessionWindows } = require('./session-windows') as typeof import('./session-windows');
 const { createSidebarWindow } = require('./sidebar-window') as typeof import('./sidebar-window');
 const { listFoldersForPhone, createFolder, createPhoneFiles } = require('./remote-files') as typeof import('./remote-files');
-const { createListedFiles, probeFiles, probeStats } = require('./remote-listed-files') as typeof import('./remote-listed-files');
+const { createListedFiles } = require('./remote-listed-files') as typeof import('./remote-listed-files');
 const { withPlanFiles } = require('./remote-plan') as typeof import('./remote-plan');
 const { createRemoteTasks } = require('./remote-tasks') as typeof import('./remote-tasks');
 const { createAttachments } = require('./remote-attachments') as typeof import('./remote-attachments');
@@ -83,9 +87,6 @@ const { readHead } = require('./jsonl-scan') as typeof import('./jsonl-scan');
 const codexAuth = require('./codex-auth') as typeof import('./codex-auth');
 const appPaths = require('./app-paths') as typeof import('./app-paths');
 const { describeOpenWindows, windowsToRestore } = require('./window-restore') as typeof import('./window-restore');
-
-// AXIBOARD_DATA_DIR isolates a dev/test instance from the installed app (app-paths.ts).
-appPaths.applyDataDir(app);
 
 // Windows shows an app's notifications under this id (package.json, build.appId).
 if (process.platform === 'win32') app.setAppUserModelId?.('com.axiumine.axiboard');
@@ -112,13 +113,13 @@ const { shouldStartFresh, shouldBlockArchivedSession, findOpenSession } = requir
 const { createTerminalActivity } = require('./terminal-activity') as typeof import('./terminal-activity');
 
 // Shell profiles → shell-profiles.js
-const { getShellProfiles, resolveShell, isWslShell, windowsToWslPath, shellArgs, quoteArgvForShell, envSourcePrefix, claudeAccountPrefix, claudeConversationPrefix, loopbackProxyPrefix } = require('./shell-profiles') as typeof import('./shell-profiles');
+const { shellProfileChoices, shellProfileIdChoices, resolveShell, isWslShell, windowsToWslPath, shellArgs, quoteArgvForShell, envSourcePrefix, claudeAccountPrefix, claudeConversationPrefix, loopbackProxyPrefix } = require('./shell-profiles') as typeof import('./shell-profiles');
 const { scanSchedules } = require('./schedule-runner') as ScheduleRunnerModule;
 const shellEnv = require('./shell-env') as typeof import('./shell-env');
 const { encodeProjectPath } = require('./encode-project-path') as typeof import('./encode-project-path');
 const { resolveEffectiveSettings } = require('./resolve-effective-settings') as typeof import('./resolve-effective-settings');
 const { stagedVersion } = require('./git') as typeof import('./git');
-const { listProjectDirectory, readProjectFile, readPreviewFile, openFileExternally, resolveProjectEntry, isViewableFile, previewType } = require('./project-files') as typeof import('./project-files');
+const { listProjectDirectory, readProjectFile, readPreviewFile, openFileExternally, resolveProjectEntry } = require('./project-files') as typeof import('./project-files');
 const openedFiles = require('./opened-files') as typeof import('./opened-files');
 const { manageProjectEntry, trashProjectEntries, revealFile, shareFile, createProjectEntry, duplicateProjectEntry, pasteProjectEntry } = require('./file-management') as typeof import('./file-management');
 const FileSelection = require('../../shared/src/file-selection') as typeof import('../../shared/src/file-selection');
@@ -137,7 +138,6 @@ const { PREVIEW_SCHEME, PREVIEW_SCHEMES, handlePreviewAssetRequest } = require('
 protocol.registerSchemesAsPrivileged(PREVIEW_SCHEMES);
 const { createTaskManager } = require('./task-manager') as typeof import('./task-manager');
 const { createProcessMonitor } = require('./process-monitor') as typeof import('./process-monitor');
-const { lastAssistantMessage } = require('./session-preview') as typeof import('./session-preview');
 
 
 // --- The app's own updates, from one release to the next (app-updates.ts) ---
@@ -155,7 +155,7 @@ const appUpdates = new AppUpdates({
 const dbModule = require('./db') as DbModule;
 const {
   getMeta, getAllMeta, toggleStar, setPinnedOrder, setName, setArchived,
-  isCachePopulated, getAllCached, getCachedByFolder, getCachedSession, upsertCachedSessions,
+  isCachePopulated, getAllCached, getCachedByFolder, getCachedSessionInfo: getCachedSession, upsertCachedSessions,
   updateCachedAiTitle,
   deleteCachedSession, deleteCachedFolder,
   getAllFolderMeta, setFolderMeta,
@@ -192,6 +192,14 @@ const activeSessions = new Map<string, MainSession>();
 /** A running session that stops with the app; herdr-core keeps the others. */
 const stopsWithTheApp = (session: MainSession): boolean => !session.exited && !session.pty?.detach;
 let mainWindow: BrowserWindowType | null = null;
+// The background throttling of the main window's page, held off while it is needed (app/main-page.ts).
+const pageThrottle = backgroundThrottle(() => mainWindow);
+addSink((channel) => {
+  // A running session is drawn on requestAnimationFrame, which a minimized window's page does not get.
+  if (channel === 'process-exited' || (channel === 'terminal-data' && !pageThrottle.holding('sessions'))) {
+    pageThrottle.hold('sessions', [...activeSessions.values()].some(session => !session.exited));
+  }
+});
 // The app theme as the main process needs it (window-theme.js), applied again
 // when it changes, here or from a phone.
 const windowTheme = createWindowTheme({ getSetting, nativeTheme });
@@ -253,6 +261,8 @@ function createWindow() {
     },
   });
   windowTheme.track(mainWindow);
+  pageThrottle.apply();
+  trackPageLoad(mainWindow.webContents, scheduleClock);
   // index.html's <title> would rename the window back to "Axiboard".
   if (windowTitle !== 'Axiboard') mainWindow.on('page-title-updated', (event) => event.preventDefault());
 
@@ -261,7 +271,7 @@ function createWindow() {
     mainWindow.setBounds({ ...restorePosition, width: bounds.width, height: bounds.height });
   }
 
-  void mainWindow.loadFile(appPaths.page('index.html'));
+  logLoad(mainWindow.loadFile(appPaths.page('index.html')), 'the main window');
   // The windows of their own that were open when it closed come back once
   // the main window is there.
   mainWindow.webContents.once('did-finish-load', restoreOpenWindows);
@@ -290,21 +300,7 @@ function createWindow() {
   // window.open() then sets location.href) routes through our IPC instead of
   // creating a child BrowserWindow.
   mainWindow.webContents.on('did-finish-load', () => {
-    void mainWindow!.webContents.executeJavaScript(`
-      window.open = function(url) {
-        if (url && /^https?:\\/\\//i.test(url)) { window.api.openExternal(url); return null; }
-        const proxy = {};
-        Object.defineProperty(proxy, 'location', { get() {
-          const loc = {};
-          Object.defineProperty(loc, 'href', {
-            set(u) { if (/^https?:\\/\\//i.test(u)) window.api.openExternal(u); }
-          });
-          return loc;
-        }});
-        return proxy;
-      };
-      void 0;
-    `);
+    void mainWindow!.webContents.executeJavaScript(WINDOW_OPEN_SCRIPT);
   });
 
   // Prevent Cmd+R / Ctrl+Shift+R from reloading the page (Chromium built-in).
@@ -328,7 +324,7 @@ function createWindow() {
   const saveBounds = () => {
     if (boundsTimer) clearTimeout(boundsTimer);
     boundsTimer = setTimeout(() => {
-      if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isMinimized()) rememberBounds();
+      if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isMinimized()) attempt(log, 'main window', 'remembering its place', rememberBounds);
     }, 500);
   };
   mainWindow.on('resize', saveBounds);
@@ -475,7 +471,7 @@ sessionCache.init({
   activeSessions,
   log,
   db: {
-    deleteCachedFolder, getCachedByFolder, getCachedSession, upsertCachedSessions, deleteCachedSession,
+    deleteCachedFolder, getCachedByFolder, getCachedSession: dbModule.getCachedSession, upsertCachedSessions, deleteCachedSession,
     deleteSearchFolder, deleteSearchSession, upsertSearchEntries,
     setFolderMeta, getAllFolderMeta, getAllMeta, getAllCached, getSetting, setSetting, getMeta, setName,
     updateCachedAiTitle, updateSearchTitle,
@@ -663,10 +659,10 @@ function guardedEvent<E, A extends unknown[]>(fn: (event: E, ...args: A) => unkn
 }
 // A phone sends the picked file itself: the icon is made here, then kept like the window's.
 const renderProjectIcon = require('./project-icon-render').createIconRenderer({ BrowserWindow });
-// Scheduled tasks (ipc/schedules.ts). The tick that fires them is startScheduleTicker below.
+// Scheduled tasks (ipc/schedules.ts). The clock that fires them is app/schedule-clock.ts, started with the app.
 require('./ipc/schedules').register(ipcMain, { guarded }, () => ({ projects }));
 // The Git tab and the Git Graph tab (ipc/git.ts).
-require('./ipc/git').register(ipcMain, { guarded }, () => ({
+require('./ipc/git').register(ipcMain, { guarded, guardedEvent }, () => ({
   projects, repoWebUrl, repoScan, gitGraphService, gitGraphAvatars, shell, dialog, mainWindow, path,
 }));
 // --- IPC: Pull Requests tab (pull-requests.js, through the GitHub CLI) ---
@@ -692,7 +688,7 @@ const cbmLocator = require('./cbm-locator') as CbmLocatorModule;
 const { createCbmClient } = require('./cbm-client') as CbmClientModule;
 const knowledge = require('./knowledge') as KnowledgeModule;
 const cbmClient = createCbmClient({
-  locate: () => cbmLocator.locateCbm({ configured: knowledge.globalSettings().binaryPath }),
+  locate: cbmLocator.createCbmLocate({ configured: () => knowledge.globalSettings().binaryPath }),
   env: () => buildPtyEnv(process.env),
   // CBM indexes the folder an MCP session starts in (auto_index). The app's own
   // session starts in the home folder, which CBM never indexes, so no graph of
@@ -845,7 +841,7 @@ require('./ipc/drafts').register(ipcMain, () => ({ drafts, BrowserWindow, log })
 // ── File Watching (for viewer panels) ────────────────────────────────
 // The files the viewer panels follow (app/file-watch.ts). main.js's state is
 // read when a window asks and when a file changes.
-require('./app/file-watch').register(ipcMain, () => ({ path, fs, emit, setTimeout, clearTimeout }));
+require('./app/file-watch').register(ipcMain, () => ({ path, fs, emit, setTimeout, clearTimeout, log }));
 
 // --- IPC: get-memories ---
 function folderToShortPath(folder: string) {
@@ -881,35 +877,18 @@ function scanMdFiles(dir: string) {
 // can be pinned the same way.
 const readOpenedFilesState = () => openedFiles.normalizeOpenedFiles(getSetting(openedFiles.OPENED_FILES_SETTING));
 
-function describeOpenedFilesState(state: OpenedFilesState) {
-  return openedFiles.describeOpenedFiles(state, { home: os.homedir() });
+/** Every listed file looked up off the main thread (file-lookup.ts); the lists as they are once it is done. */
+function describeOpenedFilesState() {
+  return openedFiles.describeOpenedFiles(readOpenedFilesState, { home: os.homedir() });
 }
 
-/** The text of the opened files in the search index, as get-memories does for agent files. */
-function indexOpenedFiles(state: OpenedFilesState) {
-  try {
-    deleteSearchType('opened');
-    const entries: { id: string; type: string; folder: string | null; title: string; body: string }[] = [];
-    for (const { filePath } of state.opened) {
-      try {
-        if (!['text', 'html'].includes(previewType(filePath))) continue;
-        const stat = fs.statSync(filePath);
-        if (!isViewableFile(filePath, stat)) continue;
-        entries.push({
-          id: filePath, type: 'opened', folder: null,
-          title: `${path.basename(filePath)} ${path.dirname(filePath)}`,
-          body: fs.readFileSync(filePath, 'utf8'),
-        });
-      } catch {}
-    }
-    upsertSearchEntries(entries as Parameters<typeof upsertSearchEntries>[0]);
-  } catch {}
-}
+/** The text of the opened files in the search index, read off the main thread (opened-files-index.ts). */
+const indexOpenedFiles = createOpenedIndex({ deleteSearchType, upsertSearchEntries });
 
 function saveOpenedFilesState(state: OpenedFilesState, { reindex = false }: { reindex?: boolean } = {}) {
   setSetting(openedFiles.OPENED_FILES_SETTING, state);
-  if (reindex) indexOpenedFiles(state);
-  return describeOpenedFilesState(state);
+  if (reindex) void indexOpenedFiles(state);
+  return describeOpenedFilesState();
 }
 
 // --- IPC: sessions (ipc/sessions.ts) ---
@@ -918,20 +897,17 @@ function saveOpenedFilesState(state: OpenedFilesState, { reindex = false }: { re
 // and the session in front. main.js's state is read through these getters when
 // a window or a phone asks.
 require('./ipc/sessions').register(ipcMain, {
-  get activeSessions() { return activeSessions; }, get conversationBefore() { return conversationBefore; },
-  get conversationTail() { return conversationTail; }, get dbModule() { return dbModule; },
+  get activeSessions() { return activeSessions; }, get dbModule() { return dbModule; },
   get frontSessionId() { return frontSessionId; }, set frontSessionId(value) { frontSessionId = value; },
-  get getCachedSession() { return getCachedSession; }, get getHarness() { return getHarness; },
-  get lastAssistantMessage() { return lastAssistantMessage; }, get log() { return log; }, get mainWindow() { return mainWindow; },
+  get getCachedSession() { return getCachedSession; }, get log() { return log; }, get mainWindow() { return mainWindow; },
   get messageWindows() { return messageWindows; }, get notifyRendererProjectsChanged() { return notifyRendererProjectsChanged; },
-  get opencodeTools() { return opencodeTools; }, get readSessionViewerEntries() { return readSessionViewerEntries; },
-  get readViewerEntriesSince() { return readViewerEntriesSince; }, get searchByType() { return searchByType; },
+  get opencodeTools() { return opencodeTools; }, get searchByType() { return searchByType; },
   get sessionAlerts() { return sessionAlerts; }, get sessionLauncher() { return sessionLauncher; },
   get sessionNotices() { return sessionNotices; }, get sessionsReady() { return sessionsReady; },
   get sessionStates() { return sessionStates; }, get setArchived() { return setArchived; }, get setName() { return setName; },
   get sideQuestions() { return sideQuestions; },
   get setPinnedOrder() { return setPinnedOrder; }, get STOP_NOT_CONFIRMED() { return STOP_NOT_CONFIRMED; },
-  get toggleStar() { return toggleStar; }, get updateSearchTitle() { return updateSearchTitle; },
+  get toggleStar() { return toggleStar; }, get transcripts() { return transcripts; }, get updateSearchTitle() { return updateSearchTitle; },
 });
 
 // The overview's search in messages: the ids of the sessions whose first or
@@ -947,7 +923,7 @@ const messageWindows = require('./message-windows') as typeof import('./message-
 require('./ipc/settings').register(ipcMain, {
   get allHarnesses() { return allHarnesses; }, get deleteSetting() { return deleteSetting; },
   get disabledHarnessIds() { return disabledHarnessIds; }, get effectiveSettings() { return effectiveSettings; },
-  get getHarness() { return getHarness; }, get getSetting() { return getSetting; }, get getShellProfiles() { return getShellProfiles; },
+  get getHarness() { return getHarness; }, get getSetting() { return getSetting; }, get shellProfileChoices() { return shellProfileChoices; },
   get harnessSetChanged() { return harnessSetChanged; }, get keepOneHarnessOn() { return keepOneHarnessOn; },
   get launchableHarnessIds() { return launchableHarnessIds; }, get log() { return log; }, get opencodeTools() { return opencodeTools; },
   get projects() { return projects; }, get setSetting() { return setSetting; }, get SETTING_DEFAULTS() { return SETTING_DEFAULTS; },
@@ -974,7 +950,7 @@ const launchableHarnessIds = () => allHarnesses().filter(h => h.buildLaunchArgs)
 
 // The one patch of the settings (settings-patch.js): the panel and a paired phone save through it.
 const settingsPatcher = createSettingsPatcher({
-  getSetting,
+  getSetting, withTransaction: fn => dbModule.withImmediateTransaction(fn),
   // An OpenCode session follows its folder's setting at once (opencode-tools.js).
   setSetting: (key, value) => {
     setSetting(key, value);
@@ -983,7 +959,7 @@ const settingsPatcher = createSettingsPatcher({
   },
   harnessIds: launchableHarnessIds,
   launchableHarnessIds,
-  shellProfileIds: () => getShellProfiles().map(p => p.id),
+  shellProfileIds: () => shellProfileIdChoices(getSetting('global')),
   onHarnessesChanged: harnessSetChanged,
   // Off: every server stops; every window hears it (its editors let their servers go, or ask again when on).
   onLanguageServers: async (on) => {
@@ -1071,7 +1047,7 @@ require('./ipc/commands').register(ipcMain, () => ({ commandCatalog, harnessEnab
 // `promptImprover` in the global settings (shared's prompt-improver-model).
 const cliRunContext = (require('./app/cli-run-context') as import('./app/cli-run-context-types').CliRunContextModule).createCliRunContext(() => ({
   activeSessions, claudeAccounts, claudeAccountPrefix, cleanPtyEnv, commandCatalog, commandCatalogContext, effectiveShellProfileId, getCachedSession,
-  getHarness, getMeta, isTokenVar, isWslShell, log, ownedSession, projects, readViewerEntriesSince, resolveShell,
+  getMeta, isTokenVar, isWslShell, log, ownedSession, projects, resolveShell, transcripts,
 }));
 const newOpencodeId = () => (getHarness('opencode') as Harness & { newSessionId(): string }).newSessionId();
 const promptImprover = createPromptImprover({
@@ -1295,6 +1271,7 @@ const sidebarWindow = createSidebarWindow({
   openExternal: (url) => shell.openExternal(url).catch(() => {}),
   title: () => `${app.name && app.name !== 'axiboard' ? app.name : 'Axiboard'} · Sidebar`,
   icon: appPaths.asset('build', 'icon.png'),
+  throttle: pageThrottle,
 });
 sidebarWindow.register(ipcMain);
 
@@ -1330,10 +1307,13 @@ shortcuts.register(ipcMain);
 // --- A new untitled file, by its shortcut in any page (app/untitled-window.ts), and what is asked before unsaved text is lost (app/unsaved-close.ts) ---
 const { UntitledWindows } = require('./app/untitled-window') as import('./app/untitled-types').UntitledWindowsModule;
 const { UnsavedClose } = require('./app/unsaved-close') as import('./app/untitled-types').UnsavedCloseModule;
+const places = new PlaceAsker(ipcMain);
+/** The window a page is shown in. */
+const windowOfPage = (page: Electron.WebContents) => BrowserWindow.fromWebContents(page);
 const unsavedClose = new UnsavedClose({
-  app, dialog, drafts, mainWindow: () => mainWindow, windowOf: page => BrowserWindow.fromWebContents(page), stay: () => { appIsQuitting = false; },
+  app, dialog, drafts, mainWindow: () => mainWindow, windowOf: windowOfPage, stay: () => { appIsQuitting = false; appUpdates.installStopped(); },
   untitled: new UntitledWindows(ipcMain, {
-    files: viewerWindows, dialog, mainWindow: () => mainWindow, isFor: shortcuts.isFor, projectsRoot: () => projects.projectsRoot(),
+    files: viewerWindows, dialog, places, mainWindow: () => mainWindow, isFor: shortcuts.isFor, projectsRoot: () => projects.projectsRoot(),
     isPlace: page => /^(session$|project-)/.test(String(windowPin.toolWindowKindOf(page))),
   }),
 });
@@ -1344,7 +1324,7 @@ const unsavedClose = new UnsavedClose({
 // also before the app is ready (the files wait for ready); Windows and Linux on
 // the command line, read at ready and in second-instance below.
 const { createOpenWith, filesFromArgv } = require('./app/open-with') as typeof import('./app/open-with');
-const openWith = createOpenWith(() => ({ openedFiles, readOpenedFilesState, saveOpenedFilesState, openFileWindow, emit, log }));
+const openWith = createOpenWith(() => ({ openedFiles, readOpenedFilesState, saveOpenedFilesState, openFileWindow, emit, log, dialog, mainWindow }));
 app.on('open-file', (event: Electron.Event, filePath: string) => {
   event.preventDefault();
   openWith.open([filePath]);
@@ -1399,22 +1379,6 @@ require('./ipc/windows').register(ipcMain, {
 
 // The Task Manager window's actions on sessions and tasks (ipc/task-manager.ts).
 require('./ipc/task-manager').register(ipcMain, () => ({ isProcessOwner, mainWindow, ownerRootPid, processMonitor, taskManager, ownedSession }));
-
-function readSessionViewerEntries(row: Partial<SessionRow>) {
-  // The harness owns its transcript naming and its on-disk format. Normalize
-  // here so neither transcript consumer needs runtime-specific branches.
-  const harness = getHarness(row.runtime);
-  // A CLI keeping its sessions in a database reads them itself.
-  if (harness.readEntriesSince) return harness.readEntriesSince(row, 0).entries;
-  const jsonlPath = transcriptPath(row) as string;
-  const content = fs.readFileSync(jsonlPath, 'utf-8');
-  const entries: unknown[] = [];
-  for (const line of content.split('\n')) {
-    if (!line.trim()) continue;
-    try { entries.push(JSON.parse(line)); } catch {}
-  }
-  return harness.toViewerEntries(entries);
-}
 
 // --- Remote access: the mobile companion app ---
 // Off until the sidebar switch turns it on (remote-server.js).
@@ -1498,11 +1462,6 @@ function phoneMemories(): MemoriesAnswer {
   phoneMemoryPaths = [...(memories.global?.files || []), ...(memories.projects || []).flatMap(project => project.files || [])].map(file => file.filePath);
   return memories;
 }
-/** The opened and pinned files of the Files tab. */
-function phoneOpenedPaths(): string[] {
-  const state = readOpenedFilesState();
-  return [...state.opened.map(entry => entry.filePath), ...state.pinned];
-}
 const listedFiles = createListedFiles({
   listed: () => {
     const state = readOpenedFilesState();
@@ -1572,23 +1531,11 @@ const remoteLocalMethods = {
   ...phonePlanFiles,
   'get-memories': () => phoneMemories(),
   // A phone pins only a file the lists already hold; unpinning is always allowed.
-  // The Files tab's list for a phone: the files are touched off the main thread first (a macOS
-  // prompt for Downloads or Documents waits there), and their text is not read again for the
-  // search index, which only the computer's own tab refreshes (remote-listed-files.ts).
-  'set-file-pinned': async (_client: ClientHandle, filePath: string, pinned: boolean) => {
-    if (pinned && !listedFiles.canPin(filePath)) return { error: 'Only a file of the Files tab can be pinned' };
-    await probeStats([...phoneOpenedPaths(), filePath]);
-    return getHandler('set-file-pinned')!.fn(null, filePath, pinned);
-  },
-  'get-opened-files': async () => {
-    await probeStats(phoneOpenedPaths());
-    return describeOpenedFilesState(readOpenedFilesState());
-  },
-  // Dropping a file reindexes the others, which reads them.
-  'remove-opened-file': async (_client: ClientHandle, filePath: string) => {
-    await probeFiles(phoneOpenedPaths());
-    return getHandler('remove-opened-file')!.fn(null, filePath);
-  },
+  'set-file-pinned': (_client: ClientHandle, filePath: string, pinned: boolean) =>
+    listedFiles.change(pinned ? filePath : null, () => getHandler('set-file-pinned')!.fn(null, filePath, pinned)),
+  // The text of the opened files is not read again for the search index, which only the computer's own tab refreshes.
+  'get-opened-files': () => describeOpenedFilesState(),
+  'remove-opened-file': (_client: ClientHandle, filePath: string) => listedFiles.change(null, () => getHandler('remove-opened-file')!.fn(null, filePath)),
   'read-listed-file': (_client: ClientHandle, filePath: string) => listedFiles.read(filePath),
   'save-listed-file': (_client: ClientHandle, filePath: string, content: string, expectedVersion?: string) => listedFiles.save(filePath, content, expectedVersion),
   'manage-project-entry': (_client: ClientHandle, projectPath: string, relativePath: string, action: string, newName?: string) => phoneFiles.manage(projectPath, relativePath, action, newName),
@@ -1627,205 +1574,8 @@ const sessionLauncher = createSessionLauncher({
   resolveScheduleLaunch: (id) => projects.resolveScheduleLaunch(id) as ReturnType<NonNullable<LauncherDeps['resolveScheduleLaunch']>>,
 });
 
-// --- Axiboard's tools for sessions (session-control.js) ---
-// What a running session may do to others. Claude and Codex use them through a
-// local MCP server (session-control-mcp.js), each session with its own token
-// (session-control-tokens.js).
-
-/** The sessions the Sessions tab shows in a project, its tracks' too. */
-function projectSessionRows(projectId: string) {
-  const node = projects.buildProjectTree(false).projects.find(project => project.id === projectId);
-  return node ? [...node.sessions, ...node.tracks.flatMap(track => track.sessions)] : [];
-}
-
-/** Are there sessions, archived ones too, in a folder written exactly like this? Plain terminals are not sessions. */
-function folderHasSessions(folder: string) {
-  return buildProjectsFromCache(true)
-    .some(entry => entry.projectPath === folder && entry.sessions.some(session => session.type !== 'terminal'));
-}
-
-/** A session's last messages. A read error is thrown: its text may show a path, so the core only logs it. */
-async function readLastMessages(sessionId: string, count: number) {
-  const row = getCachedSession(sessionId);
-  if (!row) return { messages: [] }; // it has no transcript yet
-  const harness = getHarness(row.runtime);
-  return { messages: lastMessages(readViewerEntriesSince(harness as TranscriptHarness, row, 0).entries as Parameters<typeof lastMessages>[0], count, harness.id) };
-}
-
-/** A live session as session-states.js shows it, by its current id, or null. */
-function liveStateOf(id: string) {
-  return sessionStates(activeSessions).find(session => session.sessionId === id) || null;
-}
-
-/** Can a running session read its squad's messages: does it have Axiboard's tools now? */
-function sessionHasTools(id: string) {
-  const state = liveStateOf(id);
-  if (!state || state.exited || state.type !== 'cli' || !effectiveSettings(state.projectPath).agentSessions) return false;
-  // Claude's and Codex's token stops working when the session ends, or the server moves to another port.
-  return state.runtime === 'opencode' ? opencodeTools.hasTools(id) : !!dbModule.getMeta(id)?.controlTokenHash;
-}
-
-/** What squad-delivery.js needs to know of a session, by its current id. */
-function deliveryState(id: string) {
-  const state = liveStateOf(id);
-  if (!state || state.exited || state.type !== 'cli') return { live: false };
-  return {
-    live: true, busy: state.busy || state.subagents, attention: state.attention, exited: false,
-    channel: state.runtime === 'opencode' ? 'api' : 'terminal',
-  };
-}
-
-// Type into the terminal of a running session, by its current id (app/terminal-io.ts).
-// main.js's state is read when a line is typed.
-const { typeIntoSession } = require('./app/terminal-io').createTypeIntoSession(() => ({ activeSessions }));
-
-// The squads' messages (squad-store.js) and the lines that wake a session to
-// read them (squad-delivery.js): typed into Claude's and Codex's terminal,
-// sent to OpenCode through its service (opencode-tools.js), never typed there.
-const squadStore = createSquadStore({ dir: path.join(dbModule.DATA_DIR, 'squads') });
-const squadDelivery = createSquadDelivery({
-  stateOf: deliveryState,
-  write: typeIntoSession,
-  confirmIdle: async id => (await opencodeTools.state(id)) === 'idle',
-  sendPrompt: (id, line, messageId) => opencodeTools.prompt(id, line, messageId as string),
-  findPrompt: (id, messageId) => opencodeTools.findPrompt(id, messageId as string),
-  newMessageId,
-});
-
-/**
- * Gives the folder a new Claude session starts in the answer Claude Code keeps
- * for its caller's folder about external CLAUDE.md imports (claude-trust.js),
- * so that it does not ask again there. Never throws.
- */
-async function carryClaudeAnswers(from: string, to: string) {
-  for (const file of claudeConfigFiles()) {
-    const result = await claudeTrust.copyIncludesDecision(from, to, { file }) as { error?: string; keys: string[] };
-    if (result.error) log.warn(`[trust] could not carry Claude Code's answer about CLAUDE.md imports: ${result.error}`);
-    else if (result.keys.length) log.info(`[trust] Claude Code's answer about CLAUDE.md imports now also applies to ${result.keys.join(', ')}`);
-  }
-}
-
-const sessionControl = createSessionControl({
-  launcher: sessionLauncher as ControlDeps['launcher'],
-  db: dbModule,
-  projects: {
-    listProjects: dbModule.listProjects,
-    listProjectFolders: dbModule.listProjectFolders,
-    listTracks: dbModule.listTracks,
-    resolveScheduleContext: projects.resolveScheduleContext as ControlDeps['projects']['resolveScheduleContext'],
-    isInside: projects.isInside,
-    listProjectSessions: projectSessionRows as unknown as ControlDeps['projects']['listProjectSessions'],
-    hasSessions: folderHasSessions,
-  },
-  liveStates: () => sessionStates(activeSessions) as ReturnType<ControlDeps['liveStates']>,
-  liveState: liveStateOf as ControlDeps['liveState'],
-  readTail: readLastMessages,
-  stopSession: async id => getHandler('stop-session')!.fn(null, id) as Awaited<ReturnType<ControlDeps['stopSession']>>,
-  // What OpenCode's service says a session does, for the waits, and the stop there of
-  // one whose terminal has closed (opencode-tools.js).
-  agentState: id => opencodeTools.state(id),
-  stopEnded: (id, folder) => opencodeTools.stopEnded(id, folder),
-  settingsFor: effectiveSettings,
-  isCliEnabled: cli => !disabledHarnessIds().has(cli),
-  newId: () => require('crypto').randomUUID(),
-  log,
-  squads: squadStore,
-  wake: (id, line) => squadDelivery.enqueue(id, line),
-  hasTools: sessionHasTools,
-  notify: (id, sent) => userNotifications.send(id, sent),
-  createWorktree: (projectId, spec) => createProjectWorktree(projectId, spec) as ReturnType<ControlDeps['createWorktree']>,
-  carryClaudeAnswers,
-  // read_plan and update_plan: the projects' plans in the database (plan-store.ts).
-  plans: projects.planTools(),
-});
-addSink((channel, args) => sessionControl.onLiveEvent(channel, args));
-
-// What may change whether a session can take a wake line now, and its new ids.
-const DELIVERY_EVENTS = new Set(['cli-busy-state', 'cli-subagent-state', 'terminal-notification', 'process-exited']);
-addSink((channel, [id, newId] = []) => {
-  if (channel === 'session-detected' || channel === 'session-forked') {
-    squadDelivery.rekey(id as string, newId as string);
-    squadDelivery.onStateChange(newId as string);
-  } else if (DELIVERY_EVENTS.has(channel)) {
-    squadDelivery.onStateChange(id as string);
-  }
-});
-
-const sessionControlTokens = createControlTokens({ db: dbModule });
-const sessionControlServer = createMcpHttpServer({
-  control: sessionControl, tokens: sessionControlTokens, log, appVersion: app.getVersion(),
-});
-
-// OpenCode gets them from the app instead, on a connection to its shared
-// service, where its sessions are known by their ids (opencode-tools.js).
-// rekey is also handed a 'session-detected' event's arguments as they come (old id, new id).
-const opencodeTools: ReturnType<typeof createOpencodeTools> & { rekey(...args: unknown[]): void } = createOpencodeTools({
-  dataDir: dbModule.DATA_DIR,
-  home: os.homedir(),
-  harness: () => getHarness('opencode') as Harness & ReturnType<Parameters<typeof createOpencodeTools>[0]['harness']>,
-  handleRpc: createRpcHandler({ control: sessionControl, log, appVersion: app.getVersion() }),
-  checkCaller: id => sessionControl.checkCaller(id),
-  settingsFor: folder => effectiveSettings(folder),
-  sessions: activeSessions,
-  emit,
-  texts: { has: id => !!getMeta(id)?.opencodeText, set: (id, written) => dbModule.setOpencodeText(id, written) },
-  log,
-});
-addSink((channel, args) => {
-  if (channel === 'session-detected') opencodeTools.rekey(...args);
-});
-// Over once the server has started, or cannot (its url() is then ''). Never rejects.
-let sessionControlReady = Promise.resolve();
-let sessionControlStopped = false; // for good, when the app quits
-
-// The sessions herdr-core keeps running know only the port they started with.
-const CONTROL_PORT_KEY = 'agentSessions:port';
-
-function savedControlPort() {
-  const port = getSetting(CONTROL_PORT_KEY) as number;
-  return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : null;
-}
-
-/** Start the server, on the same port as last time if it is free, once the sessions herdr-core kept are known. */
-async function startSessionControl() {
-  try {
-    await sessionsReady;
-    if (sessionControlStopped) return;
-    removeEndedMcpFiles();
-    opencodeTools.removeOldLaunches();
-    const savedPort = savedControlPort();
-    const port = await sessionControlServer.start(savedPort ?? 0);
-    if (!sessionControlStopped) {
-      keepControlPort(port, savedPort);
-      return;
-    }
-  } catch (err) {
-    if (!sessionControlStopped) log.error('[session-control] the MCP server could not start', err);
-  }
-  // It may be open: the app is quitting, or its port could not be kept. It stops
-  // listening at once, and sessionControlReady must not wait for its connections.
-  void sessionControlServer.stop();
-}
-
-/**
- * Sessions that are still running go on sending their tokens to the old port,
- * where another program may listen now: none of those tokens may work on the
- * new one. This runs before any request, because nothing else can run between
- * the start of the server and this. If any of it fails, the server must stop:
- * the old tokens would work, or the next start would not know of this port.
- */
-function keepControlPort(port: number, savedPort: number | null) {
-  if (port === savedPort) return;
-  if (savedPort !== null) dbModule.clearControlTokenHashes();
-  setSetting(CONTROL_PORT_KEY, port);
-}
-
-/** For the quit, which does not wait for it. Nothing starts the server again, not even a start in progress. */
-function stopSessionControl() {
-  sessionControlStopped = true;
-  void sessionControlServer.stop();
-  opencodeTools.close();
-}
+// --- Axiboard's tools for sessions (app/session-control-wiring.ts) ---
+// What a running session may do to others and see of the app. main.ts's state is read when something happens.
 
 /** Where the sessions' own MCP configs are (session-mcp-config.js). */
 function sessionMcpDir() {
@@ -1836,99 +1586,35 @@ function sessionMcpDir() {
 // (recordedIds), or null when they are not all known.
 let keptSessionIds: string[] | null = null;
 
-/**
- * Remove the files of sessions that ended while the app was closed. Only at the
- * start, before the server runs: a launch that makes a file waits for that
- * (sessionControlReady), so there can be no new file here. Without every id
- * from herdr-core, nothing says which processes still use theirs: all stay.
- */
-function removeEndedMcpFiles() {
-  if (!keptSessionIds) return;
-  const open = [...activeSessions].flatMap(([id, session]) => [id, session.realSessionId, session.tools?.launchId]);
-  try {
-    removeSessionMcpFiles(sessionMcpDir(), [...keptSessionIds, ...open] as string[]);
-  } catch (err) {
-    log.error('[session-control] could not remove the files of ended sessions', err);
+const sessionTools = new (require('./app/session-control-wiring') as typeof import('./app/session-control-wiring')).SessionControlWiring({
+  make: { createSessionControl, createControlTokens, createMcpHttpServer, createRpcHandler, createOpencodeTools, createSquadStore, createSquadDelivery },
+  app, log, db: dbModule, projects, activeSessions, sessionStates, launcher: sessionLauncher, emit, addSink, getSetting, setSetting, getHarness, buildProjectsFromCache,
+  settingsFor: effectiveSettings, isCliEnabled: cli => !disabledHarnessIds().has(cli), mcpDir: sessionMcpDir,
+  sessionsReady: () => sessionsReady, keptSessionIds: () => keptSessionIds, isQuitting: () => appIsQuitting,
+  ask: (channel, ...args) => getHandler(channel)!.fn(null, ...args), taskManager, places, mainWindow: () => mainWindow, notices: () => sessionNotices.snapshot(), alerts: () => sessionAlerts.snapshot(),
+  notify: (id, sent) => userNotifications.send(id, sent), createWorktree: (projectId, spec) => createProjectWorktree(projectId, spec),
+  claudeConfigFiles: () => claudeConfigFiles(), copyIncludesDecision: (...args) => claudeTrust.copyIncludesDecision(...args),
+  async readMessages(sessionId, count, fold) {
+    const row = getCachedSession(sessionId);
+    if (!row) return []; // it has no transcript yet
+    const { id } = getHarness(row.runtime);
+    return transcripts.lastMessages(row, count, (entries, n) => fold(entries, n, id));
+  },
+});
+const { control: sessionControl, delivery: squadDelivery, opencode: opencodeTools } = sessionTools;
+const { giveTools, endTools, endSessionTools, stoppedSessions } = sessionTools.server;
+const { CLIS_WITH_TOOLS } = require('./app/session-tools-server') as typeof import('./app/session-tools-server');
+// Over once the server has started, or cannot (its url() is then ''). Never rejects.
+let sessionControlReady = Promise.resolve();
+
+/** At the quit: the sessions that stop with the app are killed, each on its own. Those in herdr-core are left running: Axiboard only stops viewing them, and the next start finds them again. */
+function stopSessions() {
+  for (const [id, session] of activeSessions) {
+    if (!stopsWithTheApp(session)) continue;
+    attempt(log, 'quit', `stopping ${id}`, () => session.pty.kill());
+    attempt(log, 'quit', `ending the tools of ${id}`, () => endSessionTools(session)); // the app may be gone before its exit
   }
-}
-
-// OpenCode does not get its tools when it starts.
-const CLIS_WITH_TOOLS = new Set(['claude', 'codex']);
-
-/**
- * Give a session that is about to start Axiboard's tools. Returns null when
- * it starts without them, or
- *   options, env  for its CLI (session-mcp-config.js); Codex's token is in `env`
- *   token         only to keep it out of an error
- *   tools         what endTools needs when the session ends, or does not start:
- *                 { launchId, tokenHash }. Claude's file has the launch's id,
- *                 and the token is known by its hash, so that neither depends
- *                 on the session's id, which may change. Codex has no file
- *
- * Nothing here may keep a session from starting. After an error, what was made
- * is undone, and it starts without the tools.
- */
-function giveTools(sessionId: string, { harnessId, projectPath, graph }: { harnessId: string; projectPath: string; graph?: McpGraphArg }) {
-  if (!CLIS_WITH_TOOLS.has(harnessId)) return null;
-  let isIssued = false;
-  let token: string | null = null;
-  try {
-    const url = effectiveSettings(projectPath).agentSessions ? sessionControlServer.url() : '';
-    if (!url) return null;
-    const proxyBypass = harnessId === 'claude' ? new URL(url).host : '127.0.0.1';
-    // noinspection JSUnusedAssignment
-    isIssued = true; // even if it fails: it may have replaced the old one
-    token = sessionControlTokens.issue(sessionId);
-    const { controlTokenHash: tokenHash } = getMeta(sessionId) as SessionMetaRow;
-    const dir = sessionMcpDir();
-    const launchId = harnessId === 'claude' ? newLaunchId(dir, sessionId) : null;
-    // The file comes last: nothing after it can fail.
-    const { env, ...options } = sessionMcpOptions({ harnessId, url, token, graph, dir, sessionId: launchId as string });
-    return { options, env, token, proxyBypass, tools: { launchId, tokenHash } };
-  } catch (err) {
-    log.error(`[session-control] ${sessionId} starts without Axiboard's tools: ${withoutToken((err as Error).message, token)}`);
-  }
-  try {
-    if (isIssued) dbModule.setControlTokenHash(sessionId, null);
-  } catch (err) {
-    log.error(`[session-control] could not undo the token of ${sessionId}`, err);
-  }
-  return null;
-}
-
-/**
- * The end of what giveTools made: the token stops working and the file is
- * removed. They are only this process's, also when the same session has been
- * started again. Never throws. While the app quits, the database may already be
- * closed: what is left there is of no use to anybody.
- */
-function endTools(tools: SessionTools | null | undefined) {
-  if (!tools) return;
-  const steps = [
-    () => dbModule.clearControlTokenHash(tools.tokenHash),
-    () => { if (tools.launchId) removeLaunchFiles(sessionMcpDir(), tools.launchId); },
-  ];
-  for (const step of steps) {
-    try { step(); } catch (err) {
-      if (!appIsQuitting) log.error("[session-control] could not remove a session's token or file", err);
-    }
-  }
-}
-
-// What the closing of the last window stopped, until its exit comes. These
-// sessions have left activeSessions, and the app may quit before their exits.
-const stoppedSessions = new Set<MainSession>();
-
-/**
- * End a session's tools, at its exit or at the quit, whichever comes first. Only
- * once: after that, another process may have a file with the same name.
- */
-function endSessionTools(session: MainSession) {
-  stoppedSessions.delete(session);
-  const { tools } = session;
-  session.tools = null;
-  endTools(tools);
-  if (session.opencode) opencodeTools.exited(session);
+  for (const session of stoppedSessions) attempt(log, 'quit', 'ending the tools of a stopped session', () => endSessionTools(session));
 }
 
 const remoteAuth = createRemoteAuth({ nacl, getSetting, setSetting });
@@ -1975,34 +1661,17 @@ function remoteAccessStatus(status = remoteServer.status()) {
   return { enabled, port, paired: remoteAuth.listDevices().length, running: status.running, error: status.error, clients: status.clients || [], tunnels: remoteTunnels.status() };
 }
 
-// A port held by another program, or by another copy of the app,
-// frees up when that one quits. While access is switched on, keep trying,
-// so paired phones get back in without anyone touching the switch.
-const REMOTE_RETRY_MS = 5000;
-let remoteRetryTimer: ReturnType<typeof setTimeout> | null = null;
-
-async function startRemoteAccess() {
-  clearTimeout(remoteRetryTimer as NodeJS.Timeout);
-  remoteRetryTimer = null;
-  const started = await remoteServer.start(remoteAccessSettings().port);
-  if (started.running) {
-    remoteTunnels.start();
-  } else if (remoteAccessSettings().enabled && /already in use/.test(started.error || '')) {
-    remoteRetryTimer = setTimeout(() => {
-      if (remoteAccessSettings().enabled && !remoteServer.status().running) startRemoteAccess();
-    }, REMOTE_RETRY_MS);
-    remoteRetryTimer.unref?.();
-  }
-  return started;
-}
+// The server and the tunnels together, with the retry while the port is held
+// by another program (remote-access-run.ts).
+const remoteRun = createRemoteAccessRun({ server: remoteServer, tunnels: remoteTunnels, settings: remoteAccessSettings });
+const startRemoteAccess = remoteRun.start;
 
 async function setRemoteAccessEnabled(enabled: boolean) {
   setSetting('remoteAccess', { ...remoteAccessSettings(), enabled });
   if (enabled) {
     await startRemoteAccess();
   } else {
-    clearTimeout(remoteRetryTimer as NodeJS.Timeout);
-    remoteRetryTimer = null;
+    remoteRun.cancel();
     remoteAuth.cancelPairing();
     remoteTunnels.stop();
     await remoteServer.stop();
@@ -2013,6 +1682,7 @@ async function setRemoteAccessEnabled(enabled: boolean) {
 // Remote access's handlers (ipc/remote.ts).
 require('./ipc/remote').register(ipcMain, () => ({
   remoteAccessStatus, setRemoteAccessEnabled, remoteAccessSettings, setSetting, remoteServer, remoteTunnels, remoteAuth,
+  moveRemoteAccess: remoteRun.moveTo,
   reachableAddresses, os, pairingLink, desktopName, qrcode, emit,
 }));
 
@@ -2023,7 +1693,7 @@ require('./ipc/remote').register(ipcMain, () => ({
 // state is read on each chunk, at the exit, and when an id is checked.
 const sessionPtyWiring = require('./app/wire-session-pty').createWireSessionPty({
   data: () => ({
-    sendTerminalBusy, takeStatusRecords, isOwnStatusReport, applyStatusReport, log, emit, getCachedSession,
+    sendTerminalBusy, isOwnStatusReport, applyStatusReport, log, emit, getCachedSession,
     notifyRendererProjectsChanged, markBusy, markIdle, progressBusyState, MAX_BUFFER_SIZE, terminalFanout,
   }),
   exit: () => ({ endSessionTools, closeMcpServer, detachMcpServer, appIsQuitting, activeSessions, emit, knowledge }),
@@ -2338,123 +2008,90 @@ if (process.platform === 'darwin') {
 }
 
 // --- App lifecycle ---
-// Prevent a second Electron instance from killing active PTY sessions.
-// This happens when the user replaces the AppImage while Axiboard is running:
-// the OS spawns the new binary, which would otherwise initialise a second process
-// and leave the first one's node-pty sessions orphaned or killed.
-// requestSingleInstanceLock ensures only one instance runs at a time. The second
-// launch quits immediately; the first brings its window to the front.
-const gotSingleInstanceLock = app.requestSingleInstanceLock();
-if (!gotSingleInstanceLock) {
-  app.quit();
-} else {
-  installerStore.interruptRuns(); // the installs the last app left half done
-  // A second launch: the files it names open here (Open with on Windows and
-  // Linux); without any, the existing window comes to the front.
-  app.on('second-instance', (_event: Electron.Event, argv: string[], workingDirectory: string) => {
-    const files = filesFromArgv(argv, { defaultApp: Boolean(process.defaultApp), cwd: workingDirectory });
-    if (files.length) openWith.open(files);
-    else if (mainWindow) showWindow(mainWindow);
-  });
+// app/entry.ts loads this file only once this copy holds the single-instance lock
+// (so a second launch, for instance after the AppImage was replaced while the app
+// runs, loads nothing: it would otherwise migrate the database under the first,
+// whose node-pty sessions it could orphan or kill). The second launch quits at
+// once and the first, told of it here, brings its window to the front.
+installerStore.interruptRuns(); // the installs the last app left half done
+// A second launch: the files it names open here (Open with on Windows and
+// Linux); without any, the existing window comes to the front.
+app.on('second-instance', (_event: Electron.Event, argv: string[], workingDirectory: string) => {
+  const files = filesFromArgv(argv, { defaultApp: Boolean(process.defaultApp), cwd: workingDirectory });
+  if (files.length) openWith.open(files);
+  else if (mainWindow) showWindow(mainWindow);
+});
 
+function startTerminals() {
+  sessionsReady = startTerminalEngine();
+  // Once the kept sessions are picked up, the bridge's servers of sessions that ended go.
+  // (An engine that does not start says so where it starts.)
+  void sessionsReady.then(
+    () => reconcileMcpServers().catch((err) => log.error('[ide-bridge] could not reconcile', err)),
+    () => {},
+  );
+}
+function importLegacySchedules() {
+  try {
+    const imported = projects.importLegacySchedules(scanSchedules(log) as Parameters<typeof projects.importLegacySchedules>[0]);
+    if (imported) log.info(`[schedule] Imported ${imported} schedule file(s) as folder schedules`);
+  } catch (err) { log.error('[schedule] legacy import failed', err); }
+}
+/** Graphs nothing uses any more (a worktree that left while CBM was away), once the app has settled. */
+function sweepCodeGraphsLater() {
+  setTimeout(() => {
+    knowledge.sweepOrphans().catch((err) => log.warn('[knowledge] sweep failed', err.message));
+    knowledge.applyConfigDefaults().catch((err) => log.warn('[knowledge] could not apply the CBM defaults', err.message));
+    // One file, one graph: the folders inside others leave their graphs; then the project folders are read again.
+    knowledge.reconcileExclusions()
+      .catch((err) => log.warn('[knowledge] exclusions', err.message))
+      .then(() => knowledge.refreshProjectFolders());
+  }, 30_000).unref?.();
+}
 
-// --- Scheduled task ticker ---
-// Main owns the clock: a renderer timer is throttled while the window is
-// hidden, and a schedule has to fire at the minute it names. Each fire is one
-// 'schedule-due' event; the renderer launches the session, because the
-// terminal lives there. A schedule whose last session is still working is
-// skipped by projects.dueSchedules.
-// "Still working" is the CLI being busy, not the PTY being open: an
-// interactive session sits at its prompt until someone closes it, and that
-// must not stop the next run.
+// The scheduled task ticker (app/schedule-clock.ts).
 function isSessionBusy(sessionId: string) {
   const session = activeSessions.get(sessionId);
   return !!session && !session.exited && !!session._cliBusy;
 }
-function fireSchedules(ids: string[], reason: string) {
-  if (!ids.length || !mainWindow || mainWindow.isDestroyed()) return;
-  for (const id of ids) {
-    const launch = projects.resolveScheduleLaunch(id);
-    if (launch.error) { log.warn(`[schedule] ${id}: ${launch.error}`); continue; }
-    log.info(`[schedule] ${reason}: ${(launch as { schedule: { name: string } }).schedule.name}`);
-    emit('schedule-due', launch);
-  }
-}
-function startScheduleTicker() {
-  const tick = () => {
-    try { fireSchedules(projects.dueSchedules(new Date(), isSessionBusy), 'due'); } catch (err) {
-      log.error('[schedule] tick failed', err);
-    }
-  };
-  // Align to the minute so a 9:00 schedule fires at 9:00:00, not 9:00:37.
-  setTimeout(() => { tick(); setInterval(tick, 60 * 1000); }, (60 - new Date().getSeconds()) * 1000);
-  // Catch-up runs, for schedules that asked for it, once the renderer has had
-  // time to load. Missed while the app was closed means missed since the last
-  // run (projects.missedSchedules).
-  setTimeout(() => {
-    try { fireSchedules(projects.missedSchedules(new Date(), isSessionBusy), 'catch-up'); } catch (err) {
-      log.error('[schedule] catch-up failed', err);
-    }
-  }, 20 * 1000);
-}
+const scheduleClock = createScheduleClock({
+  projects, isBusy: isSessionBusy, emit, log, windowReady: () => !!mainWindow && !mainWindow.isDestroyed(),
+});
 
-  app.whenReady().then(() => {
-    protocol.handle(PREVIEW_SCHEME, handlePreviewAssetRequest);
-    // A Terminal Theme chosen before the Theme setting covered the terminals becomes the Theme, once (app/start-theme.ts).
-    require('./app/start-theme').applyStartTheme({ SettingsModel, getSetting, setSetting, windowTheme });
-    webPage.setupWebPages({ app: app as typeof app & Parameters<typeof webPage.setupWebPages>[0]['app'], session: electronSession, shell, clipboard, Menu, log });
-    buildMenu();
-    initializeHiddenProjectTimestamps();
-    // The IDE bridge first: it may have servers of kept sessions, and diffs that wait for them.
-    startIdeBridge();
-    sessionsReady = startTerminalEngine();
-    // Once the kept sessions are picked up, the bridge's servers of sessions that ended go.
-    // (An engine that does not start says so where it starts.)
-    void sessionsReady.then(
-      () => reconcileMcpServers().catch((err) => log.error('[ide-bridge] could not reconcile', err)),
-      () => {},
-    );
-    sessionControlReady = startSessionControl();
-    createWindow();
-    // The files the system opened Axiboard with, in front of the main window.
-    openLaunchFiles();
-    startProjectsWatcher();
-    startHarnessWatchers();
-    // Retry legacy imports each launch; successful files are remembered in
-    // the DB, including deleted tasks. Missing folders can be picked up later.
-    // Then tick once a minute and launch due tasks through the renderer.
-    try {
-      const imported = projects.importLegacySchedules(scanSchedules(log) as Parameters<typeof projects.importLegacySchedules>[0]);
-      if (imported) log.info(`[schedule] Imported ${imported} schedule file(s) as folder schedules`);
-    } catch (err) { log.error('[schedule] legacy import failed', err); }
-    startScheduleTicker();
-    // Projects with the code graph on refresh it when their repositories move.
-    knowledge.startWatching();
-    // Graphs nothing uses any more (a worktree that left while CBM was away), once the app has settled.
-    setTimeout(() => {
-      knowledge.sweepOrphans().catch((err) => log.warn('[knowledge] sweep failed', err.message));
-      knowledge.applyConfigDefaults().catch((err) => log.warn('[knowledge] could not apply the CBM defaults', err.message));
-      // One file, one graph: the folders inside others leave their graphs; then the project folders are read again.
-      knowledge.reconcileExclusions()
-        .catch((err) => log.warn('[knowledge] exclusions', err.message))
-        .then(() => knowledge.refreshProjectFolders());
-    }, 30_000).unref?.();
-    // The remote-access switch stays where it was left.
-    if (remoteAccessSettings().enabled) void startRemoteAccess();
-
-    // Re-index search if FTS table was recreated (e.g. tokenizer config change)
-    if (searchFtsRecreated) populateCacheViaWorker();
-
-    // It looks for a new version after the launch, and every few hours.
-    void appUpdates.start();
-
-    // The Dock icon: the main window, also when only a file window is open.
-    app.on('activate', () => {
-      if (!mainWindow || mainWindow.isDestroyed()) createWindow();
-      else showWindow(mainWindow);
-    });
-  }); // end app.whenReady
-} // end gotSingleInstanceLock else-branch
+app.whenReady().then(() => runStartup(log, [
+  ['preview pages', () => protocol.handle(PREVIEW_SCHEME, handlePreviewAssetRequest)],
+  // A Terminal Theme chosen before the Theme setting covered the terminals becomes the Theme, once (app/start-theme.ts).
+  ['theme', () => { require('./app/start-theme').applyStartTheme({ SettingsModel, getSetting, setSetting, windowTheme }); }],
+  ['web pages', () => webPage.setupWebPages({ app: app as typeof app & Parameters<typeof webPage.setupWebPages>[0]['app'], session: electronSession, shell, clipboard, Menu, log })],
+  ['crashes', () => watchPages({ app, dialog, log, windowOf: windowOfPage, isQuitting: () => appIsQuitting })],
+  ['menu', buildMenu],
+  ['hidden project times', initializeHiddenProjectTimestamps],
+  // The IDE bridge first: it may have servers of kept sessions, and diffs that wait for them.
+  ['IDE bridge', startIdeBridge],
+  ['terminals', startTerminals],
+  ['session control', () => { sessionControlReady = sessionTools.server.start(); }],
+  ['window', createWindow],
+  // The files the system opened Axiboard with, in front of the main window.
+  ['launch files', openLaunchFiles],
+  ['projects watcher', startProjectsWatcher],
+  ['harness watchers', startHarnessWatchers],
+  // Retry legacy imports each launch; successful files are remembered in
+  // the DB, including deleted tasks. Missing folders can be picked up later.
+  ['legacy schedules', importLegacySchedules],
+  // Then tick once a minute and launch due tasks through the renderer.
+  ['schedule clock', scheduleClock.start],
+  // Projects with the code graph on refresh it when their repositories move.
+  ['code graph', () => knowledge.startWatching()],
+  ['code graph sweep', sweepCodeGraphsLater],
+  // The remote-access switch stays where it was left.
+  ['remote access', () => (remoteAccessSettings().enabled ? startRemoteAccess() : null)],
+  // Re-index search if FTS table was recreated (e.g. tokenizer config change)
+  ['search index', () => { if (searchFtsRecreated) populateCacheViaWorker(); }],
+  // It looks for a new version after the launch, and every few hours.
+  ['updates', () => appUpdates.start()],
+  // The Dock icon: the main window, also when only a file window is open.
+  ['dock icon', () => app.on('activate', () => (!mainWindow || mainWindow.isDestroyed() ? createWindow() : showWindow(mainWindow)))],
+], 'window'));
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
@@ -2467,36 +2104,31 @@ app.on('before-quit', (event) => {
   // unload. Do not report the shutdown kills as user-initiated terminal exits,
   // or that renderer cleanup would delete the descriptors before restart.
   appIsQuitting = true;
-  // The windows still open come back at the next start.
-  freezeOpenWindows();
-  remoteTunnels.stop();
-  void remoteServer.stop();
-  stopSessionControl();
-  installerRunner.stopAll();
-  knowledge.stopWatching();
-  cbmClient.stop();
-  void lspManager.stopAll();
-  // The IDE servers of the sessions herdr-core keeps running stay in the bridge; the others close.
-  shutdownAllMcp({ keep: (sessionId) => isKeptRunning(sessionId) });
-  taskManager.shutdown();
-
-  // Close filesystem watcher
-  stopProjectsWatcher();
-
-  // Kill all PTY processes on quit. Sessions in herdr-core are left running:
-  // Axiboard only stops viewing them, and the next start finds them again.
-  for (const [, session] of activeSessions) {
-    if (!stopsWithTheApp(session)) continue;
-    try { session.pty.kill(); } catch {}
-    endSessionTools(session); // the app may be gone before its exit
-  }
-  for (const session of stoppedSessions) endSessionTools(session);
-  if (hcEngine) { try { hcEngine.close(); } catch {} }
+  // Each step on its own: one that fails must not leave the sessions running or herdr-core open (app/steps.ts).
+  runSteps(log, 'quit', [
+    // The windows still open come back at the next start.
+    ['open windows', freezeOpenWindows],
+    ['phone tunnels', () => remoteTunnels.stop()],
+    ['phone server', () => remoteServer.stop()],
+    ['session control', () => sessionTools.server.stop()],
+    ['installers', () => installerRunner.stopAll()],
+    ['code graph watch', () => knowledge.stopWatching()],
+    ['code graph', () => cbmClient.stop()],
+    ['language servers', () => lspManager.stopAll()],
+    // The IDE servers of the sessions herdr-core keeps running stay in the bridge; the others close.
+    ['IDE servers', () => shutdownAllMcp({ keep: (sessionId) => isKeptRunning(sessionId) })],
+    ['tasks', () => taskManager.shutdown()],
+    ['projects watcher', stopProjectsWatcher],
+    ['sessions', stopSessions],
+    ['herdr-core', () => hcEngine?.close()],
+  ]);
 });
 
 // Close SQLite after all windows are closed to avoid "connection is not open" errors
 app.on('will-quit', () => {
-  // A language server still there after its shutdown and exit messages goes now.
-  lspManager.killAll();
-  closeDb();
+  runSteps(log, 'quit', [
+    // A language server still there after its shutdown and exit messages goes now.
+    ['language servers', () => lspManager.killAll()],
+    ['database', closeDb],
+  ]);
 });

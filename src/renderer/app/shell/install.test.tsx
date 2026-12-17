@@ -6,9 +6,13 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   order: [] as string[],
+  failing: { part: '' },
   mountIsland: vi.fn<(host: HTMLElement, node: unknown, options: unknown) => void>(),
 }));
-const part = (name: string) => () => { mocks.order.push(name); };
+const part = (name: string) => () => {
+  mocks.order.push(name);
+  if (mocks.failing.part === name) throw new Error(`${name} failed`);
+};
 
 vi.mock('../mount', () => ({ mountIsland: mocks.mountIsland }));
 vi.mock('./Containers', () => ({ AppContainers: () => null }));
@@ -27,6 +31,7 @@ beforeEach(() => {
   delete window.__ax;
   vi.resetModules();
   mocks.order.length = 0;
+  mocks.failing.part = '';
   mocks.mountIsland.mockClear();
 });
 
@@ -44,6 +49,17 @@ describe('the boot of the shell', () => {
     expect(window.__ax?.state.values.size).toBe(Object.keys(state.app).length);
     bootAppShell();
     expect(mocks.order).toHaveLength(10);
+  });
+
+  test('a part that throws is reported by its name, and the parts after it start all the same', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.failing.part = 'ipc';
+    const { bootAppShell } = await import('./install');
+    expect(() => bootAppShell()).not.toThrow();
+    expect(mocks.order).toHaveLength(10);
+    expect(mocks.order.at(-1)).toBe('status-bar');
+    expect(consoleError).toHaveBeenCalledWith('[page] step (ipc)', expect.objectContaining({ message: 'ipc failed' }));
+    consoleError.mockRestore();
   });
 
   test('it waits for the first DOMContentLoaded of the page and boots once', async () => {

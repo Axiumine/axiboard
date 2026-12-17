@@ -22,6 +22,7 @@ import { refreshSidebar } from './sidebar-controls';
 import { renderDefaultStatus } from './status-bar';
 import { openRawTerminalSession } from '../../views/dialogs/session-launch';
 import { projectHelpers } from '../../views/projects/helpers-island';
+import { stepAsync } from '../step';
 
 
 /** A saved raw terminal row (the fields this module reads). */
@@ -75,13 +76,13 @@ export function injectPersistedTerminalRows(): void {
   }
 }
 
-/** Reopen every saved raw terminal as a fresh shell, initially hidden. */
+/** Reopen every saved raw terminal as a fresh shell, initially hidden. One that cannot be opened is reported and leaves the others be. */
 export async function restorePersistedTerminalProcesses(): Promise<void> {
   const jobs: Promise<unknown>[] = [];
   for (const saved of persistedTerminalSessions()) {
     if (openSessions.has(saved.sessionId)) continue;
     const session = (sessionMap().get(saved.sessionId) || saved) as AppSession;
-    jobs.push(openRawTerminalSession(session as never, { show: false }));
+    jobs.push(stepAsync(`restore terminal ${saved.sessionId}`, () => openRawTerminalSession(session as never, { show: false })));
   }
   if (jobs.length) {
     await Promise.all(jobs);

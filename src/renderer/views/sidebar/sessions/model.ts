@@ -17,11 +17,11 @@ import type { OrderEntry, SidebarFolder, SidebarSession } from '../types';
 import { env } from './env';
 import * as StarTints from '../../../../../shared/src/star-tints';
 
-/** A session counts as running while its PTY is alive, or while it's pending: a just-launched session has no PTY in activePtyIds until the next poll. A pending session whose process died is marked exited and no longer counts. */
+/** A session counts as running while its PTY is alive, or while it's pending: a just-launched session has no PTY in activePtyIds until the next poll. A pending session no longer counts once its process died (marked exited) or its start failed (its terminal is closed). */
 export function isSessionRunning(sessionId: string): boolean {
   if (env.activePtyIds.has(sessionId)) return true;
   const pending = env.pendingSessions.get(sessionId);
-  return !!pending && !pending.exited;
+  return !!pending && !pending.exited && !env.openSessions.get(sessionId)?.closed;
 }
 
 export function slugId(slug: string): string {

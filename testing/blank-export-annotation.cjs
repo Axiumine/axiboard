@@ -10,7 +10,7 @@
 'use strict';
 const Module = require('node:module');
 
-const ANNOTATION = /0\s*&&\s*\(module\.exports\s*=\s*\{[^}]*\}\);?/;
+const ANNOTATION = /0\s*&&\s*\(module\.exports\s*=\s*\{[^}]*}\);?/;
 const compile = Module.prototype._compile;
 
 Module.prototype._compile = function blanked(content, filename) {

@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { createListedFiles, probeStats, probeFiles } = require(srcPaths.file('src/main/remote-listed-files'));
+const { createListedFiles } = require(srcPaths.file('src/main/remote-listed-files'));
 
 const sha1 = (data) => crypto.createHash('sha1').update(data).digest('hex');
 
@@ -44,7 +44,7 @@ test('a file that is not listed is refused', async () => {
 
 test('a path that resolves to a listed file is read', async () => {
   reset();
-  const file = await listedFiles().read(path.join(dir, 'sub', '..', 'a.md'));
+  const file = await listedFiles().read(`${dir}/sub/../a.md`);
   assert.equal(file.ok, true);
   assert.equal(file.content, '# A\n');
 });
@@ -73,20 +73,23 @@ test('a path that is not a string or not there is refused', async () => {
 test('a phone may pin only a file the lists already hold', async () => {
   reset();
   const files = createListedFiles({ listed: () => [listedPath], pinnable: () => [listedPath] });
-  assert.equal(files.canPin(listedPath), true);
-  assert.equal(files.canPin(notListed), false);
-  assert.equal(files.canPin(path.join(dir, 'sub', '..', 'a.md')), true);
-  assert.equal(files.canPin('relative.md'), false);
+  assert.equal(await files.canPin(listedPath), true);
+  assert.equal(await files.canPin(notListed), false);
+  assert.equal(await files.canPin(`${dir}/sub/../a.md`), true);
+  assert.equal(await files.canPin('relative.md'), false);
 });
 
 test('a read waits for the file to be reachable before touching it on the main thread', async () => {
   reset();
   // A macOS prompt for the folder (Downloads, Documents…) makes the open wait: it must wait on libuv's threads.
   let reachable;
+  let asked;
+  const probing = new Promise((resolve) => { asked = resolve; });
   const probed = [];
-  const files = createListedFiles({ listed: () => [listedPath], probe: (filePath) => { probed.push(filePath); return new Promise((resolve) => { reachable = resolve; }); } });
+  const files = createListedFiles({ listed: () => [listedPath], probe: (filePath) => { probed.push(filePath); asked(); return new Promise((resolve) => { reachable = resolve; }); } });
   const reading = files.read(listedPath);
   assert.ok(reading instanceof Promise);
+  await probing;
   assert.deepEqual(probed, [listedPath]);
   let done = false;
   reading.then(() => { done = true; });
@@ -109,8 +112,17 @@ test('a file macOS keeps Axiboard out of is refused with the reason', async () =
   assert.equal(fs.readFileSync(listedPath, 'utf8'), '# A\n');
 });
 
-test('the probes settle for every path, missing ones included', async () => {
+test("a phone's changes to the lists are made in the order asked, and a pin only of a listed file", async () => {
   reset();
-  await probeStats([listedPath, path.join(dir, 'missing.md')]);
-  await probeFiles([listedPath, path.join(dir, 'missing.md'), 'relative.md']);
+  const files = createListedFiles({ listed: () => [listedPath], pinnable: () => [listedPath] });
+  const made = [];
+  const apply = (name) => () => { made.push(name); return Promise.resolve(`${name} described`); };
+  // Listed under another spelling: the pin is checked on disk, and the change after it waits.
+  const pin = files.change(`${dir}/sub/../a.md`, apply('pin'));
+  const remove = files.change(null, apply('remove'));
+  assert.deepEqual(made, []);
+  assert.deepEqual(await Promise.all([pin, remove]), ['pin described', 'remove described']);
+  assert.deepEqual(made, ['pin', 'remove']);
+  assert.deepEqual(await files.change(notListed, apply('other')), { error: 'Only a file of the Files tab can be pinned' });
+  assert.deepEqual(made, ['pin', 'remove']);
 });

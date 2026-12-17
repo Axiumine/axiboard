@@ -18,7 +18,8 @@ const VERSION = /^\d+\.\d+\.\d+$/;
 /** The files, each with the objects in it that hold a `version`. */
 const manifest = (/** @type {any} */ json) => [json];
 const lock = (/** @type {any} */ json) => [json, json.packages['']];
-export const FILES = /** @type {const} */ ([
+/** @type {ReadonlyArray<readonly [string, (json: any) => any[]]>} */
+export const FILES = [
   ['package.json', manifest],
   ['package-lock.json', lock],
   ['companion/package.json', manifest],
@@ -26,12 +27,19 @@ export const FILES = /** @type {const} */ ([
   ['companion/app.json', (/** @type {any} */ json) => [json.expo]],
   ['companion/desktop/package.json', manifest],
   ['companion/desktop/package-lock.json', lock],
-]);
+];
 
-/** @param {string} root @param {string} file */
+/**
+ * @param {string} root
+ * @param {string} file
+ */
 const readJson = (root, file) => JSON.parse(readFileSync(join(root, file), 'utf8'));
 
-/** Writes `version` in every file. @param {string} version @param {string} [root] */
+/**
+ * Writes `version` in every file.
+ * @param {string} version
+ * @param {string} [root]
+ */
 export function setVersion(version, root = ROOT) {
   if (!VERSION.test(version)) throw new Error(`"${version}" is not MAJOR.MINOR.PATCH`); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored digits and dots, nothing to backtrack
   for (const [file, holders] of FILES) {
@@ -52,8 +60,12 @@ export function checkVersion(root = ROOT) {
   return version;
 }
 
-/** @param {readonly string[]} argv @param {{ root?: string, out?: (line: string) => void, err?: (line: string) => void }} [io] */
-export function main(argv, { root = ROOT, out = console.log, err = console.error } = {}) {
+/**
+ * @param {readonly string[]} argv
+ * @param {{ root?: string, out?: (line: string) => void, err?: (line: string) => void }} [io]
+ */
+export function main(argv, io = {}) {
+  const { root = ROOT, out = console.log, err = console.error } = io;
   const [wanted] = argv;
   if (argv.length !== 1 || !wanted) {
     err('usage: node scripts/version.mjs <MAJOR.MINOR.PATCH> | --check');

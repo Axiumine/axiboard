@@ -2,9 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Read a transcript a bit at a time: only the lines written since the last
 // read. The cursor is a byte offset just past the last complete line, so a
-// line the CLI is still writing is left for the next read.
+// line the CLI is still writing is left for the next read. The files reach
+// hundreds of megabytes: they are read in pieces and parsed a line at a time.
 
 import fs from 'fs';
+import { parseLines } from './transcript-lines';
 
 /** A block of a message's content, as far as the reader looks at it. */
 interface ContentBlock {
@@ -44,28 +46,63 @@ export interface TranscriptHarness {
 /**
  * The parsed entries after `cursor`, and the cursor for the next read. When
  * the file is shorter than the cursor (it was rewritten), reading starts over
- * from the top and `reset` is true.
+ * from the top and `reset` is true. The file is read in pieces, a line at a
+ * time: only the entries stay in memory, and the caller goes on between reads.
  */
-export function readTranscriptSince(filePath: string, cursor: number = 0): TranscriptRead {
-  const fd = fs.openSync(filePath, 'r');
+export async function readTranscriptSince(filePath: string, cursor: number = 0): Promise<TranscriptRead> {
+  const handle = await fs.promises.open(filePath, 'r');
   try {
-    const size = fs.fstatSync(fd).size;
+    const { size } = await handle.stat();
     let start = Number.isInteger(cursor) && cursor >= 0 ? cursor : 0;
     let reset = false;
     if (start > size) { start = 0; reset = true; }
     if (start === size) return { entries: [], cursor: start, reset };
-    const buffer = Buffer.alloc(size - start);
-    fs.readSync(fd, buffer, 0, buffer.length, start);
-    const end = buffer.lastIndexOf(0x0a);
-    if (end === -1) return { entries: [], cursor: start, reset };
-    const entries: unknown[] = [];
-    for (const line of buffer.subarray(0, end).toString('utf8').split('\n')) {
-      if (!line.trim()) continue;
-      try { entries.push(JSON.parse(line)); } catch {}
-    }
-    return { entries, cursor: start + end + 1, reset };
+    const { entries, end } = await parseLines(handle, start, size, { label: filePath });
+    return { entries, cursor: end, reset };
   } finally {
-    fs.closeSync(fd);
+    await handle.close();
+  }
+}
+
+/**
+ * Every entry of a transcript, to its end: the text after the last newline
+ * counts as a line when it parses. Read in pieces, as readTranscriptSince.
+ */
+export async function readTranscriptEntries(filePath: string): Promise<unknown[]> {
+  const handle = await fs.promises.open(filePath, 'r');
+  try {
+    const { size } = await handle.stat();
+    return (await parseLines(handle, 0, size, { unterminated: true, label: filePath })).entries;
+  } finally {
+    await handle.close();
+  }
+}
+
+/** How much of the end of a file the first window holds; each next one is four times larger. */
+const FIRST_WINDOW_BYTES = 256 * 1024;
+
+/**
+ * Asks `enough` about the entries at the end of a transcript: the last window's
+ * worth, then four times more, until it has an answer, or the window is the
+ * whole file and `whole` answers. With `unterminated` the text after the last
+ * newline counts as a line, as when a transcript is read whole to its end;
+ * without it, as when it is read from a cursor, it waits for its newline.
+ */
+export async function readFromEnd<T>(filePath: string, enough: (entries: unknown[]) => T | undefined, whole: (entries: unknown[]) => T, unterminated: boolean): Promise<T> {
+  const handle = await fs.promises.open(filePath, 'r');
+  try {
+    const { size } = await handle.stat();
+    const window = async (bytes: number): Promise<T> => {
+      const from = Math.max(0, size - bytes);
+      // A window that starts inside a file starts one byte early, and leaves out the line that byte is in:
+      // what is left is whole lines.
+      const { entries } = await parseLines(handle, Math.max(0, from - 1), size, { skipFirst: from > 0, unterminated, label: filePath });
+      if (from === 0) return whole(entries);
+      return enough(entries) ?? window(bytes * 4);
+    };
+    return await window(FIRST_WINDOW_BYTES);
+  } finally {
+    await handle.close();
   }
 }
 
@@ -75,9 +112,9 @@ export function readTranscriptSince(filePath: string, cursor: number = 0): Trans
  * keeps its sessions in a database, asked of the harness itself. The cursor is
  * opaque to callers either way: a byte offset, or the harness's own position.
  */
-export function readViewerEntriesSince(harness: TranscriptHarness, row: unknown, cursor: number = 0): TranscriptRead {
+export async function readViewerEntriesSince(harness: TranscriptHarness, row: unknown, cursor: number = 0): Promise<TranscriptRead> {
   if (typeof harness.readEntriesSince === 'function') return harness.readEntriesSince(row, cursor || 0);
-  const read = readTranscriptSince(harness.transcriptPath(row), cursor || 0);
+  const read = await readTranscriptSince(harness.transcriptPath(row), cursor || 0);
   return { entries: harness.toViewerEntries(read.entries), cursor: read.cursor, reset: read.reset };
 }
 
@@ -96,7 +133,7 @@ function isConversationEntry(entry: TranscriptEntry | null | undefined): boolean
  * as the phone's chat shows it (cleanText in its sessions/transcript.ts). Tool
  * calls, their results, thinking and a command's output are not.
  */
-function isMessageEntry(entry: TranscriptEntry): boolean {
+export function isMessageEntry(entry: TranscriptEntry): boolean {
   const content = entry.message?.content;
   const blocks: ContentBlock[] | null | undefined = typeof content === 'string' ? [{ type: 'text', text: content }] : content;
   if (!Array.isArray(blocks)) return false;

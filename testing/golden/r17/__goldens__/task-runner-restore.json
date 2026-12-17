@@ -224,10 +224,6 @@
         ],
         [
           "Terminal#1.loadAddon",
-          "WebglAddon"
-        ],
-        [
-          "Terminal#1.loadAddon",
           "(addon)"
         ],
         [
@@ -340,29 +336,17 @@
           "style": "display:none;"
         }
       },
-      "terminals": [
-        "terminal-container task-log-container visible"
-      ],
+      "terminals": [],
       "calls": [],
-      "effects": [],
+      "effects": [
+        [
+          "Terminal#1.dispose"
+        ]
+      ],
       "state": {
         "activeTaskView": null,
         "stored": null,
-        "views": [
-          {
-            "key": "/home/demo/shop\u0000dev",
-            "projectPath": "/home/demo/shop",
-            "label": "dev",
-            "loading": false,
-            "outputMirror": "back\r\n",
-            "queued": [],
-            "visible": true,
-            "terminal": 1,
-            "class": "terminal-container task-log-container visible",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          }
-        ],
+        "views": [],
         "tasksByPath": [],
         "popover": null
       },
@@ -431,29 +415,13 @@
           "style": "display:none;"
         }
       },
-      "terminals": [
-        "terminal-container task-log-container visible"
-      ],
+      "terminals": [],
       "calls": [],
       "effects": [],
       "state": {
         "activeTaskView": null,
         "stored": "{\"projectPath\":\"/home/demo/shop\",\"label\":\"gone\"}",
-        "views": [
-          {
-            "key": "/home/demo/shop\u0000dev",
-            "projectPath": "/home/demo/shop",
-            "label": "dev",
-            "loading": false,
-            "outputMirror": "back\r\n",
-            "queued": [],
-            "visible": true,
-            "terminal": 1,
-            "class": "terminal-container task-log-container visible",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          }
-        ],
+        "views": [],
         "tasksByPath": [],
         "popover": null
       },
@@ -522,29 +490,13 @@
           "style": "display:none;"
         }
       },
-      "terminals": [
-        "terminal-container task-log-container visible"
-      ],
+      "terminals": [],
       "calls": [],
       "effects": [],
       "state": {
         "activeTaskView": null,
         "stored": "{\"projectPath\":\"/home/demo/shop\"}",
-        "views": [
-          {
-            "key": "/home/demo/shop\u0000dev",
-            "projectPath": "/home/demo/shop",
-            "label": "dev",
-            "loading": false,
-            "outputMirror": "back\r\n",
-            "queued": [],
-            "visible": true,
-            "terminal": 1,
-            "class": "terminal-container task-log-container visible",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          }
-        ],
+        "views": [],
         "tasksByPath": [],
         "popover": null
       },
@@ -613,29 +565,13 @@
           "style": "display:none;"
         }
       },
-      "terminals": [
-        "terminal-container task-log-container visible"
-      ],
+      "terminals": [],
       "calls": [],
       "effects": [],
       "state": {
         "activeTaskView": null,
         "stored": null,
-        "views": [
-          {
-            "key": "/home/demo/shop\u0000dev",
-            "projectPath": "/home/demo/shop",
-            "label": "dev",
-            "loading": false,
-            "outputMirror": "back\r\n",
-            "queued": [],
-            "visible": true,
-            "terminal": 1,
-            "class": "terminal-container task-log-container visible",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          }
-        ],
+        "views": [],
         "tasksByPath": [],
         "popover": null
       },
@@ -704,29 +640,13 @@
           "style": "display:none;"
         }
       },
-      "terminals": [
-        "terminal-container task-log-container visible"
-      ],
+      "terminals": [],
       "calls": [],
       "effects": [],
       "state": {
         "activeTaskView": null,
         "stored": null,
-        "views": [
-          {
-            "key": "/home/demo/shop\u0000dev",
-            "projectPath": "/home/demo/shop",
-            "label": "dev",
-            "loading": false,
-            "outputMirror": "back\r\n",
-            "queued": [],
-            "visible": true,
-            "terminal": 1,
-            "class": "terminal-container task-log-container visible",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          }
-        ],
+        "views": [],
         "tasksByPath": [],
         "popover": null
       },

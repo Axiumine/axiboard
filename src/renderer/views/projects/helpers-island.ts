@@ -35,6 +35,13 @@ const lazyEnv: HelpersEnv = new Proxy({} as HelpersEnv, {
 
 let installed: AllProjectHelpers | null = null;
 let ui: ProjectsUi | null = null;
+/** Who else keeps something for a session, and lets it go when the session's terminal is destroyed. */
+const sessionForgetters = new Set<(sessionId: string) => void>();
+
+/** `forget` is called with the id of each session whose terminal is destroyed (once registered, however often). */
+export function onSessionForgotten(forget: (sessionId: string) => void): void {
+  sessionForgetters.add(forget);
+}
 
 /** The window's Projects view state (installProjectHelpers made it; also published as window.projectsUi), read when called. */
 export function projectsUi(): ProjectsUi {
@@ -57,7 +64,14 @@ export function installProjectHelpers(): ProjectHelpers {
   const launches = createSessionLaunches(lazyEnv);
   const hover = createHoverPreview(lazyEnv);
   const helpers = createProjectHelpers(lazyEnv, launches, hover);
-  installed = { ...helpers, ...launches, ...hover };
+  installed = {
+    ...helpers, ...launches, ...hover,
+    // What the page remembered of a destroyed session goes, in the Projects view and wherever else a part asked.
+    forgetProjectSessionState(sessionId: string): void {
+      helpers.forgetProjectSessionState(sessionId);
+      for (const forget of sessionForgetters) forget(sessionId);
+    },
+  };
   // The project list renders its session rows with the same components (React, session-row.tsx).
   setSessionRowViews(sessionRowViewsOf(helpers));
   return helpers;

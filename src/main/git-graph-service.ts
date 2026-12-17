@@ -20,6 +20,10 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { buildRevspec, namedRefs, selectedRefs } from './git-graph-selection';
+import { buildUncommitted, workingTreeStatus } from './git-graph-uncommitted';
+import type { GraphChangedFile, GraphUncommitted, UncommittedGit } from './git-graph-uncommitted';
+import { readWorkingFile } from './git-graph-working-file';
+import { untrackedLineCounts } from './git-untracked-stats';
 
 // --- Types ---
 
@@ -77,35 +81,8 @@ export interface GraphRemote {
   pushUrl: string | null;
 }
 
-interface PorcelainChange {
-  path: string;
-  oldPath: string | null;
-  code: string;
-  status: string;
-  indexStatus: string;
-  worktreeStatus: string;
-  staged: boolean;
-}
-
-export interface GraphChangedFile {
-  path: string;
-  oldPath: string | null;
-  status: string;
-  insertions: number;
-  deletions: number;
-}
-
-export interface GraphUncommitted {
-  changeCount: number;
-  changes: GraphChangedFile[];
-  stagedCount: number;
-}
-
 /** The part of git.js this module shells out through. */
-export interface GraphGit {
-  run(args: string[], cwd: string): Promise<string>;
-  runRaw?: (args: string[], cwd: string) => Promise<string>;
-  parsePorcelain(output: string): PorcelainChange[];
+export interface GraphGit extends UncommittedGit {
   logWithParents(dir: string, opts: { revspec: string[]; order: string; skip: number; limit: number; useMailmap?: boolean }): Promise<GraphCommit[]>;
   forEachRef(dir: string): Promise<GraphRefs>;
   stashList(dir: string): Promise<GraphStash[]>;
@@ -526,82 +503,6 @@ export function interleavePseudoCommits(commits: GraphCommit[], { stashes = [], 
   return out;
 }
 
-// --- Uncommitted changes (built from git.js's already-exported primitives —
-// no new frozen git.js function needed for this) ---
-
-const UNTRACKED_STAT_MAX_BYTES = 2 * 1024 * 1024;
-
-function countFileLines(absolutePath: string): number {
-  try {
-    const stat = fs.statSync(absolutePath);
-    if (!stat.isFile() || stat.size > UNTRACKED_STAT_MAX_BYTES) return 0;
-    const content = fs.readFileSync(absolutePath);
-    if (content.includes(0)) return 0; // binary
-    if (!content.length) return 0;
-    return content.toString('utf8').split('\n').length - (content.at(-1) === 10 ? 1 : 0);
-  } catch { return 0; }
-}
-
-function parseNumstat(output: unknown): Map<string, { insertions: number; deletions: number }> {
-  const byPath = new Map<string, { insertions: number; deletions: number }>();
-  for (const line of String(output || '').split('\n')) {
-    if (!line) continue;
-    const [ins, del, ...rest] = line.split('\t');
-    const filePath = rest.join('\t');
-    if (!filePath) continue;
-    const arrow = filePath.split(' => ');
-    const finalPath = arrow.length > 1 ? arrow[1].replace(/[{}]/g, '').trim() : filePath;
-    byPath.set(finalPath, {
-      insertions: ins === '-' ? 0 : Number(ins) || 0,
-      deletions: del === '-' ? 0 : Number(del) || 0,
-    });
-  }
-  return byPath;
-}
-
-const STATUS_ARGS: string[] = ['-c', 'core.quotepath=false', '--no-optional-locks', 'status', '--porcelain=v1', '-z', '--untracked-files=all'];
-
-/**
- * `git status -z`, untrimmed. A trim would eat the leading space of the
- * first record (" M a.txt", a change not staged yet) and shift its path by
- * one character ("a.txt" read as ".txt").
- */
-function workingTreeStatus(dir: string): Promise<string> {
-  return typeof git.runRaw === 'function' ? git.runRaw(STATUS_ARGS, dir) : git.run(STATUS_ARGS, dir);
-}
-
-async function buildUncommitted(dir: string): Promise<GraphUncommitted | null> {
-  const raw = await workingTreeStatus(dir);
-  const changes = git.parsePorcelain(raw);
-  if (!changes.length) return null;
-
-  let numstat = new Map<string, { insertions: number; deletions: number }>();
-  try {
-    const out = await git.run(['-c', 'core.quotepath=false', '--no-optional-locks', 'diff', '--no-color', '--no-ext-diff', '--no-textconv', '--numstat', 'HEAD'], dir);
-    numstat = parseNumstat(out);
-  } catch { /* unborn HEAD or nothing staged against HEAD yet */ }
-
-  const files: GraphChangedFile[] = changes.map((change) => {
-    const stat = numstat.get(change.path) || null;
-    let insertions = stat ? stat.insertions : 0;
-    let deletions = stat ? stat.deletions : 0;
-    if (change.status === 'untracked' && !stat) {
-      insertions = countFileLines(path.resolve(dir, change.path));
-    }
-    return {
-      path: change.path,
-      oldPath: change.oldPath,
-      status: change.status,
-      insertions,
-      deletions,
-    };
-  });
-
-  // What a commit would take now (a conflict is not staged until resolved).
-  const stagedCount = changes.filter((change) => change.staged && change.status !== 'conflicted').length;
-  return { changeCount: files.length, changes: files, stagedCount };
-}
-
 // --- Read endpoints ---
 
 /** Current HEAD commit hash, or null on an unborn HEAD. Works whether HEAD is attached or detached. */
@@ -649,7 +550,7 @@ export async function getProjectGitGraph(dir: string, opts: GraphOptions = {}) {
 
   let uncommitted: GraphUncommitted | null = null;
   if (opts.showUncommittedChanges !== false) {
-    try { uncommitted = await buildUncommitted(dir); } catch (err) { log.info?.('[git-graph] uncommitted diff failed', (err as Error).message); }
+    try { uncommitted = await buildUncommitted(git, dir); } catch (err) { log.info?.('[git-graph] uncommitted diff failed', (err as Error).message); }
   }
 
   // `commits` here is real commits only — see the note above
@@ -744,12 +645,10 @@ async function diffNameStatusAndStat(dir: string, fromRev: unknown, toRevOrNull:
   }
 
   if (uncommitted) {
-    for (const filePath of untrackedRaw.split('\0').filter(Boolean)) {
-      if (statusByPath.has(filePath)) continue;
-      statusByPath.set(filePath, {
-        path: filePath, oldPath: null, status: 'untracked',
-        insertions: countFileLines(path.resolve(dir, filePath)), deletions: 0,
-      });
+    const untracked = untrackedRaw.split('\0').filter(filePath => filePath && !statusByPath.has(filePath));
+    const lines = await untrackedLineCounts(dir, untracked);
+    for (const filePath of untracked) {
+      statusByPath.set(filePath, { path: filePath, oldPath: null, status: 'untracked', insertions: lines.get(filePath) ?? 0, deletions: 0 });
     }
   }
 
@@ -802,7 +701,9 @@ export async function getGitGraphFileDiffBetween(dir: string, fromRev: unknown, 
 
   let newContent: string;
   if (toRevOrNull === null || toRevOrNull === undefined) {
-    try { newContent = fs.readFileSync(absolute, 'utf8'); } catch { newContent = ''; }
+    const working = await readWorkingFile(absolute);
+    if ('error' in working) return { ok: false, error: working.error };
+    newContent = working.content;
   } else {
     const toRevision = assertRev(toRevOrNull, 'toRev');
     try { newContent = await git.blobAtRevision(dir, toRevision, relative); } catch { newContent = ''; }
@@ -856,7 +757,13 @@ function sameHashSet(a: string[] | null | undefined, b: string[] | null | undefi
 async function getStoredRepoConfigBase(dir: string): Promise<GraphRepoConfig> {
   const stored = store().getSetting(repoConfigKey(dir)) as Partial<GraphRepoConfig> | null | undefined;
   let rootHashes: string[];
-  try { rootHashes = await git.rootCommitHashes(dir); } catch { rootHashes = []; }
+  try { rootHashes = await git.rootCommitHashes(dir); } catch (err) {
+    // A git that gave no answer is not a repository with no commits: what is
+    // stored stays as it is, and nothing is written, for the repository that
+    // holds this path is not known.
+    log.info?.('[git-graph] root commits unreadable', (err as Error).message);
+    return { ...DEFAULT_REPO_CONFIG, ...stored };
+  }
 
   if (!stored || !sameHashSet(stored.rootCommitHashes, rootHashes)) {
     // No stored config yet, or a different repository now occupies this path
@@ -1270,6 +1177,8 @@ interface WatchState {
   lastAccess: number;
   statusSignature: string | null;
   statusTimer: NodeJS.Timeout | undefined;
+  statusRunning: boolean;
+  statusAsked: number;
   treeWatcher: fs.FSWatcher | null;
 }
 
@@ -1328,18 +1237,35 @@ function watchWorkingTree(dir: string, state: WatchState): void {
   }
 }
 
-async function checkWorkingTree(folderPath: string): Promise<void> {
-  const state = watches.get(folderPath);
-  if (!state) return;
+async function readWorkingTree(folderPath: string, state: WatchState): Promise<void> {
   let signature: string;
   try {
-    signature = crypto.createHash('sha1').update(await workingTreeStatus(folderPath)).digest('hex');
-  } catch { return; }
+    signature = crypto.createHash('sha1').update(await workingTreeStatus(git, folderPath)).digest('hex');
+  } catch (err) {
+    log.info?.('[git-graph] working tree status failed', (err as Error).message);
+    return;
+  }
   if (watches.get(folderPath) !== state || signature === state.statusSignature) return;
   const first = state.statusSignature === null;
   state.statusSignature = signature;
   if (first) return; // the baseline, read when the watch starts
   try { send('git-graph-repo-changed', folderPath, { workingTree: true }); } catch {}
+}
+
+// One status at a time per repository: on a slow one the events that come
+// while it runs ask for one more after it, not for one each.
+async function checkWorkingTree(folderPath: string): Promise<void> {
+  const state = watches.get(folderPath);
+  if (!state) return;
+  if (state.statusRunning) { state.statusAsked += 1; return; }
+  state.statusRunning = true;
+  try {
+    let asked: number;
+    do {
+      asked = state.statusAsked;
+      await readWorkingTree(folderPath, state);
+    } while (state.statusAsked !== asked && watches.get(folderPath) === state);
+  } finally { state.statusRunning = false; }
 }
 
 function pollOnce(folderPath: string): void {
@@ -1360,9 +1286,21 @@ function sweepIdleWatches(): void {
   }
 }
 
-export async function ensureRepoWatch(dir: string): Promise<void> {
+/** The watches being started, each with its start: a second ask for the same folder waits for it. */
+const starting = new Map<string, Promise<void>>();
+
+export function ensureRepoWatch(dir: string): Promise<void> {
   const existing = watches.get(dir);
-  if (existing) { existing.lastAccess = Date.now(); return; }
+  if (existing) { existing.lastAccess = Date.now(); return Promise.resolve(); }
+  let start = starting.get(dir);
+  if (!start) {
+    start = startRepoWatch(dir).finally(() => starting.delete(dir));
+    starting.set(dir, start);
+  }
+  return start;
+}
+
+async function startRepoWatch(dir: string): Promise<void> {
   let commonDir: string;
   let gitDir: string | null;
   try {
@@ -1375,7 +1313,7 @@ export async function ensureRepoWatch(dir: string): Promise<void> {
   const real = (p: string): string => { try { return fs.realpathSync(p); } catch { return p; } };
   if (!gitDir || real(gitDir) === real(commonDir)) gitDir = commonDir;
   const timer = setInterval(() => pollOnce(dir), REPO_WATCH_POLL_MS);
-  const state: WatchState = { commonDir, gitDir, fingerprint: null, primed: false, timer, debounceTimer: undefined, lastAccess: Date.now(), statusSignature: null, statusTimer: undefined, treeWatcher: null };
+  const state: WatchState = { commonDir, gitDir, fingerprint: null, primed: false, timer, debounceTimer: undefined, lastAccess: Date.now(), statusSignature: null, statusTimer: undefined, statusRunning: false, statusAsked: 0, treeWatcher: null };
   if (typeof state.timer.unref === 'function') state.timer.unref();
   watches.set(dir, state);
   pollOnce(dir); // establish the baseline fingerprint without firing a spurious change

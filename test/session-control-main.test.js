@@ -175,12 +175,12 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     ...require(srcPaths.file('squad-store')), ...require(srcPaths.file('squad-delivery')), newMessageId: require(srcPaths.file('opencode-sessions')).newMessageId,
     lastMessages: nothing, sessionLauncher: {}, dbModule: db, sessionStates: () => [], activeSessions: new Map(),
     buildProjectsFromCache: () => [], getCachedSession: nothing, readViewerEntriesSince: nothing, getHarness: nothing,
-    getHandler: nothing, effectiveSettings: nothing, disabledHarnessIds: () => new Set(),
+    getHandler: nothing, places: {}, effectiveSettings: nothing, disabledHarnessIds: () => new Set(),
 
     // When Electron is ready
     protocol: { handle: nothing }, PREVIEW_SCHEME: 'preview', handlePreviewAssetRequest: nothing,
     webPage: { setupWebPages: nothing }, electronSession: {}, shell: {}, clipboard: {}, Menu: {},
-    buildMenu: nothing, openLaunchFiles: nothing, initializeHiddenProjectTimestamps: nothing,
+    buildMenu: nothing, openLaunchFiles: nothing, initializeHiddenProjectTimestamps: nothing, ...require(srcPaths.file('src/main/app/steps.ts')),
     startTerminalEngine() {
       steps.push('engine');
       app.atEngineStart();
@@ -190,14 +190,14 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
       steps.push('window');
       app.atWindow = vm.runInContext('sessionControlReady', context);
     },
-    startProjectsWatcher: nothing, startHarnessWatchers: nothing, scanSchedules: () => [], startScheduleTicker: nothing,
-    projects: { importLegacySchedules: () => 0, resolveScheduleContext: nothing, isInside: nothing, buildProjectTree: nothing, planTools: () => ({}), migrateAllPlans: nothing },
+    startProjectsWatcher: nothing, startHarnessWatchers: nothing, dialog: {}, watchPages: nothing, windowOfPage: nothing, scheduleClock: { start: nothing }, importLegacySchedules: nothing, sweepCodeGraphsLater: nothing, stopSessions: nothing,
+    projects: { resolveScheduleContext: nothing, isInside: nothing, buildProjectTree: nothing, planTools: () => ({}), migrateAllPlans: nothing },
     setTimeout: () => ({ unref: nothing }),
     remoteAccessSettings: () => ({ enabled: false }), startRemoteAccess: nothing, searchFtsRecreated: false,
     populateCacheViaWorker: nothing, appUpdates: { start: nothing }, stopsWithTheApp: session => !session.exited && !session.pty?.detach, BrowserWindow: {},
 
     // Before it quits
-    unsavedClose: { mayQuit: event => !unkept.length || app.closeAnyway || (event.preventDefault(), false) },
+    unsavedClose: { mayQuit(event) { const may = !unkept.length || app.closeAnyway; if (!may) { event.preventDefault(); } return may; } },
     mainWindow: null, appIsQuitting: false, freezeOpenWindows: nothing,
     remoteTunnels: { stop: nothing }, remoteServer: { stop() { steps.push('remote access stops'); } },
     knowledge: { startWatching: nothing, stopWatching: nothing }, cbmClient: { stop: nothing },
@@ -207,15 +207,15 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
   });
   vm.runInContext([
     cut("// --- Axiboard's tools for sessions", 'const remoteAuth = createRemoteAuth('),
-    cut('  app.whenReady().then(() => {', '} // end gotSingleInstanceLock'),
+    cut('function startTerminals() {', 'function importLegacySchedules() {'), cut('app.whenReady().then(() => runStartup(', "app.on('window-all-closed'"),
     cut("app.on('before-quit'", '// Close SQLite after all windows are closed'),
   ].join('\n'), context);
 
   const read = name => vm.runInContext(name, context);
   return Object.assign(app, {
     context,
-    tokens: read('sessionControlTokens'),
-    url: () => read('sessionControlServer').url(),
+    tokens: read('sessionTools.tokens'),
+    url: () => server.url(),
     promise: () => read('sessionControlReady'),
     ready: () => within(app.promise(), 'sessionControlReady'),
     becomeReady: () => whenReady(),
@@ -571,10 +571,9 @@ test('a quit that the user cancels leaves the server as it was', async (t) => {
 });
 
 test('only one place starts the server, and the events are connected while main.js loads', () => {
-  assert.equal(main.split('sessionControlServer.start(').length, 2);
-  assert.equal(main.split('startSessionControl()').length, 3, 'its definition and the one call, when Electron is ready');
-  assert.ok(main.includes('\naddSink((channel, args) => sessionControl.onLiveEvent(channel, args));\n'), 'not in a function');
-  const tools = cut("// --- Axiboard's tools for sessions", 'const remoteAuth = createRemoteAuth(');
+  const [wiring, server] = ['session-control-wiring', 'session-tools-server'].map(name => srcPaths.read(`src/main/app/${name}.ts`));
+  assert.deepEqual([server.split('server.start('), main.split('sessionTools.server.start()'), main.split('\nconst sessionTools = new (')].map(parts => parts.length), [2, 2, 2], 'called when Electron is ready; made outside a function');
+  const tools = cut("// --- Axiboard's tools for sessions", 'const remoteAuth = createRemoteAuth(') + wiring + server;
   assert.doesNotMatch(tools, /ipcMain|emit\(|remoteLocalMethods|webContents/, 'nothing for a window or a phone');
 });
 
@@ -628,7 +627,7 @@ async function startWholeApp(root, home) {
   const sessionCache = load('session-cache');
   const registry = load('ipc-registry');
   const broadcast = load('broadcast');
-  const harnesses = load('harnesses');
+  const harnesses = load('harnesses'); const transcripts = load('transcript-reads').createTranscriptReads();
   const shells = load('shell-profiles');
 
   const main = P.code('main.ts');
@@ -678,9 +677,9 @@ async function startWholeApp(root, home) {
     sendTerminalBusy: () => { throw new ReferenceError('sendTerminalBusy is not defined'); },
     app: { getVersion: () => '1.2.3', getPath: () => path.join(home, 'user-data') },
     ...db, dbModule: db, projects, buildProjectsFromCache,
-    ...broadcast, getHandler: registry.getHandler,
+    ...broadcast, getHandler: registry.getHandler, places: {}, taskManager: {}, sessionNotices: { snapshot: () => ({ ready: [] }) },
     ...load('resolve-effective-settings'), ...load('cli-state'), ...load('session-launch'), ...load('session-states'),
-    ...load('transcript-reader'), ...load('remote-launch'), ...load('encode-project-path'),
+    ...load('transcript-reader'), transcripts, ...load('remote-launch'), ...load('encode-project-path'),
     ...load('jsonl-scan'), ...load('session-control-tokens'), ...load('session-control-mcp'), ...load('session-control'),
     ...load('session-mcp-config'), ...load('launched-settings'), ...load('opencode-tools'),
     ...load('squad-store'), ...load('squad-delivery'), newMessageId: load('opencode-sessions').newMessageId,
@@ -688,6 +687,7 @@ async function startWholeApp(root, home) {
       captured.deps = deps;
       return load('session-control').createSessionControl(deps);
     },
+    createMcpHttpServer: deps => (captured.server = load('session-control-mcp').createMcpHttpServer(deps)),
     getHarness: harnesses.getHarness, DEFAULT_HARNESS: harnesses.DEFAULT_HARNESS, progressBusyState: harnesses.progressBusyState,
     PROJECTS_DIR: projectsDir, MAX_BUFFER_SIZE: 1 << 20,
     ...require(path.join(root, 'testing', 'claude-account-names.js')).claudeAccountNames(),
@@ -742,8 +742,8 @@ async function startWholeApp(root, home) {
     db, projects, folders, activeSessions, ptys, errors, context, read, log, buildProjectsFromCache,
     deps: captured.deps,
     control: read('sessionControl'),
-    tokens: read('sessionControlTokens'),
-    server: read('sessionControlServer'),
+    tokens: read('sessionTools.tokens'),
+    server: captured.server,
     emit: broadcast.emit,
     sessionStates: () => load('session-states').sessionStates(activeSessions),
     /** Open a session as the user does, and give it a token. */
@@ -755,7 +755,7 @@ async function startWholeApp(root, home) {
     /** A session's title says it works, or that it is done. */
     work: (id) => { app.ptyOf(id).write('\x1b]0;⠂ Working\x07'); },
     rest: (id) => { app.ptyOf(id).write('\x1b]0;✳ Done\x07'); },
-    ptyOf: id => activeSessions.get(id).pty,
+    ptyOf: id => activeSessions.get(id).pty, transcripts,
     /** A session's row in the index, with a transcript unless `messages` is null. */
     index(sessionId, folder, messages, row = {}) {
       const sessionFile = path.join(home, `${sessionId}.jsonl`);
@@ -782,11 +782,11 @@ async function startWholeApp(root, home) {
       return result.isError ? { error: text } : { value: JSON.parse(text) };
     },
     async start() {
-      await read('startSessionControl()');
+      await read('sessionTools.server.start()');
       assert.notEqual(app.server.url(), '', String(errors));
     },
     async close() {
-      await app.server.stop();
+      transcripts.close(); await app.server.stop();
       db.closeDb();
     },
   };
@@ -828,7 +828,7 @@ function onWholeApp(body) {
 
 test('the core gets the app\'s own functions', () => {
   onWholeApp(`
-    assert.deepEqual(Object.keys(deps).sort(), ['agentState', 'carryClaudeAnswers', 'createWorktree', 'db', 'hasTools', 'isCliEnabled', 'launcher',
+    assert.deepEqual(Object.keys(deps).sort(), ['agentState', 'app', 'carryClaudeAnswers', 'createWorktree', 'db', 'hasTools', 'isCliEnabled', 'launcher',
       'liveState', 'liveStates', 'log', 'newId', 'notify', 'plans', 'projects', 'readTail', 'settingsFor', 'squads', 'stopEnded', 'stopSession', 'wake']);
     // read_plan and update_plan: projects.js's plan tools.
     assert.deepEqual(Object.keys(deps.plans).sort(), ['applyOps', 'read']);
@@ -845,16 +845,16 @@ test('the core gets the app\'s own functions', () => {
     const spec = { repoPath: folders.app, mode: 'new', branch: 'feat/x', attach: true };
     assert.deepEqual(plain(await deps.createWorktree('p1', spec)), { error: 'This app makes no worktrees.', args: ['p1', spec] });
     /* The notification centre (app/session-alert-wiring.ts). */ assert.deepEqual(plain(deps.notify('s1', { kind: 'agent', title: 'Tests pass', body: '' })), { sent: ['s1', { kind: 'agent', title: 'Tests pass', body: '' }] });
-    assert.equal(deps.squads, app.read('squadStore'));
+    assert.equal(deps.squads, app.read('sessionTools.squads'));
     // The squads' files are in the data folder.
     const { file } = deps.squads.post({ squadId: 'sq', from: 'lead', to: 'owner', subject: 'S', body: 'B' });
     assert.equal(file, path.join(db.DATA_DIR, 'squads', 'sq', 'messages', '0001-lead-to-owner.md'));
     assert.equal(deps.db, db);
     assert.equal(deps.log, app.log);
-    assert.equal(deps.settingsFor, app.context.effectiveSettings);
+    assert.deepEqual(plain(deps.settingsFor(folders.app)), plain(app.context.effectiveSettings(folders.app)));
     assert.deepEqual(Object.keys(deps.projects).sort(), ['hasSessions', 'isInside', 'listProjectFolders', 'listProjectSessions',
       'listProjects', 'listTracks', 'resolveScheduleContext']);
-    for (const name of ['listProjects', 'listProjectFolders', 'listTracks']) assert.equal(deps.projects[name], db[name], name);
+    for (const name of ['listProjects', 'listProjectFolders', 'listTracks']) assert.deepEqual(plain(deps.projects[name]('p1')), plain(db[name]('p1')), name);
     for (const name of ['resolveScheduleContext', 'isInside']) assert.equal(deps.projects[name], app.projects[name], name);
 
     const ids = [deps.newId(), deps.newId()];
@@ -1231,7 +1231,7 @@ test('over HTTP, read_session reads each CLI\'s conversation by the rules of tha
     ]), [user('<task>' + reminder + '</task>'), { role: 'assistant', text: 'Looking.' }, done, { role: 'assistant', text: 'Too long' }]);
 
     const { DatabaseSync } = require('node:sqlite');
-    process.env.OPENCODE_DB = path.join(folders.loose, 'opencode.db');
+    process.env.OPENCODE_DB = path.join(folders.loose, 'opencode.db'); app.transcripts.close(); // the worker has the environment it started with
     const database = new DatabaseSync(process.env.OPENCODE_DB);
     database.exec(\`CREATE TABLE session_v2 (id text PRIMARY KEY);
       CREATE TABLE session_message (id text PRIMARY KEY, session_id text, type text, seq integer, time_created integer, time_updated integer, data text)\`);

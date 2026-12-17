@@ -19,7 +19,7 @@ vi.mock('../../views/sidebar/page-lookups', async original => ({
   ...await original<object>(),
   byIdInPage: (id: string) => document.getElementById(id) ?? world.detached?.getElementById(id) ?? null,
 }));
-vi.mock('../nav/current-place', () => ({ currentPlace: () => world.place, currentFolder: () => world.folder }));
+vi.mock('../nav/current-place', () => ({ currentPlace: () => world.place, currentFolder: () => world.folder, placeInFront: () => ({ view: 'session', sessionId: 's1' }) }));
 vi.mock('./new-here', () => ({
   newHere: world.newHere, openNewMenu: world.openNewMenu, newTerminal: world.newTerminal, startCli: world.startCli,
   projectOf: (place: { project?: object } | null) => place?.project ?? null,
@@ -225,5 +225,5 @@ test('the main process is told the folder the user is in', () => {
   start();
   world.folder = '/work/app';
   asked(7);
-  expect(api.answerPlaceFolder).toHaveBeenCalledWith(7, '/work/app');
+  expect(api.answerPlaceFolder).toHaveBeenCalledWith(7, '/work/app', { view: 'session', sessionId: 's1' });
 });

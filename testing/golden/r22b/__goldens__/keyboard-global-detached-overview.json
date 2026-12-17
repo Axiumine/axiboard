@@ -195,38 +195,6 @@
         {
           "method": "resizeTerminal",
           "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
             "a1",
             100,
             30
@@ -352,7 +320,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 8
+      "pendingTimers": 9
     },
     {
       "step": "overview: the navigation keys in the main window's body",
@@ -437,7 +405,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "overview: keys that are not shortcuts in the main window's body",
@@ -474,7 +442,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "overview: Cmd+Shift+G twice in the main window's body",
@@ -549,7 +517,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "overview: _handled keys in the main window's body",
@@ -578,7 +546,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "overview: the navigation keys in the sidebar window's body",
@@ -663,7 +631,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 20
+      "pendingTimers": 21
     },
     {
       "step": "overview: keys that are not shortcuts in the sidebar window's body",
@@ -700,7 +668,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 20
+      "pendingTimers": 21
     },
     {
       "step": "overview: Cmd+Shift+G twice in the sidebar window's body",
@@ -775,7 +743,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 27
+      "pendingTimers": 28
     },
     {
       "step": "overview: _handled keys in the sidebar window's body",
@@ -804,7 +772,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 27
+      "pendingTimers": 28
     },
     {
       "step": "overview: the navigation keys in the sidebar window's search box",
@@ -997,7 +965,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 33
+      "pendingTimers": 34
     },
     {
       "step": "overview: keys that are not shortcuts in the sidebar window's search box",
@@ -1056,14 +1024,6 @@
         {
           "method": "resizeTerminal",
           "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
             "a1",
             100,
             30
@@ -1112,22 +1072,6 @@
         {
           "method": "resizeTerminal",
           "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
             "a1",
             100,
             30
@@ -1161,38 +1105,6 @@
           "method": "resizeTerminal",
           "args": [
             "a1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
             100,
             30
           ]
@@ -1338,7 +1250,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "overview: Cmd+Shift+G twice in the sidebar window's search box",
@@ -1413,7 +1325,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 15
+      "pendingTimers": 16
     },
     {
       "step": "overview: _handled keys in the sidebar window's search box",
@@ -1442,7 +1354,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 15
+      "pendingTimers": 16
     },
     {
       "step": "overview: the navigation keys in a textarea in the sidebar window",
@@ -1635,7 +1547,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 21
+      "pendingTimers": 22
     },
     {
       "step": "overview: keys that are not shortcuts in a textarea in the sidebar window",
@@ -1666,14 +1578,6 @@
         {
           "method": "getHarnesses",
           "args": []
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
         },
         {
           "method": "resizeTerminal",
@@ -1735,38 +1639,6 @@
           "method": "resizeTerminal",
           "args": [
             "a1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
             100,
             30
           ]
@@ -1910,7 +1782,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "overview: Cmd+Shift+G twice in a textarea in the sidebar window",
@@ -1985,7 +1857,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 15
+      "pendingTimers": 16
     },
     {
       "step": "overview: _handled keys in a textarea in the sidebar window",
@@ -2014,7 +1886,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 15
+      "pendingTimers": 16
     }
   ]
 }

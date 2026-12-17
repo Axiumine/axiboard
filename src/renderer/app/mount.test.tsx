@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { act } from 'react';
 import { useEffect } from 'react';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { IslandBoundary } from './IslandBoundary';
 import { isMounted, mountIsland, unmountIsland } from './mount';
 
 function Hello({ name, onMount }: { name: string; onMount?: () => () => void }) {
@@ -55,5 +56,67 @@ describe('mountIsland', () => {
     // StrictMode mounts, cleans up and mounts again in development.
     expect(log[log.length - 1]).toBe('cleanup');
     expect(log.filter((e) => e === 'mount').length).toBe(log.filter((e) => e === 'cleanup').length);
+  });
+});
+
+describe('a view that throws while it draws', () => {
+  const w = window as unknown as { api?: { reportPageError?: (entry: unknown) => void } };
+  const sent: { kind: string; message: string; where: string }[] = [];
+  const failing = { now: true };
+  const Bomb = () => {
+    if (failing.now) throw new Error('bad view');
+    return <p className="fine">drawn</p>;
+  };
+
+  beforeEach(() => {
+    sent.length = 0;
+    failing.now = true;
+    w.api = { reportPageError: (entry) => { sent.push(entry as (typeof sent)[number]); } };
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    delete w.api;
+    vi.restoreAllMocks();
+  });
+
+  const mountBomb = (): HTMLElement => {
+    const box = document.createElement('div');
+    document.body.appendChild(box);
+    mountIsland(box, <section><Bomb /></section>, { sync: true });
+    return box;
+  };
+
+  test('the container shows a short message with a button, and the error reaches the log with the views it came through', () => {
+    const box = mountBomb();
+    expect(box.querySelector('[role="alert"]')?.textContent).toBe('This part of the window could not be drawn.Draw it again');
+    expect(box.querySelector('section')).toBeNull();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ kind: 'render', message: 'bad view' });
+    expect(sent[0]?.where).toContain('Bomb');
+    expect(isMounted(box)).toBe(true);
+  });
+
+  test('the button draws the same view again: it fails again while it must, and shows once it can', () => {
+    const box = mountBomb();
+    const button = (): HTMLButtonElement => box.querySelector('button') as HTMLButtonElement;
+    act(() => button().click());
+    expect(box.querySelector('[role="alert"]')).not.toBeNull();
+    expect(sent).toHaveLength(2);
+    failing.now = false;
+    act(() => button().click());
+    expect(box.innerHTML).toBe('<section><p class="fine">drawn</p></section>');
+  });
+
+  test('mounting new content into the root that failed draws it normally', () => {
+    const box = mountBomb();
+    mountIsland(box, <Hello name="again" />, { sync: true });
+    expect(box.innerHTML).toBe('<p class="hello">Hello again</p>');
+    expect(sent).toHaveLength(1);
+  });
+
+  test('a stack React did not give is reported with no place', () => {
+    new IslandBoundary({}).componentDidCatch(new Error('x'), { componentStack: null });
+    expect(sent).toEqual([expect.objectContaining({ kind: 'render', where: '' })]);
   });
 });

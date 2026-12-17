@@ -51,6 +51,7 @@ export interface ProjectsDeps {
     getProject(id: string): { root?: string } | null | undefined;
     getTrack(id: string): { projectId: string; name: string } | null | undefined;
     setSessionAssignment(sessionId: string, projectId: string, trackId: string): unknown;
+    withImmediateTransaction<T>(fn: () => T): T;
   };
   deleteCachedFolder(folder: string): unknown;
   deleteSearchFolder(folder: string): unknown;
@@ -85,6 +86,33 @@ export interface ProjectsDeps {
   trustingNewFolders<A extends unknown[], R>(fn: (id: string, ...args: A) => Promise<R>): (id: string, ...args: A) => Promise<R>;
 }
 
+/**
+ * A project the user adds again is shown again. The saved settings are read and
+ * written in one transaction: the indexing worker saves them too (it restores a
+ * project that gets a new session), and its write must not be lost.
+ */
+function unhideProject(ctx: ProjectsDeps, projectPath: string): void {
+  ctx.dbModule.withImmediateTransaction(() => {
+    const global = ctx.getSetting('global') || {};
+    if (!global.hiddenProjects?.includes(projectPath)) return;
+    global.hiddenProjects = global.hiddenProjects.filter(p => p !== projectPath);
+    if (global.hiddenProjectTimestamps) delete global.hiddenProjectTimestamps[projectPath];
+    ctx.setSetting('global', global);
+  });
+}
+
+/** A project the user removes goes to the hidden ones, with the time it was hidden, in one transaction as above. */
+function hideProject(ctx: ProjectsDeps, projectPath: string): void {
+  ctx.dbModule.withImmediateTransaction(() => {
+    const global = ctx.getSetting('global') || {};
+    const hidden = global.hiddenProjects || [];
+    if (!hidden.includes(projectPath)) hidden.push(projectPath);
+    global.hiddenProjects = hidden;
+    global.hiddenProjectTimestamps = { ...(global.hiddenProjectTimestamps || {}), [projectPath]: Date.now() };
+    ctx.setSetting('global', global);
+  });
+}
+
 export function register(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
   // --- IPC: browse-folder ---
   const browse = async (event: IpcMainInvokeEvent, lastAdded: unknown, several: boolean): Promise<string[] | null> => {
@@ -103,21 +131,13 @@ export function register(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
   ipcMain.handle('browse-folders', (event: IpcMainInvokeEvent, lastAdded: unknown) => browse(event, lastAdded, true));
   // --- IPC: add-project ---
   ipcMain.handle('add-project', async (_event: unknown, projectPath: string) => {
-    const { LAST_ADDED_FOLDER_KEY, PROJECTS_DIR, encodeProjectPath, fs, getSetting, notifyRendererProjectsChanged, path, refreshFolder, setSetting } = ctx;
+    const { LAST_ADDED_FOLDER_KEY, PROJECTS_DIR, encodeProjectPath, fs, notifyRendererProjectsChanged, path, refreshFolder, setSetting } = ctx;
     try {
       // Validate the path exists and is a directory
       const stat = fs.statSync(projectPath);
       if (!stat.isDirectory()) return { error: 'Path is not a directory' };
 
-      // Unhide if previously hidden
-      const global = getSetting('global') || {};
-      if (global.hiddenProjects && global.hiddenProjects.includes(projectPath)) {
-        global.hiddenProjects = global.hiddenProjects.filter(p => p !== projectPath);
-        if (global.hiddenProjectTimestamps) {
-          delete global.hiddenProjectTimestamps[projectPath];
-        }
-        setSetting('global', global);
-      }
+      unhideProject(ctx, projectPath);
 
       // Create the corresponding folder in ~/.claude/projects/ so it persists
       const folder = encodeProjectPath(projectPath);
@@ -147,18 +167,9 @@ export function register(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
   });
   // --- IPC: remove-project ---
   ipcMain.handle('remove-project', (_event: unknown, projectPath: string) => {
-    const { deleteCachedFolder, deleteSearchFolder, deleteSetting, encodeProjectPath, getSetting, notifyRendererProjectsChanged, opencodeTools, setSetting } = ctx;
+    const { deleteCachedFolder, deleteSearchFolder, deleteSetting, encodeProjectPath, notifyRendererProjectsChanged, opencodeTools } = ctx;
     try {
-      // Add to hidden projects list
-      const global = getSetting('global') || {};
-      const hidden = global.hiddenProjects || [];
-      if (!hidden.includes(projectPath)) hidden.push(projectPath);
-      global.hiddenProjects = hidden;
-      global.hiddenProjectTimestamps = {
-        ...(global.hiddenProjectTimestamps || {}),
-        [projectPath]: Date.now(),
-      };
-      setSetting('global', global);
+      hideProject(ctx, projectPath);
 
       // Clean up DB cache and search index for this folder
       const folder = encodeProjectPath(projectPath);

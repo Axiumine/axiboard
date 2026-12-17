@@ -15,7 +15,7 @@ import { HeaderButton } from '@/components/HeaderButton';
 import { Sheet } from '@/components/Sheet';
 import type { EditorState, FindResult } from '@/editor/bridge';
 import { lineDiff } from '@/git/history';
-import { diffLines } from '@/git/model';
+import { diffLines, isFolderEntry } from '@/git/model';
 import { readEditFile, refreshGit, saveEditFile, stageFiles, stageLines, useCanEdit, useCanStage, type EditFile } from '@/git/stage-requests';
 import { canEdit, editNote } from '@axiboard/shared/git-change-actions';
 import {
@@ -46,13 +46,15 @@ export default function DiffScreen() {
   const change = code && status ? { path, code, status, indexStatus: code[0], worktreeStatus: code[1] } : null;
   const editable = useCanEdit() && !!side && canEdit(change);
   const [editing, setEditing] = useState(false);
+  // A folder listed as one entry has no diff to ask for; its row in the list stages it.
+  const folderEntry = isFolderEntry(path);
   const result = useQuery({
     queryKey: ['diff', projectId, folder, path, from, to, side],
     queryFn: () => from
       // The Git Graph sends both versions; the diff is worked out here.
       ? request<{ oldContent?: string; newContent?: string; error?: string }>('get-git-graph-file-diff-between', [projectId, folder, from, to || null, path])
       : request<SideDiff>('get-project-git-diff', [projectId, folder, path, ...(side ? [side] : [])]),
-    enabled: online && !!projectId && !!folder && !!path,
+    enabled: online && !!projectId && !!folder && !!path && !folderEntry,
     refetchOnMount: 'always',
   });
   const lines = useMemo(() => {
@@ -61,6 +63,15 @@ export default function DiffScreen() {
     return from ? lineDiff(data.oldContent || '', data.newContent || '') : diffLines(data.diff || '');
   }, [result.data, from, side]);
   const empty = !result.isLoading && !result.data?.error && !lines.length;
+
+  if (folderEntry) {
+    return (
+      <View style={styles.screen}>
+        <Stack.Screen options={{ title: path, headerRight: undefined }} />
+        <Text style={styles.empty}>A folder, listed as one entry: there is no diff of it.</Text>
+      </View>
+    );
+  }
 
   if (editing && change) {
     return (

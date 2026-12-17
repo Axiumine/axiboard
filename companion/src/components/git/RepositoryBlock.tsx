@@ -8,13 +8,14 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'rea
 
 import { CommitSheet } from '@/components/git/CommitSheet';
 import { FileIcon } from '@/components/files/FileIcon';
+import { UnreadRepository } from '@/components/git/UnreadRepository';
 import { Sheet } from '@/components/Sheet';
 import { expectedBranch } from '@/git/commit';
 import { changeMenu, sectionChangesIn, type ChangeMenuAction } from '@/git/change-menu';
-import { STATUS_COLORS, statusLetter, treeRows, type Change, type Repository, type TreeRow } from '@/git/model';
+import { STATUS_COLORS, isFolderEntry, statusLetter, treeRows, type Change, type Repository, type TreeRow } from '@/git/model';
 import { discardFiles, ignorePaths, refreshGit, refreshRepo, stageFiles, useCanCommit, useCanDiscard, useCanIgnore } from '@/git/stage-requests';
 import { letterColor, sectionPaths, sideLetter, stagingSections, pathsToStage, type Section, type Side } from '@/git/staging';
-import { discardQuestion, discardTargets, untrackQuestion, type ChangeTarget } from '@axiboard/shared/git-change-actions';
+import { discardQuestion, discardTargets, ignoreFolderQuestion, untrackQuestion, type ChangeTarget } from '@axiboard/shared/git-change-actions';
 import { relativeTime, shortProjectPath } from '@/sessions/model';
 import { colors, spacing } from '@/theme';
 
@@ -93,14 +94,22 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
     ]));
   };
 
-  /** Add a file or folder to .gitignore; taking it out of Git too asks first. */
+  /** Add a file or folder to .gitignore; taking it out of Git too asks first, and so does a whole folder shown as one row. */
   const ignore = (target: ChangeTarget, untrack: boolean, key: string) => {
-    const run = () => act(key, () => ignorePaths(projectId, repo.path, [target.path], untrack), 'Could not add to .gitignore');
+    const run = (folders?: string[]) => act(key, async () => {
+      const asked = await ignorePaths(projectId, repo.path, [target.path], untrack, folders);
+      if (!asked.length) return;
+      const question = ignoreFolderQuestion(asked);
+      Alert.alert(question.title, question.detail, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: question.confirm, style: 'destructive', onPress: () => run(asked.map((item) => item.path)) },
+      ]);
+    }, 'Could not add to .gitignore');
     if (!untrack) { run(); return; }
     const question = untrackQuestion(target.path.split('/').pop() || target.path, target.dir);
     setTimeout(() => Alert.alert(question.title, question.detail, [
       { text: 'Cancel', style: 'cancel' },
-      { text: question.confirm, style: 'destructive', onPress: run },
+      { text: question.confirm, style: 'destructive', onPress: () => run() },
     ]));
   };
 
@@ -150,8 +159,9 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
           accessibilityRole="button"
           accessibilityLabel={`${change.path}${section ? `, ${section.title}` : ''}`}
         >
-          <FileIcon name={change.path.split('/').pop() || row.name} size={18} />
+          <FileIcon name={change.path.split('/').filter(Boolean).pop() || row.name} dir={isFolderEntry(change.path)} size={18} />
           <Text style={styles.path} numberOfLines={1}>{row.name}</Text>
+          {isFolderEntry(change.path) ? <Text style={styles.staged}>folder</Text> : null}
           {!section && change.staged ? <Text style={styles.staged}>staged</Text> : null}
           <Text style={[styles.letter, { color }]}>{letter}</Text>
         </Pressable>
@@ -174,12 +184,15 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
   return (
     <View style={embedded ? styles.embedded : styles.repo}>
       {embedded ? null : <Text style={styles.repoName}>{shortProjectPath(repo.path)}</Text>}
-      {!repo.git ? <Text style={styles.meta}>Not a git repository.</Text> : (
+      {repo.error ? <UnreadRepository projectId={projectId} folder={repo.path} error={repo.error} /> : null}
+      {!repo.git ? <Text style={styles.meta}>Not a git repository.</Text> : null}
+      {repo.git && !repo.error ? (
         <>
           <Text style={styles.meta}>
             {[repo.detached ? `detached at ${repo.head?.slice(0, 7)}` : repo.branch, sync, repo.operation ? `${repo.operation} in progress` : null,
               repo.stats && (repo.stats.insertions || repo.stats.deletions) ? `+${repo.stats.insertions} −${repo.stats.deletions}` : null].filter(Boolean).join(' · ')}
           </Text>
+          {repo.untrackedFolded ? <Text style={styles.meta}>Too many untracked files to list them one by one: each untracked folder is shown as one entry.</Text> : null}
           {embedded ? null : (
             <Pressable onPress={() => router.push({ pathname: '/graph', params: { projectId, folder: repo.path } })} style={styles.graphLink} accessibilityRole="button">
               <Text style={styles.link}>Git Graph</Text>
@@ -245,7 +258,7 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
           <Sheet
             visible={!!menu}
             title={menu?.target.path}
-            options={menu ? changeMenu(menu.section, menu.target, changes, { stage: canStage, discard: canDiscard, ignore: canIgnore }).map((entry) => ({
+            options={menu ? changeMenu(menu.section, menu.target, changes, { stage: canStage, discard: canDiscard, ignore: canIgnore, folded: repo.untrackedFolded }).map((entry) => ({
               label: entry.label,
               destructive: entry.destructive,
               onPress: () => runMenu(menu.section, menu.target, entry.action),
@@ -273,7 +286,7 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
             </>
           )}
         </>
-      )}
+      ) : null}
     </View>
   );
 }

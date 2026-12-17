@@ -7,14 +7,16 @@
 // Each file goes at the top of the Files tab's opened files, as a file dropped
 // on the sidebar does, and opens in a window of its own (file-window.ts); the
 // main window stays as it is. Files that come before the app is ready wait.
+// What cannot be opened is logged and told to the user in a message box.
 
 import path from 'path';
 import { fileURLToPath } from 'url';
+import type { BrowserWindow, Dialog } from 'electron';
 import type { OpenedFilesState } from '../opened-files';
 
 export interface OpenWithDeps {
   openedFiles: {
-    checkDroppedPaths(paths: unknown): { files: string[]; rejected: { filePath: string; reason: string }[] };
+    checkDroppedPaths(paths: unknown): Promise<{ files: string[]; rejected: { filePath: string; reason: string }[] }>;
     addOpened(state: unknown, filePaths: unknown): OpenedFilesState;
   };
   readOpenedFilesState(): OpenedFilesState;
@@ -22,6 +24,21 @@ export interface OpenWithDeps {
   openFileWindow(filePath: string, options: { reuse: boolean }): boolean;
   emit(channel: string): void;
   log: { warn(...args: unknown[]): void };
+  dialog: Pick<Dialog, 'showMessageBox'>;
+  mainWindow: BrowserWindow | null;
+}
+
+/** The files that were not opened, and why: logged, and told in a message box nothing waits for. */
+function tellRefused({ log, dialog, mainWindow }: OpenWithDeps, rejected: readonly { filePath: string; reason: string }[]): void {
+  if (!rejected.length) return;
+  for (const { filePath, reason } of rejected) log.warn(`[open-with] not opened: ${filePath} (${reason})`);
+  const options = {
+    type: 'warning' as const,
+    message: rejected.length === 1 ? 'This item could not be opened' : 'These items could not be opened',
+    detail: rejected.map(({ filePath, reason }) => `${filePath}\n${reason}`).join('\n\n'),
+  };
+  const window = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
+  void (window ? dialog.showMessageBox(window, options) : dialog.showMessageBox(options));
 }
 
 /**
@@ -46,27 +63,35 @@ export function createOpenWith(get: () => OpenWithDeps) {
   let isReady = false;
   const waiting: string[] = [];
 
-  function openNow(paths: readonly string[]): void {
+  async function openNow(paths: readonly string[]): Promise<void> {
     if (!paths.length) return;
     const deps = get();
-    const { files, rejected } = deps.openedFiles.checkDroppedPaths([...paths]);
-    for (const { filePath, reason } of rejected) deps.log.warn(`[open-with] not opened: ${filePath} (${reason})`);
+    const { files, rejected } = await deps.openedFiles.checkDroppedPaths([...paths]);
+    // Read again: the window may not be the one there was before a long look.
+    tellRefused(get(), rejected);
     if (!files.length) return;
-    deps.saveOpenedFilesState(deps.openedFiles.addOpened(deps.readOpenedFilesState(), files), { reindex: true });
+    const described = deps.saveOpenedFilesState(deps.openedFiles.addOpened(deps.readOpenedFilesState(), files), { reindex: true });
     deps.emit('opened-files-changed');
     for (const file of files) deps.openFileWindow(file, { reuse: true });
+    // Saved and opened at once; the lists' description, which looks the files up, fails here if it does.
+    await described;
+  }
+
+  /** openNow, whose failure is logged: what hands a file over does not wait for it. */
+  function openLogged(paths: readonly string[]): void {
+    openNow(paths).catch((err: unknown) => get().log.warn(`[open-with] ${(err as Error).message}`));
   }
 
   return {
     /** Open these files now, or once the app is ready. */
     open(paths: readonly string[]): void {
-      if (isReady) openNow(paths);
+      if (isReady) openLogged(paths);
       else waiting.push(...paths);
     },
     /** The app is ready: the files that came before it open now, in order. */
     ready(): void {
       isReady = true;
-      openNow(waiting.splice(0));
+      openLogged(waiting.splice(0));
     },
   };
 }

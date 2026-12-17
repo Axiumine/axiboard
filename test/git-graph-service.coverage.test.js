@@ -276,14 +276,24 @@ test('a working-tree watch that cannot start leaves the polling alone, and a wat
 });
 
 test('a watch that nobody asks for any more is dropped by the sweep, and one asked again is kept', { skip }, async () => {
-  const { events } = setup({ repoWatchIdleSweepMs: 15, repoWatchIdleMaxMs: 150 });
+  // The clock and the sweep are the test's own, so a loaded computer cannot make a watch look idle sooner or later.
+  const SWEEP_MS = 60000;
+  const intervals = [];
+  const realSetInterval = global.setInterval;
+  mock.method(global, 'setInterval', (fn, ms, ...rest) => { intervals.push({ fn, ms }); return realSetInterval(fn, ms, ...rest); });
+  const { events } = setup({ repoWatchIdleSweepMs: SWEEP_MS, repoWatchIdleMaxMs: 150 });
   const kept = makeRepo();
   const idle = makeRepo();
-  const asking = setInterval(() => { void service.ensureRepoWatch(kept); }, 20);
+  mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
   try {
     await service.ensureRepoWatch(idle);
     await service.ensureRepoWatch(kept);
-    await sleep(400);
+    mock.timers.tick(100);
+    await service.ensureRepoWatch(kept); // asked again: its idle time starts over
+    mock.timers.tick(100); // idle for 200 ms, the kept one for 100: the limit is 150
+    intervals.find(interval => interval.ms === SWEEP_MS).fn();
+  } finally { mock.timers.reset(); }
+  try {
     fs.writeFileSync(path.join(idle, 'a.txt'), 'a\n');
     gitIn(idle, 'add', 'a.txt');
     gitIn(idle, 'commit', '-q', '-m', 'idle moves');
@@ -295,7 +305,7 @@ test('a watch that nobody asks for any more is dropped by the sweep, and one ask
     const changed = repo => events.filter(e => e.channel === 'git-graph-repo-changed' && e.args[0] === repo);
     assert.equal(changed(idle).length, 0, 'the idle one was dropped before it moved');
     assert.ok(changed(kept).length >= 1, 'the one asked again was kept');
-  } finally { clearInterval(asking); rm(kept); rm(idle); }
+  } finally { rm(kept); rm(idle); }
 });
 
 // The sweep test above leaves a short idle limit in the service: the watches below need a long one.

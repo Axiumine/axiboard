@@ -10,6 +10,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const cp = require('child_process');
 const { run: git } = require(srcPaths.file('git'));
 const { findFilesByName, wantedSuffix, clearFileNameCache, MAX_MATCHES } = require(srcPaths.file('file-name-search'));
 
@@ -47,6 +48,23 @@ test('a Git checkout offers what Git knows and the untracked files it does not i
   assert.equal(found[0].filePath, path.join(dir, 'src', 'view.ts'));
   assert.equal(found[0].folder, dir);
   assert.deepEqual(await findFilesByName('ignored.ts', [dir]), []);
+});
+
+test('a git that does not answer in time gives the folder no files, and is not waited for', async (t) => {
+  const dir = folder(t);
+  put(dir, 'a.ts');
+  const children = [];
+  t.mock.method(cp, 'execFile', () => {
+    const child = { stdin: { end() {} }, kill() { child.killed = true; } };
+    children.push(child);
+    return child;
+  });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const pending = findFilesByName('a.ts', [dir]);
+  t.mock.timers.tick(60000);
+  assert.deepEqual(await pending, [], 'the walk of a folder that stalls would stall too');
+  assert.equal(children.length, 1);
+  assert.equal(children[0].killed, true);
 });
 
 test('a plain folder is walked, minus the folders an editor leaves out, at a folder boundary, the shallow files first', async (t) => {

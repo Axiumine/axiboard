@@ -7,6 +7,7 @@
 // page asks.
 
 import type { BrowserWindow } from 'electron';
+import { logLoad } from './page-load';
 import type { PageWindowSpec } from './page-windows';
 
 interface CommandsWindowInfo {
@@ -64,7 +65,7 @@ function createCommandsWindow(
     const title = text(info!.title, 200);
     const win = createPageWindow('commands', { ...COMMANDS_WINDOW_SPEC, title: title ? `Commands · ${title}` : COMMANDS_WINDOW_SPEC.title }, { offset: 24 * commandsWindows.size });
     commandsWindows.set(sessionId, win);
-    void win.loadFile(appPaths.page('commands.html'), { query: { session: sessionId, title, ...aboutSession(info!) } });
+    logLoad(win.loadFile(appPaths.page('commands.html'), { query: { session: sessionId, title, ...aboutSession(info!) } }), 'the commands window');
     win.on('closed', () => { if (commandsWindows.get(sessionId) === win) commandsWindows.delete(sessionId); });
     return true;
   }

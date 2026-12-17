@@ -9,9 +9,10 @@ import type { Shell } from 'electron';
 import type * as FsModule from 'fs';
 import type * as PathModule from 'path';
 import type { IpcMainLike } from './handler-types';
+import { register as registerPageLog } from './page-log';
 
 export interface ShellDeps {
-  log: { info(...args: unknown[]): void };
+  log: { info(...args: unknown[]): void; warn(...args: unknown[]): void; error(...args: unknown[]): void };
   shell: Pick<Shell, 'openExternal' | 'openPath'>;
   path: Pick<typeof PathModule, 'resolve'>;
   fs: Pick<typeof FsModule, 'existsSync' | 'statSync'>;
@@ -19,6 +20,8 @@ export interface ShellDeps {
 }
 
 export function register(ipcMain: IpcMainLike, get: () => ShellDeps): void {
+  // The page's own errors, for the log (page-log.ts), are registered with the other small handlers.
+  registerPageLog(ipcMain, get);
   ipcMain.handle('open-external', (_event: unknown, url: string) => {
     const { log, shell } = get();
     log.info('[open-external IPC]', url);

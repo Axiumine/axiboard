@@ -29,13 +29,14 @@
 // nothing starts.
 
 import path from 'path';
-import { pathToFileURL } from 'url';
 import childProcess from 'child_process';
-import type { ChildProcessWithoutNullStreams, SpawnOptionsWithoutStdio } from 'child_process';
-import { serverForFile, DEFAULT_TIMEOUT } from './servers';
+import type { ChildProcessWithoutNullStreams } from 'child_process';
+import { serverForFile } from './servers';
 import type { ServerDef } from './servers';
 
 import { encodeMessage, MessageReader } from './framing';
+import { describeSession, newSession, spawnServer } from './session';
+import type { LocatedServer, LspSessionInfo, LspState, Place, Session, SpawnFn } from './session';
 
 type Timer = ReturnType<typeof setTimeout>;
 
@@ -70,22 +71,16 @@ export interface RpcMessage {
   error?: { message?: string };
 }
 
-export interface LocatedServer { bin: string; path: string; args: string[] }
-
-interface Place { projectId: string; folder: string }
-
 export interface ProjectServersLike {
   folderOf(filePath: string): Place | null | undefined;
   isEnabled(projectId: string, serverId: string): Promise<boolean>;
 }
 
 type OwnerId = number;
+type Opened = Session | 'not-installed' | 'too-many';
 type SendFn = (ownerId: OwnerId, channel: string, ...args: unknown[]) => void;
 type LocateFn = (server: ServerDef, context: { root: string; dataDir: string }) => Promise<LocatedServer | null | undefined>;
-type SpawnFn = (file: string, args: string[], options: SpawnOptionsWithoutStdio) => ChildProcessWithoutNullStreams;
 interface Logger { info?: (message: string) => void; warn?: (message: string) => void }
-
-export type LspState = 'starting' | 'ready' | 'indexing' | 'restarted' | 'error' | 'stopped';
 
 export interface LspManagerOptions {
   projectServers: ProjectServersLike;
@@ -100,19 +95,6 @@ export interface LspManagerOptions {
   now?: () => number;
   setTimer?: (fn: () => void, ms: number) => Timer;
   clearTimer?: (timer: Timer) => void;
-}
-
-export interface LspSessionInfo {
-  sessionId: string;
-  serverId: string;
-  label: string;
-  languageId: string;
-  rootUri: string;
-  folder: string;
-  projectId: string;
-  state: LspState;
-  message: string;
-  timeout: number;
 }
 
 export interface LspUnavailable {
@@ -132,33 +114,6 @@ export interface LspSessionSummary {
   folder: string;
   state: LspState;
   openDocs: number;
-}
-
-interface Session {
-  id: string;
-  key: string;
-  ownerId: OwnerId;
-  server: ServerDef;
-  located: LocatedServer;
-  folder: string;
-  projectId: string;
-  rootUri: string;
-  openDocs: Set<unknown>;
-  progress: Map<unknown, string>;
-  crashes: number[];
-  lastUsed: number;
-  state: LspState;
-  message: string;
-  stopping?: boolean;
-  stopReason?: string;
-  stopped?: Promise<void>;
-  onStopped?: () => void;
-  child?: ChildProcessWithoutNullStreams | null;
-  reader?: MessageReader;
-  awaitingInitialize?: boolean;
-  initializeId?: string | number | null;
-  idleTimer?: Timer | null;
-  killTimers?: Timer[];
 }
 
 export interface LspManager {
@@ -246,6 +201,7 @@ export function createLspManager({
   now = Date.now, setTimer = setTimeout, clearTimer = clearTimeout,
 }: LspManagerOptions): LspManager {
   const sessions = new Map<string, Session>(); // sessionId → session
+  const opening = new Map<string, Promise<Opened>>(); // key → the start in progress
   let nextId = 1;
   let logBudget = { minute: 0, lines: 0 };
 
@@ -262,21 +218,6 @@ export function createLspManager({
     send(s.ownerId, 'lsp-state', s.id, { state, message, label: s.server.label });
   }
 
-  function describe(s: Session, languageId: string): LspSessionInfo {
-    return {
-      sessionId: s.id,
-      serverId: s.server.id,
-      label: s.server.label,
-      languageId,
-      rootUri: s.rootUri,
-      folder: s.folder,
-      projectId: s.projectId,
-      state: s.state,
-      message: s.message,
-      timeout: s.server.timeout || DEFAULT_TIMEOUT,
-    };
-  }
-
   function live(): Session[] {
     return [...sessions.values()].filter(s => !s.stopping);
   }
@@ -285,7 +226,8 @@ export function createLspManager({
   function makeRoom(): boolean {
     const running = live();
     if (running.length < MAX_SERVERS) return true;
-    const idle = running.filter(s => s.openDocs.size === 0).sort((a, b) => a.lastUsed - b.lastUsed);
+    // A server whose start is in progress is not idle: a window is about to use it.
+    const idle = running.filter(s => s.openDocs.size === 0 && !opening.has(s.key)).sort((a, b) => a.lastUsed - b.lastUsed);
     if (!idle.length) return false;
     stopSession(idle[0], 'Closed to make room for another language server');
     return true;
@@ -306,33 +248,34 @@ export function createLspManager({
     if (!place) return { unavailable: 'outside-project', ...base };
     if (!(await projectServers.isEnabled(place.projectId, server.id))) return { unavailable: 'off', projectId: place.projectId, ...base };
     const key = `${ownerId}|${server.id}|${place.folder}`;
+    const got = await obtain(key, server, place, ownerId);
+    if (got === 'not-installed') return { unavailable: got, projectId: place.projectId, install: server.install, command: server.commands[0].bin, ...base };
+    if (got === 'too-many') return { unavailable: got, projectId: place.projectId, ...base };
+    return describeSession(got, languageId);
+  }
+
+  /** The session for `key`: the one that runs, or a new one. Windows that ask together share one start. */
+  function obtain(key: string, server: ServerDef, place: Place, ownerId: OwnerId): Promise<Opened> {
+    const starting = opening.get(key);
+    if (starting) return starting;
     const existing = [...sessions.values()].find(s => s.key === key && !s.stopping);
     if (existing) {
       existing.lastUsed = now();
-      return describe(existing, languageId);
+      return Promise.resolve(existing);
     }
+    const flight = launch(key, server, place, ownerId).finally(() => opening.delete(key));
+    opening.set(key, flight);
+    return flight;
+  }
+
+  async function launch(key: string, server: ServerDef, place: Place, ownerId: OwnerId): Promise<Opened> {
     const located = await locate(server, { root: place.folder, dataDir });
-    if (!located) return { unavailable: 'not-installed', projectId: place.projectId, install: server.install, command: server.commands[0].bin, ...base };
-    if (!makeRoom()) return { unavailable: 'too-many', projectId: place.projectId, ...base };
-    const s: Session = {
-      id: `lsp-${nextId++}`,
-      key,
-      ownerId,
-      server,
-      located,
-      folder: place.folder,
-      projectId: place.projectId,
-      rootUri: pathToFileURL(place.folder).href.replace(/\/$/, ''),
-      openDocs: new Set(),
-      progress: new Map(),
-      crashes: [],
-      lastUsed: now(),
-      state: 'starting',
-      message: '',
-    };
+    if (!located) return 'not-installed';
+    if (!makeRoom()) return 'too-many';
+    const s = newSession({ id: `lsp-${nextId++}`, key, ownerId, server, located, now: now() }, place);
     sessions.set(s.id, s);
     await start(s);
-    return describe(s, languageId);
+    return s;
   }
 
   async function start(s: Session): Promise<void> {
@@ -341,14 +284,11 @@ export function createLspManager({
     s.awaitingInitialize = true;
     s.initializeId = null;
     s.progress.clear();
-    const childEnv = await env();
-    const isScript = platform === 'win32' && /\.(cmd|bat)$/i.test(s.located.path);
-    const quote = (arg: string): string => (/[\s"]/.test(arg) ? `"${arg.replace(/"/g, '\\"')}"` : arg);
     let child: ChildProcessWithoutNullStreams;
     try {
-      child = isScript
-        ? spawn(`"${s.located.path}"`, s.located.args.map(quote), { cwd: s.folder, env: childEnv, shell: true, windowsHide: true })
-        : spawn(s.located.path, s.located.args, { cwd: s.folder, env: childEnv, windowsHide: true });
+      const childEnv = await env();
+      if (!sessions.has(s.id)) return; // stopped while it started: nothing is left to run
+      child = spawnServer(spawn, s.located, { cwd: s.folder, env: childEnv, platform });
     } catch (err) {
       setState(s, 'error', `Could not start ${s.located.bin}: ${(err as Error).message}`);
       return;
@@ -365,6 +305,8 @@ export function createLspManager({
       for (const text of messages) fromServer(s, text);
     });
     child.stderr.on('data', (chunk: Buffer) => logServer(s, chunk));
+    // A server that died under a write reports it here, later: without a listener that is an uncaught exception.
+    child.stdin.on('error', (err: Error) => logServer(s, `write failed: ${err.message}`));
     child.on('error', (err: Error) => {
       if (s.child !== child) return;
       setState(s, 'error', `Could not start ${s.located.bin}: ${err.message}`);

@@ -38,8 +38,12 @@ interface Moment {
   p: Palette;
   catalog: CommandCatalog;
   settings: InstallerSettings;
+  runs: InstallersState['runs'];
   sessionId: string;
 }
+
+/** What is asked before an action; with `expect`, in a dialog. */
+type Question = Pick<Confirm, 'question' | 'expect'>;
 
 /** The categories the list was narrowed to the last time; null is all of them. */
 function rememberedCategories(): string[] | null {
@@ -174,15 +178,16 @@ export class InstallersController {
     const asked = at.p.confirm;
     this.error = null;
     at.p.confirm = null;
-    if (requested === 'confirm') {
-      if (asked) await this.run(asked.action, at);
+    if (requested === 'cancel' || requested === 'confirm') {
+      this.owner.render(true);
+      if (asked && requested === 'confirm') await this.run(asked.action, at);
       return;
     }
     const first = at.catalog.target === 'agent' ? 'insert' : 'copy';
     const action = requested === 'primary' ? first : requested;
     const question = this.question(action, at);
     if (!question) { await this.run(action, at); return; }
-    at.p.confirm = { id: at.installer.id, action: action as Confirm['action'], question };
+    at.p.confirm = { id: at.installer.id, action: action as Confirm['action'], ...question };
     this.owner.render(true);
   }
 
@@ -190,23 +195,29 @@ export class InstallersController {
     const p = this.owner.palette;
     const installer = this.selected();
     if (!p?.catalog || !this.list || !installer) return null;
-    return { installer, p, catalog: p.catalog, settings: this.list.settings, sessionId: this.owner.target()?.sessionId ?? p.sessionId };
+    return { installer, p, catalog: p.catalog, settings: this.list.settings, runs: this.list.runs, sessionId: this.owner.target()?.sessionId ?? p.sessionId };
   }
 
   /** What to ask before an action, or null when it can be done at once. */
-  private question(action: string, at: Moment): string | null {
+  private question(action: string, at: Moment): Question | null {
     const { installer: { url, origin }, settings } = at;
-    const { name } = nameOf(url);
     if (action === 'insert') return this.insertQuestion(at);
-    if (action === 'delete') return `Delete ${name} from the list?${origin === 'own' ? '' : ' Restore defaults in Settings → Installers brings it back.'}`;
+    if (action === 'delete') return { question: `Delete ${nameOf(url).name} from the list?${origin === 'own' ? '' : ' Restore defaults in Settings → Installers brings it back.'}` };
     if (!settings.confirm) return null;
-    if (action === 'run' && this.canRun(at)) return `Install ${name} now? The agent follows the steps of ${url}.`;
-    return action === 'background' ? this.backgroundQuestion(name, at) : null;
+    if (action === 'run' && this.canRun(at)) return this.runQuestion(at);
+    return action === 'background' ? this.backgroundQuestion(at) : null;
   }
 
-  private insertQuestion({ catalog, sessionId }: Moment): string | null {
-    if (this.owner.state(sessionId) === 'attention') return CatalogModel.stateNotice(AS_COMMAND, 'attention');
-    return this.hidesPrompt(catalog.cli) ? `${NO_PROMPT}, and what you insert would answer it.` : null;
+  private insertQuestion({ catalog, sessionId }: Moment): Question | null {
+    if (this.owner.state(sessionId) === 'attention') return { question: CatalogModel.stateNotice(AS_COMMAND, 'attention') };
+    return this.hidesPrompt(catalog.cli) ? { question: `${NO_PROMPT}, and what you insert would answer it.` } : null;
+  }
+
+  private runQuestion({ installer, catalog }: Moment): Question {
+    return {
+      question: `The install prompt is typed in this session and sent. ${cliName(catalog.cli)} follows the steps of ${installer.url}.`,
+      expect: 'You follow the install in the terminal of the session, where the agent can ask you something, and its answer there says how it went.',
+    };
   }
 
   /**
@@ -222,10 +233,15 @@ export class InstallersController {
     return !read.confident && read.text === '';
   }
 
-  private backgroundQuestion(name: string, { installer, catalog, settings }: Moment): string {
+  private backgroundQuestion({ installer, catalog, settings, runs }: Moment): Question {
     const folder = this.owner.target()?.session.projectPath;
     const where = folder ? `in ${folder}` : "in this session's folder";
-    return `Install ${name} in the background? ${cliName(engineFor(settings, catalog.cli))} follows the steps of ${installer.url} ${where} with every permission given, and cannot ask you anything.`;
+    const limit = `${settings.timeoutMin} minutes`;
+    const waits = Object.values(runs).some(isUnderWay) ? ` Another install is under way: this one waits for it to end, and its ${limit} count from then.` : '';
+    return {
+      question: `${cliName(engineFor(settings, catalog.cli))} follows the steps of ${installer.url} ${where}, out of sight and with every permission given. It cannot ask you anything.`,
+      expect: `Within ${limit} a notification tells you how it went. An install that takes longer is stopped, and the notification says so.${waits} You can change the limit in Settings → Installers.`,
+    };
   }
 
   private canRun({ catalog, sessionId }: Moment): boolean {

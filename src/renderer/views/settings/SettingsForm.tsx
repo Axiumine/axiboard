@@ -26,7 +26,7 @@ export const FALLBACKS: Record<string, unknown> = {
   visibleSessionCount: 10, sessionMaxAgeDays: 3, navBackDepth: 20, appTheme: 'axiboard', uiFont: 'default', codeFont: 'default', mcpEmulation: true, ideBasePort: 49746, shellProfile: 'auto',
   desktopNotifications: true,
   agentSessions: true, agentSessionsMaxChildren: 6, agentSessionsMaxDepth: 2, agentSessionsMaxRunning: 10,
-  agentSessionsGuard: false, agentSessionsForbid: '',
+  agentSessionsRead: 'squad', agentSessionsGuard: false, agentSessionsForbid: '',
 };
 
 export type Settings = Record<string, unknown>;
@@ -132,6 +132,43 @@ function Toggle({ id, on, disabled, className, data }: { id?: string; on: boolea
   return <label className="settings-toggle"><input type="checkbox" id={id} className={className} defaultChecked={on} disabled={disabled} {...data} /><span className="settings-toggle-slider"></span></label>;
 }
 
+/** Sessions that start sessions: whether they may, how far, and what they may read of each other. A folder sets only the first. */
+function AgentSessionsSection() {
+  const { d, fieldValue, usesGlobal } = useCtx();
+  return (
+    <div className="settings-section">
+      <div className="settings-section-title">Sessions started by sessions</div>
+      <Field name="agentSessions" label="Let sessions start other sessions" description="Sessions get Axiboard's tools to start sessions in your projects, read them and message them.">
+        <Toggle id="sv-agent-sessions" on={!!fieldValue('agentSessions')} disabled={usesGlobal('agentSessions')} />
+      </Field>
+      {d.isProject ? null : (
+        <>
+          <Field slot="agentSessionsMaxChildren" label="Most sessions one session can start" description="Counts every session it has started, including those that have ended.">
+            <input type="number" className="settings-input settings-input-compact" id="sv-agent-sessions-max-children" min="1" max="1000" defaultValue={String(fieldValue('agentSessionsMaxChildren'))} />
+          </Field>
+          <Field slot="agentSessionsMaxDepth" label="Most levels of sessions started by sessions" description="With 1, a session started by another session cannot start more.">
+            <input type="number" className="settings-input settings-input-compact" id="sv-agent-sessions-max-depth" min="1" max="1000" defaultValue={String(fieldValue('agentSessionsMaxDepth'))} />
+          </Field>
+          <Field slot="agentSessionsMaxRunning" label="Most sessions started by sessions running at once" description="Across all projects. Sessions you start yourself do not count.">
+            <input type="number" className="settings-input settings-input-compact" id="sv-agent-sessions-max-running" min="1" max="1000" defaultValue={String(fieldValue('agentSessionsMaxRunning'))} />
+          </Field>
+          <Field slot="agentSessionsRead" label="What sessions can read of other sessions" description="What was said in them, and what their agents tell you. A session always sees the names and the state of those of its project.">
+            <select className="settings-select" id="sv-agent-sessions-read" defaultValue={selectedValue(SettingsModel.SESSION_READ_CHOICES.map(c => c.value as string), fieldValue('agentSessionsRead'))}>
+              {SettingsModel.SESSION_READ_CHOICES.map(c => <option key={String(c.value)} value={String(c.value)}>{c.label}</option>)}
+            </select>
+          </Field>
+          <Field slot="agentSessionsGuard" label="Hold dangerous commands in Claude sessions started by sessions" description="Checks Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.">
+            <Toggle id="sv-agent-sessions-guard" on={!!fieldValue('agentSessionsGuard')} />
+          </Field>
+          <Field slot="agentSessionsForbid" label="Commands to hold (one regular expression per line; empty for the built-in list)" wide description="Start an exception with !, a comment with #.">
+            <textarea className="settings-input sv-rules" id="sv-agent-sessions-forbid" rows={6} maxLength={8000} spellCheck={false} defaultValue={String(fieldValue('agentSessionsForbid') ?? '')}></textarea>
+          </Field>
+        </>
+      )}
+    </div>
+  );
+}
+
 function AgentsSections() {
   const { d, fieldValue, usesGlobal } = useCtx();
   const off = (name: string) => usesGlobal(name);
@@ -195,31 +232,7 @@ function AgentsSections() {
         </Field>
       </div>
 
-      <div className="settings-section">
-        <div className="settings-section-title">Sessions started by sessions</div>
-        <Field name="agentSessions" label="Let sessions start other sessions" description="Sessions get Axiboard's tools to start sessions in your projects, read them and message them.">
-          <Toggle id="sv-agent-sessions" on={!!fieldValue('agentSessions')} disabled={off('agentSessions')} />
-        </Field>
-        {d.isProject ? null : (
-          <>
-            <Field slot="agentSessionsMaxChildren" label="Most sessions one session can start" description="Counts every session it has started, including those that have ended.">
-              <input type="number" className="settings-input settings-input-compact" id="sv-agent-sessions-max-children" min="1" max="1000" defaultValue={String(fieldValue('agentSessionsMaxChildren'))} />
-            </Field>
-            <Field slot="agentSessionsMaxDepth" label="Most levels of sessions started by sessions" description="With 1, a session started by another session cannot start more.">
-              <input type="number" className="settings-input settings-input-compact" id="sv-agent-sessions-max-depth" min="1" max="1000" defaultValue={String(fieldValue('agentSessionsMaxDepth'))} />
-            </Field>
-            <Field slot="agentSessionsMaxRunning" label="Most sessions started by sessions running at once" description="Across all projects. Sessions you start yourself do not count.">
-              <input type="number" className="settings-input settings-input-compact" id="sv-agent-sessions-max-running" min="1" max="1000" defaultValue={String(fieldValue('agentSessionsMaxRunning'))} />
-            </Field>
-            <Field slot="agentSessionsGuard" label="Hold dangerous commands in Claude sessions started by sessions" description="Checks Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.">
-              <Toggle id="sv-agent-sessions-guard" on={!!fieldValue('agentSessionsGuard')} />
-            </Field>
-            <Field slot="agentSessionsForbid" label="Commands to hold (one regular expression per line; empty for the built-in list)" wide description="Start an exception with !, a comment with #.">
-              <textarea className="settings-input sv-rules" id="sv-agent-sessions-forbid" rows={6} maxLength={8000} spellCheck={false} defaultValue={String(fieldValue('agentSessionsForbid') ?? '')}></textarea>
-            </Field>
-          </>
-        )}
-      </div>
+      <AgentSessionsSection />
     </>
   );
 }

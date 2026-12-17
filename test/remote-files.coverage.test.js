@@ -35,7 +35,7 @@ test('a save, a read and a download of a file that fails in the middle are answe
   fs.writeFileSync(path.join(dir, 'a.txt'), 'text');
   const write = fs.writeFileSync;
   t.mock.method(fs, 'writeFileSync', (target, ...rest) => {
-    if (String(target).endsWith('a.txt')) throw Object.assign(new Error('EROFS: read-only file system'), { code: 'EROFS' });
+    if (String(target).includes('a.txt')) throw Object.assign(new Error('EROFS: read-only file system'), { code: 'EROFS' });
     return write(target, ...rest);
   });
   assert.deepEqual(files.saveProjectFile(dir, 'a.txt', 'new'), { ok: false, error: 'EROFS: read-only file system' });

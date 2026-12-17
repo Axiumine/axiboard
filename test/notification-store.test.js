@@ -140,7 +140,7 @@ test('a session whose id changes keeps its notifications, and one unread line', 
 test('what is older than the days chosen is archived, then deleted; 0 days keeps it', () => {
   const store = setup();
   const [unread, read, archived] = [store.add(agent('a')), store.add(agent('a')), store.add(agent('a'))];
-  store.move([read, archived], 'unread', 'read', 1 * DAY);
+  store.move([read, archived], 'unread', 'read', DAY);
   store.move([archived], 'read', 'archived', 2 * DAY);
   assert.equal(store.sweep({ archiveDays: 0, deleteDays: 0 }, 400 * DAY), 0);
   assert.equal(store.sweep({ archiveDays: 7, deleteDays: 7 }, 8 * DAY - 1), 0, 'not a moment before');

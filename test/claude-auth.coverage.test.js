@@ -12,7 +12,7 @@ const crypto = require('crypto');
 const childProcess = require('child_process');
 
 const MODULE = srcPaths.file('claude-auth');
-const realExecFileSync = childProcess.execFileSync;
+const realExecFile = childProcess.execFile;
 const realPlatform = process.platform;
 const realConsoleError = console.error;
 let tmp;
@@ -21,10 +21,13 @@ let prevUser;
 let execCalls;
 let errors;
 
-/** A fresh copy of the module, with execFileSync replaced before it is loaded. */
+/** A fresh copy of the module, with execFile replaced before it is loaded. */
 function load(execImpl) {
   execCalls = [];
-  childProcess.execFileSync = (...args) => { execCalls.push(args); return execImpl(...args); };
+  childProcess.execFile = (file, args, options, callback) => {
+    execCalls.push([file, args, options]);
+    try { callback(null, execImpl(file, args, options)); } catch (err) { callback(err); }
+  };
   delete require.cache[require.resolve(MODULE)];
   return require(MODULE);
 }
@@ -40,7 +43,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  childProcess.execFileSync = realExecFileSync;
+  childProcess.execFile = realExecFile;
   console.error = realConsoleError;
   Object.defineProperty(process, 'platform', { value: realPlatform, configurable: true });
   if (prevConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = prevConfigDir;
@@ -49,32 +52,32 @@ afterEach(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-test('on macOS the Keychain comes first, under a service name hashed from CLAUDE_CONFIG_DIR', () => {
+test('on macOS the Keychain comes first, under a service name hashed from CLAUDE_CONFIG_DIR', async () => {
   fs.writeFileSync(path.join(tmp, '.credentials.json'), JSON.stringify({ claudeAiOauth: { accessToken: 'tok-file' } }));
   const { getOAuthToken } = load(() => ' {"claudeAiOauth":{"accessToken":"tok-keychain"}}\n');
   // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username -- a fixture name of a test, not a credential
   process.env.USER = 'someone';
-  assert.deepEqual(getOAuthToken(), { accessToken: 'tok-keychain' });
+  assert.deepEqual(await getOAuthToken(), { accessToken: 'tok-keychain' });
   const [command, args, options] = execCalls[0];
   const hash = crypto.createHash('sha256').update(tmp).digest('hex').substring(0, 8);
   assert.equal(command, 'security');
   assert.deepEqual(args, ['find-generic-password', '-a', 'someone', '-w', '-s', `Claude Code-credentials-${hash}`]);
-  assert.deepEqual(options, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  assert.deepEqual(options, { encoding: 'utf8', timeout: 10000, killSignal: 'SIGKILL' });
 });
 
-test('without CLAUDE_CONFIG_DIR the service name has no hash, and without USER the account name is the login name', () => {
+test('without CLAUDE_CONFIG_DIR the service name has no hash, and without USER the account name is the login name', async () => {
   delete process.env.CLAUDE_CONFIG_DIR;
   delete process.env.USER;
   const { getOAuthToken } = load(() => '{"claudeAiOauth":{"accessToken":"k"}}');
-  assert.deepEqual(getOAuthToken(), { accessToken: 'k' });
+  assert.deepEqual(await getOAuthToken(), { accessToken: 'k' });
   assert.equal(execCalls[0][1][5], 'Claude Code-credentials');
   assert.equal(execCalls[0][1][2], os.userInfo().username);
 });
 
-test('an entry the Keychain does not have is logged, and the credentials file is read instead', () => {
+test('an entry the Keychain does not have is logged, and the credentials file is read instead', async () => {
   fs.writeFileSync(path.join(tmp, '.credentials.json'), JSON.stringify({ claudeAiOauth: { accessToken: 'tok-file' } }));
   const { getOAuthToken } = load(() => { throw new Error('The specified item could not be found in the keychain.'); });
-  assert.deepEqual(getOAuthToken(), { accessToken: 'tok-file' });
+  assert.deepEqual(await getOAuthToken(), { accessToken: 'tok-file' });
   assert.deepEqual(errors[0], ['[claude-auth] Keychain read error:', 'The specified item could not be found in the keychain.']);
 });
 

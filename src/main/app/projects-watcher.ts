@@ -12,6 +12,7 @@
 
 import type * as PathModule from 'path';
 import { claudeFolderPath } from '../claude-accounts';
+import { attempt } from './steps';
 
 interface Watcher {
   on(event: 'error', listener: (err: Error) => void): unknown;
@@ -96,7 +97,7 @@ export function createProjectsWatcher(get: () => ProjectsWatcherDeps) {
 
     try {
       const projectsWatcher = fs.watch(root, { recursive: true }, (_eventType, filename) => {
-        const { path, setTimeout, clearTimeout } = get();
+        const { path, setTimeout, clearTimeout, console } = get();
         if (!filename) return;
 
         // filename is relative, e.g. "folder-name/sessions-index.json" or "folder-name/abc.jsonl"
@@ -115,7 +116,7 @@ export function createProjectsWatcher(get: () => ProjectsWatcherDeps) {
         }
 
         if (debounceTimer) clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(flushChanges, 500);
+        debounceTimer = setTimeout(() => { attempt(console, 'projects-watch', 'the pass over the changed folders', flushChanges); }, 500);
       });
       setProjectsWatcher(projectsWatcher);
 

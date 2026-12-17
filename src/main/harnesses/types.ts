@@ -129,7 +129,7 @@ export interface Harness {
   readLaunchSignals(fileOrId: string): unknown;
   matchesLaunch(signals: unknown, launch: PendingLaunch): boolean;
   parseTitleState(title: unknown): TitleState | null;
-  classifyNotification(message: unknown): string | null;
+  classifyNotification(message: unknown, title?: unknown): string | null;
   titleFromTerminal?(title: string): string | null;
 
   /** Optional external title-index path. */

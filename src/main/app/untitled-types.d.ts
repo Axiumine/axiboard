@@ -6,6 +6,7 @@ import type { App, BrowserWindow, Dialog, WebContents } from 'electron';
 import type { Press } from '../../common/shortcuts/keys';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { FileWindows } from './file-window';
+import type { PlaceAsker } from './place-asker';
 
 export interface UntitledDeps {
   files: FileWindows;
@@ -14,9 +15,10 @@ export interface UntitledDeps {
   isPlace: (page: WebContents) => boolean;
   isFor: (id: 'new-untitled-file', press: Press, page: WebContents) => boolean;
   projectsRoot: () => string;
-  dialog: Pick<Dialog, 'showSaveDialog'>;
-  /** How long a page has to say where the user is. */
-  askMs?: number;
+  places: Pick<PlaceAsker, 'ask'>;
+  dialog: Pick<Dialog, 'showSaveDialog' | 'showMessageBox'>;
+  /** How long a page has to say it got the question about its unsaved text. */
+  ackMs?: number;
 }
 
 /** The untitled files' windows (untitled-window.ts says what each does). */

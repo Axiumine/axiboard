@@ -232,6 +232,35 @@ export function gitGraphSelectionKey(state: GgState): string {
   return gitGraphShownRepos(state).map(r => r.path).join('\n');
 }
 
+/** What was read of the repository shown before, and what was open or ticked on its rows. */
+export function gitGraphForgetRepository(state: GgState): void {
+  state.checkedHashes.clear();
+  Object.assign(state, {
+    rows: [], layout: [], rawCommits: [], refs: null, remotes: [], stashes: [], uncommitted: null, stagedCount: 0,
+    headHash: null, headBranchName: null, repoConfig: null, hasMore: false, skip: 0, childrenByHash: new Map(),
+    selectedHash: null, compareHash: null, detailsData: null, openFile: null, codeReview: null, lastViewedFilePath: null,
+    findMatches: [], findIndex: -1,
+    // A record still being read is of what was shown: its answer is dropped.
+    detailsRequest: state.detailsRequest + 1,
+  });
+}
+
+/**
+ * The History is about to be read for the repositories shown. With others than
+ * the last time, nothing it holds is theirs: it goes at once, so that no row,
+ * branch or menu of one repository stays under another's name while git answers.
+ */
+export function gitGraphTakeSelection(state: GgState): void {
+  const key = gitGraphSelectionKey(state);
+  if (state.loadedKey && state.loadedKey !== key) gitGraphForgetRepository(state);
+  state.loadedKey = key;
+}
+
+/** `then`, unless the History has been read for other repositories since `path` was asked about. */
+export function gitGraphWhileShown<T>(state: GgState, path: string, then: (answer: T) => void): (answer: T) => void {
+  return (answer) => { if (state.loadedKey === path) then(answer); };
+}
+
 /** What the History calls a repository: its tab's label ("project" for the project folder), else its folder's name. */
 export function gitGraphRepoName(state: GgState, path: string): string {
   const repo = (state.repositories || []).find(r => r.path === path);

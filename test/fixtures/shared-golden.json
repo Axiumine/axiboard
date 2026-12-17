@@ -11685,7 +11685,8 @@
     "UI_FONT_CHOICES",
     "CODE_FONT_CHOICES",
     "ACCENT_DEFAULT",
-    "ACCENT_PRESETS"
+    "ACCENT_PRESETS",
+    "SESSION_READ_CHOICES"
    ],
    "values": {
     "UI_FONT_CHOICES": [
@@ -11766,6 +11767,20 @@
       "color": "#b07cff",
       "label": "Violet"
      }
+    ],
+    "SESSION_READ_CHOICES": [
+     {
+      "value": "squad",
+      "label": "Their squad"
+     },
+     {
+      "value": "project",
+      "label": "Their project"
+     },
+     {
+      "value": "all",
+      "label": "Every project"
+     }
     ]
    },
    "probes": {}
@@ -11778,6 +11793,7 @@
     "EDITOR_PREFS",
     "APP_THEME_CHOICES",
     "UI_FONT_CHOICES",
+    "SESSION_READ_CHOICES",
     "CODE_FONT_CHOICES",
     "ACCENT_DEFAULT",
     "ACCENT_PRESETS",
@@ -12074,6 +12090,30 @@
       "folder": false,
       "min": 1,
       "max": 1000
+     },
+     {
+      "key": "agentSessionsRead",
+      "tab": "agents",
+      "section": "Sessions started by sessions",
+      "kind": "choice",
+      "label": "What sessions can read of other sessions",
+      "help": "What was said in them, and what their agents tell you. A session always sees the names and the state of those of its project.",
+      "default": "squad",
+      "folder": false,
+      "choices": [
+       {
+        "value": "squad",
+        "label": "Their squad"
+       },
+       {
+        "value": "project",
+        "label": "Their project"
+       },
+       {
+        "value": "all",
+        "label": "Every project"
+       }
+      ]
      },
      {
       "key": "agentSessionsGuard",
@@ -12770,6 +12810,20 @@
       "label": "System font (VS Code)"
      }
     ],
+    "SESSION_READ_CHOICES": [
+     {
+      "value": "squad",
+      "label": "Their squad"
+     },
+     {
+      "value": "project",
+      "label": "Their project"
+     },
+     {
+      "value": "all",
+      "label": "Every project"
+     }
+    ],
     "CODE_FONT_CHOICES": [
      {
       "value": "default",
@@ -13178,6 +13232,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
        "appTheme": "axiboard",
@@ -13224,6 +13279,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
        "appTheme": "axiboard",
@@ -13270,6 +13326,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
        "appTheme": "axiboard",
@@ -13316,6 +13373,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
        "appTheme": "axiboard",
@@ -13362,6 +13420,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
        "appTheme": "axiboard",
@@ -13408,6 +13467,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
        "appTheme": "axiboard",
@@ -13454,6 +13514,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
        "appTheme": "axiboard",
@@ -13500,6 +13561,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
        "appTheme": "axiboard",
@@ -13546,6 +13608,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
        "appTheme": "axiboard",
@@ -13592,6 +13655,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
        "appTheme": "axiboard",
@@ -13638,6 +13702,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
        "appTheme": "axiboard",
@@ -13684,6 +13749,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
        "appTheme": "axiboard",
@@ -13730,6 +13796,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
        "appTheme": "axiboard",
@@ -13776,6 +13843,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
        "appTheme": "axiboard",
@@ -13822,6 +13890,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
        "appTheme": "axiboard",
@@ -13868,6 +13937,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
        "appTheme": "axiboard",
@@ -20451,6 +20521,8 @@
     "ignorePattern",
     "discardQuestion",
     "untrackQuestion",
+    "ignoreFolderQuestion",
+    "ignoreFolderError",
     "inTarget",
     "canEdit",
     "editNote"
@@ -20480,6 +20552,16 @@
      "$": "fn",
      "name": "untrackQuestion",
      "length": 2
+    },
+    "ignoreFolderQuestion": {
+     "$": "fn",
+     "name": "ignoreFolderQuestion",
+     "length": 1
+    },
+    "ignoreFolderError": {
+     "$": "fn",
+     "name": "ignoreFolderError",
+     "length": 1
     },
     "inTarget": {
      "$": "fn",
@@ -20877,6 +20959,118 @@
        "detail": "The files in it stay on disk. Git stops tracking them: the removal is staged and goes into your next commit.",
        "confirm": "Add and Remove from Git"
       }
+     }
+    ],
+    "ignoreFolderQuestion": [
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'length')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of null (reading 'length')"
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     },
+     {
+      "ok": {
+       "title": "Ignore 0 whole folders?",
+       "detail": " are whole folders: ignoring them hides everything in them and every file put there later.",
+       "confirm": "Ignore Folders"
+      }
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     },
+     {
+      "ok": {
+       "title": "Ignore 2 whole folders?",
+       "detail": "“undefined” (undefined files now), “undefined” (undefined files now) are whole folders: ignoring them hides everything in them and every file put there later.",
+       "confirm": "Ignore Folders"
+      }
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     },
+     {
+      "ok": {
+       "title": "Ignore 0 whole folders?",
+       "detail": " are whole folders: ignoring them hides everything in them and every file put there later.",
+       "confirm": "Ignore Folders"
+      }
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     }
+    ],
+    "ignoreFolderError": [
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'length')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of null (reading 'length')"
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     },
+     {
+      "ok": " are whole folders: ignoring them hides everything in them and every file put there later. Nothing was added to .gitignore: update the app to confirm it, or do it in Axiboard on the computer."
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     },
+     {
+      "ok": "“undefined” (undefined files now), “undefined” (undefined files now) are whole folders: ignoring them hides everything in them and every file put there later. Nothing was added to .gitignore: update the app to confirm it, or do it in Axiboard on the computer."
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
+     },
+     {
+      "ok": " are whole folders: ignoring them hides everything in them and every file put there later. Nothing was added to .gitignore: update the app to confirm it, or do it in Axiboard on the computer."
+     },
+     {
+      "throws": "TypeError: folders.map is not a function"
      }
     ],
     "inTarget": [
@@ -38089,7 +38283,8 @@
      "UI_FONT_CHOICES",
      "CODE_FONT_CHOICES",
      "ACCENT_DEFAULT",
-     "ACCENT_PRESETS"
+     "ACCENT_PRESETS",
+     "SESSION_READ_CHOICES"
     ]
    }
   },
@@ -38103,6 +38298,7 @@
      "EDITOR_PREFS",
      "APP_THEME_CHOICES",
      "UI_FONT_CHOICES",
+     "SESSION_READ_CHOICES",
      "CODE_FONT_CHOICES",
      "ACCENT_DEFAULT",
      "ACCENT_PRESETS",
@@ -38242,6 +38438,8 @@
      "ignorePattern",
      "discardQuestion",
      "untrackQuestion",
+     "ignoreFolderQuestion",
+     "ignoreFolderError",
      "inTarget",
      "canEdit",
      "editNote"

@@ -73,6 +73,8 @@ interface MainDb {
   DATA_DIR: string;
   getMeta(sessionId: string): SessionMetaRow | null;
   getCachedSession(sessionId: string): CachedRow | null;
+  /** The same without the session's text (db-session-rows.d.ts). */
+  readonly getCachedSessionInfo: (sessionId: string) => Omit<CachedRow, 'textContent'> | null;
   getAllMeta(): Map<string, SessionMetaRow>;
   toggleStar(sessionId: string): { starred: number | null; starTint: number | null };
   setPinnedOrder(sessionIds: string[]): void;
@@ -96,6 +98,7 @@ interface MainDb {
   setControlTokenHash(sessionId: string, hash: string | null | undefined): void;
   clearControlTokenHash(hash: string | null | undefined): void;
   clearControlTokenHashes(): void;
+  withImmediateTransaction<T>(fn: () => T): T;
 }
 
 /** db.ts: what main.ts calls, and what every module main.ts hands it to declares it needs. */
@@ -140,7 +143,7 @@ export interface SessionIndexerModule {
 
 /** cbm-locator.ts. */
 export interface CbmLocatorModule {
-  locateCbm(options: { configured?: string | null }): Promise<unknown>;
+  createCbmLocate(options: { configured?: () => string | null | undefined }): () => Promise<unknown>;
 }
 
 /** What knowledge.ts and the Node Knowledge tab are handed: cbm-client.ts's client. */

@@ -12,104 +12,7 @@ const { waitUntil } = require('../testing/wait-until');
 
 const { createHcEngine, hcSessionName, frameBytes, KIND } = require(srcPaths.file('hc-engine'));
 
-// --- A fake core: answers the engine's calls and streams frames back ---
-
-/**
- * `terminals` may be another connection's: they stay when it drops.
- * `onCall(msg, { go, fail, core })` takes a call over when it returns true: it
- * may fail it, or answer it as usual later with `go`.
- */
-function fakeCore({ generation = 1, terminals = [], firstChannel = 5, onCall = () => false } = {}) {
-  const toEngine = new PassThrough();   // core stdout
-  const fromEngine = new PassThrough(); // core stdin
-  const calls = [];
-  const frames = [];
-  let framed = false;
-  let buf = Buffer.alloc(0);
-  let nextChannel = firstChannel;
-  let nextT = terminals.length + 1;
-  const channels = new Map(); // channel -> address
-
-  const reply = (id, result) => {
-    const text = JSON.stringify({ jsonrpc: '2.0', id, result });
-    if (framed) toEngine.write(frameBytes(0, KIND.DATA, Buffer.from(text)));
-    else toEngine.write(text + '\n');
-  };
-  const fail = (id, kind, message) => toEngine.write(frameBytes(0, KIND.DATA, Buffer.from(JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32000, message, data: { kind } } }))));
-
-  const core = {
-    calls, frames, terminals, toEngine,
-    /** Send stream bytes on a terminal's channel; `withReply` packs them into one write. */
-    stream(address, bytes) { core.channelOf(address) && toEngine.write(frameBytes(core.channelOf(address), KIND.DATA, Buffer.from(bytes))); },
-    end(address, reason) { toEngine.write(frameBytes(core.channelOf(address), KIND.CLOSE, Buffer.from(JSON.stringify(reason)))); },
-    channelOf(address) { for (const [ch, a] of channels) if (a === address) return ch; return null; },
-    firstPaint: new Map(), // address -> bytes sent right after the attach reply, in the same write
-  };
-
-  function handle(msg) {
-    calls.push(msg);
-    if (!onCall(msg, { go: () => answer(msg), fail: (kind, message) => fail(msg.id, kind, message), core })) answer(msg);
-  }
-
-  function answer({ id, method, params }) {
-    switch (method) {
-      case 'hello': framed = false; reply(id, { framed: true, generation, core: { version: '0.1.21' } }); framed = true; break;
-      case 'events.subscribe': reply(id, { seq: 0, terminals: [], channel: 1 }); break;
-      case 'terminal.run': {
-        const address = `t${nextT++}`;
-        terminals.push({ address, state: 'live', labels: params.labels, pid: 4242, cols: params.size.cols, rows: params.size.rows });
-        reply(id, { address, pid: 4242 });
-        break;
-      }
-      case 'terminal.attach': {
-        const t = terminals.find(x => x.address === params.terminal);
-        if (!t) return fail(id, 'not_found', `no terminal ${params.terminal}`);
-        const channel = nextChannel++;
-        channels.set(channel, t.address);
-        const text = JSON.stringify({ jsonrpc: '2.0', id, result: { channel, terminal: t, resize_notifications: false, automatic_input: false } });
-        const paint = core.firstPaint.get(t.address);
-        // The reply and the first paint in one write, as hc can send them.
-        toEngine.write(Buffer.concat([frameBytes(0, KIND.DATA, Buffer.from(text)), ...(paint ? [frameBytes(channel, KIND.DATA, Buffer.from(paint))] : [])]));
-        break;
-      }
-      case 'terminal.list': reply(id, { terminals: terminals.filter(t => Object.entries(params.labels || {}).every(([k, v]) => t.labels?.[k] === v)), hidden_finished: 0, machines: [] }); break;
-      case 'terminal.kill': {
-        const t = terminals.find(x => x.address === params.terminal);
-        reply(id, { ...t, state: 'finished', reason: 'killed' });
-        core.end(t.address, { reason: 'killed', exit_code: null, signal: 1 });
-        break;
-      }
-      case 'terminal.label': reply(id, {}); break;
-      default: reply(id, {});
-    }
-  }
-
-  fromEngine.on('data', (chunk) => {
-    buf = Buffer.concat([buf, chunk]);
-    for (;;) {
-      if (!framed) {
-        const nl = buf.indexOf(0x0a);
-        if (nl < 0) return;
-        const line = buf.subarray(0, nl).toString();
-        buf = buf.subarray(nl + 1);
-        handle(JSON.parse(line));
-        continue;
-      }
-      if (buf.length < 9) return;
-      const channel = buf.readUInt32LE(0);
-      const kind = buf.readUInt8(4);
-      const len = buf.readUInt32LE(5);
-      if (buf.length < 9 + len) return;
-      const payload = Buffer.from(buf.subarray(9, 9 + len));
-      buf = buf.subarray(9 + len);
-      if (channel === 0 && kind === KIND.DATA) handle(JSON.parse(payload.toString()));
-      else frames.push({ channel, kind, payload });
-    }
-  });
-
-  core.connect = () => ({ input: fromEngine, output: toEngine, kill() {} });
-  return core;
-}
+const { fakeCore, turns, soon, follow, reconnectingEngine } = require('../testing/hc-fake-core');
 
 const quiet = { info() {}, warn() {}, error() {}, debug() {} };
 // Waits with a deadline, not a count of short sleeps: a loaded machine stretches each one.
@@ -161,7 +64,7 @@ test('spawn runs the program with its labels, attaches, and streams both ways', 
   assert.equal(run.cwd, '/src/app');
   assert.deepEqual(run.env, { TERM_PROGRAM: 'iTerm.app' });
   assert.deepEqual(run.size, { cols: 120, rows: 30 });
-  assert.deepEqual(run.labels, { app: 'axiboard', sid: 'abc' });
+  assert.deepEqual(run.labels, { app: 'axiboard', sid: 'abc', runId: pty.labels.runId });
   assert.equal(run.no_parent, true);
   assert.equal(pty.pid, 4242);
 
@@ -238,89 +141,9 @@ test('relabel keeps hc in step, and an empty value removes a label', async () =>
   pty.relabel({ sid: 'real', pendingTag: '' });
   await until(() => core.calls.some(c => c.method === 'terminal.label'));
   assert.deepEqual(core.calls.find(c => c.method === 'terminal.label').params, { terminal: 't1', labels: { sid: 'real', pendingTag: '' } });
-  assert.deepEqual(pty.labels, { app: 'axiboard', sid: 'real' });
+  assert.deepEqual(pty.labels, { app: 'axiboard', sid: 'real', runId: pty.labels.runId });
   engine.close();
 });
-
-// --- Reconnecting ---
-//
-// One herdr-core whose connections come and go. Time is a list of timers the
-// test fires, and every wait gives up after some turns of the event loop: a
-// reconnection that never ends is a failed test, not one that hangs.
-
-const turns = async (n = 20) => { for (let i = 0; i < n; i += 1) await new Promise(r => setImmediate(r)); };
-// Turns of the event loop until a deadline (setTimeout may be mocked here, Date.now is not):
-// the engine's streams and the processes it starts take more turns on a loaded machine.
-async function soon(fn, what) {
-  const deadline = Date.now() + 15000;
-  while (!fn() && Date.now() < deadline) await turns(1);
-  assert.ok(fn(), what);
-}
-/** Follow a promise from now on: the function returned waits for what it came to, { value } or { error }. */
-function follow(promise, what) {
-  let result = null;
-  promise.then(value => { result = { value }; }, error => { result = { error }; });
-  return async () => {
-    await soon(() => result, `${what} never ended`);
-    return result;
-  };
-}
-
-/**
- * The engine over one herdr-core. `plans[n]` says what connection n does (the
- * first is 0): the options of fakeCore, 'ends' (before it answers hello),
- * 'silent' (never answers) or 'throws'. One without a plan works.
- */
-async function reconnectingEngine(t, plans = []) {
-  const timers = [];
-  const delays = [];
-  t.mock.method(globalThis, 'setTimeout', (fn, ms) => { timers.push(fn); delays.push(ms); return fn; });
-  const terminals = [];
-  const connections = [];
-  const logged = [];
-  const connect = () => {
-    const plan = plans[connections.length];
-    const n = connections.length;
-    if (plan === 'throws') { connections.push({ calls: [], frames: [], killed: false }); throw new Error('cannot connect'); }
-    const core = fakeCore({ terminals, ...(typeof plan === 'object' ? plan : {}) });
-    const stdio = plan === 'ends' || plan === 'silent' ? { input: new PassThrough().resume(), output: new PassThrough() } : core.connect();
-    if (plan === 'ends') setImmediate(() => stdio.output.end());
-    connections.push(Object.assign(core, { killed: false, drop: () => stdio.output.end() }));
-    return { ...stdio, kill() { connections[n].killed = true; } };
-  };
-  const engine = await createHcEngine({ connect, log: { ...quiet, info: text => logged.push(text) } });
-  return {
-    engine, terminals, connections, timers, delays, logged,
-    /** A terminal, attached on the latest connection, with its output and its exits. */
-    async open(labels = {}) {
-      const pty = engine.spawn('/bin/sh', [], { cwd: '/', labels });
-      pty.out = [];
-      pty.exits = [];
-      pty.onData(text => pty.out.push(text));
-      pty.onExit(info => pty.exits.push(info));
-      await soon(() => pty.channel !== null, 'the terminal is attached');
-      return pty;
-    },
-    /** The latest connection drops; the first retry waits for its timer. */
-    async drop() {
-      connections.at(-1).drop();
-      await soon(() => timers.length === 1, 'a reconnection begins');
-    },
-    async fireTimer() {
-      assert.equal(timers.length, 1, 'one timer, so one reconnection');
-      timers.shift()();
-      await turns();
-    },
-    /** The calls connection n got after its hello, as 'method address'. */
-    callsOn: n => connections[n].calls.slice(2).map(({ method, params }) => `${method.replace('terminal.', '')} ${params.terminal || params.labels?.sid || ''}`.trim()),
-    /** What was typed on connection n, as [channel, text]. */
-    typedOn: n => connections[n].frames.filter(f => f.kind === KIND.DATA).map(f => [f.channel, f.payload.toString()]),
-    /** The reconnection is over: a request made now is answered. */
-    async reconnected() {
-      assert.equal((await follow(engine._call('probe'), 'a request after the reconnection')()).error, undefined);
-    },
-  };
-}
 
 for (const count of [1, 3]) {
   test(`with ${count} open, the reconnection ends and each terminal is attached again once, with its size`, async (t) => {
@@ -457,20 +280,24 @@ test('a terminal that ended during the drop ends once, and the others go on', as
   w.engine.close();
 });
 
-test('an attach that fails for another reason leaves that terminal open, and the others go on', async (t) => {
+test('an attach that fails for another reason is tried again, then the terminal is lost, and the others go on', async (t) => {
   const w = await reconnectingEngine(t, [{}, {
     onCall: (msg, { fail }) => { if (msg.method !== 'terminal.attach' || msg.params.terminal !== 't1') return false; fail('busy', 'try later'); return true; },
   }]);
   const [a, b] = [await w.open(), await w.open()];
   await w.drop();
   await w.fireTimer();
+  assert.deepEqual([a.exits, a.channel, b.exits, b.channel], [[], null, [], w.connections[1].channelOf('t2')], 'it waits to try again');
+  await w.fireTimer();
+  await w.fireTimer();
   await w.reconnected();
-  assert.deepEqual([a.exits, a.channel, b.exits, b.channel], [[], null, [], w.connections[1].channelOf('t2')]);
-  assert.deepEqual([w.delays, w.timers], [[500], []]);
+  assert.deepEqual([a.exits, b.exits], [[{ exitCode: 0, signal: undefined, lost: true }], []]);
+  assert.deepEqual([w.delays, w.timers], [[500, 500, 1000], []]);
+  assert.deepEqual(w.callsOn(1), ['list', 'attach t1', 'attach t2', 'attach t1', 'attach t1', 'probe']);
   w.engine.close();
 });
 
-test('a second drop while the terminals are attached again starts over, and nothing is sent twice', async (t) => {
+test('a second drop while the terminals are attached again goes on with the next try, and nothing is sent twice', async (t) => {
   const held = [];
   const w = await reconnectingEngine(t, [{}, { onCall: msg => msg.method === 'terminal.attach' && msg.params.terminal === 't2' && held.push(msg) > 0 }]);
   const ptys = [await w.open(), await w.open(), await w.open()];
@@ -491,7 +318,8 @@ test('a second drop while the terminals are attached again starts over, and noth
   await soon(() => launched.channel !== null, 'the launched terminal is attached');
   assert.deepEqual(w.callsOn(2), ['list', 'attach t1', 'attach t2', 'attach t3', 'list', 'run new', 'probe', 'attach t4']);
   ptys.forEach(pty => assert.equal(pty.channel, w.connections[2].channelOf(pty.address)));
-  assert.deepEqual([w.delays, w.timers, w.connections.length], [[500, 500], [], 3]);
+  // A connection that did not last does not start the waits over.
+  assert.deepEqual([w.delays, w.timers, w.connections.length], [[500, 1000], [], 3]);
   assert.deepEqual(ptys.flatMap(pty => pty.exits), []);
   w.engine.close();
 });
@@ -629,15 +457,17 @@ test('isConnected: no, once every try has failed', async (t) => {
 // so (`lost`), because what that program uses must stay.
 
 test('when every try has failed, the programs may still be running', async (t) => {
-  const w = await reconnectingEngine(t, [{}, ...Array(6).fill('throws')]);
+  const w = await reconnectingEngine(t, [{}, ...Array(12).fill('throws')]);
   const ptys = [await w.open(), await w.open()];
   await w.drop();
   for (let i = 0; i < 6; i += 1) await w.fireTimer();
   assert.deepEqual(ptys.map(pty => pty.exits), Array(2).fill([{ exitCode: 0, signal: undefined, lost: true }]));
-  // One started now is never sent.
+  // One started now makes new tries, and its start fails when they do.
   const late = w.engine.spawn('/bin/sh', [], { cwd: '/' });
   const exits = [];
   late.onExit(info => exits.push(info));
+  await soon(() => w.timers.length === 1, 'new tries begin');
+  for (let i = 0; i < 6; i += 1) await w.fireTimer();
   await soon(() => exits.length === 1, 'the start fails');
   assert.deepEqual(exits, [{ exitCode: 1, signal: undefined }]);
 });
@@ -651,8 +481,6 @@ test('a start that fails says whether its program may be running', async (t) => 
     ['the core refuses to start it', failRun, null, false],
     ['it ended before it could be attached', failAttach('not_found'), null, false],
     ['it runs, and cannot be attached', failAttach('busy'), null, true],
-    ['the connection drops before the answer', hold('terminal.run'), 'drop', true],
-    ['the connection drops while it is attached', hold('terminal.attach'), 'drop', true],
     ['the app closes before the answer', hold('terminal.run'), 'close', true],
     ['the app closes before it is sent', {}, 'close at once', false],
   ];
@@ -664,7 +492,6 @@ test('a start that fails says whether its program may be running', async (t) => 
       pty.onExit(info => exits.push(info));
       if (end === 'close at once') w.engine.close();
       await turns();
-      if (end === 'drop') await w.drop();
       if (end === 'close') w.engine.close();
       await soon(() => exits.length === 1, 'the start fails');
       assert.deepEqual(exits, [{ exitCode: 1, signal: undefined, ...(lost && { lost: true }) }]);

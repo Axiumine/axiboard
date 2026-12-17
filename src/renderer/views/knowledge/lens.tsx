@@ -90,6 +90,38 @@ export function knLensTheme(): void {
   try { webview.executeJavaScript(code).catch(() => {}); } catch { /* the page is not there */ }
 }
 
+/** Over the Lens: what is wrong with its page, and a button that loads it again (made when needed; a webview that is gone stays blank). */
+function knLensSay(host: HTMLElement, webview: KnWebview, text: string): void {
+  let box = host.querySelector<HTMLElement>('.kn-lens-error');
+  if (!box) {
+    const own = host.ownerDocument;
+    const made = own.createElement('div');
+    made.className = 'web-page-error kn-lens-error';
+    made.setAttribute('role', 'alert');
+    const actions = own.createElement('span');
+    actions.className = 'web-page-error-actions';
+    const reload = own.createElement('button');
+    reload.type = 'button';
+    reload.className = 'ws-btn ws-btn--sm';
+    reload.dataset.knAct = 'lens-reload';
+    reload.textContent = 'Reload';
+    reload.addEventListener('click', () => { made.remove(); try { webview.reload(); } catch { /* not attached yet */ } });
+    actions.append(reload);
+    made.append(own.createElement('p'), actions);
+    host.append(made);
+    box = made;
+  }
+  (box.querySelector('p') as HTMLElement).textContent = text;
+}
+
+/** A Lens page whose process died says so, and the message goes when it loads again. */
+function knLensWatch(host: HTMLElement, webview: KnWebview): void {
+  const clear = () => host.querySelector('.kn-lens-error')?.remove();
+  // A process that ended on its own (clean-exit) leaves nothing wrong. The reason is in the event's details.
+  webview.addEventListener('render-process-gone', (e) => { if ((e as Event & { details?: { reason?: string } }).details?.reason !== 'clean-exit') knLensSay(host, webview, 'The Lens stopped working.'); });
+  webview.addEventListener('dom-ready', clear);
+}
+
 export function knLensHost(): HTMLDivElement {
   if (knLens.host) return knLens.host;
   const host = document.createElement('div');
@@ -103,6 +135,7 @@ export function knLensHost(): HTMLDivElement {
   appendToPageBody(host);
   knLens.host = host;
   knLens.webview = webview;
+  knLensWatch(host, webview);
   webview.addEventListener('dom-ready', () => {
     knLens.ready = true;
     try { webview.insertCSS(KN_LENS_CSS).catch(() => {}); } catch { /* the page is not there */ }

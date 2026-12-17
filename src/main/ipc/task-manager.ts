@@ -35,6 +35,27 @@ export interface TaskManagerDeps {
   ownedSession(id: unknown): OwnedSession;
 }
 
+/**
+ * The Task Manager's Stop: the usual stop, then nothing of the tree left behind,
+ * not even a child that ignored the hangup (see stopTree).
+ */
+async function stopOwner({ ownerRootPid, processMonitor, taskManager, ownedSession }: TaskManagerDeps, owner: Owner): Promise<unknown> {
+  const rootPid = ownerRootPid(owner);
+  if (!rootPid) return { ok: false, error: 'Not running' };
+  try {
+    return await processMonitor.stopTree(rootPid, () => {
+      if (owner.kind === 'task') return taskManager.stopTask(owner.projectPath, owner.label);
+      const session = ownedSession(owner.id);
+      if (!session) return null;
+      session.stopRequested = true;
+      return session.pty.kill();
+    });
+  } catch (err) {
+    // The window shows it: a Stop that did nothing must not look as if it had worked.
+    return { ok: false, error: `Could not stop it: ${(err as Error).message}` };
+  }
+}
+
 export function register(ipcMain: IpcMainLike, get: () => TaskManagerDeps): void {
   // Open from the Task Manager's window: the main window comes forward and shows
   // the session or the task's output (process-viewer.js onTaskManagerOpenOwner).
@@ -48,20 +69,7 @@ export function register(ipcMain: IpcMainLike, get: () => TaskManagerDeps): void
     return true;
   });
 
-  // The Task Manager's Stop: the usual stop, then nothing of the tree left behind,
-  // not even a child that ignored the hangup (see stopTree).
-  ipcMain.handle('stop-owner', async (_event: unknown, owner: Owner) => {
-    const { ownerRootPid, processMonitor, taskManager, ownedSession } = get();
-    const rootPid = ownerRootPid(owner);
-    if (!rootPid) return { ok: false, error: 'Not running' };
-    return processMonitor.stopTree(rootPid, () => {
-      if (owner.kind === 'task') return taskManager.stopTask(owner.projectPath, owner.label);
-      const session = ownedSession(owner.id);
-      if (!session) return null;
-      session.stopRequested = true;
-      return session.pty.kill();
-    });
-  });
+  ipcMain.handle('stop-owner', (_event: unknown, owner: Owner) => stopOwner(get(), owner));
 
   // One process inside a session's or task's tree: SIGTERM, or SIGKILL when forced.
   ipcMain.handle('kill-owned-process', async (_event: unknown, owner: Owner, pid: unknown, force: unknown) => {

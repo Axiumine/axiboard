@@ -1121,7 +1121,7 @@ async function startApp() {
   const find = matches => [...rows.values()].filter(matches);
   const db = {
     getMeta: id => rows.get(id) ?? null,
-    getCachedSession: () => null,
+    getCachedSessionInfo: () => null,
     setSessionLaunch: (id, launch) => { Object.assign(row(id), launch); },
     countLaunchedBy: id => find(r => r.launchedBy === id).length,
     squadMembers: squadId => find(r => r.squadId === squadId),

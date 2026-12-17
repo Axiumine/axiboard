@@ -11,7 +11,7 @@ function fakeWindow() {
   const state = { destroyed: false };
   const handlers = new Map();
   const contents = {
-    on() {}, send() {}, setWindowOpenHandler() {}, setBackgroundThrottling() {},
+    on() {}, send() {}, setWindowOpenHandler() {},
   };
   return {
     state,
@@ -40,6 +40,7 @@ function setup() {
     openExternal() {},
     title: () => 'App',
     icon: 'icon.png',
+    throttle: { hold() {} },
   });
   return { sidebar, main, brought };
 }

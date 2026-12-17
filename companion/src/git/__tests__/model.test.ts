@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { expect, test } from '@jest/globals';
 
-import { diffLines, statusLetter, treeRows, type Change, type TreeRow } from '../model';
+import { diffLines, isFolderEntry, statusLetter, treeRows, type Change, type TreeRow } from '../model';
 
 const change = (path: string, status: Change['status'], extra: Partial<Change> = {}): Change => ({ path, status, staged: false, ...extra });
 
@@ -33,6 +33,11 @@ test('changes read as a tree: folders first, each file under its folder', () => 
   ]);
   const util = rows[2];
   expect(util.kind === 'file' && util.item.path).toBe('src/lib/util.ts');
+});
+
+test('a folder listed as one entry keeps its slash, under the folder that holds it', () => {
+  expect(outline(treeRows([{ path: 'build/' }, { path: 'src/new/' }, { path: 'src/a.ts' }]))).toEqual(['src/ (2)', '  a.ts', '  new/', 'build/']);
+  expect([isFolderEntry('src/new/'), isFolderEntry('src/a.ts'), isFolderEntry(undefined)]).toEqual([true, false, false]);
 });
 
 test('a folder whose only child is a folder shares its row when compact', () => {

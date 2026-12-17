@@ -9,11 +9,13 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { createDraftIndex } from './draft-index';
+import { fileLookup, type FileLookup } from './file-lookup';
 
 const MAX_PATH_LENGTH = 4096;
 
 interface Draft { filePath: string; content: string; base: string; updatedAt?: string }
-interface DraftListEntry { filePath: string; updatedAt: string | undefined; exists: boolean }
+interface DraftListEntry { filePath: string; updatedAt: string | undefined; exists: boolean; unreachable?: true }
 type DraftSetResult = { ok: true } | { ok: false; error: string };
 /** What a file action of the explorers (file-management.js) answers. */
 interface FileActionResult {
@@ -27,7 +29,7 @@ interface DraftStore {
   get(filePath: unknown): Draft | null;
   set(filePath: unknown, input?: { content?: unknown; base?: unknown }): DraftSetResult;
   remove(filePath: unknown): void;
-  list(): DraftListEntry[];
+  list(): Promise<DraftListEntry[]>;
   move(from: string, to: unknown): void;
   removeUnder(target: unknown): void;
   follow(result: FileActionResult | null | undefined): void;
@@ -38,20 +40,27 @@ function isFilePath(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= MAX_PATH_LENGTH && path.isAbsolute(value);
 }
 
-function createDraftStore({ dir }: { dir: string }): DraftStore {
+/** The draft a file's text holds, or null when it is not one. */
+function parseDraft(text: string): Draft | null {
+  try {
+    const draft = JSON.parse(text) as Partial<Draft> | null;
+    return isFilePath(draft?.filePath) && typeof draft.content === 'string' && typeof draft.base === 'string' ? (draft as Draft) : null;
+  } catch { return null; }
+}
+
+/** The draft a file holds, or null when it is not one. */
+function readDraft(file: string): Draft | null {
+  try { return parseDraft(fs.readFileSync(file, 'utf8')); } catch { return null; }
+}
+
+function createDraftStore({ dir, lookup = fileLookup }: { dir: string; lookup?: FileLookup }): DraftStore {
   // The drafts that could not be written, until one of the same file is, or it is dropped.
   const failed = new Set<string>();
+  const index = createDraftIndex({ dir, parse: parseDraft, lookup });
   const fileFor = (filePath: string): string => path.join(dir, crypto.createHash('sha256').update(filePath).digest('hex') + '.json');
 
-  function read(file: string): Draft | null {
-    try {
-      const draft = JSON.parse(fs.readFileSync(file, 'utf8')) as Partial<Draft> | null;
-      return isFilePath(draft?.filePath) && typeof draft.content === 'string' && typeof draft.base === 'string' ? (draft as Draft) : null;
-    } catch { return null; }
-  }
-
   function get(filePath: unknown): Draft | null {
-    return isFilePath(filePath) ? read(fileFor(filePath)) : null;
+    return isFilePath(filePath) ? readDraft(fileFor(filePath)) : null;
   }
 
   /** `content` is the unsaved text, `base` the file's text the edits started from. */
@@ -66,6 +75,7 @@ function createDraftStore({ dir }: { dir: string }): DraftStore {
       // In one step: a crash leaves the old draft or the new one, never half of one.
       fs.renameSync(temp, target);
       failed.delete(filePath);
+      index.kept(filePath, draft.updatedAt);
       return { ok: true };
     } catch (err) {
       try { fs.rmSync(temp, { force: true }); } catch {}
@@ -77,24 +87,21 @@ function createDraftStore({ dir }: { dir: string }): DraftStore {
   function remove(filePath: unknown): void {
     if (!isFilePath(filePath)) return;
     failed.delete(filePath);
-    try { fs.rmSync(fileFor(filePath), { force: true }); } catch {}
+    try {
+      fs.rmSync(fileFor(filePath), { force: true });
+      index.dropped(filePath);
+    } catch {}
   }
 
   function all(): Draft[] {
     let names: string[] = [];
     try { names = fs.readdirSync(dir); } catch { return []; }
-    return names.filter(name => name.endsWith('.json')).map(name => read(path.join(dir, name))).filter((draft): draft is Draft => draft !== null);
+    return names.filter(name => name.endsWith('.json')).map(name => readDraft(path.join(dir, name))).filter((draft): draft is Draft => draft !== null);
   }
 
-  function list(): DraftListEntry[] {
-    return all()
-      .map(({ filePath, updatedAt }) => ({ filePath, updatedAt, exists: fs.existsSync(filePath) }))
-      .sort((a, b) => a.filePath.localeCompare(b.filePath));
-  }
-
-  /** The drafts of `target`, or of the files under it when it is a folder. */
-  function under(target: unknown): Draft[] {
-    return isFilePath(target) ? all().filter(d => d.filePath === target || d.filePath.startsWith(target + path.sep)) : [];
+  /** The drafts of `target`, or of the files under it when it is a folder, among `drafts` (all of them when none are given). */
+  function under(target: unknown, drafts: Draft[] = all()): Draft[] {
+    return isFilePath(target) ? drafts.filter(d => d.filePath === target || d.filePath.startsWith(target + path.sep)) : [];
   }
 
   /** A file or folder was renamed or moved: its drafts go with it. */
@@ -107,7 +114,11 @@ function createDraftStore({ dir }: { dir: string }): DraftStore {
 
   /** A file or folder went to the Trash: its unsaved edits are dropped, as the question said. */
   function removeUnder(target: unknown): void {
-    for (const draft of under(target)) remove(draft.filePath);
+    removeAmong(target, all());
+  }
+
+  function removeAmong(target: unknown, drafts: Draft[]): void {
+    for (const draft of under(target, drafts)) remove(draft.filePath);
   }
 
   /** What a file action of the explorers (file-management.js) means for the drafts. */
@@ -118,11 +129,14 @@ function createDraftStore({ dir }: { dir: string }): DraftStore {
     } else if (result.action === 'trash') {
       removeUnder(result.filePath);
     } else if (result.action === 'trash-many') {
-      for (const change of result.changes || []) removeUnder(change.filePath);
+      // The drafts are read once for all the changes, not once for each.
+      const changes = result.changes || [];
+      const drafts = changes.length ? all() : [];
+      for (const change of changes) removeAmong(change.filePath, drafts);
     }
   }
 
-  return { get, set, remove, list, move, removeUnder, follow, failed: () => [...failed] };
+  return { get, set, remove, list: index.list, move, removeUnder, follow, failed: () => [...failed] };
 }
 
 export { createDraftStore };

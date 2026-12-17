@@ -51,6 +51,7 @@ const PANEL_IDS = {
   agentSessionsMaxChildren: 'sv-agent-sessions-max-children',
   agentSessionsMaxDepth: 'sv-agent-sessions-max-depth',
   agentSessionsMaxRunning: 'sv-agent-sessions-max-running',
+  agentSessionsRead: 'sv-agent-sessions-read',
   agentSessionsGuard: 'sv-agent-sessions-guard',
   agentSessionsForbid: 'sv-agent-sessions-forbid',
   disabledHarnesses: 'sv-harness-toggle',

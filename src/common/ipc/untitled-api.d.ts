@@ -12,8 +12,10 @@ export interface UntitledApi {
   setUntitledDirty(dirty: boolean): void;
   /** The window is closing with unsaved text: ask, then answer with answerUntitledClose. */
   onUntitledCloseAsked(callback: () => void): () => void;
+  /** At once, when the question arrives: main waits for the answer without limit only from a page that said it got it. */
+  acknowledgeUntitledClose(): void;
   answerUntitledClose(goes: boolean): void;
-  /** A window with a place of its own is asked the folder the user is in. */
+  /** A window with a place of its own is asked where the user is: the folder, and what is in front (src/main/app/place-asker.ts). */
   onPlaceFolderAsked(callback: (id: number) => void): () => void;
-  answerPlaceFolder(id: number, folder: string | null): void;
+  answerPlaceFolder(id: number, folder: string | null, place: { view: string; sessionId?: string; projectId?: string; tab?: string }): void;
 }

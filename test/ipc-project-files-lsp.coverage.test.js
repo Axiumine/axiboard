@@ -28,7 +28,7 @@ function projectFilesWorld({ backup = { ok: true, dir: '/backup' }, openError = 
 
 // [channel, arguments given, method called, arguments it gets]
 const PROJECT_CASES = [
-  ['save-project-brief', [1, 'text'], 'saveBrief', [1, 'text']],
+  ['save-project-brief', [1, 'text', { file: 'CLAUDE.md', version: 'v' }], 'saveBrief', [1, 'text', { file: 'CLAUDE.md', version: 'v' }]],
   ['create-project-file', [1, 'a.md', 'text'], 'createProjectFile', [1, 'a.md', 'text']],
   ['project-env-files', [1], 'envFilesState', [1]],
   ['create-project-env-file', [1, '/f'], 'createEnvFile', [1, '/f']],

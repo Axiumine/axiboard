@@ -30,14 +30,29 @@ test('a shell that cannot be started gives code -1 with the reason', async () =>
   assert.deepEqual(result, { code: -1, stdout: '', stderr: 'spawn EACCES', timedOut: false, cancelled: false });
 });
 
-test('a run stopped by the caller on Windows signals the child itself, and a child that is gone is not an error', async () => {
+test('a run stopped by the caller on Windows ends the whole tree with taskkill, and a taskkill that cannot start falls back on the shell alone', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const signals = [];
   const child = fakeChild({ kill: (signal) => { signals.push(signal); throw new Error('already gone'); } });
+  const started = [];
+  const taskkills = [];
+  const spawn = (command, args) => {
+    started.push([command, args]);
+    if (command !== 'taskkill') return child;
+    taskkills.push(new EventEmitter());
+    return taskkills.at(-1);
+  };
   let stop;
-  const running = runThroughShell({ ...SPEC, onKill: (kill) => { stop = kill; } }, { spawn: () => child, platform: 'win32' });
+  const running = runThroughShell({ ...SPEC, onKill: (kill) => { stop = kill; } }, { spawn, platform: 'win32' });
   child.stdout.emit('data', 'partial');
   stop();
-  assert.deepEqual(signals, ['SIGTERM', 'SIGTERM'], 'the signal, then once more after it failed');
+  const taskkill = started.filter(([command]) => command === 'taskkill');
+  assert.deepEqual(taskkill, [['taskkill', ['/pid', '4242', '/T']]], 'the polite end of the tree, not the shell alone');
+  assert.deepEqual(signals, []);
+  taskkills[0].emit('error', new Error('spawn taskkill ENOENT'));
+  assert.deepEqual(signals, ['SIGTERM'], 'the shell alone, and a shell that is gone is not an error');
+  t.mock.timers.tick(2000);
+  assert.deepEqual(started.filter(([command]) => command === 'taskkill').at(-1), ['taskkill', ['/pid', '4242', '/T', '/F']], 'then the forced one');
   child.emit('close', null);
   assert.deepEqual(await running, { code: -1, stdout: 'partial', stderr: '', timedOut: false, cancelled: true });
 });

@@ -3878,7 +3878,8 @@ button.cm-status-item:disabled { cursor: default; }
 #settings-viewer-body {
   flex: 1;
   overflow-y: auto;
-  padding: 32px 40px;
+  /* As wide as the page, less a sixteenth of it on each side. */
+  padding: 32px 6.25%;
   display: flex;
   justify-content: center;
 }
@@ -3889,7 +3890,6 @@ button.cm-status-item:disabled { cursor: default; }
 
 .settings-form {
   width: 100%;
-  max-width: 680px;
   /* As tall as its content, not as the page: .settings-head stays stuck only within it. */
   align-self: flex-start;
 }

@@ -220,6 +220,20 @@ test('FORCE_UPDATER tries the updates of a copy that has none', (t) => {
   assert.equal(testPackage.updater.forceDevUpdateConfig, undefined);
 });
 
+test('a copy that updates loads electron-updater, and only then', (t) => {
+  const file = require.resolve('electron-updater');
+  const saved = require.cache[file];
+  t.after(() => { if (saved) require.cache[file] = saved; else delete require.cache[file]; });
+  const updater = fakeUpdater();
+  let loads = 0;
+  require.cache[file] = { id: file, filename: file, loaded: true, exports: { get autoUpdater() { loads += 1; return updater; } } };
+  const source = { packaged: false, env: {}, execPath: '/opt/Axiboard/axiboard', resourcesPath: os.tmpdir() };
+  assert.equal(findUpdater(source), null);
+  assert.equal(loads, 0);
+  assert.equal(findUpdater({ ...source, env: { FORCE_UPDATER: '1' } }), updater);
+  assert.equal(loads, 1);
+});
+
 test('a Mac app signed ad hoc, or whose signature cannot be read, has no certificate', async () => {
   const asked = [];
   const says = (err, stderr) => (file, args, _options, done) => { asked.push([file, ...args]); done(err, '', stderr); };

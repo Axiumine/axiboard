@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.16.1] - 2026-12-17
+
+### Fixed
+
+- Settings are as wide as the page, with a sixteenth of it left empty on each side: the last tab no longer falls on a second row.
+
 ## [1.16.0] - 2026-12-16
 
 ### Added

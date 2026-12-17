@@ -124,8 +124,24 @@ test('the container runs as the user of this computer, and as its own where ther
   const given = { root: '/r', out: '/o', gitDir: undefined, semgrep: [] };
   const args = dockerArguments(given);
   assert.equal(args[args.indexOf('--user') + 1], `${process.getuid()}:${process.getgid()}`);
+  assert.equal(dockerArguments({ ...given, asUser: false }).includes('--user'), false);
   t.mock.property(process, 'getuid', undefined);
   assert.equal(dockerArguments(given).includes('--user'), false);
+});
+
+test('the probe: only a refusal to write says that this user is nobody in the container', async () => {
+  const { writesAsUser, IMAGE } = await load();
+  const asked = [];
+  const answer = (status) => (command, args) => {
+    asked.push([command, ...args]);
+    return { status, stdout: '', stderr: '' };
+  };
+
+  assert.equal(writesAsUser('/o', answer(0)), true);
+  assert.equal(writesAsUser('/o', answer(1)), false);
+  assert.equal(writesAsUser('/o', answer(125)), true, 'Docker could not run it');
+  assert.equal(writesAsUser('/o', answer(null)), true, 'it took too long');
+  assert.ok(asked[0].includes('--user') && asked[0].includes('/o:/out') && asked[0].includes(IMAGE));
 });
 
 test('the summary: the count, the rules by count, the time, and what could not be read', async () => {
@@ -143,17 +159,19 @@ test('the summary: the count, the rules by count, the time, and what could not b
 });
 
 // main, with a repository of tags, a fake engine and a fake scan that writes the result the engine would.
-function harness(t, { status = 1, results = [{ check_id: 'x.rule' }], write = true, engines = ['semgrep'] } = {}) {
+function harness(t, { status = 1, results = [{ check_id: 'x.rule' }], write = true, engines = ['semgrep'], rootless = false } = {}) {
   const root = repository(t, { tagTip: false });
   const calls = [];
   const lines = [];
   t.mock.method(console, 'error', (line) => lines.push(line));
   const runProgram = (command, args) => {
     if (command === 'git') return realGit(command, args);
+    if (rootless && args[0] === 'run') return { status: 1, stdout: '', stderr: 'touch: /out/probe: Permission denied' };
     return engines.includes(command) ? present : absent;
   };
   const scan = (command, args, quiet) => {
     calls.push({ command, args, quiet });
+    if (args[0] === 'pull') return 0;
     // semgrep writes where --json-output says; in the container, into the folder mounted at /out.
     const mount = args.find((arg) => arg.endsWith(':/out'));
     const file = mount === undefined ? args.at(args.indexOf('--json-output') + 1) : `${mount.slice(0, -':/out'.length)}/result.json`;
@@ -209,8 +227,16 @@ test('main: the container runs when there is no semgrep, or when --docker asks',
   const { calls, deps } = harness(t, { engines: ['docker', 'semgrep'] });
 
   assert.equal(await main(['--docker'], deps), 1);
-  assert.equal(calls[0].command, 'docker');
-  assert.ok(calls[0].args.includes('/out/result.json'));
+  assert.deepEqual(calls.map((call) => [call.command, call.args[0]]), [['docker', 'pull'], ['docker', 'run']]);
+  assert.ok(calls[1].args.includes('/out/result.json') && calls[1].args.includes('--user'));
+});
+
+test('main: where Docker runs without root, the container runs as its own user', async (t) => {
+  const { main } = await load();
+  const { calls, deps } = harness(t, { engines: ['docker'], status: 0, results: [], rootless: true });
+
+  assert.equal(await main(['--docker'], deps), 0);
+  assert.ok(calls[1].args.includes('/out/result.json') && !calls[1].args.includes('--user'));
 });
 
 test('main: a run that cannot be made says why and exits 2', async (t) => {

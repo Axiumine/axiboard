@@ -243,5 +243,10 @@ test('npm run bundle writes every metafile and then the notices, as every build 
   assert.match(vite, /const META_FILE = path\.join\(APP_DIR, 'build\/licenses\/meta\/renderer\.json'\)/);
   assert.match(scripts.bundle, /&& npm run bundle:notices$/);
   assert.equal(scripts['bundle:notices'], 'node scripts/third-party-notices.js');
-  for (const name of ['build', 'build:mac', 'build:mac:arm64', 'build:win', 'build:linux', 'release']) assert.match(scripts[name], /^npm run bundle && electron-builder/, name);
+  // No script publishes: a release is made by the workflow of a tag.
+  for (const name of ['build', 'build:mac', 'build:mac:arm64', 'build:win', 'build:linux']) {
+    assert.match(scripts[name], /^npm run bundle && electron-builder /, name);
+    assert.match(scripts[name], / --publish never/, name);
+  }
+  assert.equal(scripts.release, undefined);
 });

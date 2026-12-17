@@ -22,6 +22,7 @@ import crypto from 'crypto';
 import { buildRevspec, namedRefs, selectedRefs } from './git-graph-selection';
 import { buildUncommitted, workingTreeStatus } from './git-graph-uncommitted';
 import type { GraphChangedFile, GraphUncommitted, UncommittedGit } from './git-graph-uncommitted';
+import { readWorkingFile } from './git-graph-working-file';
 import { untrackedLineCounts } from './git-untracked-stats';
 
 // --- Types ---
@@ -700,7 +701,9 @@ export async function getGitGraphFileDiffBetween(dir: string, fromRev: unknown, 
 
   let newContent: string;
   if (toRevOrNull === null || toRevOrNull === undefined) {
-    try { newContent = fs.readFileSync(absolute, 'utf8'); } catch { newContent = ''; }
+    const working = await readWorkingFile(absolute);
+    if ('error' in working) return { ok: false, error: working.error };
+    newContent = working.content;
   } else {
     const toRevision = assertRev(toRevOrNull, 'toRev');
     try { newContent = await git.blobAtRevision(dir, toRevision, relative); } catch { newContent = ''; }

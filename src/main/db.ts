@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import Database from 'better-sqlite3';
+import type Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import * as starTints from '../../shared/src/star-tints';
+import { migrate, openDatabase } from './db-open';
 import type { PlanDocRevisionRow, PlanDocRow, PlanEntryPatch, PlanEntryRow, PlanImportInput, PlanImportRow } from './plan-types';
 
 /** A value SQLite can store; `undefined` is what a caller leaves out of an optional field. */
@@ -248,10 +249,7 @@ const DB_PATH = path.join(DATA_DIR, 'axiboard.db');
 
 // Asked before the database is opened, which creates the file.
 const freshInstall = !fs.existsSync(DB_PATH);
-const db = new Database(DB_PATH);
-
-db.pragma('journal_mode = WAL');
-db.pragma('busy_timeout = 5000');
+const db = openDatabase(DB_PATH);
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS session_meta (
@@ -345,12 +343,7 @@ const currentDbVersion: number = (() => {
   } catch { return 0; }
 })();
 
-for (let i = currentDbVersion; i < migrations.length; i++) {
-  migrations[i](db);
-}
-if (migrations.length > currentDbVersion) {
-  db.prepare<[string]>("INSERT OR REPLACE INTO settings (key, value) VALUES ('db_version', ?)").run(JSON.stringify(migrations.length));
-}
+migrate(db, DB_PATH, migrations, currentDbVersion);
 
 // --- Schema reconciliation ---
 // Version-numbered migrations cannot be trusted to add columns: a DB already

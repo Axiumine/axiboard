@@ -10,6 +10,18 @@ export interface StartAnswer {
   error?: string;
 }
 
+/** The terminal a start was made for (what saying its failure needs). */
+export interface StartedTerminal {
+  terminal: { write(text: string): void };
+  closed?: boolean;
+}
+
+/** Says in its terminal why a start failed, and marks it closed: a click on its session then starts it again. */
+export function sayStartFailed(entry: StartedTerminal, result: StartAnswer): void {
+  entry.terminal.write(`\r\nError: ${result.error}\r\n`);
+  entry.closed = true;
+}
+
 /**
  * What main answers to open-terminal. A start that throws is answered as one that failed (and reported): the
  * terminal made for it then shows the error and is marked closed, as for any start that fails, and a click on the

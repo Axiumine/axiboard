@@ -8,7 +8,7 @@
 // called, because the project and session windows replace them there.
 // openRawTerminalSession is this module's: a chain those windows wrap.
 import * as SessionConfig from '../../../../shared/src/session-config';
-import { answerOfStart } from '../../app/shell/answer-of-start';
+import { answerOfStart, sayStartFailed } from '../../app/shell/answer-of-start';
 import { launchNewSession } from '../../app/shell/open-session';
 import { pollActiveSessions } from '../../app/shell/running';
 import { refreshSidebar } from '../../app/shell/sidebar-controls';
@@ -47,6 +47,8 @@ interface TerminalEntry {
 interface OpenTerminalResult {
   ok?: boolean;
   error?: string;
+  /** Set here, not by main: the terminal was closed, or left this window, while it started. */
+  gone?: boolean;
 }
 
 interface ProjectEntry {
@@ -102,11 +104,11 @@ const CLOSED_WHILE_STARTING = 'The terminal was closed while it started.';
  * (another window took the session) keeps its shell.
  */
 function startOfGoneTerminal(sessionId: string, result: OpenTerminalResult): OpenTerminalResult {
-  if (!result.ok) return result;
+  if (!result.ok) return { ...result, gone: true };
   if (!sessionMap().has(sessionId)) {
     void Promise.resolve(window.api.stopSession(sessionId)).catch((error: unknown) => reportError('step', error, 'stop the closed terminal'));
   }
-  return { ok: false, error: CLOSED_WHILE_STARTING };
+  return { ok: false, error: CLOSED_WHILE_STARTING, gone: true };
 }
 
 /** Asks main for the shell of `entry`, and says in the terminal when it did not start. */
@@ -124,8 +126,9 @@ async function startRawTerminal(session: LaunchSession, entry: TerminalEntry): P
   endTerminalReplay(entry as Parameters<typeof endTerminalReplay>[0], result);
   if (held && openSessions.get(sessionId) as unknown !== entry) return startOfGoneTerminal(sessionId, result);
   if (!result.ok) {
-    entry.terminal.write(`\r\nError: ${result.error}\r\n`);
-    entry.closed = true;
+    sayStartFailed(entry, result);
+    // A pending row is counted as running until its terminal is closed: draw it again.
+    if (pendingSessions.has(sessionId)) refreshSidebar();
     return result;
   }
   entry.closed = false;
@@ -145,7 +148,8 @@ async function openRawTerminalSessionNow(session: LaunchSession, { show = true }
     rawStarts.set(entry, start);
   }
   const result = await start;
-  if (result.ok && show) showSession(sessionId);
+  // A start that failed is shown too: the reason is read where the user looks.
+  if (show && !result.gone) showSession(sessionId);
   return result;
 }
 

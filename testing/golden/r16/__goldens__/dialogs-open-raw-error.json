@@ -45,6 +45,12 @@
               "error": "pty gone"
             }
           ]
+        },
+        {
+          "fn": "showSession",
+          "args": [
+            "T1"
+          ]
         }
       ],
       "world": {

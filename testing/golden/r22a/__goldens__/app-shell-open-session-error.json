@@ -3,29 +3,54 @@
     {
       "step": "main could not start it: the error goes into the terminal, the entry is closed",
       "terminalHeaderHtml": [
-        "<div id=\"terminal-header\" style=\"display: none\">",
+        "<div id=\"terminal-header\">",
         "  <div id=\"terminal-header-info\">",
-        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-name\">Add search to the list</span>",
         "    <span id=\"terminal-header-pty-title\" style=\"display: none\"></span>",
-        "    <span id=\"terminal-header-id\"></span>",
+        "    <span id=\"terminal-header-id\">a2</span>",
         "    <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
         "  </div>",
         "  <div id=\"terminal-header-controls\">",
-        "    <span id=\"terminal-header-status\"></span>",
+        "    <span class=\"stopped\" id=\"terminal-header-status\" title=\"\">Stopped</span>",
         "    <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
         "    <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" style=\"display: none\" title=\"Commands (⇧⌘K)\" type=\"button\"></button>",
         "    <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⇧⌘P)\" type=\"button\"></button>",
         "    <button aria-label=\"Browse project files\" aria-pressed=\"false\" id=\"project-files-btn\" title=\"Browse project files\"></button>",
         "    <span class=\"enabled mcp-toggle\" style=\"display: none\" title=\"IDE Emulation is active. Go to Global Settings to disable.\">IDE Emulation</span>",
-        "    <button aria-label=\"Split\" hidden=\"\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\"></button>",
-        "    <button aria-label=\"Open in new window\" hidden=\"\" id=\"terminal-popout-btn\" title=\"Open in new window\" type=\"button\"></button>",
-        "    <button id=\"terminal-stop-btn\" title=\"Stop process\"></button>",
-        "    <button aria-label=\"More\" hidden=\"\" id=\"terminal-more-btn\" title=\"More\" type=\"button\"></button>",
+        "    <button aria-label=\"Split\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\"></button>",
+        "    <button aria-label=\"Open in new window\" id=\"terminal-popout-btn\" title=\"Open in new window\" type=\"button\"></button>",
+        "    <button id=\"terminal-stop-btn\" style=\"display: none\" title=\"Stop process\"></button>",
+        "    <button aria-label=\"More\" id=\"terminal-more-btn\" title=\"More\" type=\"button\"></button>",
         "  </div>",
         "</div>"
       ],
       "terminalsHtml": [
-        "<div id=\"terminals\"></div>"
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container visible\" style=\"background-color: rgb(26, 26, 46)\">",
+        "    <div class=\"xterm\">",
+        "      <div class=\"xterm-screen\"></div>",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "    <div class=\"terminal-find-host\">",
+        "      <div class=\"cm-find-bar find-widget terminal-search-bar\" style=\"display: none\">",
+        "        <div class=\"cm-find-rows\">",
+        "          <div class=\"cm-find-row\">",
+        "            <span class=\"cm-find-box\">",
+        "              <input aria-label=\"Find in terminal\" autocomplete=\"off\" class=\"cm-find-input terminal-search-input\" placeholder=\"Find\" spellcheck=\"false\" title=\"Find (↑↓ for history)\" type=\"text\" value=\"\" @value=\"\">",
+        "              <button aria-label=\"Match Case\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"matchCase\" title=\"Match Case (Alt+C)\" type=\"button\"></button>",
+        "              <button aria-label=\"Match Whole Word\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"wholeWord\" title=\"Match Whole Word (Alt+W)\" type=\"button\"></button>",
+        "              <button aria-label=\"Use Regular Expression\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"isRegex\" title=\"Use Regular Expression (Alt+R)\" type=\"button\"></button>",
+        "            </span>",
+        "            <span aria-live=\"polite\" class=\"terminal-search-count\"></span>",
+        "            <button aria-label=\"Previous Match\" class=\"terminal-search-prev\" title=\"Previous Match (Shift+Enter, Shift+F3)\" type=\"button\">▲</button>",
+        "            <button aria-label=\"Next Match\" class=\"terminal-search-next\" title=\"Next Match (Enter, F3)\" type=\"button\">▼</button>",
+        "            <button aria-label=\"Close\" class=\"terminal-search-close\" title=\"Close (Escape)\" type=\"button\">×</button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
       ],
       "placeholderHtml": [
         "<div id=\"placeholder\" style=\"display: none\">",
@@ -49,11 +74,42 @@
               "runtime": "claude"
             }
           ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "a2"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
         }
       ],
       "terminal": [
         "term#1 created",
-        "term#1 write \"\\r\\nError: No such CLI\\r\\n\""
+        "term#1 write \"\\r\\nError: No such CLI\\r\\n\"",
+        "term#1 focus"
       ],
       "windowCloses": [],
       "dialogs": [],
@@ -62,8 +118,8 @@
       "errors": [],
       "state": {
         "window": "main",
-        "activeSessionId": null,
-        "activeTab": "sessions",
+        "activeSessionId": "a2",
+        "activeTab": "projects",
         "showArchived": false,
         "gridViewActive": false,
         "searchMatchIds": null,
@@ -134,14 +190,22 @@
         "activeTaskView": false
       },
       "storage": {
-        "local": {},
+        "local": {
+          "activeSessionId": "a2",
+          "lastTab": "projects",
+          "sessionNotices": {
+            "ready": [],
+            "attention": []
+          }
+        },
         "session": {
+          "activeSessionId": "a2",
           "sessionWindowLayouts.checked": "1"
         }
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "opened again: the closed entry is destroyed and made anew",
@@ -177,12 +241,43 @@
               "runtime": "claude"
             }
           ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "a2"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
         }
       ],
       "terminal": [
         "term#1 disposed",
         "term#2 created",
-        "term#2 write \"\\r\\nError: No such CLI\\r\\n\""
+        "term#2 write \"\\r\\nError: No such CLI\\r\\n\"",
+        "term#2 focus"
       ],
       "windowCloses": [],
       "dialogs": [],
@@ -193,7 +288,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 13
     }
   ]
 }

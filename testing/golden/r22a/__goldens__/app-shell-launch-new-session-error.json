@@ -1,7 +1,7 @@
 {
   "steps": [
     {
-      "step": "openTerminal refused: the error in the terminal, the entry closed, no showSession",
+      "step": "openTerminal refused: the error in the terminal, the entry closed, and the terminal shown",
       "terminalHeaderHtml": [
         "<div id=\"terminal-header\" style=\"display: none\">",
         "  <div id=\"terminal-header-info\">",
@@ -35,7 +35,7 @@
       "sidebarContentHtml": [
         "<div id=\"sidebar-content\" style=\"display: none\">",
         "  <div class=\"flat-sessions project-sessions\" id=\"sessions-flat\">",
-        "    <div class=\"session-item\" data-session-id=\"00000000-0000-4000-8000-000000000001\" id=\"si-00000000-0000-4000-8000-000000000001\">",
+        "    <div class=\"active session-item\" data-session-id=\"00000000-0000-4000-8000-000000000001\" id=\"si-00000000-0000-4000-8000-000000000001\">",
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">New session</div>",
@@ -103,11 +103,36 @@
             true,
             null
           ]
+        },
+        {
+          "method": "setFrontSession",
+          "args": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
+        },
+        {
+          "method": "publishSessionNotices",
+          "args": [
+            {
+              "ready": [],
+              "attention": []
+            }
+          ]
         }
       ],
       "terminal": [
         "term#1 created",
-        "term#1 write \"\\r\\nError: spawn failed\\r\\n\""
+        "term#1 write \"\\r\\nError: spawn failed\\r\\n\"",
+        "term#1 focus"
       ],
       "windowCloses": [],
       "dialogs": [],
@@ -116,7 +141,7 @@
       "errors": [],
       "state": {
         "window": "main",
-        "activeSessionId": null,
+        "activeSessionId": "00000000-0000-4000-8000-000000000001",
         "activeTab": "sessions",
         "showArchived": false,
         "gridViewActive": false,
@@ -174,6 +199,7 @@
       },
       "storage": {
         "local": {
+          "activeSessionId": "00000000-0000-4000-8000-000000000001",
           "sessionLaunchSpecs.v1": {
             "v": 1,
             "specs": {
@@ -187,15 +213,20 @@
                 "savedAt": 1767225600000
               }
             }
+          },
+          "sessionNotices": {
+            "ready": [],
+            "attention": []
           }
         },
         "session": {
+          "activeSessionId": "00000000-0000-4000-8000-000000000001",
           "sessionWindowLayouts.checked": "1"
         }
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 11
     }
   ]
 }

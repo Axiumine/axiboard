@@ -8,6 +8,7 @@ const doubles = vi.hoisted(() => ({
   createTerminalEntry: vi.fn(),
   persistTerminalSession: vi.fn(),
   showSession: vi.fn(),
+  refreshSidebar: vi.fn(),
   endTerminalReplay: vi.fn(),
   pollActiveSessions: vi.fn(),
 }));
@@ -20,7 +21,7 @@ vi.mock('../../terminal/terminal-manager', () => ({
 vi.mock('../session-window/session-window', () => ({ endTerminalReplay: doubles.endTerminalReplay }));
 vi.mock('../../app/shell/open-session', () => ({ launchNewSession: vi.fn() }));
 vi.mock('../../app/shell/running', () => ({ pollActiveSessions: doubles.pollActiveSessions }));
-vi.mock('../../app/shell/sidebar-controls', () => ({ refreshSidebar: vi.fn() }));
+vi.mock('../../app/shell/sidebar-controls', () => ({ refreshSidebar: doubles.refreshSidebar }));
 vi.mock('../projects/helpers-island', () => ({ projectHelpers: () => ({ injectPendingIntoTree: vi.fn() }) }));
 
 import { launchTerminalSession, openRawTerminalSession } from './session-launch';
@@ -82,7 +83,7 @@ describe('a raw terminal whose start throws', () => {
     expect(entry.closed).toBe(true);
     expect(doubles.endTerminalReplay).toHaveBeenCalledWith(entry, { ok: false, error: 'no pty' });
     expect(doubles.persistTerminalSession).not.toHaveBeenCalled();
-    expect(doubles.showSession).not.toHaveBeenCalled();
+    expect(doubles.showSession).toHaveBeenCalledWith('t1');
     expect(consoleError).toHaveBeenCalledTimes(1);
 
     await expect(openRawTerminalSession(session)).resolves.toEqual({ ok: true });
@@ -96,6 +97,39 @@ describe('a raw terminal whose start throws', () => {
     await expect(launchTerminalSession({ projectPath: '/work' })).resolves.toBeUndefined();
     expect([...openSessions.keys()].map(id => entryOf(id).closed)).toEqual([true]);
     expect(doubles.pollActiveSessions).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a raw terminal whose start fails', () => {
+  it('is shown to the one who asked for it, with the reason in it', async () => {
+    api.openTerminal.mockResolvedValue({ ok: false, error: 'no shell' });
+    await openRawTerminalSession(session);
+    expect(entryOf('t1').terminal.write).toHaveBeenCalledWith('\r\nError: no shell\r\n');
+    expect(doubles.showSession.mock.calls).toEqual([['t1']]);
+  });
+
+  it('stays off the screen when it was asked not to be shown, as at a restore', async () => {
+    api.openTerminal.mockResolvedValue({ ok: false, error: 'no shell' });
+    await openRawTerminalSession(session, { show: false });
+    expect(doubles.showSession).not.toHaveBeenCalled();
+  });
+
+  it('has its row drawn again, when it is a pending one', async () => {
+    api.openTerminal.mockResolvedValue({ ok: false, error: 'no shell' });
+    await openRawTerminalSession(session, { show: false });
+    expect(doubles.refreshSidebar).not.toHaveBeenCalled();
+    pendingSessions.set('t1', { session, projectPath: '/work' });
+    await openRawTerminalSession(session, { show: false });
+    expect(doubles.refreshSidebar).toHaveBeenCalledTimes(1);
+  });
+
+  it('is shown once when one of two calls asked for it', async () => {
+    const main = pending();
+    const first = openRawTerminalSession(session, { show: false });
+    const second = openRawTerminalSession(session);
+    main.answer({ ok: false, error: 'no shell' });
+    await Promise.all([first, second]);
+    expect(doubles.showSession.mock.calls).toEqual([['t1']]);
   });
 });
 
@@ -130,7 +164,7 @@ describe('a terminal closed by the user while its start is awaited', () => {
     const start = openRawTerminalSession(session);
     dismiss('t1');
     main.answer({ ok: true });
-    await expect(start).resolves.toEqual({ ok: false, error: 'The terminal was closed while it started.' });
+    await expect(start).resolves.toMatchObject({ ok: false, error: 'The terminal was closed while it started.' });
     expect(api.stopSession).toHaveBeenCalledWith('t1');
     expect(doubles.persistTerminalSession).not.toHaveBeenCalled();
     expect(doubles.showSession).not.toHaveBeenCalled();
@@ -142,9 +176,10 @@ describe('a terminal closed by the user while its start is awaited', () => {
     const entry = entryOf('t1');
     dismiss('t1');
     main.fail(new Error('no pty'));
-    await expect(start).resolves.toEqual({ ok: false, error: 'no pty' });
+    await expect(start).resolves.toMatchObject({ ok: false, error: 'no pty' });
     expect(entry.terminal.write).not.toHaveBeenCalled();
     expect(api.stopSession).not.toHaveBeenCalled();
+    expect(doubles.showSession).not.toHaveBeenCalled();
   });
 
   it('that only left this window keeps its shell', async () => {

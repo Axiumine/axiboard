@@ -77,6 +77,16 @@
           ]
         },
         {
+          "fn": "refreshSidebar",
+          "args": []
+        },
+        {
+          "fn": "showSession",
+          "args": [
+            "term-1"
+          ]
+        },
+        {
           "fn": "pollActiveSessions",
           "args": []
         }

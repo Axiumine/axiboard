@@ -52,7 +52,7 @@ export const env = {
   get sessionBusyState(): Map<string, boolean> { return sessionBusyState; },
   get sessionSubagentState(): Map<string, boolean> | undefined { return sessionSubagentState; },
   get sessionMap(): Map<string, SidebarSession> { return sessionMap() as unknown as Map<string, SidebarSession>; },
-  get openSessions(): Map<string, { terminal: { focus(): void } }> { return openSessions as unknown as Map<string, { terminal: { focus(): void } }>; },
+  get openSessions(): Map<string, { closed?: boolean; terminal: { focus(): void } }> { return openSessions as unknown as Map<string, { closed?: boolean; terminal: { focus(): void } }>; },
   get activeSessionId(): string | null { return app.activeSessionId; },
   get searchMatchIds(): Set<string> | null { return app.searchMatchIds; },
   get sessionListPrefs(): SessionListPrefs { return app.sessionListPrefs as unknown as SessionListPrefs; },

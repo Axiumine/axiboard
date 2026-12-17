@@ -221,8 +221,8 @@ export async function resumeStoppedSession(session: StoppedSession, options?: Re
   paintStoppedSession();
   try {
     if (session.archived && !await unarchiveSession(session as unknown as Parameters<typeof unarchiveSession>[0])) return;
-    // Ends with showSession, which takes the viewer's place.
-    const result = await openSession(session as unknown as Parameters<typeof openSession>[0], options as Parameters<typeof openSession>[1]) as OpenResult | undefined;
+    // Ends with showSession, which takes the viewer's place. A failure stays here, and is said here.
+    const result = await openSession(session as unknown as Parameters<typeof openSession>[0], options as Parameters<typeof openSession>[1], { showFailure: false }) as OpenResult | undefined;
     if (result?.error) view.error = result.error;
     else stoppedShown.delete(session.sessionId);
   } catch (err) {

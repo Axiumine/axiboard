@@ -321,6 +321,18 @@ describe('saveProjectEditorFile', () => {
     expect(h.alerts).toEqual(['Read only', 'Could not save the file.', 'Could not save the file.']);
   });
 
+  test('a file that changed on disk is told to the editor, which asks what to do, with no alert; the version of what was written goes back', async () => {
+    const api = installApi({ saveFileForPanel: { ok: true, version: 'v2' } });
+    expect(await world.tab.saveProjectEditorFile(target('src/a.ts'), `${ROOT}/src/a.ts`, 'code', { expectedVersion: 'v1' })).toEqual({ ok: true, version: 'v2' });
+    expect(api.saveFileForPanel).toHaveBeenCalledWith(`${ROOT}/src/a.ts`, 'code', { expectedVersion: 'v1' });
+    api.saveFileForPanel.mockResolvedValueOnce({ ok: false, code: 'CHANGED', error: 'The file changed on the computer', version: 'v3' });
+    expect(await world.tab.saveProjectEditorFile(target('src/a.ts'), `${ROOT}/src/a.ts`, 'code', { expectedVersion: 'v2' }))
+      .toEqual({ ok: false, code: 'CHANGED', error: 'The file changed on the computer' });
+    api.saveFileForPanel.mockResolvedValueOnce({ ok: false, code: 'CHANGED' });
+    expect(await world.tab.saveProjectEditorFile(target('src/a.ts'), `${ROOT}/src/a.ts`, 'code', { expectedVersion: 'v2' })).toEqual({ ok: false, code: 'CHANGED' });
+    expect(h.alerts).toEqual([]);
+  });
+
   test('a project that is gone has no brief; its files are saved as any other', async () => {
     const api = installApi({ saveFileForPanel: { ok: true } });
     world.globals.findTreeProject = () => null;

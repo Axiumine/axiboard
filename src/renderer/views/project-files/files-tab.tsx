@@ -70,6 +70,8 @@ import { knIsAttached, knOpenFileSymbols } from '../knowledge/links';
 import { launchTerminalSession, resolveDefaultSessionOptions } from '../dialogs/session-launch';
 import { applyFilesViewFileAction, openFileInWindow } from '../files/files-view';
 import { applyBrowserFileAction, canManageBrowserEntry } from '../files/file-panel';
+import { saveRefused, saveWritten } from '../viewer/save-answer';
+import type { PanelSaved, SaveAnswer } from '../viewer/save-answer';
 import { filesSearchHeadHandlers, focusFilesSearch, openFilesSearch, renderFilesSearch } from './search';
 import { launchNewSession as launchNewSessionChain, openSession as openSessionChain } from '../../app/shell/open-session';
 
@@ -247,7 +249,7 @@ interface SideEditor { host: HTMLElement; panel: ViewerPanelClass; projectId: st
 interface DiffView { projectId: string; el: HTMLElement; view: ViewLike | null | undefined }
 interface Clip { mode: 'copy' | 'cut'; root: string; rel: string; name: string; isDir: boolean }
 interface CompareSource { root: string; rel: string; name: string }
-interface ReadResult { ok?: boolean; error?: string; content?: unknown; filePath?: string; code?: string; missing?: boolean }
+interface ReadResult { ok?: boolean; error?: string; content?: unknown; filePath?: string; code?: string; missing?: boolean; version?: string }
 interface ActionResult extends FileActionChange { ok?: boolean; error?: string; cancelled?: boolean; action?: string; relativePath?: string; removed?: string[]; failed?: { rel: string; error: string }[]; changes?: FileActionChange[] }
 /** A tab as the Files tab's editor keeps it: its data is where the file came from. */
 interface ProjectTab extends EditorTab { data: EditorTab['data'] & { projectId?: string; root?: string | null; rel?: string | null } }
@@ -470,20 +472,17 @@ export function isBriefFile(ed: { root: string | null; rel: string | null }, pro
   return ed.root === project.root && (ed.rel === 'CLAUDE.md' || ed.rel === 'AGENTS.md');
 }
 
-export async function saveProjectEditorFile(ed: SaveTarget | null | undefined, filePath: string, content: string, options?: unknown): Promise<{ ok: boolean }> {
+export async function saveProjectEditorFile(ed: SaveTarget | null | undefined, filePath: string, content: string, options?: unknown): Promise<PanelSaved> {
   if (!ed) return { ok: false };
   const project = env.findTreeProject(ed.projectId);
   const brief = !!project && isBriefFile(ed, project);
-  let result: { ok?: boolean; error?: string; content?: unknown } | null | undefined;
+  let result: (SaveAnswer & { content?: unknown }) | null | undefined;
   if (brief) {
     result = await window.api.saveProjectBrief((project as Project).id, content) as typeof result;
   } else {
     result = await window.api.saveFileForPanel(filePath, content, options) as typeof result;
   }
-  if (!result || result.error || result.ok === false) {
-    alertOnTarget(result?.error || 'Could not save the file.');
-    return { ok: false };
-  }
+  if (!result || result.error || result.ok === false) return saveRefused(result, alertOnTarget, 'Could not save the file.');
   // The brief comes back with its folder block restored when the user had
   // removed it; show what is on disk now.
   if (brief && typeof result.content === 'string' && result.content !== content) {
@@ -494,7 +493,7 @@ export async function saveProjectEditorFile(ed: SaveTarget | null | undefined, f
     env.projectsUi.files.set(env.fileKey(project, ed.rel as string), { content: saved, at: Date.now() });
     env.renderPlanMeta(project);
   }
-  return { ok: true };
+  return saveWritten(result);
 }
 
 export function markSelectedRow(rel: string | null): void {

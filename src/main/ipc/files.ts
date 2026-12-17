@@ -69,7 +69,8 @@ export interface FilesDeps {
   fs: Pick<typeof FsModule, 'realpathSync' | 'statSync' | 'existsSync' | 'writeFileSync'>;
   execFile(file: string, args: string[], callback: (err: Error | null, stdout: string, stderr: string) => void): unknown;
   projectSearch: { search(root: string, options: unknown): unknown; replace(root: string, options: unknown): unknown };
-  readProjectFile(projectPath: unknown, relativePath: unknown): Done;
+  /** read-project-file asks for the file's version too, as read-file-for-panel has it: the editor of a project's file is told when it changed before a save. */
+  readProjectFile(projectPath: unknown, relativePath: unknown, options?: { withVersion?: boolean }): Done;
 }
 
 export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
@@ -230,7 +231,7 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
   ipcMain.handle('read-project-file', async (_event: unknown, projectPath: unknown, relativePath: unknown) => {
     const { readProjectFile } = get();
     try {
-      return { ok: true, ...readProjectFile(projectPath, relativePath) };
+      return { ok: true, ...readProjectFile(projectPath, relativePath, { withVersion: true }) };
     } catch (err) {
       return { ok: false, error: (err as ErrorWithCode).message, code: (err as ErrorWithCode).code };
     }

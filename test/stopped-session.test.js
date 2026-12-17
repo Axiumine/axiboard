@@ -429,5 +429,5 @@ test('the page loads what the panel needs before it', () => {
   assert.ok(at('islands-index.js') < at('earlier-messages.js'));
   for (const name of ['jsonl-viewer.js', 'stopped-session.js', 'message-search.js']) assert.ok(!scripts.includes(name), `${name} is in the islands bundle now`);
   const islands = fs.readFileSync(srcPaths.file('src/renderer/islands/index.tsx'), 'utf8');
-  assert.match(islands, /installTranscript\(\);\ninstallStoppedSession\(\);/);
+  assert.match(islands, /installTranscript\(\); }\);\nstep\('installStoppedSession', \(\) => \{ installStoppedSession\(\); }\);/);
 });

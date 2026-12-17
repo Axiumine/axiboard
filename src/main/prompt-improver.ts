@@ -100,7 +100,7 @@ interface ImproverContext {
   project?: unknown;
   version?: unknown;
   entries?: unknown;
-  readEntries?: () => unknown;
+  readEntries?: (turns: number) => unknown;
   launch?: Launch | null;
   env?: Record<string, string>;
 }
@@ -284,7 +284,7 @@ function createPromptImprover(deps: PromptImproverDeps) {
       const engine = M.engineFor(settings, ctx.runtime);
       let recent: Turn[] = [];
       if (mode === 'recent' && settings.recentTurns > 0 && ctx.readEntries) {
-        try { recent = turnsFromEntries(await ctx.readEntries(), settings.recentTurns); } catch { recent = []; }
+        try { recent = turnsFromEntries(await ctx.readEntries(settings.recentTurns), settings.recentTurns); } catch { recent = []; }
       }
       const input = M.buildImproverInput({
         template: settings.template, prompt, cli: ctx.runtime, version: ctx.version, project: ctx.project,

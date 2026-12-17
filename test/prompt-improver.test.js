@@ -143,6 +143,13 @@ test('improve: Claude for a Claude session, the input on stdin through the sessi
   assert.equal(spec.timeoutMs, M.DEFAULT_SETTINGS.timeoutSec * 1000);
 });
 
+test('improve: the reader of the conversation is told how many turns the setting wants', async () => {
+  const asked = [];
+  const { deps } = fakeDeps({ settings: { recentTurns: 6 }, context: { readEntries: async (turns) => { asked.push(turns); return []; } } });
+  assert.equal((await createPromptImprover(deps).improve('s1', 'fix login')).ok, true);
+  assert.deepEqual(asked, [6]);
+});
+
 test('improve: the none mode leaves the conversation out; a chosen engine wins over the session\'s CLI', async () => {
   const dir = tmp();
   const { deps, calls } = fakeDeps({

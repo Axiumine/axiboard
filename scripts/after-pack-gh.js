@@ -40,7 +40,7 @@ const { ARCH_NAMES, resourcesDir, isNewerVersion, download } = require('./after-
 
 /** @typedef {import('./after-pack-common').PackContext} PackContext */
 
-const GH_VERSION = '2.107.0';
+const GH_VERSION = '2.108.0';
 const RELEASES = 'https://github.com/cli/cli/releases/download';
 const LATEST_API = 'https://api.github.com/repos/cli/cli/releases/latest';
 

@@ -74,6 +74,8 @@ test('one indexing worker commits searchable results, queues changes, and keeps 
         assert.deepEqual(errors, []);
         // A worker failure settles pending requests; retry uses a new worker,
         // rather than blocking the main thread with an inline fallback.
+        // The job never reaches the worker: an empty one could be done before the worker ends.
+        indexer.worker.postMessage = () => {};
         const failed = indexer.populate();
         await indexer.worker.terminate();
         assert.ok((await failed).error);

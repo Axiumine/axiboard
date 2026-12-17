@@ -2,15 +2,23 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the main process does with an error nobody caught. Without a handler
 // Electron shows its raw error box and the app is left in an unknown state.
-// While the app starts, an error ends it with a box that says what failed in
-// plain words and where the log is (the app may be half made, and a windowless
-// process would hold the single-instance lock). Once it has started, the error
-// is logged with its stack and the app goes on; one that repeats is logged
-// once a minute, with a count, so a loop cannot fill the log.
+// An error that reaches the handlers is logged with its stack and the app goes
+// on, also while it starts (Electron only warns of one); one that repeats is
+// logged once a minute, with a count, so a loop cannot fill the log.
+//
+// The start has two ways to fail that end the app, and both are routed here on
+// purpose (the app may be half made, and a windowless process would hold the
+// single-instance lock): a throw out of loading main.ts (entry.ts) and the
+// failure of the main window's step (steps.ts). The box says what failed in plain
+// words and where the log is. On Linux a box before 'ready' only writes to
+// stderr, so it waits for 'ready' (the log is written at once), and the app
+// still exits when 'ready' never comes. Nothing else of the app starts meanwhile.
 import type { App, Dialog } from 'electron';
 
 const REPEAT_MS = 60_000;
 const KEYS_KEPT = 50;
+/** How long a failed start waits for 'ready' to show its box before it exits without one. */
+const READY_WAIT_MS = 15_000;
 
 /** An error whose message is already written for the user (db-open.ts); the box shows `plain` as it is. */
 export class StartupProblem extends Error {
@@ -25,7 +33,7 @@ export class StartupProblem extends Error {
 
 export interface CrashGuardDeps {
   process: Pick<NodeJS.Process, 'on'>;
-  app: Pick<App, 'exit'>;
+  app: Pick<App, 'exit' | 'isReady' | 'whenReady'>;
   dialog: Pick<Dialog, 'showErrorBox'>;
   log: { error(...args: unknown[]): void };
   /** The file the log is written to. */
@@ -33,12 +41,20 @@ export interface CrashGuardDeps {
   now?: () => number;
 }
 
-/** Whether the ready work is still to be done: an error then is fatal. */
-let starting = true;
+/** Whether the start has failed: the box is shown or waits for 'ready', and the app is on its way out. */
+let failed = false;
 
-/** The app has started: from now on an error is logged, and the app goes on. */
-export function startupDone(): void {
-  starting = false;
+/** Where a failed start goes. Without a guard (a test that loads main.ts alone) the error goes up to the caller. */
+let route: (err: unknown) => void = (err) => { throw err; };
+
+/** Whether the start has failed: nothing else of the app starts then. */
+export function startFailed(): boolean {
+  return failed;
+}
+
+/** The start cannot go on (the main window's step failed): the box, and the app exits. */
+export function failStartup(err: unknown): void {
+  route(err);
 }
 
 function message(err: unknown): string {
@@ -56,33 +72,10 @@ function plainOf(err: unknown): string {
   return `Axiboard hit an error while it was starting and cannot go on.\n\n${message(err).split('\n', 1)[0]}`;
 }
 
-/** Installs the handlers and gives back the way out for a startup that failed (entry.ts calls it for main.ts). */
-export function installCrashGuard(deps: CrashGuardDeps): (err: unknown) => void {
-  const { process: proc, app, dialog, log } = deps;
-  const now = deps.now ?? (() => Date.now());
+/** What is logged of an error nobody caught: its stack, and for one that repeats a line once a minute, with a count. */
+function reporter(log: CrashGuardDeps['log'], now: () => number): (err: unknown) => void {
   const seen = new Map<string, { at: number; hidden: number }>();
-  let leaving = false;
-  starting = true;
-
-  const logFile = (): string => {
-    try { return deps.logFile(); } catch { return 'the log folder of the app'; }
-  };
-
-  function fail(err: unknown): void {
-    if (leaving) return;
-    leaving = true;
-    const plain = plainOf(err);
-    log.error(`[startup] ${plain}`);
-    log.error('[startup]', err);
-    try {
-      dialog.showErrorBox('Axiboard could not start', `${plain}\n\nThe log has the details: ${logFile()}`);
-    } catch (boxError) {
-      log.error('[startup] the error box did not open', boxError);
-    }
-    app.exit(1);
-  }
-
-  function report(err: unknown): void {
+  return (err) => {
     const key = keyOf(err);
     const at = now();
     const before = seen.get(key);
@@ -95,10 +88,48 @@ export function installCrashGuard(deps: CrashGuardDeps): (err: unknown) => void 
     seen.delete(key);
     seen.set(key, { at, hidden: 0 });
     if (seen.size > KEYS_KEPT) seen.delete(seen.keys().next().value as string);
+  };
+}
+
+/** Installs the handlers and gives back the way out for a startup that failed (entry.ts calls it for main.ts). */
+export function installCrashGuard(deps: CrashGuardDeps): (err: unknown) => void {
+  const { process: proc, app, dialog, log } = deps;
+  let leaving = false;
+  failed = false;
+
+  const logFile = (): string => {
+    try { return deps.logFile(); } catch { return 'the log folder of the app'; }
+  };
+
+  function leave(text: string): void {
+    if (leaving) return;
+    leaving = true;
+    try {
+      dialog.showErrorBox('Axiboard could not start', text);
+    } catch (boxError) {
+      log.error('[startup] the error box did not open', boxError);
+    }
+    app.exit(1);
   }
 
-  const handle = (err: unknown): void => { if (starting) fail(err); else report(err); };
-  proc.on('uncaughtException', handle);
-  proc.on('unhandledRejection', handle);
+  function fail(err: unknown): void {
+    if (failed) return;
+    failed = true;
+    const plain = plainOf(err);
+    log.error(`[startup] ${plain}`);
+    log.error('[startup]', err);
+    const text = `${plain}\n\nThe log has the details: ${logFile()}`;
+    if (app.isReady()) {
+      leave(text);
+      return;
+    }
+    const limit = setTimeout(() => { leave(text); }, READY_WAIT_MS);
+    void app.whenReady().then(() => { clearTimeout(limit); leave(text); });
+  }
+
+  const report = reporter(log, deps.now ?? (() => Date.now()));
+  proc.on('uncaughtException', report);
+  proc.on('unhandledRejection', report);
+  route = fail;
   return fail;
 }

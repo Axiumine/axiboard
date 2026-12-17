@@ -12,7 +12,7 @@ import { answerCliFlags } from '../cli-flags';
 import { installCrashGuard } from './crash-guard';
 
 export interface EntryDeps {
-  app: Pick<App, 'exit' | 'quit' | 'requestSingleInstanceLock' | 'getName' | 'getVersion' | 'setPath' | 'getPath' | 'isPackaged' | 'name'>;
+  app: Pick<App, 'exit' | 'quit' | 'isReady' | 'whenReady' | 'requestSingleInstanceLock' | 'getName' | 'getVersion' | 'setPath' | 'getPath' | 'isPackaged' | 'name'>;
   dialog: Pick<Dialog, 'showErrorBox'>;
   log: { error(...args: unknown[]): void; transports: { file: { getFile(): { path: string } } } };
   process: Pick<NodeJS.Process, 'on' | 'argv'>;

@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 
 const { attempt, runSteps, runStartup } = require(srcPaths.file('src/main/app/steps.ts'));
-const { installCrashGuard } = require(srcPaths.file('src/main/app/crash-guard.ts'));
+const { installCrashGuard, failStartup, startFailed } = require(srcPaths.file('src/main/app/crash-guard.ts'));
 
 const soon = () => new Promise(resolve => { setImmediate(resolve); });
 
@@ -42,13 +42,19 @@ test('a step whose promise rejects is logged when it does, and a promise that re
   assert.equal(log.lines[0][0], '[start] later failed');
 });
 
-test('the start runs every step, and counts as done after them: an error then is only logged', () => {
+function guard() {
   const proc = new EventEmitter();
-  const seen = { exits: [], lines: [] };
+  const seen = { exits: [], boxes: [] };
   installCrashGuard({
-    process: proc, app: { exit: (code) => seen.exits.push(code) }, dialog: { showErrorBox() {} },
-    log: { error: (...args) => seen.lines.push(args) }, logFile: () => '/log',
+    process: proc, app: { exit: (code) => seen.exits.push(code), isReady: () => true, whenReady: () => Promise.resolve() },
+    dialog: { showErrorBox: (...args) => seen.boxes.push(args) },
+    log: { error() {} }, logFile: () => '/log',
   });
+  return { proc, seen };
+}
+
+test('the start runs every step, each on its own, and an error that nobody catches after it is only logged', () => {
+  const { proc, seen } = guard();
   const log = logger();
   const ran = [];
   runStartup(log, [['a', () => ran.push('a')], ['b', () => { throw new Error('b broke'); }], ['window', () => ran.push('window')], ['c', () => ran.push('c')]], 'window');
@@ -58,16 +64,24 @@ test('the start runs every step, and counts as done after them: an error then is
   assert.deepEqual(seen.exits, []);
 });
 
-test('the essential step failing stops the start and is thrown, and the start is not done', () => {
-  const proc = new EventEmitter();
-  const seen = { exits: [] };
-  installCrashGuard({
-    process: proc, app: { exit: (code) => seen.exits.push(code) }, dialog: { showErrorBox() {} },
-    log: { error() {} }, logFile: () => '/log',
-  });
+test('the essential step failing stops the start, goes to the crash guard and ends the app', () => {
+  const { seen } = guard();
   const ran = [];
-  assert.throws(() => runStartup(logger(), [['a', () => ran.push('a')], ['window', () => { throw new Error('no display'); }], ['c', () => ran.push('c')]], 'window'), /no display/);
-  assert.deepEqual(ran, ['a']);
-  proc.emit('uncaughtException', new Error('still starting'));
+  const log = logger();
+  runStartup(log, [['a', () => ran.push('a')], ['window', () => { throw new Error('no display'); }], ['c', () => ran.push('c')]], 'window');
+  assert.deepEqual(ran, ['a'], 'no step after the window runs');
+  assert.deepEqual(log.lines, [], 'the guard logs it, not the step');
+  assert.equal(startFailed(), true);
+  assert.deepEqual(seen.exits, [1]);
+  assert.match(seen.boxes[0][1], /no display/);
+});
+
+test('a start that has failed already (main.ts did not load whole) runs no step', () => {
+  const { seen } = guard();
+  const ran = [];
+  const failure = new Error('main.ts broke');
+  failStartup(failure);
+  runStartup(logger(), [['a', () => ran.push('a')], ['window', () => ran.push('window')]], 'window');
+  assert.deepEqual(ran, []);
   assert.deepEqual(seen.exits, [1]);
 });

@@ -1,22 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// src/main/app/crash-guard.ts: an error nobody caught ends the app while it starts, with a box that says what failed
-// and where the log is; once it has started, the error is logged with its stack and the app goes on, and one that
-// repeats does not fill the log.
+// src/main/app/crash-guard.ts: an error nobody caught is logged with its stack and the app goes on, also while it
+// starts, and one that repeats does not fill the log. A start that fails (main.ts does not load, the main window cannot
+// be made) ends the app with a box that says what failed and where the log is: at once when the app is ready, else
+// when it is, and the app exits even when ready never comes.
 const srcPaths = require('../testing/paths');
-const { test } = require('node:test');
+const { test, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 
-const { installCrashGuard, startupDone, StartupProblem } = require(srcPaths.file('src/main/app/crash-guard.ts'));
+const { installCrashGuard, failStartup, startFailed, StartupProblem } = require(srcPaths.file('src/main/app/crash-guard.ts'));
 
-function setup({ boxThrows = false, logFileThrows = false, realClock = false } = {}) {
+function setup({ boxThrows = false, logFileThrows = false, realClock = false, ready = true } = {}) {
   const proc = new EventEmitter();
   const seen = { lines: [], boxes: [], exits: [] };
   let clock = 1000;
+  let becomeReady = () => {};
+  const readiness = new Promise((resolve) => { becomeReady = resolve; });
   const fail = installCrashGuard({
     process: proc,
-    app: { exit: (code) => seen.exits.push(code) },
+    app: { exit: (code) => seen.exits.push(code), isReady: () => ready, whenReady: () => readiness },
     dialog: {
       showErrorBox: (title, text) => {
         if (boxThrows) { throw new Error('no display'); }
@@ -30,12 +33,32 @@ function setup({ boxThrows = false, logFileThrows = false, realClock = false } =
     },
     ...(realClock ? {} : { now: () => clock }),
   });
-  return { proc, seen, fail, tick: (ms) => { clock += ms; } };
+  return { proc, seen, fail, becomeReady, tick: (ms) => { clock += ms; } };
 }
 
-test('while the app starts, an error ends it with a box that says what failed and where the log is', () => {
+const soon = () => new Promise((resolve) => { setImmediate(resolve); });
+
+// First on purpose: the guard keeps where a failed start goes, and nothing has installed one yet.
+test('without a guard, a failed start goes up to whoever started it', () => {
+  assert.equal(startFailed(), false);
+  assert.throws(() => failStartup(new Error('no display')), /no display/);
+});
+
+test('an error nobody caught while the app starts is logged and the start goes on', () => {
   const { proc, seen } = setup();
-  proc.emit('uncaughtException', new Error('Cannot find module x\n    at a (b.js:1:1)'));
+  const err = new Error('Cannot find module x\n    at a (b.js:1:1)');
+  proc.emit('uncaughtException', err);
+  proc.emit('unhandledRejection', 'plain words');
+  assert.deepEqual(seen.exits, []);
+  assert.deepEqual(seen.boxes, []);
+  assert.equal(startFailed(), false);
+  assert.deepEqual(seen.lines, [['[main] uncaught error', err], ['[main] uncaught error', 'plain words']]);
+});
+
+test('a start that fails ends the app with a box that says what failed and where the log is', () => {
+  const { seen, fail } = setup();
+  fail(new Error('Cannot find module x\n    at a (b.js:1:1)'));
+  assert.equal(startFailed(), true);
   assert.deepEqual(seen.exits, [1]);
   assert.equal(seen.boxes.length, 1);
   assert.equal(seen.boxes[0][0], 'Axiboard could not start');
@@ -45,11 +68,47 @@ test('while the app starts, an error ends it with a box that says what failed an
   assert.match(seen.lines[1][1].stack, /Cannot find module x/);
 });
 
-test('a rejection nobody handled is the same while it starts, also when it is no Error', () => {
-  const { proc, seen } = setup();
-  proc.emit('unhandledRejection', 'plain words');
-  assert.deepEqual(seen.exits, [1]);
+test('a start that fails with something that is no Error says it too', () => {
+  const { seen, fail } = setup();
+  fail('plain words');
   assert.match(seen.boxes[0][1], /\n\nplain words\n\n/);
+});
+
+test('a start that fails goes where the guard sends it, from anywhere', () => {
+  const { seen } = setup();
+  failStartup(new Error('no display'));
+  assert.deepEqual(seen.exits, [1]);
+  assert.match(seen.boxes[0][1], /\n\nno display\n\n/);
+});
+
+test('before the app is ready the box waits for it, the log is written at once and the app exits after the box', async () => {
+  const { seen, fail, becomeReady } = setup({ ready: false });
+  fail(new Error('too early'));
+  assert.equal(startFailed(), true);
+  assert.equal(seen.lines[0][0], '[startup] Axiboard hit an error while it was starting and cannot go on.\n\ntoo early');
+  assert.deepEqual(seen.boxes, [], 'a box before ready would only reach stderr');
+  assert.deepEqual(seen.exits, []);
+  becomeReady();
+  await soon();
+  assert.equal(seen.boxes.length, 1);
+  assert.match(seen.boxes[0][1], /too early[\s\S]*\/logs\/main\.log/);
+  assert.deepEqual(seen.exits, [1]);
+});
+
+test('a ready that never comes does not keep the app: it exits without waiting longer, and once', async (t) => {
+  t.after(() => mock.timers.reset());
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const { seen, fail, becomeReady } = setup({ ready: false });
+  fail(new Error('stuck'));
+  mock.timers.tick(14_999);
+  assert.deepEqual(seen.exits, []);
+  mock.timers.tick(1);
+  assert.deepEqual(seen.exits, [1]);
+  assert.equal(seen.boxes.length, 1);
+  becomeReady();
+  await soon();
+  assert.deepEqual(seen.exits, [1], 'a late ready adds nothing');
+  assert.equal(seen.boxes.length, 1);
 });
 
 test('a problem that is written for the user is shown as it is, and the box shows only once', () => {
@@ -58,7 +117,8 @@ test('a problem that is written for the user is shown as it is, and the box show
   assert.equal(problem.name, 'StartupProblem');
   assert.equal(problem.cause.message, 'SQLITE_CORRUPT');
   fail(problem);
-  proc.emit('uncaughtException', new Error('and another'));
+  fail(new Error('and another'));
+  proc.emit('uncaughtException', new Error('and a third'));
   assert.deepEqual(seen.exits, [1]);
   assert.equal(seen.boxes.length, 1);
   assert.equal(seen.boxes[0][1], 'The database could not be opened.\nFile: /data/axiboard.db\n\nThe log has the details: /logs/main.log');
@@ -81,7 +141,6 @@ test('the log folder is named in the box when it is not known', () => {
 
 test('once started, an error is logged with its stack and the app goes on', () => {
   const { proc, seen } = setup();
-  startupDone();
   const err = new Error('late');
   proc.emit('uncaughtException', err);
   proc.emit('unhandledRejection', 'a string');
@@ -92,7 +151,6 @@ test('once started, an error is logged with its stack and the app goes on', () =
 
 test('an error that repeats is logged once a minute, with how many times it was left out', () => {
   const { proc, seen, tick } = setup();
-  startupDone();
   const again = () => { const err = new Error('loop'); err.stack = 'Error: loop\n    at tick (a.js:1:1)'; return err; };
   for (let i = 0; i < 5; i += 1) { proc.emit('uncaughtException', again()); tick(1000); }
   assert.equal(seen.lines.length, 1);
@@ -107,7 +165,6 @@ test('an error that repeats is logged once a minute, with how many times it was 
 
 test('different errors are all logged, and only the last few dozen are remembered', () => {
   const { proc, seen } = setup();
-  startupDone();
   const make = (message) => new Error(message); // from one line, so that the message alone tells them apart
   for (let i = 0; i < 60; i += 1) proc.emit('uncaughtException', make(`error ${i}`));
   assert.equal(seen.lines.length, 60);
@@ -120,14 +177,16 @@ test('different errors are all logged, and only the last few dozen are remembere
   assert.equal(seen.lines.length, 63);
 });
 
-test('installing the guard starts the counting again: an error is fatal until startupDone', () => {
+test('installing the guard starts again: the earlier start that failed is forgotten', () => {
   const first = setup({ realClock: true });
-  startupDone();
   first.proc.emit('uncaughtException', new Error('same'));
   first.proc.emit('uncaughtException', new Error('same'));
   assert.equal(first.seen.lines.length, 2, 'the same error twice in a row from two lines is two errors');
+  first.fail(new Error('first failed'));
+  assert.equal(startFailed(), true);
   const second = setup();
-  second.proc.emit('uncaughtException', new Error('again'));
+  assert.equal(startFailed(), false);
+  second.fail(new Error('second failed'));
   assert.deepEqual(second.seen.exits, [1]);
-  assert.deepEqual(first.seen.exits, []);
+  assert.deepEqual(first.seen.exits, [1]);
 });

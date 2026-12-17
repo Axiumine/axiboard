@@ -320,6 +320,7 @@
   "renderPullRequestMarkdown": "invoke render-pull-request-markdown",
   "repairWorktrees": "invoke worktree-repair",
   "replaceInProjectFiles": "invoke replace-in-project-files",
+  "reportPageError": "send page-error",
   "resetShortcuts": "invoke reset-shortcuts",
   "resizeTask": "send task-resize",
   "resizeTerminal": "send terminal-resize",

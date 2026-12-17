@@ -31,6 +31,7 @@ import { commandOf, isShortcut } from '../app/shortcuts/bindings';
 import { createTerminalZoomAddon, setTerminalFit, terminalFontSize, terminalInitialRows } from './terminal-zoom';
 import { replaceable } from '../app/shell/replaceable';
 import { pageGpu } from './terminal-gpu';
+import { armFlush, writeWithinBudget } from './write-buffer';
 import { listenOnBothWindows, queryAllInPage, queryInPage } from '../views/sidebar/owner-document';
 import { app, el, openSessions, sessionMap } from '../app/shell/state';
 import { focusGridCard, gridCards, handleSessionNavKey, isLineJumpKey, isSessionNavKey, showGridView, toggleGridView, wrapInGridCard } from '../views/grid/grid-view';
@@ -282,7 +283,7 @@ export const ESC_SYNC_START = '\x1b[?2026h';
 export const ESC_SYNC_END = '\x1b[?2026l';
 export const SYNC_BUFFER_TIMEOUT = 500; // max ms to hold data waiting for sync end
 /** A session's output waiting to be written (the shell's ipc.ts fills it). */
-export interface TerminalWriteBuffer { chunks: string[]; syncDepth: number; rafId: number; timerId: ReturnType<typeof setTimeout> | number }
+export interface TerminalWriteBuffer { chunks: string[]; syncDepth: number; rafId: number; timerId: ReturnType<typeof setTimeout> | number; size?: number }
 export const terminalWriteBuffers = new Map<string, TerminalWriteBuffer>(); // sessionId → { chunks, syncDepth, rafId, timerId }
 
 // A small, plain-text tail of each session's terminal survives a process/app
@@ -481,10 +482,9 @@ export function flushTerminalBuffer(sessionId: string): void {
   const entry = sessions().get(sessionId);
   if (!entry) return;
 
-  const data = buf.chunks.join('');
   const wasAtBottom = isAtBottom(entry.terminal);
   const savedViewportY = entry.terminal.buffer.active.viewportY;
-  entry.terminal.write(data, () => {
+  writeWithinBudget(entry.terminal, buf.chunks.join(''), () => {
     scheduleTerminalHistorySave(entry);
     if (sessionId !== app.activeSessionId) return;
     if (wasAtBottom) {
@@ -497,8 +497,7 @@ export function flushTerminalBuffer(sessionId: string): void {
 }
 
 export function scheduleFlush(sessionId: string, buf: TerminalWriteBuffer): void {
-  cancelAnimationFrame(buf.rafId);
-  buf.rafId = requestAnimationFrame(() => flushTerminalBuffer(sessionId));
+  armFlush(buf, () => flushTerminalBuffer(sessionId));
 }
 
 // --- Terminal lifecycle helpers ---

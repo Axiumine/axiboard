@@ -191,30 +191,6 @@
         {
           "method": "resizeTerminal",
           "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
             "a1",
             100,
             30
@@ -340,7 +316,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "Cmd+Arrows and Cmd+Shift+[ ]: the overview moves its own selection (it hears them first)",
@@ -425,7 +401,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "keys that are not shortcuts",
@@ -462,7 +438,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "in the search box and a textarea: Cmd+Arrows stay in the field; Cmd+Shift+] does not (it shows the next session, which leaves the overview)",
@@ -653,7 +629,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 17
     },
     {
       "step": "Escape with nothing maximized: nothing",
@@ -679,39 +655,15 @@
         {
           "method": "resizeTerminal",
           "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
             "a1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
             100,
             30
           ]
@@ -855,7 +807,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 6
+      "pendingTimers": 7
     },
     {
       "step": "Cmd+Shift+G closes it; _handled keeps it open",
@@ -1004,7 +956,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 9
+      "pendingTimers": 10
     }
   ]
 }

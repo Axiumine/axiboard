@@ -155,6 +155,19 @@ describe('launchNewSession', () => {
     expect(doubles.showSession).not.toHaveBeenCalled();
   });
 
+  it('a start that throws is reported, with the error in the terminal, which is closed, as for a start that failed', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const entry = entryDouble();
+    doubles.createTerminalEntry.mockReturnValue(entry);
+    api.openTerminal.mockRejectedValue(new Error('channel closed'));
+    expect(await open.launchNewSession({ projectPath: '/p' })).toBeUndefined();
+    expect(entry.terminal.write).toHaveBeenCalledWith('\r\nError: channel closed\r\n');
+    expect(entry.closed).toBe(true);
+    expect(doubles.showSession).not.toHaveBeenCalled();
+    expect(consoleError).toHaveBeenCalledWith('[page] step (open the terminal)', expect.objectContaining({ message: 'channel closed' }));
+    consoleError.mockRestore();
+  });
+
   it('goes through the wrappers, the last one wrapped first', async () => {
     const calls: string[] = [];
     open.wrapLaunchNewSession(current => async (...args) => { calls.push('wrapped'); return current(...args); });
@@ -291,6 +304,23 @@ describe('openSession', () => {
     expect(doubles.showSession).not.toHaveBeenCalled();
   });
 
+  it('a start that throws, in the options or in main, closes the terminal with the error and returns it, so a click starts again', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const entry = entryDouble();
+    doubles.createTerminalEntry.mockReturnValue(entry);
+    doubles.resolveDefaultSessionOptions.mockRejectedValue(new Error('no settings'));
+    expect(await open.openSession(base)).toEqual({ ok: false, error: 'no settings' });
+    expect(entry.terminal.write).toHaveBeenCalledWith('\r\nError: no settings\r\n');
+    expect(entry.closed).toBe(true);
+    expect(doubles.endTerminalReplay).toHaveBeenCalledWith(entry, { ok: false, error: 'no settings' });
+    expect(doubles.showSession).not.toHaveBeenCalled();
+    doubles.resolveDefaultSessionOptions.mockResolvedValue({});
+    api.openTerminal.mockRejectedValue('not an error object');
+    expect(await open.openSession(base)).toEqual({ ok: false, error: 'not an error object' });
+    expect(consoleError).toHaveBeenCalledTimes(2);
+    consoleError.mockRestore();
+  });
+
   it('opens a raw terminal session through the launch dialogs, closed or new', async () => {
     const raw = { sessionId: 't1', projectPath: '/p', type: 'terminal' } as AppSession;
     await open.openSession(raw);
@@ -334,6 +364,7 @@ describe('startOpenSession', () => {
   });
 
   it('refits the active terminal, when it is open', () => {
+    vi.useFakeTimers();
     const a = entryDouble();
     openSessions.set('a', a as never);
     app.activeSessionId = 'a';
@@ -341,9 +372,30 @@ describe('startOpenSession', () => {
     handler();
     expect(doubles.safeFit).toHaveBeenCalledWith(a);
     app.activeSessionId = 'gone';
+    vi.advanceTimersByTime(100);
     handler();
     app.activeSessionId = null;
+    vi.advanceTimersByTime(100);
     handler();
     expect(doubles.safeFit).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it('refits at most once in a tenth of a second while the window is dragged, and once more at the end of it', () => {
+    vi.useFakeTimers();
+    const a = entryDouble();
+    openSessions.set('a', a as never);
+    app.activeSessionId = 'a';
+    const handler = resizeHandler();
+    for (let frame = 0; frame < 5; frame++) {
+      handler();
+      vi.advanceTimersByTime(16);
+    }
+    expect(doubles.safeFit).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(100);
+    expect(doubles.safeFit).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(1000);
+    expect(doubles.safeFit).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
   });
 });

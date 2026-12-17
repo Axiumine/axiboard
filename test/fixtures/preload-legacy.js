@@ -337,6 +337,7 @@ contextBridge.exposeInMainWorld('api', {
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
   openPath: (target) => ipcRenderer.invoke('open-path', target),
   revealFile: (filePath) => ipcRenderer.invoke('reveal-file', filePath),
+  reportPageError: (entry) => ipcRenderer.send('page-error', entry),
   writeClipboard: (text) => ipcRenderer.invoke('clipboard-write-text', text),
   // A pull request's page on GitHub in a window of its own (main.js openWebWindow).
   openWebWindow: (url, title) => ipcRenderer.invoke('open-web-window', url, title),

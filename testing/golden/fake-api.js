@@ -4,6 +4,9 @@
 'use strict';
 
 const SUBSCRIPTION = /(^|\.)on[A-Z]\w*$/;
+// What the page tells the log about its own errors (app/report-error.ts) is a diagnostic, not a call the goldens pin: a scenario
+// that makes the page throw (a test that changes the DOM under React) would record it in every step.
+const DIAGNOSTICS = new Set(['reportPageError']);
 
 /**
  * A JSON-safe deep copy of a call argument: functions become '[fn]', DOM nodes
@@ -81,7 +84,7 @@ function createFakeApi({ results = {}, defaultResult = undefined, promiseByDefau
   function member(method) {
     if (fns.has(method)) return fns.get(method);
     const fn = function (...args) {
-      calls.push({ method, args: args.map(a => cloneArg(a)) });
+      if (!DIAGNOSTICS.has(method)) calls.push({ method, args: args.map(a => cloneArg(a)) });
       if (canned.has(method)) {
         const result = canned.get(method);
         return typeof result === 'function' ? result(...args) : result;

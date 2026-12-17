@@ -224,10 +224,6 @@
         ],
         [
           "Terminal#1.loadAddon",
-          "WebglAddon"
-        ],
-        [
-          "Terminal#1.loadAddon",
           "(addon)"
         ],
         [
@@ -562,7 +558,6 @@
         }
       },
       "terminals": [
-        "terminal-container task-log-container",
         "terminal-container task-log-container visible"
       ],
       "calls": [
@@ -633,11 +628,10 @@
         ],
         [
           "Terminal#2.loadAddon",
-          "WebglAddon"
+          "(addon)"
         ],
         [
-          "Terminal#2.loadAddon",
-          "(addon)"
+          "Terminal#1.dispose"
         ],
         [
           "setActiveSession",
@@ -667,19 +661,6 @@
         },
         "stored": "{\"projectPath\":\"/home/demo/shop\",\"label\":\"broken\"}",
         "views": [
-          {
-            "key": "/home/demo/shop\u0000dev",
-            "projectPath": "/home/demo/shop",
-            "label": "dev",
-            "loading": false,
-            "outputMirror": "old\r\nqueued-1\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 1,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
           {
             "key": "/home/demo/shop\u0000broken",
             "projectPath": "/home/demo/shop",
@@ -763,8 +744,6 @@
         }
       },
       "terminals": [
-        "terminal-container task-log-container",
-        "terminal-container task-log-container",
         "terminal-container task-log-container visible"
       ],
       "calls": [
@@ -835,11 +814,10 @@
         ],
         [
           "Terminal#3.loadAddon",
-          "WebglAddon"
+          "(addon)"
         ],
         [
-          "Terminal#3.loadAddon",
-          "(addon)"
+          "Terminal#2.dispose"
         ],
         [
           "setActiveSession",
@@ -862,32 +840,6 @@
         },
         "stored": "{\"projectPath\":\"/home/demo/shop\",\"label\":\"nothing\"}",
         "views": [
-          {
-            "key": "/home/demo/shop\u0000dev",
-            "projectPath": "/home/demo/shop",
-            "label": "dev",
-            "loading": false,
-            "outputMirror": "old\r\nqueued-1\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 1,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
-          {
-            "key": "/home/demo/shop\u0000broken",
-            "projectPath": "/home/demo/shop",
-            "label": "broken",
-            "loading": false,
-            "outputMirror": "\r\n[Could not load retained task output: gone <away>]\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 2,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
           {
             "key": "/home/demo/shop\u0000nothing",
             "projectPath": "/home/demo/shop",
@@ -971,8 +923,6 @@
         }
       },
       "terminals": [
-        "terminal-container task-log-container",
-        "terminal-container task-log-container",
         "terminal-container task-log-container visible"
       ],
       "calls": [],
@@ -984,32 +934,6 @@
         },
         "stored": "{\"projectPath\":\"/home/demo/shop\",\"label\":\"nothing\"}",
         "views": [
-          {
-            "key": "/home/demo/shop\u0000dev",
-            "projectPath": "/home/demo/shop",
-            "label": "dev",
-            "loading": false,
-            "outputMirror": "old\r\nqueued-1\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 1,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
-          {
-            "key": "/home/demo/shop\u0000broken",
-            "projectPath": "/home/demo/shop",
-            "label": "broken",
-            "loading": false,
-            "outputMirror": "\r\n[Could not load retained task output: gone <away>]\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 2,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
           {
             "key": "/home/demo/shop\u0000nothing",
             "projectPath": "/home/demo/shop",

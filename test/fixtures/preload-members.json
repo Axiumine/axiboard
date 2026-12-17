@@ -323,6 +323,7 @@
   "renderPullRequestMarkdown": "function",
   "repairWorktrees": "function",
   "replaceInProjectFiles": "function",
+  "reportPageError": "function",
   "resetShortcuts": "function",
   "resizeTask": "function",
   "resizeTerminal": "function",

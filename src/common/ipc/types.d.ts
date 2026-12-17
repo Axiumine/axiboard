@@ -290,6 +290,7 @@ export interface WindowApi extends CommandsApi, NotificationsApi, SentApi, Short
   openExternal(url?: unknown): Promise<unknown>;
   openPath(target?: unknown): Promise<unknown>;
   revealFile(filePath?: unknown): Promise<unknown>;
+  reportPageError(entry?: unknown): void;
   writeClipboard(text?: unknown): Promise<unknown>;
   openWebWindow(url?: unknown, title?: unknown): Promise<unknown>;
   openCommandsWindow(info?: unknown): Promise<unknown>;

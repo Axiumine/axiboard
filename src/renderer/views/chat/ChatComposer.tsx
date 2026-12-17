@@ -4,8 +4,9 @@
 // and Send. Send types the text into the session and presses Enter; Shift+Enter
 // is a new line. While the session works and nothing is written Send is Stop
 // (Escape). Disabled when the session is not running.
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import type { KeyboardEvent } from 'react';
+import { getChatDraft, setChatDraft, subscribeChatDrafts } from './chat-drafts';
 import { sendEscape, sendLine } from './send-line';
 import type { ChatActivity } from './session-source';
 import { StateStrip } from './StateStrip';
@@ -21,9 +22,8 @@ export function ChatComposer({ sessionId, cli, running, activity, working, onOpe
   working?: string;
   onOpenTerminal: () => void;
 }) {
-  // The draft stays with the session until it is sent.
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const text = drafts[sessionId] ?? '';
+  // The draft stays with the session until it is sent, whatever the view does meanwhile (chat-drafts.ts).
+  const text = useSyncExternalStore(subscribeChatDrafts, () => getChatDraft(sessionId));
   const field = useRef<HTMLTextAreaElement>(null);
   const empty = !text.trim();
   const stop = running && activity === 'busy' && empty;
@@ -42,7 +42,7 @@ export function ChatComposer({ sessionId, cli, running, activity, working, onOpe
   const submit = () => {
     if (!running || empty) return;
     const line = text.replace(/\s+$/, '');
-    setDrafts((all) => ({ ...all, [sessionId]: '' }));
+    setChatDraft(sessionId, '');
     void sendLine(sessionId, line);
   };
   const interrupt = () => sendEscape(sessionId);
@@ -65,7 +65,7 @@ export function ChatComposer({ sessionId, cli, running, activity, working, onOpe
           disabled={!running}
           placeholder={running ? `Message ${cli}…` : `${cli} is not running`}
           aria-label={`Message ${cli}`}
-          onChange={(event) => setDrafts((all) => ({ ...all, [sessionId]: event.target.value }))}
+          onChange={(event) => setChatDraft(sessionId, event.target.value)}
           onKeyDown={onKeyDown}
         />
         {stop ? (

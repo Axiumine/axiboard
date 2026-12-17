@@ -286,6 +286,7 @@ export const API_TABLE = {
   openExternal: { kind: 'invoke', channel: 'open-external', args: ['url'] },
   openPath: { kind: 'invoke', channel: 'open-path', args: ['target'] },
   revealFile: { kind: 'invoke', channel: 'reveal-file', args: ['filePath'] },
+  reportPageError: { kind: 'send', channel: 'page-error', args: ['entry'] },
   writeClipboard: { kind: 'invoke', channel: 'clipboard-write-text', args: ['text'] },
   openWebWindow: { kind: 'invoke', channel: 'open-web-window', args: ['url', 'title'] },
   openCommandsWindow: { kind: 'invoke', channel: 'open-commands-window', args: ['info'] },

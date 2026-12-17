@@ -29,6 +29,8 @@ import { loadProjects } from './projects';
 import { showSession } from '../../terminal/terminal-manager';
 import { withReveal } from '../../views/sidebar/reveal';
 import { replaceable } from './replaceable';
+import { reportError } from '../report-error';
+import { throttled } from '../throttle';
 
 type Rec = Record<string, unknown>;
 
@@ -60,6 +62,20 @@ export type LaunchNewSessionFn = (
   sessionOptions?: Rec | null,
   options?: { focus?: boolean },
 ) => Promise<string | undefined>;
+
+/**
+ * What main answers to open-terminal. A start that throws is answered as one that failed (and reported): the
+ * terminal made for it then shows the error and is marked closed, as for any start that fails, and a click on the
+ * session starts it again. Left to throw, it would leave a terminal that a click only shows again.
+ */
+async function answerOfStart(start: () => Promise<OpenTerminalResult>): Promise<OpenTerminalResult> {
+  try {
+    return await start();
+  } catch (error) {
+    reportError('step', error, 'open the terminal');
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}
 
 async function launchNewSessionNow(
   project: LaunchProject,
@@ -123,7 +139,7 @@ async function launchNewSessionNow(
   const entry = createTerminalEntry(session);
 
   // Open terminal in main process with session options
-  const result = (await window.api.openTerminal(sessionId, projectPath, true, Object.keys(options).length ? options : null)) as OpenTerminalResult;
+  const result = await answerOfStart(async () => (await window.api.openTerminal(sessionId, projectPath, true, Object.keys(options).length ? options : null)) as OpenTerminalResult);
   if (!result.ok) {
     entry.terminal.write(`\r\nError: ${result.error}\r\n`);
     entry.closed = true;
@@ -205,6 +221,15 @@ export async function unarchiveSession(session: AppSession): Promise<boolean> {
   return true;
 }
 
+/** The options a session is resumed with: those it is given, or the defaults of its folder, and the CLI that wrote it. */
+async function resumeOptionsOf(session: AppSession, customOptions?: Rec | null): Promise<Rec> {
+  const options: Rec = { ...(customOptions || await resolveDefaultSessionOptions({ projectPath: session.projectPath as string })) };
+  // Which CLI to resume with. Main re-reads this from the cached row and only
+  // trusts the hint for sessions it has never indexed.
+  if (session.runtime) options.runtime = session.runtime;
+  return options;
+}
+
 /**
  * Open a session's terminal, starting the session when it is not running:
  * what a Resume button does. A click on a session goes through selectSession
@@ -244,11 +269,10 @@ async function openSessionNow(session: AppSession, customOptions?: Rec | null): 
   const entry = createTerminalEntry(session);
 
   // Open terminal in main process
-  const resumeOptions: Rec = { ...(customOptions || await resolveDefaultSessionOptions({ projectPath })) };
-  // Which CLI to resume with. Main re-reads this from the cached row and only
-  // trusts the hint for sessions it has never indexed.
-  if (session.runtime) resumeOptions.runtime = session.runtime;
-  const result = (await window.api.openTerminal(sessionId, projectPath, false, resumeOptions)) as OpenTerminalResult;
+  const result = await answerOfStart(async () => {
+    const resumeOptions = await resumeOptionsOf(session, customOptions);
+    return (await window.api.openTerminal(sessionId, projectPath, false, resumeOptions)) as OpenTerminalResult;
+  });
   endTerminalReplay(entry, result);
   if (!result.ok) {
     entry.terminal.write(`\r\nError: ${result.error}\r\n`);
@@ -295,20 +319,26 @@ export const globals = {
   openNewSession, showTerminalHeader, unarchiveSession,
 };
 
+/** Refits what a resize of the window changed: every terminal of the grid, or the one in front. */
+function refitTerminals(): void {
+  if (app.gridViewActive) {
+    for (const entry of openSessions.values()) {
+      fitAndScroll(entry);
+    }
+    return;
+  }
+  if (app.activeSessionId && openSessions.has(app.activeSessionId)) {
+    const entry = openSessions.get(app.activeSessionId)!;
+    safeFit(entry);
+  }
+}
+
+/** A drag of the window's edge sends a resize per frame, and every refit tells the process its new size: at most one in this time. */
+const RESIZE_REFIT_MS = 100;
+
 /** Runs the statements of app.js's lines 1162-1361 that are not declarations: the window resize listener. */
 export function startOpenSession(): void {
   // Handle window resize
   // Registered after the bridge existed: a resize of the sidebar's window is heard too, as before.
-  listenOnBothWindows('window', 'resize', () => {
-    if (app.gridViewActive) {
-      for (const entry of openSessions.values()) {
-        fitAndScroll(entry);
-      }
-      return;
-    }
-    if (app.activeSessionId && openSessions.has(app.activeSessionId)) {
-      const entry = openSessions.get(app.activeSessionId)!;
-      safeFit(entry);
-    }
-  });
+  listenOnBothWindows('window', 'resize', throttled(refitTerminals, RESIZE_REFIT_MS));
 }

@@ -31,6 +31,7 @@ import {
   terminalBufferText, terminalWriteBuffers, wasIntentionalExit,
 } from './terminal-manager';
 import type { TerminalEntry, TerminalWriteBuffer } from './terminal-manager';
+import { LEFT_OUT_NOTICE, UNPARSED_LIMIT } from './write-buffer';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -316,6 +317,23 @@ describe('the write buffer', () => {
     flushTerminalBuffer('s3');
     expect(behind.scrolls).toEqual([]);
     expect(behind.writes).toEqual(['out']);
+  });
+
+  test('writes through the limit of what xterm may hold unparsed: more than it can take is cut to the newest, with a notice, and the write still ends', () => {
+    const held: (() => void)[] = [];
+    const slow = entryWith('s6', ['x']);
+    slow.entry.terminal.write = (data: string | Uint8Array, callback?: () => void) => { slow.writes.push(String(data)); if (callback) held.push(callback); };
+    app.activeSessionId = 'other';
+    buffered('s6', ['a'.repeat(UNPARSED_LIMIT)]);
+    flushTerminalBuffer('s6');
+    buffered('s6', ['b\n', 'newest']);
+    flushTerminalBuffer('s6');
+    expect(slow.writes.map(text => text.length)).toEqual([UNPARSED_LIMIT, LEFT_OUT_NOTICE.length]);
+    expect(slow.writes[1]).toBe(LEFT_OUT_NOTICE);
+    held.splice(0).forEach(callback => callback());
+    buffered('s6', ['fresh']);
+    flushTerminalBuffer('s6');
+    expect(slow.writes.at(-1)).toBe('fresh');
   });
 
   test('scheduleFlush flushes in the next frame, and a second call replaces the first', () => {

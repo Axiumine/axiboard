@@ -4881,7 +4881,7 @@
       "count": 1
     },
     "@typescript-eslint/no-floating-promises": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
@@ -4899,7 +4899,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 3
+      "count": 2
     },
     "max-lines-per-function": {
       "count": 1
@@ -4947,7 +4947,7 @@
       "count": 2
     },
     "complexity": {
-      "count": 2
+      "count": 1
     },
     "max-lines-per-function": {
       "count": 2
@@ -12209,7 +12209,7 @@
   },
   "src/renderer/views/task-runner/task-runner.ts": {
     "@typescript-eslint/no-misused-promises": {
-      "count": 4
+      "count": 3
     },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 4
@@ -12220,9 +12220,6 @@
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 1
     },
-    "@typescript-eslint/restrict-plus-operands": {
-      "count": 1
-    },
     "complexity": {
       "count": 3
     },
@@ -12230,7 +12227,7 @@
       "count": 1
     },
     "no-empty": {
-      "count": 3
+      "count": 1
     },
     "no-useless-assignment": {
       "count": 1
@@ -12303,9 +12300,6 @@
     },
     "max-params": {
       "count": 1
-    },
-    "no-empty": {
-      "count": 2
     },
     "sonarjs/cognitive-complexity": {
       "count": 1

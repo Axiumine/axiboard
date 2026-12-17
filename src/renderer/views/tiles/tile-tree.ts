@@ -10,6 +10,8 @@
 // imperative: it lays them out and never renders them.
 //
 // tileIsSplit, tileIsCards and setTileRatio are imported from tile-layout-model.ts.
+import { DividerDrag } from './tile-drag';
+import type { Divider, Rect } from './tile-drag';
 import { setTileRatio, tileIsCards, tileIsSplit } from './tile-layout-model';
 import type { TileNode } from './tile-layout-model';
 
@@ -29,10 +31,6 @@ export interface TileTreeOptions {
   focusedId?: string | null;
   zoomedId?: string | null;
 }
-
-interface Divider { el: HTMLElement; path: string[]; rect: Rect; row: boolean }
-interface Rect { x: number; y: number; width: number; height: number }
-interface DragState { divider: Divider; pointerId: number; box: DOMRect; ratio: number | null }
 
 /**
  * Draws `tree` in `container`: a .tile-root holding, for each leaf, the element
@@ -58,7 +56,13 @@ export function mountTileTree(
   let current = tree;
   let focused = focusedId;
   let zoomed = zoomedId;
-  let drag: DragState | null = null;
+  // A divider dragged resizes live; it is let go with onRatio, or ends with nothing told when its divider leaves the tree.
+  const drag = new DividerDrag({
+    root,
+    divider: key => dividers.get(key),
+    resize: (path, ratio) => { current = setTileRatio(current, path, ratio); draw(); },
+    commit: (path, ratio) => { if (typeof onRatio === 'function') onRatio(path, ratio); },
+  });
 
   const pct = (value: number): string => `${Math.round(value * 1000) / 1000}%`;
   // A side on the root's edge touches it; an inner side leaves room for its divider.
@@ -112,6 +116,7 @@ export function mountTileTree(
     }
     for (const [key, divider] of dividers) {
       if (paths.has(key)) continue;
+      drag.dividerGone(divider);
       divider.el.remove();
       dividers.delete(key);
     }
@@ -123,7 +128,7 @@ export function mountTileTree(
     if (!divider) {
       const el = document.createElement('div');
       el.className = 'tile-divider';
-      el.addEventListener('pointerdown', e => startDrag(e, key));
+      el.addEventListener('pointerdown', e => drag.start(e, key));
       root.appendChild(el);
       divider = { el, path, rect, row };
       dividers.set(key, divider);
@@ -139,43 +144,6 @@ export function mountTileTree(
     el.style.height = row ? pct(rect.height) : `${TILE_GAP * 2}px`;
   }
 
-  function startDrag(e: PointerEvent, key: string): void {
-    const divider = dividers.get(key);
-    if (e.button !== 0 || !divider || drag) return;
-    e.preventDefault();
-    e.stopPropagation();
-    drag = { divider, pointerId: e.pointerId, box: root.getBoundingClientRect(), ratio: null };
-    try { divider.el.setPointerCapture(e.pointerId); } catch {}
-    divider.el.addEventListener('pointermove', moveDrag);
-    divider.el.addEventListener('pointerup', endDrag);
-    divider.el.addEventListener('pointercancel', endDrag);
-    root.classList.add('tile-dragging', divider.row ? 'tile-dragging-row' : 'tile-dragging-col');
-  }
-
-  function moveDrag(e: PointerEvent): void {
-    if (!drag || e.pointerId !== drag.pointerId) return;
-    const { divider, box } = drag;
-    const { rect, row } = divider;
-    const along = row ? (e.clientX - box.left) / box.width : (e.clientY - box.top) / box.height;
-    const ratio = (along * 100 - (row ? rect.x : rect.y)) / (row ? rect.width : rect.height);
-    if (!Number.isFinite(ratio)) return;
-    current = setTileRatio(current, divider.path, ratio);
-    drag.ratio = ratio;
-    draw();
-  }
-
-  function endDrag(e?: PointerEvent): void {
-    if (!drag || (e && e.pointerId !== drag.pointerId)) return;
-    const { divider, ratio, pointerId } = drag;
-    drag = null;
-    divider.el.removeEventListener('pointermove', moveDrag);
-    divider.el.removeEventListener('pointerup', endDrag);
-    divider.el.removeEventListener('pointercancel', endDrag);
-    try { divider.el.releasePointerCapture(pointerId); } catch {}
-    root.classList.remove('tile-dragging', 'tile-dragging-row', 'tile-dragging-col');
-    if (ratio !== null && typeof onRatio === 'function') onRatio(divider.path, ratio);
-  }
-
   draw();
   container.appendChild(root);
   return {
@@ -187,7 +155,7 @@ export function mountTileTree(
       draw();
     },
     destroy() {
-      if (drag) endDrag();
+      drag.end();
       root.remove();
       leaves.clear();
       dividers.clear();

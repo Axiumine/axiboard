@@ -30,6 +30,7 @@ import { openRawTerminalSession } from '../../views/dialogs/session-launch';
 import { loadFiles } from '../../views/files/files-view';
 import { launchNewSession, openSession } from './open-session';
 import { pageEditor } from '../page-vendors';
+import { step, stepAsync } from '../step';
 
 
 type Rec = Record<string, unknown>;
@@ -61,6 +62,44 @@ export function revealActiveSessionInSidebar(): void {
 
 /** This module's functions by name, for the tests' page globals (testing/page-names/app/shell/install.ts); nothing publishes them in the app. */
 export const globals = { revealActiveSessionInSidebar };
+
+/** Brings back the session that was active: its terminal when it runs, else its messages (it is not started again). */
+function restoreActiveSession(): void {
+  // Raw terminals were reopened before this, but deliberately left hidden until this
+  // point, so an already-open entry still needs showSession().
+  if (!app.activeSessionId) return;
+  const session = sessionMap().get(app.activeSessionId);
+  if (session?.archived) {
+    setActiveSession(null);
+  } else if (session) {
+    if (openSessions.has(app.activeSessionId)) showSession(app.activeSessionId);
+    else void selectSession(session);
+    revealActiveSessionInSidebar();
+  }
+  else setActiveSession(null);
+}
+
+/**
+ * The start once the projects are read: a project or session window starts its own page, the main window opens the tab
+ * the user was last working in and restores the task view, the raw terminals, the grid and the active session. Each step
+ * is on its own: one that fails (a terminal that cannot be opened) is reported (app/step.ts) and the next ones still run,
+ * and the Overview is told the restore is over whatever happened, or it would never get ready.
+ */
+async function restoreWorkspace(): Promise<void> {
+  await stepAsync('load the projects', () => loadProjects());
+  if (projectWindow()) { step('project window', showProjectWindow); return; }
+  if (sessionWindow()) { await stepAsync('session window', startSessionWindow); return; }
+  step('last tab', () => {
+    const lastTab = rememberedTab();
+    if (lastTab !== app.activeTab) queryInPage<HTMLElement>(`.sidebar-tab[data-tab="${lastTab}"]`)?.click();
+  });
+  await stepAsync('task view', restoreActiveTaskView);
+  await stepAsync('raw terminals', restorePersistedTerminalProcesses);
+  // Restore grid view preference before opening sessions so they enter grid mode
+  step('grid view', () => { if (!activeTaskView() && app.gridViewActive) showGridView(); });
+  step('active session', restoreActiveSession);
+  step('overview', onAppRestored);
+}
 
 // Live-reload sidebar when filesystem changes are detected
 let projectsChangedTimer: ReturnType<typeof setTimeout> | null = null;
@@ -110,35 +149,7 @@ export function startInit(): void {
     if (['visibleSessionCount', 'sessionMaxAgeDays', 'disabledHarnesses'].some(k => touched.has(k))) refreshSidebar();
   });
 
-  loadProjects().then(async () => {
-    if (projectWindow()) { showProjectWindow(); return; }
-    if (sessionWindow()) { await startSessionWindow(); return; }
-    // Open the tab the user was last working in.
-    const lastTab = rememberedTab();
-    if (lastTab !== app.activeTab) queryInPage<HTMLElement>(`.sidebar-tab[data-tab="${lastTab}"]`)?.click();
-    await restoreActiveTaskView();
-    await restorePersistedTerminalProcesses();
-    // Restore grid view preference before opening sessions so they enter grid mode
-    if (!activeTaskView() && app.gridViewActive) {
-      showGridView();
-    }
-    // Restore the active session after a renderer reload or full app restart:
-    // its terminal if it still runs, else its messages (it is not started again).
-    // Raw terminals were reopened above but deliberately left hidden until this
-    // point, so an already-open entry still needs showSession().
-    if (app.activeSessionId) {
-      const session = sessionMap().get(app.activeSessionId);
-      if (session?.archived) {
-        setActiveSession(null);
-      } else if (session) {
-        if (openSessions.has(app.activeSessionId)) showSession(app.activeSessionId);
-        else void selectSession(session);
-        revealActiveSessionInSidebar();
-      }
-      else setActiveSession(null);
-    }
-    onAppRestored();
-  });
+  void restoreWorkspace();
 
   // A session a project window opens or starts: here, where the terminals are
   // (project-window.js, main.js project-window-run).

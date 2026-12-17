@@ -7,7 +7,10 @@
 // froze the window when it came back; and xterm throws, and loses the data, when about 50 million characters wait
 // in it unparsed. So the buffer is also written at once from the event that makes it big (terminal-output.ts), a timer
 // is a second chance when no frame comes, and what is written follows xterm's own callbacks: it never lets more
-// than a limit wait to be parsed, and says in the terminal when it left output out.
+// than a limit wait to be parsed. Output that does not fit waits in a tail of its own and is written, in order, when
+// xterm's callbacks say there is room; when even that tail is full, its oldest end is left out (the newest output is
+// what a person is looking at: the prompt after a big output, the last frame of a program that draws the screen) and
+// the terminal says so.
 import type { Terminal } from '@xterm/xterm';
 
 /** Written at once from the event when this many characters wait: the window has had time for a frame, and gave none. */
@@ -18,11 +21,15 @@ export const SYNC_FLUSH_CHARS = 1024 * 1024;
 export const FLUSH_FALLBACK_MS = 100;
 /** The most characters xterm may hold unparsed from one terminal (it throws at about 50 million). */
 export const UNPARSED_LIMIT = 16 * 1024 * 1024;
-/** What the terminal shows where output was left out. CAN ends a sequence the cut left open, and the reset ends a synchronized update. */
-export const LEFT_OUT_NOTICE = '\x18\x1b[?2026l\r\n\x1b[33m── output was left out ──\x1b[0m\r\n';
+/** The most characters that wait, beside what xterm holds, for it to have room; the oldest of them go beyond this. */
+export const HOLD_LIMIT = 4 * 1024 * 1024;
+/** What ends a sequence a cut left open (CAN), a synchronized update (a program that drew it may never end it) and the colours of the text before. */
+export const PARSER_RESET = '\x18\x1b[?2026l\x1b[0m';
+/** What the terminal shows where output was left out. */
+export const LEFT_OUT_NOTICE = '\r\n\x1b[33m── output was left out ──\x1b[0m\r\n';
 
-/** A line that starts within this many characters of the cut is where the kept output begins. */
-const LINE_WINDOW = 4096;
+/** A line or an escape that starts within this many characters of the cut is where the kept output begins. */
+const BOUNDARY_WINDOW = 4096;
 
 /** What a flush needs of a buffer: its frame, its timer, and nothing of its text. */
 interface Arming { rafId: number; timerId: ReturnType<typeof setTimeout> | number }
@@ -30,8 +37,12 @@ interface Arming { rafId: number; timerId: ReturnType<typeof setTimeout> | numbe
 /** What is written to: xterm's terminal as far as write goes. */
 type Writable = Pick<Terminal, 'write'>;
 
-/** What is known of a terminal: the characters written to it that its parser has not taken yet, and whether it was told output was left out since. */
-interface Backlog { unparsed: number; told: boolean }
+/**
+ * What is known of a terminal: the characters written to it that its parser has not taken yet; the output that waits
+ * for room, in order, with what to call when it is parsed; whether the oldest of it was left out; and whether the
+ * terminal was told so since the parser last caught up.
+ */
+interface Backlog { unparsed: number; parts: string[]; size: number; dones: (() => void)[]; cut: boolean; told: boolean }
 
 // Per terminal, so a re-keyed session carries its backlog along.
 const backlogs = new WeakMap<Writable, Backlog>();
@@ -39,7 +50,7 @@ const backlogs = new WeakMap<Writable, Backlog>();
 function backlogOf(terminal: Writable): Backlog {
   let backlog = backlogs.get(terminal);
   if (!backlog) {
-    backlog = { unparsed: 0, told: false };
+    backlog = { unparsed: 0, parts: [], size: 0, dones: [], cut: false, told: false };
     backlogs.set(terminal, backlog);
   }
   return backlog;
@@ -52,37 +63,66 @@ export function armFlush(buf: Arming, flush: () => void): void {
   if (!buf.timerId) buf.timerId = setTimeout(flush, FLUSH_FALLBACK_MS);
 }
 
-/** The newest `size` characters of `data`, from the start of a line when one begins near the cut, and never inside a surrogate pair. */
-function newest(data: string, size: number): string {
-  if (size <= 0) return '';
-  let from = data.length - size;
-  const newline = data.indexOf('\n', from);
-  if (newline !== -1 && newline - from < LINE_WINDOW) from = newline + 1;
-  else if (/[\udc00-\udfff]/.test(data.charAt(from))) from++;
-  return data.slice(from);
+/** Where the output kept after a cut at `from` begins: at the line or the escape that comes first near the cut, else at the cut, never inside a surrogate pair. */
+function keptFrom(data: string, from: number): number {
+  const near = data.slice(from, from + BOUNDARY_WINDOW);
+  const line = near.indexOf('\n');
+  const escape = near.indexOf('\x1b');
+  const starts = [line === -1 ? -1 : line + 1, escape].filter(at => at !== -1);
+  if (starts.length) return from + Math.min(...starts);
+  return /[\udc00-\udfff]/.test(data.charAt(from)) ? from + 1 : from;
 }
 
-/**
- * Writes `data` to the terminal, then calls `done` once xterm has parsed it. What xterm already holds unparsed counts
- * against the limit: when `data` does not fit, the newest part that does is written, after a notice that output was left
- * out (said once until the parser has caught up).
- */
-export function writeWithinBudget(terminal: Writable, data: string, done: () => void): void {
-  const backlog = backlogOf(terminal);
-  const room = UNPARSED_LIMIT - backlog.unparsed;
-  let text = data;
-  if (data.length > room) {
-    text = newest(data, room);
-    if (!backlog.told) {
-      backlog.told = true;
-      text = LEFT_OUT_NOTICE + text;
-    }
+/** Leaves out the oldest output that waits beyond what could be written now or held: the newest output is the one that matters. */
+function dropOldest(backlog: Backlog): void {
+  const excess = backlog.size - Math.max(HOLD_LIMIT, UNPARSED_LIMIT - backlog.unparsed);
+  if (excess <= 0) return;
+  backlog.cut = true;
+  const kept: string[] = [];
+  let skip = excess;
+  for (const part of backlog.parts) {
+    if (skip >= part.length) skip -= part.length;
+    else if (skip > 0) {
+      kept.push(part.slice(keptFrom(part, skip)));
+      skip = 0;
+    } else kept.push(part);
   }
+  backlog.parts = kept;
+  backlog.size = kept.reduce((total, part) => total + part.length, 0);
+}
+
+/** Writes what waits when it fits within the limit, as one write that its callback follows; a cut is announced first. */
+function pump(terminal: Writable, backlog: Backlog): void {
+  if (!backlog.parts.length || backlog.unparsed + backlog.size > UNPARSED_LIMIT) return;
+  const dones = backlog.dones;
+  let text = backlog.parts.join('');
+  if (backlog.cut) {
+    text = PARSER_RESET + (backlog.told ? '' : LEFT_OUT_NOTICE) + text;
+    backlog.told = true;
+  }
+  Object.assign(backlog, { parts: [], size: 0, dones: [], cut: false });
   const size = text.length;
   backlog.unparsed += size;
   terminal.write(text, () => {
     backlog.unparsed -= size;
     if (backlog.unparsed <= 0) backlog.told = false;
-    done();
+    // What waits goes first, so that a done that throws leaves nothing stuck behind it.
+    pump(terminal, backlog);
+    for (const done of dones) done();
   });
+}
+
+/**
+ * Writes `data` to the terminal, then calls `done` once xterm has parsed it. What xterm already holds unparsed counts
+ * against the limit: output that does not fit waits, in order, and is written when xterm's callbacks say there is room.
+ * What waits is bounded: beyond that its oldest end is left out, cut where a line or an escape begins, with what ends a
+ * sequence left open before it, and a notice (said once until the parser has caught up).
+ */
+export function writeWithinBudget(terminal: Writable, data: string, done: () => void): void {
+  const backlog = backlogOf(terminal);
+  backlog.parts.push(data);
+  backlog.size += data.length;
+  backlog.dones.push(done);
+  dropOldest(backlog);
+  pump(terminal, backlog);
 }

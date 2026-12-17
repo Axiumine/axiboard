@@ -63,12 +63,16 @@ test("OpenCode: another session's records do not change this one, its own do", (
   assert.equal(session._needsAttention, true);
   feed(osc7501('state=working:id=ses_a:app=opencode'));
   feed(osc7501('state=clear:id=ses_a'));
-  assert.deepEqual(events.splice(0), [['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false]]);
+  assert.deepEqual(events.splice(0), [['terminal-notification', 's1', '', 'answered'], ['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false]]);
   assert.equal(session._needsAttention, false);
 
   // B's end says nothing about A; the summary's idle says that nothing works.
   feed(osc7501('state=working:id=ses_a:app=opencode') + osc7501('state=clear:id=ses_b'));
   assert.deepEqual(events.splice(0), [['cli-busy-state', 's1', true]]);
+  // A notice has no id, so it may be B's: A's own record stands.
+  feed('\x1b]9;Session finished\x07');
+  assert.deepEqual(events.splice(0), [['terminal-notification', 's1', 'Session finished', 'idle']]);
+  assert.equal(session._cliBusy, true);
   feed(osc7501('state=idle:app=opencode'));
   assert.deepEqual(events.splice(0), [['cli-busy-state', 's1', false]]);
 });
@@ -216,8 +220,23 @@ test('Claude: a question is announced once, at once, and ends when it is answere
   feed('\x1b]9;4;0;\x07');
   events.splice(0);
   feed(osc7501('state=idle:app=claude-code')); // Escape
-  assert.deepEqual(events, [['cli-busy-state', 's1', false]], 'whoever waits for the session is told');
+  assert.deepEqual(events, [['terminal-notification', 's1', '', 'answered']], 'whoever waits for the session is told');
   assert.equal(session._needsAttention, false);
+});
+
+test('Claude: a second question in the piece of output that ends the first is asked still', () => {
+  const ask = osc7501(`state=blocked:app=claude-code:kind=permission:msg=${b64('Bash')}`);
+  const { feed, events, session } = wire('claude');
+  feed('\x1b]9;4;3;\x07' + ask + '\x1b]9;4;0;\x07');
+  events.splice(0);
+  feed(osc7501('state=working:app=claude-code') + '\x1b]9;4;3;\x07' + ask + '\x1b]9;4;0;\x07');
+  assert.deepEqual(events, [
+    ['terminal-notification', 's1', '', 'answered'],
+    ['cli-busy-state', 's1', true],
+    ['terminal-notification', 's1', 'Bash', 'attention'],
+    ['cli-busy-state', 's1', false],
+  ]);
+  assert.deepEqual([session._needsAttention, session._cliBusy], [true, false]);
 });
 
 test('Claude: a background command that outlives the turn does not keep the session working', () => {
@@ -247,4 +266,21 @@ test('a plain terminal: a prompt mark cut in two still ends its command', () => 
   feed('done\x1b]133');
   feed(';D;0\x07');
   assert.equal(session.activity.state().busy, false);
+});
+
+test('what the output says is the same wherever it is cut', () => {
+  const ask = osc7501(`state=blocked:app=claude-code:kind=question:msg=${b64('Red or blue?')}`);
+  const output = `\x1b]0;\u25D0 Colours\x1b\\\x1b[32mout\x1b[0m\x1b]9;4;3;\x07\x1b]0;Colours\x07${ask}\x1b]9;4;0;\x1b\\text\x1b[?1049h`
+    + `${osc7501('state=working:app=claude-code')}\x1b]9;4;3;\x07\x1b]9;4;0;\x07\x1b]9;Claude Code · Colours: Blue, then.\x1b\\`;
+  const whole = wire('claude');
+  whole.feed(output);
+  assert.equal(whole.events.length, 7);
+  for (let at = 1; at < output.length; at++) {
+    for (const size of [1, 2, output.length]) {
+      const cut = wire('claude');
+      cut.feed(output.slice(0, at));
+      for (let i = at; i < output.length; i += size) cut.feed(output.slice(i, i + size));
+      assert.deepEqual([cut.events, cut.session.altScreen], [whole.events, true], `cut at ${at}, then every ${size}`);
+    }
+  }
 });

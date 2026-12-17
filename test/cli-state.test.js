@@ -42,7 +42,7 @@ test('a blocked report asks for attention once, and the turn stops spinning', ()
   // The record is sent again on every change elsewhere: still one notification.
   assert.deepEqual(applyStatusReport(session, { state: 'attention', message: 'Permission needs input' }), []);
   // Answered: back to work, which clears the attention.
-  assert.deepEqual(applyStatusReport(session, { state: 'busy' }), [['cli-busy-state', true]]);
+  assert.deepEqual(applyStatusReport(session, { state: 'busy' }), [['terminal-notification', '', 'answered'], ['cli-busy-state', true]]);
   assert.equal(session._needsAttention, false);
   // A later block is a new one.
   assert.equal(applyStatusReport(session, { state: 'attention', message: 'Input needs response' })[0][1], 'Input needs response');
@@ -70,14 +70,17 @@ test('a report that needs attention without words asks for input in its own', ()
   assert.deepEqual(applyStatusReport(session, { state: 'attention' }), [['terminal-notification', 'Needs your input', 'attention']]);
 });
 
-test('status records are taken out of the output, and a start that never ends is carried only while it can still be a record', () => {
-  const { statusRecords, unfinishedEscape } = require(srcPaths.file('cli-state'));
-  assert.deepEqual(statusRecords('a\x1b]7501;busy\x07b\x1b]7501;idle\x1b\\c'), ['busy', 'idle']);
-  assert.deepEqual(statusRecords('out\x1b]7501;bus'), []);
+test('the sequences in the output are read in their order, and a start that never ends is carried only while it can still be a record', () => {
+  const { oscSequences, unfinishedEscape } = require(srcPaths.file('cli-state'));
+  assert.deepEqual(oscSequences('a\x1b]7501;busy\x07b\x1b]9;4;0;\x1b\\c\x1b]0;\x07'), [
+    { code: '7501', payload: 'busy' }, { code: '9', payload: '4;0;' }, { code: '0', payload: '' },
+  ]);
+  assert.deepEqual(oscSequences('out\x1b]7501;bus'), []);
+  assert.equal(unfinishedEscape('\x1b]0;whole\x1b\\out\x1b'), '\x1b', 'a finished one before it is not read again');
   for (const start of ['\x1b', '\x1b]', '\x1b]75', '\x1b]7501;bus', '\x1b]0;a title\x1b', '\x1b[', '\x1b[?10']) {
     assert.equal(unfinishedEscape(`\x1b]0;whole\x07out${start}`), start, JSON.stringify(start));
   }
-  for (const whole of ['', 'plain', '\x1b]0;whole\x07', '\x1b]0;whole\x1b\\', '\x1b[?1049h', '\x1b[0mred', `\x1b]52;c;${'x'.repeat(5000)}`]) {
+  for (const whole of ['', 'plain', '\x1b]0;whole\x07', '\x1b]0;whole\x1b\\', '\x1b[?1049h', '\x1b[0mred', '\x1b]0;broken off\x1b[2J', `\x1b]52;c;${'x'.repeat(5000)}`]) {
     assert.equal(unfinishedEscape(whole), '', JSON.stringify(whole.slice(0, 20)));
   }
 });
@@ -85,7 +88,7 @@ test('status records are taken out of the output, and a start that never ends is
 test('a question the CLI drops, with no work after it, ends the attention and says so', () => {
   const session = {};
   applyStatusReport(session, { state: 'attention' });
-  assert.deepEqual(applyStatusReport(session, { state: 'idle' }), [['cli-busy-state', false]]);
+  assert.deepEqual(applyStatusReport(session, { state: 'idle' }), [['terminal-notification', '', 'answered']]);
   assert.equal(session._needsAttention, false);
   assert.deepEqual(applyStatusReport(session, { state: 'idle' }), [], 'said once');
 });
@@ -96,7 +99,16 @@ test("a session's own record moves only the attention: busy and idle are told el
   assert.deepEqual(own('other'), []);
   assert.deepEqual(own('attention'), [['terminal-notification', 'Needs your input', 'attention']]);
   assert.equal(session._cliBusy, true, 'a question answered at once does not end the turn');
-  assert.deepEqual(own('other'), [['cli-busy-state', true]], 'answered: the alert goes');
+  assert.deepEqual(own('other'), [['terminal-notification', '', 'answered']], 'the alert goes');
   assert.deepEqual([session._cliBusy, session._needsAttention], [true, false]);
   assert.equal(require(srcPaths.file('cli-state')).isOwnStatusReport({ state: 'attention', own: true }, null), true);
+});
+
+test('work reported while the question still stands does not take its mark away', () => {
+  const session = {};
+  applyStatusReport(session, { state: 'attention', own: true });
+  assert.equal(markBusy(session), true);
+  assert.equal(session._needsAttention, true);
+  applyStatusReport(session, { state: 'other', own: true });
+  assert.equal(session._needsAttention, false);
 });

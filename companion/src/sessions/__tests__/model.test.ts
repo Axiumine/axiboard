@@ -33,6 +33,10 @@ test('events move a session between working, waiting and stopped', () => {
   expect(sessionState(live.s1)).toBe('busy');
   live = applyLiveEvent(live, 'cli-busy-state', ['s1', false]);
   expect(sessionState(live.s1)).toBe('running');
+  live = applyLiveEvent(live, 'terminal-notification', ['s1', 'Red or blue?', 'attention']);
+  live = applyLiveEvent(live, 'terminal-notification', ['s1', '', 'answered']);
+  expect(sessionState(live.s1)).toBe('running');
+  expect(applyLiveEvent(live, 'terminal-notification', ['unknown', '', 'answered'])).toBe(live);
   const same = applyLiveEvent(live, 'terminal-notification', ['s1', 'done', 'idle']);
   expect(same).toBe(live);
   live = applyLiveEvent(live, 'session-forked', ['s1', 's2']);

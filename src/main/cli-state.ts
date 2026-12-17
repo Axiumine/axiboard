@@ -12,6 +12,8 @@ export interface CliStateSession {
   _oscIdle?: boolean;
   _needsAttention?: boolean;
   _statusAttention?: boolean;
+  /** Its own status record says that it works (OpenCode's). */
+  _recordBusy?: boolean;
 }
 
 /**
@@ -28,12 +30,12 @@ export interface StatusReport {
 /** An event to send for a session: [channel, ...args]. */
 export type StatusEvent = [string, ...unknown[]];
 
-/** The CLI started working. Clears a pending attention: the user answered. */
+/** The CLI started working. Clears a pending attention: the user answered, unless its status record still asks. */
 export function markBusy(session: CliStateSession): boolean {
   if (session._cliBusy) return false;
   session._cliBusy = true;
   session._oscIdle = false;
-  session._needsAttention = false;
+  session._needsAttention = !!session._statusAttention;
   return true;
 }
 
@@ -60,11 +62,14 @@ export function applyStatusReport(session: CliStateSession, report: StatusReport
     session._needsAttention = true;
     events.push(['terminal-notification', report.message || 'Needs your input', 'attention']);
   }
-  // Answered, or dropped with Escape, after which nothing else may come: whoever waits for the session is told.
-  const isAnswered = wasAsking && !session._statusAttention;
-  if (isAnswered) session._needsAttention = false;
-  const isMoved = !report.own && (report.state === 'busy' ? markBusy(session) : markIdle(session));
-  if (isMoved || isAnswered) events.push(['cli-busy-state', !!session._cliBusy]);
+  // Answered, or dropped with Escape, after which nothing else may come: the mark goes wherever it is shown.
+  if (wasAsking && !session._statusAttention) {
+    session._needsAttention = false;
+    events.push(['terminal-notification', '', 'answered']);
+  }
+  if (report.own) return events;
+  session._recordBusy = report.state === 'busy';
+  if (session._recordBusy ? markBusy(session) : markIdle(session)) events.push(['cli-busy-state', session._recordBusy]);
   return events;
 }
 
@@ -84,23 +89,30 @@ export function isOwnStatusReport(report: StatusReport, ownId?: string | null): 
 // A title or a progress report is short; what is longer (a clipboard's text, an image) is read by nothing here.
 const MAX_ESCAPE_CARRY = 4096;
 
+/** The last OSC of some output, when its end is not there; another ESC than the one its end may begin with breaks it off, and it is never finished. */
+function openOsc(text: string): string {
+  const start = text.lastIndexOf('\x1b]');
+  if (start === -1 || text.includes('\x07', start)) return '';
+  const next = text.indexOf('\x1b', start + 1);
+  return next === -1 || next === text.length - 1 ? text.slice(start) : '';
+}
+
 /**
  * The escape sequence that some terminal output ends in the middle of, to be read with the next chunk; '' when there is
  * none. A terminal hands its output over in pieces of 4 KB or less, cut anywhere, and what says that a turn ended is
  * written once.
  */
 export function unfinishedEscape(text: string): string {
-  const open = text.lastIndexOf('\x1b]');
-  const osc = open === -1 ? '' : text.slice(open);
-  if (osc && !osc.includes('\x07') && !osc.includes('\x1b\\')) return osc.length > MAX_ESCAPE_CARRY ? '' : osc;
+  const osc = openOsc(text);
+  if (osc) return osc.length > MAX_ESCAPE_CARRY ? '' : osc;
   const last = text.lastIndexOf('\x1b');
   const tail = last === -1 ? '' : text.slice(last);
   return tail === '\x1b' || (tail.startsWith('\x1b[') && /^[\d;?]{0,32}$/.test(tail.slice(2))) ? tail : '';
 }
 
-const STATUS_RECORD_RE = /\x1b]7501;([^\x07\x1b]*)(?:\x07|\x1b\\)/g;
+const OSC_RE = /\x1b](\d+);([^\x07\x1b]*)(?:\x07|\x1b\\)/g;
 
-/** The complete OSC 7501 payloads in some terminal output. */
-export function statusRecords(text: string): string[] {
-  return Array.from(text.matchAll(STATUS_RECORD_RE), ([, payload = '']) => payload);
+/** The complete OSC sequences in some terminal output, in the order they were written. */
+export function oscSequences(text: string): { code: string; payload: string }[] {
+  return Array.from(text.matchAll(OSC_RE), ([, code = '', payload = '']) => ({ code, payload }));
 }

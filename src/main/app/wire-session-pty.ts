@@ -6,40 +6,19 @@
 // main.js's state is read through `get` when they run: `data` on each chunk,
 // `exit` when the PTY ends, `sessions` when an id is checked.
 
-import { statusRecords, unfinishedEscape } from '../cli-state';
+import { unfinishedEscape } from '../cli-state';
+import { readSignals, type SignalDeps, type SignalHarness, type SignalSession } from './session-signals';
 import { attempt } from './steps';
 
-interface StatusReport {
-  state?: string;
-  [field: string]: unknown;
-}
-
-interface WiredHarness {
-  parseStatusReport?(payload: string): StatusReport | null;
-  statusId(id: string | null | undefined): unknown;
-  parseTitleState(title: string): string | null;
-  titleFromTerminal?(title: string): string | null;
-  classifyNotification(message: string): string | null;
-}
-
-interface WiredSession {
+interface WiredSession extends SignalSession {
   pty: {
     onData(listener: (data: string) => void): void;
     onExit(listener: (exit: ExitInfo) => void): void;
   };
-  realSessionId?: string | null;
   exited?: boolean;
   activity?: { feedData(data: string): boolean | null } | null;
   /** The escape sequence the last chunk ended in the middle of. */
   _escapeCarry?: string;
-  _statusAttention?: boolean;
-  opencode?: { openCodeId: string } | null;
-  pendingLaunch?: { tag?: string | null } | null;
-  _cliBusy?: boolean;
-  _titleBusy?: boolean;
-  _cliTitle?: string;
-  _titleAttention?: boolean;
-  _needsAttention?: boolean;
   altScreen?: boolean;
   _suppressBuffer?: boolean;
   outputBuffer: string[];
@@ -80,16 +59,18 @@ function guardListeners(pty: WiredSession['pty'], logOf: () => Log): WiredSessio
   };
 }
 
-/** Whether the alternate screen is on, from the marks in some output. */
+const ALT_SCREEN_MARKS = [['\x1b[?1049h', true], ['\x1b[?47h', true], ['\x1b[?1049l', false], ['\x1b[?47l', false]] as const;
+
+/** Whether the alternate screen is on, from the last of the marks in some output. */
 function trackAltScreen(session: WiredSession, text: string, say: (now: 'ON' | 'OFF') => void): void {
-  if (text.includes('\x1b[?1049h') || text.includes('\x1b[?47h')) {
-    session.altScreen = true;
-    say('ON');
+  let last = -1;
+  for (const [mark, on] of ALT_SCREEN_MARKS) {
+    const at = text.lastIndexOf(mark);
+    if (at <= last) continue;
+    last = at;
+    session.altScreen = on;
   }
-  if (text.includes('\x1b[?1049l') || text.includes('\x1b[?47l')) {
-    session.altScreen = false;
-    say('OFF');
-  }
+  if (last !== -1) say(session.altScreen ? 'ON' : 'OFF');
 }
 
 /** What an ended session needs to be told that it is over. */
@@ -140,17 +121,9 @@ function sessionEnded({ sessionId, session, exit, deps, log, isAnothers }: Ended
   if (!appIsQuitting && session.projectId) step('its project graph', () => knowledge.sessionEnded(session.projectId as string));
 }
 
-export interface WireDataDeps {
+export interface WireDataDeps extends SignalDeps {
   sendTerminalBusy(session: WiredSession, sessionId: string, busy: boolean): void;
-  isOwnStatusReport(report: StatusReport, ownId: unknown): boolean;
-  applyStatusReport(session: WiredSession, report: StatusReport): Iterable<[string, ...unknown[]]>;
   log: Log;
-  emit(channel: string, ...args: unknown[]): void;
-  getCachedSession(sessionId: string): unknown;
-  notifyRendererProjectsChanged(): void;
-  markBusy(session: WiredSession): boolean;
-  markIdle(session: WiredSession): boolean;
-  progressBusyState(input: { level: string; titleBusy: boolean }): string | null;
   MAX_BUFFER_SIZE: number;
   terminalFanout: { feed(session: WiredSession, data: string): void };
 }
@@ -178,13 +151,11 @@ export function createWireSessionPty(get: WireSessionPtyDeps) {
    * the replay buffer, the window, and its exit. For a session started here and
    * for one herdr-core kept running while Axiboard was closed alike.
    */
-  function wireSessionPty(sessionId: string, session: WiredSession, harness: WiredHarness | null): void {
+  function wireSessionPty(sessionId: string, session: WiredSession, harness: SignalHarness | null): void {
     const ptyProcess = guardListeners(session.pty, () => get.data().log);
     ptyProcess.onData((data: string) => {
-      const {
-        sendTerminalBusy, isOwnStatusReport, applyStatusReport, log, emit, getCachedSession,
-        notifyRendererProjectsChanged, markBusy, markIdle, progressBusyState, MAX_BUFFER_SIZE, terminalFanout,
-      } = get.data();
+      const deps = get.data();
+      const { sendTerminalBusy, log, emit, MAX_BUFFER_SIZE, terminalFanout } = deps;
       const currentId = session.realSessionId || sessionId;
       // What an old process writes until its end, and the end itself (below), are
       // not those of the session that has its id now.
@@ -202,115 +173,8 @@ export function createWireSessionPty(get: WireSessionPtyDeps) {
         if (busy !== null) sendTerminalBusy(session, currentId, busy);
       }
 
-      // OpenCode's status records (OSC 7501): one per session the TUI has open,
-      // its tabs share the folder's, and one with no id that sums them up. Only
-      // this session's own records say what it does, under the id OpenCode has
-      // for it (the one its launch chose, for a new one), and the summary's idle
-      // (isOwnStatusReport). Claude's: whether it waits for the user.
-      if (harness?.parseStatusReport) {
-        const ownId = session.opencode ? session.opencode.openCodeId : (session.pendingLaunch?.tag || currentId);
-        for (const payload of statusRecords(text)) {
-          const report = harness.parseStatusReport(payload);
-          if (!report || !isOwnStatusReport(report, harness.statusId(ownId))) continue;
-          log.debug(`[OSC 7501] session=${currentId} state=${report.state} wasBusy=${!!session._cliBusy}`);
-          for (const [channel, ...args] of applyStatusReport(session, report)) {
-            if (channel === 'terminal-notification') log.info(`[OSC 7501] session=${currentId} → ATTENTION "${args[0]}"`);
-            emit(channel, currentId, ...args);
-          }
-        }
-      }
-
-      // Parse OSC sequences (title changes, progress, notifications, etc.)
-      if (text.includes('\x1b]')) {
-        const oscMatches = text.matchAll(/\x1b](\d+);([^\x07\x1b]*)(?:\x07|\x1b\\)/g);
-        for (const m of oscMatches) {
-          const code = m[1];
-          const payload = m[2].slice(0, 120);
-          // Detect Claude CLI busy state from OSC 0 title (spinner chars = busy, ✳ = idle).
-          // OSC 2 sets the title too: herdr-core repaints a kept session's title with it.
-          if ((code === '0' || code === '2') && harness) {
-            // What a title means is the harness's business: Claude marks idle with
-            // ✳, codex drops the spinner prefix and says "Action Required" when
-            // it is blocked on the user.
-            const titleState = harness.parseTitleState(payload);
-            // Remembered for the OSC 9;4 handler below, which trusts the title
-            // over a progress report from any process in the PTY. A title without a mark says nothing: Claude leaves the
-            // marks out once the terminal has said that it reads status records, which can be after its first busy title.
-            session._titleBusy = titleState === 'busy';
-            // The CLI's own title for the session: what it is called until its
-            // transcript is indexed (session-cache.js), so the lists follow it.
-            if (typeof harness.titleFromTerminal === 'function') {
-              const cliTitle = harness.titleFromTerminal(payload);
-              if (cliTitle && cliTitle !== session._cliTitle) {
-                session._cliTitle = cliTitle;
-                if (!getCachedSession(session.realSessionId || currentId)) notifyRendererProjectsChanged();
-              }
-            }
-            const isBusy = titleState === 'busy';
-            const isIdle = titleState === 'idle' || titleState === 'attention';
-            log.debug(`[OSC 0] session=${currentId} state=${titleState || 'none'} wasBusy=${!!session._cliBusy}`);
-
-            // A blocked session is announced by OSC 9 too, but only when the CLI's
-            // notifications are on — which a session started before Axiboard
-            // began forcing them is not. The title is the signal that is always
-            // there, so it raises attention on its own. Latched, because the title
-            // is rewritten on every repaint.
-            if (titleState === 'attention') {
-              if (!session._titleAttention) {
-                session._titleAttention = true;
-                log.info(`[OSC 0] session=${currentId} → ATTENTION "${payload}"`);
-                emit('terminal-notification', currentId, payload, 'attention');
-              }
-            } else if (titleState) {
-              session._titleAttention = false;
-            }
-
-            if (isBusy && markBusy(session)) {
-              log.debug(`[OSC 0] session=${currentId} → BUSY`);
-              emit('cli-busy-state', currentId, true);
-            } else if (isIdle && markIdle(session)) {
-              log.debug(`[OSC 0] session=${currentId} → IDLE`);
-              emit('cli-busy-state', currentId, false);
-            }
-          }
-        }
-        // Parse iTerm2 OSC 9 sequences (terminated by BEL \x07 or ST \x1b\\)
-        const osc9Matches = text.matchAll(/\x1b]9;([^\x07\x1b]*)(?:\x07|\x1b\\)/g);
-        for (const osc9 of osc9Matches) {
-          const payload = osc9[1];
-          // OSC 9;4 progress: 4;0; = clear/done, 4;1;N = running at N%, 4;2;N = error, 4;3; = indeterminate
-          if (payload.startsWith('4;')) {
-            const level = payload.split(';')[1];
-            const progressState = progressBusyState({ level, titleBusy: !!session._titleBusy });
-            log.debug(`[OSC 9;4] session=${currentId} level=${level} payload="${payload}" state=${progressState || 'none'} titleBusy=${!!session._titleBusy} wasBusy=${!!session._cliBusy}`);
-            if (progressState === 'busy' && markBusy(session)) {
-              log.debug(`[OSC 9;4] session=${currentId} → BUSY`);
-              emit('cli-busy-state', currentId, true);
-            } else if (progressState === 'idle' && markIdle(session)) {
-              // The end of the progress run. Without acting on this, a busy state
-              // raised by 9;4 could only be cleared by a spinner-to-idle title
-              // change, which does not come for a slash command — the session sat
-              // spinning until Claude's "waiting for your input" notice a full
-              // minute later.
-              log.debug(`[OSC 9;4] session=${currentId} → IDLE`);
-              emit('cli-busy-state', currentId, false);
-            }
-          } else {
-            // Regular notification (attention, permission, etc.). The harness
-            // decides what its own wording means — codex says "Approval
-            // requested: …" where Claude says "needs your permission…" — so the
-            // renderer is handed a kind rather than re-deriving one from text.
-            // What a status record has said already (it waits for the user) is not said twice.
-            const kind = harness && !session._statusAttention ? harness.classifyNotification(payload) : null;
-            log.info(`[OSC 9] session=${currentId} kind=${kind || 'none'} message="${payload}"`);
-            // Remembered for get-session-states, until the CLI is busy again.
-            if (kind === 'attention') session._needsAttention = true;
-            emit('terminal-notification', currentId, payload, kind);
-            // The windows take an idle notice for the end of the turn, and so do the squad's messages and the waits.
-            if (kind === 'idle' && markIdle(session)) emit('cli-busy-state', currentId, false);
-          }
-        }
-      }
+      // Its title, its progress, its notices and its status records.
+      readSignals({ id: currentId, session, harness, deps }, text);
 
       // Standalone BEL (not part of an OSC sequence)
       if (text.includes('\x07') && !text.includes('\x1b]')) {

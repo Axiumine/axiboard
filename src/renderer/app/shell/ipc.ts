@@ -15,7 +15,7 @@
 import type { AppSession, OpenSessionEntry, PendingSession } from './state';
 import { queryInPage, queryAllInPage } from '../../views/sidebar/page-lookups';
 import { app, attentionSessions, el, openSessions, pendingSessions, sessionMap, sessionSubagentState } from './state';
-import { bumpSessionEvent, clearNotifications, clearUnread, isSessionSeen, markUnread, rekeySessionActivity, setActivity, setSubagentActivity } from './activity';
+import { bumpSessionEvent, clearAttention, clearNotifications, clearUnread, isSessionSeen, markUnread, rekeySessionActivity, setActivity, setSubagentActivity } from './activity';
 import { setActiveSession } from './core';
 import { pollActiveSessions } from './running';
 import { refreshSidebar } from './sidebar-controls';
@@ -50,6 +50,34 @@ function closeForGood(sessionId: string): void {
 
 /** Every top-level function of this range, for the tests' page globals (none: the listeners are started by startIpc). */
 export const globals = {};
+
+/**
+ * A notice of a session's CLI. `kind` is classified by the session's harness in main, since the wording is per-CLI:
+ * Claude says "needs your permission to use {tool}", codex says "Approval requested: <command>".
+ */
+function onNotice(sessionId: string, message: string, kind: unknown): void {
+  // The question was answered, or dropped: nothing to say, only its mark to take away.
+  if (kind === 'answered') { clearAttention(sessionId); return; }
+  if (kind === 'attention' && !isSessionSeen(sessionId)) {
+    attentionSessions.add(sessionId);
+    bumpSessionEvent(sessionId);
+    // The same session can be on screen in both tabs.
+    queryAllInPage(`.session-item[data-session-id="${sessionId}"]`).forEach(item => item.classList.add('needs-attention'));
+    projectHelpers().updateProjectStatusDots();
+  } else if (kind === 'idle') {
+    // A completion notification is authoritative even if a quick turn never
+    // produced a busy frame, or its busy state arrived under a temporary ID.
+    // Active sessions are already being viewed, so they only need to go idle.
+    setActivity(sessionId, false);
+    if (!isSessionSeen(sessionId)) markUnread(sessionId);
+  }
+
+  // Show in header if active
+  if (sessionId === app.activeSessionId && el('terminalHeaderPtyTitle')) {
+    el('terminalHeaderPtyTitle').textContent = message;
+    el('terminalHeaderPtyTitle').style.display = '';
+  }
+}
 
 /** What app.js ran at load in lines 313-561: subscribe to every session event of main. */
 export function startIpc(): void {
@@ -219,32 +247,7 @@ export function startIpc(): void {
   });
 
   // --- Terminal notifications (iTerm2 OSC 9 — "needs attention") ---
-  window.api.onTerminalNotification((sessionIdArg, messageArg, kind) => {
-    const sessionId = sessionIdArg as string;
-    const message = messageArg as string;
-    // `kind` is classified by the session's harness in main, since the wording is
-    // per-CLI: Claude says "needs your permission to use {tool}", codex says
-    // "Approval requested: <command>".
-    if (kind === 'attention' && !isSessionSeen(sessionId)) {
-      attentionSessions.add(sessionId);
-      bumpSessionEvent(sessionId);
-      // The same session can be on screen in both tabs.
-      queryAllInPage(`.session-item[data-session-id="${sessionId}"]`).forEach(item => item.classList.add('needs-attention'));
-      projectHelpers().updateProjectStatusDots();
-    } else if (kind === 'idle') {
-      // A completion notification is authoritative even if a quick turn never
-      // produced a busy frame, or its busy state arrived under a temporary ID.
-      // Active sessions are already being viewed, so they only need to go idle.
-      setActivity(sessionId, false);
-      if (!isSessionSeen(sessionId)) markUnread(sessionId);
-    }
-
-    // Show in header if active
-    if (sessionId === app.activeSessionId && el('terminalHeaderPtyTitle')) {
-      el('terminalHeaderPtyTitle').textContent = message;
-      el('terminalHeaderPtyTitle').style.display = '';
-    }
-  });
+  window.api.onTerminalNotification((sessionId, message, kind) => onNotice(sessionId as string, message as string, kind));
 
   // --- CLI busy state (OSC 0 title spinner and OSC 9;4 progress detection) ---
   window.api.onCliBusyState((sessionId, busy) => {

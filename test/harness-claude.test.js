@@ -233,6 +233,11 @@ test('Claude notification wording maps to the two states', () => {
   assert.equal(claude.classifyNotification('Claude Code · Touch a file: Claude needs your permission: Bash'), 'attention');
   assert.equal(claude.classifyNotification('Claude Code · Release approval: The release needs your approval and your permission.'), 'idle');
   assert.equal(claude.classifyNotification('Claude Code · Red or blue: Red or blue?'), 'idle');
+  assert.equal(claude.classifyNotification('Claude Code · Review: Done. It reads: Claude needs your permission: Bash'), 'idle', 'quoted in an answer');
+  const title = 'Fix: Claude needs your permission notice';
+  assert.equal(claude.classifyNotification(`Claude Code · ${title}: Done.`, title), 'idle', 'in the title of the session');
+  assert.equal(claude.classifyNotification(`Claude Code · ${title}: Claude needs your permission: Bash`, title), 'attention');
+  assert.equal(claude.classifyNotification('Claude Code · Touch a file: Claude needs your permission: Bash', 'An older title'), 'attention');
 });
 
 test('every harness can report activity', () => {

@@ -113,7 +113,7 @@ test('a CLI that names its own session is followed until the cache knows the ses
   const known = wire({ harness, over: { cached: true }, session: { realSessionId: 'real' } });
   known.feed(osc(2, 'T:Known'));
   assert.equal(known.calls.projects, 0, 'the session is in the cache: its row follows the transcript');
-  const noTitles = wire({ harness: defaultHarness({ titleFromTerminal: 'no' }) });
+  const noTitles = wire({ harness: defaultHarness({ titleFromTerminal: undefined }) });
   noTitles.feed(osc(0, 'T:x'));
   assert.equal(noTitles.session._cliTitle, undefined);
 });
@@ -142,6 +142,12 @@ test('the alternate screen is tracked in both directions, by either escape', () 
   s.feed('49h');
   assert.equal(s.session.altScreen, true, 'a mark cut in two is read whole');
   assert.equal(s.logs.filter((l) => l.includes('[altscreen]')).length, 5);
+  s.feed('\x1b[?1049lone program ends, the next begins\x1b[?1049h');
+  assert.equal(s.session.altScreen, true, 'the last mark counts');
+  s.feed('\x1b[?1049l\x1b]0;a title that is never finished');
+  s.feed('\x1b[?1049h');
+  s.feed('more');
+  assert.equal(s.session.altScreen, true, 'what came before is not read again');
 });
 
 test('the replay buffer keeps the newest output within its size, and a window resize leaves it alone', () => {

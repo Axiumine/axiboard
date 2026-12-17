@@ -129,13 +129,13 @@ test('stat answers as fs.promises.stat does', async (t) => {
 test('a path the list gains while the others are looked up is looked up too', async () => {
   let listed = ['/a', '/a'];
   const asked = [];
-  const looked = await lookEach(() => listed, async (filePath) => {
+  const answer = await lookEach(() => listed, async (filePath) => {
     asked.push(filePath);
     if (filePath === '/a') listed = ['/b'];
     return filePath.toUpperCase();
-  });
+  }, (looked) => ({ looked: [...looked], listed }));
   assert.deepEqual(asked, ['/a', '/b']);
-  assert.deepEqual([...looked], [['/a', '/A'], ['/b', '/B']]);
+  assert.deepEqual(answer, { looked: [['/a', '/A'], ['/b', '/B']], listed: ['/b'] });
 });
 
 test('jobs run in the order they were asked, and one that fails does not stop the next', async () => {

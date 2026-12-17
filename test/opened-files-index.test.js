@@ -63,6 +63,14 @@ test('a list given while one is being read is the one written', async () => {
   assert.deepEqual(written.at(-1).entries.map((e) => e.id), [first]);
 });
 
+test('an empty list, which has nothing to wait for, does not keep the next one out', async () => {
+  const note = write('later.md', 'opened later');
+  const { index, written } = setup();
+  await index(stateOf());
+  await index(stateOf(note));
+  assert.deepEqual(written.filter((w) => w.entries).map((w) => w.entries.map((e) => e.id)), [[], [note]]);
+});
+
 test('an index that cannot be written is left as it is, with no error', async () => {
   const { index } = setup({ deleteSearchType: () => { throw new Error('index closed'); } });
   await assert.doesNotReject(index(stateOf(write('any.md', 'x'))));

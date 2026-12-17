@@ -74,10 +74,9 @@ function createDraftIndex({ dir, parse, lookup }: DraftIndexDeps) {
     /** The drafts by path, each with whether its file is there. */
     list: async (): Promise<Array<{ filePath: string; updatedAt: string | undefined; exists: boolean }>> => {
       await load();
-      const exists = await lookEach(() => [...dates.keys()], filePath => lookup.stat(filePath).then(() => true, () => false));
-      return [...dates]
+      return lookEach(() => [...dates.keys()], filePath => lookup.stat(filePath).then(() => true, () => false), exists => [...dates]
         .map(([filePath, updatedAt]) => ({ filePath, updatedAt, exists: exists.get(filePath) as boolean }))
-        .sort((a, b) => a.filePath.localeCompare(b.filePath));
+        .sort((a, b) => a.filePath.localeCompare(b.filePath)));
     },
   };
 }

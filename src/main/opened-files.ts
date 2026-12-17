@@ -190,14 +190,15 @@ async function describeOpenedFiles(read: () => unknown, options: DescribeOptions
     return [...state.opened.map(entry => entry.filePath), ...state.pinned];
   };
   // A file that is opened and pinned is looked up on disk once.
-  const looked = await lookEach(paths, filePath => describeFile(filePath, options));
-  const current = normalizeOpenedFiles(read());
-  const describe = (filePath: string): DescribedFile => ({ ...(looked.get(filePath) as DescribedFile) });
-  return {
-    opened: current.opened.map(entry => ({ ...describe(entry.filePath), openedAt: entry.openedAt })),
-    pinned: current.pinned.map(describe),
-    pinnedProjects: current.pinnedProjects,
-  };
+  return lookEach(paths, filePath => describeFile(filePath, options), (looked) => {
+    const current = normalizeOpenedFiles(read());
+    const describe = (filePath: string): DescribedFile => ({ ...(looked.get(filePath) as DescribedFile) });
+    return {
+      opened: current.opened.map(entry => ({ ...describe(entry.filePath), openedAt: entry.openedAt })),
+      pinned: current.pinned.map(describe),
+      pinnedProjects: current.pinnedProjects,
+    };
+  });
 }
 
 /** `filePath` when it is an absolute path to an existing file, else null. */

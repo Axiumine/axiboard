@@ -156,14 +156,15 @@ const fileLookup = createFileLookup();
 
 /**
  * `look` of every path `paths` names, asked until it names none that has not
- * been: an answer made from it at once is of the list as it is then, so one
- * that took long never brings back an older list. `look` must not reject.
+ * been, and then `answer`, made in that same moment: it is of the list as it is
+ * then, with every path of it looked up, so one that took long never brings
+ * back an older list. `look` must not reject.
  */
-async function lookEach<T>(paths: () => readonly string[], look: (filePath: string) => Promise<T>): Promise<Map<string, T>> {
+async function lookEach<T, R>(paths: () => readonly string[], look: (filePath: string) => Promise<T>, answer: (looked: Map<string, T>) => R): Promise<R> {
   const looked = new Map<string, T>();
   for (;;) {
     const fresh = [...new Set(paths())].filter(filePath => !looked.has(filePath));
-    if (!fresh.length) return looked;
+    if (!fresh.length) return answer(looked);
     await Promise.all(fresh.map(async (filePath) => { looked.set(filePath, await look(filePath)); }));
   }
 }

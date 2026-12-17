@@ -61,7 +61,8 @@ function createOpenedIndex({ deleteSearchType, upsertSearchEntries, lookup = fil
 
   return function index(state: OpenedFilesState): Promise<void> {
     next = state;
-    running ??= run();
+    // Started a moment later: a run with nothing to wait for would be over before it is kept here, and be kept for good.
+    running ??= Promise.resolve().then(run);
     return running;
   };
 }

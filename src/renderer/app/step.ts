@@ -15,11 +15,13 @@ export function step(name: string, run: () => unknown): void {
   }
 }
 
-/** The same for a step that waits: a rejection is reported, and the caller goes on to its next step. */
-export async function stepAsync(name: string, run: () => unknown): Promise<void> {
+/** The same for a step that waits: a rejection is reported, and the caller goes on to its next step. It says whether the step went well. */
+export async function stepAsync(name: string, run: () => unknown): Promise<boolean> {
   try {
     await run();
+    return true;
   } catch (error) {
     reportError('step', error, name);
+    return false;
   }
 }

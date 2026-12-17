@@ -37,10 +37,10 @@ describe('step', () => {
 
 describe('stepAsync', () => {
   test('waits for the step, and reports a rejection and a throw alike', async () => {
-    await stepAsync('waits', () => Promise.resolve());
+    expect(await stepAsync('waits', () => Promise.resolve())).toBe(true);
     expect(sent).toEqual([]);
-    await stepAsync('rejects', () => Promise.reject(new Error('no terminal')));
-    await stepAsync('throws', () => { throw new Error('no restore'); });
+    expect(await stepAsync('rejects', () => Promise.reject(new Error('no terminal')))).toBe(false);
+    expect(await stepAsync('throws', () => { throw new Error('no restore'); })).toBe(false);
     expect(sent.map(({ where, message }) => [where, message])).toEqual([['rejects', 'no terminal'], ['throws', 'no restore']]);
   });
 });

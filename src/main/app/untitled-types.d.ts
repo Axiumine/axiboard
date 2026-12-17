@@ -14,9 +14,11 @@ export interface UntitledDeps {
   isPlace: (page: WebContents) => boolean;
   isFor: (id: 'new-untitled-file', press: Press, page: WebContents) => boolean;
   projectsRoot: () => string;
-  dialog: Pick<Dialog, 'showSaveDialog'>;
+  dialog: Pick<Dialog, 'showSaveDialog' | 'showMessageBox'>;
   /** How long a page has to say where the user is. */
   askMs?: number;
+  /** How long a page has to say it got the question about its unsaved text. */
+  ackMs?: number;
 }
 
 /** The untitled files' windows (untitled-window.ts says what each does). */

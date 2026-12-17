@@ -378,6 +378,7 @@ export const API_TABLE = {
   saveUntitledFile: { kind: 'invoke', channel: 'save-untitled-file', args: ['text'] },
   setUntitledDirty: { kind: 'send', channel: 'set-untitled-dirty', args: ['dirty'] },
   onUntitledCloseAsked: { kind: 'on', channel: 'untitled-close-asked', args: [] },
+  acknowledgeUntitledClose: { kind: 'send', channel: 'ack-untitled-close', args: [] },
   answerUntitledClose: { kind: 'send', channel: 'answer-untitled-close', args: ['goes'] },
   onPlaceFolderAsked: { kind: 'on', channel: 'place-folder-asked', args: ['id'] },
   answerPlaceFolder: { kind: 'send', channel: 'answer-place-folder', args: ['id', 'folder'] },

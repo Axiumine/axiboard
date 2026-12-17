@@ -19,6 +19,10 @@ import type { IpcMainLike } from '../ipc/handler-types';
 import type { UntitledDeps, UntitledWindowsLike } from './untitled-types';
 
 const ASK_MS = 1000;
+/** How long a page has to say it got the question about its text, before the user is asked in its place. */
+const ACK_MS = 3000;
+/** After the user chose to wait, how many times as long until the question comes again. */
+const WAIT_AGAIN = 10;
 
 interface Untitled {
   win: BrowserWindow;
@@ -28,11 +32,21 @@ interface Untitled {
   /** The question its page is asking before it closes, and how its answer comes. */
   asked: Promise<boolean> | null;
   answer?: (goes: boolean) => void;
+  /** The page's word that it got the question. */
+  acknowledge?: () => void;
 }
 
 interface Asked { sender: WebContents }
 
 const pressOf = ({ key, code, meta, control, alt, shift }: Input): Press => ({ key, code, metaKey: meta, ctrlKey: control, altKey: alt, shiftKey: shift });
+
+/** Whether `event` settles within `ms`. */
+function settlesWithin(ms: number, event: Promise<unknown>): Promise<boolean> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => { resolve(false); }, ms);
+    void event.then(() => { clearTimeout(timer); resolve(true); });
+  });
+}
 
 function isFolder(folder: unknown): folder is string {
   try { return typeof folder === 'string' && isAbsolute(folder) && statSync(folder).isDirectory(); } catch { return false; }
@@ -91,6 +105,7 @@ class UntitledWindows implements UntitledWindowsLike {
       if (file) file.dirty = dirty === true;
     });
     ipcMain.handle('save-untitled-file', ({ sender }: Asked, text: unknown) => this.save(sender, text));
+    ipcMain.on('ack-untitled-close', ({ sender }: Asked) => { this.open.get(sender)?.acknowledge?.(); });
     ipcMain.on('answer-untitled-close', ({ sender }: Asked, goes: unknown) => { this.open.get(sender)?.answer?.(goes === true); });
     ipcMain.on('answer-place-folder', (_event: Asked, id: number, folder: unknown) => { this.folders.answer(id, folder); });
   }
@@ -141,17 +156,53 @@ class UntitledWindows implements UntitledWindowsLike {
     });
   }
 
-  /** The window goes, once its page has asked about its text; false when the user keeps it. */
+  /**
+   * The window goes, once its page has asked about its text; false when the user keeps it. The page may be asking
+   * the user, and that wait has no end: but it says at once that it got the question (a hung page does not), and
+   * without that word the user is asked here, with a native box, whether to wait or to close it.
+   */
   private async leave(file: Untitled): Promise<boolean> {
     const page = file.win.webContents;
     if (!file.asked && !page.isCrashed()) {
       file.asked = new Promise<boolean>((resolve) => { file.answer = resolve; });
       page.send('untitled-close-asked');
+      void this.insistOnAnAcknowledgement(file, file.asked);
     }
     const goes = file.asked ? await file.asked : true;
     file.asked = null;
     if (goes && !file.win.isDestroyed()) file.win.destroy();
     return goes;
+  }
+
+  private async insistOnAnAcknowledgement(file: Untitled, asked: Promise<boolean>): Promise<void> {
+    const heard = Promise.race([new Promise<void>((resolve) => { file.acknowledge = resolve; }), asked]);
+    const ms = this.deps.ackMs ?? ACK_MS;
+    let within = ms;
+    while (!await settlesWithin(within, heard)) {
+      if (await this.closeAnyway(file, heard)) {
+        file.answer?.(true);
+        return;
+      }
+      within = ms * WAIT_AGAIN;
+    }
+  }
+
+  /** Whether the user wants the window closed though its page does not answer; the box goes by itself when the page does. */
+  private async closeAnyway(file: Untitled, until: Promise<unknown>): Promise<boolean> {
+    if (file.win.isDestroyed()) return false;
+    const stop = new AbortController();
+    void until.then(() => { stop.abort(); });
+    const { response } = await this.deps.dialog.showMessageBox(file.win, {
+      type: 'warning',
+      message: `Untitled-${file.number} is not answering`,
+      detail: 'Its page has not answered the question about its text, and nothing keeps a copy of text that is in no file: close it anyway, and the text is lost.',
+      buttons: ['Wait', 'Close Anyway'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+      signal: stop.signal,
+    });
+    return response === 1;
   }
 
   private async save(page: WebContents, text: unknown): Promise<UntitledSaved> {

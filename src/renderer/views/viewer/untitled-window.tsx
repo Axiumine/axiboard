@@ -102,7 +102,11 @@ class UntitledEditor {
     this.bindToolbar();
     this.stops = [
       registerKeys({ id: 'untitled-save', target: 'document', phase: 'bubble', windows: 'this', handler: (event) => { if (isSaveKey(event)) this.save(); } }),
-      window.api.onUntitledCloseAsked(() => { void this.askAndClose(); }),
+      window.api.onUntitledCloseAsked(() => {
+        // At once, before the user is asked: a page that does not say it got the question is not waited for (main, untitled-window.ts).
+        window.api.acknowledgeUntitledClose();
+        void this.askAndClose();
+      }),
     ];
     this.host.style.setProperty('--viewer-font-step', String(readViewerFontStep()));
     mountIsland(this.host, (

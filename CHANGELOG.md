@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.17.1] - 2026-12-17
+
 ### Fixed
 
 - A Claude Code session (2.1.352 and later) is no longer shown as working for ever after its turn ended, which also kept the messages of other sessions from reaching it. A question or a permission it waits for is shown at once, and an answer that only mentions a permission is no longer taken for one.

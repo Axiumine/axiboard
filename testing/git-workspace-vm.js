@@ -66,8 +66,13 @@ function bindContextDeps(deps, context) {
 /** @param {any} context a vm context */
 function windowOf(context) {
   const own = context.window || {};
+  // A DOM window's event methods refuse any other `this`, the proxy included.
+  const listen = typeof own.addEventListener === 'function' ? own.addEventListener.bind(own) : undefined;
   return new Proxy(own, {
-    get: (target, prop) => (prop in target ? target[prop] : context[prop]),
+    get: (target, prop) => {
+      if (prop === 'addEventListener' && listen) return listen;
+      return prop in target ? target[prop] : context[prop];
+    },
     has: (target, prop) => prop in target || prop in context,
   });
 }

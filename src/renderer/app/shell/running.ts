@@ -24,6 +24,7 @@ import { destroySession, forgetPersistedTerminalSession, forgetTerminalHistory }
 import { syncStoppedSession } from '../../views/stopped-session/stopped-session';
 import { formatDate } from '../../ui/utils';
 import { activeTaskView } from '../../views/task-runner/task-runner';
+import { dropChatDraft } from '../../views/chat/chat-drafts';
 import { gridCards } from '../../views/grid/grid-view';
 import { projectHelpers } from '../../views/projects/helpers-island';
 import { commandsMain } from '../../views/commands/CommandPalette';
@@ -53,6 +54,7 @@ export function dismissSession(sessionId: string): void {
     }
   }
   projectHelpers().removeSessionFromTrees(sessionId);
+  dropChatDraft(sessionId);
   if (openSessions.has(sessionId)) destroySession(sessionId);
   else {
     forgetTerminalHistory(sessionId);

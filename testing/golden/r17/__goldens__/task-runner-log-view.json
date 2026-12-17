@@ -224,10 +224,6 @@
         ],
         [
           "Terminal#1.loadAddon",
-          "WebglAddon"
-        ],
-        [
-          "Terminal#1.loadAddon",
           "(addon)"
         ],
         [
@@ -981,7 +977,6 @@
         }
       },
       "terminals": [
-        "terminal-container task-log-container",
         "terminal-container task-log-container visible"
       ],
       "calls": [
@@ -1052,11 +1047,10 @@
         ],
         [
           "Terminal#2.loadAddon",
-          "WebglAddon"
+          "(addon)"
         ],
         [
-          "Terminal#2.loadAddon",
-          "(addon)"
+          "Terminal#1.dispose"
         ],
         [
           "setActiveSession",
@@ -1086,19 +1080,6 @@
         },
         "stored": "{\"projectPath\":\"/home/demo/shop\",\"label\":\"build\"}",
         "views": [
-          {
-            "key": "/home/demo/shop\u0000dev",
-            "projectPath": "/home/demo/shop",
-            "label": "dev",
-            "loading": false,
-            "outputMirror": "ready\r\ncompiled\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 1,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
           {
             "key": "/home/demo/shop\u0000build",
             "projectPath": "/home/demo/shop",
@@ -1182,8 +1163,7 @@
         }
       },
       "terminals": [
-        "terminal-container task-log-container visible",
-        "terminal-container task-log-container"
+        "terminal-container task-log-container visible"
       ],
       "calls": [
         {
@@ -1196,6 +1176,69 @@
       ],
       "effects": [
         [
+          "Terminal#3.new",
+          {
+            "allowProposedApi": true,
+            "convertEol": true,
+            "cursorBlink": false,
+            "fontFamily": "'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace",
+            "fontSize": 12,
+            "macOptionClickForcesSelection": true,
+            "minimumContrastRatio": 1,
+            "rows": 24,
+            "scrollback": 10000,
+            "theme": {
+              "background": "#1a1a2e",
+              "black": "#1a1a2e",
+              "blue": "#7b68ee",
+              "brightBlack": "#555568",
+              "brightBlue": "#8fa8ff",
+              "brightCyan": "#7ee8e8",
+              "brightGreen": "#69ff69",
+              "brightMagenta": "#d19afc",
+              "brightRed": "#ff6b81",
+              "brightWhite": "#eaeaea",
+              "brightYellow": "#ffd93d",
+              "cursor": "#e94560",
+              "cyan": "#56b6c2",
+              "foreground": "#e0e0e0",
+              "green": "#0dff00",
+              "magenta": "#c678dd",
+              "red": "#e94560",
+              "selectionBackground": "#3a3a5e",
+              "white": "#c5c8c6",
+              "yellow": "#f5a623"
+            }
+          }
+        ],
+        [
+          "Terminal#3.loadAddon",
+          "FitAddon"
+        ],
+        [
+          "Terminal#3.loadAddon",
+          "WebLinksAddon"
+        ],
+        [
+          "Terminal#3.loadAddon",
+          "UnicodeGraphemesAddon"
+        ],
+        [
+          "Terminal#3.unicode.activeVersion",
+          "15"
+        ],
+        [
+          "Terminal#3.open",
+          "<div.terminal-container.task-log-container>"
+        ],
+        [
+          "Terminal#3.loadAddon",
+          "(addon)"
+        ],
+        [
+          "Terminal#2.dispose"
+        ],
+        [
           "setActiveSession",
           null
         ],
@@ -1206,13 +1249,13 @@
           "onTaskLogShown"
         ],
         [
-          "Terminal#1.focus"
+          "Terminal#3.focus"
         ],
         [
-          "Terminal#1.reset"
+          "Terminal#3.reset"
         ],
         [
-          "Terminal#1.write",
+          "Terminal#3.write",
           "ready\r\n"
         ]
       ],
@@ -1231,21 +1274,8 @@
             "outputMirror": "ready\r\n",
             "queued": [],
             "visible": true,
-            "terminal": 1,
+            "terminal": 3,
             "class": "terminal-container task-log-container visible",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
-          {
-            "key": "/home/demo/shop\u0000build",
-            "projectPath": "/home/demo/shop",
-            "label": "build",
-            "loading": false,
-            "outputMirror": "built\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 2,
-            "class": "terminal-container task-log-container",
             "style": "background-color: rgb(26, 26, 46);",
             "container": true
           }
@@ -1319,8 +1349,6 @@
         }
       },
       "terminals": [
-        "terminal-container task-log-container",
-        "terminal-container task-log-container",
         "terminal-container task-log-container visible"
       ],
       "calls": [
@@ -1334,7 +1362,7 @@
       ],
       "effects": [
         [
-          "Terminal#3.new",
+          "Terminal#4.new",
           {
             "allowProposedApi": true,
             "convertEol": true,
@@ -1370,32 +1398,31 @@
           }
         ],
         [
-          "Terminal#3.loadAddon",
+          "Terminal#4.loadAddon",
           "FitAddon"
         ],
         [
-          "Terminal#3.loadAddon",
+          "Terminal#4.loadAddon",
           "WebLinksAddon"
         ],
         [
-          "Terminal#3.loadAddon",
+          "Terminal#4.loadAddon",
           "UnicodeGraphemesAddon"
         ],
         [
-          "Terminal#3.unicode.activeVersion",
+          "Terminal#4.unicode.activeVersion",
           "15"
         ],
         [
-          "Terminal#3.open",
+          "Terminal#4.open",
           "<div.terminal-container.task-log-container>"
         ],
         [
-          "Terminal#3.loadAddon",
-          "WebglAddon"
+          "Terminal#4.loadAddon",
+          "(addon)"
         ],
         [
-          "Terminal#3.loadAddon",
-          "(addon)"
+          "Terminal#3.dispose"
         ],
         [
           "setActiveSession",
@@ -1408,13 +1435,13 @@
           "onTaskLogShown"
         ],
         [
-          "Terminal#3.focus"
+          "Terminal#4.focus"
         ],
         [
-          "Terminal#3.reset"
+          "Terminal#4.reset"
         ],
         [
-          "Terminal#3.write",
+          "Terminal#4.write",
           "lint failed\r\n"
         ]
       ],
@@ -1426,32 +1453,6 @@
         "stored": "{\"projectPath\":\"/home/demo/shop\",\"label\":\"lint\"}",
         "views": [
           {
-            "key": "/home/demo/shop\u0000dev",
-            "projectPath": "/home/demo/shop",
-            "label": "dev",
-            "loading": false,
-            "outputMirror": "ready\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 1,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
-          {
-            "key": "/home/demo/shop\u0000build",
-            "projectPath": "/home/demo/shop",
-            "label": "build",
-            "loading": false,
-            "outputMirror": "built\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 2,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
-          {
             "key": "/home/demo/shop\u0000lint",
             "projectPath": "/home/demo/shop",
             "label": "lint",
@@ -1459,7 +1460,7 @@
             "outputMirror": "lint failed\r\n",
             "queued": [],
             "visible": true,
-            "terminal": 3,
+            "terminal": 4,
             "class": "terminal-container task-log-container visible",
             "style": "background-color: rgb(26, 26, 46);",
             "container": true
@@ -1534,8 +1535,6 @@
         }
       },
       "terminals": [
-        "terminal-container task-log-container",
-        "terminal-container task-log-container",
         "terminal-container task-log-container visible"
       ],
       "calls": [],
@@ -1553,32 +1552,6 @@
         "stored": "{\"projectPath\":\"/home/demo/shop\",\"label\":\"lint\"}",
         "views": [
           {
-            "key": "/home/demo/shop\u0000dev",
-            "projectPath": "/home/demo/shop",
-            "label": "dev",
-            "loading": false,
-            "outputMirror": "ready\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 1,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
-          {
-            "key": "/home/demo/shop\u0000build",
-            "projectPath": "/home/demo/shop",
-            "label": "build",
-            "loading": false,
-            "outputMirror": "built\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 2,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
-          {
             "key": "/home/demo/shop\u0000lint",
             "projectPath": "/home/demo/shop",
             "label": "lint",
@@ -1586,7 +1559,7 @@
             "outputMirror": "lint failed\r\n",
             "queued": [],
             "visible": true,
-            "terminal": 3,
+            "terminal": 4,
             "class": "terminal-container task-log-container visible",
             "style": "background-color: rgb(26, 26, 46);",
             "container": true
@@ -1661,8 +1634,6 @@
         }
       },
       "terminals": [
-        "terminal-container task-log-container",
-        "terminal-container task-log-container",
         "terminal-container task-log-container visible"
       ],
       "calls": [],
@@ -1680,32 +1651,6 @@
         "stored": "{\"projectPath\":\"/home/demo/shop\",\"label\":\"lint\"}",
         "views": [
           {
-            "key": "/home/demo/shop\u0000dev",
-            "projectPath": "/home/demo/shop",
-            "label": "dev",
-            "loading": false,
-            "outputMirror": "ready\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 1,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
-          {
-            "key": "/home/demo/shop\u0000build",
-            "projectPath": "/home/demo/shop",
-            "label": "build",
-            "loading": false,
-            "outputMirror": "built\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 2,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
-          {
             "key": "/home/demo/shop\u0000lint",
             "projectPath": "/home/demo/shop",
             "label": "lint",
@@ -1713,7 +1658,7 @@
             "outputMirror": "lint failed\r\n",
             "queued": [],
             "visible": true,
-            "terminal": 3,
+            "terminal": 4,
             "class": "terminal-container task-log-container visible",
             "style": "background-color: rgb(26, 26, 46);",
             "container": true
@@ -1788,8 +1733,6 @@
         }
       },
       "terminals": [
-        "terminal-container task-log-container",
-        "terminal-container task-log-container",
         "terminal-container task-log-container visible"
       ],
       "calls": [
@@ -1810,7 +1753,7 @@
       ],
       "effects": [
         [
-          "Terminal#3.reset"
+          "Terminal#4.reset"
         ],
         [
           "updateProjectTaskIndicators",
@@ -1827,13 +1770,13 @@
           "onTaskLogShown"
         ],
         [
-          "Terminal#3.focus"
+          "Terminal#4.focus"
         ],
         [
-          "Terminal#3.reset"
+          "Terminal#4.reset"
         ],
         [
-          "Terminal#3.write",
+          "Terminal#4.write",
           "lint failed\r\n"
         ]
       ],
@@ -1845,32 +1788,6 @@
         "stored": "{\"projectPath\":\"/home/demo/shop\",\"label\":\"lint\"}",
         "views": [
           {
-            "key": "/home/demo/shop\u0000dev",
-            "projectPath": "/home/demo/shop",
-            "label": "dev",
-            "loading": false,
-            "outputMirror": "ready\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 1,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
-          {
-            "key": "/home/demo/shop\u0000build",
-            "projectPath": "/home/demo/shop",
-            "label": "build",
-            "loading": false,
-            "outputMirror": "built\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 2,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
-          {
             "key": "/home/demo/shop\u0000lint",
             "projectPath": "/home/demo/shop",
             "label": "lint",
@@ -1878,7 +1795,7 @@
             "outputMirror": "lint failed\r\n",
             "queued": [],
             "visible": true,
-            "terminal": 3,
+            "terminal": 4,
             "class": "terminal-container task-log-container visible",
             "style": "background-color: rgb(26, 26, 46);",
             "container": true
@@ -1953,8 +1870,6 @@
         }
       },
       "terminals": [
-        "terminal-container task-log-container",
-        "terminal-container task-log-container",
         "terminal-container task-log-container visible"
       ],
       "calls": [],
@@ -1974,15 +1889,6 @@
           "FitAddon.proposeDimensions"
         ],
         [
-          "FitAddon.fit"
-        ],
-        [
-          "Terminal#1.scrollToBottom"
-        ],
-        [
-          "FitAddon.proposeDimensions"
-        ],
-        [
           "Terminal#3.resize",
           100,
           30
@@ -1994,23 +1900,34 @@
           "FitAddon.proposeDimensions"
         ],
         [
-          "Terminal#3.resize",
+          "Terminal#4.resize",
           100,
           30
         ],
         [
-          "Terminal#3.scrollToBottom"
+          "Terminal#4.scrollToBottom"
         ],
         [
           "FitAddon.proposeDimensions"
         ],
         [
-          "Terminal#3.resize",
+          "Terminal#4.resize",
           100,
           30
         ],
         [
-          "Terminal#3.scrollToBottom"
+          "Terminal#4.scrollToBottom"
+        ],
+        [
+          "FitAddon.proposeDimensions"
+        ],
+        [
+          "Terminal#4.resize",
+          100,
+          30
+        ],
+        [
+          "Terminal#4.scrollToBottom"
         ]
       ],
       "state": {
@@ -2021,32 +1938,6 @@
         "stored": "{\"projectPath\":\"/home/demo/shop\",\"label\":\"lint\"}",
         "views": [
           {
-            "key": "/home/demo/shop\u0000dev",
-            "projectPath": "/home/demo/shop",
-            "label": "dev",
-            "loading": false,
-            "outputMirror": "ready\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 1,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
-          {
-            "key": "/home/demo/shop\u0000build",
-            "projectPath": "/home/demo/shop",
-            "label": "build",
-            "loading": false,
-            "outputMirror": "built\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 2,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
-          {
             "key": "/home/demo/shop\u0000lint",
             "projectPath": "/home/demo/shop",
             "label": "lint",
@@ -2054,7 +1945,7 @@
             "outputMirror": "lint failed\r\n",
             "queued": [],
             "visible": true,
-            "terminal": 3,
+            "terminal": 4,
             "class": "terminal-container task-log-container visible",
             "style": "background-color: rgb(26, 26, 46);",
             "container": true
@@ -2128,57 +2019,17 @@
           "style": "display:none;"
         }
       },
-      "terminals": [
-        "terminal-container task-log-container",
-        "terminal-container task-log-container",
-        "terminal-container task-log-container visible"
-      ],
+      "terminals": [],
       "calls": [],
-      "effects": [],
+      "effects": [
+        [
+          "Terminal#4.dispose"
+        ]
+      ],
       "state": {
         "activeTaskView": null,
         "stored": null,
-        "views": [
-          {
-            "key": "/home/demo/shop\u0000dev",
-            "projectPath": "/home/demo/shop",
-            "label": "dev",
-            "loading": false,
-            "outputMirror": "ready\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 1,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
-          {
-            "key": "/home/demo/shop\u0000build",
-            "projectPath": "/home/demo/shop",
-            "label": "build",
-            "loading": false,
-            "outputMirror": "built\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 2,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
-          {
-            "key": "/home/demo/shop\u0000lint",
-            "projectPath": "/home/demo/shop",
-            "label": "lint",
-            "loading": false,
-            "outputMirror": "lint failed\r\n",
-            "queued": [],
-            "visible": true,
-            "terminal": 3,
-            "class": "terminal-container task-log-container visible",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          }
-        ],
+        "views": [],
         "tasksByPath": [],
         "popover": null
       },
@@ -2247,57 +2098,13 @@
           "style": "display:none;"
         }
       },
-      "terminals": [
-        "terminal-container task-log-container",
-        "terminal-container task-log-container",
-        "terminal-container task-log-container visible"
-      ],
+      "terminals": [],
       "calls": [],
       "effects": [],
       "state": {
         "activeTaskView": null,
         "stored": null,
-        "views": [
-          {
-            "key": "/home/demo/shop\u0000dev",
-            "projectPath": "/home/demo/shop",
-            "label": "dev",
-            "loading": false,
-            "outputMirror": "ready\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 1,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
-          {
-            "key": "/home/demo/shop\u0000build",
-            "projectPath": "/home/demo/shop",
-            "label": "build",
-            "loading": false,
-            "outputMirror": "built\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 2,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
-          {
-            "key": "/home/demo/shop\u0000lint",
-            "projectPath": "/home/demo/shop",
-            "label": "lint",
-            "loading": false,
-            "outputMirror": "lint failed\r\n",
-            "queued": [],
-            "visible": true,
-            "terminal": 3,
-            "class": "terminal-container task-log-container visible",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          }
-        ],
+        "views": [],
         "tasksByPath": [],
         "popover": null
       },
@@ -2366,57 +2173,13 @@
           "style": "display:none;"
         }
       },
-      "terminals": [
-        "terminal-container task-log-container",
-        "terminal-container task-log-container",
-        "terminal-container task-log-container visible"
-      ],
+      "terminals": [],
       "calls": [],
       "effects": [],
       "state": {
         "activeTaskView": null,
         "stored": null,
-        "views": [
-          {
-            "key": "/home/demo/shop\u0000dev",
-            "projectPath": "/home/demo/shop",
-            "label": "dev",
-            "loading": false,
-            "outputMirror": "ready\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 1,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
-          {
-            "key": "/home/demo/shop\u0000build",
-            "projectPath": "/home/demo/shop",
-            "label": "build",
-            "loading": false,
-            "outputMirror": "built\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 2,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
-          {
-            "key": "/home/demo/shop\u0000lint",
-            "projectPath": "/home/demo/shop",
-            "label": "lint",
-            "loading": false,
-            "outputMirror": "lint failed\r\n",
-            "queued": [],
-            "visible": true,
-            "terminal": 3,
-            "class": "terminal-container task-log-container visible",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          }
-        ],
+        "views": [],
         "tasksByPath": [],
         "popover": null
       },

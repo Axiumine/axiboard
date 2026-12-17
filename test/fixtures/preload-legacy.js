@@ -244,7 +244,7 @@ contextBridge.exposeInMainWorld('api', {
   saveActionsArtifact: (id, folderPath, opts) => ipcRenderer.invoke('save-actions-artifact', id, folderPath, opts),
   saveActionsLog: (id, folderPath, opts) => ipcRenderer.invoke('save-actions-log', id, folderPath, opts),
   listEnvFiles: (folderPath) => ipcRenderer.invoke('list-env-files', folderPath),
-  saveProjectBrief: (id, content) => ipcRenderer.invoke('save-project-brief', id, content),
+  saveProjectBrief: (id, content, read) => ipcRenderer.invoke('save-project-brief', id, content, read),
   createProjectFile: (id, name, content) => ipcRenderer.invoke('create-project-file', id, name, content),
   projectEnvFiles: (id) => ipcRenderer.invoke('project-env-files', id),
   createProjectEnvFile: (id, folderPath) => ipcRenderer.invoke('create-project-env-file', id, folderPath),
@@ -337,6 +337,7 @@ contextBridge.exposeInMainWorld('api', {
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
   openPath: (target) => ipcRenderer.invoke('open-path', target),
   revealFile: (filePath) => ipcRenderer.invoke('reveal-file', filePath),
+  reportPageError: (entry) => ipcRenderer.send('page-error', entry),
   writeClipboard: (text) => ipcRenderer.invoke('clipboard-write-text', text),
   // A pull request's page on GitHub in a window of its own (main.js openWebWindow).
   openWebWindow: (url, title) => ipcRenderer.invoke('open-web-window', url, title),
@@ -533,6 +534,7 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('untitled-close-asked', handler);
     return () => ipcRenderer.removeListener('untitled-close-asked', handler);
   },
+  acknowledgeUntitledClose: () => ipcRenderer.send('ack-untitled-close'),
   answerUntitledClose: (goes) => ipcRenderer.send('answer-untitled-close', goes),
   onPlaceFolderAsked: (callback) => {
     const handler = (_event, id) => callback(id);

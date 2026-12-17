@@ -173,6 +173,21 @@ test('saving from the note says when it could not', async () => {
   expect(alerts.alertOnTarget).toHaveBeenLastCalledWith('offline');
 });
 
+test('a save over a note that changed on disk is not an error for the note: its editor asks, and the version written is handed on', async () => {
+  const { openProjectNote } = await load();
+  await openProjectNote(project);
+  const save = panelAt(0).options.onSave as (path: string, content: string, options?: { expectedVersion?: string }) => Promise<unknown>;
+  api.saveFileForPanel.mockResolvedValueOnce({ ok: false, code: 'CHANGED', error: 'The file changed on the computer', version: 'v2' });
+  alerts.alertOnTarget.mockClear();
+  expect(await save('/p/note.md', 'text', { expectedVersion: 'v1' })).toEqual({ ok: false, code: 'CHANGED', error: 'The file changed on the computer' });
+  api.saveFileForPanel.mockResolvedValueOnce({ ok: false, code: 'CHANGED' });
+  expect(await save('/p/note.md', 'text', { expectedVersion: 'v1' })).toEqual({ ok: false, code: 'CHANGED' });
+  expect(alerts.alertOnTarget).not.toHaveBeenCalled();
+  api.saveFileForPanel.mockResolvedValueOnce({ ok: true, version: 'v3' });
+  expect(await save('/p/note.md', 'text', { expectedVersion: 'v1' })).toEqual({ ok: true, version: 'v3' });
+  expect(api.saveFileForPanel).toHaveBeenLastCalledWith('/p/note.md', 'text', { expectedVersion: 'v1' });
+});
+
 test('a linked file opens in a window of its own, not in the note', async () => {
   const { openProjectNote } = await load();
   await openProjectNote(project);

@@ -235,3 +235,27 @@ describe('the Search shortcut', () => {
     expect(press('KeyF').defaultPrevented).toBe(false);
   });
 });
+
+describe('a replace that ran out of time', () => {
+  const answer = (reply: Record<string, unknown>) => {
+    (window as unknown as { api: Record<string, unknown> }).api = {
+      platform: 'linux',
+      searchProjectFiles: () => Promise.resolve({ ok: true, files: [] }),
+      replaceInProjectFiles: () => Promise.resolve(reply),
+    };
+  };
+
+  test('the notice says how much was changed and that it stopped before the end', async () => {
+    const container = formIn();
+    answer({ ok: true, replaced: 4, files: 2, skipped: [], timedOut: true });
+    await search.replaceSearchMatches(project, ROOT, container, []);
+    expect(search.filesSearchState(project, ROOT).notice).toBe('Replaced 4 occurrences in 2 files. It took too long and stopped before the end: run it again for the rest.');
+  });
+
+  test('a replace that ended says nothing of the sort', async () => {
+    const container = formIn();
+    answer({ ok: true, replaced: 1, files: 1, skipped: [] });
+    await search.replaceSearchMatches(project, ROOT, container, []);
+    expect(search.filesSearchState(project, ROOT).notice).toBe('Replaced 1 occurrence in 1 file.');
+  });
+});

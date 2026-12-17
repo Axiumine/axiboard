@@ -43,7 +43,7 @@ function setup(over = {}) {
     hasPendingLaunches: () => !!over.pending,
     resolvePendingLaunches: (candidates) => calls.resolve.push(candidates),
     detectSessionTransitions: (folder) => calls.detect.push(folder),
-    refreshFolder: (folder) => calls.refresh.push(folder),
+    refreshFolder: (folder) => { calls.refresh.push(folder); if (over.refreshThrows) throw new Error('refresh broke'); },
     notifyRendererProjectsChanged: (scope) => calls.notify.push(scope),
     setProjectsWatcher: (watcher) => handed.push(watcher),
     setTimeout: (fn, ms) => { const timer = { fn, ms, cleared: false }; timers.push(timer); return timer; },
@@ -141,4 +141,12 @@ test('watch errors and a watcher that cannot start are logged', () => {
   failing.start();
   assert.deepEqual(failing.log.errors, ['Failed to start projects watcher: Error: watch failed']);
   assert.deepEqual(failing.handed, []);
+});
+
+test('a pass that throws, in the timer, is logged and does not escape', () => {
+  const s = setup({ refreshThrows: true });
+  s.start();
+  s.watchers[0].listener('change', '-p/a.jsonl');
+  s.timers[0].fn();
+  assert.deepEqual(s.log.errors, ['[projects-watch] the pass over the changed folders failed Error: refresh broke']);
 });

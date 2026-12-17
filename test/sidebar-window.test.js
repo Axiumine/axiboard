@@ -5,6 +5,7 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createSidebarWindow, FRAME_NAME } = require(srcPaths.file('sidebar-window'));
+const { backgroundThrottle } = require(srcPaths.file('src/main/app/main-page.ts'));
 
 function emitter() {
   const handlers = new Map();
@@ -60,6 +61,8 @@ function setup({ quitting = false, saved = {} } = {}) {
     openExternal: (url) => log.opened.push(url),
     title: () => 'App · Sidebar',
     icon: 'icon.png',
+    // The owner of the flag, as main.ts makes it: the sidebar holds the main window's page running while it shows it.
+    throttle: backgroundThrottle(() => (main.state.destroyed ? null : main)),
   });
   const open = () => {
     const win = fakeWindow();

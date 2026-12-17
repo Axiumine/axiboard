@@ -137,6 +137,19 @@ describe('the saved raw terminals', () => {
     expect(doubles.pollActiveSessions).toHaveBeenCalledTimes(1);
   });
 
+  it('that cannot be reopened is reported, and the others are reopened and the list is polled all the same', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const first = session('t1', { projectPath: '/p' });
+    const second = session('t2', { projectPath: '/p' });
+    doubles.persistedTerminalSessions.mockReturnValue([first, second]);
+    doubles.openRawTerminalSession.mockRejectedValueOnce(new Error('no pty')).mockResolvedValue(undefined);
+    await expect(projects.restorePersistedTerminalProcesses()).resolves.toBeUndefined();
+    expect(doubles.openRawTerminalSession.mock.calls).toEqual([[first, { show: false }], [second, { show: false }]]);
+    expect(consoleError).toHaveBeenCalledWith('[page] step (restore terminal t1)', expect.objectContaining({ message: 'no pty' }));
+    expect(doubles.pollActiveSessions).toHaveBeenCalledTimes(1);
+    consoleError.mockRestore();
+  });
+
   it('are left alone when there is none to reopen', async () => {
     await projects.restorePersistedTerminalProcesses();
     expect(doubles.openRawTerminalSession).not.toHaveBeenCalled();

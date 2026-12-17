@@ -20,7 +20,7 @@ function makeControl() {
     launcher: { launch: async () => ({ sessionId: 'x' }) },
     db: {
       getMeta: (id) => rows.get(id) ?? null,
-      getCachedSession: () => null,
+      getCachedSessionInfo: () => null,
       setSessionLaunch() {},
       countLaunchedBy: () => 0,
       squadMembers: (squadId) => (squadId === 'squad' ? [{ sessionId: 'lead', squadName: 'lead' }] : []),

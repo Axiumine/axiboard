@@ -6,7 +6,7 @@
 // Run: npx vitest run src/renderer/views/git-graph/compare/compare.coverage.test.tsx
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import {
-  gitGraphCloseComparePopup, gitGraphCompareStepTitle, gitGraphCompareSubject, gitGraphCompareFirstPath, gitGraphCompareMatrix, gitGraphCompareOrder, gitGraphCompareSteps,
+  gitGraphCloseComparePopup, gitGraphShowComparePopup, gitGraphCompareStepTitle, gitGraphCompareSubject, gitGraphCompareFirstPath, gitGraphCompareMatrix, gitGraphCompareOrder, gitGraphCompareSteps,
   gitGraphCompareTitleCommits, gitGraphRenderCompareDiffs, gitGraphRenderCompareView, gitGraphSelectAllHashes,
 } from './compare';
 import type { CompareFile, MatrixRow } from './compare';
@@ -191,3 +191,31 @@ test('a Tree or List press before the files have come only changes the button', 
   expect(view.stepFiles).toEqual([[]]);
   expect(host.querySelector('.gg-empty-row')).not.toBeNull();
 });
+
+/** Viewers that can be destroyed, as the editor's own are, in the order they were made. */
+function destroyableViewers(): { destroy: ReturnType<typeof vi.fn> }[] {
+  const made: { destroy: ReturnType<typeof vi.fn> }[] = [];
+  Object.assign(window, { createUnifiedMergeViewer: vi.fn(() => {
+    const viewer = { destroy: vi.fn() };
+    made.push(viewer);
+    return viewer;
+  }) });
+  return made;
+}
+const destroyed = (made: { destroy: ReturnType<typeof vi.fn> }[]): number[] => made.map(viewer => viewer.destroy.mock.calls.length);
+
+test('the viewers of the diff columns are destroyed when another file is picked, and when the popup is closed', async () => {
+  const made = destroyableViewers();
+  const { host } = await drawn();
+  expect(destroyed(made)).toEqual([0, 0]);
+  (host.querySelector('.gg-cmp-row[data-path="src/b.ts"]') as HTMLElement).click();
+  await flush();
+  expect(destroyed(made)).toEqual([1, 1, 0, 0]);
+  made.length = 0;
+  gitGraphShowComparePopup(spec({ hashes: ['a1', 'b2', 'c3'], labels: ['A', 'B', 'C'], subjects: [] }));
+  await flush();
+  expect(made.length).toBeGreaterThan(0);
+  gitGraphCloseComparePopup();
+  expect(destroyed(made).every(count => count === 1)).toBe(true);
+});
+

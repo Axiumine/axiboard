@@ -20,8 +20,6 @@ function sessionsRig(over = {}) {
   ]);
   const ctx = {
     activeSessions: new Map(),
-    conversationBefore: (entries, before, count) => ({ before: entries.length, asked: [before, count] }),
-    conversationTail: (entries, count) => ({ entries: entries.slice(-count), earlier: entries.length - count, before: 1 }),
     dbModule: {
       searchSessionIds: (query, ids) => ({ ids: [query, ids] }),
       searchSessionBodyIds: (query) => ({ body: query }),
@@ -29,8 +27,6 @@ function sessionsRig(over = {}) {
     },
     frontSessionId: null,
     getCachedSession: (id) => rows.get(id),
-    getHarness: (runtime) => ({ runtime }),
-    lastAssistantMessage: (entries) => ({ text: entries.map((e) => e.text).join('+'), truncated: entries.length > 1 }),
     log: { error: (...args) => log.push(['error', ...args]) },
     mainWindow: null,
     messageWindows: {
@@ -40,13 +36,28 @@ function sessionsRig(over = {}) {
     },
     notifyRendererProjectsChanged: (scope) => log.push(['changed', scope]),
     opencodeTools: { stop: () => null },
-    readSessionViewerEntries: (row) => {
-      if (row.summary === 'unreadable') throw new Error('cannot read');
-      return [{ text: 'a' }, { text: 'b' }];
-    },
-    readViewerEntriesSince: (harness, row, cursor) => {
-      if (row.summary === 'unreadable') throw new Error('cannot read since');
-      return { entries: [{ text: row.runtime }], cursor: cursor + 10, harness: harness.runtime };
+    // The reads of a transcript, on the transcript worker: here they answer for the row they are asked about.
+    transcripts: {
+      entries: async (row) => {
+        if (row.summary === 'unreadable') throw new Error('cannot read');
+        return [{ text: 'a' }, { text: 'b' }];
+      },
+      lastAssistant: async (row) => {
+        if (row.summary === 'unreadable') throw new Error('cannot read');
+        return { text: 'a+b', truncated: true };
+      },
+      since: async (row, cursor) => {
+        if (row.summary === 'unreadable') throw new Error('cannot read since');
+        return { entries: [{ text: row.runtime }], cursor: cursor + 10, harness: row.runtime };
+      },
+      tail: async (row, count) => {
+        if (row.summary === 'unreadable') throw new Error('cannot read since');
+        return { entries: [{ text: row.runtime }], earlier: 0, before: 1, cursor: 10, asked: count };
+      },
+      before: async (row, before, count) => {
+        if (row.summary === 'unreadable') throw new Error('cannot read since');
+        return { before: 1, asked: [before, count] };
+      },
     },
     searchByType: (type, query, limit, titleOnly) => ({ search: [type, query, limit, titleOnly] }),
     sideQuestions: (id) => [{ side: id }],
@@ -208,33 +219,33 @@ test('rename-session stores the name and gives the search the name before the su
   ]);
 });
 
-test('read-session-jsonl, get-session-last-message, read-session-entries, -tail and -before answer for a session in the cache', () => {
+test('read-session-jsonl, get-session-last-message, read-session-entries, -tail and -before answer for a session in the cache', async () => {
   const { rec } = sessionsRig();
-  assert.deepEqual(rec.invoke('read-session-jsonl', 's1'), { entries: [{ text: 'a' }, { text: 'b' }] });
-  assert.deepEqual(rec.invoke('get-session-last-message', 's1'), { text: 'a+b', truncated: true });
-  assert.deepEqual(rec.invoke('read-session-entries', 's1', 5), { entries: [{ text: 'claude' }, { side: 's1' }], cursor: 15, harness: 'claude' });
-  assert.deepEqual(rec.invoke('read-session-entries', 's2', null), { entries: [{ text: 'codex' }, { side: 's2' }], cursor: 10, harness: 'codex' });
-  assert.deepEqual(rec.invoke('read-session-tail', 's1', 1), { entries: [{ text: 'claude' }, { side: 's1' }], earlier: 0, before: 1, cursor: 10 });
-  assert.deepEqual(rec.invoke('read-session-before', 's1', 4, 6), { before: 1, asked: [4, 6] });
+  assert.deepEqual(await rec.invoke('read-session-jsonl', 's1'), { entries: [{ text: 'a' }, { text: 'b' }] });
+  assert.deepEqual(await rec.invoke('get-session-last-message', 's1'), { text: 'a+b', truncated: true });
+  assert.deepEqual(await rec.invoke('read-session-entries', 's1', 5), { entries: [{ text: 'claude' }, { side: 's1' }], cursor: 15, harness: 'claude' });
+  assert.deepEqual(await rec.invoke('read-session-entries', 's2', null), { entries: [{ text: 'codex' }, { side: 's2' }], cursor: 10, harness: 'codex' });
+  assert.deepEqual(await rec.invoke('read-session-tail', 's1', 1), { entries: [{ text: 'claude' }, { side: 's1' }], earlier: 0, before: 1, cursor: 10, asked: 1 });
+  assert.deepEqual(await rec.invoke('read-session-before', 's1', 4, 6), { before: 1, asked: [4, 6] });
 });
 
-test('the reading channels answer an error for a session that is not in the cache', () => {
+test('the reading channels answer an error for a session that is not in the cache', async () => {
   const { rec } = sessionsRig();
   const missing = { error: 'Session not found in cache' };
-  assert.deepEqual(rec.invoke('read-session-jsonl', 'nope'), missing);
-  assert.deepEqual(rec.invoke('get-session-last-message', 'nope'), missing);
-  assert.deepEqual(rec.invoke('read-session-entries', 'nope', 0), missing);
-  assert.deepEqual(rec.invoke('read-session-tail', 'nope', 3), missing);
-  assert.deepEqual(rec.invoke('read-session-before', 'nope', 1, 3), missing);
+  assert.deepEqual(await rec.invoke('read-session-jsonl', 'nope'), missing);
+  assert.deepEqual(await rec.invoke('get-session-last-message', 'nope'), missing);
+  assert.deepEqual(await rec.invoke('read-session-entries', 'nope', 0), missing);
+  assert.deepEqual(await rec.invoke('read-session-tail', 'nope', 3), missing);
+  assert.deepEqual(await rec.invoke('read-session-before', 'nope', 1, 3), missing);
 });
 
-test('the reading channels answer the message of a read that failed', () => {
+test('the reading channels answer the message of a read that failed', async () => {
   const { rec } = sessionsRig();
-  assert.deepEqual(rec.invoke('read-session-jsonl', 'bad'), { error: 'cannot read' });
-  assert.deepEqual(rec.invoke('get-session-last-message', 'bad'), { error: 'cannot read' });
-  assert.deepEqual(rec.invoke('read-session-entries', 'bad', 0), { error: 'cannot read since' });
-  assert.deepEqual(rec.invoke('read-session-tail', 'bad', 3), { error: 'cannot read since' });
-  assert.deepEqual(rec.invoke('read-session-before', 'bad', 1, 3), { error: 'cannot read since' });
+  assert.deepEqual(await rec.invoke('read-session-jsonl', 'bad'), { error: 'cannot read' });
+  assert.deepEqual(await rec.invoke('get-session-last-message', 'bad'), { error: 'cannot read' });
+  assert.deepEqual(await rec.invoke('read-session-entries', 'bad', 0), { error: 'cannot read since' });
+  assert.deepEqual(await rec.invoke('read-session-tail', 'bad', 3), { error: 'cannot read since' });
+  assert.deepEqual(await rec.invoke('read-session-before', 'bad', 1, 3), { error: 'cannot read since' });
 });
 
 test('get-session-states reports the states of every live PTY', () => {

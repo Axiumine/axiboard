@@ -6,6 +6,8 @@
 // main.js's state is read through `get` when they run: `data` on each chunk,
 // `exit` when the PTY ends, `sessions` when an id is checked.
 
+import { attempt } from './steps';
+
 interface StatusReport {
   state?: string;
   [field: string]: unknown;
@@ -22,7 +24,7 @@ interface WiredHarness {
 interface WiredSession {
   pty: {
     onData(listener: (data: string) => void): void;
-    onExit(listener: (exit: { exitCode: number; signal?: number; lost?: boolean }) => void): void;
+    onExit(listener: (exit: ExitInfo) => void): void;
   };
   realSessionId?: string | null;
   exited?: boolean;
@@ -47,6 +49,80 @@ interface WiredSession {
 interface Log {
   debug(...args: unknown[]): void;
   info(...args: unknown[]): void;
+  error(...args: unknown[]): void;
+}
+
+type ExitInfo = { exitCode: number; signal?: number; lost?: boolean };
+
+/**
+ * A listener of the PTY that fails is logged and goes no further: node-pty
+ * would make it an uncaught exception of the main process, and herdr-core's
+ * own PTY would pass over the listeners after it.
+ */
+function guarded<A extends unknown[]>(logOf: () => Log, what: string, listener: (...args: A) => void): (...args: A) => void {
+  return (...args: A) => {
+    try {
+      listener(...args);
+    } catch (err) {
+      logOf().error(`[session] ${what} failed`, err);
+    }
+  };
+}
+
+/** The PTY with each of its listeners guarded, whatever the listener is. */
+function guardListeners(pty: WiredSession['pty'], logOf: () => Log): WiredSession['pty'] {
+  return {
+    onData: listener => pty.onData(guarded(logOf, 'reading its output', listener)),
+    onExit: listener => pty.onExit(guarded(logOf, 'ending its session', listener)),
+  };
+}
+
+/** What an ended session needs to be told that it is over. */
+interface Ended {
+  sessionId: string;
+  session: WiredSession;
+  exit: ExitInfo;
+  deps: WireExitDeps;
+  log: Log;
+  /** Is the id another live session's (isAnothersId)? */
+  isAnothers: (id: string) => boolean;
+}
+
+/** What follows the end of a session's PTY: its tools and IDE server, the window told, and the session forgotten. */
+function sessionEnded({ sessionId, session, exit, deps, log, isAnothers }: Ended): void {
+  const { endSessionTools, closeMcpServer, detachMcpServer, appIsQuitting, activeSessions, emit, knowledge } = deps;
+  const { exitCode, signal, lost } = exit;
+  // One step of what follows a session's end: one that fails is logged with the session's id (steps.ts), and the steps after it still run.
+  const step = (what: string, run: () => void): void => attempt(log, 'session', `${what} for ${sessionId}`, run);
+  session.exited = true;
+  // A `lost` one may still be running in herdr-core, and need them (hc-engine.js).
+  step('ending its tools', () => { if (!lost) endSessionTools(session); });
+  // Clean up MCP server. A `lost` one may still run: the bridge keeps its server.
+  step('closing its IDE server', () => { if (lost) detachMcpServer(session.mcpServer); else closeMcpServer(session.mcpServer); });
+  session.mcpServer = null;
+
+  const realId = session.realSessionId || sessionId;
+  // The renderer needs to tell "the user ended this" from "this died" to
+  // decide whether to tear the terminal down or leave it up with a banner.
+  // A signal kill reports exitCode 0, so pass the signal and the
+  // stop-session flag along rather than making it guess from the code.
+  const stopRequested = !!session.stopRequested;
+  const sendExit = (id: string) => {
+    if (!isAnothers(id)) step('telling the window', () => emit('process-exited', id, exitCode, signal, stopRequested));
+  };
+  if (!appIsQuitting) {
+    sendExit(realId);
+    // If a fork/plan-accept transition re-keyed this session under realId
+    // but the PTY exited before transition detection ran, also notify the
+    // renderer for the original sessionId so it doesn't stay stuck as "Running".
+    if (realId !== sessionId && activeSessions.has(sessionId)) sendExit(sessionId);
+  }
+  // Clean up the original key too in case transition detection hasn't run yet
+  for (const id of [realId, sessionId]) {
+    if (activeSessions.get(id) === session) activeSessions.delete(id);
+  }
+  // What the session wrote in the project folder (plans, notes) gets into its graph.
+  if (!appIsQuitting && session.projectId) step('its project graph', () => knowledge.sessionEnded(session.projectId as string));
 }
 
 export interface WireDataDeps {
@@ -89,7 +165,7 @@ export function createWireSessionPty(get: WireSessionPtyDeps) {
    * for one herdr-core kept running while Axiboard was closed alike.
    */
   function wireSessionPty(sessionId: string, session: WiredSession, harness: WiredHarness | null): void {
-    const ptyProcess = session.pty;
+    const ptyProcess = guardListeners(session.pty, () => get.data().log);
     ptyProcess.onData((data: string) => {
       const {
         sendTerminalBusy, takeStatusRecords, isOwnStatusReport, applyStatusReport, log, emit, getCachedSession,
@@ -248,38 +324,8 @@ export function createWireSessionPty(get: WireSessionPtyDeps) {
       terminalFanout.feed(session, data);
     });
 
-    ptyProcess.onExit(({ exitCode, signal, lost }: { exitCode: number; signal?: number; lost?: boolean }) => {
-      const { endSessionTools, closeMcpServer, detachMcpServer, appIsQuitting, activeSessions, emit, knowledge } = get.exit();
-      session.exited = true;
-      // A `lost` one may still be running in herdr-core, and need them (hc-engine.js).
-      if (!lost) endSessionTools(session);
-      // Clean up MCP server. A `lost` one may still run: the bridge keeps its server.
-      if (lost) detachMcpServer(session.mcpServer);
-      else closeMcpServer(session.mcpServer);
-      session.mcpServer = null;
-
-      const realId = session.realSessionId || sessionId;
-      // The renderer needs to tell "the user ended this" from "this died" to
-      // decide whether to tear the terminal down or leave it up with a banner.
-      // A signal kill reports exitCode 0, so pass the signal and the
-      // stop-session flag along rather than making it guess from the code.
-      const stopRequested = !!session.stopRequested;
-      const sendExit = (id: string) => {
-        if (!isAnothersId(id, session)) emit('process-exited', id, exitCode, signal, stopRequested);
-      };
-      if (!appIsQuitting) {
-        sendExit(realId);
-        // If a fork/plan-accept transition re-keyed this session under realId
-        // but the PTY exited before transition detection ran, also notify the
-        // renderer for the original sessionId so it doesn't stay stuck as "Running".
-        if (realId !== sessionId && activeSessions.has(sessionId)) sendExit(sessionId);
-      }
-      // Clean up the original key too in case transition detection hasn't run yet
-      for (const id of [realId, sessionId]) {
-        if (activeSessions.get(id) === session) activeSessions.delete(id);
-      }
-      // What the session wrote in the project folder (plans, notes) gets into its graph.
-      if (!appIsQuitting && session.projectId) knowledge.sessionEnded(session.projectId);
+    ptyProcess.onExit((exit: ExitInfo) => {
+      sessionEnded({ sessionId, session, exit, deps: get.exit(), log: get.data().log, isAnothers: id => isAnothersId(id, session) });
     });
   }
 

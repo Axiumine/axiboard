@@ -37,7 +37,7 @@ export function register(ipcMain: IpcMainLike, { guarded }: Pick<Wrappers, 'guar
     files: get().projects.listEnvFiles(String(folderPath || '')),
     defaults: get().projects.defaultEnvSelection(String(folderPath || '')),
   })));
-  ipcMain.handle('save-project-brief', guarded((id: unknown, content: unknown) => get().projects.saveBrief(id, content)));
+  ipcMain.handle('save-project-brief', guarded((id: unknown, content: unknown, read: unknown) => get().projects.saveBrief(id, content, read)));
   ipcMain.handle('create-project-file', guarded((id: unknown, name: unknown, content: unknown) => get().projects.createProjectFile(id, name, content)));
   // The Preload tab: the local.sh of the project folder and of each attached
   // folder (projects.js envFilesState), made with + and kept out of Git on request.

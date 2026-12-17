@@ -200,6 +200,41 @@ describe('WebPage', () => {
     expect(document.querySelector('.web-page-error')?.hasAttribute('hidden')).toBe(true);
   });
 
+  test('a page whose process died shows the error with Try again, which loads it again; its reason is in the details of the event', () => {
+    const api = setApi();
+    mount();
+    // A process that ended on its own leaves nothing wrong.
+    fire('render-process-gone', { details: { reason: 'clean-exit', exitCode: 0 } });
+    expect(document.querySelector('.web-page-error')?.hasAttribute('hidden')).toBe(true);
+    fire('render-process-gone', { details: { reason: 'crashed', exitCode: 11 } });
+    expect(screen.getByRole('alert').textContent).toContain('The page stopped working.');
+    fireEvent.click(button('error-browser'));
+    expect(api.openExternal).toHaveBeenCalledWith(PR);
+    fireEvent.click(button('retry'));
+    expect(calls).toEqual(['reload']);
+    expect(document.querySelector('.web-page-error')?.hasAttribute('hidden')).toBe(true);
+    // An event with no details is not a clean exit.
+    fire('render-process-gone', {});
+    expect(screen.getByRole('alert').textContent).toContain('The page stopped working.');
+  });
+
+  test('the page tag has no events for a page that hangs (they are the window\'s): nothing listens for them', () => {
+    const listened: string[] = [];
+    const add = EventTarget.prototype.addEventListener;
+    const spy = vi.spyOn(EventTarget.prototype, 'addEventListener').mockImplementation(function (this: EventTarget, type: string, ...rest: unknown[]) {
+      if ((this as Element).localName === 'webview') listened.push(type);
+      (add as (...args: unknown[]) => void).call(this, type, ...rest);
+    });
+    try {
+      mount();
+    } finally {
+      spy.mockRestore();
+    }
+    expect(listened).toContain('render-process-gone');
+    expect(listened).not.toContain('unresponsive');
+    expect(listened).not.toContain('responsive');
+  });
+
   test('Copy, Open in the browser and Open in a window go through the preload api', () => {
     vi.useFakeTimers();
     const api = setApi();

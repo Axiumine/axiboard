@@ -180,7 +180,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     // When Electron is ready
     protocol: { handle: nothing }, PREVIEW_SCHEME: 'preview', handlePreviewAssetRequest: nothing,
     webPage: { setupWebPages: nothing }, electronSession: {}, shell: {}, clipboard: {}, Menu: {},
-    buildMenu: nothing, openLaunchFiles: nothing, initializeHiddenProjectTimestamps: nothing,
+    buildMenu: nothing, openLaunchFiles: nothing, initializeHiddenProjectTimestamps: nothing, ...require(srcPaths.file('src/main/app/steps.ts')),
     startTerminalEngine() {
       steps.push('engine');
       app.atEngineStart();
@@ -190,8 +190,8 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
       steps.push('window');
       app.atWindow = vm.runInContext('sessionControlReady', context);
     },
-    startProjectsWatcher: nothing, startHarnessWatchers: nothing, scanSchedules: () => [], startScheduleTicker: nothing,
-    projects: { importLegacySchedules: () => 0, resolveScheduleContext: nothing, isInside: nothing, buildProjectTree: nothing, planTools: () => ({}), migrateAllPlans: nothing },
+    startProjectsWatcher: nothing, startHarnessWatchers: nothing, dialog: {}, watchPages: nothing, windowOfPage: nothing, scheduleClock: { start: nothing }, importLegacySchedules: nothing, sweepCodeGraphsLater: nothing, stopSessions: nothing,
+    projects: { resolveScheduleContext: nothing, isInside: nothing, buildProjectTree: nothing, planTools: () => ({}), migrateAllPlans: nothing },
     setTimeout: () => ({ unref: nothing }),
     remoteAccessSettings: () => ({ enabled: false }), startRemoteAccess: nothing, searchFtsRecreated: false,
     populateCacheViaWorker: nothing, appUpdates: { start: nothing }, stopsWithTheApp: session => !session.exited && !session.pty?.detach, BrowserWindow: {},
@@ -207,7 +207,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
   });
   vm.runInContext([
     cut("// --- Axiboard's tools for sessions", 'const remoteAuth = createRemoteAuth('),
-    cut('  app.whenReady().then(() => {', '} // end gotSingleInstanceLock'),
+    cut('function startTerminals() {', 'function importLegacySchedules() {'), cut('app.whenReady().then(() => runStartup(', "app.on('window-all-closed'"),
     cut("app.on('before-quit'", '// Close SQLite after all windows are closed'),
   ].join('\n'), context);
 
@@ -628,7 +628,7 @@ async function startWholeApp(root, home) {
   const sessionCache = load('session-cache');
   const registry = load('ipc-registry');
   const broadcast = load('broadcast');
-  const harnesses = load('harnesses');
+  const harnesses = load('harnesses'); const transcripts = load('transcript-reads').createTranscriptReads();
   const shells = load('shell-profiles');
 
   const main = P.code('main.ts');
@@ -680,7 +680,7 @@ async function startWholeApp(root, home) {
     ...db, dbModule: db, projects, buildProjectsFromCache,
     ...broadcast, getHandler: registry.getHandler,
     ...load('resolve-effective-settings'), ...load('cli-state'), ...load('session-launch'), ...load('session-states'),
-    ...load('transcript-reader'), ...load('remote-launch'), ...load('encode-project-path'),
+    ...load('transcript-reader'), transcripts, ...load('remote-launch'), ...load('encode-project-path'),
     ...load('jsonl-scan'), ...load('session-control-tokens'), ...load('session-control-mcp'), ...load('session-control'),
     ...load('session-mcp-config'), ...load('launched-settings'), ...load('opencode-tools'),
     ...load('squad-store'), ...load('squad-delivery'), newMessageId: load('opencode-sessions').newMessageId,
@@ -755,7 +755,7 @@ async function startWholeApp(root, home) {
     /** A session's title says it works, or that it is done. */
     work: (id) => { app.ptyOf(id).write('\x1b]0;⠂ Working\x07'); },
     rest: (id) => { app.ptyOf(id).write('\x1b]0;✳ Done\x07'); },
-    ptyOf: id => activeSessions.get(id).pty,
+    ptyOf: id => activeSessions.get(id).pty, transcripts,
     /** A session's row in the index, with a transcript unless `messages` is null. */
     index(sessionId, folder, messages, row = {}) {
       const sessionFile = path.join(home, `${sessionId}.jsonl`);
@@ -786,7 +786,7 @@ async function startWholeApp(root, home) {
       assert.notEqual(app.server.url(), '', String(errors));
     },
     async close() {
-      await app.server.stop();
+      transcripts.close(); await app.server.stop();
       db.closeDb();
     },
   };
@@ -1231,7 +1231,7 @@ test('over HTTP, read_session reads each CLI\'s conversation by the rules of tha
     ]), [user('<task>' + reminder + '</task>'), { role: 'assistant', text: 'Looking.' }, done, { role: 'assistant', text: 'Too long' }]);
 
     const { DatabaseSync } = require('node:sqlite');
-    process.env.OPENCODE_DB = path.join(folders.loose, 'opencode.db');
+    process.env.OPENCODE_DB = path.join(folders.loose, 'opencode.db'); app.transcripts.close(); // the worker has the environment it started with
     const database = new DatabaseSync(process.env.OPENCODE_DB);
     database.exec(\`CREATE TABLE session_v2 (id text PRIMARY KEY);
       CREATE TABLE session_message (id text PRIMARY KEY, session_id text, type text, seq integer, time_created integer, time_updated integer, data text)\`);

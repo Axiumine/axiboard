@@ -1,4 +1,5 @@
 {
+  "acknowledgeUntitledClose": "function",
   "addClaudeFolder": "function",
   "addOpenedFiles": "function",
   "addProject": "function",
@@ -322,6 +323,7 @@
   "renderPullRequestMarkdown": "function",
   "repairWorktrees": "function",
   "replaceInProjectFiles": "function",
+  "reportPageError": "function",
   "resetShortcuts": "function",
   "resizeTask": "function",
   "resizeTerminal": "function",

@@ -24,7 +24,7 @@ function world({ meta = {}, live = [], over = {}, dbOver = {}, projectsOver = {}
     launcher: { launch: async () => ({ sessionId: 'new-session' }) },
     db: {
       getMeta: (id) => meta[id] ?? null,
-      getCachedSession: () => null,
+      getCachedSessionInfo: () => null,
       setSessionLaunch() {},
       countLaunchedBy: () => 0,
       squadMembers: () => [],

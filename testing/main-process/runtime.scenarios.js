@@ -15,7 +15,7 @@ const state = { running: false, throws: false };
 const failWith = (error) => { throw error; };
 const stubs = {
   'subagent-activity.subagentsRunning': () => (state.throws ? failWith(new Error('unreadable')) : state.running),
-  'db.getCachedSession': (id) => (id === 'cached' ? { sessionId: 'cached', folder: '-x', runtime: 'claude' } : h.real('db').getCachedSession(id)),
+  'db.getCachedSessionInfo': (id) => (id === 'cached' ? { sessionId: 'cached', folder: '-x', runtime: 'claude' } : h.real('db').getCachedSessionInfo(id)),
 };
 const fresh = (extra = {}, more = {}) => h.bootMain({ stubs: { ...stubs, ...extra }, ...more, before: (ctx) => { db().setSetting('global', {}); db().deleteSetting('remoteAccess'); more.before?.(ctx); } });
 const sessionsOf = (ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
@@ -212,7 +212,9 @@ test('sessions run in herdr-core when it is there, and inside the app when it is
   assert.equal(okOpen.launchedSessionError(null), null);
   assert.equal(okOpen.launchedSessionError({ launch: {} }), null);
   ok.fakes.hc.connected = false;
+  assert.equal(ok.fakes.hc.reconnects, 0, 'a core that answers is left alone');
   assert.match(okOpen.launchedSessionError({ launch: {} }), /reconnecting to herdr-core/);
+  assert.equal(ok.fakes.hc.reconnects, 1, 'a refused launch asks for the connection again');
   const unlisted = await fresh({}, { before: (c) => { c.fakes.hc.found = hcFound; c.fakes.hc.listError = new Error('cannot list'); } });
   await unlisted.until(() => unlisted.logCalls.some(([, text]) => text === '[hc] could not list kept sessions'), 'the list error');
   assert.equal(statusOf(unlisted).engine, 'hc');

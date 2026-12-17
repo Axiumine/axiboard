@@ -199,7 +199,7 @@ function createApp({ settings = {}, folders = {}, projectRows = PROJECTS, genUi 
     launcher: { launch: (...args) => app.launch(...args) },
     db: {
       getMeta: id => (rows.has(id) ? { ...rows.get(id) } : null),
-      getCachedSession: id => cached.get(id) || null,
+      getCachedSessionInfo: id => cached.get(id) || null,
       setSessionLaunch(id, { launchedBy, squadId, squadName } = {}) {
         const link = { launchedBy: launchedBy || null, squadId: squadId || null, squadName: squadName || null };
         app.saved.push([id, link]);
@@ -891,7 +891,7 @@ test('a Codex session is indexed, and its prompt and answer can be read, whateve
       const row = codex.readSessionFile(file, 'codex/2026/01/01');
       const label = JSON.stringify(prompt.slice(0, 40));
       assert.equal(row?.messageCount, 2, `${label} is indexed, without Codex's own text`);
-      assert.deepEqual(lastMessages(readViewerEntriesSince(codex, row, 0).entries, 5, 'codex'),
+      assert.deepEqual(lastMessages((await readViewerEntriesSince(codex, row, 0)).entries, 5, 'codex'),
         [{ role: 'user', text: sent.trim() }, { role: 'assistant', text: 'It is fixed.' }]);
     }
   } finally {

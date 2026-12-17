@@ -143,6 +143,43 @@ test('sessions that run inside the app stop with it: it asks first', async () =>
   assert.deepEqual(go.updater.calls.map(([name]) => name), ['install']);
 });
 
+test('a quit that the app does not make (unsaved text keeps it open) puts the update back to ready, and it can be installed again', async () => {
+  const { updates, updater, phases } = setup();
+  updater.emit('update-downloaded', { version: '2.0.0' });
+  await updates.install();
+  assert.equal(updates.state.phase, 'installing');
+  updates.installStopped();
+  assert.deepEqual(updates.state, { mode: 'auto', phase: 'ready', version: '2.0.0' });
+  await updates.install();
+  assert.deepEqual(updater.calls.map(([name]) => name), ['install', 'install']);
+  assert.deepEqual(phases().slice(-3), ['installing', 'ready', 'installing']);
+});
+
+test('a stopped quit changes nothing when no install is going on', () => {
+  const { updates, updater, seen } = setup();
+  updater.emit('update-downloaded', { version: '2.0.0' });
+  const before = seen.states.length;
+  updates.installStopped();
+  assert.equal(seen.states.length, before);
+  assert.equal(updates.state.phase, 'ready');
+});
+
+test('a restart that throws says why and is not left as installing', async () => {
+  const { updates, updater, seen } = setup();
+  updater.quitAndInstall = () => { throw new Error('Cannot find the installer\nsecond line'); };
+  updater.emit('update-downloaded', { version: '2.0.0' });
+  await updates.install();
+  assert.deepEqual(updates.state, { mode: 'auto', phase: 'failed', version: '2.0.0', problem: 'Cannot find the installer' });
+  assert.deepEqual(seen.log.filter(([level]) => level === 'error'), [['error', '[updater]', 'Cannot find the installer\nsecond line']]);
+  await updates.check();
+  assert.equal(updater.calls.at(-1)[0], 'checkForUpdates', 'it looks for a version again');
+  const odd = setup();
+  odd.updater.quitAndInstall = () => { throw 'no installer'; };
+  odd.updater.emit('update-downloaded', { version: '2.0.0' });
+  await odd.updates.install();
+  assert.equal(odd.updates.state.problem, 'no installer');
+});
+
 test('an unsaved file that stays open keeps the app open', async () => {
   const { updates, updater } = setup({ settles: false });
   updater.emit('update-downloaded', { version: '2.0.0' });

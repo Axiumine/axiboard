@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import fs from 'fs';
 import path from 'path';
-import type { FSWatcher } from 'fs';
 
 import { loadProjectTasks, resolveTaskGraph, taskFileForWorkspace } from './task-config';
+import { watchProject } from './task-watch';
+import type { ProjectWatch } from './task-watch';
 import type { LoadProjectTasksOptions, NormalizedTask, TaskGraphNode, TaskSource } from './task-config';
 import {
   isWslShell,
@@ -110,7 +111,7 @@ function messageOf(error: unknown): string {
 
 export function createTaskManager(options: TaskManagerOptions) {
   const runs = new Map<string, Run>();
-  const watchers = new Map<string, FSWatcher[]>();
+  const watchers = new Map<string, ProjectWatch>();
   const spawnPty: TaskPty = options.pty || pty;
   const loadTasks = options.loadProjectTasks || loadProjectTasks;
   const baseEnv = options.baseEnv || process.env;
@@ -433,50 +434,25 @@ export function createTaskManager(options: TaskManagerOptions) {
 
   function ensureWatch(projectPath: string): void {
     if (watchers.has(projectPath)) return;
-    const projectWatchers: FSWatcher[] = [];
-    if (!fs.existsSync(projectPath)) {
-      watchers.set(projectPath, projectWatchers);
-      return;
-    }
     let timer: NodeJS.Timeout | null = null;
-    let watchesVscodeDirectory = false;
-    const changed = () => {
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(() => {
-        timer = null;
-        send('project-tasks-changed', projectPath);
-      }, 150);
-    };
-    const vscodeDir = path.join(projectPath, '.vscode');
-    const watchVscodeDirectory = () => {
-      if (watchesVscodeDirectory || !fs.existsSync(vscodeDir)) return;
-      try {
-        projectWatchers.push(fs.watch(vscodeDir, (_event, filename) => {
-          if (!filename || String(filename) === 'tasks.json') changed();
-        }));
-        watchesVscodeDirectory = true;
-      } catch (error) {
-        logger.debug?.(`[task] could not watch ${vscodeDir}: ${messageOf(error)}`);
-      }
-    };
-    try {
-      projectWatchers.push(fs.watch(projectPath, (_event, filename) => {
-        if (!filename || String(filename) === '.vscode') {
-          watchVscodeDirectory();
-          changed();
-        }
-      }));
-      watchVscodeDirectory();
-      const taskSource = taskFileForWorkspace(projectPath, fs.existsSync, resolveParent(projectPath));
-      if (taskSource?.inherited) {
-        projectWatchers.push(fs.watch(path.dirname(taskSource.filePath), (_event, filename) => {
-          if (!filename || String(filename) === 'tasks.json') changed();
-        }));
-      }
-    } catch (error) {
-      logger.debug?.(`[task] could not watch ${projectPath}: ${messageOf(error)}`);
-    }
-    watchers.set(projectPath, projectWatchers);
+    const watch = watchProject({
+      projectPath,
+      inheritedDir: () => {
+        const taskSource = taskFileForWorkspace(projectPath, fs.existsSync, resolveParent(projectPath));
+        return taskSource?.inherited ? path.dirname(taskSource.filePath) : null;
+      },
+      changed: () => {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => {
+          timer = null;
+          send('project-tasks-changed', projectPath);
+        }, 150);
+      },
+      // The next time the tasks are listed, the project is watched again.
+      lost: () => { watchers.delete(projectPath); },
+      log: line => logger.debug?.(line),
+    });
+    if (watch) watchers.set(projectPath, watch);
   }
 
   interface ListedTask extends Omit<NormalizedTask, 'env'> {
@@ -538,9 +514,7 @@ export function createTaskManager(options: TaskManagerOptions) {
         try { run.process.kill(); } catch {}
       }
     }
-    for (const projectWatchers of watchers.values()) {
-      for (const watcher of projectWatchers) watcher.close();
-    }
+    for (const watch of watchers.values()) watch.close();
     watchers.clear();
   }
 

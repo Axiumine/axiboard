@@ -4,11 +4,16 @@
 // a tab's body...). One root per container: mounting again re-renders it.
 // `sync` renders before returning (flushSync), for callers that read the DOM
 // right after the call, as the legacy ones did with innerHTML.
+// Every island sits in an error boundary (IslandBoundary): a view that throws
+// while it draws shows a message with a button to draw it again, and the error
+// reaches the log; the page's uncaught errors are reported from the first mount.
 import { StrictMode } from 'react';
 import type { ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
+import { IslandBoundary } from './IslandBoundary';
+import { installErrorReports } from './report-error';
 
 const roots = new WeakMap<Element, Root>();
 
@@ -19,12 +24,13 @@ export interface MountOptions {
 
 /** Render `element` into `container` (creating its root the first time); returns the root. */
 export function mountIsland(container: Element, element: ReactNode, options: MountOptions = {}): Root {
+  installErrorReports();
   let root = roots.get(container);
   if (!root) {
     root = createRoot(container);
     roots.set(container, root);
   }
-  const tree = <StrictMode>{element}</StrictMode>;
+  const tree = <StrictMode><IslandBoundary>{element}</IslandBoundary></StrictMode>;
   const target = root;
   if (options.sync) flushSync(() => target.render(tree));
   else target.render(tree);

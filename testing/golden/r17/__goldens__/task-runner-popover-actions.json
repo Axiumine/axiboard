@@ -2022,10 +2022,6 @@
         ],
         [
           "Terminal#1.loadAddon",
-          "WebglAddon"
-        ],
-        [
-          "Terminal#1.loadAddon",
           "(addon)"
         ],
         [
@@ -2144,7 +2140,6 @@
         }
       },
       "terminals": [
-        "terminal-container task-log-container",
         "terminal-container task-log-container visible"
       ],
       "calls": [
@@ -2215,11 +2210,10 @@
         ],
         [
           "Terminal#2.loadAddon",
-          "WebglAddon"
+          "(addon)"
         ],
         [
-          "Terminal#2.loadAddon",
-          "(addon)"
+          "Terminal#1.dispose"
         ],
         [
           "setActiveSession",
@@ -2249,19 +2243,6 @@
         },
         "stored": "{\"projectPath\":\"/home/demo/shop\",\"label\":\"test\"}",
         "views": [
-          {
-            "key": "/home/demo/shop\u0000deploy",
-            "projectPath": "/home/demo/shop",
-            "label": "deploy",
-            "loading": false,
-            "outputMirror": "boom\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 1,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
           {
             "key": "/home/demo/shop\u0000test",
             "projectPath": "/home/demo/shop",
@@ -2521,7 +2502,6 @@
         }
       },
       "terminals": [
-        "terminal-container task-log-container",
         "terminal-container task-log-container visible"
       ],
       "calls": [
@@ -2546,19 +2526,6 @@
         },
         "stored": "{\"projectPath\":\"/home/demo/shop\",\"label\":\"test\"}",
         "views": [
-          {
-            "key": "/home/demo/shop\u0000deploy",
-            "projectPath": "/home/demo/shop",
-            "label": "deploy",
-            "loading": false,
-            "outputMirror": "boom\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 1,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
           {
             "key": "/home/demo/shop\u0000test",
             "projectPath": "/home/demo/shop",
@@ -2824,7 +2791,6 @@
         }
       },
       "terminals": [
-        "terminal-container task-log-container",
         "terminal-container task-log-container visible"
       ],
       "calls": [],
@@ -2836,19 +2802,6 @@
         },
         "stored": "{\"projectPath\":\"/home/demo/shop\",\"label\":\"test\"}",
         "views": [
-          {
-            "key": "/home/demo/shop\u0000deploy",
-            "projectPath": "/home/demo/shop",
-            "label": "deploy",
-            "loading": false,
-            "outputMirror": "boom\r\n",
-            "queued": [],
-            "visible": false,
-            "terminal": 1,
-            "class": "terminal-container task-log-container",
-            "style": "background-color: rgb(26, 26, 46);",
-            "container": true
-          },
           {
             "key": "/home/demo/shop\u0000test",
             "projectPath": "/home/demo/shop",

@@ -61,7 +61,7 @@ test('the session window is gated like a project window', () => {
   // (R23c: the window's mode is read through state.ts's projectWindow() and sessionWindow().)
   const lines = app.split('\n').filter(line => line.includes('projectWindow()') && !/^\s*(\/\/|declare |import )/.test(line));
   const own = [
-    '    if (projectWindow()) { showProjectWindow(); return; }',
+    "  if (projectWindow()) { step('project window', showProjectWindow); return; }",
     '  if (projectWindow()) return;',
   ];
   const shared = lines.filter(line => !own.includes(line));
@@ -78,14 +78,15 @@ test('the session window is gated like a project window', () => {
   assert.ok(app.includes('onOpenResources: mainWindow ? () => openProcessViewer() : undefined,'));
 
   // At start, before anything is reopened: no task log, no terminal, no active session.
-  const start = app.indexOf('loadProjects().then(async () => {');
-  const boot = app.slice(start, app.indexOf('\n  });\n', start));
-  const branch = boot.indexOf('    if (sessionWindow()) { await startSessionWindow(); return; }\n');
-  assert.ok(branch > boot.indexOf('if (projectWindow()) { showProjectWindow(); return; }'), boot);
+  // (The restore is restoreWorkspace in init.ts: its steps in order, each on its own.)
+  const start = app.indexOf('async function restoreWorkspace(): Promise<void> {');
+  const boot = app.slice(start, app.indexOf('\n}\n', start));
+  const branch = boot.indexOf("  if (sessionWindow()) { await stepAsync('session window', startSessionWindow); return; }\n");
+  assert.ok(start !== -1 && branch > boot.indexOf("if (projectWindow()) { step('project window', showProjectWindow); return; }"), boot);
   assert.ok(branch < boot.indexOf('rememberedTab()'), boot);
-  assert.ok(branch < boot.indexOf('await restoreActiveTaskView();'), boot);
-  assert.ok(branch < boot.indexOf('await restorePersistedTerminalProcesses();'), boot);
-  assert.ok(branch < boot.indexOf('if (app.activeSessionId) {'), boot);
+  assert.ok(branch < boot.indexOf("await stepAsync('task view', restoreActiveTaskView);"), boot);
+  assert.ok(branch < boot.indexOf("await stepAsync('raw terminals', restorePersistedTerminalProcesses);"), boot);
+  assert.ok(branch < boot.indexOf("step('active session', restoreActiveSession);"), boot);
 
   // No Session Overview, nor the usage time the main window counts.
   assert.ok(body(read('session-overview.js'), 'function sessionOverviewUnavailable()').includes('!!projectWindow() || !!sessionWindow()'));
@@ -156,7 +157,8 @@ test('a reattach and a shadow terminal stay quiet through one-line hooks', () =>
   // (R23c: endTerminalReplay is imported; openSessionNow is the base of openSession's chain.)
   const hook = 'endTerminalReplay(entry, result);';
   const open = body(shellText, 'async function openSessionNow(');
-  assert.ok(open.includes(`  const result = (await window.api.openTerminal(sessionId, projectPath, false, resumeOptions)) as OpenTerminalResult;\n  ${hook}\n`), open);
+  // (The call is made inside answerOfStart, which answers a start that throws as one that failed: the hook still follows it at once.)
+  assert.ok(open.includes(`    return (await window.api.openTerminal(sessionId, projectPath, false, resumeOptions)) as OpenTerminalResult;\n  });\n  ${hook}\n`), open);
   // openRawTerminalSession is TypeScript now (views/dialogs/session-launch.ts, a chain the windows wrap over
   // openRawTerminalSessionNow): the same hook, imported from the session window's module (R23e).
   const launchSource = fs.readFileSync(srcPaths.file('src/renderer/views/dialogs/session-launch.ts'), 'utf8');

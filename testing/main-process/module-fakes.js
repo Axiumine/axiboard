@@ -28,17 +28,20 @@ function fakeCbm() {
     on: () => {},
     off: () => {},
   };
+  // What main asks for the binary: never the real locator, which would run the program of this computer.
+  cbm.locate = () => ({ path: '/opt/cbm/bin' });
   return cbm;
 }
 
 function fakeHc() {
-  const hc = { found: null, created: [], error: null, located: [], closed: 0, records: [], mayBe: [], spawned: [], connected: true, listError: null };
+  const hc = { found: null, created: [], error: null, located: [], closed: 0, records: [], mayBe: [], spawned: [], connected: true, reconnects: 0, listError: null };
   hc.engine = {
     mayBeRunning: () => hc.mayBe,
     close: () => { hc.closed += 1; },
     list: async () => (hc.listError ? Promise.reject(hc.listError) : hc.records),
     adopt: async (record) => ({ record, detach: true, kill() {} }),
     isConnected: () => hc.connected,
+    reconnectIfLost: () => { hc.reconnects += 1; },
     spawn: (...args) => { hc.spawned.push(args); return { hc: true }; },
   };
   return hc;
@@ -133,6 +136,7 @@ function createFakes(ctx) {
     child_process: childProcess,
   };
   const patches = {
+    'cbm-locator': (real) => ({ ...real, createCbmLocate: (options) => { fakes.cbm.locateOptions = options; return (...args) => fakes.cbm.locate(...args); } }),
     'cbm-client': (real) => ({ ...real, createCbmClient: (options) => { fakes.cbm.options = options; return fakes.cbm.client; } }),
     'hc-engine': (real) => ({
       ...real,

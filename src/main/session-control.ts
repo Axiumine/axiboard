@@ -167,7 +167,7 @@ interface SessionControlDeps {
   launcher: { launch(request: Record<string, unknown>, extra: { launch: LaunchLink }): Promise<{ error?: string; sessionId: string }> };
   db: {
     getMeta(id: string): SessionMeta | null | undefined;
-    getCachedSession(id: string): CachedSession | null | undefined;
+    readonly getCachedSessionInfo: (id: string) => CachedSession | null | undefined;
     setSessionLaunch(id: string, link: { launchedBy: string | null; squadId: string; squadName: string }): unknown;
     countLaunchedBy(id: string): number;
     squadMembers(squadId: string): SquadMemberRow[];
@@ -301,7 +301,7 @@ const sameFolder = (a: string | null | undefined, b: string | null | undefined):
 /**
  * The control core. Everything it needs from the app:
  *   launcher                createSessionLauncher (remote-launch.js)
- *   db                      from db.js: getMeta, getCachedSession, setSessionLaunch,
+ *   db                      from db.js: getMeta, getCachedSessionInfo, setSessionLaunch,
  *                           countLaunchedBy, squadMembers
  *   projects                from db.js: listProjects, listProjectFolders, listTracks;
  *                           from projects.js: resolveScheduleContext, isInside; and
@@ -648,7 +648,7 @@ export function createSessionControl({
   /** What is known about a session, open or ended, as a row of the app has it. */
   function rowOf(sessionId: string) {
     const { name, squadName, launchedBy }: SessionMeta = db.getMeta(sessionId) ?? {};
-    const { aiTitle, summary, firstPrompt, ...cached }: CachedSession = db.getCachedSession(sessionId) ?? {};
+    const { aiTitle, summary, firstPrompt, ...cached }: CachedSession = db.getCachedSessionInfo(sessionId) ?? {};
     const { runtime, projectPath } = liveState(sessionId) ?? cached;
     return {
       sessionId, name, squadName, launchedBy, aiTitle, summary, firstPrompt, projectPath,

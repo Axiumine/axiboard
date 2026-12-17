@@ -23,9 +23,9 @@ const path = require('node:path');
 const DESKTOP = path.join(__dirname, '..');
 const onPosix = { skip: process.platform === 'win32' && 'it needs /bin/sh' };
 
-const hcTest = fs.readFileSync(path.join(__dirname, 'hc-engine.test.js'), 'utf8');
+const hcTest = fs.readFileSync(path.join(__dirname, '../testing/hc-fake-core.js'), 'utf8');
 const fakeCoreCode = hcTest.slice(hcTest.indexOf('function fakeCore('), hcTest.indexOf('const quiet = '));
-assert.ok(fakeCoreCode.length > 0, 'hc-engine.test.js has its fake core');
+assert.ok(fakeCoreCode.length > 0, 'testing/hc-fake-core.js has the fake core');
 
 /**
  * Everything that stays when the app closes, and `start`, which starts it. It
@@ -88,7 +88,7 @@ function createWorld(root, base, coreCode) {
       + cut("require('./app/open-terminal').register(ipcMain", '\n}));\n') + '\n}));\n',
     cut('const sessionLauncher = createSessionLauncher({', 'const remoteAuth = createRemoteAuth('),
     cut('// Session transitions → session-transitions.js', "// --- fs.watch on each non-Claude harness's sessions directory ---"),
-    cut('  app.whenReady().then(() => {', '} // end gotSingleInstanceLock'),
+    cut('function startTerminals() {', 'function importLegacySchedules() {'), cut('app.whenReady().then(() => runStartup(', "app.on('window-all-closed'"),
     cut("app.on('window-all-closed'", '// Close SQLite after all windows are closed'),
     `function listenToWindow() {\n${cut("  mainWindow.on('closed', () => {", '\n}\n\n/** The explicit way out')}\n}`,
   ].join('\n');
@@ -417,8 +417,8 @@ printf '%s\\0' "$@"
       notifyRendererProjectsChanged: quiet, harnessEnabled: () => true, refreshFolder: quiet,
       protocol: { handle: quiet }, PREVIEW_SCHEME: 'preview', handlePreviewAssetRequest: quiet,
       webPage: { setupWebPages: quiet }, electronSession: {}, shell: {}, clipboard: {}, Menu: {},
-      buildMenu: quiet, openLaunchFiles: quiet, initializeHiddenProjectTimestamps: quiet, startHarnessWatchers: quiet, scanSchedules: () => [],
-      startScheduleTicker: quiet, remoteAccessSettings: () => ({ enabled: false }), searchFtsRecreated: false, appUpdates: { start: quiet }, stopsWithTheApp: session => !session.exited && !session.pty?.detach,
+      buildMenu: quiet, openLaunchFiles: quiet, initializeHiddenProjectTimestamps: quiet, startHarnessWatchers: quiet, ...require(P.file('src/main/app/steps.ts')),
+      dialog: {}, watchPages: quiet, windowOfPage: quiet, scheduleClock: { start: quiet }, importLegacySchedules: quiet, sweepCodeGraphsLater: quiet, remoteAccessSettings: () => ({ enabled: false }), searchFtsRecreated: false, appUpdates: { start: quiet }, stopsWithTheApp: session => !session.exited && !session.pty?.detach,
       unsavedClose: { mayQuit: () => true, hold: quiet }, appIsQuitting: false,
       remoteTunnels: { stop: quiet }, remoteServer: { stop() { app.hooks.quitting?.(); } }, cbmClient: { stop: quiet }, lspManager: { stopAll: quiet },
       taskManager: { shutdown: quiet }, installerRunner: { stopAll: quiet }, sessionsReady: Promise.resolve(),
@@ -995,7 +995,7 @@ inApp('a launch that does not start leaves nothing, also one that had a token', 
     const old = app.tokens.issue(id);
     let ide = 0;
     app.hooks = { ide: () => { ide = world.locks().length; } };
-    app.context.hcEngine = { isConnected: () => false };
+    app.context.hcEngine = { isConnected: () => false, reconnectIfLost() {} };
     const result = await app.handlers['open-terminal'](null, id, folders.app, true,
       { runtime, launch: { launchedBy: 'lead', squadId: 'sq', squadName: 'one' } });
     app.context.hcEngine = null;
@@ -2625,7 +2625,7 @@ void plainTest('a change of the rules saved by the panel or a phone reaches the 
   const context = require('node:vm').createContext({
     path, require: name => require(name.startsWith('.') ? srcPaths.fromMain(name) : name),
     ...require(srcPaths.file('settings-patch')), ...require(srcPaths.file('launched-settings')), ...require(srcPaths.file('resolve-effective-settings')),
-    getSetting: key => store.get(key), setSetting: (key, value) => store.set(key, value),
+    getSetting: key => store.get(key), setSetting: (key, value) => store.set(key, value), dbModule: { withImmediateTransaction: fn => fn() },
     opencodeTools: { settingsChanged() {} }, launchableHarnessIds: () => ['claude'], getShellProfiles: () => [],
     harnessSetChanged() {}, lspManager: { stopAll() {} }, webContents: { getAllWebContents: () => [] }, emit() {},
     log: { error: (...args) => errors.push(args.join(' ')) }, sessionMcpDir: () => dir,

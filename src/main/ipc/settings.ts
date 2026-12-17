@@ -35,6 +35,7 @@ export interface SettingsDeps {
   getHarness(id: string): HarnessInfo | null | undefined;
   getSetting(key: string): unknown;
   getShellProfiles(): Array<{ id: string; name: string }>;
+  refreshShellProfiles(): Promise<unknown>;
   harnessSetChanged(): void;
   keepOneHarnessOn(disabled: string[], before: Set<string> | null, launchable: string[]): string[];
   launchableHarnessIds(): string[];
@@ -125,12 +126,8 @@ export function register(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
   // efforts in session and schedule settings.
   ipcMain.handle('get-codex-models', () => ctx.getHarness('codex')?.readModelCatalog?.() || []);
 
-  ipcMain.handle('get-shell-profiles', () => {
-    const { getShellProfiles } = ctx;
-    // main.js set an undeclared name here, which makes a global of it (shell-profiles.ts keeps its own).
-    (globalThis as { _shellProfiles?: unknown })._shellProfiles = null; // refresh on each request
-    return getShellProfiles();
-  });
+  // The list is made again here without stopping the app (wsl.exe is slow); what the app reads at once is kept from it.
+  ipcMain.handle('get-shell-profiles', () => ctx.refreshShellProfiles());
 
   ipcMain.handle('get-effective-settings', (_event: unknown, projectPath: unknown) => ctx.effectiveSettings(projectPath));
 }

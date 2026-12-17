@@ -15,7 +15,7 @@ const db = () => require(h.src('db.ts'));
 const state = { rows: new Map(), meta: new Map() };
 const failWith = (error) => { throw error; };
 const stubs = {
-  'db.getCachedSession': (id) => state.rows.get(id) ?? h.real('db').getCachedSession(id),
+  'db.getCachedSessionInfo': (id) => state.rows.get(id) ?? h.real('db').getCachedSessionInfo(id),
   'db.getMeta': (id) => state.meta.get(id) ?? h.real('db').getMeta(id),
   'db.searchFtsRecreated': false,
 };

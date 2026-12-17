@@ -44,6 +44,15 @@ test('a job whose answers carry the state as `status`, or none, still runs and e
   assert.equal(nothing.client.calls.filter((c) => c.args.status).length, 1);
 });
 
+test('every poll of a job says that a job is followed, so a session busy with it is not taken for hung', async () => {
+  const rig = setup({ handlers: indexing({ status: () => ({ state: 'succeeded' }) }) });
+  assert.equal((await runJob(rig)).state, 'succeeded');
+  const polls = rig.client.calls.filter((c) => c.args.status);
+  assert.ok(polls.length > 0);
+  assert.ok(polls.every((c) => c.options?.job === true));
+  assert.equal(rig.client.calls.find((c) => c.tool === 'index_repository' && !c.args.status).options?.job, undefined, 'the start of the job is an ordinary call');
+});
+
 test('a job that goes on for more than two hours is given up', async () => {
   const clock = { t: 1000 };
   const rig = setup({

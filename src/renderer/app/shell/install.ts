@@ -26,6 +26,7 @@
 import { createElement } from 'react';
 import { createPortal } from 'react-dom';
 import { mountIsland } from '../mount';
+import { step } from '../step';
 import { AppContainers } from './Containers';
 import { app } from './state';
 import * as core from './core';
@@ -41,22 +42,26 @@ import * as statusBar from './status-bar';
 
 let booted = false;
 
-/** What app.js ran at its top level, once. */
+/**
+ * What app.js ran at its top level, once. Each part starts on its own: one that throws is reported
+ * (app/step.ts) and the parts after it start all the same, so a failure leaves a window with a
+ * missing part instead of an empty one.
+ */
 export function bootAppShell(): void {
   if (booted) return;
   booted = true;
   // app.js's lets got their first values as the script ran: read each once, in its order.
-  for (const name of Object.keys(app) as (keyof typeof app)[]) void app[name];
-  core.startCore();
-  activity.startActivity();
-  ipc.startIpc();
-  sidebarControls.startSidebarControls();
-  running.startRunning();
-  projects.startProjects();
-  openSession.startOpenSession();
-  tabs.startTabs();
-  init.startInit();
-  statusBar.startStatusBar();
+  step('state', () => { for (const name of Object.keys(app) as (keyof typeof app)[]) void app[name]; });
+  step('core', core.startCore);
+  step('activity', activity.startActivity);
+  step('ipc', ipc.startIpc);
+  step('sidebar-controls', sidebarControls.startSidebarControls);
+  step('running', running.startRunning);
+  step('projects', projects.startProjects);
+  step('open-session', openSession.startOpenSession);
+  step('tabs', tabs.startTabs);
+  step('init', init.startInit);
+  step('status-bar', statusBar.startStatusBar);
 }
 
 export function installAppShell(): void {

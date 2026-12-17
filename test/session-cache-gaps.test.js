@@ -386,6 +386,24 @@ test('indexFoldersInWorker gives the sessions the titles their CLI keeps, and no
   assert.deepEqual([rows.get('s0').aiTitle, rows.get('s1').aiTitle], ['Kept title', null]);
 });
 
+test('indexFoldersInWorker tells a folder it cannot index and goes on with the next ones and with the titles', async (t) => {
+  const dir = projectsDir(t, { 'bad/a.jsonl': transcript('/work/bad', '2026-06-01T00:00:00.000Z'), ...sessionFiles(1) });
+  const { db, rows, calls } = makeDb();
+  const { logged } = start(dir, { db });
+  const read = claude.readSessionFile;
+  let asked = 0;
+  const fail = () => { throw new Error('unreadable transcript'); };
+  patch(t, claude, {
+    available: () => true,
+    readSessionFile: (file, ...rest) => (file.includes(`${path.sep}bad${path.sep}`) ? fail() : read(file, ...rest)),
+    readSessionTitles: () => new Map([['s0', ++asked === 1 ? 'First' : 'Second']]),
+  });
+  assert.deepEqual(await indexFoldersInWorker({ folders: ['bad', 'proj'], pauseMs: 0 }), { count: 1, changed: true });
+  assert.deepEqual([...rows.keys()], ['s0'], 'the folder after the bad one is indexed');
+  assert.equal(logged.filter((line) => line.includes('Error indexing folder bad') && line.includes('unreadable transcript')).length, 1);
+  assert.deepEqual(calls.titles, [['s0', 'Second']], 'the titles are refreshed at the end of the pass');
+});
+
 test('indexFoldersInWorker leaves a folder to be read again when a transcript grew meanwhile, from where it was', async (t) => {
   const dir = projectsDir(t, sessionFiles(1));
   const folderMeta = new Map([['proj', { projectPath: '/work/proj', indexMtimeMs: 42 }]]);
@@ -414,12 +432,12 @@ test('indexFoldersInWorker counts a folder without a project and a session that 
   assert.equal(rows.has('gone'), false);
 });
 
-test('indexFoldersInWorker logs what stopped a folder, and stops', async (t) => {
+test('indexFoldersInWorker logs what stopped a folder, and ends the pass with what it did write', async (t) => {
   const dir = projectsDir(t, sessionFiles(1));
   const { db } = makeDb({ db: { upsertCachedSessions() { throw new Error('database is locked'); } } });
   const { logged } = start(dir, { db });
-  await assert.rejects(indexFoldersInWorker({ folders: ['proj'], pauseMs: 0 }), /database is locked/);
-  assert.ok(logged.some(line => line.includes('Error indexing folder')));
+  assert.deepEqual(await indexFoldersInWorker({ folders: ['proj'], pauseMs: 0 }), { count: 0, changed: false });
+  assert.ok(logged.some(line => line.includes('Error indexing folder') && line.includes('database is locked')));
 });
 
 test('indexFoldersInWorker reads a session without text, and does not take a transcript that was removed meanwhile for read to its end', async (t) => {

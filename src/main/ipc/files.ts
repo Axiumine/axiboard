@@ -14,6 +14,8 @@ import type { BrowserWindow, Dialog, Shell, WebContents } from 'electron';
 import type * as FsModule from 'fs';
 import type * as PathModule from 'path';
 import type { IpcMainLike } from './handler-types';
+import { savePanelFile } from '../panel-save';
+import type { PanelSaveOptions } from '../panel-save';
 
 interface IpcEvent {
   sender: WebContents;
@@ -39,7 +41,7 @@ export interface FilesDeps {
   BrowserWindow: Pick<typeof BrowserWindow, 'fromWebContents'>;
   ShareMenu: new (options: { filePaths: string[] }) => { popup(options: { window: BrowserWindow | null }): void };
   shareFile(filePath: unknown, options: { share(file: string): void }): Done;
-  readPreviewFile(filePath: unknown): Done;
+  readPreviewFile(filePath: unknown, projectRoot?: unknown, options?: { withVersion?: boolean }): Done;
   stagedVersion(filePath: unknown): Promise<unknown>;
   listProjectDirectory(projectPath: unknown, relativePath: unknown): unknown;
   manageProjectEntry(projectPath: unknown, relativePath: unknown, action: unknown, newName: unknown, options: {
@@ -56,18 +58,19 @@ export interface FilesDeps {
   }): Promise<Done>;
   FileSelection: { trashQuestion(entries: unknown, options: { platform: string }): TrashQuestion };
   createProjectEntry(projectPath: unknown, folderRelative: unknown, name: unknown, kind: unknown): Done;
-  duplicateProjectEntry(projectPath: unknown, relativePath: unknown): Done;
-  pasteProjectEntry(sourcePath: unknown, sourceRelative: unknown, targetPath: unknown, targetRelative: unknown, mode: unknown): Done;
+  duplicateProjectEntry(projectPath: unknown, relativePath: unknown): Promise<Done>;
+  pasteProjectEntry(sourcePath: unknown, sourceRelative: unknown, targetPath: unknown, targetRelative: unknown, mode: unknown): Promise<Done>;
   fileTimeline: {
     getFileTimeline(projectPath: unknown, relativePath: unknown): Done;
     getFileTimelineDiff(projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown, oldPath: unknown): Done;
     getFileAtCommit(projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown): Done;
   };
   resolveProjectEntry(root: unknown, relativePath?: string): { root: string; resolved: string };
-  fs: Pick<typeof FsModule, 'realpathSync' | 'statSync' | 'existsSync' | 'writeFileSync'>;
+  fs: Pick<typeof FsModule, 'readFileSync' | 'realpathSync' | 'statSync' | 'existsSync' | 'writeFileSync'>;
   execFile(file: string, args: string[], callback: (err: Error | null, stdout: string, stderr: string) => void): unknown;
   projectSearch: { search(root: string, options: unknown): unknown; replace(root: string, options: unknown): unknown };
-  readProjectFile(projectPath: unknown, relativePath: unknown): Done;
+  /** read-project-file asks for the file's version too, as read-file-for-panel has it: the editor of a project's file is told when it changed before a save. */
+  readProjectFile(projectPath: unknown, relativePath: unknown, options?: { withVersion?: boolean }): Done;
 }
 
 export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
@@ -99,10 +102,11 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
     }
   });
 
+  // With the file's version, which a save sends back to write only over the file that was read.
   ipcMain.handle('read-file-for-panel', async (_event: unknown, filePath: unknown) => {
     const { readPreviewFile } = get();
     try {
-      return { ok: true, ...readPreviewFile(filePath) };
+      return { ok: true, ...readPreviewFile(filePath, undefined, { withVersion: true }) };
     } catch (err) {
       return { ok: false, error: (err as ErrorWithCode).message, code: (err as ErrorWithCode).code };
     }
@@ -114,7 +118,7 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
   ipcMain.handle('list-project-directory', async (_event: unknown, projectPath: unknown, relativePath: unknown) => {
     const { listProjectDirectory } = get();
     try {
-      return { ok: true, entries: listProjectDirectory(projectPath, relativePath) };
+      return { ok: true, entries: await listProjectDirectory(projectPath, relativePath) };
     } catch (err) {
       return { ok: false, error: (err as Error).message };
     }
@@ -182,9 +186,9 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
   };
   ipcMain.handle('create-project-entry', explorerAction((projectPath: unknown, folderRelative: unknown, name: unknown, kind: unknown) => get().createProjectEntry(projectPath, folderRelative, name, kind)));
   ipcMain.handle('duplicate-project-entry', explorerAction((projectPath: unknown, relativePath: unknown) => get().duplicateProjectEntry(projectPath, relativePath)));
-  ipcMain.handle('paste-project-entry', explorerAction((sourcePath: unknown, sourceRelative: unknown, targetPath: unknown, targetRelative: unknown, mode: unknown) => {
+  ipcMain.handle('paste-project-entry', explorerAction(async (sourcePath: unknown, sourceRelative: unknown, targetPath: unknown, targetRelative: unknown, mode: unknown) => {
     const { pasteProjectEntry, drafts } = get();
-    const result = pasteProjectEntry(sourcePath, sourceRelative, targetPath, targetRelative, mode);
+    const result = await pasteProjectEntry(sourcePath, sourceRelative, targetPath, targetRelative, mode);
     drafts.follow(result);
     return result;
   }));
@@ -227,24 +231,11 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
   ipcMain.handle('read-project-file', async (_event: unknown, projectPath: unknown, relativePath: unknown) => {
     const { readProjectFile } = get();
     try {
-      return { ok: true, ...readProjectFile(projectPath, relativePath) };
+      return { ok: true, ...readProjectFile(projectPath, relativePath, { withVersion: true }) };
     } catch (err) {
       return { ok: false, error: (err as ErrorWithCode).message, code: (err as ErrorWithCode).code };
     }
   });
 
-  ipcMain.handle('save-file-for-panel', async (_event: unknown, filePath: string, content: string, options: { create?: boolean } | null | undefined) => {
-    const { path, fs } = get();
-    try {
-      const resolved = path.resolve(filePath);
-      // `create`: unsaved text kept for a file that is gone is written back, into a folder still there.
-      if (!fs.existsSync(resolved) && !(options?.create === true && fs.existsSync(path.dirname(resolved)))) {
-        return { ok: false, error: 'File does not exist' };
-      }
-      fs.writeFileSync(resolved, content, 'utf8');
-      return { ok: true };
-    } catch (err) {
-      return { ok: false, error: (err as Error).message };
-    }
-  });
+  ipcMain.handle('save-file-for-panel', async (_event: unknown, filePath: string, content: string, options: PanelSaveOptions | null | undefined) => savePanelFile(get(), filePath, content, options));
 }

@@ -8,7 +8,7 @@ import { must } from '../../../../testing/must';
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-type Options = { onSave(filePath: string, content: string, options: unknown): Promise<{ ok: boolean }> };
+type Options = { onSave(filePath: string, content: string, options: unknown): Promise<{ ok: boolean; code?: string; error?: string; version?: string }> };
 const h = vi.hoisted(() => ({
   panels: [] as { host: HTMLElement; filePath: string | null; options: unknown; open: ReturnType<typeof vi.fn>; leave: boolean }[],
   filesRoots: vi.fn<(project: unknown) => unknown>(),
@@ -93,6 +93,19 @@ describe('the editor', () => {
     expect(error(body)).toBe('Disk full');
     api.saveFileForPanel.mockResolvedValueOnce({ ok: false });
     expect(await editor().onSave('/p/local.sh', 'a', {})).toEqual({ ok: false });
+  });
+
+  test('the version of the file that was read opens the panel; a file that changed on disk is told to the panel, which asks, with no error shown; the version written goes back', async () => {
+    api.readProjectFile.mockImplementation((dir: string) => Promise.resolve({ ok: true, content: `# ${dir}`, filePath: `${dir}/local.sh`, version: 'v1' }));
+    const body = await open();
+    expect(must(h.panels.at(0)).open).toHaveBeenCalledWith('Demo · local.sh', '/p/local.sh', '# /p', expect.objectContaining({ version: 'v1' }));
+    api.saveFileForPanel.mockResolvedValueOnce({ ok: false, code: 'CHANGED', error: 'The file changed on the computer', version: 'v2' });
+    expect(await editor().onSave('/p/local.sh', 'a', { expectedVersion: 'v1' })).toEqual({ ok: false, code: 'CHANGED', error: 'The file changed on the computer' });
+    expect(api.saveFileForPanel).toHaveBeenLastCalledWith('/p/local.sh', 'a', { expectedVersion: 'v1' });
+    await flush();
+    expect(error(body)).toBe('');
+    api.saveFileForPanel.mockResolvedValueOnce({ ok: true, version: 'v3' });
+    expect(await editor().onSave('/p/local.sh', 'a', { expectedVersion: 'v1' })).toEqual({ ok: true, version: 'v3' });
   });
 
   test('a save with no file ever opened, or for a project the page lost, shows nothing', async () => {

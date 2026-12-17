@@ -11,6 +11,7 @@ const path = require('path');
 const { Worker } = require('worker_threads');
 
 const appPaths = require(srcPaths.file('src/main/app-paths'));
+const replaceGate = require(srcPaths.file('src/main/replace-gate'));
 
 /** The one message the worker posts for `workerData` (none given: the worker has no job). */
 function run(workerData) {
@@ -48,6 +49,20 @@ test('a replace job changes the files it is given', () => withFolder(async (root
   const result = await run({ type: 'replace', root, options });
   assert.equal(result.ok, true);
   assert.equal(fs.readFileSync(path.join(root, 'a.txt'), 'utf8'), 'one thread here\n');
+}));
+
+test('a replace job shares its gate with this thread: what it changed is counted there, and a deadline stops it between two files', () => withFolder(async (root) => {
+  fs.writeFileSync(path.join(root, 'a.txt'), 'one needle here\n');
+  fs.writeFileSync(path.join(root, 'b.txt'), 'another needle\n');
+  const options = { query: 'needle', replace: 'thread', files: [{ path: 'a.txt' }, { path: 'b.txt' }] };
+  const late = replaceGate.createGate();
+  const stopped = await run({ type: 'replace', root, options, deadline: 1, gate: late });
+  assert.deepEqual(stopped, { ok: true, replaced: 0, files: 0, skipped: [], timedOut: true });
+  assert.equal(fs.readFileSync(path.join(root, 'a.txt'), 'utf8'), 'one needle here\n');
+  const gate = replaceGate.createGate();
+  const done = await run({ type: 'replace', root, options, deadline: Date.now() + 60_000, gate });
+  assert.deepEqual(done, { ok: true, replaced: 2, files: 2, skipped: [] });
+  assert.deepEqual(replaceGate.changesOf(gate), { files: 2, matches: 2 });
 }));
 
 test('a job the search cannot run comes back as an error', async () => {

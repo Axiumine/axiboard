@@ -14,10 +14,10 @@
 // stops at MAX_FILES. Each folder's list is kept for LIST_TTL_MS, so hovering
 // a terminal line after another does not list the folder again.
 
-import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { GIT_READ_TIMEOUT_MS, didNotAnswer, execGit } from './git-exec';
 
 /** A file found by name: its path, the folder it was found in, and its path from that folder. */
 export interface FileNameMatch {
@@ -39,11 +39,14 @@ const SKIPPED_NAMES = new Set([
 
 const lists = new Map<string, { at: number; promise: Promise<string[]> }>();
 
+/** What git lists, nothing when it did not answer in time (a walk would wait on the same folder), null when it cannot list. */
 function gitFiles(folder: string): Promise<string[] | null> {
   return new Promise<string[] | null>(resolve => {
-    execFile('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
-      cwd: folder, maxBuffer: 256 * 1024 * 1024, env: { ...process.env, GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C' },
-    }, (err, stdout) => resolve(err ? null : [...new Set(String(stdout).split('\0').filter(Boolean))]));
+    // Somebody waits for the file a link names: no longer than for a quick read, though the list can be long.
+    execGit(['ls-files', '-z', '--cached', '--others', '--exclude-standard'], folder, (err, stdout) => {
+      if (!err) resolve([...new Set(String(stdout).split('\0').filter(Boolean))]);
+      else resolve(didNotAnswer(err) ? [] : null);
+    }, { maxBuffer: 256 * 1024 * 1024, readTimeoutMs: GIT_READ_TIMEOUT_MS });
   });
 }
 

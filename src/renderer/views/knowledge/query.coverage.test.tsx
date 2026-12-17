@@ -289,6 +289,7 @@ describe('the view with the app\'s editor', () => {
         state: { get doc() { return { toString: () => doc, length: doc.length }; }, replaceSelection: (t: string) => ({ replace: t }) },
         dispatch: vi.fn((spec: { changes?: { insert: string }; replace?: string }) => { if (spec.changes) doc = spec.changes.insert; else if (spec.replace) doc += spec.replace; }),
         focus: vi.fn(),
+        destroy: vi.fn(),
       };
       made.push({ host, text, name, options, editor });
       return editor;
@@ -315,5 +316,20 @@ describe('the view with the app\'s editor', () => {
     await settle();
     expect(queries().at(-1)?.query).toMatch(/:Function$/);
     act(() => { made[0]?.options.onChange(); });
+  });
+
+  test('is destroyed with the page, and an editor that could not be made leaves nothing to destroy', async () => {
+    const made = fakeEditor();
+    knState(P).status = status();
+    knState(P).views.overview = { '/work/api': { schema: { labels: [], edges: [], adr: false }, arch: null, generation: 'x' } };
+    const view = renderKnowledgeView(KnowledgeQuery);
+    await settle();
+    expect(made[0]?.editor.destroy).not.toHaveBeenCalled();
+    view.unmount();
+    await Promise.resolve();
+    expect(made[0]?.editor.destroy).toHaveBeenCalledTimes(1);
+    w.createEditableViewer = () => undefined;
+    renderKnowledgeView(KnowledgeQuery).unmount();
+    await Promise.resolve();
   });
 });

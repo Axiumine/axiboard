@@ -90,6 +90,26 @@ export function useOnceAfterDraw(fn: () => void): void {
   }, []);
 }
 
+/**
+ * Run `make` once the whole tab is on the page, as useOnceAfterDraw (once, whatever StrictMode does to effects),
+ * and what it returns when the page goes: a view of the editor made there is destroyed, which lets go of its
+ * listeners on window. The page that React mounts again at once (development) stays as it was made.
+ */
+export function useWhileDrawn(make: () => (() => void) | undefined): void {
+  const latest = useRef(make);
+  useLayoutEffect(() => { latest.current = make; });
+  const made = useRef<{ stop: (() => void) | undefined; drawn: boolean } | null>(null);
+  useEffect(() => {
+    made.current ??= { stop: latest.current(), drawn: true };
+    const own = made.current;
+    own.drawn = true;
+    return () => {
+      own.drawn = false;
+      queueMicrotask(() => { if (!own.drawn) own.stop?.(); });
+    };
+  }, []);
+}
+
 /** The element a view is drawn in, if it is still on the page (legacy: `view.isConnected`). */
 export function viewConnected(hostRef: RefObject<HTMLDivElement | null>): boolean {
   return !!hostRef.current?.isConnected;

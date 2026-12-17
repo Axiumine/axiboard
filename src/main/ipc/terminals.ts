@@ -6,6 +6,8 @@
 // state is read through `ctx`'s getters when a window asks (its lets where
 // the handler reads them).
 
+import { writePty } from '../app/pty-guard';
+
 /** The two methods of Electron's ipcMain that register uses. */
 interface IpcMainLike {
   handle(channel: string, listener: (...args: never[]) => unknown): unknown;
@@ -63,8 +65,7 @@ export function register(ipcMain: IpcMainLike, ctx: TerminalsDeps): void {
   ipcMain.on('terminal-input', (_event: unknown, sessionId: string, data: string) => {
     const { activeSessions, squadDelivery } = ctx;
     const session = activeSessions.get(sessionId);
-    if (session && !session.exited) {
-      session.pty.write(data);
+    if (session && !session.exited && writePty(session, data)) {
       // What the user types may hold a squad's wake line (squad-delivery.js).
       squadDelivery.onUserInput(session.realSessionId || sessionId, data);
     }

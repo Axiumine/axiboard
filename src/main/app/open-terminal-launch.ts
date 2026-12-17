@@ -35,7 +35,7 @@ export interface LaunchHelpersDeps {
   getMeta(sessionId: string): { projectId?: string | null; trackId?: string | null } | null | undefined;
   projects: { recordSessionLaunch(sessionId: string, launch: unknown): unknown };
   log: Log;
-  hcEngine: { isConnected(): boolean } | null;
+  hcEngine: { isConnected(): boolean; reconnectIfLost(): void } | null;
   activeSessions: Map<string, unknown>;
   sessionWindows: { reattach(key: string, session: StartedSession, sender: unknown): void };
 }
@@ -79,14 +79,14 @@ export function createLaunchHelpers(get: () => LaunchHelpersDeps) {
   /**
    * Why a session that another one asked for (`launch` in its options) cannot
    * start now, or null. herdr-core would only start it once it is reconnected,
-   * long after this check. Otherwise it starts as the user's own session in the
-   * same folder would.
+   * long after this check; asking starts new tries if all had failed. Else it
+   * starts as the user's own session in the same folder would.
    */
   function launchedSessionError(sessionOptions: LaunchOptions | null | undefined): string | null {
     const { hcEngine } = get();
-    if (!sessionOptions?.launch) return null;
-    if (hcEngine && !hcEngine.isConnected()) return 'Axiboard is reconnecting to herdr-core. Try again in a few seconds.';
-    return null;
+    if (!sessionOptions?.launch || !hcEngine || hcEngine.isConnected()) return null;
+    hcEngine.reconnectIfLost();
+    return 'Axiboard is reconnecting to herdr-core. Try again in a few seconds.';
   }
 
   /**

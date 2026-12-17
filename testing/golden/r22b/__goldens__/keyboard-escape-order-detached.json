@@ -309,38 +309,6 @@
         {
           "method": "resizeTerminal",
           "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
             "a1",
             100,
             30
@@ -492,7 +460,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "Escape 1 in the sidebar's window",
@@ -523,7 +491,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "Escape 2 in the sidebar's window",
@@ -554,7 +522,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "Escape 3 in the sidebar's window",
@@ -585,7 +553,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "Escape 4 in the sidebar's window",
@@ -616,7 +584,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "Escape 5 in the sidebar's window",
@@ -647,7 +615,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "the overview with a1 maximized, a menu and a prompt dialog over it (last key in the main window)",
@@ -713,6 +681,14 @@
               "ready": [],
               "attention": []
             }
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
           ]
         }
       ],

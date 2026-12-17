@@ -184,23 +184,23 @@ test('new files and folders are created inside the folder, with the folders on t
   assert.throws(() => createProjectEntry(root, '', 'x', 'link'), /Unknown kind/);
 });
 
-test('duplicate makes a "copy" next to the entry and counts up when that name is taken', t => {
+test('duplicate makes a "copy" next to the entry and counts up when that name is taken', async t => {
   const { root } = fixture(t);
   const { duplicateProjectEntry, copyName } = require(srcPaths.file('file-management'));
   fs.writeFileSync(path.join(root, 'report.md'), 'original');
-  assert.equal(duplicateProjectEntry(root, 'report.md').newRelativePath, 'report copy.md');
-  assert.equal(duplicateProjectEntry(root, 'report.md').newRelativePath, 'report copy 2.md');
+  assert.equal((await duplicateProjectEntry(root, 'report.md')).newRelativePath, 'report copy.md');
+  assert.equal((await duplicateProjectEntry(root, 'report.md')).newRelativePath, 'report copy 2.md');
   assert.equal(fs.readFileSync(path.join(root, 'report copy 2.md'), 'utf8'), 'original');
   fs.mkdirSync(path.join(root, 'src.v1'));
   fs.writeFileSync(path.join(root, 'src.v1', 'a.js'), 'a');
-  const folder = duplicateProjectEntry(root, 'src.v1');
+  const folder = await duplicateProjectEntry(root, 'src.v1');
   assert.equal(folder.newRelativePath, 'src.v1 copy');
   assert.equal(fs.readFileSync(path.join(root, 'src.v1 copy', 'a.js'), 'utf8'), 'a');
   assert.equal(copyName(root, '.env', false), '.env copy');
-  assert.throws(() => duplicateProjectEntry(root, ''));
+  await assert.rejects(duplicateProjectEntry(root, ''));
 });
 
-test('paste copies or moves between roots, never into itself and never over an entry', t => {
+test('paste copies or moves between roots, never into itself and never over an entry', async t => {
   const { temp, root } = fixture(t);
   const { pasteProjectEntry } = require(srcPaths.file('file-management'));
   const other = path.join(temp, 'attached');
@@ -208,25 +208,25 @@ test('paste copies or moves between roots, never into itself and never over an e
   fs.mkdirSync(path.join(root, 'src', 'deep'), { recursive: true });
   fs.writeFileSync(path.join(root, 'src', 'a.js'), 'a');
 
-  const copy = pasteProjectEntry(root, path.join('src', 'a.js'), other, 'docs', 'copy');
+  const copy = await pasteProjectEntry(root, path.join('src', 'a.js'), other, 'docs', 'copy');
   assert.equal(copy.newRelativePath, path.join('docs', 'a.js'));
   assert.equal(copy.newProjectPath, other);
   assert.equal(fs.readFileSync(path.join(root, 'src', 'a.js'), 'utf8'), 'a');
   // Pasting a copy where the name is taken gives it a copy name.
-  assert.equal(pasteProjectEntry(root, path.join('src', 'a.js'), root, 'src', 'copy').newRelativePath, path.join('src', 'a copy.js'));
+  assert.equal((await pasteProjectEntry(root, path.join('src', 'a.js'), root, 'src', 'copy')).newRelativePath, path.join('src', 'a copy.js'));
 
-  assert.throws(() => pasteProjectEntry(root, 'src', root, path.join('src', 'deep'), 'move'), /inside itself/);
-  assert.throws(() => pasteProjectEntry(root, 'src', root, 'src', 'copy'), /inside itself/);
-  assert.throws(() => pasteProjectEntry(root, path.join('src', 'a.js'), other, 'docs', 'move'), /already exists/);
-  assert.equal(pasteProjectEntry(root, path.join('src', 'a.js'), root, 'src', 'move').cancelled, true);
+  await assert.rejects(pasteProjectEntry(root, 'src', root, path.join('src', 'deep'), 'move'), /inside itself/);
+  await assert.rejects(pasteProjectEntry(root, 'src', root, 'src', 'copy'), /inside itself/);
+  await assert.rejects(pasteProjectEntry(root, path.join('src', 'a.js'), other, 'docs', 'move'), /already exists/);
+  assert.equal((await pasteProjectEntry(root, path.join('src', 'a.js'), root, 'src', 'move')).cancelled, true);
 
-  const move = pasteProjectEntry(root, 'src', other, '', 'move');
+  const move = await pasteProjectEntry(root, 'src', other, '', 'move');
   assert.equal(move.action, 'move');
   assert.equal(move.newRelativePath, 'src');
   assert.equal(fs.existsSync(path.join(root, 'src')), false);
   assert.equal(fs.readFileSync(path.join(other, 'src', 'a.js'), 'utf8'), 'a');
-  assert.throws(() => pasteProjectEntry(other, 'src', root, '..', 'move'));
-  assert.throws(() => pasteProjectEntry(other, 'src', root, '', 'link'), /Unknown paste mode/);
+  await assert.rejects(pasteProjectEntry(other, 'src', root, '..', 'move'));
+  await assert.rejects(pasteProjectEntry(other, 'src', root, '', 'link'), /Unknown paste mode/);
 });
 
 test('shareFile shares any existing absolute file, resolved, and nothing else', t => {

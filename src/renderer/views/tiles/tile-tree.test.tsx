@@ -231,6 +231,89 @@ describe('a divider dragged', () => {
   });
 });
 
+describe('a drag that ends without the pointer being let go', () => {
+  const setup = (onRatio = vi.fn()) => {
+    const mount = mountTileTree(host(), split('row', leaf('A'), leaf('B')), { renderLeaf, onRatio });
+    measured(mount);
+    const divider = dividerAt(mount, 0);
+    divider.setPointerCapture = vi.fn();
+    divider.releasePointerCapture = vi.fn();
+    divider.dispatchEvent(pointer('pointerdown'));
+    divider.dispatchEvent(pointer('pointermove', { clientX: 300 }));
+    return { mount, divider, onRatio };
+  };
+  const dragging = (mount: TileMount): boolean => mount.root.classList.contains('tile-dragging');
+
+  it('ends when its divider leaves the tree, with no ratio told, and the panes can be clicked again', () => {
+    const { mount, divider, onRatio } = setup();
+    expect(dragging(mount)).toBe(true);
+    mount.update(leaf('A'));
+    expect(dragging(mount)).toBe(false);
+    expect(mount.root.className).toBe('tile-root');
+    expect(divider.releasePointerCapture).toHaveBeenCalledWith(1);
+    expect(onRatio).not.toHaveBeenCalled();
+    divider.dispatchEvent(pointer('pointermove', { clientX: 700 }));
+    divider.dispatchEvent(pointer('pointerup'));
+    expect(onRatio).not.toHaveBeenCalled();
+    mount.update(split('row', leaf('A'), leaf('B')));
+    const again = dividerAt(mount, 0);
+    again.setPointerCapture = vi.fn();
+    again.dispatchEvent(pointer('pointerdown'));
+    expect(dragging(mount)).toBe(true);
+  });
+
+  it('a divider that stays is not the end of a drag on another one', () => {
+    const mount = mountTileTree(host(), split('row', leaf('A'), split('col', leaf('B'), leaf('C'))), { renderLeaf });
+    measured(mount);
+    const inner = dividerAt(mount, 1);
+    inner.setPointerCapture = vi.fn();
+    inner.dispatchEvent(pointer('pointerdown'));
+    mount.update(split('row', leaf('A'), split('col', leaf('B'), leaf('D'))));
+    expect(dragging(mount)).toBe(true);
+    mount.update(split('row', leaf('A'), leaf('B')));
+    expect(dragging(mount)).toBe(false);
+  });
+
+  it('ends when the system takes the capture away, and tells the ratio it had', () => {
+    const { mount, divider, onRatio } = setup();
+    divider.dispatchEvent(pointer('lostpointercapture', { pointerId: 2 }));
+    expect(dragging(mount)).toBe(true);
+    divider.dispatchEvent(pointer('lostpointercapture'));
+    expect(dragging(mount)).toBe(false);
+    expect(onRatio).toHaveBeenCalledWith([], 0.3);
+  });
+
+  it('ends when the system cancels the pointer after a move', () => {
+    const { mount, divider, onRatio } = setup();
+    divider.dispatchEvent(pointer('pointercancel'));
+    expect(dragging(mount)).toBe(false);
+    expect(onRatio).toHaveBeenCalledWith([], 0.3);
+  });
+
+  it('ends when the window loses focus, once, and a blur with no drag is nothing', () => {
+    const { mount, onRatio } = setup();
+    window.dispatchEvent(new Event('blur'));
+    expect(dragging(mount)).toBe(false);
+    expect(onRatio).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new Event('blur'));
+    expect(onRatio).toHaveBeenCalledTimes(1);
+  });
+
+  it('listens for the blur of the window the tree is in, and of this one when it is in none', () => {
+    const mount = mountTileTree(host(), split('row', leaf('A'), leaf('B')), { renderLeaf });
+    measured(mount);
+    const detached = Object.getOwnPropertyDescriptor(mount.root.ownerDocument, 'defaultView');
+    Object.defineProperty(mount.root.ownerDocument, 'defaultView', { configurable: true, value: null });
+    const divider = dividerAt(mount, 0);
+    divider.setPointerCapture = vi.fn();
+    divider.dispatchEvent(pointer('pointerdown'));
+    window.dispatchEvent(new Event('blur'));
+    expect(dragging(mount)).toBe(false);
+    if (detached) Object.defineProperty(mount.root.ownerDocument, 'defaultView', detached);
+    else Reflect.deleteProperty(mount.root.ownerDocument, 'defaultView');
+  });
+});
+
 describe('tileHasLeaf and the constants', () => {
   it('finds a session or the cards in a tree, and nothing in no tree', () => {
     const tree = split('row', leaf('A'), split('col', leaf('B'), CARDS));

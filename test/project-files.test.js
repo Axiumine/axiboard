@@ -15,14 +15,14 @@ const {
   resolveProjectEntry,
 } = require(srcPaths.file('project-files'));
 
-test('project directory listing sorts folders first and marks previewable files', () => {
+test('project directory listing sorts folders first and marks previewable files', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-project-files-'));
   try {
     fs.mkdirSync(path.join(root, 'src'));
     fs.writeFileSync(path.join(root, 'notes.md'), '# Notes\n');
     fs.writeFileSync(path.join(root, 'image.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
 
-    const entries = listProjectDirectory(root);
+    const entries = await listProjectDirectory(root);
     assert.deepEqual(entries.map(entry => entry.name), ['src', 'image.png', 'notes.md']);
     assert.equal(entries.find(entry => entry.name === 'notes.md').viewable, true);
     assert.equal(entries.find(entry => entry.name === 'image.png').viewable, true);
@@ -63,7 +63,7 @@ test('image, PDF and PowerPoint previews preserve bytes and HTML preserves edita
   }
 });
 
-test('media previews have a separate size limit and stay confined to the project', () => {
+test('media previews have a separate size limit and stay confined to the project', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-project-files-'));
   const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-outside-files-'));
   try {
@@ -72,7 +72,7 @@ test('media previews have a separate size limit and stay confined to the project
     fs.writeFileSync(path.join(root, 'oversized.png'), '');
     fs.truncateSync(path.join(root, 'oversized.png'), MAX_MEDIA_PREVIEW_BYTES + 1);
     assert.throws(() => readProjectFile(root, 'oversized.png'), /too large/);
-    assert.equal(listProjectDirectory(root).find(entry => entry.name === 'oversized.png').viewable, false);
+    assert.equal((await listProjectDirectory(root)).find(entry => entry.name === 'oversized.png').viewable, false);
     fs.writeFileSync(path.join(outside, 'private.pdf'), '%PDF');
     fs.symlinkSync(path.join(outside, 'private.pdf'), path.join(root, 'escape.pdf'));
     assert.throws(() => readProjectFile(root, 'escape.pdf'), /outside/);
@@ -103,17 +103,17 @@ test('project file reads are confined to the project and reject binary or oversi
   }
 });
 
-test('PPTX files are selectable in the file browser with bounded binary reads', t => {
+test('PPTX files are selectable in the file browser with bounded binary reads', async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-pptx-files-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const file = path.join(root, 'slides.PPTX');
   fs.writeFileSync(file, Buffer.alloc(MAX_PREVIEW_BYTES + 1));
   assert.equal(readProjectFile(root, 'slides.PPTX').previewType, 'pptx');
   assert.match(readProjectFile(root, 'slides.PPTX').previewUrl, /^axiboard-preview:\/\/[a-f0-9]{48}\/pptx-preview\.html$/);
-  assert.equal(listProjectDirectory(root)[0].viewable, true);
-  assert.equal(listProjectDirectory(root)[0].previewType, 'pptx');
+  assert.equal((await listProjectDirectory(root))[0].viewable, true);
+  assert.equal((await listProjectDirectory(root))[0].previewType, 'pptx');
   fs.truncateSync(file, MAX_MEDIA_PREVIEW_BYTES + 1);
-  assert.equal(listProjectDirectory(root)[0].viewable, false);
+  assert.equal((await listProjectDirectory(root))[0].viewable, false);
   assert.throws(() => readProjectFile(root, 'slides.PPTX'), /too large/);
 });
 
@@ -162,4 +162,53 @@ test('project-scoped OS opening rechecks containment including symlink targets',
   await assert.rejects(openFileExternally(outside, project, shell), /outside/);
   await assert.rejects(openFileExternally(path.join(project, 'escape.docx'), project, shell), /outside/);
   assert.deepEqual(calls, []);
+});
+
+test('a big folder is listed without stopping the app, a few entries at a time, and the answer is the same in the same order', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-project-list-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  for (let n = 0; n < 300; n += 1) fs.writeFileSync(path.join(root, `file ${n}.txt`), `text ${n}`);
+  fs.mkdirSync(path.join(root, 'folder'));
+  let busy = 0;
+  let most = 0;
+  for (const name of ['lstat', 'open']) {
+    const real = fs.promises[name];
+    t.mock.method(fs.promises, name, async (...args) => {
+      busy += 1;
+      most = Math.max(most, busy);
+      try { return await real.apply(fs.promises, args); } finally { busy -= 1; }
+    });
+  }
+  let ticks = 0;
+  const timer = setInterval(() => { ticks += 1; }, 0);
+  let entries;
+  try { entries = await listProjectDirectory(root); } finally { clearInterval(timer); }
+  assert.equal(entries.length, 301);
+  assert.deepEqual(entries.slice(0, 4).map(entry => entry.name), ['folder', 'file 0.txt', 'file 1.txt', 'file 2.txt']);
+  assert.equal(entries.every(entry => entry.type === 'directory' || entry.viewable), true);
+  assert.ok(ticks > 2, `the loop of the thread ran ${ticks} times while the folder was listed`);
+  assert.ok(most > 1 && most <= 8, `${most} entries were looked at at once`);
+});
+
+test('an entry that cannot be looked at stops the listing with its error, and a text that cannot be read is only not viewable', { skip: process.platform === 'win32' }, async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-project-list-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(root, 'a.txt'), 'text');
+  fs.writeFileSync(path.join(root, 'b.txt'), 'text');
+  const open = fs.promises.open;
+  t.mock.method(fs.promises, 'open', async (file, ...rest) => {
+    if (String(file).endsWith('b.txt')) throw new Error('EIO');
+    return open.call(fs.promises, file, ...rest);
+  });
+  assert.deepEqual((await listProjectDirectory(root)).map(entry => [entry.name, entry.viewable]), [['a.txt', true], ['b.txt', false]]);
+  t.mock.restoreAll();
+  const lstat = fs.promises.lstat;
+  t.mock.method(fs.promises, 'lstat', async (file, ...rest) => {
+    if (String(file).endsWith('b.txt')) throw Object.assign(new Error(code), { code });
+    return lstat.call(fs.promises, file, ...rest);
+  });
+  let code = 'EACCES';
+  await assert.rejects(listProjectDirectory(root), { code: 'EACCES' });
+  code = 'ENOENT';
+  assert.deepEqual((await listProjectDirectory(root)).map(entry => entry.name), ['a.txt'], 'one that went away since the folder was read is left out');
 });

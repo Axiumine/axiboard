@@ -210,7 +210,7 @@ test('a config file in the repository that is too big, not an object, or not JSO
   assert.equal((await service.getGitGraphRepoConfig(dir)).ok, true);
 });
 
-test('a repository whose root commits cannot be read is a repository with none, and a patch that is null changes nothing', async () => {
+test('a repository whose root commits cannot be read gets the default config and none is stored, and a patch that is null changes nothing', async () => {
   setup({ roots: new Error('no commits') });
   const config = await service.getGitGraphRepoConfig('/some/repo');
   assert.deepEqual(config.config.rootCommitHashes, []);

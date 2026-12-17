@@ -37,7 +37,21 @@ interface SessionIndexerOptions {
   onStatus?: (text: string, state: StatusState) => void;
   onChanged?: () => void;
   onError?: (err: unknown) => void;
+  /** How long a job may go without a sign of life before its worker is ended. */
+  silenceLimitMs?: number;
+  /** The pause before a worker is started again after it failed once; it doubles with each failure in a row. */
+  restartPauseMs?: number;
 }
+
+/**
+ * How long a job may go without a sign of life: a progress message, or the
+ * worker's heartbeat (index-sessions.ts), which comes while its event loop
+ * turns. A first index of thousands of sessions takes long, but never goes
+ * this long without either.
+ */
+const SILENCE_LIMIT_MS = 5 * 60 * 1000;
+const RESTART_PAUSE_MS = 1000;
+const RESTART_PAUSE_MAX_MS = 30 * 1000;
 
 // One worker and one serialized queue for startup, reconciliation, title changes,
 // and filesystem events. Completion means the writes are committed, not merely
@@ -47,20 +61,34 @@ class SessionIndexer {
   onStatus: (text: string, state: StatusState) => void;
   onChanged: () => void;
   onError: (err: unknown) => void;
+  silenceLimitMs: number;
+  restartPauseMs: number;
   pending: Map<string, Job>;
   current: Job | null;
   worker: Worker | null;
   initialComplete: boolean;
+  /** Workers that failed one after the other, with no job answered in between. */
+  failures: number;
+  /** A worker is not started before this time (ms since the epoch). */
+  pausedUntil: number;
+  watchdog: ReturnType<typeof setTimeout> | null;
+  resumeTimer: ReturnType<typeof setTimeout> | null;
 
-  constructor({ projectsDir, onStatus = () => {}, onChanged = () => {}, onError = console.error }: SessionIndexerOptions) {
+  constructor({ projectsDir, onStatus = () => {}, onChanged = () => {}, onError = console.error, silenceLimitMs = SILENCE_LIMIT_MS, restartPauseMs = RESTART_PAUSE_MS }: SessionIndexerOptions) {
     this.options = { projectsDir };
     this.onStatus = onStatus;
     this.onChanged = onChanged;
     this.onError = onError;
+    this.silenceLimitMs = silenceLimitMs;
+    this.restartPauseMs = restartPauseMs;
     this.pending = new Map();
     this.current = null;
     this.worker = null;
     this.initialComplete = false;
+    this.failures = 0;
+    this.pausedUntil = 0;
+    this.watchdog = null;
+    this.resumeTimer = null;
   }
 
   populate(): Promise<IndexResult> {
@@ -88,48 +116,113 @@ class SessionIndexer {
 
   start(): void {
     if (this.current || !this.pending.size) return;
+    const wait = this.pausedUntil - Date.now();
+    if (wait > 0) {
+      this.resumeAfter(wait);
+      return;
+    }
     this.current = this.pending.values().next().value as Job;
     this.pending.delete(this.current.key);
-    if (!this.worker) {
-      this.worker = new Worker((require('./app-paths') as typeof import('./app-paths')).worker('index-sessions'), {
-        workerData: this.options,
-      });
-      const worker = this.worker;
-      this.worker.on('message', (message: WorkerMessage) => {
-        if (this.worker !== worker) return;
-        if (message.type === 'progress') {
-          if (this.current) this.current.reportedProgress = true;
-          this.onStatus((message as { text: string }).text, 'active');
-          return;
-        }
-        const msg = message as { type: string } & IndexResult;
-        if (msg.type !== 'done' || !this.current) return;
-        const job = this.current;
-        this.current = null;
-        if (!msg.error && (job.key === 'populate' || job.key === 'reconcile')) this.initialComplete = true;
-        if (msg.error) this.onError(msg.error);
-        else if (msg.changed) this.onChanged();
-        if (msg.error || msg.changed || job.reportedProgress || job.key === 'populate') {
-          this.onStatus(msg.error ? `Indexing failed: ${msg.error}`
-            : msg.count ? `Indexed ${msg.count} sessions` : 'Sessions up to date', msg.error ? 'error' : 'done');
-        }
-        job.resolve(msg);
-        this.start();
-      });
-      this.worker.on('error', (err: Error) => { if (this.worker === worker) this.fail(err); });
-      this.worker.on('exit', (code: number) => {
-        if (this.worker === worker) this.fail(new Error(`Indexing worker exited (${code})`));
-      });
-      this.worker.unref();
+    const worker = this.worker ?? this.spawn();
+    if (this.current.key === 'populate') this.tell(() => this.onStatus('Indexing sessions…', 'active'));
+    this.watch();
+    worker.postMessage(this.current.args);
+  }
+
+  /** Waits for the pause after a failure to end, then starts what has queued up meanwhile. */
+  resumeAfter(wait: number): void {
+    if (this.resumeTimer) return;
+    this.resumeTimer = setTimeout(() => {
+      this.resumeTimer = null;
+      this.start();
+    }, wait);
+    this.resumeTimer.unref();
+  }
+
+  spawn(): Worker {
+    const worker = new Worker((require('./app-paths') as typeof import('./app-paths')).worker('index-sessions'), {
+      workerData: this.options,
+    });
+    this.worker = worker;
+    worker.on('message', (message: WorkerMessage) => { if (this.worker === worker) this.receive(message); });
+    worker.on('error', (err: Error) => { if (this.worker === worker) this.fail(err); });
+    worker.on('exit', (code: number) => {
+      if (this.worker === worker) this.fail(new Error(`Indexing worker exited (${code})`));
+    });
+    worker.unref();
+    return worker;
+  }
+
+  receive(message: WorkerMessage): void {
+    this.watch();
+    if (message.type === 'progress') {
+      if (this.current) this.current.reportedProgress = true;
+      this.tell(() => this.onStatus((message as { text: string }).text, 'active'));
+      return;
     }
-    if (this.current.key === 'populate') this.onStatus('Indexing sessions…', 'active');
-    this.worker!.postMessage(this.current.args);
+    if (message.type === 'done' && this.current) this.finish(this.current, message as { type: string } & IndexResult);
+  }
+
+  finish(job: Job, msg: IndexResult): void {
+    this.current = null;
+    this.watch();
+    this.failures = 0;
+    if (!msg.error && (job.key === 'populate' || job.key === 'reconcile')) this.initialComplete = true;
+    if (msg.error) this.tell(() => this.onError(msg.error));
+    else if (msg.changed) this.tell(() => this.onChanged());
+    if (msg.error || msg.changed || job.reportedProgress || job.key === 'populate') {
+      this.tell(() => this.onStatus(msg.error ? `Indexing failed: ${msg.error}`
+        : msg.count ? `Indexed ${msg.count} sessions` : 'Sessions up to date', msg.error ? 'error' : 'done'));
+    }
+    job.resolve(msg);
+    this.start();
+  }
+
+  /** Any callback may throw: the job is still settled and the next one still starts. */
+  tell(callback: () => void): void {
+    try {
+      callback();
+    } catch (err) {
+      console.error('[session-indexer] a callback failed', err);
+    }
+  }
+
+  /** The job that runs has until the limit to show a sign of life again. */
+  watch(): void {
+    if (this.watchdog) clearTimeout(this.watchdog);
+    this.watchdog = null;
+    const { current: job, worker } = this;
+    if (!job || !worker) return;
+    this.watchdog = setTimeout(() => this.stall(job, worker), this.silenceLimitMs);
+    this.watchdog.unref();
+  }
+
+  /** A worker that says nothing for the limit is hung: it is ended, its job fails, and the next job gets a new worker. */
+  stall(job: Job, worker: Worker): void {
+    const err = new Error('Indexing stopped answering');
+    this.watchdog = null;
+    this.worker = null;
+    this.current = null;
+    void worker.terminate();
+    this.noteFailure();
+    this.tell(() => this.onError(err));
+    this.tell(() => this.onStatus(`Indexing failed: ${err.message}`, 'error'));
+    job.resolve({ error: err.message });
+    this.start();
+  }
+
+  /** The pause before the next worker doubles with each failure in a row, so one that dies at once is not started again and again. */
+  noteFailure(): void {
+    this.failures++;
+    this.pausedUntil = Date.now() + Math.min(RESTART_PAUSE_MAX_MS, this.restartPauseMs * 2 ** (this.failures - 1));
   }
 
   fail(err: Error): void {
     this.worker = null;
-    this.onError(err);
-    this.onStatus(`Indexing failed: ${err.message}`, 'error');
+    this.watch();
+    this.noteFailure();
+    this.tell(() => this.onError(err));
+    this.tell(() => this.onStatus(`Indexing failed: ${err.message}`, 'error'));
     // Never fall back to synchronous transcript parsing on the UI thread.
     for (const job of [this.current, ...this.pending.values()]) job?.resolve({ error: err.message });
     this.current = null;
@@ -139,6 +232,9 @@ class SessionIndexer {
   async close(): Promise<void> {
     const worker = this.worker;
     this.worker = null;
+    this.watch();
+    if (this.resumeTimer) clearTimeout(this.resumeTimer);
+    this.resumeTimer = null;
     for (const job of [this.current, ...this.pending.values()]) job?.resolve({ error: 'Indexer closed' });
     this.current = null;
     this.pending.clear();

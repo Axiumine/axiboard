@@ -17,6 +17,7 @@ import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent
 import { escapeHtml } from '../../ui/utils';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { SearchForm, SearchResults, SummaryText } from './SearchParts';
+import { replaceNotice } from './search-notice';
 import type { MatchLine, SearchResultsView, SearchRow } from './SearchParts';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { activeElementInPage } from '../sidebar/owner-document';
@@ -76,7 +77,7 @@ export interface SearchState {
   pending?: boolean; focusOnRender?: boolean;
 }
 export interface SearchOptions { query: string; isRegex: boolean; matchCase: boolean; wholeWord: boolean; preserveCase: boolean; include: string; exclude: string }
-interface ReplyOfReplace { ok?: boolean; error?: string; replaced?: number; files?: number; skipped?: { path: string; reason: string }[] }
+interface ReplyOfReplace { ok?: boolean; error?: string; replaced?: number; files?: number; skipped?: { path: string; reason: string }[]; timedOut?: boolean }
 type Container = HTMLElement | null | undefined;
 type OptionFlag = 'matchCase' | 'wholeWord' | 'isRegex' | 'preserveCase';
 
@@ -489,9 +490,8 @@ export async function replaceSearchMatches(project: FilesProject, root: string, 
   let result: ReplyOfReplace | null | undefined;
   try { result = await window.api.replaceInProjectFiles(root, options) as ReplyOfReplace | null | undefined; } catch (err) { result = { ok: false, error: (err as Error).message }; }
   if (!result?.ok) { alertOnTarget(result?.error || 'Could not replace.'); return; }
-  const skipped = result.skipped?.length ? ` ${result.skipped.length} skipped (${result.skipped.map(x => `${x.path}: ${x.reason}`).slice(0, 3).join('; ')}).` : '';
   await runFilesSearch(project, root, container);
-  s.notice = `Replaced ${result.replaced} occurrence${result.replaced === 1 ? '' : 's'} in ${result.files} file${result.files === 1 ? '' : 's'}.${skipped}`;
+  s.notice = replaceNotice(result);
   const live = liveSearchContainer(container, root) as Container;
   paintSearchSummary(s, live);
 }

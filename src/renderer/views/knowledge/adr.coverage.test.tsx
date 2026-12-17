@@ -150,11 +150,12 @@ describe('writing the record', () => {
   describe('in the app\'s editor', () => {
     type Options = { doc: string; language: string; wrap: boolean; onChange: () => void };
     function fakeEditor() {
-      const made: { host: HTMLElement; options: Options; focus: ReturnType<typeof vi.fn> }[] = [];
+      const made: { host: HTMLElement; options: Options; focus: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> }[] = [];
       w.createCodeEditor = (host: HTMLElement, options: Options) => {
         const focus = vi.fn();
-        made.push({ host, options, focus });
-        return { focus };
+        const destroy = vi.fn();
+        made.push({ host, options, focus, destroy });
+        return { focus, destroy };
       };
       return made;
     }
@@ -172,6 +173,22 @@ describe('writing the record', () => {
       act(() => { made[0]?.options.onChange(); });
       expect(view.container.querySelector<HTMLButtonElement>('[data-kn-act="save"]')?.disabled).toBe(true);
       expect(view.container.querySelector('[data-kn-bytes]')?.textContent).toBe('8,001 / 8,000 bytes');
+    });
+
+    test('it is destroyed with the page, and Cmd+S is not heard any more', async () => {
+      const made = fakeEditor();
+      const view = await opened('# Old');
+      edit(view.container);
+      const host = at(made, 0).host;
+      const save = view.container.querySelector<HTMLButtonElement>('[data-kn-act="save"]') as HTMLButtonElement;
+      const clicked = vi.fn();
+      save.addEventListener('click', clicked);
+      expect(made[0]?.destroy).not.toHaveBeenCalled();
+      view.unmount();
+      await Promise.resolve();
+      expect(made[0]?.destroy).toHaveBeenCalledTimes(1);
+      host.dispatchEvent(new Event('cm-save'));
+      expect(clicked).not.toHaveBeenCalled();
     });
 
     test('Cmd+S saves, unless Save is off; without the editor\'s text the draft is empty; a change after the view went does nothing', async () => {

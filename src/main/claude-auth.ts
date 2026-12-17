@@ -85,22 +85,44 @@ function getKeychainServiceName(configDir: ConfigDir): string {
   return `Claude Code${suffix}`;
 }
 
-function readFromKeychain(configDir: ConfigDir): ClaudeCredentials | null {
-  if (process.platform !== 'darwin') return null;
-  try {
-    const service = getKeychainServiceName(configDir);
-    const user = process.env.USER || os.userInfo().username;
-    // execFileSync (no shell) so $USER can't be interpolated into a command string
-    const json = childProcess.execFileSync(
-      'security',
-      ['find-generic-password', '-a', user, '-w', '-s', service],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
-    ).trim();
-    return JSON.parse(json);
-  } catch (err) {
-    console.error('[claude-auth] Keychain read error:', errorMessage(err));
-    return null;
-  }
+// A locked Keychain shows an unlock dialog and `security` waits for the answer: it is given this long.
+const KEYCHAIN_TIMEOUT_MS = 10_000;
+// Reads of the Keychain wait for each other, so a locked one is asked once and not once for each usage fetch.
+let keychainQueue: Promise<unknown> = Promise.resolve();
+const keychainReads = new Map<string, Promise<ClaudeCredentials | null>>();
+
+/** One question to the Keychain; it never rejects. */
+function askKeychain(service: string): Promise<ClaudeCredentials | null> {
+  return new Promise((resolve) => {
+    const fail = (err: unknown): void => {
+      console.error('[claude-auth] Keychain read error:', errorMessage(err));
+      resolve(null);
+    };
+    try {
+      const user = process.env.USER || os.userInfo().username;
+      // execFile (no shell) so $USER can't be interpolated into a command string
+      childProcess.execFile('security', ['find-generic-password', '-a', user, '-w', '-s', service], { encoding: 'utf8', timeout: KEYCHAIN_TIMEOUT_MS, killSignal: 'SIGKILL' }, (err, stdout) => {
+        if (err) {
+          fail(err);
+          return;
+        }
+        try { resolve(JSON.parse(stdout.trim()) as ClaudeCredentials); } catch (parseError) { fail(parseError); }
+      });
+    } catch (err) {
+      fail(err);
+    }
+  });
+}
+
+function readFromKeychain(configDir: ConfigDir): Promise<ClaudeCredentials | null> {
+  if (process.platform !== 'darwin') return Promise.resolve(null);
+  const service = getKeychainServiceName(configDir);
+  const asked = keychainReads.get(service);
+  if (asked) return asked;
+  const read = keychainQueue.then(() => askKeychain(service)).finally(() => keychainReads.delete(service));
+  keychainReads.set(service, read);
+  keychainQueue = read;
+  return read;
 }
 
 function readFromFile(configDir: ConfigDir): ClaudeCredentials | null {
@@ -113,8 +135,8 @@ function readFromFile(configDir: ConfigDir): ClaudeCredentials | null {
   }
 }
 
-export function getOAuthToken(configDir: ConfigDir = ownConfigDir()): ClaudeOAuth | null {
-  const creds = readFromKeychain(configDir) || readFromFile(configDir);
+export async function getOAuthToken(configDir: ConfigDir = ownConfigDir()): Promise<ClaudeOAuth | null> {
+  const creds = (await readFromKeychain(configDir)) || readFromFile(configDir);
   return creds?.claudeAiOauth || null;
 }
 
@@ -191,7 +213,7 @@ function transformUsageResponse(apiUsage: ApiUsage | null | undefined): UsageRes
 }
 
 export async function fetchUsage(configDir?: ConfigDir): Promise<ApiUsage | RateLimited | null> {
-  const oauth = getOAuthToken(configDir);
+  const oauth = await getOAuthToken(configDir);
   if (!oauth?.accessToken) return null;
 
   const res = await fetch('https://api.anthropic.com/api/oauth/usage', {

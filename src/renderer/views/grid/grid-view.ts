@@ -491,8 +491,7 @@ export function isSessionNavKey(e: KeyboardEvent): boolean {
   if (sessionStep(e)) return true;
   const mod = platformIsMac() ? e.metaKey : e.ctrlKey;
   if (!mod || e.altKey) return false;
-  if (!e.shiftKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return true;
-  return false;
+  return !e.shiftKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key);
 }
 
 export function handleSessionNavKey(e: KeyboardEvent): boolean {

@@ -91,7 +91,7 @@ export function installPrompt(installer: InstallerFields, settings: InstallerSet
     cli: cliName(cli),
     scope: SCOPES.find(({ value }) => value === settings.scope)?.words,
   };
-  return (settings.template ?? DEFAULT_TEMPLATE).replace(/\{\{(\w+)\}\}/g, (placeholder, key: string) => values[key] ?? placeholder);
+  return (settings.template ?? DEFAULT_TEMPLATE).replace(/\{\{(\w+)}}/g, (placeholder, key: string) => values[key] ?? placeholder);
 }
 
 export function backgroundPrompt(installer: InstallerFields, settings: InstallerSettings, cli: string): string {

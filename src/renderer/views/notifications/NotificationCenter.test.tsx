@@ -62,7 +62,7 @@ const api = {
   setWindowOnTop: vi.fn((on: boolean) => Promise.resolve(on)),
 };
 
-const $ = (selector: string): HTMLElement => document.querySelector(selector) as HTMLElement;
+const el = (selector: string): HTMLElement => document.querySelector(selector) as HTMLElement;
 const texts = (selector: string): (string | null)[] => [...document.querySelectorAll(selector)].map(node => node.textContent);
 const button = (name: string): HTMLElement => [...document.querySelectorAll<HTMLElement>('button')].find(one => one.textContent === name || one.getAttribute('aria-label') === name) as HTMLElement;
 const click = (target: HTMLElement) => act(async () => { target.click(); await Promise.resolve(); });
@@ -70,7 +70,7 @@ const key = (name: string) => act(async () => { document.dispatchEvent(new Keybo
 
 async function openBubble(): Promise<void> {
   await act(async () => { startNotifications(); await Promise.resolve(); });
-  await click($('#notifications-btn'));
+  await click(el('#notifications-btn'));
 }
 
 beforeEach(() => {
@@ -97,7 +97,7 @@ afterEach(async () => {
 test('the bell has the number of the unread ones, and follows it', async () => {
   items = [item(1), item(2), item(3, { box: 'read' })];
   await act(async () => { startNotifications(); await Promise.resolve(); });
-  expect($('#notifications-btn').querySelectorAll('svg')).toHaveLength(1);
+  expect(el('#notifications-btn').querySelectorAll('svg')).toHaveLength(1);
   expect(tabFigures.get().notifications).toBe('2');
   await act(async () => { await api.moveNotifications([1, 2], 'read'); });
   expect(tabFigures.get().notifications).toBe('');
@@ -117,14 +117,14 @@ test('Settings hides the number, and brings it back', async () => {
 
 test('the bell is set up as the page is parsed, and not where there is no sidebar', async () => {
   installNotifications();
-  expect($('#notifications-btn').childElementCount).toBe(0);
+  expect(el('#notifications-btn').childElementCount).toBe(0);
   await act(async () => { window.dispatchEvent(new Event('DOMContentLoaded')); await Promise.resolve(); });
-  expect($('#notifications-btn').childElementCount).toBe(1);
+  expect(el('#notifications-btn').childElementCount).toBe(1);
 
   document.body.innerHTML = '<button id="notifications-btn"></button>';
   setProjectWindowInfo({ projectId: 'p1' });
   startNotifications();
-  expect($('#notifications-btn').childElementCount).toBe(0);
+  expect(el('#notifications-btn').childElementCount).toBe(0);
   document.body.innerHTML = '';
   expect(() => { startNotifications(); }).not.toThrow();
 });
@@ -132,7 +132,7 @@ test('the bell is set up as the page is parsed, and not where there is no sideba
 test('the bubble lists the unread ones: what, when, where from, and how many times in the icon', async () => {
   items = [item(1, { count: 3 }), item(2, { kind: 'agent', title: 'Tests pass', body: '', project: null }), item(3, { body: '', project: null })];
   await openBubble();
-  expect(document.activeElement).toBe($('.notif-bubble'));
+  expect(document.activeElement).toBe(el('.notif-bubble'));
   expect(texts('.notif-box')).toEqual(['Unread3', 'Read0', 'Archived0']);
   expect(texts('.notif-title')).toEqual(['Session 1', 'Tests pass', 'Session 3']);
   expect(texts('.notif-time')).toEqual(['1m ago', '2m ago', '3m ago']);
@@ -188,8 +188,8 @@ test('Delete all asks first: Cancel and Escape keep them and the bubble, Continu
   await click(button('Cancel'));
   await click(button('Delete all'));
   await key('Escape');
-  expect($('.gg-confirm-dialog')).toBeNull();
-  expect($('.notif-bubble')).not.toBeNull();
+  expect(el('.gg-confirm-dialog')).toBeNull();
+  expect(el('.notif-bubble')).not.toBeNull();
   expect(api.deleteAllNotifications).not.toHaveBeenCalled();
   await click(button('Delete all'));
   await click(button('Continue'));
@@ -201,12 +201,12 @@ test('a click opens the session and closes the bubble; when there is none it say
   items = [item(1), item(2)];
   await openBubble();
   gone = true;
-  await click($('.notif-open'));
+  await click(el('.notif-open'));
   expect(texts('.notif-problem')).toEqual(['Its session is not in Axiboard any more.']);
   gone = false;
-  await click($('.notif-open'));
+  await click(el('.notif-open'));
   expect(api.openNotification).toHaveBeenLastCalledWith(2);
-  expect($('.notif-bubble')).toBeNull();
+  expect(el('.notif-bubble')).toBeNull();
 });
 
 test('why a change was refused is said until the next one', async () => {
@@ -246,21 +246,21 @@ test('a slower answer for the box before does not replace the one in sight', asy
 const press = (target: EventTarget) => act(async () => { target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); await Promise.resolve(); });
 
 test('a press outside, Escape, its X and the bell close the bubble; a press in it and other keys do not', async () => {
-  const bell = $('#notifications-btn');
+  const bell = el('#notifications-btn');
   await openBubble();
   expect([bell.classList.contains('open'), bell.getAttribute('aria-expanded')]).toEqual([true, 'true']);
-  await press($('.notif-boxes'));
+  await press(el('.notif-boxes'));
   await press(bell);
   await key('a');
-  expect($('.notif-bubble')).not.toBeNull();
+  expect(el('.notif-bubble')).not.toBeNull();
   await press(document.body);
-  expect($('.notif-bubble')).toBeNull();
+  expect(el('.notif-bubble')).toBeNull();
   expect([bell.classList.contains('open'), bell.getAttribute('aria-expanded')]).toEqual([false, 'false']);
   for (const close of [() => key('Escape'), () => click(button('Close')), () => click(bell)]) {
     await click(bell);
-    expect($('.notif-bubble')).not.toBeNull();
+    expect(el('.notif-bubble')).not.toBeNull();
     await close();
-    expect($('.notif-bubble')).toBeNull();
+    expect(el('.notif-bubble')).toBeNull();
   }
 });
 
@@ -268,8 +268,8 @@ test('a press on the question before a delete leaves the bubble open', async () 
   items = [item(1)];
   await openBubble();
   await click(button('Delete all'));
-  await press($('.gg-confirm-dialog'));
-  expect($('.notif-bubble')).not.toBeNull();
+  await press(el('.gg-confirm-dialog'));
+  expect(el('.notif-bubble')).not.toBeNull();
   await click(button('Cancel'));
 });
 
@@ -283,10 +283,10 @@ test('the bubble hangs from the bell, as wide as the sidebar and no lower than i
 test('it keeps its place in the sidebar when the window changes size', async () => {
   let bottom = 800;
   document.body.innerHTML = '<div id="sidebar"><button id="notifications-btn"></button></div>';
-  $('#sidebar').getBoundingClientRect = () => new DOMRect(0, 0, 344, bottom);
-  $('#notifications-btn').getBoundingClientRect = () => new DOMRect(190, 10, 30, 35);
+  el('#sidebar').getBoundingClientRect = () => new DOMRect(0, 0, 344, bottom);
+  el('#notifications-btn').getBoundingClientRect = () => new DOMRect(190, 10, 30, 35);
   await openBubble();
-  const { style } = $('.notif-bubble');
+  const { style } = el('.notif-bubble');
   expect([style.left, style.top, style.width, style.maxHeight, style.getPropertyValue('--tail')]).toEqual(['8px', '55px', '328px', '737px', '197px']);
   bottom = 500;
   act(() => { window.dispatchEvent(new Event('resize')); });
@@ -297,7 +297,7 @@ test('the bubble opens the center in a window of its own instead', async () => {
   await openBubble();
   await click(button('Open Notifications in a window of its own'));
   expect(api.openToolWindow).toHaveBeenCalledWith('notifications');
-  expect($('.notif-bubble')).toBeNull();
+  expect(el('.notif-bubble')).toBeNull();
 });
 
 test('its window has the same center with a pin, and stays when a session opens', async () => {
@@ -305,9 +305,9 @@ test('its window has the same center with a pin, and stays when a session opens'
   items = [item(1), item(2)];
   document.body.innerHTML = '<div id="notifications-window"></div>';
   await act(async () => { installNotificationsWindow(); await Promise.resolve(); });
-  await click($('#tool-window-pin'));
+  await click(el('#tool-window-pin'));
   expect(api.setWindowOnTop).toHaveBeenCalledWith(true);
-  await click($('.notif-open'));
+  await click(el('.notif-open'));
   expect(api.openNotification).toHaveBeenCalledWith(1);
   expect(texts('.notif-title')).toEqual(['Session 2']);
 });

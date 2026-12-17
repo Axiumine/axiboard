@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from '@jest/globals';
 
-import { discardQuestion, ignorePattern } from '@axiboard/shared/git-change-actions';
+import { discardPlan, discardQuestion, ignorePattern } from '@axiboard/shared/git-change-actions';
 
 import { changeMenu, sectionChangesIn } from '../change-menu';
 import type { Change } from '../model';
@@ -34,6 +34,15 @@ describe('changeMenu', () => {
     expect(labels(changeMenu(sections.changes, { path: 'src/new.txt', dir: false }, all, { ...can, folded: true }))).toContain('Discard Changes…');
   });
 
+  it('offers Discard on a folder row that holds a change to discard even with the short list, and not where it holds only new folders', () => {
+    const mixed = [change('a/x.txt', ' M'), change('a/newdir/', '??'), change('b/new/', '??')];
+    const section = stagingSections(mixed).find((item) => item.key === 'changes')!;
+    const folded = { ...can, folded: true };
+    expect(labels(changeMenu(section, { path: 'a', dir: true }, mixed, folded))).toContain('Discard Changes…');
+    expect(labels(changeMenu(section, { path: 'b', dir: true }, mixed, folded))).not.toContain('Discard Changes…');
+    expect(labels(changeMenu(section, { path: 'b', dir: true }, mixed, can))).toContain('Discard Changes…');
+  });
+
   it('has no Discard in Staged Changes and nothing but staging on a conflict', () => {
     expect(labels(changeMenu(sections.staged, { path: 'b.js', dir: false }, all, can))).toEqual(['Unstage Changes', 'Add to .gitignore and Remove from Git…']);
     expect(labels(changeMenu(sections.merge, { path: 'c.txt', dir: false }, all, can))).toEqual(['Stage (Mark as Resolved)']);
@@ -60,5 +69,15 @@ describe('the shared rules, as the phone reads them', () => {
   it('asks the same question as the desktop and writes the same line', () => {
     expect(discardQuestion([change('src/new.txt', '??')]).confirm).toBe('Move to Trash');
     expect(ignorePattern('dist', true)).toBe('/dist/');
+  });
+
+  it('plans a Discard of what can be named and says what it leaves, in the short list', () => {
+    const mixed = [change('a/x.txt', ' M'), change('a/newdir/', '??'), change('b/new/', '??')];
+    const plan = discardPlan(mixed, null, true);
+    expect(plan?.paths).toEqual(['a/x.txt']);
+    expect(plan?.left).toBe(2);
+    expect(plan?.question.detail).toBe('It goes back to its last staged or committed version. This cannot be undone. 2 folders with too many new files to list are left as they are.');
+    expect(discardPlan(mixed, { path: 'b', dir: true }, true)).toBeNull();
+    expect(discardPlan(mixed, null)?.paths).toEqual(['a/x.txt', 'a/newdir/', 'b/new/']);
   });
 });

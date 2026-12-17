@@ -231,6 +231,72 @@ describe('the start, once the projects are read', () => {
   });
 });
 
+describe('a step of the restore that fails', () => {
+  const failed = (...names: string[]) => {
+    for (const name of names) expect(console.error).toHaveBeenCalledWith(`[page] step (${name})`, expect.any(Error));
+  };
+
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test('a terminal that cannot be opened is reported, and the grid, the active session and the Overview are still restored', async () => {
+    app.gridViewActive = true;
+    app.activeSessionId = 'running';
+    sessionMap().set('running', { sessionId: 'running' });
+    openSessions.set('running', {} as never);
+    mocks.fns.restorePersistedTerminalProcesses.mockImplementationOnce(() => Promise.reject(new Error('no pty')));
+    startInit();
+    await flush();
+    failed('raw terminals');
+    expect(mocks.fns.showGridView).toHaveBeenCalledTimes(1);
+    expect(mocks.fns.showSession).toHaveBeenCalledWith('running');
+    expect(mocks.fns.onAppRestored).toHaveBeenCalledTimes(1);
+  });
+
+  test('each step that throws leaves the ones after it to run, and the Overview is told in the end', async () => {
+    app.activeSessionId = 'running';
+    sessionMap().set('running', { sessionId: 'running' });
+    openSessions.set('running', {} as never);
+    mocks.fns.rememberedTab.mockImplementationOnce(() => { throw new Error('no tab'); });
+    mocks.fns.restoreActiveTaskView.mockImplementationOnce(() => Promise.reject(new Error('no task view')));
+    mocks.fns.showSession.mockImplementationOnce(() => { throw new Error('no terminal'); });
+    startInit();
+    await flush();
+    failed('last tab', 'task view', 'active session');
+    expect(mocks.fns.restorePersistedTerminalProcesses).toHaveBeenCalledTimes(1);
+    expect(mocks.fns.onAppRestored).toHaveBeenCalledTimes(1);
+  });
+
+  test('projects that cannot be read are reported, and the restore goes on with what the page has', async () => {
+    mocks.fns.loadProjects.mockImplementationOnce(() => Promise.reject(new Error('no projects')));
+    mocks.fns.onAppRestored.mockImplementationOnce(() => { throw new Error('no overview'); });
+    startInit();
+    await flush();
+    failed('load the projects', 'overview');
+    expect(mocks.fns.restoreActiveTaskView).toHaveBeenCalledTimes(1);
+  });
+
+  test('a project window or a session window that fails to start is reported, and neither restores the main window', async () => {
+    setProjectWindowInfo({ projectId: 'p1' });
+    mocks.fns.showProjectWindow.mockImplementationOnce(() => { throw new Error('no project window'); });
+    startInit();
+    await flush();
+    failed('project window');
+    setProjectWindowInfo(null);
+    setSessionWindowInfo({ sessionId: 's1' });
+    mocks.fns.startSessionWindow.mockImplementationOnce(() => Promise.reject(new Error('no session window')));
+    startInit();
+    await flush();
+    failed('session window');
+    expect(mocks.fns.onAppRestored).not.toHaveBeenCalled();
+  });
+});
+
 describe('the sessions other windows and the system ask this one to open', () => {
   test('a project window runs one of the openers by name with its arguments, and what is not an opener or has no arguments is ignored', () => {
     startInit();

@@ -93,10 +93,12 @@ test('Settings and the Task Manager close back onto the overview they covered', 
 
 test('the overview opens once the active session is restored', () => {
   const app = shell('init');
-  const start = app.indexOf('loadProjects().then(async () => {');
-  const boot = app.slice(start, app.indexOf('\n  });\n', start));
-  const restored = boot.indexOf('revealActiveSessionInSidebar();');
-  // (R23c: onAppRestored is imported from views/overview/overview.ts, called plainly.)
-  const hook = boot.indexOf('    onAppRestored();');
-  assert.ok(restored !== -1 && hook > restored, boot);
+  // The restore is restoreWorkspace (init.ts): its steps in order, each on its own, the active session before the Overview's hook.
+  const start = app.indexOf('async function restoreWorkspace(): Promise<void> {');
+  const boot = app.slice(start, app.indexOf('\n}\n', start));
+  const restored = boot.indexOf("step('active session', restoreActiveSession);");
+  // (R23c: onAppRestored is imported from views/overview/overview.ts.)
+  const hook = boot.indexOf("step('overview', onAppRestored);");
+  assert.ok(start !== -1 && restored !== -1 && hook > restored, boot);
+  assert.ok(app.indexOf('revealActiveSessionInSidebar();', app.indexOf('function restoreActiveSession')) !== -1);
 });

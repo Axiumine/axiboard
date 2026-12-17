@@ -197,7 +197,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     populateCacheViaWorker: nothing, appUpdates: { start: nothing }, stopsWithTheApp: session => !session.exited && !session.pty?.detach, BrowserWindow: {},
 
     // Before it quits
-    unsavedClose: { mayQuit: event => !unkept.length || app.closeAnyway || (event.preventDefault(), false) },
+    unsavedClose: { mayQuit(event) { const may = !unkept.length || app.closeAnyway; if (!may) { event.preventDefault(); } return may; } },
     mainWindow: null, appIsQuitting: false, freezeOpenWindows: nothing,
     remoteTunnels: { stop: nothing }, remoteServer: { stop() { steps.push('remote access stops'); } },
     knowledge: { startWatching: nothing, stopWatching: nothing }, cbmClient: { stop: nothing },
@@ -214,8 +214,8 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
   const read = name => vm.runInContext(name, context);
   return Object.assign(app, {
     context,
-    tokens: read('sessionControlTokens'),
-    url: () => read('sessionControlServer').url(),
+    tokens: read('sessionTools.tokens'),
+    url: () => server.url(),
     promise: () => read('sessionControlReady'),
     ready: () => within(app.promise(), 'sessionControlReady'),
     becomeReady: () => whenReady(),
@@ -571,10 +571,9 @@ test('a quit that the user cancels leaves the server as it was', async (t) => {
 });
 
 test('only one place starts the server, and the events are connected while main.js loads', () => {
-  assert.equal(main.split('sessionControlServer.start(').length, 2);
-  assert.equal(main.split('startSessionControl()').length, 3, 'its definition and the one call, when Electron is ready');
-  assert.ok(main.includes('\naddSink((channel, args) => sessionControl.onLiveEvent(channel, args));\n'), 'not in a function');
-  const tools = cut("// --- Axiboard's tools for sessions", 'const remoteAuth = createRemoteAuth(');
+  const [wiring, server] = ['session-control-wiring', 'session-tools-server'].map(name => srcPaths.read(`src/main/app/${name}.ts`));
+  assert.deepEqual([server.split('server.start('), main.split('sessionTools.server.start()'), main.split('\nconst sessionTools = new (')].map(parts => parts.length), [2, 2, 2], 'called when Electron is ready; made outside a function');
+  const tools = cut("// --- Axiboard's tools for sessions", 'const remoteAuth = createRemoteAuth(') + wiring + server;
   assert.doesNotMatch(tools, /ipcMain|emit\(|remoteLocalMethods|webContents/, 'nothing for a window or a phone');
 });
 
@@ -688,6 +687,7 @@ async function startWholeApp(root, home) {
       captured.deps = deps;
       return load('session-control').createSessionControl(deps);
     },
+    createMcpHttpServer: deps => (captured.server = load('session-control-mcp').createMcpHttpServer(deps)),
     getHarness: harnesses.getHarness, DEFAULT_HARNESS: harnesses.DEFAULT_HARNESS, progressBusyState: harnesses.progressBusyState,
     PROJECTS_DIR: projectsDir, MAX_BUFFER_SIZE: 1 << 20,
     ...require(path.join(root, 'testing', 'claude-account-names.js')).claudeAccountNames(),
@@ -742,8 +742,8 @@ async function startWholeApp(root, home) {
     db, projects, folders, activeSessions, ptys, errors, context, read, log, buildProjectsFromCache,
     deps: captured.deps,
     control: read('sessionControl'),
-    tokens: read('sessionControlTokens'),
-    server: read('sessionControlServer'),
+    tokens: read('sessionTools.tokens'),
+    server: captured.server,
     emit: broadcast.emit,
     sessionStates: () => load('session-states').sessionStates(activeSessions),
     /** Open a session as the user does, and give it a token. */
@@ -782,7 +782,7 @@ async function startWholeApp(root, home) {
       return result.isError ? { error: text } : { value: JSON.parse(text) };
     },
     async start() {
-      await read('startSessionControl()');
+      await read('sessionTools.server.start()');
       assert.notEqual(app.server.url(), '', String(errors));
     },
     async close() {
@@ -845,16 +845,16 @@ test('the core gets the app\'s own functions', () => {
     const spec = { repoPath: folders.app, mode: 'new', branch: 'feat/x', attach: true };
     assert.deepEqual(plain(await deps.createWorktree('p1', spec)), { error: 'This app makes no worktrees.', args: ['p1', spec] });
     /* The notification centre (app/session-alert-wiring.ts). */ assert.deepEqual(plain(deps.notify('s1', { kind: 'agent', title: 'Tests pass', body: '' })), { sent: ['s1', { kind: 'agent', title: 'Tests pass', body: '' }] });
-    assert.equal(deps.squads, app.read('squadStore'));
+    assert.equal(deps.squads, app.read('sessionTools.squads'));
     // The squads' files are in the data folder.
     const { file } = deps.squads.post({ squadId: 'sq', from: 'lead', to: 'owner', subject: 'S', body: 'B' });
     assert.equal(file, path.join(db.DATA_DIR, 'squads', 'sq', 'messages', '0001-lead-to-owner.md'));
     assert.equal(deps.db, db);
     assert.equal(deps.log, app.log);
-    assert.equal(deps.settingsFor, app.context.effectiveSettings);
+    assert.deepEqual(plain(deps.settingsFor(folders.app)), plain(app.context.effectiveSettings(folders.app)));
     assert.deepEqual(Object.keys(deps.projects).sort(), ['hasSessions', 'isInside', 'listProjectFolders', 'listProjectSessions',
       'listProjects', 'listTracks', 'resolveScheduleContext']);
-    for (const name of ['listProjects', 'listProjectFolders', 'listTracks']) assert.equal(deps.projects[name], db[name], name);
+    for (const name of ['listProjects', 'listProjectFolders', 'listTracks']) assert.deepEqual(plain(deps.projects[name]('p1')), plain(db[name]('p1')), name);
     for (const name of ['resolveScheduleContext', 'isInside']) assert.equal(deps.projects[name], app.projects[name], name);
 
     const ids = [deps.newId(), deps.newId()];

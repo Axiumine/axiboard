@@ -40,8 +40,8 @@ const api = {
   writeClipboard: vi.fn(() => Promise.resolve(true)),
 };
 
-const $ = (selector: string): HTMLElement => document.querySelector(selector) as HTMLElement;
-const written = (): string => ($('.send-text') as HTMLTextAreaElement).value;
+const el = (selector: string): HTMLElement => document.querySelector(selector) as HTMLElement;
+const written = (): string => (el('.send-text') as HTMLTextAreaElement).value;
 const texts = (selector: string): (string | null)[] => [...document.querySelectorAll(selector)].map(node => node.textContent);
 const button = (name: string): HTMLButtonElement => [...document.querySelectorAll('button')].find(one => one.textContent === name || one.getAttribute('aria-label') === name) as HTMLButtonElement;
 /** Does it, then waits for the fake main process to have answered, and for what asked it to have gone on. */
@@ -52,14 +52,14 @@ const settle = (does: () => void) => act(async () => {
 const click = (target: HTMLElement) => settle(() => { target.click(); });
 const box = (name: string): HTMLInputElement => [...document.querySelectorAll('.send-target')].find(one => one.querySelector('.send-target-name')?.textContent === name)?.querySelector('input') as HTMLInputElement;
 const write = (text: string) => settle(() => {
-  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call($('.send-text'), text);
-  $('.send-text').dispatchEvent(new Event('input', { bubbles: true }));
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(el('.send-text'), text);
+  el('.send-text').dispatchEvent(new Event('input', { bubbles: true }));
 });
 /** What the mouse carries over the page. */
 const drag = async (type: string, names: string[], { types = ['Files'], to = null }: { types?: string[]; to?: EventTarget | null } = {}): Promise<boolean> => {
   const files = names.map(name => new File(['x'], name));
   const event = Object.assign(new Event(type, { bubbles: true, cancelable: true }), { dataTransfer: types.length ? { types, files } : null, relatedTarget: to });
-  await settle(() => { $('.send-drop').dispatchEvent(event); });
+  await settle(() => { el('.send-drop').dispatchEvent(event); });
   return event.defaultPrevented;
 };
 
@@ -83,7 +83,7 @@ async function openSend(): Promise<void> {
 }
 
 /** The dialog's own button, not the one that opened it. */
-const go = () => click($('.gg-dialog-primary'));
+const go = () => click(el('.gg-dialog-primary'));
 
 beforeEach(async () => {
   vi.resetModules();
@@ -104,16 +104,16 @@ afterEach(async () => {
 
 test('from the bubble: it closes, and what is written stays whatever is pressed', async () => {
   await openMain();
-  await click($('#notifications-btn'));
+  await click(el('#notifications-btn'));
   expect([...document.querySelectorAll('.notif-head button')].map(one => one.getAttribute('aria-label') ?? one.textContent))
     .toEqual(['Send', 'Open Notifications in a window of its own', 'Close']);
   await click(button('Send'));
-  expect([$('.notif-bubble'), $('.send-dialog h3').textContent]).toEqual([null, 'Send']);
+  expect([el('.notif-bubble'), el('.send-dialog h3').textContent]).toEqual([null, 'Send']);
   await write('Look at this');
   await settle(() => { document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); });
   expect(written()).toBe('Look at this');
   await click(button('Cancel'));
-  expect($('.send-dialog')).toBeNull();
+  expect(el('.send-dialog')).toBeNull();
 });
 
 test('in its window, before the pin; a text goes to every device', async () => {
@@ -125,7 +125,7 @@ test('in its window, before the pin; a text goes to every device', async () => {
   await write('Hi');
   await go();
   expect(api.sendNotification).toHaveBeenCalledWith({ to: 'all', text: 'Hi', paths: [] });
-  expect($('.send-dialog')).toBeNull();
+  expect(el('.send-dialog')).toBeNull();
 });
 
 test('only to the devices ticked', async () => {
@@ -142,24 +142,24 @@ test('only to the devices ticked', async () => {
 test('why it does not go is said, and what was written stays', async () => {
   await openSend();
   await go();
-  expect($('.gg-dialog-error').textContent).toBe('Write something or add a file');
+  expect(el('.gg-dialog-error').textContent).toBe('Write something or add a file');
   await write('Hi');
   await click(box('All devices'));
   await go();
-  expect($('.gg-dialog-error').textContent).toBe('Choose who to send it to');
+  expect(el('.gg-dialog-error').textContent).toBe('Choose who to send it to');
   expect(api.sendNotification).not.toHaveBeenCalled();
   await click(box('All devices'));
   api.sendNotification.mockResolvedValueOnce({ error: 'There is no device to send it to' });
   await go();
-  expect($('.gg-dialog-error').textContent).toBe('There is no device to send it to');
+  expect(el('.gg-dialog-error').textContent).toBe('There is no device to send it to');
   expect(written()).toBe('Hi');
 });
 
 test('with no device paired it says how to have one', async () => {
   targets = [];
   await openSend();
-  expect($('.send-none').textContent).toContain('pair a phone or another computer');
-  expect($('.send-to')).toBeNull();
+  expect(el('.send-none').textContent).toContain('pair a phone or another computer');
+  expect(el('.send-to')).toBeNull();
 });
 
 test('files are chosen, each once, and taken away', async () => {
@@ -176,14 +176,14 @@ test('files are chosen, each once, and taken away', async () => {
 test('files are dropped, anywhere in the window', async () => {
   await openSend();
   expect(await drag('dragover', ['a.pdf'])).toBe(true);
-  expect($('.send-drop').classList.contains('dragging')).toBe(true);
+  expect(el('.send-drop').classList.contains('dragging')).toBe(true);
   await drag('dragleave', ['a.pdf'], { to: document.body });
-  expect($('.send-drop').classList.contains('dragging')).toBe(true);
+  expect(el('.send-drop').classList.contains('dragging')).toBe(true);
   await drag('dragleave', ['a.pdf']);
-  expect($('.send-drop').classList.contains('dragging')).toBe(false);
+  expect(el('.send-drop').classList.contains('dragging')).toBe(false);
   await drag('dragover', ['a.pdf']);
   await drag('drop', ['a.pdf', 'b.mp4']);
-  expect($('.send-drop').classList.contains('dragging')).toBe(false);
+  expect(el('.send-drop').classList.contains('dragging')).toBe(false);
   expect(texts('.send-file-name')).toEqual(['a.pdf', 'b.mp4']);
   expect(await drag('drop', [], { types: ['text/plain'] })).toBe(false);
   expect(await drag('drop', [], { types: [] })).toBe(false);
@@ -197,7 +197,7 @@ test('what cannot go is said beside it, and stops the send until it is removed',
   expect(texts('.send-file.problem')).toEqual(['photos is a folder: send its files, or a zip of it', 'picture.png is not a file of this computer']);
   await write('Hi');
   await go();
-  expect($('.gg-dialog-error').textContent).toBe('photos is a folder: send its files, or a zip of it');
+  expect(el('.gg-dialog-error').textContent).toBe('photos is a folder: send its files, or a zip of it');
   await click(button('Remove photos'));
   await click(button('Remove picture.png'));
   await go();
@@ -212,47 +212,47 @@ const sent = (extra: Partial<UserNotification> = {}): UserNotification => ({
 test('what came is opened there, and read; no session opens', async () => {
   items = [sent()];
   await openWindow();
-  expect([$('.notif-open').title, $('.notif-about').textContent]).toEqual(['Open it', 'a.pdf']);
-  await click($('.notif-open'));
-  expect([$('.send-dialog h3').textContent, $('.sent-text').textContent, texts('.send-file-name')]).toEqual(['From Phone', 'Look at this', ['a.pdf']]);
+  expect([el('.notif-open').title, el('.notif-about').textContent]).toEqual(['Open it', 'a.pdf']);
+  await click(el('.notif-open'));
+  expect([el('.send-dialog h3').textContent, el('.sent-text').textContent, texts('.send-file-name')]).toEqual(['From Phone', 'Look at this', ['a.pdf']]);
   expect(api.moveNotifications).toHaveBeenCalledWith([7], 'read');
   expect(api.openNotification).not.toHaveBeenCalled();
   await click(button('Copy text'));
   expect(api.writeClipboard).toHaveBeenCalledWith('Look at this');
   expect(button('Copied')).toBeDefined();
   await click(button('Close'));
-  expect($('.send-dialog')).toBeNull();
+  expect(el('.send-dialog')).toBeNull();
 });
 
 test('one read before is only opened, and may have files alone', async () => {
   items = [sent({ box: 'read', body: '', files: [{ id: 'f1', name: 'a.pdf', size: 2048 }, { id: 'f2', name: 'old.zip', size: 1, gone: true }] })];
   await openWindow();
-  expect($('.notif-about').textContent).toBe('2 files');
-  await click($('.notif-open'));
+  expect(el('.notif-about').textContent).toBe('2 files');
+  await click(el('.notif-open'));
   expect(api.moveNotifications).not.toHaveBeenCalled();
-  expect($('.sent-text')).toBeNull();
+  expect(el('.sent-text')).toBeNull();
   expect(texts('.send-file')).toEqual(['a.pdf2 KBSave…', 'old.zipNo longer available']);
 });
 
 test('a text alone has no files under it', async () => {
   items = [sent({ files: [] })];
   await openWindow();
-  await click($('.notif-open'));
-  expect($('.send-files')).toBeNull();
+  await click(el('.notif-open'));
+  expect(el('.send-files')).toBeNull();
 });
 
 test('its file is saved where the user says, then shown there', async () => {
   items = [sent()];
   await openWindow();
-  await click($('.notif-open'));
+  await click(el('.notif-open'));
   await click(button('Save a.pdf'));
-  expect([button('Show in folder'), $('.send-file-problem')]).toEqual([undefined, null]);
+  expect([button('Show in folder'), el('.send-file-problem')]).toEqual([undefined, null]);
   api.saveSentFile.mockResolvedValueOnce({ error: 'a.pdf was not saved: the disk is full' });
   await click(button('Save a.pdf'));
-  expect($('.send-file-problem').textContent).toBe('a.pdf was not saved: the disk is full');
+  expect(el('.send-file-problem').textContent).toBe('a.pdf was not saved: the disk is full');
   api.saveSentFile.mockResolvedValueOnce({ saved: '/Downloads/a.pdf' });
   await click(button('Save a.pdf'));
-  expect($('.send-file-problem')).toBeNull();
+  expect(el('.send-file-problem')).toBeNull();
   await click(button('Show in folder'));
   expect(api.revealFile).toHaveBeenCalledWith('/Downloads/a.pdf');
 });

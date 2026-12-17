@@ -20,13 +20,16 @@
 
 import path from 'path';
 import { turnOf, COMMAND_TEXT } from './prompt-improver';
-import type { FollowedSession, LiveSessionState } from './session-control-live';
+import type { FollowedSession } from './session-control-live';
 import { createLiveSessions } from './session-control-live';
+import type { Message } from './session-control-read';
+import { SessionReads, isOpenProject } from './session-control-read';
 import type { PlanTools } from './session-control-tools';
 import { TOOLS, createPlanControl, readArguments } from './session-control-tools';
 import { checkUiSource, uiGuide } from './genui-source';
 import * as genUiStore from './genui-store';
 import type { GenUiRecord } from '../common/genui-types';
+import type { CachedSession, Cli, ControlLiveState, Project, ProjectFolder, ProjectSessionRow, SessionMeta, Track } from './session-control-types';
 import type { SquadMember, SquadStore } from './squad-store';
 import type { SentNotification } from './notification-center-types';
 
@@ -37,76 +40,6 @@ interface SessionConfig {
   resolveOptions(cli: string, defaults: unknown, overrides: unknown): Record<string, unknown>;
 }
 const sessionConfig = require('../../shared/src/session-config') as SessionConfig;
-
-type Cli = 'claude' | 'codex' | 'opencode';
-
-/** db.js's meta of a session. */
-interface SessionMeta {
-  name?: string | null;
-  squadId?: string | null;
-  squadName?: string | null;
-  launchedBy?: string | null;
-  projectId?: string | null;
-  trackId?: string | null;
-}
-
-/** The session-states.js entry of a live session, as this module reads it. */
-interface ControlLiveState extends LiveSessionState {
-  sessionId: string;
-  type?: string;
-  projectPath: string;
-  runtime?: Cli;
-  projectId?: string | null;
-  trackId?: string | null;
-}
-
-/** A session's row, as list_sessions shows it: from db.js's cache, or from the app's project rows. */
-interface SessionRow {
-  sessionId: string;
-  name?: string | null;
-  squadName?: string | null;
-  launchedBy?: string | null;
-  aiTitle?: string | null;
-  summary?: string | null;
-  firstPrompt?: string | null;
-  runtime?: string | null;
-  projectPath?: string | null;
-}
-
-interface CachedSession {
-  aiTitle?: string | null;
-  summary?: string | null;
-  firstPrompt?: string | null;
-  runtime?: string | null;
-  projectPath?: string | null;
-}
-
-/** A row of projects.listProjectSessions. */
-interface ProjectSessionRow extends SessionRow {
-  projectId?: string | null;
-  archived?: boolean;
-  type?: string;
-  modified?: string | number | Date | null;
-}
-
-interface Project {
-  id: string;
-  name: string;
-  root: string;
-  status?: string;
-  defaultCwd?: string | null;
-}
-
-interface Track {
-  id: string;
-  name: string;
-  cwd?: string | null;
-}
-
-interface ProjectFolder {
-  path: string;
-  mode?: string;
-}
 
 interface SquadMemberRow {
   sessionId: string;
@@ -214,7 +147,6 @@ const PARENT = 'parent';
 const RESERVED_NAMES = [LEAD, ALL, OWNER, PARENT];
 const DEFAULT_CLI = 'claude';
 const CLI_NAMES = { claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' };
-const MAX_PROJECT_SESSIONS = 50;
 
 const NOT_OPEN = 'This session is not open in Axiboard. Open it there to use these tools.';
 const TOOLS_OFF = "Axiboard's tools are turned off for this folder.";
@@ -290,9 +222,6 @@ function launchOptions(cli: Cli, settings: FolderSettings, { model, effort }: { 
 }
 
 // --- Projects and folders ---
-
-// Projects have no other closed state: one that is done is an archived one.
-const isOpenProject = (project: Project): boolean => project.status !== 'done';
 
 const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 // Either may be missing: a session's folder, or a project's or track's own.
@@ -384,7 +313,7 @@ export function createSessionControl({
   // --- Squads ---
 
   /** A session's current id, if the caller may see it: one of its squad, or itself. */
-  function reachableId(caller: FollowedSession, givenId: string): string {
+  function reachableId(caller: { id: string }, givenId: string): string {
     const id = live.currentId(givenId);
     const squadId = db.getMeta(caller.id)?.squadId;
     if (id !== caller.id && (!squadId || db.getMeta(id)?.squadId !== squadId)) refuse(NOT_IN_SQUAD);
@@ -614,90 +543,12 @@ export function createSessionControl({
     return start;
   }
 
-  // --- The other tools ---
+  // --- The other tools (those that list and read are in session-control-read.ts) ---
 
-  function listProjects() {
-    return projects.listProjects().filter(isOpenProject).map((project) => {
-      const startFolder = (trackId: string | null): string => projects.resolveScheduleContext({ projectId: project.id, trackId }).target.projectPath;
-      return {
-        id: project.id,
-        name: project.name,
-        root: project.root,
-        defaultFolder: startFolder(null),
-        folders: projects.listProjectFolders(project.id).map(({ path: folder, mode }) => ({ path: folder, mode })),
-        tracks: projects.listTracks(project.id).map(({ id, name }) => ({ id, name, folder: startFolder(id) })),
-      };
-    });
-  }
-
-  /** A session's row for list_sessions. Its title is the one its row has in the app. */
-  function listed(row: SessionRow, project: Project | null | undefined) {
-    return {
-      sessionId: row.sessionId,
-      name: row.squadName || null,
-      title: row.name || row.aiTitle || row.summary || row.firstPrompt || null,
-      cli: row.runtime || null,
-      projectId: project?.id ?? null,
-      projectName: project?.name ?? null,
-      folder: row.projectPath || null,
-      launchedBy: row.launchedBy || null,
-      state: live.stateOf(row.sessionId),
-    };
-  }
-
-  /** What is known about a session, open or ended, as a row of the app has it. */
-  function rowOf(sessionId: string) {
-    const { name, squadName, launchedBy }: SessionMeta = db.getMeta(sessionId) ?? {};
-    const { aiTitle, summary, firstPrompt, ...cached }: CachedSession = db.getCachedSessionInfo(sessionId) ?? {};
-    const { runtime, projectPath } = liveState(sessionId) ?? cached;
-    return {
-      sessionId, name, squadName, launchedBy, aiTitle, summary, firstPrompt, projectPath,
-      // A row from before the CLI was recorded is Claude's.
-      runtime: runtime || (projectPath ? DEFAULT_CLI : null),
-    };
-  }
-
-  function listSessions(caller: FollowedSession, { scope }: { scope: string }) {
-    if (scope === 'project') {
-      const { project } = placeOf(caller.id, rowOf(caller.id).projectPath);
-      return project ? listProjectSessions(project) : [];
-    }
-    const squadId = db.getMeta(caller.id)?.squadId;
-    const ids = squadId ? db.squadMembers(squadId).map(member => member.sessionId) : [caller.id];
-    const held = squadId ? squads.claims(squadId) : [];
-    // In the squad, what each one does and the files it holds (design 9).
-    return ids.map(rowOf).map(row => ({
-      ...listed(row, placeOf(row.sessionId, row.projectPath).project),
-      status: squadId && row.squadName ? squads.statusOf(squadId, row.squadName) : null,
-      claims: held.filter(claim => claim.by === row.squadName).map(({ path: claimed, until }) => ({ path: claimed, until })),
-    }));
-  }
-
-  /**
-   * The running ones first, then the most recent. Plain terminals are not
-   * sessions of an agent. The app's rows follow links, so a root or a folder
-   * replaced by one brings in sessions of other places. Each row is placed
-   * again in the app's order, without following them: by the project it names,
-   * if there is one, or else by its folder as it is written. This is not
-   * placeOf, which takes what is saved before the live state: a session that
-   * was moved before it had a transcript would be in no list.
-   */
-  function listProjectSessions(project: Project) {
-    const known = projects.listProjects();
-    const projectOf = (row: ProjectSessionRow): Project | null | undefined => known.find(({ id }) => id === row.projectId) || projectByFolder(known, row.projectPath);
-    const running = new Set(liveStates().filter(session => !session.exited).map(session => session.sessionId));
-    return projects.listProjectSessions(project.id)
-      .filter(row => !row.archived && row.type !== 'terminal' && projectOf(row)?.id === project.id)
-      .sort((a, b) => Number(running.has(b.sessionId)) - Number(running.has(a.sessionId)) || new Date(b.modified || 0).getTime() - new Date(a.modified || 0).getTime())
-      .slice(0, MAX_PROJECT_SESSIONS)
-      .map(row => listed(row, project));
-  }
-
-  async function readSession(caller: FollowedSession, { sessionId, last }: { sessionId: string; last: number }) {
-    const { messages, error } = await readTail(reachableId(caller, sessionId), last);
-    if (error) refuse(error);
-    return messages;
-  }
+  const reads = new SessionReads({
+    db, projects, squads, liveState, liveStates, readTail, projectByFolder, refuse,
+    stateOf: live.stateOf, projectOf: (id, folder) => placeOf(id, folder).project, readableId: reachableId,
+  });
 
   async function waitForSessions(caller: FollowedSession, { sessionIds, until, timeoutSeconds }: { sessionIds: string[]; until?: string; timeoutSeconds: number }, signal?: AbortSignal) {
     const ids = sessionIds.map(id => reachableId(caller, id));
@@ -722,7 +573,7 @@ export function createSessionControl({
    * and for the other CLIs, it is over.
    */
   async function stopEndedOne(id: string): Promise<{ stopped: true; automations?: unknown }> {
-    const { runtime, projectPath } = rowOf(id);
+    const { runtime, projectPath } = reads.rowOf(id);
     if (runtime !== 'opencode') return { stopped: true };
     let result: Awaited<ReturnType<typeof stopEnded>>;
     try {
@@ -785,7 +636,7 @@ export function createSessionControl({
   /** story.md of a squad, with its members as list_sessions sees them now. */
   function writeStory(squadId: string): string {
     const members: SquadMember[] = db.squadMembers(squadId).map(({ sessionId, squadName }) => {
-      const row = rowOf(sessionId);
+      const row = reads.rowOf(sessionId);
       return { name: squadName, cli: row.runtime, project: placeOf(sessionId, row.projectPath).project?.name ?? null, state: live.stateOf(sessionId) };
     });
     return squads.writeStory(squadId, members);
@@ -870,8 +721,7 @@ export function createSessionControl({
     if (problems.length) {
       refuse(`The interface was not shown: ${problems.length === 1 ? 'one thing is' : `${problems.length} things are`} wrong with the source. Fix ${problems.length === 1 ? 'it' : 'them'} and call show_ui again.\n${problems.map(problem => `- ${problem}`).join('\n')}`);
     }
-    const { project } = placeOf(caller.id, rowOf(caller.id).projectPath);
-    const { id } = genUi.save({ sessionId: caller.id, projectId: project?.id ?? null, title, source: ui });
+    const { id } = genUi.save({ sessionId: caller.id, projectId: reads.projectOfSession(caller.id)?.id ?? null, title, source: ui });
     return `Shown to the user in Axiboard: axiboard-ui://${id} (${title})\nWhat the user does in it reaches you as a new message.`;
   }
 
@@ -889,15 +739,15 @@ export function createSessionControl({
 
   // Each tool's arguments are what readArguments checked against its schema.
   const { readPlan, updatePlan } = createPlanControl({
-    plans, listProjects: () => projects.listProjects(), refuse, projectOf: id => placeOf(id, rowOf(id).projectPath).project,
+    plans, listProjects: () => projects.listProjects(), refuse, projectOf: id => reads.projectOfSession(id),
   });
   type Tool = (caller: FollowedSession, args: never, signal?: AbortSignal) => unknown;
   const TEXT_TOOLS = new Set(['ui_reference', 'show_ui']);
   const run: Record<string, Tool> = {
-    list_projects: listProjects,
-    list_sessions: listSessions,
+    list_projects: () => reads.listProjects(),
+    list_sessions: (caller, args) => reads.listSessions(caller, args),
     start_session: startInTurn,
-    read_session: readSession,
+    read_session: (caller, args) => reads.readSession(caller, args),
     wait_for_sessions: waitForSessions,
     stop_session: stopOne,
     send_message: sendMessage,
@@ -938,12 +788,6 @@ export function createSessionControl({
 export type SessionControl = ReturnType<typeof createSessionControl>;
 
 // --- The last messages of a conversation ---
-
-/** A message of a conversation, as the tools give it. */
-interface Message {
-  role: string;
-  text: string;
-}
 
 /** A viewer entry of a transcript (transcript-reader.js), as far as it is read here. */
 interface Entry {

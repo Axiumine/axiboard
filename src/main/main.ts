@@ -23,7 +23,7 @@ import { watchPages } from './app/page-crash';
 import { createScheduleClock } from './app/schedule-clock';
 import { attempt, runStartup, runSteps } from './app/steps';
 type OpenedFilesState = ReturnType<typeof import('./opened-files').normalizeOpenedFiles>;
-import type { CatalogLocalScanner, CbmClientModule, CbmLocatorModule, CommandCatalogOptions, DbModule, ElectronMain, GlobalSettings, HarnessesModule, KnowledgeModule, LauncherDeps, LaunchErrorOptions, McpGraphArg, ControlDeps, MainSession, ProcessOwner, SessionMetaRow, ProjectSettings, ProjectWindowsDeps, ScheduleRunnerModule, SessionTools, SpawnPtyArgs, SessionIndexerModule, SidebarOptions } from './main-types';
+import type { CatalogLocalScanner, CbmClientModule, CbmLocatorModule, CommandCatalogOptions, DbModule, ElectronMain, GlobalSettings, HarnessesModule, KnowledgeModule, LauncherDeps, LaunchErrorOptions, ControlDeps, MainSession, ProcessOwner, ProjectSettings, ProjectWindowsDeps, ScheduleRunnerModule, SpawnPtyArgs, SessionIndexerModule, SidebarOptions } from './main-types';
 
 const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, Notification, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session: electronSession, shell, ShareMenu, webContents } = require('electron') as ElectronMain;
 // Capture every IPC handler as it is registered, so the remote-access server
@@ -50,15 +50,14 @@ const PromptImproverModel = require('../../shared/src/prompt-improver-model') as
 const { markBusy, markIdle, applyStatusReport, isOwnStatusReport, takeStatusRecords } = require('./cli-state') as typeof import('./cli-state');
 const { createTerminalFanout } = require('./terminal-fanout') as typeof import('./terminal-fanout');
 const { createSessionLauncher } = require('./remote-launch') as typeof import('./remote-launch');
-const { createSessionControl, lastMessages, STOP_NOT_CONFIRMED } = require('./session-control') as typeof import('./session-control');
+const { createSessionControl, STOP_NOT_CONFIRMED } = require('./session-control') as typeof import('./session-control');
 const { createControlTokens } = require('./session-control-tokens') as typeof import('./session-control-tokens');
 const { createMcpHttpServer, createRpcHandler } = require('./session-control-mcp') as typeof import('./session-control-mcp');
 const { createOpencodeTools } = require('./opencode-tools') as typeof import('./opencode-tools');
-const { newMessageId } = require('./opencode-sessions') as typeof import('./opencode-sessions');
 const { createSquadStore } = require('./squad-store') as typeof import('./squad-store');
 const { createSquadDelivery } = require('./squad-delivery') as typeof import('./squad-delivery');
 const { startSquad } = require('./squad-launch') as typeof import('./squad-launch');
-const { isTokenVar, newLaunchId, sessionMcpOptions, removeSessionMcpFiles, removeLaunchFiles, withoutToken } = require('./session-mcp-config') as typeof import('./session-mcp-config');
+const { isTokenVar, withoutToken } = require('./session-mcp-config') as typeof import('./session-mcp-config');
 const { launchedClaudeSettings, guardHooks, writeGuardRules, followGuardRules } = require('./launched-settings') as typeof import('./launched-settings');
 const { createSessionNotices } = require('./session-notices') as typeof import('./session-notices');
 const { createAlertCentre } = require('./app/session-alert-wiring') as import('./app/session-alert-wiring-types').AlertWiringModule;
@@ -1573,205 +1572,9 @@ const sessionLauncher = createSessionLauncher({
   resolveScheduleLaunch: (id) => projects.resolveScheduleLaunch(id) as ReturnType<NonNullable<LauncherDeps['resolveScheduleLaunch']>>,
 });
 
-// --- Axiboard's tools for sessions (session-control.js) ---
-// What a running session may do to others. Claude and Codex use them through a
-// local MCP server (session-control-mcp.js), each session with its own token
-// (session-control-tokens.js).
-
-/** The sessions the Sessions tab shows in a project, its tracks' too. */
-function projectSessionRows(projectId: string) {
-  const node = projects.buildProjectTree(false).projects.find(project => project.id === projectId);
-  return node ? [...node.sessions, ...node.tracks.flatMap(track => track.sessions)] : [];
-}
-
-/** Are there sessions, archived ones too, in a folder written exactly like this? Plain terminals are not sessions. */
-function folderHasSessions(folder: string) {
-  return buildProjectsFromCache(true)
-    .some(entry => entry.projectPath === folder && entry.sessions.some(session => session.type !== 'terminal'));
-}
-
-/** A session's last messages. A read error is thrown: its text may show a path, so the core only logs it. */
-async function readLastMessages(sessionId: string, count: number) {
-  const row = getCachedSession(sessionId);
-  if (!row) return { messages: [] }; // it has no transcript yet
-  const { id } = getHarness(row.runtime);
-  return { messages: await transcripts.lastMessages(row, count, (entries, n) => lastMessages(entries as Parameters<typeof lastMessages>[0], n, id)) };
-}
-
-/** A live session as session-states.js shows it, by its current id, or null. */
-function liveStateOf(id: string) {
-  return sessionStates(activeSessions).find(session => session.sessionId === id) || null;
-}
-
-/** Can a running session read its squad's messages: does it have Axiboard's tools now? */
-function sessionHasTools(id: string) {
-  const state = liveStateOf(id);
-  if (!state || state.exited || state.type !== 'cli' || !effectiveSettings(state.projectPath).agentSessions) return false;
-  // Claude's and Codex's token stops working when the session ends, or the server moves to another port.
-  return state.runtime === 'opencode' ? opencodeTools.hasTools(id) : !!dbModule.getMeta(id)?.controlTokenHash;
-}
-
-/** What squad-delivery.js needs to know of a session, by its current id. */
-function deliveryState(id: string) {
-  const state = liveStateOf(id);
-  if (!state || state.exited || state.type !== 'cli') return { live: false };
-  return {
-    live: true, busy: state.busy || state.subagents, attention: state.attention, exited: false,
-    channel: state.runtime === 'opencode' ? 'api' : 'terminal',
-  };
-}
-
-// Type into the terminal of a running session, by its current id (app/terminal-io.ts).
-// main.js's state is read when a line is typed.
-const { typeIntoSession } = require('./app/terminal-io').createTypeIntoSession(() => ({ activeSessions }));
-
-// The squads' messages (squad-store.js) and the lines that wake a session to
-// read them (squad-delivery.js): typed into Claude's and Codex's terminal,
-// sent to OpenCode through its service (opencode-tools.js), never typed there.
-const squadStore = createSquadStore({ dir: path.join(dbModule.DATA_DIR, 'squads') });
-const squadDelivery = createSquadDelivery({
-  stateOf: deliveryState,
-  write: typeIntoSession,
-  confirmIdle: async id => (await opencodeTools.state(id)) === 'idle',
-  sendPrompt: (id, line, messageId) => opencodeTools.prompt(id, line, messageId as string),
-  findPrompt: (id, messageId) => opencodeTools.findPrompt(id, messageId as string),
-  newMessageId,
-});
-
-/**
- * Gives the folder a new Claude session starts in the answer Claude Code keeps
- * for its caller's folder about external CLAUDE.md imports (claude-trust.js),
- * so that it does not ask again there. Never throws.
- */
-async function carryClaudeAnswers(from: string, to: string) {
-  for (const file of claudeConfigFiles()) {
-    const result = await claudeTrust.copyIncludesDecision(from, to, { file }) as { error?: string; keys: string[] };
-    if (result.error) log.warn(`[trust] could not carry Claude Code's answer about CLAUDE.md imports: ${result.error}`);
-    else if (result.keys.length) log.info(`[trust] Claude Code's answer about CLAUDE.md imports now also applies to ${result.keys.join(', ')}`);
-  }
-}
-
-const sessionControl = createSessionControl({
-  launcher: sessionLauncher as ControlDeps['launcher'],
-  db: dbModule,
-  projects: {
-    listProjects: dbModule.listProjects,
-    listProjectFolders: dbModule.listProjectFolders,
-    listTracks: dbModule.listTracks,
-    resolveScheduleContext: projects.resolveScheduleContext as ControlDeps['projects']['resolveScheduleContext'],
-    isInside: projects.isInside,
-    listProjectSessions: projectSessionRows as unknown as ControlDeps['projects']['listProjectSessions'],
-    hasSessions: folderHasSessions,
-  },
-  liveStates: () => sessionStates(activeSessions) as ReturnType<ControlDeps['liveStates']>,
-  liveState: liveStateOf as ControlDeps['liveState'],
-  readTail: readLastMessages,
-  stopSession: async id => getHandler('stop-session')!.fn(null, id) as Awaited<ReturnType<ControlDeps['stopSession']>>,
-  // What OpenCode's service says a session does, for the waits, and the stop there of
-  // one whose terminal has closed (opencode-tools.js).
-  agentState: id => opencodeTools.state(id),
-  stopEnded: (id, folder) => opencodeTools.stopEnded(id, folder),
-  settingsFor: effectiveSettings,
-  isCliEnabled: cli => !disabledHarnessIds().has(cli),
-  newId: () => require('crypto').randomUUID(),
-  log,
-  squads: squadStore,
-  wake: (id, line) => squadDelivery.enqueue(id, line),
-  hasTools: sessionHasTools,
-  notify: (id, sent) => userNotifications.send(id, sent),
-  createWorktree: (projectId, spec) => createProjectWorktree(projectId, spec) as ReturnType<ControlDeps['createWorktree']>,
-  carryClaudeAnswers,
-  // read_plan and update_plan: the projects' plans in the database (plan-store.ts).
-  plans: projects.planTools(),
-});
-addSink((channel, args) => sessionControl.onLiveEvent(channel, args));
-
-// What may change whether a session can take a wake line now, and its new ids.
-const DELIVERY_EVENTS = new Set(['cli-busy-state', 'cli-subagent-state', 'terminal-notification', 'process-exited']);
-addSink((channel, [id, newId] = []) => {
-  if (channel === 'session-detected' || channel === 'session-forked') {
-    squadDelivery.rekey(id as string, newId as string);
-    squadDelivery.onStateChange(newId as string);
-  } else if (DELIVERY_EVENTS.has(channel)) {
-    squadDelivery.onStateChange(id as string);
-  }
-});
-
-const sessionControlTokens = createControlTokens({ db: dbModule });
-const sessionControlServer = createMcpHttpServer({
-  control: sessionControl, tokens: sessionControlTokens, log, appVersion: app.getVersion(),
-});
-
-// OpenCode gets them from the app instead, on a connection to its shared
-// service, where its sessions are known by their ids (opencode-tools.js).
-// rekey is also handed a 'session-detected' event's arguments as they come (old id, new id).
-const opencodeTools: ReturnType<typeof createOpencodeTools> & { rekey(...args: unknown[]): void } = createOpencodeTools({
-  dataDir: dbModule.DATA_DIR,
-  home: os.homedir(),
-  harness: () => getHarness('opencode') as Harness & ReturnType<Parameters<typeof createOpencodeTools>[0]['harness']>,
-  handleRpc: createRpcHandler({ control: sessionControl, log, appVersion: app.getVersion() }),
-  checkCaller: id => sessionControl.checkCaller(id),
-  settingsFor: folder => effectiveSettings(folder),
-  sessions: activeSessions,
-  emit,
-  texts: { has: id => !!getMeta(id)?.opencodeText, set: (id, written) => dbModule.setOpencodeText(id, written) },
-  log,
-});
-addSink((channel, args) => {
-  if (channel === 'session-detected') opencodeTools.rekey(...args);
-});
-// Over once the server has started, or cannot (its url() is then ''). Never rejects.
-let sessionControlReady = Promise.resolve();
-let sessionControlStopped = false; // for good, when the app quits
-
-// The sessions herdr-core keeps running know only the port they started with.
-const CONTROL_PORT_KEY = 'agentSessions:port';
-
-function savedControlPort() {
-  const port = getSetting(CONTROL_PORT_KEY) as number;
-  return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : null;
-}
-
-/** Start the server, on the same port as last time if it is free, once the sessions herdr-core kept are known. */
-async function startSessionControl() {
-  try {
-    await sessionsReady;
-    if (sessionControlStopped) return;
-    removeEndedMcpFiles();
-    opencodeTools.removeOldLaunches();
-    const savedPort = savedControlPort();
-    const port = await sessionControlServer.start(savedPort ?? 0);
-    if (!sessionControlStopped) {
-      keepControlPort(port, savedPort);
-      return;
-    }
-  } catch (err) {
-    if (!sessionControlStopped) log.error('[session-control] the MCP server could not start', err);
-  }
-  // It may be open: the app is quitting, or its port could not be kept. It stops
-  // listening at once, and sessionControlReady must not wait for its connections.
-  void sessionControlServer.stop();
-}
-
-/**
- * Sessions that are still running go on sending their tokens to the old port,
- * where another program may listen now: none of those tokens may work on the
- * new one. This runs before any request, because nothing else can run between
- * the start of the server and this. If any of it fails, the server must stop:
- * the old tokens would work, or the next start would not know of this port.
- */
-function keepControlPort(port: number, savedPort: number | null) {
-  if (port === savedPort) return;
-  if (savedPort !== null) dbModule.clearControlTokenHashes();
-  setSetting(CONTROL_PORT_KEY, port);
-}
-
-/** For the quit, which does not wait for it. Nothing starts the server again, not even a start in progress. */
-function stopSessionControl() {
-  sessionControlStopped = true;
-  void sessionControlServer.stop();
-  opencodeTools.close();
-}
+// --- Axiboard's tools for sessions (app/session-control-wiring.ts) ---
+// What a running session may do to others, and the MCP server through which
+// Claude and Codex ask for it. main.ts's state is read when something happens.
 
 /** Where the sessions' own MCP configs are (session-mcp-config.js). */
 function sessionMcpDir() {
@@ -1782,100 +1585,27 @@ function sessionMcpDir() {
 // (recordedIds), or null when they are not all known.
 let keptSessionIds: string[] | null = null;
 
-/**
- * Remove the files of sessions that ended while the app was closed. Only at the
- * start, before the server runs: a launch that makes a file waits for that
- * (sessionControlReady), so there can be no new file here. Without every id
- * from herdr-core, nothing says which processes still use theirs: all stay.
- */
-function removeEndedMcpFiles() {
-  if (!keptSessionIds) return;
-  const open = [...activeSessions].flatMap(([id, session]) => [id, session.realSessionId, session.tools?.launchId]);
-  try {
-    removeSessionMcpFiles(sessionMcpDir(), [...keptSessionIds, ...open] as string[]);
-  } catch (err) {
-    log.error('[session-control] could not remove the files of ended sessions', err);
-  }
-}
-
-// OpenCode does not get its tools when it starts.
-const CLIS_WITH_TOOLS = new Set(['claude', 'codex']);
-
-/**
- * Give a session that is about to start Axiboard's tools. Returns null when
- * it starts without them, or
- *   options, env  for its CLI (session-mcp-config.js); Codex's token is in `env`
- *   token         only to keep it out of an error
- *   tools         what endTools needs when the session ends, or does not start:
- *                 { launchId, tokenHash }. Claude's file has the launch's id,
- *                 and the token is known by its hash, so that neither depends
- *                 on the session's id, which may change. Codex has no file
- *
- * Nothing here may keep a session from starting. After an error, what was made
- * is undone, and it starts without the tools.
- */
-function giveTools(sessionId: string, { harnessId, projectPath, graph }: { harnessId: string; projectPath: string; graph?: McpGraphArg }) {
-  if (!CLIS_WITH_TOOLS.has(harnessId)) return null;
-  let isIssued = false;
-  let token: string | null = null;
-  try {
-    const url = effectiveSettings(projectPath).agentSessions ? sessionControlServer.url() : '';
-    if (!url) return null;
-    const proxyBypass = harnessId === 'claude' ? new URL(url).host : '127.0.0.1';
-    // noinspection JSUnusedAssignment
-    isIssued = true; // even if it fails: it may have replaced the old one
-    token = sessionControlTokens.issue(sessionId);
-    const { controlTokenHash: tokenHash } = getMeta(sessionId) as SessionMetaRow;
-    const dir = sessionMcpDir();
-    const launchId = harnessId === 'claude' ? newLaunchId(dir, sessionId) : null;
-    // The file comes last: nothing after it can fail.
-    const { env, ...options } = sessionMcpOptions({ harnessId, url, token, graph, dir, sessionId: launchId as string });
-    return { options, env, token, proxyBypass, tools: { launchId, tokenHash } };
-  } catch (err) {
-    log.error(`[session-control] ${sessionId} starts without Axiboard's tools: ${withoutToken((err as Error).message, token)}`);
-  }
-  try {
-    if (isIssued) dbModule.setControlTokenHash(sessionId, null);
-  } catch (err) {
-    log.error(`[session-control] could not undo the token of ${sessionId}`, err);
-  }
-  return null;
-}
-
-/**
- * The end of what giveTools made: the token stops working and the file is
- * removed. They are only this process's, also when the same session has been
- * started again. Never throws. While the app quits, the database may already be
- * closed: what is left there is of no use to anybody.
- */
-function endTools(tools: SessionTools | null | undefined) {
-  if (!tools) return;
-  const steps = [
-    () => dbModule.clearControlTokenHash(tools.tokenHash),
-    () => { if (tools.launchId) removeLaunchFiles(sessionMcpDir(), tools.launchId); },
-  ];
-  for (const step of steps) {
-    try { step(); } catch (err) {
-      if (!appIsQuitting) log.error("[session-control] could not remove a session's token or file", err);
-    }
-  }
-}
-
-// What the closing of the last window stopped, until its exit comes. These
-// sessions have left activeSessions, and the app may quit before their exits.
-const stoppedSessions = new Set<MainSession>();
-
-/**
- * End a session's tools, at its exit or at the quit, whichever comes first. Only
- * once: after that, another process may have a file with the same name.
- */
-function endSessionTools(session: MainSession) {
-  stoppedSessions.delete(session);
-  const { tools } = session;
-  session.tools = null;
-  endTools(tools);
-  if (session.opencode) opencodeTools.exited(session);
-}
+const sessionTools = new (require('./app/session-control-wiring') as typeof import('./app/session-control-wiring')).SessionControlWiring({
+  make: { createSessionControl, createControlTokens, createMcpHttpServer, createRpcHandler, createOpencodeTools, createSquadStore, createSquadDelivery },
+  app, log, db: dbModule, projects, activeSessions, sessionStates, launcher: sessionLauncher, emit, addSink, getSetting, setSetting, getHarness, buildProjectsFromCache,
+  settingsFor: effectiveSettings, isCliEnabled: cli => !disabledHarnessIds().has(cli), mcpDir: sessionMcpDir,
+  sessionsReady: () => sessionsReady, keptSessionIds: () => keptSessionIds, isQuitting: () => appIsQuitting,
+  stopSession: async id => getHandler('stop-session')!.fn(null, id) as Awaited<ReturnType<ControlDeps['stopSession']>>,
+  notify: (id, sent) => userNotifications.send(id, sent),
+  createWorktree: (projectId, spec) => createProjectWorktree(projectId, spec),
+  claudeConfigFiles: () => claudeConfigFiles(), copyIncludesDecision: (...args) => claudeTrust.copyIncludesDecision(...args),
+  async readMessages(sessionId, count, fold) {
+    const row = getCachedSession(sessionId);
+    if (!row) return []; // it has no transcript yet
+    const { id } = getHarness(row.runtime);
+    return transcripts.lastMessages(row, count, (entries, n) => fold(entries, n, id));
+  },
+});
+const { control: sessionControl, delivery: squadDelivery, opencode: opencodeTools } = sessionTools;
+const { giveTools, endTools, endSessionTools, stoppedSessions } = sessionTools.server;
+const { CLIS_WITH_TOOLS } = require('./app/session-tools-server') as typeof import('./app/session-tools-server');
+// Over once the server has started, or cannot (its url() is then ''). Never rejects.
+let sessionControlReady = Promise.resolve();
 
 /** At the quit: the sessions that stop with the app are killed, each on its own. Those in herdr-core are left running: Axiboard only stops viewing them, and the next start finds them again. */
 function stopSessions() {
@@ -2339,7 +2069,7 @@ app.whenReady().then(() => runStartup(log, [
   // The IDE bridge first: it may have servers of kept sessions, and diffs that wait for them.
   ['IDE bridge', startIdeBridge],
   ['terminals', startTerminals],
-  ['session control', () => { sessionControlReady = startSessionControl(); }],
+  ['session control', () => { sessionControlReady = sessionTools.server.start(); }],
   ['window', createWindow],
   // The files the system opened Axiboard with, in front of the main window.
   ['launch files', openLaunchFiles],
@@ -2380,7 +2110,7 @@ app.on('before-quit', (event) => {
     ['open windows', freezeOpenWindows],
     ['phone tunnels', () => remoteTunnels.stop()],
     ['phone server', () => remoteServer.stop()],
-    ['session control', stopSessionControl],
+    ['session control', () => sessionTools.server.stop()],
     ['installers', () => installerRunner.stopAll()],
     ['code graph watch', () => knowledge.stopWatching()],
     ['code graph', () => cbmClient.stop()],

@@ -127,16 +127,14 @@ function createElectron({ platform, packaged, userData, appPath, calls = [] }) {
     encryptString: (text) => Buffer.from(`enc:${text}`),
     decryptString: (buffer) => buffer.toString().replace(/^enc:/, ''),
   };
-  /** A system notification: `made` has each one built, with what was done to it. */
+  /** A system notification, with what was done to it. */
   class Notification extends EventEmitter {
-    static made = [];
     static isSupported() { return true; }
     constructor(options) {
       super();
       this.options = options;
       this.shown = false;
       this.closed = false;
-      Notification.made.push(this);
     }
     show() { this.shown = true; }
     close() { this.closed = true; }

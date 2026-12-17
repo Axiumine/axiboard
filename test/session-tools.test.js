@@ -352,7 +352,7 @@ printf '%s\\0' "$@"
       ...load('resolve-effective-settings'), ...load('cli-state'), ...load('session-launch'), ...load('session-states'),
       ...load('transcript-reader'), ...load('remote-launch'), ...load('encode-project-path'),
       ...load('jsonl-scan'), ...load('session-control-tokens'), ...load('session-control-mcp'), ...load('session-control'),
-      ...load('session-mcp-config'), ...load('launched-settings'), ...load('opencode-tools'),
+      ...load('session-mcp-config'), ...load('launched-settings'), ...load('opencode-tools'), createMcpHttpServer: deps => (app.server = load('session-control-mcp').createMcpHttpServer(deps)),
       ...load('squad-store'), ...load('squad-delivery'), newMessageId: load('opencode-sessions').newMessageId,
       getHarness, claudeHarness: getHarness('claude'), DEFAULT_HARNESS: harnesses.DEFAULT_HARNESS,
       progressBusyState: harnesses.progressBusyState,
@@ -444,7 +444,7 @@ printf '%s\\0' "$@"
 
     Object.assign(app, {
       context, read,
-      server: read('sessionControlServer'), tokens: read('sessionControlTokens'),
+      tokens: read('sessionTools.tokens'),
       /** Start a session as the window does. */
       async open(id, { folder = folders.app, isNew = true, ...options } = {}) {
         const result = await within(handlers['open-terminal']({ sender: null }, id, folder, isNew, options), `the launch of ${id}`);
@@ -852,13 +852,13 @@ inApp('nothing can run between reading the setting and the start of the process,
     const spy = (owner, key, name) => {
       const real = owner[key];
       spied.push(() => { owner[key] = real; });
-      owner[key] = (...args) => { step(name); return real(...args); };
+      owner[key] = (...args) => { step(name); return Reflect.apply(real, owner, args); };
     };
     spy(app.context, 'findOpenSession', 'open');
     spy(app.context, 'launchedSessionError', 'check');
     spy(app.tokens, 'issue', 'token');
-    spy(app.context, 'sessionMcpOptions', 'file');
-    spy(app.context, 'effectiveSettings', 'settings');
+    spy(app.read('sessionTools.server'), 'optionsFor', 'file');
+    for (const [owner, key] of [[app.context, 'effectiveSettings'], ...['folderSettings', 'server.deps'].map(owner => [app.read(`sessionTools.${owner}`), 'settingsFor'])]) spy(owner, key, 'settings');
     app.hooks = { args: () => step('arguments'), command: () => step('command'), spawn: () => { step('start'); isOver = true; } };
     const { url } = app.server;
     app.server.url = () => { step('url'); return url(); };
@@ -1051,7 +1051,7 @@ inApp('when the token or the file cannot be made, the session starts without the
     return broken(`${key} failed`);
   });
   const failures = {
-    'the settings': () => replace(app.context, 'effectiveSettings', () => () => broken()),
+    'the settings': () => replace(app.read('sessionTools.server.deps'), 'settingsFor', () => () => broken()),
     'the address': () => replace(app.server, 'url', () => () => broken()),
     'the random bytes': () => replace(app.tokens, 'issue', () => () => broken()),
     'the database, before the token is stored': () => replace(db, 'setControlTokenHash',
@@ -1060,11 +1060,11 @@ inApp('when the token or the file cannot be made, the session starts without the
       real(id, hash);
       if (hash) broken('database is locked');
     }),
-    'the row, once the token is stored': () => replace(app.context, 'getMeta', real => (id) => {
+    'the row, once the token is stored': () => replace(db, 'getMeta', real => (id) => {
       const row = real(id);
       return tokens.length ? broken(`no row for ${tokens}`) : row;
     }),
-    'the options': () => replace(app.context, 'sessionMcpOptions', () => ({ token }) => broken(`no options for ${token}`)),
+    'the options': () => replace(app.read('sessionTools.server'), 'optionsFor', () => (_id, { token }) => broken(`no options for ${token}`)),
   };
   const claudeOnly = Object.fromEntries(
     ['mkdirSync', 'chmodSync', 'openSync', 'fchmodSync', 'writeFileSync', 'closeSync', 'renameSync'].map(key => [key, fileStep(key)]),
@@ -1886,7 +1886,7 @@ inApp('at the start, only the files of processes that are gone are removed', asy
     app.context.records = records;
     app.read('keptSessionIds = recordedIds(records)');
     for (const [id, session] of open) app.activeSessions.set(id, session);
-    app.read('removeEndedMcpFiles()');
+    app.read('sessionTools.server.removeEndedFiles()');
     const left = world.files();
     await app.crash();
     return left;
@@ -2668,5 +2668,5 @@ void plainTest('every way a setting is saved, and every change OpenCode records,
   const watchers = srcPaths.read('src/main/app/harness-watchers.ts');
   const inWatchers = (from, to) => watchers.slice(watchers.indexOf(from), watchers.indexOf(to, watchers.indexOf(from)));
   assert.match(inWatchers('function startDatabaseWatcher(', 'function startHarnessWatchers('), /if \(h\.id === 'opencode'\) opencodeTools\.checkMoves\(\);/);
-  assert.equal(main.split("addSink((channel, args) => {\n  if (channel === 'session-detected') opencodeTools.rekey(...args);").length, 2);
+  assert.equal(srcPaths.read('src/main/app/session-control-wiring.ts').split("addSink((channel, args) => {\n      if (channel === 'session-detected') this.opencode.rekey(...args);").length, 2);
 });

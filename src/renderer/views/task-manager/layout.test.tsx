@@ -24,7 +24,7 @@ const GRAPHS: Graph[] = [
   graph('old-1', '/home/demo/shop.worktrees/old-1', 6 * GB, { state: 'gone' }),
   graph('old-2', '/home/demo/shop.worktrees/old-2', 3 * GB, { state: 'gone' }),
   ofProject('shop', '/home/demo/shop', 2 * GB, 'Shop'),
-  graph('notes', '/home/demo/notes', 1 * GB, { state: 'loose' }),
+  graph('notes', '/home/demo/notes', GB, { state: 'loose' }),
   ofProject('api', '/home/demo/api', 0.5 * GB, 'Api'),
   graph('shop-docs', '/home/demo/shop/docs', 0.25 * GB, { projectId: 'shop', projectName: 'Shop' }),
 ];
@@ -49,7 +49,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   for (const fake of Object.values(api)) fake.mockReset();
   api.getProcessUsage.mockResolvedValue({
-    platform: 'darwin', sampledAt: 0, totalMemBytes: 16 * GB, usedMemBytes: 8 * GB, app: { rssBytes: 1 * GB, processCount: 2 }, owners: [],
+    platform: 'darwin', sampledAt: 0, totalMemBytes: 16 * GB, usedMemBytes: 8 * GB, app: { rssBytes: GB, processCount: 2 }, owners: [],
     disks: [{ name: 'Disk', mount: '/', totalBytes: 100 * GB, freeBytes: 20 * GB, primary: true }],
   });
   api.getProjectDiskUsage.mockResolvedValue({ ok: true, measuring: false, measuredAt: 1, projects: [], totalBytes: 0 });

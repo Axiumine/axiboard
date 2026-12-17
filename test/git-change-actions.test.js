@@ -152,3 +152,8 @@ test('the question before whole folders go into .gitignore names them, and count
   assert.equal(two.confirm, 'Ignore Folders');
   assert.match(source.ignoreFolderError([{ path: 'build/', files: 2 }]), /^“build\/” is a whole folder.*Nothing was added to \.gitignore: update the app/);
 });
+
+test('a row that stands for a whole folder offers no Edit', () => {
+  assert.equal(source.canEdit({ path: 'build/', status: 'untracked', code: '??', indexStatus: '?', worktreeStatus: '?' }), false);
+  assert.equal(source.canEdit({ path: 'build/a', status: 'untracked', code: '??', indexStatus: '?', worktreeStatus: '?' }), true);
+});

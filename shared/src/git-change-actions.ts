@@ -157,11 +157,12 @@ function ignoreFolderError(folders: IgnoredFolder[]): string {
 
 /**
  * Whether the diff of `change` offers Edit: the file has to be on disk. A
- * deletion has nothing to edit; a file in conflict does, unless both sides
+ * folder and a deletion have nothing to edit; a file in conflict does, unless both sides
  * deleted it (in a conflict, D names a side, not the working tree).
  */
 function canEdit(change: PorcelainChange | null | undefined): boolean {
-  if (!change) return false;
+  // A path ending in "/" is a row that stands for a whole folder.
+  if (!change || /\/$/.test(change.path)) return false;
   if (isConflicted(change)) return change.code !== 'DD';
   if (change.worktreeStatus === 'D') return false;
   return !(change.indexStatus === 'D' && (!change.worktreeStatus || change.worktreeStatus === ' '));

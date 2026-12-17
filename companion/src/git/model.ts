@@ -71,13 +71,18 @@ export function treeRows<T extends { path: string }>(items: T[], options: { coll
       if (!collapsed) visit(child, depth + 1, `${key}/`);
     }
     for (const item of [...node.files].sort((a, b) => byName(a.path, b.path))) {
-      // A path ending in "/" is a folder Git lists as one entry: its name keeps the slash.
+      // A folder's row keeps its slash in its name.
       const last = item.path.split('/').filter(Boolean).pop() || item.path;
-      rows.push({ kind: 'file', key: item.path, depth, name: item.path.endsWith('/') ? `${last}/` : last, item });
+      rows.push({ kind: 'file', key: item.path, depth, name: isFolderEntry(item.path) ? `${last}/` : last, item });
     }
   };
   visit(root, 0, '');
   return rows;
+}
+
+/** A path ending in "/" is a folder listed as one entry: its row has no diff. */
+export function isFolderEntry(path: string | undefined): boolean {
+  return !!path?.endsWith('/');
 }
 
 /** The colour of each kind of change, in every list of changed files. */

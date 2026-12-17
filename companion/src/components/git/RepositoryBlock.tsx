@@ -12,7 +12,7 @@ import { UnreadRepository } from '@/components/git/UnreadRepository';
 import { Sheet } from '@/components/Sheet';
 import { expectedBranch } from '@/git/commit';
 import { changeMenu, sectionChangesIn, type ChangeMenuAction } from '@/git/change-menu';
-import { STATUS_COLORS, statusLetter, treeRows, type Change, type Repository, type TreeRow } from '@/git/model';
+import { STATUS_COLORS, isFolderEntry, statusLetter, treeRows, type Change, type Repository, type TreeRow } from '@/git/model';
 import { discardFiles, ignorePaths, refreshGit, refreshRepo, stageFiles, useCanCommit, useCanDiscard, useCanIgnore } from '@/git/stage-requests';
 import { letterColor, sectionPaths, sideLetter, stagingSections, pathsToStage, type Section, type Side } from '@/git/staging';
 import { discardQuestion, discardTargets, ignoreFolderQuestion, untrackQuestion, type ChangeTarget } from '@axiboard/shared/git-change-actions';
@@ -159,9 +159,9 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
           accessibilityRole="button"
           accessibilityLabel={`${change.path}${section ? `, ${section.title}` : ''}`}
         >
-          <FileIcon name={change.path.split('/').filter(Boolean).pop() || row.name} dir={change.path.endsWith('/')} size={18} />
+          <FileIcon name={change.path.split('/').filter(Boolean).pop() || row.name} dir={isFolderEntry(change.path)} size={18} />
           <Text style={styles.path} numberOfLines={1}>{row.name}</Text>
-          {change.path.endsWith('/') ? <Text style={styles.staged}>folder</Text> : null}
+          {isFolderEntry(change.path) ? <Text style={styles.staged}>folder</Text> : null}
           {!section && change.staged ? <Text style={styles.staged}>staged</Text> : null}
           <Text style={[styles.letter, { color }]}>{letter}</Text>
         </Pressable>
@@ -258,7 +258,7 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
           <Sheet
             visible={!!menu}
             title={menu?.target.path}
-            options={menu ? changeMenu(menu.section, menu.target, changes, { stage: canStage, discard: canDiscard, ignore: canIgnore }).map((entry) => ({
+            options={menu ? changeMenu(menu.section, menu.target, changes, { stage: canStage, discard: canDiscard, ignore: canIgnore, folded: repo.untrackedFolded }).map((entry) => ({
               label: entry.label,
               destructive: entry.destructive,
               onPress: () => runMenu(menu.section, menu.target, entry.action),

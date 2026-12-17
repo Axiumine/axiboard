@@ -147,7 +147,8 @@ test('the number of files is left out when it is not known', { skip }, async () 
 /** A git that is never started: `say(child)` plays what it does. */
 function spawnStandIn(say) {
   mock.method(cp, 'spawn', (file, args, options) => {
-    const child = Object.assign(new EventEmitter(), { stdout: new PassThrough(), stderr: new PassThrough(), options });
+    const child = Object.assign(new EventEmitter(), { stdout: new PassThrough(), stderr: new PassThrough(), options, killed: [] });
+    child.kill = (signal) => { child.killed.push(signal); };
     setImmediate(() => say(child));
     return child;
   });
@@ -164,7 +165,35 @@ test('records are read one by one as they arrive, however they are cut', async (
   assert.deepEqual(seen, ['a', 'bc']);
 });
 
-test('a git that fails, or that is stopped for taking too long, rejects', async () => {
+const turn = () => new Promise(resolve => setImmediate(resolve));
+
+test('a git that does not stop when told to is not waited for: the read ends at its time limit, and hears nothing more', async () => {
+  let child;
+  spawnStandIn((started) => { child = started; });
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const seen = [];
+  let outcome;
+  runEachRecord(['--literal-pathspecs', 'ls-files'], '/r', record => seen.push(record), 5000).then(
+    () => { outcome = 'done'; },
+    (err) => { outcome = `${err.code} ${err.message}`; },
+  );
+  await turn();
+  mock.timers.tick(4999);
+  await turn();
+  assert.equal(outcome, undefined);
+  mock.timers.tick(1);
+  await turn();
+  assert.equal(outcome, 'ETIMEDOUT git ls-files did not answer within 5 s');
+  assert.deepEqual(child.killed, ['SIGKILL'], 'a signal that cannot be ignored');
+  // What it prints, and how it ends, after that changes nothing.
+  child.stdout.write('late\0');
+  child.emit('close', 0);
+  child.emit('error', new Error('late'));
+  await turn();
+  assert.deepEqual(seen, []);
+});
+
+test('a git that fails, or that something else stops, rejects', async () => {
   spawnStandIn((child) => {
     child.stderr.write('fatal: no\n');
     setImmediate(() => child.emit('close', 128));
@@ -172,8 +201,9 @@ test('a git that fails, or that is stopped for taking too long, rejects', async 
   await assert.rejects(runEachRecord(['ls-files'], '/r', () => {}), /^Error: fatal: no$/);
   spawnStandIn((child) => child.emit('close', 1));
   await assert.rejects(runEachRecord(['ls-files'], '/r', () => {}), /^Error: git ls-files failed$/);
+  // No exit code: stopped by a signal that was not this read's.
   spawnStandIn((child) => child.emit('close', null));
-  await assert.rejects(runEachRecord(['ls-files'], '/r', () => {}, 5000), /git ls-files did not answer/);
+  await assert.rejects(runEachRecord(['--literal-pathspecs', 'ls-files'], '/r', () => {}), /^Error: git ls-files failed$/);
   spawnStandIn((child) => child.emit('error', new Error('spawn git ENOENT')));
   await assert.rejects(runEachRecord(['ls-files'], '/r', () => {}), /ENOENT/);
 });

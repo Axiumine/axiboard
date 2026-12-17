@@ -19,6 +19,9 @@ const confirm = vi.fn<(question: { title: string; detail: string; confirm: strin
 const showContextMenu = vi.fn();
 let n = 0;
 let calls: unknown[][];
+/** The paths a diff was asked for, and what was staged. */
+let diffs: unknown[];
+let staged: unknown[];
 
 const untracked = (path: string): GitChange => ({ path, status: 'untracked', indexStatus: '?', worktreeStatus: '?' });
 const CHANGES = [untracked('build/'), untracked('src/new/'), untracked('note.txt')];
@@ -28,13 +31,19 @@ const REFUSED = { ok: false, code: 'FOLDER', error: 'it is a whole folder', fold
 /** The tab of a repository whose list is the short one, unless `short` is false; ignoring a folder is refused until it names it. */
 async function mount(short = true) {
   calls = [];
+  diffs = [];
+  staged = [];
   const repo: GitRepo & { untrackedFolded?: boolean } = {
     path: '/work/shop', git: true, branch: 'main', ahead: 0, behind: 0, commits: [], stats: { insertions: 0, deletions: 0 }, changes: CHANGES,
     ...(short ? { untrackedFolded: true } : {}),
   };
   Object.assign(window, { api: {
     getProjectGitInfo: () => Promise.resolve({ ok: true, repositories: [repo] }),
-    getProjectGitDiff: () => Promise.resolve({ ok: true, diff: '', diffId: 'd1' }),
+    getProjectGitDiff: (_id: unknown, _root: unknown, file: unknown) => { diffs.push(file); return Promise.resolve({ ok: true, diff: '', diffId: 'd1' }); },
+    stageProjectGitFiles: (...args: unknown[]) => { staged.push(args[2]); return Promise.resolve({ ok: true }); },
+    // The editor is there: a file's diff offers Edit.
+    readProjectGitEditFile: () => Promise.resolve({ ok: false }),
+    discardProjectGitFiles: () => Promise.resolve({ ok: true }),
     ignoreProjectGitPaths: (...args: unknown[]) => { calls.push(args.slice(2)); return Promise.resolve(args.length > 4 ? { ok: true } : REFUSED); },
   } });
   const body = document.createElement('div');
@@ -62,12 +71,14 @@ beforeEach(() => {
   confirm.mockReset();
   confirm.mockResolvedValue(true);
   showContextMenu.mockClear();
+  Object.assign(window, { createUnifiedMergeViewer: () => ({}) });
   Object.assign(pageDeps, {
     gitChangesConfirm: confirm, showContextMenu, gitGraphRefreshAfterCommit: vi.fn(), knIsAttached: () => false,
     fileIconHtml: (name: string, opts?: { dir: boolean }) => `<i class="fi" data-name="${name}" data-dir="${!!opts?.dir}"></i>`,
   });
 });
 afterEach(() => {
+  delete (window as { createUnifiedMergeViewer?: unknown }).createUnifiedMergeViewer;
   Object.assign(pageDeps, original);
   document.body.replaceChildren();
 });
@@ -123,4 +134,45 @@ test('a question answered no writes nothing and is no error', async () => {
   await tick();
   expect(calls).toEqual([[['build/'], false]]);
   expect(alerts.alertOnTarget).not.toHaveBeenCalled();
+});
+
+const pane = (body: HTMLElement): HTMLElement => body.querySelector('#git-diff-pane') as HTMLElement;
+const buttons = (body: HTMLElement): (string | null)[] => [...pane(body).querySelectorAll('button')].map(button => button.textContent);
+
+test('a folder row asks for no diff, not even as the one selected when the tab opens; its pane says what it is', async () => {
+  const body = await mount();
+  expect(rowOf(body, 'build/').classList.contains('selected')).toBe(true);
+  expect(diffs).toEqual([]);
+  expect(pane(body).querySelector('.git-diff-file')?.textContent).toBe('build/');
+  expect(pane(body).querySelector('.git-diff-empty')?.textContent).toBe('A folder, listed as one entry: there is no diff of it.');
+  expect(buttons(body)).toEqual(['Stage Folder']);
+
+  fireEvent.click(rowOf(body, 'note.txt'));
+  await tick();
+  expect(diffs).toEqual(['note.txt']);
+  expect(buttons(body)).toContain('Edit');
+  expect(buttons(body)).toContain('Stage File');
+
+  fireEvent.keyDown(rowOf(body, 'src/new/'), { key: 'Enter' });
+  await tick();
+  expect(diffs).toEqual(['note.txt']);
+  expect(buttons(body)).toEqual(['Stage Folder']);
+  fireEvent.click(pane(body).querySelector('button') as HTMLElement);
+  await tick();
+  expect(staged).toEqual([['src/new/']]);
+});
+
+/** The row's own discard button and the entry of its menu. */
+function discards(body: HTMLElement, path: string): boolean[] {
+  fireEvent.contextMenu(rowOf(body, path));
+  const items = showContextMenu.mock.lastCall?.[0] as { label?: string }[];
+  return [!!rowOf(body, path).querySelector('[data-act="discard"]'), items.some(item => item.label === 'Discard Changes…')];
+}
+
+test('Discard is offered for a folder row only where the computer takes the folder: not with the short list', async () => {
+  const short = await mount();
+  expect(discards(short, 'build/')).toEqual([false, false]);
+  expect(discards(short, 'note.txt')).toEqual([true, true]);
+  // A repository inside this one, in the whole list: it goes to the Trash as a whole.
+  expect(discards(await mount(false), 'build/')).toEqual([true, true]);
 });

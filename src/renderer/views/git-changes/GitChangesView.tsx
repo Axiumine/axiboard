@@ -30,7 +30,7 @@ import { listenOnBothWindows } from '../sidebar/owner-document';
 import { useIpcEvent } from '../../state/useIpcEvent';
 import { gitDiffLines } from '../git-workspace/workspace';
 import { pageDeps } from './page-deps';
-import { FoldedNote, rowParts } from './folder-entry';
+import { FoldedNote, FolderPane, canDiscardRow, entryNoun, isFolderEntry, rowParts } from './folder-entry';
 import { UnusableRepository } from './repo-unusable';
 
 export { gitChangesRefreshAfterCommit } from './changes-store';
@@ -81,7 +81,7 @@ function FileRow({ store, repo, side, change, selected, tree, depth = 0, name: t
     requestDiff(store, state, repo, { side, change });
     store.emit();
   };
-  const discard = side === 'unstaged' && gitCanDiscard()
+  const discard = side === 'unstaged' && gitCanDiscard() && canDiscardRow(repo, change.path)
     ? <button type="button" className="git-row-act" data-act="discard" title="Discard Changes" aria-label={`Discard changes in ${name}`}>{ico(GICONS.discard(13))}</button> : null;
   const stage = side === 'staged'
     ? <button type="button" className="git-row-act" data-act="unstage" title="Unstage Changes" aria-label={`Unstage ${name}`}>{ico(GICONS.minus(13))}</button>
@@ -259,7 +259,7 @@ function DiffHead({ store, repo, item, cached, pickable, picked, edit }: {
       </span>
     );
   } else if (gitCanStage()) {
-    const fileLabel = side === 'merge' ? 'Mark as Resolved' : `${verb} File`;
+    const fileLabel = side === 'merge' ? 'Mark as Resolved' : `${verb} ${entryNoun(change.path)}`;
     const n = picked.size;
     actions = (
       <span className="git-diff-actions">
@@ -414,7 +414,7 @@ function DiffPane({ store, repo, item }: { store: GitTabStore; repo: GitRepo; it
   const key = gitDiffKey(repo, side, change.path);
   const cached = state.diffs.get(key);
   const stale = store.staleNote ? <div className="git-diff-note is-warning">{store.staleNote}</div> : null;
-  if (!cached) return pane(<>{stale}<div className="git-diff-empty">Loading diff…</div></>);
+  if (!cached) return pane(isFolderEntry(change.path) ? <FolderPane head={<DiffHead store={store} repo={repo} item={item} cached={null} pickable={false} picked={new Set()} edit={null} />} /> : <>{stale}<div className="git-diff-empty">Loading diff…</div></>);
   if (cached.error) return pane(<>{stale}<div className="git-diff-empty">{cached.error}</div></>);
   const parsed = cached.parsed as DiffModel.ParsedDiff;
   const pickable = DiffModel.canPickLines(parsed) && !cached.truncated;

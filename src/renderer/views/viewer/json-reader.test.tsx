@@ -217,3 +217,47 @@ describe('renderTree', () => {
     expect(rows(container)[1]).toBe('0: […]1 item');
   });
 });
+
+describe('a container with many children', () => {
+  const more = (container: HTMLElement): HTMLButtonElement | null => container.querySelector<HTMLButtonElement>('.json-reader-more button');
+  const leaves = (container: HTMLElement): number => container.querySelectorAll('.json-reader-leaf:not(.json-reader-more)').length;
+
+  test('draws a page of them, and a row that adds the next page until none is left', () => {
+    const container = document.createElement('div');
+    const state: JsonReaderState = { open: null };
+    renderTree(container, parsed(JSON.stringify(Array.from({ length: 1201 }, (_, i) => i))), state);
+    expect(leaves(container)).toBe(500);
+    expect(more(container)?.textContent).toBe('Show 500 more (701 left)');
+    fireEvent.click(more(container) as HTMLButtonElement);
+    expect(leaves(container)).toBe(1000);
+    expect(more(container)?.textContent).toBe('Show 201 more (201 left)');
+    fireEvent.click(more(container) as HTMLButtonElement);
+    expect(leaves(container)).toBe(1201);
+    expect(more(container)).toBeNull();
+  });
+
+  test('keeps what was shown when the tree is drawn again, and draws a small one whole', () => {
+    const container = document.createElement('div');
+    const state: JsonReaderState = { open: null };
+    const text = JSON.stringify(Array.from({ length: 600 }, (_, i) => i));
+    renderTree(container, parsed(text), state);
+    fireEvent.click(more(container) as HTMLButtonElement);
+    renderTree(container, parsed(text), state);
+    expect([leaves(container), more(container)]).toEqual([600, null]);
+    const small = document.createElement('div');
+    renderTree(small, parsed('[1, 2]'), { open: null });
+    expect([leaves(small), more(small)]).toEqual([2, null]);
+  });
+
+  test('does the same with the keys of an object, and a key of one name twice is marked before the second is shown', () => {
+    const container = document.createElement('div');
+    const entries = Array.from({ length: 700 }, (_, i) => `"k${i}": ${i}`);
+    renderTree(container, parsed(`{"dup": 0, ${entries.join(', ')}, "dup": 1}`), { open: null });
+    expect(leaves(container)).toBe(500);
+    const dups = (): number => container.querySelectorAll('.json-reader-dup').length;
+    expect(dups()).toBe(1);
+    fireEvent.click(more(container) as HTMLButtonElement);
+    expect([leaves(container), dups(), more(container)]).toEqual([702, 2, null]);
+  });
+});
+

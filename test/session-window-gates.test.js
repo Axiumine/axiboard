@@ -158,7 +158,7 @@ test('a reattach and a shadow terminal stay quiet through one-line hooks', () =>
   const hook = 'endTerminalReplay(entry, result);';
   const open = body(shellText, 'async function openSessionNow(');
   // (The call is made inside answerOfStart, which answers a start that throws as one that failed: the hook still follows it at once.)
-  assert.ok(open.includes(`    return (await window.api.openTerminal(sessionId, projectPath, false, resumeOptions)) as OpenTerminalResult;\n  });\n  ${hook}\n`), open);
+  assert.ok(open.includes(`  const result = await answerOfStart(() => openTerminalOf(session, launch, customOptions));\n  ${hook}\n`), open);
   // openRawTerminalSession is TypeScript now (views/dialogs/session-launch.ts, a chain the windows wrap over
   // startRawTerminal): the same hook, imported from the session window's module (R23e).
   const launchSource = fs.readFileSync(srcPaths.file('src/renderer/views/dialogs/session-launch.ts'), 'utf8');

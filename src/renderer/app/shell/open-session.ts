@@ -12,7 +12,7 @@
 // injectPendingIntoTree is the project helpers' (projectHelpers()),
 // openRawTerminalSession the launch dialogs' (its chain, which a session window
 // wraps).
-import type { AppSession, PendingSession } from './state';
+import type { AppSession, PendingLaunch, PendingSession } from './state';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { listenOnBothWindows } from '../../views/sidebar/page-lookups';
 import { app, el, ideLostSessions, openSessions, pendingSessions, sessionMap } from './state';
@@ -145,8 +145,8 @@ async function launchNewSessionNow(
     startFailed(sessionId, entry, result, focus);
     return;
   }
-  // The session started: from now on it is resumed, not launched. (The row object, not its id: the real id of a codex session may have re-keyed it.)
-  delete pending.launch;
+  // The session started. (The row object, not its id: the real id of a codex session may have re-keyed it.)
+  pending.launch = startedLaunch(asked);
   setSessionMcpActive(sessionId, !!result.mcpActive);
 
   // A scheduled launch runs in the background: it shows up in the lists like
@@ -247,21 +247,44 @@ async function resumeOptionsOf(session: AppSession, customOptions?: Rec | null):
 }
 
 /**
- * Asks main to open the terminal of a session: a new session that never started (it has its `launch`) starts again
- * as the new session it was, with the options of its launch; any other is resumed, with the defaults of its folder.
+ * Asks main to open the terminal of a session. A new session that has its `launch` is started again with the options
+ * of that launch: as a new session when it never started, and else as main finds it (resumed when it has a
+ * transcript by now, a new one when it has none). Any other session is resumed, with the defaults of its folder.
  */
-async function openTerminalOf(session: AppSession, launch: PendingSession['launch'], picked?: Rec | null): Promise<OpenTerminalResult> {
+async function openTerminalOf(session: AppSession, launch: PendingLaunch | undefined, picked?: Rec | null): Promise<OpenTerminalResult> {
   const { sessionId, projectPath } = session as AppSession & { projectPath: string };
-  if (launch) return (await window.api.openTerminal(sessionId, projectPath, true, relaunchOptions(launch.options, picked))) as OpenTerminalResult;
+  if (launch) return (await window.api.openTerminal(sessionId, projectPath, !launch.started, relaunchOptions(launch.options, picked))) as OpenTerminalResult;
   return (await window.api.openTerminal(sessionId, projectPath, false, await resumeOptionsOf(session, picked))) as OpenTerminalResult;
 }
 
 /**
- * The options a new session that never started is started with again: those of its launch, and over them the ones
- * just picked (Resume with options), so it is filed, forked and planned as it was and keeps what the user chose.
+ * The options a new session is started with again: those of its launch, and over them the ones just picked
+ * (Resume with options), so it is filed, forked and planned as it was and keeps what the user chose.
  */
 function relaunchOptions(launched: Rec | null, picked?: Rec | null): Rec | null {
   return picked ? { ...launched, ...picked } : launched;
+}
+
+/**
+ * The launch of a session that main has spawned, for a start that is asked again: what main records once, when it
+ * starts a session (its plan item, its schedule), is already recorded, so it is not asked a second time.
+ */
+function startedLaunch(options: Rec | null): PendingLaunch {
+  if (!options) return { options, started: true };
+  const again = { ...options };
+  delete again.planItem;
+  delete again.scheduleId;
+  return { options: Object.keys(again).length ? again : null, started: true };
+}
+
+/**
+ * A session that had died, started again: its pending entry is no longer dead, and keeps what it was started with
+ * this time (its launch, and over it the options picked), as one that main has spawned.
+ */
+function startedAgain(pending: (PendingSession & { exited?: boolean }) | undefined, picked?: Rec | null): void {
+  if (!pending) return;
+  pending.exited = false;
+  if (pending.launch) pending.launch = startedLaunch(relaunchOptions(pending.launch.options, picked));
 }
 
 /** How a session is opened: `showFailure` false when the one who asks says itself why it could not start. */
@@ -309,7 +332,8 @@ async function openSessionNow(session: AppSession, customOptions?: Rec | null, h
 
   // Open terminal in main process
   const pending = pendingSessions.get(sessionId) as (PendingSession & { exited?: boolean }) | undefined;
-  const result = await answerOfStart(() => openTerminalOf(session, pending?.launch, customOptions));
+  const launch = pending?.launch;
+  const result = await answerOfStart(() => openTerminalOf(session, launch, customOptions));
   endTerminalReplay(entry, result);
   if (!result.ok) {
     startFailed(sessionId, entry, result, how?.showFailure !== false);
@@ -319,8 +343,7 @@ async function openSessionNow(session: AppSession, customOptions?: Rec | null, h
   if (result.ideLost) ideLostSessions.add(sessionId); else ideLostSessions.delete(sessionId);
   updateTerminalHeader();
 
-  // Relaunching a session that had died clears the dead marker on its pending entry; one that started has no launch to repeat.
-  if (pending) { pending.exited = false; delete pending.launch; }
+  startedAgain(pending, customOptions);
 
   showSession(sessionId);
   void pollActiveSessions();

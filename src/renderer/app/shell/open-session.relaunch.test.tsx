@@ -168,29 +168,87 @@ describe('a new session that failed to start, started again', () => {
     consoleError.mockRestore();
   });
 
-  it('once it started it is resumed as any session, with the defaults of its folder and its CLI', async () => {
-    const { id, session } = await failedLaunch();
-    api.openTerminal.mockResolvedValueOnce({ ok: true });
-    await resumeFromViewer(session);
-    const row = some(pendingSessions.get(id)) as PendingSession & { exited?: boolean };
-    expect(row.launch).toBeUndefined();
+  /** What main is asked again for a session it had spawned: the launch, less what it records once. */
+  const again = { ...first } as Record<string, unknown>;
+  delete again.planItem;
+  delete again.scheduleId;
 
-    // It ran and ended without a transcript: the next open resumes it.
-    (some(openSessions.get(id)) as { closed?: boolean }).closed = true;
-    row.exited = true;
+  /** A session that main spawned, and that ended before it wrote a transcript: its row is still there, closed. */
+  async function endedAtLaunch(asked: Record<string, unknown> | null = options, from: { projectPath: string; projectId?: string; trackId?: string } = launch) {
+    doubles.createTerminalEntry.mockImplementation((made: { sessionId: string }) => {
+      const entry = entryDouble();
+      openSessions.set(made.sessionId, entry as never);
+      return entry;
+    });
     api.openTerminal.mockResolvedValueOnce({ ok: true });
-    await resumeFromViewer(session);
-    expect(api.openTerminal).toHaveBeenLastCalledWith(id, '/p', false, { dangerouslySkipPermissions: true, runtime: 'codex' });
+    const id = some(await open.launchNewSession(from, asked));
+    (some(openSessions.get(id)) as { closed?: boolean }).closed = true;
+    (some(pendingSessions.get(id)) as PendingSession & { exited?: boolean }).exited = true;
+    return { id, session: some(sessionMap().get(id)) };
+  }
+
+  it('one that spawned and ended without a transcript is asked again with its launch, but not for what main recorded once', async () => {
+    const { id, session } = await endedAtLaunch();
+    expect(api.openTerminal).toHaveBeenLastCalledWith(id, '/p', true, first);
+    expect(some(pendingSessions.get(id)).launch).toEqual({ options: again, started: true });
+
+    // Main finds in its cache whether it has a transcript to resume or none: not a new session by the renderer's say.
+    api.openTerminal.mockResolvedValueOnce({ ok: true });
+    expect(await resumeFromViewer(session)).toBeUndefined();
+    expect(api.openTerminal).toHaveBeenLastCalledWith(id, '/p', false, again);
+    expect(doubles.resolveDefaultSessionOptions).not.toHaveBeenCalled();
+    expect(some(pendingSessions.get(id)).launch).toEqual({ options: again, started: true });
   });
 
-  it('a launch that started first time has no launch to start again', async () => {
+  it('keeps the launch of one that ends again, and remembers what was picked in Resume with options', async () => {
+    const { id, session } = await endedAtLaunch();
+    api.openTerminal.mockResolvedValueOnce({ ok: false, error: 'no CLI' });
+    await resumeFromViewer(session);
+    expect(some(pendingSessions.get(id)).launch).toEqual({ options: again, started: true });
+
+    api.openTerminal.mockResolvedValueOnce({ ok: true });
+    await open.openSession(session, { model: 'sonnet' });
+    expect(api.openTerminal).toHaveBeenLastCalledWith(id, '/p', false, { ...again, model: 'sonnet' });
+    (some(openSessions.get(id)) as { closed?: boolean }).closed = true;
+    api.openTerminal.mockResolvedValueOnce({ ok: true });
+    await resumeFromViewer(session);
+    expect(api.openTerminal).toHaveBeenLastCalledWith(id, '/p', false, { ...again, model: 'sonnet' });
+  });
+
+  it('a launch with no options, or only ones main records once, asks again with none', async () => {
+    const plain = await endedAtLaunch(null, { projectPath: '/q' });
+    expect(some(pendingSessions.get(plain.id)).launch).toEqual({ options: null, started: true });
+    api.openTerminal.mockResolvedValueOnce({ ok: true });
+    await resumeFromViewer(plain.session);
+    expect(api.openTerminal).toHaveBeenLastCalledWith(plain.id, '/q', false, null);
+
+    const once = await endedAtLaunch({ planItem, scheduleId: 'sch1' }, { projectPath: '/r' });
+    expect(some(pendingSessions.get(once.id)).launch).toEqual({ options: null, started: true });
+    api.openTerminal.mockResolvedValueOnce({ ok: true });
+    await resumeFromViewer(once.session);
+    expect(api.openTerminal).toHaveBeenLastCalledWith(once.id, '/r', false, null);
+    expect(doubles.resolveDefaultSessionOptions).not.toHaveBeenCalled();
+  });
+
+  it('a row that has no launch (one found running, one restored) is resumed as any session, with the defaults of its folder and its CLI', async () => {
+    const session = { sessionId: 'found-1', summary: 'Found', projectPath: '/p', runtime: 'codex' } as unknown as AppSession;
+    sessionMap().set('found-1', session);
+    pendingSessions.set('found-1', { session, projectPath: '/p' });
+    doubles.createTerminalEntry.mockReturnValue(entryDouble());
+    api.openTerminal.mockResolvedValueOnce({ ok: true });
+    await resumeFromViewer(session);
+    expect(api.openTerminal).toHaveBeenLastCalledWith('found-1', '/p', false, { dangerouslySkipPermissions: true, runtime: 'codex' });
+    expect(some(pendingSessions.get('found-1')).launch).toBeUndefined();
+  });
+
+  it('a launch that started first time keeps its launch, as one that started', async () => {
     doubles.createTerminalEntry.mockReturnValue(entryDouble());
     api.openTerminal.mockResolvedValue({ ok: true });
     const id = some(await open.launchNewSession(launch, options));
-    expect(some(pendingSessions.get(id)).launch).toBeUndefined();
+    expect(some(pendingSessions.get(id)).launch).toEqual({ options: again, started: true });
   });
 
-  it('forgets the launch when it started, whichever id its row has by then', async () => {
+  it('marks the launch as started on its row, whichever id the row has by then', async () => {
     doubles.createTerminalEntry.mockReturnValue(entryDouble());
     // Codex: main tells the real id before it answers, and the renderer re-keys the row under it.
     api.openTerminal.mockImplementation((tempId: string) => {
@@ -200,6 +258,6 @@ describe('a new session that failed to start, started again', () => {
       return Promise.resolve({ ok: true });
     });
     await open.launchNewSession(launch, options);
-    expect(some(pendingSessions.get('real-id')).launch).toBeUndefined();
+    expect(some(pendingSessions.get('real-id')).launch).toEqual({ options: again, started: true });
   });
 });

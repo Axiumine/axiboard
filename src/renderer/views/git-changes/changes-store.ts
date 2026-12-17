@@ -15,6 +15,7 @@ import {
 import type { DiffEntry, EditSession, GitChange, GitRepo, GitTabState, Item } from './changes-model';
 import { gitDropEditDraft, gitDropEditSession, gitEditDirty } from './edit-mode';
 import type { GitEditSession } from './edit-mode';
+import { ignoreAsking, ignoreLabel } from './folder-entry';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { editorGlobal } from '../../editor/factories';
 import { gitTabState } from '../git-workspace/workspace';
@@ -308,12 +309,13 @@ export async function gitDiscard(store: GitTabStore, repo: GitRepo, target: Chan
   await runRowAction(store, () => window.api.discardProjectGitFiles(store.project.id, repo.path, paths), 'Git could not discard these changes.');
 }
 
-/** Add a file or folder to .gitignore; with `untrack`, ask first and take it out of Git too. */
+/** Add a file or folder to .gitignore; with `untrack`, ask first and take it out of Git too. A folder main sees shown as one row is asked about. */
 export async function gitIgnore(store: GitTabStore, repo: GitRepo, target: ChangeTarget, untrack: boolean): Promise<void> {
   const state = tabState(store.project.id);
   if (state.busy) return;
   if (untrack && !(await confirmLegacy(ChangeActions.untrackQuestion(target.path.split('/').pop() || target.path, target.dir)))) return;
-  await runRowAction(store, () => window.api.ignoreProjectGitPaths(store.project.id, repo.path, [target.path], untrack), 'Git could not add this to .gitignore.');
+  const ignore = (...folders: string[][]): Promise<unknown> => window.api.ignoreProjectGitPaths(store.project.id, repo.path, [target.path], untrack, ...folders);
+  await runRowAction(store, () => ignoreAsking(ignore, confirmLegacy), 'Git could not add this to .gitignore.');
 }
 
 interface MenuItem { label?: string; icon?: string; danger?: boolean; sep?: boolean; onClick?: () => void }
@@ -336,7 +338,7 @@ export function rowMenuItems(store: GitTabStore, repo: GitRepo, side: 'merge' | 
   }
   const options = gitCanIgnore() && side !== 'merge' ? ChangeActions.ignoreOptions(repo.changes, target) : { ignore: false, untrack: false };
   if ((options.ignore || options.untrack) && items.length) items.push({ sep: true });
-  if (options.ignore) items.push({ label: 'Add to .gitignore', onClick: () => { void gitIgnore(store, repo, target, false); } });
+  if (options.ignore) items.push({ label: ignoreLabel(repo, target.path), onClick: () => { void gitIgnore(store, repo, target, false); } });
   if (options.untrack) items.push({ label: 'Add to .gitignore and Remove from Git…', danger: true, onClick: () => { void gitIgnore(store, repo, target, true); } });
   return items;
 }

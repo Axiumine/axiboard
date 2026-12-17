@@ -17,7 +17,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { didNotAnswer, execGit } from './git-exec';
+import { GIT_READ_TIMEOUT_MS, didNotAnswer, execGit } from './git-exec';
 
 /** A file found by name: its path, the folder it was found in, and its path from that folder. */
 export interface FileNameMatch {
@@ -42,10 +42,11 @@ const lists = new Map<string, { at: number; promise: Promise<string[]> }>();
 /** What git lists, nothing when it did not answer in time (a walk would wait on the same folder), null when it cannot list. */
 function gitFiles(folder: string): Promise<string[] | null> {
   return new Promise<string[] | null>(resolve => {
+    // Somebody waits for the file a link names: no longer than for a quick read, though the list can be long.
     execGit(['ls-files', '-z', '--cached', '--others', '--exclude-standard'], folder, (err, stdout) => {
       if (!err) resolve([...new Set(String(stdout).split('\0').filter(Boolean))]);
       else resolve(didNotAnswer(err) ? [] : null);
-    }, { maxBuffer: 256 * 1024 * 1024 });
+    }, { maxBuffer: 256 * 1024 * 1024, readTimeoutMs: GIT_READ_TIMEOUT_MS });
   });
 }
 

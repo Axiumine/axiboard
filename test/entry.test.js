@@ -23,6 +23,8 @@ function setup({ lock = true, argv = ['/opt/axiboard'], loadFails = null } = {})
     name: 'axiboard', isPackaged: false,
     getName: () => 'axiboard', getVersion: () => '1.2.3', getPath: () => '/data',
     exit: (code) => steps.push(['exit', code]),
+    isReady: () => true,
+    whenReady: () => Promise.resolve(),
     quit: () => steps.push(['quit']),
     setPath: (name, value) => steps.push(['setPath', name, value]),
     requestSingleInstanceLock: () => { steps.push(['lock']); return lock; },
@@ -62,10 +64,12 @@ test('--version answers and exits before the lock: it is no second launch', () =
   assert.deepEqual(written, [[1, '1.2.3\n']]);
 });
 
-test('errors nobody catches are handled from the first step on', () => {
-  const { proc, boxes } = setup();
+test('errors nobody catches are handled from the first step on: logged, and the start goes on', () => {
+  const { proc, boxes, logs, steps } = setup();
   proc.emit('uncaughtException', new Error('early'));
-  assert.equal(boxes.length, 1);
+  assert.deepEqual(boxes, []);
+  assert.equal(logs[0][0], '[main] uncaught error');
+  assert.equal(steps.some(([name]) => name === 'exit'), false);
 });
 
 test('main.ts failing to load is a start that failed: the box says so, and the app exits', () => {

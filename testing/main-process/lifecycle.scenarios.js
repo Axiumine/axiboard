@@ -253,15 +253,20 @@ test('a launch that comes due while the main window has not loaded waits for it,
   page.emit('did-finish-load');
   assert.deepEqual(launches(), ['a', 'b'], 'once each, though a came due twice');
   page.emit('did-start-loading');
+  page.emit('did-start-navigation', { isMainFrame: false, isSameDocument: false });
+  state.due = ['b2'];
+  minute.fn();
+  assert.deepEqual(launches(), ['a', 'b', 'b2'], 'a frame of the page that loads is not the page loading again');
+  page.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false });
   state.due = ['c'];
   minute.fn();
-  assert.deepEqual(launches(), ['a', 'b'], 'a page that loads again is not there');
+  assert.deepEqual(launches(), ['a', 'b', 'b2'], 'a page that loads again is not there');
   page.emit('did-finish-load');
-  assert.deepEqual(launches(), ['a', 'b', 'c']);
+  assert.deepEqual(launches(), ['a', 'b', 'b2', 'c']);
   page.emit('render-process-gone');
   state.due = ['d'];
   minute.fn();
-  assert.deepEqual(launches(), ['a', 'b', 'c'], 'nor is a page whose process is gone');
+  assert.deepEqual(launches(), ['a', 'b', 'b2', 'c'], 'nor is a page whose process is gone');
 });
 
 test('a step of the start that fails, or whose promise rejects, is logged, and the others still run', async () => {

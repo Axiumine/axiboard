@@ -3,8 +3,8 @@
 // The main process: its startup, in order (app/entry.ts has done the flags, the
 // data folder and the lock; then the IPC registry, then everything else), the
 // state the IPC domains (ipc/*) and the app's parts (app/*) read through getters, and the
-// helpers that stayed here. Modules are required, not imported, so that they
-// load in this order and when they are needed.
+// helpers that stayed here. Modules are required, so that they load in this order and
+// when they are needed; only types, Node's own modules and helpers that do nothing at load are imported.
 import { execFile, spawn } from 'child_process';
 import fs from 'fs';
 import os from 'os';
@@ -658,7 +658,7 @@ function guardedEvent<E, A extends unknown[]>(fn: (event: E, ...args: A) => unkn
 }
 // A phone sends the picked file itself: the icon is made here, then kept like the window's.
 const renderProjectIcon = require('./project-icon-render').createIconRenderer({ BrowserWindow });
-// Scheduled tasks (ipc/schedules.ts). The tick that fires them is startScheduleTicker below.
+// Scheduled tasks (ipc/schedules.ts). The clock that fires them is app/schedule-clock.ts, started with the app.
 require('./ipc/schedules').register(ipcMain, { guarded }, () => ({ projects }));
 // The Git tab and the Git Graph tab (ipc/git.ts).
 require('./ipc/git').register(ipcMain, { guarded }, () => ({

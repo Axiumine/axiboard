@@ -21,15 +21,20 @@ export const WINDOW_OPEN_SCRIPT = `
     `;
 
 interface PageEvents {
-  on(event: 'did-start-loading' | 'did-finish-load' | 'render-process-gone', listener: () => void): unknown;
+  on(event: 'did-start-navigation', listener: (details: { isMainFrame: boolean; isSameDocument: boolean }) => void): unknown;
+  on(event: 'did-finish-load' | 'render-process-gone', listener: () => void): unknown;
 }
 
 /**
- * Tells `follower` when a page has loaded, and when it is not (loading again, or its process gone). (`isLoading()` is
- * not asked: it is still true while 'did-finish-load' is handled.)
+ * Tells `follower` when a page has loaded, and when it is not (its main frame loading again, or its process gone).
+ * Only the main frame counts: 'did-start-loading' also fires for an iframe or a <webview> in the page, and
+ * 'did-finish-load' comes for the main frame alone, so a preview's load would leave the page "not loaded" for good.
+ * (`isLoading()` is not asked: it is still true while 'did-finish-load' is handled.)
  */
 export function trackPageLoad(page: PageEvents, follower: { pageLoaded: () => void; pageLeft: () => void }): void {
-  page.on('did-start-loading', follower.pageLeft);
+  page.on('did-start-navigation', (details) => {
+    if (details.isMainFrame && !details.isSameDocument) follower.pageLeft();
+  });
   page.on('render-process-gone', follower.pageLeft);
   page.on('did-finish-load', follower.pageLoaded);
 }

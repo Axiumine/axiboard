@@ -29,8 +29,8 @@ function setup({ quitting = false, realClock = false } = {}) {
   function page({ type = 'window', url = 'file:///app/out/renderer/index.html?projectWindow=secret&tab=plan', windowless = false } = {}) {
     ids += 1;
     const wc = Object.assign(new EventEmitter(), {
-      id: ids, reloads: 0, crashes: 0, destroyed: false,
-      getType: () => type, getURL: () => url, isDestroyed: () => wc.destroyed,
+      id: ids, reloads: 0, crashes: 0, destroyed: false, dead: false,
+      getType: () => type, getURL: () => url, isDestroyed: () => wc.destroyed, isCrashed: () => wc.dead,
       reload() { wc.reloads += 1; }, forcefullyCrashRenderer() { wc.crashes += 1; },
     });
     const win = { destroyed: false, isDestroyed: () => win.destroyed };
@@ -198,6 +198,63 @@ test('the question goes by itself when the page answers again, and does not relo
   assert.equal(wc.crashes, 0);
   assert.ok(state.lines.some(([level, text]) => level === 'info' && text === '[page] window 1 (index.html) responds again'));
   wc.emit('responsive');
+});
+
+test('a page that dies behind the question takes the box away and loads again, as any crash does', async () => {
+  const { state, page, gone } = setup();
+  const { wc } = page();
+  wc.emit('unresponsive');
+  await soon();
+  assert.equal(state.boxes[0].open, true);
+  gone(wc, 'killed', 9);
+  assert.equal(state.boxes[0].open, false, 'the box goes');
+  assert.equal(wc.reloads, 1, 'the page loads again');
+  await soon();
+  assert.equal(wc.crashes, 0, 'nothing is ended a second time');
+  wc.emit('unresponsive');
+  await soon();
+  assert.equal(state.boxes.length, 2, 'the window is free for a new question');
+  assert.equal(state.boxes[1].open, true);
+});
+
+test('a Reload that is clicked as the page dies is not acted on twice', async () => {
+  const { state, page, gone } = setup();
+  const { wc } = page();
+  wc.emit('unresponsive');
+  await soon();
+  gone(wc, 'crashed', 139);
+  state.boxes[0].answer(1);
+  await soon();
+  assert.equal(wc.reloads, 1);
+  assert.equal(wc.crashes, 0);
+});
+
+test('the box that goes with a dead page does not free its window from a question that came after it', async () => {
+  const { state, page, gone } = setup();
+  const { wc } = page();
+  for (let i = 0; i < 3; i += 1) gone(wc);
+  wc.emit('unresponsive');
+  await soon();
+  gone(wc);
+  await soon();
+  assert.equal(state.boxes.length, 2);
+  assert.equal(state.boxes[1].options.message, 'This window keeps crashing');
+  gone(wc);
+  wc.emit('unresponsive');
+  await soon();
+  assert.equal(state.boxes.length, 2, 'one question at a time');
+});
+
+test('Reload on a page that is dead already loads it', async () => {
+  const { state, page } = setup();
+  const { wc } = page();
+  wc.emit('unresponsive');
+  await soon();
+  wc.dead = true;
+  state.boxes[0].answer(1);
+  await soon();
+  assert.equal(wc.reloads, 1);
+  assert.equal(wc.crashes, 0);
 });
 
 test('a page destroyed behind the question is not ended again', async () => {

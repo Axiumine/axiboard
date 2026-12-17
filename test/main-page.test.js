@@ -10,16 +10,28 @@ const vm = require('node:vm');
 
 const { backgroundThrottle, trackPageLoad, WINDOW_OPEN_SCRIPT } = require(srcPaths.file('src/main/app/main-page.ts'));
 
-test('a page tells when it has loaded, and when it has not: loading again, or its process gone', () => {
+test('a page tells when it has loaded, and when it has not: its main frame loading again, or its process gone', () => {
   const page = new EventEmitter();
   const told = [];
   trackPageLoad(page, { pageLoaded: () => told.push('loaded'), pageLeft: () => told.push('left') });
   assert.deepEqual(told, []);
   page.emit('did-finish-load');
-  page.emit('did-start-loading');
+  page.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false });
   page.emit('did-finish-load');
   page.emit('render-process-gone', {}, { reason: 'crashed' });
   assert.deepEqual(told, ['loaded', 'left', 'loaded', 'left']);
+});
+
+test('what loads in a frame of the page, or in the same document, does not take the page away', () => {
+  const page = new EventEmitter();
+  const told = [];
+  trackPageLoad(page, { pageLoaded: () => told.push('loaded'), pageLeft: () => told.push('left') });
+  page.emit('did-finish-load');
+  // An iframe or a <webview> (a preview) loads: the page tells 'did-start-loading', but 'did-finish-load' comes for its main frame alone.
+  page.emit('did-start-loading');
+  page.emit('did-start-navigation', { isMainFrame: false, isSameDocument: false });
+  page.emit('did-start-navigation', { isMainFrame: true, isSameDocument: true });
+  assert.deepEqual(told, ['loaded']);
 });
 
 function windowWith(calls) {

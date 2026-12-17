@@ -5,7 +5,7 @@
 // on, so a failing watcher does not leave the updater, the phone access or the
 // schedule clock unstarted, and a failing server does not leave the sessions
 // unstopped.
-import { startupDone } from './crash-guard';
+import { failStartup, startFailed } from './crash-guard';
 
 export type Step = readonly [name: string, run: () => unknown];
 
@@ -35,13 +35,21 @@ export function runSteps(log: StepLog, scope: string, steps: readonly Step[]): v
 
 /**
  * The start: every step on its own, except the one called `essential` (the main window). Its failure stops the
- * start and is thrown to the caller: the app cannot go on without it, and the crash guard (crash-guard.ts) tells
- * the user and ends the app. When the steps have run, the app counts as started.
+ * start and goes to the crash guard (crash-guard.ts), which tells the user and ends the app; no step after it runs.
+ * A start that has failed before (main.ts did not load whole) runs nothing.
  */
 export function runStartup(log: StepLog, steps: readonly Step[], essential: string): void {
+  if (startFailed()) return;
   for (const [name, run] of steps) {
-    if (name === essential) run();
-    else attempt(log, 'start', name, run);
+    if (name !== essential) {
+      attempt(log, 'start', name, run);
+      continue;
+    }
+    try {
+      run();
+    } catch (err) {
+      failStartup(err);
+      return;
+    }
   }
-  startupDone();
 }

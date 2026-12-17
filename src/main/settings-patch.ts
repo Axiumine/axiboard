@@ -51,7 +51,7 @@ interface SettingsPatcherDeps {
   setSetting: (key: string, value: SettingsObject) => unknown;
   harnessIds: () => string[];
   launchableHarnessIds: () => string[];
-  shellProfileIds: () => string[];
+  shellProfileIds: () => Promise<string[]> | string[];
   onHarnessesChanged: () => unknown;
   onLanguageServers: (on: boolean) => unknown;
   emit: (channel: string, ...args: unknown[]) => unknown;
@@ -66,7 +66,8 @@ interface SettingsPatcherDeps {
 
 /**
  * `harnessIds`, `launchableHarnessIds` and `shellProfileIds` are functions
- * (the computer's CLIs and shells are read when a patch arrives).
+ * (the computer's CLIs and shells are read when a patch arrives; the shells may
+ * be waited for).
  * `onHarnessesChanged` runs when the set of switched-off CLIs changed,
  * `onLanguageServers(on)` when a patch carries `languageServers`. A side
  * effect that fails is logged (`log.error`): the value is saved by then, so it
@@ -83,7 +84,7 @@ function createSettingsPatcher({ getSetting, setSetting, harnessIds, launchableH
   }
 
   async function patchGlobal(rawPatch: unknown): Promise<PatchResult> {
-    const checked = SettingsModel.validateGlobalPatch(rawPatch, { harnessIds: harnessIds(), shellProfileIds: shellProfileIds() });
+    const checked = SettingsModel.validateGlobalPatch(rawPatch, { harnessIds: harnessIds(), shellProfileIds: await shellProfileIds() });
     if (!checked.ok) return checked;
     const { written, before } = withTransaction(() => {
       const merged = mergeGlobal(stored('global'), checked.patch, launchableHarnessIds);

@@ -217,7 +217,7 @@
     "src/main/session-transitions.ts::function::detectSessionTransitions": 152,
     "src/main/session-transitions.ts::nesting::detectSessionTransitions": 6,
     "src/main/session-windows.ts::function::createSessionWindows": 254,
-    "src/main/shell-profiles.ts::function::discoverShellProfiles": 94,
+    "src/main/shell-profiles.ts::function::discoverShellProfiles": 87,
     "src/main/sidebar-window.ts::function::createSidebarWindow": 144,
     "src/main/squad-delivery.ts::function::createSquadDelivery": 152,
     "src/main/squad-store.ts::function::createSquadStore": 242,

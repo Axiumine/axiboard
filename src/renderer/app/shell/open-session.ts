@@ -29,7 +29,7 @@ import { loadProjects } from './projects';
 import { showSession } from '../../terminal/terminal-manager';
 import { withReveal } from '../../views/sidebar/reveal';
 import { replaceable } from './replaceable';
-import { reportError } from '../report-error';
+import { answerOfStart } from './answer-of-start';
 import { throttled } from '../throttle';
 
 type Rec = Record<string, unknown>;
@@ -62,20 +62,6 @@ export type LaunchNewSessionFn = (
   sessionOptions?: Rec | null,
   options?: { focus?: boolean },
 ) => Promise<string | undefined>;
-
-/**
- * What main answers to open-terminal. A start that throws is answered as one that failed (and reported): the
- * terminal made for it then shows the error and is marked closed, as for any start that fails, and a click on the
- * session starts it again. Left to throw, it would leave a terminal that a click only shows again.
- */
-async function answerOfStart(start: () => Promise<OpenTerminalResult>): Promise<OpenTerminalResult> {
-  try {
-    return await start();
-  } catch (error) {
-    reportError('step', error, 'open the terminal');
-    return { ok: false, error: error instanceof Error ? error.message : String(error) };
-  }
-}
 
 async function launchNewSessionNow(
   project: LaunchProject,

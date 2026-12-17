@@ -183,11 +183,11 @@ let shellProfilesAsked: { at: number; list: Promise<ShellProfileName[]> } | null
 
 function shellProfiles(): Promise<ShellProfileName[]> {
   if (shellProfilesAsked && Date.now() - shellProfilesAsked.at < SHELL_PROFILES_MAX_AGE_MS) return shellProfilesAsked.list;
-  const asked = { at: Date.now(), list: Promise.resolve(window.api.getShellProfiles() as Promise<ShellProfileName[]>) };
-  shellProfilesAsked = asked;
+  const list = Promise.resolve(window.api.getShellProfiles() as Promise<ShellProfileName[]>);
+  shellProfilesAsked = { at: Date.now(), list };
   // A list that could not be read is asked again by the next header.
-  asked.list.catch(() => { if (shellProfilesAsked === asked) shellProfilesAsked = null; });
-  return asked.list;
+  list.catch(() => { shellProfilesAsked = null; });
+  return list;
 }
 
 export async function showTerminalHeader(session: AppSession): Promise<void> {

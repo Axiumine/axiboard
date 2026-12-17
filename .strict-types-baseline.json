@@ -122,7 +122,7 @@
     "src/main/git-graph-service.ts::TS2322": 1,
     "src/main/git-graph-service.ts::TS2345": 3,
     "src/main/git.ts::TS18048": 10,
-    "src/main/git.ts::TS2322": 21,
+    "src/main/git.ts::TS2322": 19,
     "src/main/git.ts::TS2345": 3,
     "src/main/git.ts::TS2532": 2,
     "src/main/harnesses/claude.ts::TS2345": 1,

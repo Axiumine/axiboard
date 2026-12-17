@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A file that changed on disk since you opened it is no longer overwritten when you save: the viewer asks first (Reload, Keep Mine, Compare), and an autosave never writes over newer text.
+- Remote access limits what a connection may cost before it has signed in: its size, how long it waits, and how many wait at once.
+
+### Fixed
+
+- Remote access: a malformed request from a computer on the network no longer raises an error in the app, a server that ran out of file handles for a moment can be turned off and on again, and a phone that stops reading no longer slows the app. A port that is busy is tried again until it is free, and a tunnel program that cannot start says why and is started again.
+- An error that nobody caught no longer shows a raw error box or stops the start: it is written to the app's log. A window whose page crashes loads again by itself (three times in five minutes, then it asks), and one that stops answering offers Wait or Reload.
+- A view that fails to draw shows a short message with a Draw it again button instead of leaving the window blank, and a part of the app that fails to start no longer takes the ones after it with it.
+- A database that is damaged, locked or read-only stops the start with a message that names the file and says what to do; nothing is deleted. A migration that fails leaves the file as it was, and a second launch no longer opens the database under the running app.
+- Quitting: one step that fails no longer skips the others, and a window that does not answer no longer holds the quit or an update for ever. An update whose restart was stopped by unsaved text can be installed again.
+- A schedule that comes due while the main window is closed or still loading runs once when the window has loaded, instead of being skipped without a word.
+- herdr-core: after a lost connection that could not be made again, terminals and sessions open again without restarting Axiboard; a herdr-core that stops answering no longer holds the start or an opening for ever; a program whose start was cut by a lost connection is found again instead of running on with no terminal.
+- Terminals: output no longer piles up in a minimized or covered window, which froze it when it came back; what a session printed just before it got its real id is no longer lost; typing into or resizing a terminal whose program has just ended no longer raises an error.
+- Long conversations no longer freeze the windows: a transcript is read in pieces, apart from the windows, when you open it, load earlier messages or hover its session.
+- The session list: an indexing that hangs is ended instead of holding the list until a restart, and one folder that cannot be indexed no longer stops the others.
+- The Git tab no longer spins for ever when git does not answer, and works in a folder with a huge list of untracked files. History keeps its settings when git fails, and no longer reads a huge or binary file whole into the diff.
+- The Files tab: copying, moving and deleting a big folder no longer freezes the app, and a copy that fails half way removes only what it made. Replace in files writes each file whole, stops cleanly when it runs out of time, and says how much it changed.
+- The viewer follows a file that git or another editor replaces, or that is deleted and comes back. A save that fails says so and keeps your text. The JSON reader shows a long list 500 items at a time.
+- CLAUDE.md and AGENTS.md are written whole, also through a link, so a crash or a full disk cannot leave them cut.
+- The text typed in a session's Chat is kept when you switch view or session.
+- A divider of the split view that disappears while you drag it no longer leaves every pane unclickable.
+- A web page or the Lens whose process crashes says so, with a way to load it again.
+- Language servers: one that dies while you type no longer raises an error in the app, and files of one language opened together share one server.
+- Node Knowledge: a codebase-memory-mcp that has stopped answering is ended and started again, and Restart always does it; one that is only busy is left alone.
+- The prompt improver and the Installers tab end the whole run when it times out or is cancelled, so a session is no longer stuck as being improved. The Task Manager's Stop works, and says what it could not do, when the list of processes cannot be read.
+- macOS: a locked Keychain no longer freezes the app. Windows: finding the WSL shells no longer stops it, and a wsl.exe that fails no longer drops them from the list.
+- Memory: task logs, editors of History and Compare, and the file tabs of closed sessions are let go when they are no longer shown.
+
 ## [1.16.1] - 2026-12-17
 
 ### Fixed

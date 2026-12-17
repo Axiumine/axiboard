@@ -108,7 +108,7 @@
     "codemirror-lang-ruby": "^0.4.4",
     "codemirror-lang-zig": "^0.1.0",
     "esbuild": "^0.28.2",
-    "eslint": "^9.0.0",
+    "eslint": "^10.17.0",
     "eslint-config-expo": "~58.0.4",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.13",

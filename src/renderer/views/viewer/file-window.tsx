@@ -29,7 +29,7 @@ type FileWindowResult = ViewerOpenPreview & { ok?: boolean; error?: string; cont
 
 /** The members of window.api this window calls. */
 interface FileWindowApi {
-  saveFileForPanel(path: string, content: string, options?: { create: boolean }): Promise<{ ok?: boolean; error?: string } | null | undefined>;
+  saveFileForPanel(path: string, content: string, options?: { create?: boolean; expectedVersion?: string }): Promise<{ ok?: boolean; error?: string; code?: string; version?: string } | null | undefined>;
   openFileWindow(filePath: string): Promise<unknown>;
   readFileForPanel(filePath: string): Promise<FileWindowResult | null | undefined>;
   getDraft?(filePath: string): { base?: unknown } | null | undefined;

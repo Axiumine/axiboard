@@ -26,13 +26,14 @@ function settleDraft(panel: ViewerPanel, { filePath, kept }: Saving): void {
   panel._flushDraft();
 }
 
-/** The text is on disk: what the editor differs from is it, and what was kept for it goes. */
-function saved(panel: ViewerPanel, saving: Saving, quiet: boolean): void {
+/** The text is on disk, as the file `written` (its version): what the editor differs from is it, and what was kept for it goes. */
+function saved(panel: ViewerPanel, saving: Saving, quiet: boolean, written: string | undefined): void {
   const { filePath, content, version } = saving;
   if (panel.filePath === filePath) {
     // A host that opened other text while saving (the project's brief) set what is saved.
     if (version === panel._openVersion && typeof panel._savedContent === 'string') {
       panel._savedContent = content;
+      panel._diskVersion = written;
       panel._missing = false;
       panel._hideNotice();
     }
@@ -48,10 +49,17 @@ function saved(panel: ViewerPanel, saving: Saving, quiet: boolean): void {
   if (!quiet) panel.toolbar.flashSave();
 }
 
+/** What the host is told besides the text: a file that is gone is made again; any other is written only over the version read. */
+function saveOptions({ _missing, _diskVersion }: ViewerPanel): { create: true } | { expectedVersion: string } | undefined {
+  if (_missing) return { create: true };
+  return _diskVersion ? { expectedVersion: _diskVersion } : undefined;
+}
+
 /** The host's answer to a save, or what it threw as the answer: a save that failed. */
 async function ask(panel: ViewerPanel, onSave: NonNullable<ViewerPanelOptions['onSave']>, { filePath, content }: Saving): Promise<ViewerSaveResult> {
+  const options = saveOptions(panel);
   try {
-    return await (panel._missing ? onSave(filePath, content, { create: true }) : onSave(filePath, content));
+    return await (options ? onSave(filePath, content, options) : onSave(filePath, content));
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }
@@ -66,6 +74,26 @@ function notSaved(panel: ViewerPanel, { filePath, version }: Saving, error: stri
   panel._showNotice(`Axiboard could not save this file${why}. Your changes are kept: save again.`, true);
 }
 
+/**
+ * The file on disk is not the one the panel read: it is read again, and what it holds is asked about as for a
+ * change seen while editing (the conflict bar: Reload, Keep Mine, Compare). Keep Mine, then a save, writes.
+ */
+async function changedOnDisk(panel: ViewerPanel, saving: Saving, error: string | undefined): Promise<void> {
+  if (panel.filePath !== saving.filePath || panel._openVersion !== saving.version) return;
+  await panel._reloadFromDisk();
+  const asking = panel._ui.bars.includes('conflict') && !panel._ui.conflictHidden;
+  // A file that cannot be read again, or text that is not unsaved any more, leaves nothing to ask.
+  if (panel.isDirty() && !asking) notSaved(panel, saving, error);
+}
+
+/** What the host's answer to the save does to the panel; an answer of nothing leaves it as it was. */
+async function answered(panel: ViewerPanel, saving: Saving, result: ViewerSaveResult, quiet: boolean): Promise<void> {
+  if (!result) return;
+  if (result.ok !== false) saved(panel, saving, quiet, result.version);
+  else if (result.code === 'CHANGED') await changedOnDisk(panel, saving, result.error);
+  else notSaved(panel, saving, result.error);
+}
+
 export async function saveViewerPanel(panel: ViewerPanel, quiet: boolean): Promise<void> {
   const { onSave } = panel.opts;
   if (!onSave || !panel.filePath || panel._isMedia()) return;
@@ -73,9 +101,7 @@ export async function saveViewerPanel(panel: ViewerPanel, quiet: boolean): Promi
   panel._saving = true;
   const saving: Saving = { filePath: panel.filePath, content: panel.getContent(), version: panel._openVersion, kept: panel._draftStored };
   try {
-    const result = await ask(panel, onSave, saving);
-    if (result && result.ok === false) notSaved(panel, saving, result.error);
-    else if (result) saved(panel, saving, quiet);
+    await answered(panel, saving, await ask(panel, onSave, saving), quiet);
   } finally {
     setTimeout(() => { panel._saving = false; }, 500);
   }

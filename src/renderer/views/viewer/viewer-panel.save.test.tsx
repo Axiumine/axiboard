@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: () => {} }));
 
+import { must } from '../../../../testing/test-dom';
 import { editorOf, installPanelWorld, makePanel, removePanelWorld } from './viewer-panel.scenarios';
 import type { PanelOptions, PanelWorld } from './viewer-panel.scenarios';
 import type { ViewerPanel } from './viewer-panel';
@@ -118,5 +119,158 @@ describe('a save that did not happen', () => {
     answer({ ok: false, error: 'x' });
     await second;
     expect(again._ui.bars).toEqual([]);
+  });
+});
+
+/** A panel whose file was read with a version; `onSave` is what the host does. */
+function readWith(onSave: PanelOptions['onSave'], version = 'v1', text = 'disk'): ViewerPanel {
+  const panel = makePanel({ onSave });
+  panel.open('a.txt', '/repo/a.txt', text, { version });
+  return panel;
+}
+
+const click = (panel: ViewerPanel, action: string): void => {
+  must(panel.conflictEl.querySelector<HTMLElement>(`[data-act="${action}"]`)).click();
+};
+
+const changed = { ok: false, code: 'CHANGED', error: 'The file changed on the computer', version: 'v2' };
+
+describe('the version of the file', () => {
+  test('is sent back with each save, and is the one the last save wrote', async () => {
+    const onSave = vi.fn().mockResolvedValueOnce({ ok: true, version: 'v2' }).mockResolvedValue({ ok: true });
+    const panel = readWith(onSave);
+    editorOf(panel).type('one');
+    await panel._save();
+    editorOf(panel).type('two');
+    await panel._save();
+    editorOf(panel).type('three');
+    await panel._save();
+    expect(onSave.mock.calls).toEqual([
+      ['/repo/a.txt', 'one', { expectedVersion: 'v1' }],
+      ['/repo/a.txt', 'two', { expectedVersion: 'v2' }],
+      ['/repo/a.txt', 'three'],
+    ]);
+  });
+
+  test('is not sent for a file that is gone: it is made again', async () => {
+    const onSave = vi.fn().mockResolvedValue({ ok: true });
+    const panel = makePanel({ onSave });
+    panel.open('a.txt', '/repo/a.txt', 'was', { version: 'v1', missing: true });
+    await panel._save();
+    expect(onSave).toHaveBeenCalledWith('/repo/a.txt', 'was', { create: true });
+  });
+
+  test('comes with a file opened by Go to Definition, and with a change seen on disk', async () => {
+    const onSave = vi.fn().mockResolvedValue({ ok: true });
+    const panel = makePanel({ onSave });
+    panel.open('a.txt', '/repo/a.txt', 'disk');
+    world.api.readFileForPanel.mockResolvedValue({ ok: true, content: 'other', version: 'v7' });
+    await panel.openHere('/repo/b.txt');
+    editorOf(panel).type('mine');
+    await panel._save();
+    expect(onSave).toHaveBeenLastCalledWith('/repo/b.txt', 'mine', { expectedVersion: 'v7' });
+    world.api.readFileForPanel.mockResolvedValue({ ok: true, content: 'mine', version: 'v8' });
+    await panel._reloadFromDisk();
+    editorOf(panel).type('more');
+    await panel._save();
+    expect(onSave).toHaveBeenLastCalledWith('/repo/b.txt', 'more', { expectedVersion: 'v8' });
+    world.api.readFileForPanel.mockResolvedValue({ ok: true, content: 'theirs', version: 'v9' });
+    panel._saving = false;
+    await panel._reloadFromDisk();
+    expect(panel._diskVersion).toBe('v9');
+  });
+
+  test('is not held to when another viewer of the file saved it', () => {
+    const panel = readWith(vi.fn());
+    panel._draftChangedElsewhere({ filePath: '/repo/a.txt', state: 'clean', content: 'saved elsewhere' });
+    expect(panel._diskVersion).toBeUndefined();
+  });
+
+  test('stays the one on disk when a draft is put back and the file had moved on: Keep Mine goes on from it', async () => {
+    world.api.getDraft.mockReturnValue({ content: 'edited', base: 'older disk' });
+    const onSave = vi.fn().mockResolvedValue({ ok: true });
+    const panel = readWith(onSave);
+    click(panel, 'keep');
+    await panel._save();
+    expect(onSave).toHaveBeenCalledWith('/repo/a.txt', 'edited', { expectedVersion: 'v1' });
+  });
+});
+
+describe('a save over a file that changed on disk', () => {
+  test('is not made: the panel asks, and Keep Mine then a save writes', async () => {
+    // Main writes only over the file it holds: the version on disk is v2, whatever the panel read.
+    const onSave = vi.fn((_path: string, _content: string, options?: { expectedVersion?: string }) => Promise.resolve(
+      options?.expectedVersion === 'v2' ? { ok: true, version: 'v3' } : changed));
+    const panel = readWith(onSave);
+    editorOf(panel).type('mine');
+    world.api.readFileForPanel.mockResolvedValue({ ok: true, content: 'theirs', version: 'v2' });
+    await panel._save();
+    expect(panel.conflictEl.hidden).toBe(false);
+    expect([panel._diskContent, panel.isDirty(), panel._ui.bars]).toEqual(['theirs', true, ['conflict']]);
+    expect(editorOf(panel).text).toBe('mine');
+    await panel._save();
+    expect(onSave).toHaveBeenLastCalledWith('/repo/a.txt', 'mine', { expectedVersion: 'v1' });
+    expect([panel.isDirty(), panel.conflictEl.hidden]).toEqual([true, false]);
+    click(panel, 'keep');
+    await panel._save();
+    expect(onSave).toHaveBeenLastCalledWith('/repo/a.txt', 'mine', { expectedVersion: 'v2' });
+    expect([panel.isDirty(), panel.conflictEl.hidden, panel._diskVersion]).toEqual([false, true, 'v3']);
+  });
+
+  test('is not made, and Reload takes the file as it is', async () => {
+    const onSave = vi.fn().mockResolvedValue(changed);
+    const panel = readWith(onSave);
+    editorOf(panel).type('mine');
+    world.api.readFileForPanel.mockResolvedValue({ ok: true, content: 'theirs', version: 'v2' });
+    await panel._save({ quiet: true });
+    click(panel, 'reload');
+    expect([editorOf(panel).text, panel.isDirty(), panel._diskVersion]).toEqual(['theirs', false, 'v2']);
+  });
+
+  test('settles itself when the file now holds the text, or when there was nothing unsaved', async () => {
+    const onSave = vi.fn().mockResolvedValue(changed);
+    const panel = readWith(onSave);
+    editorOf(panel).type('same');
+    world.api.readFileForPanel.mockResolvedValue({ ok: true, content: 'same', version: 'v2' });
+    await panel._save();
+    expect([panel.isDirty(), panel._ui.bars, panel._diskVersion]).toEqual([false, [], 'v2']);
+    world.api.readFileForPanel.mockResolvedValue({ ok: true, content: 'theirs', version: 'v3' });
+    await panel._save();
+    expect([editorOf(panel).text, panel._diskVersion, panel._ui.bars]).toEqual(['theirs', 'v3', []]);
+  });
+
+  test('says it was not saved when the file cannot be read again', async () => {
+    const panel = readWith(vi.fn().mockResolvedValue(changed));
+    editorOf(panel).type('mine');
+    world.api.readFileForPanel.mockResolvedValue({ ok: false, error: 'gone' });
+    await panel._save();
+    expect(panel.noticeEl.textContent).toBe('Axiboard could not save this file (The file changed on the computer). Your changes are kept: save again.');
+    expect(panel.isDirty()).toBe(true);
+  });
+
+  test('asks nothing of a panel that shows other text by now', async () => {
+    let answer: (value: typeof changed) => void = () => {};
+    const onSave = vi.fn(() => new Promise<typeof changed>((resolve) => { answer = resolve; }));
+    const panel = readWith(onSave);
+    editorOf(panel).type('mine');
+    const saving = panel._save();
+    panel.open('b.txt', '/repo/b.txt', 'other');
+    answer(changed);
+    await saving;
+    expect(world.api.readFileForPanel).not.toHaveBeenCalled();
+    expect(panel._ui.bars).toEqual([]);
+  });
+
+  test('is never made by an autosave: the file on disk stays what it is until the question is answered', async () => {
+    vi.useFakeTimers();
+    const onSave = vi.fn().mockResolvedValue(changed);
+    const panel = makePanel({ onSave, autosaveMs: 100 });
+    panel.open('a.txt', '/repo/a.txt', 'disk', { version: 'v1' });
+    world.api.readFileForPanel.mockResolvedValue({ ok: true, content: 'theirs', version: 'v2' });
+    editorOf(panel).type('mine');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(onSave).toHaveBeenCalledWith('/repo/a.txt', 'mine', { expectedVersion: 'v1' });
+    expect(panel.conflictEl.hidden).toBe(false);
+    expect(panel.isDirty()).toBe(true);
   });
 });

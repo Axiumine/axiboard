@@ -609,7 +609,7 @@ async function popOutCurrentFile(panel: EditorTab['panel'] | undefined): Promise
 }
 
 /** The editor's Save: agent files as before (save-memory), any other file as the file panel does. */
-function saveFilesViewFile(filePath: string, text: string, options?: { create?: boolean }): Promise<unknown> {
+function saveFilesViewFile(filePath: string, text: string, options?: { create?: boolean; expectedVersion?: string }): Promise<unknown> {
   return !options?.create && isAgentFilePath(filePath) && /\.md$/i.test(filePath)
     ? window.api.saveMemory(filePath, text)
     : window.api.saveFileForPanel(filePath, text, options);

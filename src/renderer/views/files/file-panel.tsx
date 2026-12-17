@@ -93,7 +93,7 @@ export interface SessionState {
 interface PanelApi {
   platform: string;
   mcpDiffResponse(sessionId: string, diffId: string, action: string, content: string | null): Promise<boolean | undefined> | boolean | undefined;
-  saveFileForPanel(filePath: string, content: string, options?: { create: boolean }): Promise<{ ok?: boolean; error?: string }>;
+  saveFileForPanel(filePath: string, content: string, options?: { create?: boolean; expectedVersion?: string }): Promise<{ ok?: boolean; error?: string; code?: string; version?: string }>;
   readFileForPanel(filePath: string): Promise<PanelFileData>;
   readProjectFile(root: string, relativePath: string): Promise<PanelFileData>;
   listProjectDirectory(root: string, relativePath: string): Promise<{ ok?: boolean; error?: string; entries?: FileEntry[] }>;

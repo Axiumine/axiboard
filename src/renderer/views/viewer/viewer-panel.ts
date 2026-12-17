@@ -120,7 +120,8 @@ export interface ViewerDraftChange {
   base?: string | null;
 }
 
-export type ViewerSaveResult = { ok?: boolean; error?: string } | null | undefined | void;
+/** What a save answers: `code` CHANGED when the file on disk is not the version the panel read, `version` that of the file now. */
+export type ViewerSaveResult = { ok?: boolean; error?: string; code?: string; version?: string } | null | undefined | void;
 
 /** The Preview/Source choice kept under `key`: `byDefault` until one is made. */
 function storedPreview(key: string | undefined, byDefault: boolean): boolean {
@@ -130,7 +131,7 @@ function storedPreview(key: string | undefined, byDefault: boolean): boolean {
 }
 
 export interface ViewerPanelOptions {
-  onSave?: (filePath: string, content: string, options?: { create: boolean }) => Promise<ViewerSaveResult> | ViewerSaveResult;
+  onSave?: (filePath: string, content: string, options?: { create?: boolean; expectedVersion?: string }) => Promise<ViewerSaveResult> | ViewerSaveResult;
   onClose?: () => void;
   onPopOut?: () => void;
   autosaveMs?: number;
@@ -149,6 +150,8 @@ export interface ViewerPanelOptions {
 
 /** What open() takes besides the text: how a file read for the panel is shown, and where. */
 export interface ViewerOpenPreview {
+  /** The version of the file as read (a hash of its bytes): a save sends it back to write only over that file. */
+  version?: string;
   fresh?: boolean;
   missing?: boolean;
   previewUrl?: string;
@@ -352,6 +355,9 @@ export class ViewerPanel {
   declare _saving: boolean;
   /** The notice shown says the last save did not happen. */
   declare _saveFailed: boolean;
+  /** The version of the file on disk that the text last read or written is, and that of the text a conflict shows. */
+  declare _diskVersion: string | undefined;
+  declare _conflictVersion: string | undefined;
   declare _savedContent: string | null;
   declare _autosaveTimer: Timer | null;
   declare _openedContent: string | null;
@@ -669,6 +675,7 @@ export class ViewerPanel {
     this._discarded = false;
     this._base = null;
     this._missing = !!preview.missing;
+    this._diskVersion = preview.version;
     this._hideNotice();
     this._unwatchFile();
     this._clearPreview();
@@ -842,7 +849,7 @@ export class ViewerPanel {
       alertOnTarget(result?.error || `Could not open ${filePath}`);
       return null;
     }
-    this.open(filePath.split(/[\\/]/).pop()!, filePath, result.content, { line, column });
+    this.open(filePath.split(/[\\/]/).pop()!, filePath, result.content, { line, column, version: result.version });
     this.editorView?.focus();
     return this.editorView;
   }
@@ -1145,7 +1152,7 @@ export class ViewerPanel {
     this._base = typeof draft.base === 'string' ? draft.base : disk;
     this._updateDirty();
     // The file moved on since the edits began: asked, as for a change on disk.
-    if (!this._missing && !sameViewerText(this._base, disk)) this._showConflict(disk as string);
+    if (!this._missing && !sameViewerText(this._base, disk)) this._showConflict(disk as string, this._diskVersion);
     if (this.opts.autosaveMs) this._edited();
   }
 
@@ -1208,6 +1215,8 @@ export class ViewerPanel {
       this._draftContent = null;
       this._savedContent = this.getContent();
       this._base = this._savedContent;
+      // Saved by another viewer: the version it wrote is not known here, so a save is not held to the old one.
+      this._diskVersion = undefined;
       this._missing = false;
       this._hideConflict();
       this._hideNotice();
@@ -1522,6 +1531,7 @@ export class ViewerPanel {
       // On disk is what the editor has (the save just made, or the same edit).
       this._savedContent = this.getContent();
       this._base = this._savedContent;
+      this._diskVersion = result.version;
       this._hideConflict();
       this._updateDirty();
       this._dropDraft();
@@ -1529,14 +1539,15 @@ export class ViewerPanel {
     }
     if (this.isDirty()) {
       // Unsaved changes are never overwritten: ask.
-      this._showConflict(newContent);
+      this._showConflict(newContent, result.version);
       return;
     }
-    this._applyDiskContent(newContent);
+    this._applyDiskContent(newContent, result.version);
   }
 
   /** The file as it is on disk in the editor (only what changed), as the text an edit differs from. */
-  _applyDiskContent(content: string): void {
+  _applyDiskContent(content: string, version?: string): void {
+    this._diskVersion = version;
     this._hideConflict();
     clearTimer(this._draftTimer);
     this._applyShared(content);
@@ -1549,8 +1560,9 @@ export class ViewerPanel {
 
   // ── The file changed on disk while there are unsaved changes ──────
 
-  _showConflict(diskContent: string): void {
+  _showConflict(diskContent: string, version?: string): void {
     this._diskContent = diskContent;
+    this._conflictVersion = version;
     const { bars } = this._ui;
     this._setUi({ bars: bars.includes('conflict') ? bars : ['conflict', ...bars], conflictHidden: false });
     if (this._compareView) this._toggleCompare(true);
@@ -1558,7 +1570,7 @@ export class ViewerPanel {
 
   _onConflictClick(e: MouseEvent): void {
     const act = (e.target as Element).closest<HTMLElement>('[data-act]')?.dataset.act;
-    if (act === 'reload') this._applyDiskContent(this._diskContent);
+    if (act === 'reload') this._applyDiskContent(this._diskContent, this._conflictVersion);
     else if (act === 'keep') this._keepMine();
     else if (act === 'compare') this._toggleCompare();
   }
@@ -1566,6 +1578,7 @@ export class ViewerPanel {
   /** Keep Mine: the edits now start from the file as it is on disk. */
   _keepMine(): void {
     this._base = this._diskContent;
+    this._diskVersion = this._conflictVersion;
     this._draftContent = null;
     this._hideConflict();
     this._flushDraft();

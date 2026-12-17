@@ -1102,8 +1102,8 @@ export async function indexFoldersInWorker({ folders, force = false, progress = 
       applyFolderRefresh(plan, []);
       if (plan.removedIds.length) changed = true;
     } catch (err) {
+      // As the pass that reads in the main process: one bad folder is told and left for the next pass.
       log.error('Error indexing folder', folder, err);
-      throw err;
     }
   }
   for (const h of availableHarnesses()) {

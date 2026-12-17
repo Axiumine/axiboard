@@ -22,7 +22,6 @@ function setup(changes = {}) {
     commandCatalogContext: (id, hint) => ({ runtime: hint || 'claude', isPlainTerminal: id === 'shell', projectPath: id === 'nowhere' ? null : '/work/shop' }),
     effectiveShellProfileId: folder => `profile of ${folder}`,
     getCachedSession: id => (id === 'real' ? { runtime: 'codex' } : null),
-    getHarness: id => ({ harness: id }),
     getMeta: id => (id === 'real' ? { projectId: 'p1' } : null),
     isTokenVar: name => name === 'AXIBOARD_MCP_TOKEN',
     isWslShell: shell => shell.includes('wsl'),
@@ -33,7 +32,7 @@ function setup(changes = {}) {
       launchContext: () => ({ addDirs: ['/work/lib'], env: { SHOP: '1', AXIBOARD_MCP_TOKEN: 'secret' } }),
       claudeAccountOf: () => 'work',
     },
-    readViewerEntriesSince: (harness, row, from) => { asked.push([harness, row, from]); return { entries: ['turn'] }; },
+    transcripts: { recent: async (row, messages) => { asked.push([row, messages]); return { entries: ['turn'], complete: false }; } },
     resolveShell: id => ({ path: id === 'auto' ? '/bin/auto' : '/bin/zsh', args: ['-x'] }),
     ...changes,
   };
@@ -49,7 +48,7 @@ test("a project's session: its folder, files, variables, shell and commands", as
     env: { PATH: '/bin', SHOP: '1' },
   });
   assert.deepEqual(await readEntries(), ['turn']);
-  assert.deepEqual(asked, [[{ harness: 'codex' }, { runtime: 'codex' }, 0]]);
+  assert.deepEqual(asked, [[{ runtime: 'codex' }, 100]], 'the last hundred messages are enough for the turns the improver reads');
 });
 
 test('a session that just got its id still has the project it was started in', async () => {

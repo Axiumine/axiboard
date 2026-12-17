@@ -194,18 +194,3 @@ test('the command catalog knows a session by its live state, its cached row or t
   sessions.clear();
   state.rows.clear();
 });
-
-test('a session transcript is read through its harness, or line by line from its file', async () => {
-  const ctx = await fresh();
-  const { readSessionViewerEntries } = ctx.first('register', 'ipc/sessions').args[1];
-  assert.deepEqual(readSessionViewerEntries({ runtime: 'fake', sessionId: 's9' }), [{ from: 's9', offset: 0 }]);
-  const folder = '-tmp-transcripts';
-  const dir = path.join(os.homedir(), '.claude', 'projects', folder);
-  fs.mkdirSync(dir, { recursive: true });
-  const user = { type: 'user', uuid: 'u1', timestamp: '2026-01-01T00:00:00Z', message: { role: 'user', content: 'hello there' } };
-  fs.writeFileSync(path.join(dir, 'read-1.jsonl'), `${JSON.stringify(user)}\n\n{broken json\n`);
-  const entries = readSessionViewerEntries({ runtime: 'claude', sessionId: 'read-1', folder });
-  assert.ok(Array.isArray(entries));
-  assert.ok(entries.length >= 1);
-  assert.throws(() => readSessionViewerEntries({ runtime: 'claude', sessionId: 'absent', folder }), /ENOENT/);
-});

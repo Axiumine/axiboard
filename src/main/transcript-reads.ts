@@ -1,0 +1,191 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// Reads a session's transcript on the transcript worker (workers/read-conversation.ts)
+// and gives the main thread only the part it asked for: a transcript reaches
+// hundreds of megabytes, and reading one on the main thread freezes every window
+// and terminal. One worker serves all the reads, side by side. A worker that
+// fails, or does not answer in time, fails the reads that wait for it, and the
+// next read starts a new one. Reads of one session asked several times at once
+// are one read.
+
+import { Worker } from 'node:worker_threads';
+import { worker } from './app-paths';
+import type { RecentEntries, TranscriptRow } from './transcript-ops';
+import type { ConversationPart, TranscriptEntry, TranscriptRead } from './transcript-reader';
+
+/** How long one read may take: a transcript of hundreds of megabytes takes seconds, never this long. */
+const READ_TIMEOUT_MS = 60 * 1000;
+/** How long the worker is kept with nothing to read: it holds the memory of the last large read. */
+const IDLE_MS = 30 * 1000;
+/** Messages asked for beyond those wanted: the oldest of a window may be cut, and the answer must not depend on it. */
+const LAST_MESSAGES_MARGIN = 4;
+
+interface Waiting {
+  resolve(value: unknown): void;
+  reject(err: Error): void;
+  timer: ReturnType<typeof setTimeout>;
+}
+
+/** What the worker answers to the read with this id: its result, or why it failed (the error's message, and its code when it has one). */
+interface Answer {
+  id: number;
+  result?: unknown;
+  error?: string;
+  code?: string;
+}
+
+interface TranscriptReadsOptions {
+  timeoutMs?: number;
+  idleMs?: number;
+}
+
+/** The reads of a session's transcript, each on the transcript worker. */
+class TranscriptReads {
+  readonly #timeoutMs: number;
+  readonly #idleMs: number;
+  #worker: Worker | null = null;
+  #lastId = 0;
+  #idleTimer: ReturnType<typeof setTimeout> | null = null;
+  readonly #waiting = new Map<number, Waiting>();
+  readonly #shared = new Map<string, Promise<unknown>>();
+
+  constructor({ timeoutMs = READ_TIMEOUT_MS, idleMs = IDLE_MS }: TranscriptReadsOptions = {}) {
+    this.#timeoutMs = timeoutMs;
+    this.#idleMs = idleMs;
+  }
+
+  /** Every viewer entry of the session. */
+  entries(row: TranscriptRow): Promise<unknown[]> {
+    return this.#read('entries', row);
+  }
+
+  /** The entries written after `cursor`, and the cursor for the next read. */
+  since(row: TranscriptRow, cursor: number): Promise<TranscriptRead<TranscriptEntry>> {
+    return this.#read('since', row, { cursor });
+  }
+
+  /** The last `count` entries of the conversation, where they start, how many messages come before them, and the cursor. */
+  tail(row: TranscriptRow, count: number): Promise<ConversationPart & { cursor: number }> {
+    return this.#read('tail', row, { count });
+  }
+
+  /** The `count` messages before the place `before`, with the tool calls between them. */
+  before(row: TranscriptRow, before: number, count: number): Promise<ConversationPart> {
+    return this.#read('before', row, { before, count });
+  }
+
+  /** The last thing the agent said. */
+  lastAssistant(row: TranscriptRow): Promise<{ text: string; truncated: boolean }> {
+    return this.#read('lastAssistant', row);
+  }
+
+  /** The entries at the end of the transcript, from the first of at least `messages` messages on. */
+  recent(row: TranscriptRow, messages: number): Promise<RecentEntries> {
+    return this.#read('recent', row, { messages });
+  }
+
+  /**
+   * The last `count` messages of a conversation as `fold` makes them of the entries (session-control's lastMessages).
+   * More of the end of the transcript is asked for until the messages that were asked for, and a few more that may be
+   * cut at its start, are there: the answer is then what the whole transcript gives.
+   */
+  async lastMessages<T>(row: TranscriptRow, count: number, fold: (entries: unknown[], count: number) => T[]): Promise<T[]> {
+    const wanted = count + LAST_MESSAGES_MARGIN;
+    for (let messages = wanted; ; messages *= 4) {
+      const { entries, complete } = await this.recent(row, messages);
+      const found = fold(entries, wanted);
+      if (complete || found.length >= wanted) return count > 0 ? found.slice(-count) : [];
+    }
+  }
+
+  /** Ends the worker; reads that wait for it fail. */
+  close(): void {
+    if (this.#worker) this.#retire(this.#worker, new Error('The transcript reader was closed'));
+  }
+
+  /** One read; asked again while it runs, it is the same read. */
+  #read<T>(op: string, { runtime, sessionId, folder, sessionFile }: TranscriptRow, params: object = {}): Promise<T> {
+    // Only what the worker needs of the row goes to it: a cached row also holds the whole text of the session.
+    const row = { runtime, sessionId, folder, sessionFile };
+    const key = JSON.stringify([op, row, params]);
+    const running = this.#shared.get(key);
+    if (running) return running as Promise<T>;
+    const started = this.#send<T>({ op, row, ...params }).finally(() => this.#shared.delete(key));
+    this.#shared.set(key, started);
+    return started;
+  }
+
+  #send<T>(request: object): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const id = ++this.#lastId;
+      const target = this.#current();
+      const timer = setTimeout(() => {
+        this.#waiting.delete(id);
+        reject(new Error('Reading the transcript took too long'));
+        this.#retire(target, new Error('The transcript reader was stopped'));
+      }, this.#timeoutMs);
+      timer.unref();
+      this.#waiting.set(id, { resolve, reject, timer });
+      // A read that waits keeps the program running; a worker with nothing to do does not (#rest).
+      target.ref();
+      this.#rest();
+      try {
+        target.postMessage({ id, ...request });
+      } catch (err) {
+        clearTimeout(timer);
+        this.#waiting.delete(id);
+        reject(new Error((err as Error).message));
+      }
+    });
+  }
+
+  /** The worker, started when there is none. */
+  #current(): Worker {
+    if (this.#worker) return this.#worker;
+    const created = new Worker(worker('read-conversation'));
+    created.on('message', (message: Answer) => { if (this.#worker === created) this.#answer(message); });
+    created.on('error', (err: Error) => this.#retire(created, err));
+    created.on('exit', (code: number) => this.#retire(created, new Error(`The transcript reader stopped (${code})`)));
+    this.#worker = created;
+    return created;
+  }
+
+  #answer({ id, result, error, code }: Answer): void {
+    const wait = this.#waiting.get(id);
+    if (!wait) return; // it was given up on
+    this.#waiting.delete(id);
+    clearTimeout(wait.timer);
+    if (error === undefined) wait.resolve(result);
+    else wait.reject(Object.assign(new Error(error), code === undefined ? {} : { code }));
+    this.#rest();
+  }
+
+  /** Ends the worker: what waits for it fails with `reason`, and the next read starts a new one. */
+  #retire(ended: Worker, reason: Error): void {
+    if (this.#worker !== ended) return;
+    this.#worker = null;
+    void ended.terminate();
+    for (const wait of this.#waiting.values()) {
+      clearTimeout(wait.timer);
+      wait.reject(reason);
+    }
+    this.#waiting.clear();
+    this.#rest();
+  }
+
+  /** With nothing left to read the worker is let go after a while; with something, it is kept. */
+  #rest(): void {
+    if (this.#idleTimer) clearTimeout(this.#idleTimer);
+    this.#idleTimer = null;
+    const idle = this.#worker;
+    if (this.#waiting.size || !idle) return;
+    idle.unref();
+    this.#idleTimer = setTimeout(() => this.#retire(idle, new Error('The transcript reader was let go')), this.#idleMs);
+    this.#idleTimer.unref();
+  }
+}
+
+const createTranscriptReads = (options?: TranscriptReadsOptions): TranscriptReads => new TranscriptReads(options);
+
+export { createTranscriptReads };
+export type { TranscriptReads };

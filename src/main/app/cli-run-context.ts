@@ -11,6 +11,9 @@ import type { CliRunContext, CliRunDeps } from './cli-run-context-types';
 
 type Catalog = ReturnType<CliRunDeps['commandCatalog']['forSession']>;
 
+/** The messages at the end of the transcript the prompt improver may read; its recent turns are at most 20, each of one or more of them. */
+const RECENT_MESSAGES = 100;
+
 const reason = (err: unknown): string => (err as Error).message;
 
 /** The session's Claude account, or the one chosen for its project; nothing to say with only one. */
@@ -76,7 +79,7 @@ function createCliRunContext(get: () => CliRunDeps) {
       projectPath,
       project: basename(projectPath),
       ...commandsOf(deps, context),
-      readEntries: row ? () => Promise.resolve(deps.readViewerEntriesSince(deps.getHarness(row.runtime), row, 0).entries) : undefined,
+      readEntries: row ? async () => (await deps.transcripts.recent(row, RECENT_MESSAGES)).entries : undefined,
       launch: { shell: shell.path, extraArgs: shell.args, envFiles: files, accountPrefix: accountPrefix(deps, shell.path, sessionId, projectId) },
       env: { ...deps.cleanPtyEnv, ...Object.fromEntries(Object.entries(variables).filter(([name]) => !deps.isTokenVar(name))) } as Record<string, string>,
     };

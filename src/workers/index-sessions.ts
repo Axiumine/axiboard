@@ -12,6 +12,8 @@ const { getHarness } = require('../main/harnesses') as { getHarness(harnessId?: 
 
 interface IndexSessionsData {
   projectsDir: string;
+  /** How often the worker says it is alive; a test makes it short. */
+  heartbeatMs?: number;
 }
 
 interface IndexRequest {
@@ -24,6 +26,10 @@ interface IndexRequest {
 if (!parentPort) throw new Error('index-sessions must run in a worker thread');
 const port = parentPort;
 const data: IndexSessionsData = workerData;
+
+// The indexer ends a worker that has said nothing for minutes. While a long job runs between its progress messages,
+// this tells the indexer that the worker's event loop still turns; a hang, in a read that never ends, stops it.
+setInterval(() => port.postMessage({ type: 'alive' }), data.heartbeatMs ?? 15_000).unref();
 
 // The accounts are read from the database at each pass: one may be added while the app runs.
 const accounts = createClaudeAccounts({ getSetting: db.getSetting, setSetting: db.setSetting, defaultProjectsDir: data.projectsDir });

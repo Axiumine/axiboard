@@ -179,9 +179,16 @@ function describeFile(filePath: string, { home = '', statSync = fs.statSync }: D
 /** What the renderer gets: every opened and pinned file described. */
 function describeOpenedFiles(state: unknown, options: DescribeOptions = {}): DescribedOpenedFiles {
   const current = normalizeOpenedFiles(state);
+  // A file that is opened and pinned is looked up on disk once.
+  const looked = new Map<string, DescribedFile>();
+  const describe = (filePath: string): DescribedFile => {
+    const found = looked.get(filePath) ?? describeFile(filePath, options);
+    looked.set(filePath, found);
+    return { ...found };
+  };
   return {
-    opened: current.opened.map(entry => ({ ...describeFile(entry.filePath, options), openedAt: entry.openedAt })),
-    pinned: current.pinned.map(filePath => describeFile(filePath, options)),
+    opened: current.opened.map(entry => ({ ...describe(entry.filePath), openedAt: entry.openedAt })),
+    pinned: current.pinned.map(describe),
     pinnedProjects: current.pinnedProjects,
   };
 }

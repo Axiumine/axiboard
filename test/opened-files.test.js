@@ -151,6 +151,19 @@ test('describeOpenedFiles describes the opened and the pinned files', () => {
   assert.deepEqual(described.pinned.map(f => f.filename), ['c.png']);
 });
 
+test('describeOpenedFiles looks a file up once, whether it is opened, pinned or both', () => {
+  const asked = [];
+  const statSync = (filePath) => { asked.push(filePath); return { isFile: () => true, mtime: T2 }; };
+  const state = setPinned(setPinned(addOpened(null, [A, B], T1), A, true), C, true);
+  const described = describeOpenedFiles(state, { statSync });
+  assert.deepEqual(asked.sort(), [A, B, C].sort());
+  assert.deepEqual(described.pinned.map(f => f.filename), ['a.md', 'c.png']);
+  assert.deepEqual(described.opened.map(f => f.filename).sort(), ['a.md', 'b.ts']);
+  assert.notEqual(described.pinned[0], described.opened.find(f => f.filePath === A), 'each row is its own object');
+  assert.equal(described.opened.find(f => f.filePath === A).openedAt, T1.toISOString());
+  assert.equal('openedAt' in described.pinned[0], false);
+});
+
 test('checkDroppedPaths keeps the files and turns the rest away', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-opened-'));
   try {

@@ -80,6 +80,27 @@ test('drafts follow a file or folder renamed, moved or trashed', (t) => {
   assert.deepEqual(names(), []);
 });
 
+test('trashing several files reads the drafts once, not once for each file', (t) => {
+  const { home, dir, store } = setup(t);
+  const at = (...parts) => path.join(home, ...parts);
+  const files = ['a', 'b', 'c', 'd'].map(name => at('lib', `${name}.js`));
+  for (const file of files) store.set(file, { content: file, base: '' });
+  store.set(at('keep.js'), { content: 'kept', base: '' });
+  const readFileSync = fs.readFileSync;
+  let reads = 0;
+  fs.readFileSync = (file, ...rest) => {
+    if (path.dirname(String(file)) === dir) reads++;
+    return readFileSync(file, ...rest);
+  };
+  t.after(() => { fs.readFileSync = readFileSync; });
+  store.follow({ ok: true, action: 'trash-many', changes: [{ filePath: files[0] }, { filePath: files[1] }, { filePath: at('lib') }, { filePath: at('nothing') }] });
+  assert.equal(reads, 5, 'each of the five drafts once');
+  assert.deepEqual(store.list().map(d => d.filePath), [at('keep.js')]);
+  reads = 0;
+  store.follow({ ok: true, action: 'trash-many', changes: [] });
+  assert.equal(reads, 0, 'no change, nothing to read');
+});
+
 const nameOf = (filePath) => `${crypto.createHash('sha256').update(filePath).digest('hex')}.json`;
 
 test('a draft with no base is kept with an empty one, and a store with no folder yet lists nothing', (t) => {

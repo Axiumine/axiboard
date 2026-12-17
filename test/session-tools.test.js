@@ -2625,7 +2625,7 @@ void plainTest('a change of the rules saved by the panel or a phone reaches the 
   const context = require('node:vm').createContext({
     path, require: name => require(name.startsWith('.') ? srcPaths.fromMain(name) : name),
     ...require(srcPaths.file('settings-patch')), ...require(srcPaths.file('launched-settings')), ...require(srcPaths.file('resolve-effective-settings')),
-    getSetting: key => store.get(key), setSetting: (key, value) => store.set(key, value),
+    getSetting: key => store.get(key), setSetting: (key, value) => store.set(key, value), dbModule: { withImmediateTransaction: fn => fn() },
     opencodeTools: { settingsChanged() {} }, launchableHarnessIds: () => ['claude'], getShellProfiles: () => [],
     harnessSetChanged() {}, lspManager: { stopAll() {} }, webContents: { getAllWebContents: () => [] }, emit() {},
     log: { error: (...args) => errors.push(args.join(' ')) }, sessionMcpDir: () => dir,

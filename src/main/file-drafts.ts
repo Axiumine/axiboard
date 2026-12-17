@@ -38,20 +38,21 @@ function isFilePath(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= MAX_PATH_LENGTH && path.isAbsolute(value);
 }
 
+/** The draft a file holds, or null when it is not one. */
+function readDraft(file: string): Draft | null {
+  try {
+    const draft = JSON.parse(fs.readFileSync(file, 'utf8')) as Partial<Draft> | null;
+    return isFilePath(draft?.filePath) && typeof draft.content === 'string' && typeof draft.base === 'string' ? (draft as Draft) : null;
+  } catch { return null; }
+}
+
 function createDraftStore({ dir }: { dir: string }): DraftStore {
   // The drafts that could not be written, until one of the same file is, or it is dropped.
   const failed = new Set<string>();
   const fileFor = (filePath: string): string => path.join(dir, crypto.createHash('sha256').update(filePath).digest('hex') + '.json');
 
-  function read(file: string): Draft | null {
-    try {
-      const draft = JSON.parse(fs.readFileSync(file, 'utf8')) as Partial<Draft> | null;
-      return isFilePath(draft?.filePath) && typeof draft.content === 'string' && typeof draft.base === 'string' ? (draft as Draft) : null;
-    } catch { return null; }
-  }
-
   function get(filePath: unknown): Draft | null {
-    return isFilePath(filePath) ? read(fileFor(filePath)) : null;
+    return isFilePath(filePath) ? readDraft(fileFor(filePath)) : null;
   }
 
   /** `content` is the unsaved text, `base` the file's text the edits started from. */
@@ -83,7 +84,7 @@ function createDraftStore({ dir }: { dir: string }): DraftStore {
   function all(): Draft[] {
     let names: string[] = [];
     try { names = fs.readdirSync(dir); } catch { return []; }
-    return names.filter(name => name.endsWith('.json')).map(name => read(path.join(dir, name))).filter((draft): draft is Draft => draft !== null);
+    return names.filter(name => name.endsWith('.json')).map(name => readDraft(path.join(dir, name))).filter((draft): draft is Draft => draft !== null);
   }
 
   function list(): DraftListEntry[] {
@@ -92,9 +93,9 @@ function createDraftStore({ dir }: { dir: string }): DraftStore {
       .sort((a, b) => a.filePath.localeCompare(b.filePath));
   }
 
-  /** The drafts of `target`, or of the files under it when it is a folder. */
-  function under(target: unknown): Draft[] {
-    return isFilePath(target) ? all().filter(d => d.filePath === target || d.filePath.startsWith(target + path.sep)) : [];
+  /** The drafts of `target`, or of the files under it when it is a folder, among `drafts` (all of them when none are given). */
+  function under(target: unknown, drafts: Draft[] = all()): Draft[] {
+    return isFilePath(target) ? drafts.filter(d => d.filePath === target || d.filePath.startsWith(target + path.sep)) : [];
   }
 
   /** A file or folder was renamed or moved: its drafts go with it. */
@@ -107,7 +108,11 @@ function createDraftStore({ dir }: { dir: string }): DraftStore {
 
   /** A file or folder went to the Trash: its unsaved edits are dropped, as the question said. */
   function removeUnder(target: unknown): void {
-    for (const draft of under(target)) remove(draft.filePath);
+    removeAmong(target, all());
+  }
+
+  function removeAmong(target: unknown, drafts: Draft[]): void {
+    for (const draft of under(target, drafts)) remove(draft.filePath);
   }
 
   /** What a file action of the explorers (file-management.js) means for the drafts. */
@@ -118,7 +123,10 @@ function createDraftStore({ dir }: { dir: string }): DraftStore {
     } else if (result.action === 'trash') {
       removeUnder(result.filePath);
     } else if (result.action === 'trash-many') {
-      for (const change of result.changes || []) removeUnder(change.filePath);
+      // The drafts are read once for all the changes, not once for each.
+      const changes = result.changes || [];
+      const drafts = changes.length ? all() : [];
+      for (const change of changes) removeAmong(change.filePath, drafts);
     }
   }
 

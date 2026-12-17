@@ -7,7 +7,7 @@
 //   out/main/agent-guard.js  the guard Claude hooks run, through the root agent-guard.js stub
 //   out/main/btw-hook.js     the hook that saves /btw answers, through the root btw-hook.js stub
 //   out/main/ide-bridge.js   the IDE bridge, a process that keeps the sessions' IDE servers across restarts
-//   out/workers/<name>.js    the four worker threads, from src/workers/
+//   out/workers/<name>.js    the worker threads, from src/workers/
 //   out/preload/index.js     the preload of every window, from src/preload/index.ts
 //
 // CommonJS for Node 24 (Electron 41). Packages stay in node_modules

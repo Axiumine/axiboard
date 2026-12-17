@@ -199,7 +199,7 @@ test('nothing saved: the defaults; the saved global values win; the catalog agre
 function app(initial = {}) {
   const store = new Map(Object.entries(initial));
   const patcher = createSettingsPatcher({
-    getSetting: k => store.get(k), setSetting: (k, v) => store.set(k, v),
+    getSetting: k => store.get(k), setSetting: (k, v) => store.set(k, v), withTransaction: fn => fn(),
     harnessIds: () => ['claude', 'codex'], launchableHarnessIds: () => ['claude', 'codex'], shellProfileIds: () => [],
     onHarnessesChanged() {}, onLanguageServers() {}, emit() {},
   });

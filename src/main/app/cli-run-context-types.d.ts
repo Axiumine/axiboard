@@ -24,7 +24,6 @@ export interface CliRunDeps {
   commandCatalogContext(sessionId: string, hint: string | null): CatalogContext;
   effectiveShellProfileId(folder: string): string;
   getCachedSession(id: string): SessionRow | null | undefined;
-  getHarness(id: string): unknown;
   getMeta(id: string): { projectId?: string | null } | null | undefined;
   isTokenVar(name: string): boolean;
   isWslShell(shell: string): boolean;
@@ -35,8 +34,9 @@ export interface CliRunDeps {
     launchContext(projectId: string, folder: string): { addDirs: string[]; env?: Record<string, string | undefined> } | null;
     claudeAccountOf(projectId: string): string | null;
   };
-  readViewerEntriesSince(harness: unknown, row: SessionRow, from: number): { entries: unknown[] };
   resolveShell(profileId: string): { path: string; args?: string[] };
+  /** The transcript worker: the entries at the end of a session's transcript. */
+  transcripts: { recent(row: SessionRow, messages: number): Promise<{ entries: unknown[] }> };
 }
 
 /** What a CLI run out of sight for a session needs. */

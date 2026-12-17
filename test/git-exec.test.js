@@ -43,7 +43,7 @@ const skipWindows = { skip: process.platform === 'win32' && 'a shell script stan
 test('the commands that only read are the ones with a time limit, whatever options come before their name', () => {
   const reads = [
     ['--version'], ['rev-parse', 'HEAD'], ['rev-list', '--count', 'HEAD'], ['log', '-1'], ['show', 'HEAD:a'], ['diff', '--cached'],
-    ['status', '--porcelain'], ['for-each-ref'], ['ls-files', '-z'], ['cat-file', '--filters', ':a'], ['check-ignore', '-q', 'a'],
+    ['status', '--porcelain'], ['blame', '-L', '1,5', 'a'], ['for-each-ref'], ['ls-files', '-z'], ['cat-file', '--filters', ':a'], ['check-ignore', '-q', 'a'],
     ['check-ref-format', '--branch', 'x'], ['worktree', 'list', '--porcelain', '-z'], ['stash', 'list'], ['remote'], ['remote', '-v'],
     ['config', '--list', '--includes', '-z'], ['config', '--local', '--get', 'user.name'], ['config', '-z', '-f', '.gitmodules', '--get-regexp', 'x'],
     ['symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD'],
@@ -98,17 +98,33 @@ test('a git that fails after the limit was reached is not heard twice', skipWind
   assert.deepEqual(heard, [exec.TIMEOUT_CODE]);
 });
 
-test('the limit of a read is a minute, and run, runRaw and runCapture reject with the error when it is over', skipWindows, async () => {
+test('the limit of a quick read is a minute, and run, runRaw and runCapture reject with the error when it is over', skipWindows, async () => {
   fakeGit('exec sleep 30');
   mock.timers.enable({ apis: ['setTimeout'] });
-  for (const call of [() => exec.run(['status'], tmp()), () => exec.runRaw(['log'], tmp()), () => exec.runCapture(['diff'], tmp())]) {
+  for (const call of [() => exec.run(['rev-parse', 'HEAD'], tmp()), () => exec.runRaw(['ls-files'], tmp()), () => exec.runCapture(['rev-list', 'HEAD'], tmp())]) {
     const pending = call();
-    const caught = assert.rejects(pending, error => error.code === 'ETIMEDOUT' && /^git \w+ did not answer within 60 s$/.test(error.message));
+    const caught = assert.rejects(pending, error => error.code === 'ETIMEDOUT' && /^git [\w-]+ did not answer within 60 s$/.test(error.message));
     mock.timers.tick(exec.GIT_READ_TIMEOUT_MS - 1);
     mock.timers.tick(1);
     await caught;
   }
   assert.equal(exec.GIT_READ_TIMEOUT_MS, 60000);
+});
+
+test('a read that goes through a history or a tree has five minutes, which a log --follow, a status and a big diff can need', skipWindows, async () => {
+  fakeGit('exec sleep 30');
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const reads = [['log', '--follow', '--', 'a'], ['status', '--porcelain'], ['diff', 'HEAD'], ['show', 'HEAD'], ['blame', 'a'], ['cat-file', '-p', 'HEAD:a'], ['-C', '.', '--no-optional-locks', 'log']];
+  for (const args of reads) {
+    let heard = null;
+    exec.execGit(args, tmp(), err => { heard = err; });
+    mock.timers.tick(exec.GIT_READ_TIMEOUT_MS * 4 + 59_999);
+    assert.equal(heard, null, `${args.join(' ')} is still running after four minutes and a bit`);
+    mock.timers.tick(1);
+    assert.equal(heard.code, exec.TIMEOUT_CODE, args.join(' '));
+    assert.match(heard.message, /^git [\w-]+ did not answer within 300 s$/);
+  }
+  assert.equal(exec.GIT_LONG_READ_TIMEOUT_MS, 300000);
 });
 
 test('a git that cannot be started, or that is stood in for and answers at once, is heard as it answers', async () => {

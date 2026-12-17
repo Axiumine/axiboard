@@ -71,9 +71,9 @@ test('a git that stalls on one of the reads of the snapshot fails it, not an emp
   });
   mock.timers.enable({ apis: ['setTimeout'] });
   const pending = git.snapshot('/r');
-  const caught = assert.rejects(pending, /git log did not answer within 60 s/);
+  const caught = assert.rejects(pending, /git log did not answer within 300 s/);
   await untilStarted(calls, 'log');
-  mock.timers.tick(60000);
+  mock.timers.tick(300000);
   await caught;
   assert.equal(children.filter(child => child.killed).length, 1, 'only the stalled one was killed');
 });
@@ -83,7 +83,7 @@ test('where "no" is an answer, a git that does not answer is a no as before', as
   mock.timers.enable({ apis: ['setTimeout'] });
   const answers = Promise.all([git.isGitRepo('/r'), git.version(), git.isIgnored('/r', 'a.txt'), git.lastCommit('/r')]);
   await untilStarted(calls, 'check-ignore');
-  mock.timers.tick(60000);
+  mock.timers.tick(300000);
   assert.deepEqual(await answers, [false, null, null, null]);
 });
 
@@ -92,7 +92,7 @@ test('a read that is a best effort still fails when git does not answer, so a li
   mock.timers.enable({ apis: ['setTimeout'] });
   const caught = assert.rejects(git.logWithParents('/r'), /git log did not answer/);
   await untilStarted(calls, 'log');
-  mock.timers.tick(60000);
+  mock.timers.tick(300000);
   await caught;
 });
 

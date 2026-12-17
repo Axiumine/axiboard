@@ -34,6 +34,7 @@ import { BRIEF_FILES, savedBrief, writeBrief } from './brief-save';
 import type { BriefRead } from './brief-save';
 import { ENV_SKIP_DIRS, listEnvFiles } from './env-files';
 import { makeFolder } from './made-folder';
+import { readRepositories } from './git-overview';
 // The CommonJS modules this one requires, typed by what it calls on them.
 type Result = Record<string, unknown>;
 type AsyncResult = (...args: unknown[]) => Promise<Result>;
@@ -3105,13 +3106,7 @@ async function projectGitInfo(projectId: string) {
     const project = db.getProject(projectId);
     if (project) ensureProjectGitignore(project);
   }
-  const repositories = await Promise.all(folders.map(async (folder) => ({
-    path: folder.path,
-    mode: folder.mode || 'in-place',
-    sourcePath: folder.sourcePath || null,
-    ...(folder.project ? { project: true, label: PROJECT_REPO_LABEL } : {}),
-    ...(await git.snapshot(folder.path)),
-  })));
+  const repositories = await readRepositories(folders, { projectLabel: PROJECT_REPO_LABEL, read: git.snapshot });
   // Whether the project folder is a repository: the History offers git init there when it is not.
   const { path: rootPath, git: rootGit } = projectFolderGit(projectId);
   return { ok: true, repositories, projectFolder: { path: rootPath, git: rootGit } };

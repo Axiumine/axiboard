@@ -39,6 +39,8 @@ export type Repository = {
   changes?: Change[];
   stats?: { insertions: number; deletions: number };
   commits?: Commit[];
+  /** Why the desktop could not read this repository; every other field of its git state is then empty (newer desktops only). */
+  error?: string;
 };
 
 /** What get-project-git-info answers; projectFolder: whether the project folder is a Git repository of its own. */

@@ -24,6 +24,7 @@ import { existsSync, statSync, type Stats } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, normalize, resolve } from 'node:path';
 import { messageWindowsOf, messageWindowColumns } from '../message-windows';
+import { decodeField, statusFields } from './status-record';
 import type { Harness, LaunchArgsInput, PendingLaunch, TitleState, EntriesSince, SessionRow } from './types';
 
 // --- Local types ---
@@ -612,14 +613,6 @@ function classifyNotification(message: unknown): string | null {
 }
 
 const STATUS_STATES: Record<string, 'busy' | 'attention' | 'idle'> = { working: 'busy', blocked: 'attention', idle: 'idle', clear: 'idle' };
-const BASE64_RE = /^[A-Za-z0-9+/]*={0,2}$/;
-
-/** Base64 UTF-8, or null when it is not whole (main.js cuts long OSC payloads). */
-function decodeField(value: string | undefined): string | null {
-  if (!value || value.length % 4 !== 0 || !BASE64_RE.test(value)) return null;
-  const text = Buffer.from(value, 'base64').toString('utf8');
-  return text && !text.includes('�') ? text : null;
-}
 
 /**
  * One OSC 7501 payload (what follows "7501;") as { state, id, kind, title,
@@ -628,12 +621,8 @@ function decodeField(value: string | undefined): string | null {
  * records and for anything unreadable. `id` is null on the root record.
  */
 function parseStatusReport(payload: unknown) {
-  const fields: Record<string, string> = {};
-  for (const pair of String(payload || '').split(':')) {
-    const eq = pair.indexOf('=');
-    if (eq > 0) fields[pair.slice(0, eq)] = pair.slice(eq + 1);
-  }
-  const state = STATUS_STATES[fields.state];
+  const fields = statusFields(payload);
+  const state = STATUS_STATES[fields.state ?? ''];
   if (!state) return null;
   if (fields.app && fields.app !== 'opencode') return null;
   const kind = fields.kind || null;

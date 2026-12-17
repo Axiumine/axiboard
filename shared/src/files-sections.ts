@@ -24,6 +24,8 @@ export interface FileEntry {
   displayPath?: string;
   modified?: number | string | null;
   exists?: boolean;
+  /** Not answering now, which is not to say it is gone (`exists` is false for both). */
+  unreachable?: boolean;
   projectName?: string;
   [key: string]: unknown;
 }

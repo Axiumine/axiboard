@@ -67,9 +67,10 @@ export function fileContextOf(sessionId: string): { cwd: string | undefined; pro
   };
 }
 
+const workOf = (sessionId: string): ChatActivity => (sessionBusyState.get(sessionId) === true ? 'busy' : 'idle');
+
 function initialActivity(sessionId: string): ChatActivity {
-  if (attentionSessions.has(sessionId)) return 'attention';
-  return sessionBusyState.get(sessionId) === true ? 'busy' : 'idle';
+  return attentionSessions.has(sessionId) ? 'attention' : workOf(sessionId);
 }
 
 /**
@@ -97,6 +98,7 @@ export function useChatSession(sessionId: string | null): ChatSessionInfo & { ac
     if (id !== sessionId) return;
     if (kind === 'attention') setActivity('attention');
     else if (kind === 'idle') setActivity('idle');
+    else if (kind === 'answered') setActivity(workOf(id as string));
   });
   useIpcEvent(window.api.onProcessExited, (id) => {
     if (id !== sessionId) return;

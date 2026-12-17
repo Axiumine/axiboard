@@ -15,13 +15,13 @@ const mocks = vi.hoisted(() => ({
     rekeyFilePanelState: vi.fn(), setActiveSession: vi.fn(), pollActiveSessions: vi.fn(), refreshSidebar: vi.fn(),
     loadProjects: vi.fn(() => Promise.resolve()),
     rekeyProjectSessionState: vi.fn(), removeSessionFromTrees: vi.fn(), updateProjectStatusDots: vi.fn(),
-    bumpSessionEvent: vi.fn(), clearNotifications: vi.fn(), clearUnread: vi.fn(), isSessionSeen: vi.fn(() => false), markUnread: vi.fn(),
+    bumpSessionEvent: vi.fn(), clearAttention: vi.fn(), clearNotifications: vi.fn(), clearUnread: vi.fn(), isSessionSeen: vi.fn(() => false), markUnread: vi.fn(),
     rekeySessionActivity: vi.fn(), setActivity: vi.fn(), setSubagentActivity: vi.fn(),
   },
 }));
 
 vi.mock('./activity', () => ({
-  bumpSessionEvent: mocks.fns.bumpSessionEvent, clearNotifications: mocks.fns.clearNotifications, clearUnread: mocks.fns.clearUnread,
+  bumpSessionEvent: mocks.fns.bumpSessionEvent, clearAttention: mocks.fns.clearAttention, clearNotifications: mocks.fns.clearNotifications, clearUnread: mocks.fns.clearUnread,
   isSessionSeen: mocks.fns.isSessionSeen, markUnread: mocks.fns.markUnread, rekeySessionActivity: mocks.fns.rekeySessionActivity,
   setActivity: mocks.fns.setActivity, setSubagentActivity: mocks.fns.setSubagentActivity,
 }));
@@ -296,6 +296,15 @@ describe('notifications', () => {
     mocks.fns.setActivity.mockClear();
     fire('onTerminalNotification', 's1', 'm', 'info');
     expect(mocks.fns.setActivity).not.toHaveBeenCalled();
+  });
+
+  test('a question that was answered takes its mark away, and the header keeps its words', () => {
+    app.activeSessionId = 's1';
+    fire('onTerminalNotification', 's1', 'Red or blue?', 'attention');
+    fire('onTerminalNotification', 's1', '', 'answered');
+    expect(mocks.fns.clearAttention).toHaveBeenCalledWith('s1');
+    expect(document.getElementById('terminal-header-pty-title')?.textContent).toBe('Red or blue?');
+    expect(mocks.fns.markUnread).not.toHaveBeenCalled();
   });
 
   test('a page without the header of the title does not stop the notification', () => {

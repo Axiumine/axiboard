@@ -15,7 +15,7 @@ import { fileLookup, type FileLookup } from './file-lookup';
 const MAX_PATH_LENGTH = 4096;
 
 interface Draft { filePath: string; content: string; base: string; updatedAt?: string }
-interface DraftListEntry { filePath: string; updatedAt: string | undefined; exists: boolean }
+interface DraftListEntry { filePath: string; updatedAt: string | undefined; exists: boolean; unreachable?: true }
 type DraftSetResult = { ok: true } | { ok: false; error: string };
 /** What a file action of the explorers (file-management.js) answers. */
 interface FileActionResult {

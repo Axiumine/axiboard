@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What the escape sequences in a session's output say of it: its title, its
+// progress reports, its notices and its status records. Each is read where it
+// was written: a question asked after some work, in the same piece of output,
+// is asked still.
+
+import { oscSequences, type CliStateSession, type StatusEvent, type StatusReport } from '../cli-state';
+
+export interface SignalHarness {
+  parseStatusReport?(payload: string): StatusReport | null;
+  statusId(id: string | null | undefined): unknown;
+  parseTitleState(title: string): string | null;
+  titleFromTerminal?(title: string): string | null;
+  classifyNotification(message: string, title?: string): string | null;
+}
+
+export interface SignalSession extends CliStateSession {
+  realSessionId?: string | null;
+  opencode?: { openCodeId: string } | null;
+  pendingLaunch?: { tag?: string | null } | null;
+  _titleBusy?: boolean;
+  _cliTitle?: string;
+  _titleAttention?: boolean;
+}
+
+export interface SignalDeps {
+  isOwnStatusReport(report: StatusReport, ownId: unknown): boolean;
+  applyStatusReport(session: SignalSession, report: StatusReport): Iterable<StatusEvent>;
+  log: { debug(...args: unknown[]): void; info(...args: unknown[]): void };
+  emit(channel: string, ...args: unknown[]): void;
+  getCachedSession(sessionId: string): unknown;
+  notifyRendererProjectsChanged(): void;
+  markBusy(session: SignalSession): boolean;
+  markIdle(session: SignalSession): boolean;
+  progressBusyState(input: { level: string | undefined; titleBusy: boolean }): string | null;
+}
+
+/** The session that is heard, under the id it has now. */
+export interface Heard {
+  id: string;
+  session: SignalSession;
+  harness: SignalHarness | null;
+  deps: SignalDeps;
+}
+
+/** It works, or it stopped: told once. */
+function setBusy({ id, session, deps }: Heard, source: string, busy: boolean): void {
+  if (!(busy ? deps.markBusy(session) : deps.markIdle(session))) return;
+  deps.log.debug(`[${source}] session=${id} → ${busy ? 'BUSY' : 'IDLE'}`);
+  deps.emit('cli-busy-state', id, busy);
+}
+
+/** The id the CLI has for the session. */
+function idInCli({ opencode, pendingLaunch }: SignalSession, id: string): string {
+  return opencode ? opencode.openCodeId : (pendingLaunch?.tag || id);
+}
+
+/**
+ * A status record (OSC 7501). OpenCode's: one per session the TUI has open, its
+ * tabs share the folder's, and one with no id that sums them up. Only this
+ * session's own records say what it does, under the id OpenCode has for it (the
+ * one its launch chose, for a new one), and the summary's idle
+ * (isOwnStatusReport). Claude's: whether it waits for the user.
+ */
+function readRecord({ id, session, harness, deps }: Heard, payload: string): void {
+  if (!harness) return;
+  const report = harness.parseStatusReport?.(payload);
+  if (!report || !deps.isOwnStatusReport(report, harness.statusId(idInCli(session, id)))) return;
+  deps.log.debug(`[OSC 7501] session=${id} state=${report.state} wasBusy=${!!session._cliBusy}`);
+  for (const [channel, ...args] of deps.applyStatusReport(session, report)) {
+    if (args[1] === 'attention') deps.log.info(`[OSC 7501] session=${id} → ATTENTION "${String(args[0])}"`);
+    deps.emit(channel, id, ...args);
+  }
+}
+
+/** The CLI's own title for the session: what it is called until its transcript is indexed (session-cache.js), so the lists follow it. */
+function followTitle({ id, session, harness, deps }: Heard, title: string): void {
+  const cliTitle = harness?.titleFromTerminal?.(title);
+  if (!cliTitle || cliTitle === session._cliTitle) return;
+  session._cliTitle = cliTitle;
+  if (!deps.getCachedSession(session.realSessionId || id)) deps.notifyRendererProjectsChanged();
+}
+
+/**
+ * A blocked session is announced by OSC 9 too, but only when the CLI's
+ * notifications are on — which a session started before Axiboard began forcing
+ * them is not. The title is the signal that is always there, so it raises
+ * attention on its own. Latched, because the title is rewritten on every repaint.
+ */
+function titleAsks({ id, session, deps }: Heard, title: string, state: string): void {
+  const isNew = state === 'attention' && !session._titleAttention;
+  session._titleAttention = state === 'attention';
+  if (!isNew) return;
+  deps.log.info(`[OSC 0] session=${id} → ATTENTION "${title}"`);
+  deps.emit('terminal-notification', id, title, 'attention');
+}
+
+/**
+ * A title (OSC 0; OSC 2 sets it too: herdr-core repaints a kept session's title
+ * with it). What it means is the harness's business: Claude marks idle with ✳,
+ * codex drops the spinner prefix and says "Action Required" when it is blocked
+ * on the user.
+ */
+function readTitle(heard: Heard, payload: string): void {
+  const { id, session, harness, deps } = heard;
+  if (!harness) return;
+  const title = payload.slice(0, 120);
+  const state = harness.parseTitleState(title);
+  // Remembered for the progress reports, where the title is trusted over a
+  // report from any process in the PTY. A title without a mark says nothing:
+  // Claude leaves the marks out once the terminal has said that it reads status
+  // records, which can be after its first busy title.
+  session._titleBusy = state === 'busy';
+  followTitle(heard, title);
+  deps.log.debug(`[OSC 0] session=${id} state=${state || 'none'} wasBusy=${!!session._cliBusy}`);
+  if (!state) return;
+  titleAsks(heard, title, state);
+  setBusy(heard, 'OSC 0', state === 'busy');
+}
+
+/**
+ * A progress report (OSC 9;4): 4;0; = clear/done, 4;1;N = running at N%,
+ * 4;2;N = error, 4;3; = indeterminate. Without acting on the end of the run, a
+ * busy state raised by one could only be cleared by a spinner-to-idle title
+ * change, which does not come for a slash command: the session sat spinning
+ * until Claude's "waiting for your input" notice a full minute later.
+ */
+function readProgress(heard: Heard, payload: string): void {
+  const { id, session, deps } = heard;
+  const level = payload.split(';')[1];
+  const state = deps.progressBusyState({ level, titleBusy: !!session._titleBusy });
+  deps.log.debug(`[OSC 9;4] session=${id} level=${level} payload="${payload}" state=${state || 'none'} titleBusy=${!!session._titleBusy} wasBusy=${!!session._cliBusy}`);
+  if (state) setBusy(heard, 'OSC 9;4', state === 'busy');
+}
+
+/**
+ * A notice (OSC 9 of iTerm2: attention, permission, the end of a turn). The
+ * harness decides what its own wording means — codex says "Approval requested:
+ * …" where Claude says "needs your permission…" — so the renderer is handed a
+ * kind rather than re-deriving one from text.
+ */
+function readNotice(heard: Heard, payload: string): void {
+  const { id, session, harness, deps } = heard;
+  // What a status record has said already (it waits for the user) is not said twice.
+  const kind = harness && !session._statusAttention ? harness.classifyNotification(payload, session._cliTitle) : null;
+  deps.log.info(`[OSC 9] session=${id} kind=${kind || 'none'} message="${payload}"`);
+  // Remembered for get-session-states, until the CLI is busy again.
+  if (kind === 'attention') session._needsAttention = true;
+  deps.emit('terminal-notification', id, payload, kind);
+  // The windows take an idle notice for the end of the turn, and so do the squad's messages and the waits; but a notice
+  // has no id, and one of a TUI with several sessions does not end the work that this one's own record says goes on.
+  if (kind === 'idle' && !session._recordBusy) setBusy(heard, 'OSC 9', false);
+}
+
+const READERS = new Map<string, (heard: Heard, payload: string) => void>([
+  ['0', readTitle],
+  ['2', readTitle],
+  ['9', (heard, payload) => (payload.startsWith('4;') ? readProgress : readNotice)(heard, payload)],
+  ['7501', readRecord],
+]);
+
+/** Reads what some output says of its session. */
+export function readSignals(heard: Heard, text: string): void {
+  for (const { code, payload } of oscSequences(text)) READERS.get(code)?.(heard, payload);
+}

@@ -50,6 +50,10 @@ test('what the tools read of the app is what its window shows, asked of the same
   assert.deepEqual(app.findText({ query: 'nothing here', limit: 5 }), []);
   assert.deepEqual(app.findText({ query: 'nor here', limit: 5 }), []);
   assert.ok(Math.abs(app.now() - Date.now()) < 5000);
+  // The window in front is asked of its page, which does not answer here: after its second, nothing is in front.
+  const place = app.place();
+  await ctx.fire(1000);
+  assert.equal(await place, null);
   const harnesses = await app.ask('get-harnesses');
   assert.ok(harnesses.some(({ id }) => id === 'claude'));
 });

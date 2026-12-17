@@ -48,7 +48,7 @@ const { ANSWERS_FILE_NAME } = require('./side-answers') as typeof import('./side
 const { createPromptImprover, runThroughShell } = require('./prompt-improver') as typeof import('./prompt-improver');
 const { createPromptImproverWindows } = require('./prompt-improver-windows') as typeof import('./prompt-improver-windows');
 const PromptImproverModel = require('../../shared/src/prompt-improver-model') as typeof import('../../shared/src/prompt-improver-model');
-const { markBusy, markIdle, applyStatusReport, isOwnStatusReport, takeStatusRecords } = require('./cli-state') as typeof import('./cli-state');
+const { markBusy, markIdle, applyStatusReport, isOwnStatusReport } = require('./cli-state') as typeof import('./cli-state');
 const { createTerminalFanout } = require('./terminal-fanout') as typeof import('./terminal-fanout');
 const { createSessionLauncher } = require('./remote-launch') as typeof import('./remote-launch');
 const { createSessionControl, STOP_NOT_CONFIRMED } = require('./session-control') as typeof import('./session-control');
@@ -1324,7 +1324,7 @@ const unsavedClose = new UnsavedClose({
 // also before the app is ready (the files wait for ready); Windows and Linux on
 // the command line, read at ready and in second-instance below.
 const { createOpenWith, filesFromArgv } = require('./app/open-with') as typeof import('./app/open-with');
-const openWith = createOpenWith(() => ({ openedFiles, readOpenedFilesState, saveOpenedFilesState, openFileWindow, emit, log }));
+const openWith = createOpenWith(() => ({ openedFiles, readOpenedFilesState, saveOpenedFilesState, openFileWindow, emit, log, dialog, mainWindow }));
 app.on('open-file', (event: Electron.Event, filePath: string) => {
   event.preventDefault();
   openWith.open([filePath]);
@@ -1693,7 +1693,7 @@ require('./ipc/remote').register(ipcMain, () => ({
 // state is read on each chunk, at the exit, and when an id is checked.
 const sessionPtyWiring = require('./app/wire-session-pty').createWireSessionPty({
   data: () => ({
-    sendTerminalBusy, takeStatusRecords, isOwnStatusReport, applyStatusReport, log, emit, getCachedSession,
+    sendTerminalBusy, isOwnStatusReport, applyStatusReport, log, emit, getCachedSession,
     notifyRendererProjectsChanged, markBusy, markIdle, progressBusyState, MAX_BUFFER_SIZE, terminalFanout,
   }),
   exit: () => ({ endSessionTools, closeMcpServer, detachMcpServer, appIsQuitting, activeSessions, emit, knowledge }),

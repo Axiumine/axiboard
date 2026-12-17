@@ -229,6 +229,15 @@ test('Claude notification wording maps to the two states', () => {
   ]) assert.equal(claude.classifyNotification(m), 'attention', m);
   assert.equal(claude.classifyNotification('Claude is waiting for your input'), 'idle');
   assert.equal(claude.classifyNotification('some other message'), null);
+  // Since 2.1.351 with the session's title and, when nothing is asked, Claude's last message: words that mean nothing here.
+  assert.equal(claude.classifyNotification('Claude Code · Touch a file: Claude needs your permission: Bash'), 'attention');
+  assert.equal(claude.classifyNotification('Claude Code · Release approval: The release needs your approval and your permission.'), 'idle');
+  assert.equal(claude.classifyNotification('Claude Code · Red or blue: Red or blue?'), 'idle');
+  assert.equal(claude.classifyNotification('Claude Code · Review: Done. It reads: Claude needs your permission: Bash'), 'idle', 'quoted in an answer');
+  const title = 'Fix: Claude needs your permission notice';
+  assert.equal(claude.classifyNotification(`Claude Code · ${title}: Done.`, title), 'idle', 'in the title of the session');
+  assert.equal(claude.classifyNotification(`Claude Code · ${title}: Claude needs your permission: Bash`, title), 'attention');
+  assert.equal(claude.classifyNotification('Claude Code · Touch a file: Claude needs your permission: Bash', 'An older title'), 'attention');
 });
 
 test('every harness can report activity', () => {
@@ -438,4 +447,16 @@ test("the app's --settings for a session that another one started come before th
   // Without it, or from the options, nothing.
   for (const settings of [undefined, null]) assert.deepEqual(argv(settings), without);
   assert.deepEqual(claude.buildLaunchArgs({ sessionId: 'a', isNew: true, options: { ...options, settings: SETTINGS } }), without);
+});
+
+test("Claude's status record says whether it waits for the user, and nothing about working", () => {
+  const b64 = (text) => Buffer.from(text).toString('base64');
+  const parse = claude.parseStatusReport;
+  assert.deepEqual(parse(`state=blocked:app=claude-code:kind=question:msg=${b64('answer: Red or blue? (Red · Blue)')}`), { state: 'attention', own: true, message: 'answer: Red or blue? (Red · Blue)' });
+  assert.equal(parse('state=blocked:app=claude-code:kind=permission').message, undefined);
+  for (const state of ['working', 'done', 'idle', 'error']) assert.equal(parse(`state=${state}:app=claude-code`).state, 'other', state);
+  assert.equal(parse('state=clear').state, 'other');
+  assert.equal(parse(`state=working:app=claude-code:id=b1hhv6a15:title=${b64('Sleep 60 seconds')}`), null, 'a background command');
+  for (const none of ['?', '', undefined, 'state=later:app=claude-code', 'state=blocked:app=opencode']) assert.equal(parse(none), null, String(none));
+  assert.equal(claude.statusId('any'), null);
 });

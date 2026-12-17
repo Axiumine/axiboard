@@ -116,7 +116,8 @@ test('the limit is large: a line of several megabytes is read, and a file that i
   const read = await parse(t, big);
   assert.deepEqual([read.entries.length, read.entries[0].s.length, read.entries[1]], [2, 3 * 1024 * 1024, { n: 2 }]);
   let asked = 0;
-  const shrunk = { read: async () => { asked += 1; return { bytesRead: asked === 1 ? 8 : 0 }; } };
+  // It fills the buffer it is given, as a file does: what is in it before is anything at all.
+  const shrunk = { read: async (buffer, offset) => { asked += 1; return { bytesRead: asked === 1 ? buffer.write('{"n": 1}', offset) : 0 }; } };
   assert.deepEqual(await parseLines(shrunk, 0, 1000), { entries: [], end: 0 }, 'what it had held no newline: nothing, and the cursor stays');
   assert.equal(asked, 2);
 });

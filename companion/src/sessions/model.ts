@@ -145,7 +145,9 @@ export function applyLiveEvent(live: Record<string, LiveState>, event: string, a
       return { ...live, [id]: { ...current, subagents } };
     }
     case 'terminal-notification':
-      return args[2] === 'attention' ? { ...live, [id]: { ...current, attention: true } } : live;
+      if (args[2] === 'attention') return { ...live, [id]: { ...current, attention: true } };
+      // Answered on the computer, or dropped there.
+      return args[2] === 'answered' && live[id] ? { ...live, [id]: { ...current, attention: false } } : live;
     case 'process-exited':
       return { ...live, [id]: { ...current, exited: true, busy: false, attention: false, busySince: undefined, subagents: false } };
     case 'session-detected':

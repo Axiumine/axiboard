@@ -67,13 +67,22 @@ function appClient(where, { version = '1.0.0', spawn = () => { void startBridge(
 
 const lockOf = (where, port) => JSON.parse(fs.readFileSync(path.join(where.ideDir, `${port}.lock`), 'utf8'));
 
-/** A free port, and the next ones, as nothing listens there now. */
-async function freePort() {
+/** Whether nothing listens on `port` now. */
+async function isFree(port) {
   const server = net.createServer();
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const { port } = server.address();
-  await new Promise((resolve) => server.close(resolve));
-  return port;
+  const listens = await new Promise((resolve) => {
+    server.once('error', () => resolve(false));
+    server.listen(port, '127.0.0.1', () => resolve(true));
+  });
+  if (listens) await new Promise((resolve) => server.close(resolve));
+  return listens;
+}
+
+/** A free port with the two after it, below those the system gives to the other tests that run now. */
+async function freePort() {
+  for (let base = 20000 + (process.pid % 9000); ; base += 3) {
+    if (await isFree(base) && await isFree(base + 1) && await isFree(base + 2)) return base;
+  }
 }
 
 /** A Claude CLI on a server, with the token of its lock file. */

@@ -131,6 +131,10 @@ describe('CommandsWindow', () => {
     expect(screen.getByText(/waiting for your answer/)).toBeInTheDocument();
     hub.emit('notice', 's1', 'm', 'something else');
     expect(screen.getByText(/waiting for your answer/)).toBeInTheDocument();
+    hub.emit('notice', 's1', '', 'answered');
+    expect(screen.queryByText(/waiting for your answer/)).toBeNull();
+    expect(screen.getByText('Runs after the current turn.')).toBeInTheDocument();
+    hub.emit('notice', 's1', 'm', 'attention');
     hub.emit('busy', 's1', true);
     expect(screen.queryByText(/waiting for your answer/)).toBeNull();
     hub.emit('notice', 's1', '', 'idle');

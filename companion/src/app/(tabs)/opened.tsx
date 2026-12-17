@@ -9,6 +9,7 @@ import { FileIcon } from '@/components/files/FileIcon';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { localFileHref } from '@/files/incoming';
+import { listedAgain } from '@/files/listed-again';
 import { loadLocalOpened, removeLocalOpened, saveLocalOpened, type LocalOpened } from '@/files/local-opened';
 import { listedFileHref } from '@/files/open-listed';
 import { useShown } from '@/layout/shown';
@@ -97,11 +98,17 @@ export default function OpenedFilesScreen() {
       router.push(localFileHref(row.local.uri) as Href);
       return;
     }
-    if (row.file.exists === false) {
-      Alert.alert('File not found', `${row.file.filePath} is no longer on the computer.`);
+    // One the computer could not reach is looked up again there.
+    const file = row.file.unreachable ? await listedAgain(row.file, refetchOpened) : row.file;
+    if (file.unreachable) {
+      Alert.alert('Cannot be reached', `${file.filePath} cannot be reached on the computer now. Try again in a moment.`);
       return;
     }
-    router.push(await listedFileHref(row.file.filePath));
+    if (file.exists === false) {
+      Alert.alert('File not found', `${file.filePath} is no longer on the computer.`);
+      return;
+    }
+    router.push(await listedFileHref(file.filePath));
   };
 
   // Pinning or dropping a file answers with the lists as they are now.
@@ -169,8 +176,8 @@ export default function OpenedFilesScreen() {
           >
             <FileIcon name={String(item.file.filename || '')} />
             <View style={styles.rowText}>
-              <Text style={[styles.name, item.file.exists === false && styles.gone]} numberOfLines={1}>{item.file.filename || item.file.filePath}</Text>
-              <Text style={styles.meta} numberOfLines={1}>{[item.file.projectName, item.file.displayPath].filter(Boolean).join(' · ')}</Text>
+              <Text style={[styles.name, item.file.unreachable ? styles.away : item.file.exists === false && styles.gone]} numberOfLines={1}>{item.file.filename || item.file.filePath}</Text>
+              <Text style={styles.meta} numberOfLines={1}>{[item.file.unreachable && 'Cannot be reached now', item.file.projectName, item.file.displayPath].filter(Boolean).join(' · ')}</Text>
             </View>
           </Pressable>
         )}
@@ -194,6 +201,7 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, minWidth: 0 },
   name: { color: colors.text, fontSize: 14.5 },
   gone: { color: colors.textFaint, textDecorationLine: 'line-through' },
+  away: { color: colors.textFaint },
   meta: { color: colors.textFaint, fontSize: 12 },
   empty: { color: colors.textFaint, textAlign: 'center', marginTop: spacing.xl, paddingHorizontal: spacing.lg },
 });

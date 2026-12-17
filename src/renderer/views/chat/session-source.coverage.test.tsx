@@ -109,6 +109,18 @@ describe('useChatSession', () => {
     expect(result.current.activity).toBe('idle');
   });
 
+  test('a question that was answered or dropped leaves what the session does', () => {
+    openSessions.set('s1', { session: {}, closed: false });
+    const { result } = renderHook(() => useChatSession('s1'));
+    emit('notice', 's1', 'Red or blue?', 'attention');
+    emit('notice', 's1', '', 'answered');
+    expect(result.current.activity).toBe('idle');
+    sessionBusyState.set('s1', true);
+    emit('notice', 's1', 'Red or blue?', 'attention');
+    emit('notice', 's1', '', 'answered');
+    expect(result.current.activity).toBe('busy');
+  });
+
   test('an exit of another session is ignored; this one goes idle and the terminal is not running', () => {
     openSessions.set('s1', { session: {}, closed: false });
     sessionBusyState.set('s1', true);

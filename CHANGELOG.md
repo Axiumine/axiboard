@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A Claude Code session (2.1.352 and later) is no longer shown as working for ever after its turn ended, which also kept the messages of other sessions from reaching it. A question or a permission it waits for is shown at once, and an answer that only mentions a permission is no longer taken for one.
+- A file on a drive that does not answer is no longer said to be gone, nor offered for removal, on the phone too. A file you open from the system or drop on the sidebar gets 30 seconds, and you are told when it cannot be opened.
+
 ## [1.17.0] - 2026-12-17
 
 ### Added

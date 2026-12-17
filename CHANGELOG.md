@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- A file that changed on disk since you opened it is no longer overwritten when you save: the viewer asks first (Reload, Keep Mine, Compare), and an autosave never writes over newer text.
+- A file that changed on disk since you opened it is no longer overwritten when you save: the viewer asks first (Reload, Keep Mine, Compare), and an autosave never writes over newer text. This holds for the project's CLAUDE.md and AGENTS.md too.
+- A text file that is not UTF-8 is no longer saved from the viewer, which turned its accented letters into other characters.
 - Remote access limits what a connection may cost before it has signed in: its size, how long it waits, and how many wait at once.
 
 ### Fixed
@@ -27,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Git tab no longer spins for ever when git does not answer, and works in a folder with a huge list of untracked files. History keeps its settings when git fails, and no longer reads a huge or binary file whole into the diff.
 - The Files tab: copying, moving and deleting a big folder no longer freezes the app, and a copy that fails half way removes only what it made. Replace in files writes each file whole, stops cleanly when it runs out of time, and says how much it changed.
 - The viewer follows a file that git or another editor replaces, or that is deleted and comes back. A save that fails says so and keeps your text. The JSON reader shows a long list 500 items at a time.
-- CLAUDE.md and AGENTS.md are written whole, also through a link, so a crash or a full disk cannot leave them cut.
+- Files saved from the viewer, CLAUDE.md and AGENTS.md are written whole, also through a link, so a crash or a full disk cannot leave them cut.
 - The text typed in a session's Chat is kept when you switch view or session.
 - A divider of the split view that disappears while you drag it no longer leaves every pane unclickable.
 - A web page or the Lens whose process crashes says so, with a way to load it again.

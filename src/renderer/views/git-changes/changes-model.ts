@@ -28,6 +28,8 @@ export interface GitRepo {
   commits: GitCommit[];
   stats: { insertions: number; deletions: number };
   changes: GitChange[];
+  /** Why the desktop could not read this repository; the fields above are then empty. */
+  error?: string;
 }
 
 export interface DiffEntry {

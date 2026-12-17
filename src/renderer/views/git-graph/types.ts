@@ -23,6 +23,8 @@ export interface GgRepo {
   label?: string;
   /** The project folder itself, a repository of its own: always the first tab. */
   project?: boolean;
+  /** Why the desktop could not read it. */
+  error?: string;
   [key: string]: unknown;
 }
 

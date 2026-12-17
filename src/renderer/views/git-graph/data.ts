@@ -99,7 +99,7 @@ export function gitGraphLoadRepositories(project: GgProject, state: GgState): Pr
 }
 
 export function gitGraphLoadGraph(project: GgProject, state: GgState, body: GgBody, opts: GgLoadOpts = {}): Promise<void> {
-  const repo = (state.repositories || []).find(r => r.path === state.selectedRepo) || (state.repositories || [])[0];
+  const repo = (state.repositories || []).find(r => r.path === state.selectedRepo) || (state.repositories || []).find(r => !r.error) || (state.repositories || [])[0];
   if (!repo) return Promise.resolve();
   state.selectedRepo = repo.path;
   state.stale = false;
@@ -571,7 +571,7 @@ export function renderProjectGitGraphTab(project: GgProject, body: GgBody): void
       gitGraphPaint(project, state, body);
       return;
     }
-    const repo = repositories.find(r => r.path === state.selectedRepo) || repositories[0];
+    const repo = repositories.find(r => r.path === state.selectedRepo) || repositories.find(r => !r.error) || repositories[0];
     // Reading RepoConfig/GlobalPrefs before the very first commit query (rather
     // than only after it, as every later reload still does below) is what
     // makes a stored branch selection/order/mute-rule correct on the tab's

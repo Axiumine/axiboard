@@ -191,10 +191,13 @@ test('a request with no method, or a failure with no message, closes the connect
   const broken = build({ protocol: { ...protocol, desktopChallenge() { throw new Error(''); } } });
   const raw = await broken.server.start(0);
   t.after(() => broken.server.stop());
+  // A device the computer does not know is turned away before the protocol is asked, so this one is paired.
+  const known = nacl.box.keyPair();
+  broken.auth.completePairing(broken.auth.startPairing().code, known.publicKey, 'Phone');
   const ws = new WebSocket(`ws://127.0.0.1:${raw.port}${WS_PATH}`);
   ws.on('error', () => {});
   const closing = new Promise((resolve) => ws.once('close', (code) => resolve(code)));
-  ws.once('open', () => ws.send(JSON.stringify(protocol.phoneHello(nacl.box.keyPair(), { mode: 'auth', name: 'Phone' }).message)));
+  ws.once('open', () => ws.send(JSON.stringify(protocol.phoneHello(known, { mode: 'auth', name: 'Phone' }).message)));
   assert.equal(await closing, CLOSE.PROTOCOL);
   assert.ok(broken.logged.warn.some((line) => /Protocol error/.test(line)));
 });

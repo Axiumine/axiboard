@@ -13,14 +13,14 @@ import crypto from 'crypto';
 import http from 'http';
 import type { NetworkInterfaceInfo } from 'os';
 import type { Duplex } from 'stream';
-import { PROTOCOL_VERSION, toBase64, encodeUtf8 } from '../../shared/src/remote-protocol';
+import { PROTOCOL_VERSION, KEY_BYTES, toBase64, fromBase64, encodeUtf8 } from '../../shared/src/remote-protocol';
+import { HANDSHAKE_TIMEOUT_MS, createPreAuthGate } from './remote-limits';
 import { createListener } from './remote-listener';
 import type { Socket } from './remote-listener';
 import type { createRemoteApi } from './remote-api';
 import type { createRemoteAuth, KeyPair, RemoteDevice } from './remote-auth';
 
 export const WS_PATH = '/remote';
-const HANDSHAKE_TIMEOUT_MS = 10_000;
 const MAX_FRAME_BYTES = 16 * 1024 * 1024;
 // projects-changed fires several times a minute per running session; a phone
 // gets it at most this often.
@@ -167,6 +167,30 @@ function refuse(socket: Duplex, status: string): void {
   socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`, () => socket.destroy());
 }
 
+/** The mode and the device's key of a message that has the shape of a hello, or null. */
+function helloOf(message: unknown): { mode: 'auth' | 'pair'; key: Uint8Array } | null {
+  const { t, v, mode, device } = (message || {}) as { t?: unknown; v?: unknown; mode?: unknown; device?: unknown };
+  if (t !== 'hello' || v !== PROTOCOL_VERSION || (mode !== 'auth' && mode !== 'pair')) return null;
+  try {
+    const key = fromBase64(device as string);
+    return key.length === KEY_BYTES ? { mode, key } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A hello that the handshake need not answer, because it is from a device this computer does not know, or opens a pairing
+ * that is not open: [close code, reason]. The handshake costs two curve operations, and anyone on the network can send a
+ * hello. Null when the protocol is to look at it, which includes every message that is not a hello.
+ */
+function turnAway(message: unknown, auth: Pick<ReturnType<typeof createRemoteAuth>, 'findDevice' | 'pairingOpen'>): [number, string] | null {
+  const hello = helloOf(message);
+  if (!hello) return null;
+  if (hello.mode === 'pair') return auth.pairingOpen() ? null : [CLOSE.PAIRING_FAILED, 'Pairing is not open'];
+  return auth.findDevice(hello.key) ? null : [CLOSE.UNKNOWN_DEVICE, 'Unknown device'];
+}
+
 export function createRemoteServer({ protocol, auth, api, log, appVersion, desktopName, accessKey = () => null, routes = () => ({}), onStatus = () => {}, onClientClosed = () => {} }: {
   protocol: RemoteProtocol;
   auth: ReturnType<typeof createRemoteAuth>;
@@ -180,6 +204,7 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
   onClientClosed?: (handle: ClientHandle) => void;
 }) {
   let state: { running: boolean; port: number | null; error: string | null } = { running: false, port: null, error: null };
+  const gate = createPreAuthGate({ log, sharedAddress: (address) => LOOPBACK.has(address) });
   const clients = new Set<Client>(); // { ws, channel, device, lastProjectsChangedAt, pendingProjectsReason, projectsTimer }
 
   function status(): RemoteStatus {
@@ -221,13 +246,9 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
           if (isBinary) return fail(CLOSE.PROTOCOL, 'Expected a handshake message');
           const message = JSON.parse((data as Buffer).toString('utf8'));
           if (step === 'hello') {
+            const turnedAway = turnAway(message, auth);
+            if (turnedAway) return fail(...turnedAway);
             const { message: challenge, state: pending } = protocol.desktopChallenge(message, auth.identity());
-            if (pending.mode === 'auth' && !auth.findDevice(pending.devicePublicKey)) {
-              return fail(CLOSE.UNKNOWN_DEVICE, 'Unknown device');
-            }
-            if (pending.mode === 'pair' && !auth.pairingOpen()) {
-              return fail(CLOSE.PAIRING_FAILED, 'Pairing is not open');
-            }
             handshake = pending;
             step = 'proof';
             ws.send(JSON.stringify(challenge));
@@ -245,6 +266,7 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
             if (!device) return fail(CLOSE.UNKNOWN_DEVICE, 'Unknown device');
           }
           clearTimeout(handshakeTimer);
+          gate.leave(req.socket);
           step = 'ready';
           handshake = null;
           client = { ws, channel: verified.channel, device, lastProjectsChangedAt: 0, pendingProjectsReason: null, projectsTimer: null } as Client;
@@ -301,6 +323,11 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
     if (!admits({ remoteAddress: from, given: target.key, key: accessKey() })) {
       log.warn(`[remote] ${from}: no access key`);
       socket.destroy();
+      return false;
+    }
+    if (!gate.enter(socket, from)) {
+      log.warn(`[remote] ${from}: too many connections that have not finished their handshake`);
+      refuse(socket, '429 Too Many Requests');
       return false;
     }
     socket.off('error', onError);

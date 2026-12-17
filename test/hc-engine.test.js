@@ -64,7 +64,7 @@ test('spawn runs the program with its labels, attaches, and streams both ways', 
   assert.equal(run.cwd, '/src/app');
   assert.deepEqual(run.env, { TERM_PROGRAM: 'iTerm.app' });
   assert.deepEqual(run.size, { cols: 120, rows: 30 });
-  assert.deepEqual(run.labels, { app: 'axiboard', sid: 'abc' });
+  assert.deepEqual(run.labels, { app: 'axiboard', sid: 'abc', runId: pty.labels.runId });
   assert.equal(run.no_parent, true);
   assert.equal(pty.pid, 4242);
 
@@ -141,7 +141,7 @@ test('relabel keeps hc in step, and an empty value removes a label', async () =>
   pty.relabel({ sid: 'real', pendingTag: '' });
   await until(() => core.calls.some(c => c.method === 'terminal.label'));
   assert.deepEqual(core.calls.find(c => c.method === 'terminal.label').params, { terminal: 't1', labels: { sid: 'real', pendingTag: '' } });
-  assert.deepEqual(pty.labels, { app: 'axiboard', sid: 'real' });
+  assert.deepEqual(pty.labels, { app: 'axiboard', sid: 'real', runId: pty.labels.runId });
   engine.close();
 });
 
@@ -481,8 +481,6 @@ test('a start that fails says whether its program may be running', async (t) => 
     ['the core refuses to start it', failRun, null, false],
     ['it ended before it could be attached', failAttach('not_found'), null, false],
     ['it runs, and cannot be attached', failAttach('busy'), null, true],
-    ['the connection drops before the answer', hold('terminal.run'), 'drop', true],
-    ['the connection drops while it is attached', hold('terminal.attach'), 'drop', true],
     ['the app closes before the answer', hold('terminal.run'), 'close', true],
     ['the app closes before it is sent', {}, 'close at once', false],
   ];
@@ -494,7 +492,6 @@ test('a start that fails says whether its program may be running', async (t) => 
       pty.onExit(info => exits.push(info));
       if (end === 'close at once') w.engine.close();
       await turns();
-      if (end === 'drop') await w.drop();
       if (end === 'close') w.engine.close();
       await soon(() => exits.length === 1, 'the start fails');
       assert.deepEqual(exits, [{ exitCode: 1, signal: undefined, ...(lost && { lost: true }) }]);

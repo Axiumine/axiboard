@@ -2412,9 +2412,6 @@
     "@typescript-eslint/restrict-template-expressions": {
       "count": 1
     },
-    "@typescript-eslint/use-unknown-in-catch-callback-variable": {
-      "count": 1
-    },
     "complexity": {
       "count": 6
     },

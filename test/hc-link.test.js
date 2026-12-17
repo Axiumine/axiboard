@@ -86,15 +86,16 @@ test('the calls pending on a connection that hangs fail with it, and one made la
   w.engine.close();
 });
 
-test('a start that gets no answer says its program may be running, and one that is answered is not held back', async (t) => {
+test('a start that gets no answer is looked for when the connection is back: not there, its program may be running and the session ends lost; a start that is answered is not held back', async (t) => {
   const w = await reconnectingEngine(t, [{ onCall: msg => msg.method === 'terminal.run' }], { timing: { callLimit: 40 } });
   const pty = w.engine.spawn('/bin/sh', [], { cwd: '/' });
   const exits = [];
   pty.onExit(info => exits.push(info));
+  await soon(() => w.timers.length === 1, 'the tries begin');
+  assert.deepEqual(exits, [], 'the start is not ended before the core has been asked');
+  await w.fireTimer();
   await soon(() => exits.length === 1, 'the start fails');
   assert.deepEqual(exits, [{ exitCode: 1, signal: undefined, lost: true }]);
-  await soon(() => w.timers.length === 1, 'the tries begin');
-  await w.fireTimer();
   const again = await w.open();
   assert.notEqual(again.channel, null);
   w.engine.close();

@@ -27,7 +27,7 @@ const SPIED_PREFIX = /^(?:create|register|add|on|apply)[A-Z]\w*$/;
 const isSpied = (name) => SPIED_NAMES.has(name) || SPIED_PREFIX.test(name);
 
 // The modules main.ts requires that create other modules' parts themselves (main.ts passes them its state).
-const REWIRED = ['app/session-alert-wiring'];
+const REWIRED = ['app/session-alert-wiring', 'app/session-control-wiring', 'app/session-tools-server'];
 
 const world = { prepared: false, current: null, load: null };
 

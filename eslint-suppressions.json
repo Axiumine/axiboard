@@ -2962,10 +2962,10 @@
       "count": 18
     },
     "@typescript-eslint/no-require-imports": {
-      "count": 187
+      "count": 186
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 19
+      "count": 18
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 4
@@ -2974,28 +2974,25 @@
       "count": 2
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 59
+      "count": 57
     },
     "@typescript-eslint/no-unsafe-call": {
-      "count": 74
+      "count": 72
     },
     "@typescript-eslint/no-unsafe-class-instance-assignment": {
       "count": 1
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 68
+      "count": 66
     },
     "@typescript-eslint/no-unsafe-return": {
-      "count": 9
-    },
-    "@typescript-eslint/no-useless-default-assignment": {
-      "count": 1
+      "count": 8
     },
     "@typescript-eslint/require-await": {
       "count": 1
     },
     "@typescript-eslint/unbound-method": {
-      "count": 46
+      "count": 43
     },
     "@typescript-eslint/use-unknown-in-catch-callback-variable": {
       "count": 9
@@ -3023,12 +3020,6 @@
     },
     "sonarjs/different-types-comparison": {
       "count": 2
-    },
-    "sonarjs/no-dead-store": {
-      "count": 1
-    },
-    "sonarjs/no-redundant-optional": {
-      "count": 1
     }
   },
   "src/main/mcp-bridge.ts": {
@@ -4190,7 +4181,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 6
+      "count": 5
     },
     "max-lines": {
       "count": 1

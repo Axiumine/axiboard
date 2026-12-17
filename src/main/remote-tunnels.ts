@@ -29,8 +29,11 @@ interface ParseResult { url?: string | null; error?: string | null; refused?: bo
 interface OutputStream { on(event: 'data', listener: (chunk: Buffer | string) => void): unknown }
 /** The part of a child process the supervisor uses. */
 interface AgentProcess {
-  stdout: OutputStream;
-  stderr: OutputStream;
+  /** Undefined while the process did not start. */
+  pid?: number;
+  /** Null when the process could not be started far enough to have pipes. */
+  stdout: OutputStream | null;
+  stderr: OutputStream | null;
   on(event: 'error', listener: (err: Error) => void): unknown;
   on(event: 'exit', listener: (code: number | null, signal: string | null) => void): unknown;
   kill(): unknown;
@@ -55,6 +58,37 @@ interface CloudflareResponse { success?: boolean; result?: unknown; errors?: Clo
 interface CloudflareWhy { step: string; need: string }
 interface DnsRecord { id: string; type: string; content: string }
 interface NgrokEntry { msg?: string; url?: unknown; lvl?: string; err?: unknown }
+
+/** Calls `onLine` with each whole line an agent prints, however its chunks cut them. */
+function lineReader(onLine: (line: string) => void): (chunk: Buffer | string) => void {
+  let rest = '';
+  return (chunk) => {
+    const lines = (rest + chunk.toString()).split('\n');
+    rest = lines.pop() as string;
+    for (const line of lines) if (line.trim()) onLine(line);
+  };
+}
+
+/** What runAgent tells its caller: a line of output, the end of the process (or that it never began), and a fault of a process that runs. */
+interface AgentEvents {
+  onLine: (line: string) => void;
+  onEnd: (proc: AgentProcess, patch: Partial<AgentState>, how: string) => void;
+  onError: (message: string) => void;
+}
+
+/** Start an agent and follow it. Throws what `spawn` throws. */
+function runAgent(spawn: Spawn, spec: CommandSpec, { onLine, onEnd, onError }: AgentEvents): AgentProcess {
+  const proc = spawn(spec.bin, spec.args, { env: { ...process.env, ...spec.env }, stdio: ['ignore', 'pipe', 'pipe'] });
+  proc.stdout?.on('data', lineReader(onLine));
+  proc.stderr?.on('data', lineReader(onLine));
+  proc.on('error', (err: Error) => {
+    // A process that never started has no pid, and no exit follows its error.
+    if (proc.pid === undefined) onEnd(proc, { error: err.message }, 'could not be started');
+    else onError(err.message);
+  });
+  proc.on('exit', (code: number | null, signal: string | null) => onEnd(proc, {}, `exited (${signal || code})`));
+  return proc;
+}
 
 /**
  * One agent process, kept running while wanted. `command()` gives what to run
@@ -81,6 +115,27 @@ function supervise({ name, spawn, command, parse, log, onChange, restartDelaysMs
 
   const set = (patch: Partial<AgentState>) => { state = { ...state, ...patch }; onChange(); };
 
+  /** The agent is gone: it exited, or it never started. Say so, and start it again after the back-off. */
+  function ended(proc: AgentProcess | null, patch: Partial<AgentState>, how: string) {
+    if (child !== proc) return;
+    child = null;
+    set({ running: false, url: null, ...patch });
+    if (!wanted || refused) return;
+    const delay = restartDelaysMs[Math.min(failures, restartDelaysMs.length - 1)];
+    failures += 1;
+    log.warn(`[tunnel] ${name} ${how}, starting it again in ${delay} ms`);
+    timer = setTimeout(launch, delay);
+  }
+
+  const onLine = (line: string) => {
+    const found = parse(line);
+    if (!found) return;
+    if (found.url) failures = 0;
+    if (found.refused) refused = true;
+    const { refused: _, ...patch } = found;
+    set(patch);
+  };
+
   function launch() {
     timer = null;
     let spec: CommandSpec;
@@ -90,37 +145,13 @@ function supervise({ name, spawn, command, parse, log, onChange, restartDelaysMs
       set({ running: false, url: null, error: (err as Error).message });
       return;
     }
-    const proc = spawn(spec.bin, spec.args, { env: { ...process.env, ...spec.env }, stdio: ['ignore', 'pipe', 'pipe'] });
-    child = proc;
+    try {
+      child = runAgent(spawn, spec, { onLine, onEnd: ended, onError: (error) => set({ error }) });
+    } catch (err) {
+      ended(null, { error: (err as Error).message }, 'could not be started');
+      return;
+    }
     set({ running: true, url: null });
-    const reader = () => {
-      let rest = '';
-      return (chunk: Buffer | string) => {
-        const lines = (rest + chunk.toString()).split('\n');
-        rest = lines.pop() as string;
-        for (const line of lines) {
-          const found = line.trim() && parse(line);
-          if (!found) continue;
-          if (found.url) failures = 0;
-          if (found.refused) refused = true;
-          const { refused: _, ...patch } = found;
-          set(patch);
-        }
-      };
-    };
-    proc.stdout.on('data', reader());
-    proc.stderr.on('data', reader());
-    proc.on('error', (err: Error) => set({ error: err.message }));
-    proc.on('exit', (code: number | null, signal: string | null) => {
-      if (child !== proc) return;
-      child = null;
-      set({ running: false, url: null });
-      if (!wanted || refused) return;
-      const delay = restartDelaysMs[Math.min(failures, restartDelaysMs.length - 1)];
-      failures += 1;
-      log.warn(`[tunnel] ${name} exited (${signal || code}), starting it again in ${delay} ms`);
-      timer = setTimeout(launch, delay);
-    });
   }
 
   return {

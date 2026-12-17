@@ -20,11 +20,15 @@
 
 import path from 'path';
 import { turnOf, COMMAND_TEXT } from './prompt-improver';
+import { LaunchLimits, type LimitSettings } from './launch-limits';
+import { createManageControl } from './manage/manage-control';
+import type { ManageSources } from './manage/manage-types';
+import { ReadScope, levelOf } from './manage/read-scope';
 import type { FollowedSession } from './session-control-live';
 import { createLiveSessions } from './session-control-live';
 import type { Message } from './session-control-read';
 import { SessionReads, isOpenProject } from './session-control-read';
-import type { PlanTools } from './session-control-tools';
+import type { PlanReadOptions, PlanTools } from './session-control-tools';
 import { TOOLS, createPlanControl, readArguments } from './session-control-tools';
 import { checkUiSource, uiGuide } from './genui-source';
 import * as genUiStore from './genui-store';
@@ -47,11 +51,9 @@ interface SquadMemberRow {
 }
 
 /** The settings that apply in a folder (effectiveSettings), as far as they are read here. */
-interface FolderSettings {
+interface FolderSettings extends LimitSettings {
   agentSessions?: boolean;
-  agentSessionsMaxChildren: number;
-  agentSessionsMaxDepth: number;
-  agentSessionsMaxRunning: number;
+  agentSessionsRead?: string;
 }
 
 interface LaunchLink {
@@ -111,7 +113,7 @@ interface SessionControlDeps {
     listTracks(projectId: string): Track[];
     resolveScheduleContext(spec: { projectId: string; trackId: string | null }): { target: { projectPath: string }; error?: string };
     isInside(folder: string, parent: string): boolean;
-    listProjectSessions(projectId: string): ProjectSessionRow[];
+    listProjectSessions(projectId: string, archived?: boolean): ProjectSessionRow[];
     hasSessions(folder: string): boolean;
   };
   liveState: (id: string) => ControlLiveState | null | undefined;
@@ -136,6 +138,8 @@ interface SessionControlDeps {
   genUi?: { save(input: { sessionId: string; projectId: string | null; title: string; source: string }): GenUiRecord };
   /** The projects' plans (projects.js planTools), for read_plan and update_plan. */
   plans?: PlanTools;
+  /** What the tools that look at Axiboard itself read of it (manage/). */
+  app?: ManageSources;
 }
 
 const LEAD = 'lead';
@@ -290,9 +294,10 @@ const sameFolder = (a: string | null | undefined, b: string | null | undefined):
  */
 export function createSessionControl({
   launcher, db, projects, liveState, liveStates, readTail, stopSession, agentState, stopEnded = () => null, settingsFor, isCliEnabled, newId, log,
-  setTimer, clearTimer, squads, wake, hasTools, notify, createWorktree, carryClaudeAnswers = async () => {}, genUi = genUiStore, plans,
+  setTimer, clearTimer, squads, wake, hasTools, notify, createWorktree, carryClaudeAnswers = async () => {}, genUi = genUiStore, plans, app,
 }: SessionControlDeps) {
   const live = createLiveSessions({ liveState, agentState, setTimer, clearTimer });
+  const limits = new LaunchLimits({ db, liveStates });
 
   // --- Who may call ---
 
@@ -318,18 +323,6 @@ export function createSessionControl({
     const squadId = db.getMeta(caller.id)?.squadId;
     if (id !== caller.id && (!squadId || db.getMeta(id)?.squadId !== squadId)) refuse(NOT_IN_SQUAD);
     return id;
-  }
-
-  /** Who started a session, who started that one, and so on, each once even if the links go round in a circle. */
-  function launchersOf(id: string): string[] {
-    const found = new Set([id]);
-    let launcherId: string | null | undefined = db.getMeta(id)?.launchedBy;
-    while (launcherId && !found.has(launcherId)) {
-      found.add(launcherId);
-      launcherId = db.getMeta(launcherId)?.launchedBy;
-    }
-    found.delete(id);
-    return [...found];
   }
 
   // --- Where a new session starts ---
@@ -437,13 +430,8 @@ export function createSessionControl({
   // --- start_session ---
 
   function checkLimits(callerId: string, settings: FolderSettings): void {
-    const { agentSessionsMaxChildren: maxChildren, agentSessionsMaxDepth: maxDepth, agentSessionsMaxRunning: maxRunning } = settings;
-    const children = db.countLaunchedBy(callerId);
-    if (children >= maxChildren) refuse(`This session has already started ${children} sessions (limit ${maxChildren}).`);
-    // The user's own sessions are at level 0, and the new one is a level below its caller.
-    if (launchersOf(callerId).length + 1 > maxDepth) refuse(`Sessions started this deep cannot start more (limit ${maxDepth}).`);
-    const running = liveStates().filter(session => !session.exited && db.getMeta(session.sessionId)?.launchedBy).length;
-    if (running >= maxRunning) refuse(`${running} sessions started by sessions are already running (limit ${maxRunning}).`);
+    const room = limits.roomFor(callerId, settings);
+    if ('refusal' in room) refuse(room.refusal);
   }
 
   /** The new session's name in its squad. `squadId` is null before there is one. */
@@ -545,9 +533,18 @@ export function createSessionControl({
 
   // --- The other tools (those that list and read are in session-control-read.ts) ---
 
+  const settingsOf = (id: string): FolderSettings => settingsFor(reads.rowOf(id).projectPath as string);
+  const scope: ReadScope = new ReadScope({
+    squadOf: id => db.getMeta(id)?.squadId, projectOf: id => reads.projectOfSession(id)?.id,
+    exists: id => !!(liveState(id) ?? db.getCachedSessionInfo(id)), levelOf: id => levelOf(settingsOf(id).agentSessionsRead),
+  });
   const reads = new SessionReads({
-    db, projects, squads, liveState, liveStates, readTail, projectByFolder, refuse,
-    stateOf: live.stateOf, projectOf: (id, folder) => placeOf(id, folder).project, readableId: reachableId,
+    db, projects, squads, liveState, liveStates, readTail, projectByFolder, refuse, scope, currentId: live.currentId,
+    stateOf: live.stateOf, projectOf: (id, folder) => placeOf(id, folder).project, unread: () => app?.unread() ?? [],
+  });
+  const manage = createManageControl({
+    app: app as ManageSources, db, projects, plans, reads, scope, limits, settingsOf, liveStates, stateOf: live.stateOf, refuse, log,
+    squadOf: id => [id, ...db.squadMembers(db.getMeta(id)?.squadId ?? '').map(member => member.sessionId)],
   });
 
   async function waitForSessions(caller: FollowedSession, { sessionIds, until, timeoutSeconds }: { sessionIds: string[]; until?: string; timeoutSeconds: number }, signal?: AbortSignal) {
@@ -590,7 +587,7 @@ export function createSessionControl({
   async function stopOne(caller: FollowedSession, args: { sessionId: string }) {
     const id = reachableId(caller, args.sessionId);
     // Never true for the caller itself: launchersOf leaves the session out.
-    if (!launchersOf(id).includes(caller.id)) refuse(NOT_YOURS_TO_STOP);
+    if (!limits.launchersOf(id).includes(caller.id)) refuse(NOT_YOURS_TO_STOP);
     if (!live.isRunning(id)) return stopEndedOne(id);
     const session = live.follow(id); // its id may change while it stops
     try {
@@ -738,13 +735,13 @@ export function createSessionControl({
   }
 
   // Each tool's arguments are what readArguments checked against its schema.
-  const { readPlan, updatePlan } = createPlanControl({
+  const { readPlan, readEveryPlan, updatePlan } = createPlanControl({
     plans, listProjects: () => projects.listProjects(), refuse, projectOf: id => reads.projectOfSession(id),
   });
   type Tool = (caller: FollowedSession, args: never, signal?: AbortSignal) => unknown;
   const TEXT_TOOLS = new Set(['ui_reference', 'show_ui']);
   const run: Record<string, Tool> = {
-    list_projects: () => reads.listProjects(),
+    list_projects: (_caller, args) => reads.listProjects(args),
     list_sessions: (caller, args) => reads.listSessions(caller, args),
     start_session: startInTurn,
     read_session: (caller, args) => reads.readSession(caller, args),
@@ -758,8 +755,10 @@ export function createSessionControl({
     release_files: releaseFiles,
     ui_reference: uiReference,
     show_ui: showUi,
-    read_plan: readPlan,
+    read_plan: (caller, args: PlanReadOptions) => (args.everyProject ? readEveryPlan(args) : readPlan(caller, args)),
     update_plan: updatePlan,
+    read_axiboard: manage.readAxiboard,
+    search_sessions: manage.searchSessions,
   };
 
   async function call(callerId: string, name: string, args: unknown, context?: { signal?: AbortSignal }): Promise<CallOutcome> {

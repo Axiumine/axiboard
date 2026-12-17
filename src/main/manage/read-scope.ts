@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// How far a session may read of the others: its squad, its project or every
+// project, as the user chose in Settings › Agents (agentSessionsRead). This is
+// what the tools show, not a wall: the transcripts are files of the user's, and
+// a session with a shell can open them. It keeps what is said in one project
+// out of the work of another unless the user wants it there.
+
+export type ReadLevel = 'squad' | 'project' | 'all';
+
+/** The level a saved setting means: the narrowest for anything that is not one. */
+export const levelOf = (saved: unknown): ReadLevel => (saved === 'project' || saved === 'all' ? saved : 'squad');
+
+interface ReadScopeDeps {
+  squadOf: (sessionId: string) => string | null | undefined;
+  projectOf: (sessionId: string) => string | null | undefined;
+  /** Whether Axiboard knows the session, open or ended. */
+  exists: (sessionId: string) => boolean;
+  levelOf: (callerId: string) => ReadLevel;
+}
+
+const WHERE = 'The user decides what sessions can read in Settings › Agents.';
+export const OWN_PROJECT_ONLY = `Sessions can look at their own project only. ${WHERE}`;
+const NOT_READABLE: Record<ReadLevel, string> = {
+  squad: `That session is not in your squad. ${WHERE}`,
+  project: `That session is not in your project. ${WHERE}`,
+  all: 'There is no session with this id.',
+};
+
+export class ReadScope {
+  private readonly deps: ReadScopeDeps;
+
+  constructor(deps: ReadScopeDeps) {
+    this.deps = deps;
+  }
+
+  level(callerId: string): ReadLevel {
+    return this.deps.levelOf(callerId);
+  }
+
+  private sameSquad(callerId: string, id: string): boolean {
+    const squad = this.deps.squadOf(callerId);
+    return id === callerId || (!!squad && this.deps.squadOf(id) === squad);
+  }
+
+  private sameProject(callerId: string, id: string): boolean {
+    const project = this.deps.projectOf(callerId);
+    return !!project && this.deps.projectOf(id) === project;
+  }
+
+  /** Whether a session may read what was said in another. */
+  mayRead(callerId: string, id: string): boolean {
+    if (this.sameSquad(callerId, id)) return true;
+    const level = this.level(callerId);
+    if (level === 'all') return this.deps.exists(id);
+    return level === 'project' && this.sameProject(callerId, id);
+  }
+
+  /** Whether it may see a session's title: also without reading it, as in the list of its own project. */
+  mayName(callerId: string, id: string): boolean {
+    return this.sameProject(callerId, id) || this.mayRead(callerId, id);
+  }
+
+  /** Whether it may look into a project: its sessions' titles, its schedules. */
+  mayLookInto(callerId: string, projectId: string | null | undefined): boolean {
+    return this.level(callerId) === 'all' || (!!projectId && this.deps.projectOf(callerId) === projectId);
+  }
+
+  /** Why it may not read a session, in words for the agent. */
+  refusal(callerId: string): string {
+    return NOT_READABLE[this.level(callerId)];
+  }
+}

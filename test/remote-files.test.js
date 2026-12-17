@@ -101,14 +101,14 @@ test('reading for a phone drops the desktop-only URLs and refuses media too larg
   assert.match(readProjectFileForPhone(project, '../outside.md').error, /outside the project/);
 });
 
-test('a phone reaches only the folders of a project, not any folder it names', () => {
+test('a phone reaches only the folders of a project, not any folder it names', async () => {
   const files = createPhoneFiles({ roots: () => [project] });
-  assert.equal(files.list(project, 'docs').ok, true);
-  assert.deepEqual(files.list(project, 'docs').entries.map(e => e.name), ['notes.md']);
+  assert.equal((await files.list(project, 'docs')).ok, true);
+  assert.deepEqual((await files.list(project, 'docs')).entries.map(e => e.name), ['notes.md']);
   assert.equal(files.read(project, 'docs/notes.md').ok, true);
   assert.deepEqual(files.save(project, 'docs/notes.md', '# Notes\n'), { ok: true, version: sha1('# Notes\n') });
   const elsewhere = path.dirname(project);
-  for (const result of [files.list(elsewhere, ''), files.read(elsewhere, path.basename(project) + '/docs/notes.md'), files.save('/', project.slice(1) + '/docs/notes.md', 'x')]) {
+  for (const result of [await files.list(elsewhere, ''), files.read(elsewhere, path.basename(project) + '/docs/notes.md'), files.save('/', project.slice(1) + '/docs/notes.md', 'x')]) {
     assert.deepEqual(result, { ok: false, error: 'Not a folder of a project' });
   }
   assert.equal(fs.readFileSync(path.join(project, 'docs', 'notes.md'), 'utf8'), '# Notes\n');
@@ -341,7 +341,7 @@ test('Claude\'s plans can be read and saved, but not managed like a project\'s f
   assert.equal(read.content, '# Plan\n');
   assert.equal(files.save(plans, 'brave-otter.md', '# Plan\n\nEdited.\n', read.version).ok, true);
   assert.equal(fs.readFileSync(path.join(plans, 'brave-otter.md'), 'utf8'), '# Plan\n\nEdited.\n');
-  assert.equal(files.list(plans, '').ok, false);
+  assert.equal((await files.list(plans, '')).ok, false);
   assert.equal((await files.manage(plans, 'brave-otter.md', 'trash')).ok, false);
   assert.equal((await files.duplicate(plans, 'brave-otter.md')).ok, false);
   assert.ok(fs.existsSync(path.join(plans, 'brave-otter.md')));

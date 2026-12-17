@@ -131,6 +131,10 @@ test('a project folder is listed, and a failure is answered as an error', async 
   assert.deepEqual(calls, [['listProjectDirectory', ['/p', 'src']]]);
   const failing = filesWorld({ deps: { listProjectDirectory: () => { throw new Error('outside'); } } });
   assert.deepEqual(await failing.ipc.invoke('list-project-directory', '/p', '..'), { ok: false, error: 'outside' });
+  const rejecting = filesWorld({ deps: { listProjectDirectory: async () => { throw new Error('gone'); } } });
+  assert.deepEqual(await rejecting.ipc.invoke('list-project-directory', '/p', 'x'), { ok: false, error: 'gone' });
+  const slow = filesWorld({ deps: { listProjectDirectory: async () => ['late'] } });
+  assert.deepEqual(await slow.ipc.invoke('list-project-directory', '/p', 'x'), { ok: true, entries: ['late'] });
 });
 
 test('an entry is trashed only after the question, worded for the Trash on Linux and the Recycle Bin on Windows', async () => {

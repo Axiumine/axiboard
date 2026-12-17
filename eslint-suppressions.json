@@ -2569,7 +2569,7 @@
       "count": 1
     },
     "@typescript-eslint/require-await": {
-      "count": 4
+      "count": 3
     },
     "@typescript-eslint/unbound-method": {
       "count": 10
@@ -3383,9 +3383,6 @@
       "count": 1
     },
     "complexity": {
-      "count": 1
-    },
-    "no-empty": {
       "count": 1
     },
     "sonarjs/hashing": {

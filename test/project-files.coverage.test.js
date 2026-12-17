@@ -17,7 +17,7 @@ test('a project path that is not absolute, and a relative path that is absolute 
   assert.throws(() => files.resolveProjectEntry(os.tmpdir(), 5), /Invalid project-relative path/);
 });
 
-test('a file with a binary extension, a file with a zero byte, and a file too large are not viewable; text and pictures are', (t) => {
+test('a file with a binary extension, a file with a zero byte, and a file too large are not viewable; text and pictures are', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'project-files-cov-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const write = (name, data) => {
@@ -32,7 +32,7 @@ test('a file with a binary extension, a file with a zero byte, and a file too la
   assert.equal(viewable(write('zero.txt', Buffer.from([65, 0, 66]))), false);
   assert.equal(viewable(dir), false);
   assert.equal(files.previewType(path.join(dir, 'notes.txt')), 'text');
-  assert.deepEqual(files.listProjectDirectory(dir).map((entry) => [entry.name, entry.type, entry.viewable]).slice(0, 2), [['archive.zip', 'file', false], ['empty.txt', 'file', true]]);
+  assert.deepEqual((await files.listProjectDirectory(dir)).map((entry) => [entry.name, entry.type, entry.viewable]).slice(0, 2), [['archive.zip', 'file', false], ['empty.txt', 'file', true]]);
   assert.throws(() => files.readProjectFile(dir, 'zero.txt'), /File type cannot be previewed/);
   assert.equal(files.readProjectFile(dir, 'notes.txt', { withVersion: true }).version.length, 40);
 });
@@ -49,7 +49,7 @@ test('the binary extensions are a set, and a file is previewed from its own path
   assert.equal('version' in result, false);
 });
 
-test('a folder listing puts the folders first, calls a link neither file nor folder, and refuses a file; a file nobody can read is not viewable', { skip: process.platform === 'win32' && 'POSIX modes' }, (t) => {
+test('a folder listing puts the folders first, calls a link neither file nor folder, and refuses a file; a file nobody can read is not viewable', { skip: process.platform === 'win32' && 'POSIX modes' }, async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'project-files-list-'));
   t.after(() => {
     fs.chmodSync(path.join(dir, 'locked.txt'), 0o600);
@@ -62,11 +62,11 @@ test('a folder listing puts the folders first, calls a link neither file nor fol
   fs.mkdirSync(path.join(dir, 'y-folder'));
   fs.symlinkSync(path.join(dir, 'a.txt'), path.join(dir, 'link'));
   fs.chmodSync(path.join(dir, 'locked.txt'), 0o000);
-  const entries = files.listProjectDirectory(dir);
+  const entries = await files.listProjectDirectory(dir);
   assert.deepEqual(entries.map((entry) => entry.name), ['y-folder', 'z-folder', 'a.txt', 'b.txt', 'link', 'locked.txt']);
   assert.equal(entries.find((entry) => entry.name === 'link').type, 'other');
   if (process.getuid?.() !== 0) assert.equal(entries.find((entry) => entry.name === 'locked.txt').viewable, false);
-  assert.throws(() => files.listProjectDirectory(dir, 'a.txt'), /Path is not a directory/);
+  await assert.rejects(files.listProjectDirectory(dir, 'a.txt'), /Path is not a directory/);
 });
 
 test('a file is opened by the system where the project allows it, and the refusal of the system is the error', async (t) => {
@@ -86,7 +86,7 @@ test('a file is opened by the system where the project allows it, and the refusa
   await assert.rejects(files.openFileExternally(path.join(root, 'a.txt'), root, { openPath: async () => 'no program for this file' }), /no program for this file/);
 });
 
-test('a picture is read with the version of its bytes when that is asked for, and the folders come first in whatever order the folder lists them', (t) => {
+test('a picture is read with the version of its bytes when that is asked for, and the folders come first in whatever order the folder lists them', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'project-files-cov-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   fs.writeFileSync(path.join(dir, 'picture.png'), Buffer.from([1, 2, 3]));
@@ -95,10 +95,10 @@ test('a picture is read with the version of its bytes when that is asked for, an
   assert.equal(picture.base64, Buffer.from([1, 2, 3]).toString('base64'));
   assert.match(picture.version, /^[0-9a-f]{40}$/);
   assert.equal('version' in files.readProjectFile(dir, 'picture.png'), false);
-  const list = fs.readdirSync;
+  const list = fs.promises.readdir;
   for (const order of [1, -1]) {
-    const mocked = t.mock.method(fs, 'readdirSync', (target, options) => list.call(fs, target, options).sort((a, b) => order * a.name.localeCompare(b.name)));
-    assert.deepEqual(files.listProjectDirectory(dir).map((entry) => entry.name), ['a-folder', 'picture.png']);
+    const mocked = t.mock.method(fs.promises, 'readdir', async (target, options) => (await list.call(fs.promises, target, options)).sort((a, b) => order * a.name.localeCompare(b.name)));
+    assert.deepEqual((await files.listProjectDirectory(dir)).map((entry) => entry.name), ['a-folder', 'picture.png']);
     mocked.mock.restore();
   }
 });

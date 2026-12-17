@@ -117,7 +117,7 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
   ipcMain.handle('list-project-directory', async (_event: unknown, projectPath: unknown, relativePath: unknown) => {
     const { listProjectDirectory } = get();
     try {
-      return { ok: true, entries: listProjectDirectory(projectPath, relativePath) };
+      return { ok: true, entries: await listProjectDirectory(projectPath, relativePath) };
     } catch (err) {
       return { ok: false, error: (err as Error).message };
     }

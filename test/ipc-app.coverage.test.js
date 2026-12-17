@@ -54,7 +54,7 @@ function world(over = {}) {
     DEFAULT_HARNESS: 'claude',
     deleteSearchType: type => log.deleted.push(type),
     deriveProjectPath: (folderPath, folder) => (folder === '-no-path' ? null : `/derived${folder}`),
-    describeOpenedFilesState: state => ({ described: state }),
+    describeOpenedFilesState: async () => ({ described: true }),
     dialog: { showMessageBox: async (...args) => { log.boxes.push(args); return { response: log.response ?? 0 }; } },
     fetchAndTransformUsage: async dir => ({ usage: dir ?? null }),
     folderToShortPath: folder => `short${folder}`,
@@ -283,20 +283,20 @@ test('a memory is read when it is a .md file under ~/.claude or one that exists,
   assert.deepEqual(failing.invoke('save-memory', inside, 'x'), { ok: false, error: 'read-only' });
 });
 
-test('the opened files are read and indexed, dropped paths are checked, and a path that is not a file changes nothing', () => {
+test('the opened files are read and indexed, dropped paths are checked, and a path that is not a file changes nothing', async () => {
   const w = world();
-  assert.deepEqual(w.invoke('get-opened-files'), { described: { state: true } });
+  assert.deepEqual(await w.invoke('get-opened-files'), { described: true });
   assert.deepEqual(w.log.indexed, { state: true });
-  assert.deepEqual(w.invoke('add-opened-files', ['/a', 'relative']), { saved: { state: true, added: ['/a'] }, options: { reindex: true }, added: ['/a'], rejected: ['relative'] });
-  assert.deepEqual(w.invoke('add-opened-files', ['relative']), { described: { state: true }, added: [], rejected: ['relative'] });
-  assert.deepEqual(w.invoke('remove-opened-file', '/a'), { saved: { state: true, removed: '/a' }, options: { reindex: true } });
-  assert.deepEqual(w.invoke('remove-opened-file', 'relative'), { described: { state: true } });
-  assert.deepEqual(w.invoke('set-file-pinned', '/a', 1), { saved: { state: true, pinned: ['/a', true] }, options: undefined });
-  assert.deepEqual(w.invoke('set-file-pinned', 'relative', 1), { described: { state: true } });
-  assert.deepEqual(w.invoke('move-pinned-file', '/a', 2), { saved: { state: true, moved: ['/a', 2] }, options: undefined });
-  assert.deepEqual(w.invoke('move-pinned-file', 'relative', 2), { described: { state: true } });
-  assert.deepEqual(w.invoke('set-files-project-pinned', 'k', 0), { saved: { state: true, projectPinned: ['k', false] }, options: undefined });
-  assert.deepEqual(w.invoke('move-pinned-files-project', 'k', 3), { saved: { state: true, projectMoved: ['k', 3] }, options: undefined });
+  assert.deepEqual(await w.invoke('add-opened-files', ['/a', 'relative']), { saved: { state: true, added: ['/a'] }, options: { reindex: true }, added: ['/a'], rejected: ['relative'] });
+  assert.deepEqual(await w.invoke('add-opened-files', ['relative']), { described: true, added: [], rejected: ['relative'] });
+  assert.deepEqual(await w.invoke('remove-opened-file', '/a'), { saved: { state: true, removed: '/a' }, options: { reindex: true } });
+  assert.deepEqual(await w.invoke('remove-opened-file', 'relative'), { described: true });
+  assert.deepEqual(await w.invoke('set-file-pinned', '/a', 1), { saved: { state: true, pinned: ['/a', true] }, options: undefined });
+  assert.deepEqual(await w.invoke('set-file-pinned', 'relative', 1), { described: true });
+  assert.deepEqual(await w.invoke('move-pinned-file', '/a', 2), { saved: { state: true, moved: ['/a', 2] }, options: undefined });
+  assert.deepEqual(await w.invoke('move-pinned-file', 'relative', 2), { described: true });
+  assert.deepEqual(await w.invoke('set-files-project-pinned', 'k', 0), { saved: { state: true, projectPinned: ['k', false] }, options: undefined });
+  assert.deepEqual(await w.invoke('move-pinned-files-project', 'k', 3), { saved: { state: true, projectMoved: ['k', 3] }, options: undefined });
 });
 
 test('the version, the licence documents and the updates', async () => {

@@ -74,7 +74,7 @@ export interface AppDeps {
   DEFAULT_HARNESS: string;
   deleteSearchType(type: string): unknown;
   deriveProjectPath(folderPath: string, folder: string): string | null | undefined;
-  describeOpenedFilesState(state: OpenedFilesState): object;
+  describeOpenedFilesState(): Promise<object>;
   dialog: { showMessageBox(...args: [BrowserWindow, MessageBox] | [MessageBox]): Promise<{ response: number }> };
   fetchAndTransformUsage: typeof ClaudeAuthModule.fetchAndTransformUsage;
   folderToShortPath(folder: string): string;
@@ -99,7 +99,7 @@ export interface AppDeps {
   refreshStatsCache: typeof StatsRefreshModule.refreshStatsCache;
   resolveShell: typeof ShellProfilesModule.resolveShell;
   runStatsCommand: typeof StatsRefreshModule.runStatsCommand;
-  saveOpenedFilesState(state: OpenedFilesState, options?: { reindex?: boolean }): object;
+  saveOpenedFilesState(state: OpenedFilesState, options?: { reindex?: boolean }): Promise<object>;
   scanMdFiles(dir: string): MdFile[];
   SETTING_DEFAULTS: { shellProfile?: string | null };
   shellArgs: typeof ShellProfilesModule.shellArgs;
@@ -462,32 +462,32 @@ export function register(ipcMain: IpcMainLike, ctx: AppDeps): void {
     const { describeOpenedFilesState, indexOpenedFiles, readOpenedFilesState } = ctx;
     const state = readOpenedFilesState();
     indexOpenedFiles(state);
-    return describeOpenedFilesState(state);
+    return describeOpenedFilesState();
   });
 
-  ipcMain.handle('add-opened-files', (_event: unknown, paths: unknown) => {
+  ipcMain.handle('add-opened-files', async (_event: unknown, paths: unknown) => {
     const { describeOpenedFilesState, openedFiles, readOpenedFilesState, saveOpenedFilesState } = ctx;
-    const { files, rejected } = openedFiles.checkDroppedPaths(paths);
-    const state = files.length ? openedFiles.addOpened(readOpenedFilesState(), files) : readOpenedFilesState();
-    const described = files.length ? saveOpenedFilesState(state, { reindex: true }) : describeOpenedFilesState(state);
-    return { ...described, added: files, rejected };
+    const { files, rejected } = await openedFiles.checkDroppedPaths(paths);
+    // The lists are read now, after the look: a change made meanwhile is kept.
+    const described = files.length ? saveOpenedFilesState(openedFiles.addOpened(readOpenedFilesState(), files), { reindex: true }) : describeOpenedFilesState();
+    return { ...await described, added: files, rejected };
   });
 
   ipcMain.handle('remove-opened-file', (_event: unknown, filePath: string) => {
     const { describeOpenedFilesState, openedFiles, readOpenedFilesState, saveOpenedFilesState } = ctx;
-    if (!openedFiles.isFilePath(filePath)) return describeOpenedFilesState(readOpenedFilesState());
+    if (!openedFiles.isFilePath(filePath)) return describeOpenedFilesState();
     return saveOpenedFilesState(openedFiles.removeOpened(readOpenedFilesState(), filePath), { reindex: true });
   });
 
   ipcMain.handle('set-file-pinned', (_event: unknown, filePath: string, pinned: unknown) => {
     const { describeOpenedFilesState, openedFiles, readOpenedFilesState, saveOpenedFilesState } = ctx;
-    if (!openedFiles.isFilePath(filePath)) return describeOpenedFilesState(readOpenedFilesState());
+    if (!openedFiles.isFilePath(filePath)) return describeOpenedFilesState();
     return saveOpenedFilesState(openedFiles.setPinned(readOpenedFilesState(), filePath, !!pinned));
   });
 
   ipcMain.handle('move-pinned-file', (_event: unknown, filePath: string, toIndex: number) => {
     const { describeOpenedFilesState, openedFiles, readOpenedFilesState, saveOpenedFilesState } = ctx;
-    if (!openedFiles.isFilePath(filePath)) return describeOpenedFilesState(readOpenedFilesState());
+    if (!openedFiles.isFilePath(filePath)) return describeOpenedFilesState();
     return saveOpenedFilesState(openedFiles.movePinned(readOpenedFilesState(), filePath, toIndex));
   });
 

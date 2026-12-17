@@ -19,6 +19,7 @@ import childProcess from 'node:child_process';
 import readline from 'node:readline';
 import { EventEmitter } from 'node:events';
 import type { Readable, Writable } from 'node:stream';
+import { createLiveness } from './cbm-liveness';
 
 /** What locate() finds: the binary to run, or null when there is none. */
 interface FoundBinary {
@@ -58,6 +59,7 @@ interface CbmClientOptions {
   clientInfo?: { name: string; version: string };
   callTimeoutMs?: number;
   startTimeoutMs?: number;
+  probeTimeoutMs?: number;
   now?: () => number;
   locateTtlMs?: number;
 }
@@ -90,6 +92,8 @@ interface RequestOptions {
 const PROTOCOL_VERSION = '2025-06-18';
 const CALL_TIMEOUT_MS = 60_000;
 const START_TIMEOUT_MS = 20_000;
+// A session that let a request time out has this long to answer a ping.
+const PROBE_TIMEOUT_MS = 5000;
 const STOP_GRACE_MS = 2000;
 // Crashes in this window that stop the automatic restarts until reset().
 const CRASH_WINDOW_MS = 60_000;
@@ -121,6 +125,32 @@ function toolResult(result: ToolCallResult | null | undefined): unknown {
   }
 }
 
+/** The arguments a tool takes (`known`, from tools/list; undefined when not read), with format: 'json' where it has one. */
+function argumentsFor(known: Set<string> | undefined, args: Record<string, unknown> | null | undefined): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(args || {})) {
+    if (value === undefined || key === 'format') continue;
+    if (known && !known.has(key)) continue;
+    out[key] = value;
+  }
+  if (!known || known.has('format')) out.format = 'json';
+  return out;
+}
+
+interface BinaryInfo { path: string; version: string; source: string | undefined }
+
+/** What the app shows of the session. */
+function statusOf(state: { child: CbmProcess | null; serverInfo: Record<string, unknown> | null; binary: BinaryInfo | null; lastError: string | null; halted: boolean }) {
+  const { child, serverInfo, binary, lastError, halted } = state;
+  return {
+    running: !!(child && serverInfo),
+    binary: binary ? { ...binary } : null,
+    server: serverInfo ? { ...serverInfo } : null,
+    error: lastError,
+    halted,
+  };
+}
+
 /**
  * `locate()` gives the binary to run ({ path, version, ok } or null), `env()`
  * the environment for it, `cwd` its folder (or a function giving it, asked at
@@ -135,13 +165,14 @@ function createCbmClient({
   clientInfo = { name: 'axiboard', version: '0' },
   callTimeoutMs = CALL_TIMEOUT_MS,
   startTimeoutMs = START_TIMEOUT_MS,
+  probeTimeoutMs = PROBE_TIMEOUT_MS,
   now = () => Date.now(),
   locateTtlMs = LOCATE_TTL_MS,
 }: CbmClientOptions = {} as CbmClientOptions) {
   const events = new EventEmitter();
   let child: CbmProcess | null = null;
   let starting: Promise<CbmProcess> | null = null;
-  let binary: { path: string; version: string; source: string | undefined } | null = null;
+  let binary: BinaryInfo | null = null;
   let serverInfo: Record<string, unknown> | null = null;
   let nextId = 1;
   let lastError: string | null = null;
@@ -150,6 +181,7 @@ function createCbmClient({
   let located: { at: number; found: FoundBinary | null } | null = null; // { at, found }
   let schemas = new Map<string, Set<string>>(); // tool → Set of argument names, from tools/list
   const pending = new Map<number, Pending>();
+  const liveness = createLiveness<CbmProcess>({ ping: proc => rawRequest(proc, 'ping', {}, probeTimeoutMs), hung: endHung });
 
   /** The binary, found again at most every locateTtlMs (reset() and a start look again). */
   function find({ fresh = false }: { fresh?: boolean } = {}): FoundBinary | null {
@@ -186,6 +218,7 @@ function createCbmClient({
     let msg: RpcMessage;
     try { msg = JSON.parse(line) as RpcMessage; } catch { return; }
     if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return;
+    liveness.heard();
     if (msg.id != null && ('result' in msg || 'error' in msg)) {
       const entry = pending.get(msg.id as number);
       if (!entry) return;
@@ -303,26 +336,29 @@ function createCbmClient({
 
   async function request(method: string, params: unknown, { timeoutMs = callTimeoutMs }: RequestOptions = {}): Promise<unknown> {
     const proc = await ensure();
-    return rawRequest(proc, method, params, timeoutMs);
+    const heard = liveness.count();
+    return rawRequest(proc, method, params, timeoutMs).catch((err: unknown) => {
+      if ((err as CbmError).code === 'cbm-timeout') void liveness.timedOut(proc, heard);
+      throw err;
+    });
   }
 
-  /** The arguments a tool takes, with format: 'json' where it has one. */
-  function argumentsFor(tool: string, args: Record<string, unknown> | null | undefined): Record<string, unknown> {
-    const known = schemas.get(tool);
-    const out: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(args || {})) {
-      if (value === undefined || key === 'format') continue;
-      if (known && !known.has(key)) continue;
-      out[key] = value;
-    }
-    if (!known || known.has('format')) out.format = 'json';
-    return out;
+  /** A session that answers nothing, not even a ping, is ended: the next call starts a new one, and it counts as a crash. */
+  function endHung(proc: CbmProcess): void {
+    if (child !== proc) return;
+    crashed();
+    lastError = 'codebase-memory-mcp stopped answering';
+    log.warn?.(`[cbm] ${lastError}`);
+    serverInfo = null;
+    failPending(new CbmError(lastError, 'cbm-exited'));
+    stopProcess(proc);
+    events.emit('change');
   }
 
   /** Call a tool; resolves to its JSON answer. */
   async function call(tool: string, args: Record<string, unknown> = {}, opts: RequestOptions = {}): Promise<unknown> {
     await ensure();
-    const result = await request('tools/call', { name: tool, arguments: argumentsFor(tool, args) }, opts);
+    const result = await request('tools/call', { name: tool, arguments: argumentsFor(schemas.get(tool), args) }, opts);
     return toolResult(result as ToolCallResult | null | undefined);
   }
 
@@ -366,20 +402,8 @@ function createCbmClient({
     stopProcess(proc);
   }
 
-  function status(): {
-    running: boolean;
-    binary: { path: string; version: string; source: string | undefined } | null;
-    server: Record<string, unknown> | null;
-    error: string | null;
-    halted: boolean;
-  } {
-    return {
-      running: !!(child && serverInfo),
-      binary: binary ? { ...binary } : null,
-      server: serverInfo ? { ...serverInfo } : null,
-      error: lastError,
-      halted,
-    };
+  function status() {
+    return statusOf({ child, serverInfo, binary, lastError, halted });
   }
 
   return { call, prompt, request, refresh, reset, stop, status, on: events.on.bind(events), off: events.off.bind(events) };

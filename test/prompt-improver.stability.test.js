@@ -13,7 +13,8 @@ const { EventEmitter } = require('node:events');
 const { runThroughShell, createPromptImprover } = require(srcPaths.file('prompt-improver'));
 const { endTree } = require(srcPaths.file('kill-tree'));
 
-function fakeChild({ pid = 4242 } = {}) {
+function fakeChild(options = {}) {
+  const pid = 'pid' in options ? options.pid : 4242;
   const child = new EventEmitter();
   Object.assign(child, {
     pid,

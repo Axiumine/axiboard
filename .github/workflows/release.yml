@@ -155,6 +155,9 @@ jobs:
           npm ci
           npm run test:coverage
           npm run coverage:lcov
+          # Qodana reads every lcov report under coverage/: the two that were merged would count again, the node suite's
+          # with the comments and the blank lines of each renderer file as code that no test reaches.
+          rm -rf coverage/node coverage/vitest
       # The CA of Infisical's certificate, when it is from the owner's own: the secret holds the certificate (PEM) itself,
       # so no runner needs the file.
       - name: The CA of Infisical's certificate

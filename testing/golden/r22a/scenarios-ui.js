@@ -259,7 +259,10 @@ scenario('ui-status-activity', () => ({ folders: SESSIONS_ONE() }), async (page,
 });
 
 scenario('ui-updater', () => ({ folders: SESSIONS_ONE(), localStorage: { 'update-dismissed': 'available 1.0.0' } }), async (page, add) => {
-  /** @param {string} phase @param {object} [more] */
+  /**
+   * @param {string} phase
+   * @param {object} [more]
+   */
   const say = (phase, more = {}) => page.emit('onUpdaterEvent', { mode: 'auto', phase, ...more });
   await say('checking');
   add('checking', [STATUS, '#update-toast']);

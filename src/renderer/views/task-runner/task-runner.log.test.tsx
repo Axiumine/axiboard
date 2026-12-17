@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => {
   class FakeAddon { activate = vi.fn(); dispose = vi.fn(); }
-  const state = { webglThrows: false, dims: { cols: 90, rows: 30 } as { cols: number; rows: number } | null, fitThrows: false };
+  const state = { dims: { cols: 90, rows: 30 } as { cols: number; rows: number } | null, fitThrows: false };
   class FitAddon extends FakeAddon {
     proposeDimensions = vi.fn(() => state.dims);
     fit = vi.fn(() => { if (state.fitThrows) throw new Error('hidden'); });
@@ -17,17 +17,12 @@ const h = vi.hoisted(() => {
     constructor(open: (event: unknown, url: string) => void) { super(); this.open = open; }
   }
   class UnicodeGraphemesAddon extends FakeAddon {}
-  class WebglAddon extends FakeAddon {
-    lost: (() => void) | null = null;
-    constructor() { super(); if (state.webglThrows) throw new Error('no webgl'); }
-    onContextLoss(fn: () => void) { this.lost = fn; }
-  }
   class Terminal {
     unicode = { activeVersion: '' };
     addons: unknown[] = [];
     data: ((data: string) => void) | null = null;
     resized: ((size: { cols: number; rows: number }) => void) | null = null;
-    open = vi.fn(); write = vi.fn(); reset = vi.fn(); focus = vi.fn(); resize = vi.fn(); scrollToBottom = vi.fn();
+    open = vi.fn(); write = vi.fn(); reset = vi.fn(); focus = vi.fn(); resize = vi.fn(); scrollToBottom = vi.fn(); dispose = vi.fn();
     options: Record<string, unknown>;
     constructor(options: Record<string, unknown>) { this.options = options; terminals.push(this); }
     loadAddon(addon: { activate?: (terminal: unknown) => void }) { this.addons.push(addon); addon.activate?.(this); }
@@ -35,20 +30,21 @@ const h = vi.hoisted(() => {
     onResize(fn: (size: { cols: number; rows: number }) => void) { this.resized = fn; }
   }
   const terminals: Terminal[] = [];
-  return { FakeAddon, FitAddon, WebLinksAddon, UnicodeGraphemesAddon, WebglAddon, Terminal, terminals, state, zoom: [] as unknown[] };
+  const gpu = { register: vi.fn(), unregister: vi.fn(), present: true };
+  return { FakeAddon, FitAddon, WebLinksAddon, UnicodeGraphemesAddon, Terminal, terminals, state, gpu, zoom: [] as unknown[] };
 });
 vi.mock('@xterm/xterm', () => ({ Terminal: h.Terminal }));
 vi.mock('@xterm/addon-fit', () => ({ FitAddon: h.FitAddon }));
 vi.mock('@xterm/addon-web-links', () => ({ WebLinksAddon: h.WebLinksAddon }));
 vi.mock('@xterm/addon-unicode-graphemes', () => ({ UnicodeGraphemesAddon: h.UnicodeGraphemesAddon }));
-vi.mock('@xterm/addon-webgl', () => ({ WebglAddon: h.WebglAddon }));
 vi.mock('../../terminal/terminal-themes', () => ({ terminalTheme: () => ({ background: '#101010' }), terminalContrast: () => 4.5 }));
 vi.mock('../../terminal/terminal-zoom', () => ({
   terminalFontSize: () => 13,
   terminalInitialRows: () => 24,
   createTerminalZoomAddon: (entry: unknown, options: unknown) => { h.zoom.push([entry, options]); return { activate() {}, dispose() {} }; },
 }));
-vi.mock('../../terminal/terminal-manager', () => ({ platformIsMac: () => true }));
+vi.mock('../../terminal/platform', () => ({ platformIsMac: () => true }));
+vi.mock('../../terminal/terminal-gpu', () => ({ pageGpu: () => (h.gpu.present ? h.gpu : undefined) }));
 vi.mock('../../app/shell/core', () => ({ setActiveSession: vi.fn() }));
 vi.mock('../../app/shell/sidebar-controls', () => ({ refreshSidebar: vi.fn() }));
 vi.mock('../plans/controller', () => ({ hideViewerPanels: vi.fn() }));
@@ -96,7 +92,8 @@ beforeEach(() => {
   win.api = api;
   h.terminals.length = 0;
   h.zoom.length = 0;
-  Object.assign(h.state, { webglThrows: false, dims: { cols: 90, rows: 30 }, fitThrows: false });
+  Object.assign(h.state, { dims: { cols: 90, rows: 30 }, fitThrows: false });
+  h.gpu.present = true;
   vi.stubGlobal('requestAnimationFrame', (callback: () => void) => { callback(); return 1; });
   sessionStorage.clear();
   app.cachedProjects = [];
@@ -122,7 +119,8 @@ describe('createTaskLogView', () => {
     const terminal = lastTerminal();
     expect(terminal.options).toMatchObject({ fontSize: 13, rows: 24, scrollback: 10000, convertEol: true, cursorBlink: false, minimumContrastRatio: 4.5 });
     expect(terminal.unicode.activeVersion).toBe('15');
-    expect(terminal.addons.map(addon => (addon as object).constructor.name)).toEqual(['FitAddon', 'WebLinksAddon', 'UnicodeGraphemesAddon', 'WebglAddon', 'Object']);
+    expect(terminal.addons.map(addon => (addon as object).constructor.name)).toEqual(['FitAddon', 'WebLinksAddon', 'UnicodeGraphemesAddon', 'Object']);
+    expect(h.gpu.register).toHaveBeenCalledWith(`task:${entry.key}`, terminal, entry.element);
     expect(entry.element.parentElement?.id).toBe('terminals');
     expect(entry.element.className).toBe('terminal-container task-log-container');
     expect(entry.element.style.backgroundColor).not.toBe('');
@@ -130,24 +128,16 @@ describe('createTaskLogView', () => {
     expect(h.zoom).toEqual([[entry, { mac: true }]]);
   });
 
-  it('opens a link in the browser, sends typed data and the new size to the task, and drops a lost webgl context', () => {
+  it('opens a link in the browser, and sends typed data and the new size to the task', () => {
     createTaskLogView('/p', 'dev');
     const terminal = lastTerminal();
-    const [, links, , webgl] = terminal.addons as [unknown, InstanceType<typeof h.WebLinksAddon>, unknown, InstanceType<typeof h.WebglAddon>];
+    const [, links] = terminal.addons as [unknown, InstanceType<typeof h.WebLinksAddon>];
     links.open({}, 'https://example.test');
     expect(api.openExternal).toHaveBeenCalledWith('https://example.test');
     got(terminal.data)('ls\r');
     expect(api.sendTaskInput).toHaveBeenCalledWith('/p', 'dev', 'ls\r');
     got(terminal.resized)({ cols: 100, rows: 40 });
     expect(api.resizeTask).toHaveBeenCalledWith('/p', 'dev', 100, 40);
-    got(webgl.lost)();
-    expect(webgl.dispose).toHaveBeenCalledTimes(1);
-  });
-
-  it('goes on without webgl when it cannot start', () => {
-    h.state.webglThrows = true;
-    createTaskLogView('/p', 'dev');
-    expect(lastTerminal().addons.map(addon => (addon as object).constructor.name)).toEqual(['FitAddon', 'WebLinksAddon', 'UnicodeGraphemesAddon', 'Object']);
   });
 });
 
@@ -267,6 +257,44 @@ describe('showTaskLog', () => {
     finish(run({ output: 'ends with tail' }));
     await again;
     expect(lastTerminal().write).toHaveBeenLastCalledWith('ends with tail');
+  });
+
+  it('another log replaces the one on screen: its terminal goes, and the same log shown again keeps its own', async () => {
+    api.getTaskRun.mockResolvedValue(null);
+    await showTaskLog('/p', 'dev');
+    const dev = got(taskLogViews.get(taskViewKey('/p', 'dev')));
+    await showTaskLog('/p', 'dev');
+    expect(dev.terminal.dispose).not.toHaveBeenCalled();
+    await showTaskLog('/p', 'build');
+    expect(dev.terminal.dispose).toHaveBeenCalledTimes(1);
+    expect([...taskLogViews.keys()]).toEqual([taskViewKey('/p', 'build')]);
+    await showTaskLog('/p', 'dev');
+    expect(lastTerminal()).not.toBe(dev.terminal);
+  });
+
+  it('a log that is left while it loads writes nothing to its terminal, which is gone', async () => {
+    let finish!: (value: unknown) => void;
+    api.getTaskRun.mockReturnValue(new Promise(resolve => { finish = resolve; }));
+    const loading = showTaskLog('/p', 'dev');
+    const entry = got(taskLogViews.get(taskViewKey('/p', 'dev')));
+    leaveTaskLogView();
+    finish(run({ output: 'late' }));
+    await loading;
+    expect(entry.terminal.dispose).toHaveBeenCalledTimes(1);
+    expect(entry.terminal.write).not.toHaveBeenCalled();
+    expect(entry.terminal.reset).not.toHaveBeenCalled();
+  });
+
+  it('leaving the log takes its terminal down; it is made again, and shows what main kept, when the log is opened again', async () => {
+    api.getTaskRun.mockResolvedValue(run({ output: 'kept by main' }));
+    await showTaskLog('/p', 'dev');
+    const first = lastTerminal();
+    leaveTaskLogView();
+    expect(first.dispose).toHaveBeenCalledTimes(1);
+    expect(taskLogViews.size).toBe(0);
+    await showTaskLog('/p', 'dev');
+    expect(lastTerminal()).not.toBe(first);
+    expect(lastTerminal().write).toHaveBeenCalledWith('kept by main');
   });
 
   it('leaving the log forgets it, with or without the restart button', () => {

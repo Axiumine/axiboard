@@ -125,6 +125,7 @@ async function loadTaskRunnerPage(opts = {}) {
     focus() { note(`Terminal#${this.id}.focus`); }
     resize(cols, rows) { note(`Terminal#${this.id}.resize`, cols, rows); }
     scrollToBottom() { note(`Terminal#${this.id}.scrollToBottom`); }
+    dispose() { note(`Terminal#${this.id}.dispose`); }
     onData(fn) { this.dataHandlers.push(fn); return { dispose() {} }; }
     onResize(fn) { this.resizeHandlers.push(fn); return { dispose() {} }; }
   }

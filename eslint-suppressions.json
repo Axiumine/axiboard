@@ -12259,7 +12259,7 @@
   },
   "src/renderer/views/task-runner/task-runner.ts": {
     "@typescript-eslint/no-misused-promises": {
-      "count": 4
+      "count": 3
     },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 4
@@ -12270,9 +12270,6 @@
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 1
     },
-    "@typescript-eslint/restrict-plus-operands": {
-      "count": 1
-    },
     "complexity": {
       "count": 3
     },
@@ -12280,7 +12277,7 @@
       "count": 1
     },
     "no-empty": {
-      "count": 3
+      "count": 1
     },
     "no-useless-assignment": {
       "count": 1

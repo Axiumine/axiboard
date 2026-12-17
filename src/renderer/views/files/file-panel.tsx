@@ -19,7 +19,7 @@ import type { BrowserMessage, BrowserTreeHandlers } from './FilePanelBrowserTree
 import { FilePanelShell, HeaderControls, SessionSlot } from './FilePanelShell';
 import type { HeaderModel, SessionHost, ShellHooks, ShellModel } from './FilePanelShell';
 import { page } from './file-panel-page';
-import type { DiffView } from './file-panel-page';
+import type { CurrentTab, DiffCurrent, FileCurrent, SessionState } from './file-panel-types';
 import type { EditorTab, EditorTabPanel, EditorTabs } from '../viewer/editor-tabs';
 import type { FileActionChange, FileEntry } from '../viewer/file-actions';
 import type { ViewerHistory } from '../viewer/viewer-panel';
@@ -27,6 +27,8 @@ import { alertOnTarget } from '../../ui/overlay-target';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 
 // ── Types ──────────────────────────────────────────────────────────
+
+export type { SessionState };
 
 /** A file read for the panel, or the data of the CLI's openFile (which has no `ok`). */
 export interface PanelFileData {
@@ -50,50 +52,11 @@ type FileViewer = EditorTabPanel & {
   editorView?: { requestMeasure?: () => void; focus?: () => void; scrollDOM?: HTMLElement } | null;
 };
 
-/** The file shown: its tab is in the session's EditorTabs. */
-interface FileCurrent { type: 'file'; filePath: string }
-
-/** A diff shown, in the files' place. */
-interface DiffCurrent {
-  type: 'diff';
-  label: string;
-  filePath: string;
-  diffId: string;
-  oldContent: string;
-  newContent: string;
-  resolved: boolean;
-  editorView: DiffView | null;
-  _diffMode?: 'inline' | 'side-by-side';
-}
-
-type CurrentTab = FileCurrent | DiffCurrent;
-
-/** What a session keeps in the panel. */
-export interface SessionState {
-  currentTab: CurrentTab | null;
-  panelVisible: boolean;
-  panelWidth: number;
-  mcpActive: boolean;
-  explorerVisible: boolean;
-  projectPath: string;
-  expandedPaths: Set<string>;
-  directoryCache: Map<string, FileEntry[]>;
-  loadingDirectories: Set<string>;
-  selectedPath: string;
-  browserError: string;
-  browserGeneration: number;
-  /** The session's file tabs, made when first needed. */
-  editors: EditorTabs | null;
-  editorHost: HTMLElement | null;
-  revealPath?: string;
-  fileOpenRequest?: number;
-}
-
 /** The members of window.api this file calls (window.api is typed loosely: see common/ipc/types.d.ts). */
 interface PanelApi {
   platform: string;
   mcpDiffResponse(sessionId: string, diffId: string, action: string, content: string | null): Promise<boolean | undefined> | boolean | undefined;
-  saveFileForPanel(filePath: string, content: string, options?: { create: boolean }): Promise<{ ok?: boolean; error?: string }>;
+  saveFileForPanel(filePath: string, content: string, options?: { create?: boolean; expectedVersion?: string }): Promise<{ ok?: boolean; error?: string; code?: string; version?: string }>;
   readFileForPanel(filePath: string): Promise<PanelFileData>;
   readProjectFile(root: string, relativePath: string): Promise<PanelFileData>;
   listProjectDirectory(root: string, relativePath: string): Promise<{ ok?: boolean; error?: string; entries?: FileEntry[] }>;
@@ -347,21 +310,19 @@ function editedDiffText(tab: DiffCurrent): string | null {
 export async function handleDiffSave(): Promise<void> {
   const state = currentSessionId ? getSessionState(currentSessionId) : null;
   const tab = state?.currentTab;
-  if (!tab || tab.type !== 'diff' || !tab.editorView || !tab.filePath) return;
-
-  let content: string | null | undefined;
-  if (tab._diffMode === 'inline') {
-    content = page.diffEditorText(tab.editorView);
-  } else if (tab.editorView.b) {
-    content = page.diffEditorText(tab.editorView.b);
-  }
+  if (!tab || tab.type !== 'diff' || !tab.filePath) return;
+  const content = editedDiffText(tab);
   if (content == null) return;
 
-  const result = await api().saveFileForPanel(tab.filePath, content);
-  if (result.ok) {
-    const btn = diffToolbarEl?.querySelector<HTMLElement>('.fp-save-btn');
-    if (btn) page.flashButtonText(btn, 'Saved!');
+  let result: { ok?: boolean; error?: string };
+  try { result = await api().saveFileForPanel(tab.filePath, content); } catch (err) { result = { ok: false, error: (err as Error).message }; }
+  // A save that did not happen says so and why: the edited text stays in the diff.
+  if (!result.ok) {
+    alertOnTarget(result.error || 'Could not save the file.');
+    return;
   }
+  const btn = diffToolbarEl?.querySelector<HTMLElement>('.fp-save-btn');
+  if (btn) page.flashButtonText(btn, 'Saved!');
 }
 
 function handleDiffModeToggle(): void {
@@ -442,10 +403,7 @@ export function rekeyFilePanelState(oldId: string, newId: string): void {
   const state = filePanelState.get(oldId);
   if (state) {
     const replaced = filePanelState.get(newId);
-    if (replaced && replaced !== state) {
-      replaced.editors?.destroy();
-      removeSessionHost(replaced.editorHost);
-    }
+    if (replaced && replaced !== state) disposeState(replaced);
     filePanelState.delete(oldId);
     filePanelState.set(newId, state);
     state.editors?.setStorageKey(fileTabsKey(newId));
@@ -458,6 +416,24 @@ export function rekeyFilePanelState(oldId: string, newId: string): void {
       renderPanel(newId);
     }
   }
+}
+
+/** A state that goes: its diff, its file tabs (what is unsaved in them stays in the drafts) and their slot. */
+function disposeState(state: SessionState): void {
+  destroyCurrentTab(state);
+  state.editors?.destroy();
+  removeSessionHost(state.editorHost);
+}
+
+/**
+ * A session was closed: its panel's state goes with its tabs and diff, which kept them in memory for good. Not while
+ * text typed in a tab could not be written to its draft: that text is not thrown away.
+ */
+export function forgetFilePanelState(sessionId: string): void {
+  const state = filePanelState.get(sessionId);
+  if (!state || !page.flushViewerDrafts()) return;
+  disposeState(state);
+  filePanelState.delete(sessionId);
 }
 
 function sessionIdForState(state: SessionState, fallbackId: string | null): string | null {

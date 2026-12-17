@@ -20,6 +20,7 @@ import { scanLines } from '../jsonl-scan';
 import { claudeFolderPath } from '../claude-accounts';
 import { encodeProjectPath } from '../encode-project-path';
 import { emptyMessageWindows, pushMessageWindow, messageWindowColumns, parseMessageWindows } from '../message-windows';
+import { parseTitleState, titleFromTerminal, classifyNotification, parseStatusReport, statusId } from './claude-signals';
 import type { Harness, LaunchArgsInput, PendingLaunch, SessionRow } from './types';
 
 /** One block of a message's content array. */
@@ -421,54 +422,6 @@ function toViewerEntries(entries: unknown[]): unknown[] {
   return entries;
 }
 
-// --- Activity signalling ---
-
-// Claude marks a working session by prefixing its terminal title with a spinner
-// frame, and an idle one with U+2733. Versions through 2.1.227 used braille;
-// 2.1.228+ use the four rotating half-circle glyphs U+25D0-U+25D3.
-const SPINNER_MIN = 0x2800, SPINNER_MAX = 0x28FF;
-const HALF_CIRCLE_MIN = 0x25D0, HALF_CIRCLE_MAX = 0x25D3;
-const IDLE_MARK = '\u2733'; // ✳
-
-/** What an OSC 0 title says about the session: 'busy', 'idle', or nothing. */
-function parseTitleState(title: unknown): 'busy' | 'idle' | null {
-  const first = String(title || '').charAt(0);
-  if (!first) return null;
-  const code = first.charCodeAt(0);
-  if ((code >= SPINNER_MIN && code <= SPINNER_MAX) ||
-      (code >= HALF_CIRCLE_MIN && code <= HALF_CIRCLE_MAX)) return 'busy';
-  if (first === IDLE_MARK) return 'idle';
-  return null;
-}
-
-/**
- * The session's title in a terminal title: Claude puts its topic for the
- * session after the status mark ("✳ Fix the login form"). null while it is
- * still the program's name.
- */
-function titleFromTerminal(title: unknown): string | null {
-  const text = String(title || '');
-  const rest = (parseTitleState(text) ? text.slice(1) : text).trim();
-  if (!rest || /^claude( code)?$/i.test(rest)) return null;
-  return rest;
-}
-
-/**
- * What an OSC 9 notification means.
- *
- * 'attention' — the session is blocked on the user
- * 'idle'      — the turn finished and a response is waiting to be read
- */
-function classifyNotification(message: unknown): string | null {
-  const text = String(message || '');
-  // "Claude Code needs your attention", "…needs your approval for the plan",
-  // "Claude needs your permission to use {tool}", "…wants to enter plan mode"
-  if (/attention|approval|permission|needs your|wants to enter/i.test(text)) return 'attention';
-  // "Claude is waiting for your input" — a delayed idle notification
-  if (/waiting for your input/i.test(text)) return 'idle';
-  return null;
-}
-
 // --- Launch ---
 
 // The levels `claude --effort` accepts. Checked rather than passed blind: a
@@ -558,7 +511,7 @@ const harness = {
   deriveProjectPath,
   readSessionFile, toViewerEntries,
   needsIdDetection, readLaunchSignals, matchesLaunch,
-  parseTitleState, titleFromTerminal, classifyNotification,
+  parseTitleState, titleFromTerminal, classifyNotification, parseStatusReport, statusId,
   buildLaunchArgs,
 };
 

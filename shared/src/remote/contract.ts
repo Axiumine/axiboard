@@ -82,7 +82,7 @@ type RemoteMethods = {
   'get-sidebar-counts': { params: []; result: SidebarCounts };
   'get-stats': { params: [p1?: string | null | undefined]; result: unknown };
   'get-usage': { params: [p1?: string | null | undefined]; result: unknown };
-  'ignore-project-git-paths': { params: [p1: string, p2: string, p3: string[], p4: boolean]; result: IgnoreResult | null };
+  'ignore-project-git-paths': { params: [p1: string, p2: string, p3: string[], p4: boolean, p5?: string[]]; result: IgnoreResult | null };
   'import-project-icon': { params: [p1: string, p2: string, p3: string]; result: OkAnswer };
   'launch-session': { params: [p1: object]; result: unknown };
   'list-folders': { params: [p1?: string | null | undefined, p2?: boolean | null | undefined]; result: FolderListing };

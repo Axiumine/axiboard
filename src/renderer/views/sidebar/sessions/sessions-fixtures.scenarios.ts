@@ -13,6 +13,7 @@ type Launch = (session: SidebarSession, index: unknown) => string;
 export interface FakeEnv {
   activePtyIds: Set<string>;
   pendingSessions: Map<string, { exited?: boolean }>;
+  openSessions: Map<string, { closed?: boolean }>;
   attentionSessions: Set<string>;
   responseReadySessions: Set<string>;
   sessionBusyState: Map<string, boolean>;
@@ -55,6 +56,7 @@ export interface FakeEnv {
 export const fakeEnv: FakeEnv = {
   activePtyIds: new Set(),
   pendingSessions: new Map(),
+  openSessions: new Map(),
   attentionSessions: new Set(),
   responseReadySessions: new Set(),
   sessionBusyState: new Map(),
@@ -93,6 +95,7 @@ export const fakeEnv: FakeEnv = {
   reset() {
     this.activePtyIds = new Set();
     this.pendingSessions = new Map();
+    this.openSessions = new Map();
     this.attentionSessions = new Set();
     this.responseReadySessions = new Set();
     this.sessionBusyState = new Map();

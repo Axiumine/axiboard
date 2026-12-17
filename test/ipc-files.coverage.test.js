@@ -6,6 +6,8 @@ const { fakeIpc } = require('../testing/fake-ipc');
 const { test, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const nodePath = require('node:path');
+const nodeFs = require('node:fs');
+const nodeOs = require('node:os');
 const files = require(srcPaths.file('ipc/files'));
 
 const realPlatform = process.platform;
@@ -51,8 +53,9 @@ function filesWorld(over = {}) {
     },
     FileSelection: { trashQuestion: (entries, options) => ({ title: `Trash ${entries.length} on ${options.platform}`, detail: 'detail', confirm: 'Move them' }) },
     createProjectEntry: log('createProjectEntry', { created: true }),
-    duplicateProjectEntry: log('duplicateProjectEntry', { duplicated: true }),
-    pasteProjectEntry: log('pasteProjectEntry', { pasted: true }),
+    // Both copy on the file system's own threads, and answer later.
+    duplicateProjectEntry: async (...args) => log('duplicateProjectEntry', { duplicated: true })(...args),
+    pasteProjectEntry: async (...args) => log('pasteProjectEntry', { pasted: true })(...args),
     fileTimeline: {
       getFileTimeline: log('getFileTimeline', { timeline: [] }),
       getFileTimelineDiff: log('getFileTimelineDiff', { diff: '' }),
@@ -73,6 +76,8 @@ function filesWorld(over = {}) {
   files.register(ipc.ipcMain, () => deps);
   return { ipc, calls, messages, opens };
 }
+
+const projectFiles = require(srcPaths.file('project-files'));
 
 test('the simple handlers pass the page request on and answer what they get', async () => {
   const { ipc, calls } = filesWorld();
@@ -112,13 +117,16 @@ test('sharing needs macOS: elsewhere it answers that, on macOS the share menu po
 });
 
 test('a file read for a panel answers the text, or the error with its code', async () => {
-  const { ipc } = filesWorld();
+  const { ipc, calls } = filesWorld();
   assert.deepEqual(await ipc.invoke('read-file-for-panel', '/f'), { ok: true, text: 'preview' });
+  assert.deepEqual(calls, [['readPreviewFile', ['/f', undefined, { withVersion: true }]]], 'with the version a save sends back');
   const failing = filesWorld({ deps: { readPreviewFile: () => { throw Object.assign(new Error('gone'), { code: 'ENOENT' }); } } });
   assert.deepEqual(await failing.ipc.invoke('read-file-for-panel', '/f'), { ok: false, error: 'gone', code: 'ENOENT' });
   const project = filesWorld({ deps: { readProjectFile: () => { throw Object.assign(new Error('big'), { code: 'E2BIG' }); } } });
   assert.deepEqual(await project.ipc.invoke('read-project-file', '/p', 'a'), { ok: false, error: 'big', code: 'E2BIG' });
-  assert.deepEqual(await filesWorld().ipc.invoke('read-project-file', '/p', 'a'), { ok: true, text: 'file' });
+  const read = filesWorld();
+  assert.deepEqual(await read.ipc.invoke('read-project-file', '/p', 'a'), { ok: true, text: 'file' });
+  assert.deepEqual(read.calls, [['readProjectFile', ['/p', 'a', { withVersion: true }]]], 'with the version that the editor of the file sends back with a save');
 });
 
 test('a project folder is listed, and a failure is answered as an error', async () => {
@@ -127,6 +135,10 @@ test('a project folder is listed, and a failure is answered as an error', async 
   assert.deepEqual(calls, [['listProjectDirectory', ['/p', 'src']]]);
   const failing = filesWorld({ deps: { listProjectDirectory: () => { throw new Error('outside'); } } });
   assert.deepEqual(await failing.ipc.invoke('list-project-directory', '/p', '..'), { ok: false, error: 'outside' });
+  const rejecting = filesWorld({ deps: { listProjectDirectory: async () => { throw new Error('gone'); } } });
+  assert.deepEqual(await rejecting.ipc.invoke('list-project-directory', '/p', 'x'), { ok: false, error: 'gone' });
+  const slow = filesWorld({ deps: { listProjectDirectory: async () => ['late'] } });
+  assert.deepEqual(await slow.ipc.invoke('list-project-directory', '/p', 'x'), { ok: true, entries: ['late'] });
 });
 
 test('an entry is trashed only after the question, worded for the Trash on Linux and the Recycle Bin on Windows', async () => {
@@ -194,6 +206,10 @@ test('the explorer actions answer the result spread into ok, or the error', asyn
   ]);
   const failing = filesWorld({ deps: { createProjectEntry: () => { throw new Error('exists'); } } });
   assert.deepEqual(await failing.ipc.invoke('create-project-entry', '/p', '', 'a', 'file'), { ok: false, error: 'exists' });
+  const refused = filesWorld({ deps: { pasteProjectEntry: async () => { throw new Error('"a" already exists in that folder'); } } });
+  assert.deepEqual(await refused.ipc.invoke('paste-project-entry', '/s', 'a', '/t', '', 'move'), { ok: false, error: '"a" already exists in that folder' });
+  assert.deepEqual(refused.calls, [], 'a paste that failed is followed by no editor');
+  assert.deepEqual(await refused.ipc.invoke('duplicate-project-entry', '/p', 'a'), { ok: true, duplicated: true });
 });
 
 test('search and replace take the folder as a string and the options or {}', async () => {
@@ -209,13 +225,63 @@ test('saving a panel file writes an existing file; a missing one only with creat
   const exists = file => file === '/dir' || file === '/dir/here.txt';
   const { ipc, calls } = filesWorld({ exists });
   assert.deepEqual(await ipc.invoke('save-file-for-panel', '/dir/here.txt', 'text', null), { ok: true });
-  assert.deepEqual(await ipc.invoke('save-file-for-panel', '/dir/gone.txt', 'text', { create: true }), { ok: true });
+  assert.deepEqual(await ipc.invoke('save-file-for-panel', '/dir/gone.txt', 'text', { create: true }), { ok: true, version: projectFiles.sha1Hex(Buffer.from('text')) });
   assert.deepEqual(await ipc.invoke('save-file-for-panel', '/dir/gone.txt', 'text', { create: false }), { ok: false, error: 'File does not exist' });
   assert.deepEqual(await ipc.invoke('save-file-for-panel', '/other/gone.txt', 'text', { create: true }), { ok: false, error: 'File does not exist' });
   assert.deepEqual(await ipc.invoke('save-file-for-panel', '/dir/gone.txt', 'text', undefined), { ok: false, error: 'File does not exist' });
-  assert.deepEqual(calls, [['write', ['/dir/here.txt', 'text', 'utf8']], ['write', ['/dir/gone.txt', 'text', 'utf8']]]);
+  assert.deepEqual(calls, [['write', ['/dir/here.txt', 'text', 'utf8']], ['write', ['/dir/gone.txt', 'text', { encoding: 'utf8', flag: 'wx' }]]]);
   const failing = filesWorld({ deps: { fs: { existsSync: () => true, writeFileSync: () => { throw new Error('read-only'); } } } });
   assert.deepEqual(await failing.ipc.invoke('save-file-for-panel', '/f', 'x', null), { ok: false, error: 'read-only' });
+});
+
+/** The version of what is in a file, as a panel read gets it. */
+const versionIn = file => projectFiles.readPreviewFile(file, nodePath.dirname(file), { withVersion: true }).version;
+
+test('a panel save that carries the version it read writes only over that file, and says CHANGED over another', async () => {
+  const dir = nodeFs.mkdtempSync(nodePath.join(nodeOs.tmpdir(), 'panel-save-'));
+  try {
+    const file = nodePath.join(dir, 'a.txt');
+    nodeFs.writeFileSync(file, 'read');
+    const { ipc } = filesWorld({ deps: { fs: nodeFs } });
+    const read = versionIn(file);
+    const saved = await ipc.invoke('save-file-for-panel', file, 'mine', { expectedVersion: read });
+    assert.equal(nodeFs.readFileSync(file, 'utf8'), 'mine');
+    assert.deepEqual(saved, { ok: true, version: versionIn(file) }, 'the answer is the version of what was written');
+    nodeFs.writeFileSync(file, 'newer');
+    assert.deepEqual(await ipc.invoke('save-file-for-panel', file, 'again', { expectedVersion: saved.version }), {
+      ok: false, code: 'CHANGED', error: 'The file changed on the computer', version: versionIn(file),
+    });
+    assert.equal(nodeFs.readFileSync(file, 'utf8'), 'newer', 'nothing was written');
+    assert.equal((await ipc.invoke('save-file-for-panel', file, 'again', { expectedVersion: versionIn(file) })).ok, true);
+    assert.deepEqual(await ipc.invoke('save-file-for-panel', file, 'plain', null), { ok: true }, 'a panel that sends no version writes what it has');
+    assert.equal(nodeFs.readFileSync(file, 'utf8'), 'plain');
+  } finally {
+    nodeFs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a versioned panel save writes through a symbolic link, leaving the link; a file that is gone is created without a version', async () => {
+  const dir = nodeFs.mkdtempSync(nodePath.join(nodeOs.tmpdir(), 'panel-save-'));
+  try {
+    const real = nodePath.join(dir, 'real.txt');
+    const link = nodePath.join(dir, 'link.txt');
+    nodeFs.writeFileSync(real, 'read');
+    nodeFs.symlinkSync(real, link);
+    const { ipc } = filesWorld({ deps: { fs: nodeFs } });
+    assert.equal((await ipc.invoke('save-file-for-panel', link, 'mine', { expectedVersion: versionIn(real) })).ok, true);
+    assert.equal(nodeFs.lstatSync(link).isSymbolicLink(), true);
+    assert.equal(nodeFs.readFileSync(real, 'utf8'), 'mine');
+    const gone = nodePath.join(dir, 'gone.txt');
+    assert.deepEqual(await ipc.invoke('save-file-for-panel', gone, 'back', { create: true, expectedVersion: 'x' }), { ok: true, version: versionIn(gone) });
+    assert.equal(nodeFs.readFileSync(gone, 'utf8'), 'back');
+    assert.deepEqual(await ipc.invoke('save-file-for-panel', gone, 'mine', { create: true }), {
+      ok: false, code: 'CHANGED', error: 'The file changed on the computer', version: versionIn(gone),
+    }, 'a file that came back is not written over');
+    assert.equal(nodeFs.readFileSync(gone, 'utf8'), 'back');
+    assert.deepEqual(await ipc.invoke('save-file-for-panel', nodePath.join(dir, 'none.txt'), 'x', { expectedVersion: 'x' }), { ok: false, error: 'File does not exist' });
+  } finally {
+    nodeFs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 function openWith(over, ...args) {

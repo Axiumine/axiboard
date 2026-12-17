@@ -15,7 +15,8 @@ interface IpcMainLike {
 
 import type { BrowserWindow, IpcMainEvent } from 'electron';
 import type { MessageWindowDb, MessageWindowOptions, MessageWindowRow, MessageWindows } from '../message-windows';
-import type { ConversationPart, TranscriptEntry, TranscriptHarness, TranscriptRead } from '../transcript-reader';
+import type { TranscriptEntry } from '../transcript-reader';
+import type { TranscriptReads } from '../transcript-reads';
 
 /** A session in main.js's activeSessions, as these handlers read it. */
 interface ActiveSession {
@@ -39,8 +40,6 @@ interface StoppedAgent {
 
 export interface SessionsDeps {
   activeSessions: Map<string, ActiveSession>;
-  conversationBefore(entries: TranscriptEntry[], before: number, count: number): ConversationPart;
-  conversationTail(entries: TranscriptEntry[], count: number): ConversationPart;
   dbModule: Omit<MessageWindowDb, 'getMessageWindows'> & {
     searchSessionIds(query: string, sessionIds: string[]): unknown;
     searchSessionBodyIds(query: string): unknown;
@@ -48,8 +47,6 @@ export interface SessionsDeps {
   };
   frontSessionId: string | null;
   getCachedSession(sessionId: string): CachedSession | null | undefined;
-  getHarness(runtime: string | undefined): TranscriptHarness;
-  lastAssistantMessage(entries: unknown): { text: string; truncated: boolean };
   log: { error(...args: unknown[]): void };
   mainWindow: BrowserWindow | null;
   messageWindows: {
@@ -59,8 +56,6 @@ export interface SessionsDeps {
   };
   notifyRendererProjectsChanged(scope?: string): void;
   opencodeTools: { stop(sessionId: string, session: ActiveSession): Promise<StoppedAgent | null | undefined> | null };
-  readSessionViewerEntries(row: CachedSession): unknown;
-  readViewerEntriesSince(harness: TranscriptHarness, row: unknown, cursor?: number): TranscriptRead<TranscriptEntry>;
   searchByType(type: unknown, query: unknown, limit: number, titleOnly: boolean): unknown;
   sideQuestions(sessionId: string): TranscriptEntry[];
   sessionAlerts: { noticesChanged(notices: unknown): void; refresh(): void };
@@ -73,7 +68,20 @@ export interface SessionsDeps {
   setPinnedOrder(sessionIds: string[]): unknown;
   STOP_NOT_CONFIRMED: string;
   toggleStar(sessionId: string): unknown;
+  /** The reads of a session's transcript, on the transcript worker. */
+  transcripts: TranscriptReads;
   updateSearchTitle(sessionId: string, type: string, title: string): unknown;
+}
+
+/** A read of a session in the cache: what `read` answers, or { error } when it is not there or cannot be read. */
+async function readOf(ctx: SessionsDeps, sessionId: string, read: (row: CachedSession) => Promise<object>): Promise<object> {
+  const row = ctx.getCachedSession(sessionId);
+  if (!row) return { error: 'Session not found in cache' };
+  try {
+    return await read(row);
+  } catch (err) {
+    return { error: (err as Error).message };
+  }
 }
 
 export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
@@ -179,73 +187,34 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
     return { name: name || null };
   });
 
-  ipcMain.handle('read-session-jsonl', (_event: unknown, sessionId: string) => {
-    const { getCachedSession, readSessionViewerEntries } = ctx;
-    const row = getCachedSession(sessionId);
-    if (!row) return { error: 'Session not found in cache' };
-    try {
-      return { entries: readSessionViewerEntries(row) };
-    } catch (err) {
-      return { error: (err as Error).message };
-    }
-  });
+  // The transcripts are read on the transcript worker, so that a large one does not freeze the windows (transcript-reads.ts).
+  ipcMain.handle('read-session-jsonl', (_event: unknown, sessionId: string) => readOf(ctx, sessionId, async (row) => ({ entries: await ctx.transcripts.entries(row) })));
 
-  ipcMain.handle('get-session-last-message', (_event: unknown, sessionId: string) => {
-    const { getCachedSession, lastAssistantMessage, readSessionViewerEntries } = ctx;
-    const row = getCachedSession(sessionId);
-    if (!row) return { error: 'Session not found in cache' };
-    try {
-      const { text, truncated } = lastAssistantMessage(readSessionViewerEntries(row));
-      return { text, truncated };
-    } catch (err) {
-      return { error: (err as Error).message };
-    }
-  });
+  ipcMain.handle('get-session-last-message', (_event: unknown, sessionId: string) => readOf(ctx, sessionId, async (row) => {
+    const { text, truncated } = await ctx.transcripts.lastAssistant(row);
+    return { text, truncated };
+  }));
 
   // The entries written since `cursor` (from the previous call: a byte offset, or
   // a database CLI's own position), so a client following a live session does
   // not re-read the whole transcript.
-  ipcMain.handle('read-session-entries', (_event: unknown, sessionId: string, cursor: number | null | undefined) => {
-    const { getCachedSession, getHarness, readViewerEntriesSince, sideQuestions } = ctx;
-    const row = getCachedSession(sessionId);
-    if (!row) return { error: 'Session not found in cache' };
-    try {
-      const read = readViewerEntriesSince(getHarness(row.runtime), row, cursor || 0);
-      return { ...read, entries: [...read.entries, ...sideQuestions(sessionId)] };
-    } catch (err) {
-      return { error: (err as Error).message };
-    }
-  });
+  ipcMain.handle('read-session-entries', (_event: unknown, sessionId: string, cursor: number | null | undefined) => readOf(ctx, sessionId, async (row) => {
+    const read = await ctx.transcripts.since(row, cursor || 0);
+    return { ...read, entries: [...read.entries, ...ctx.sideQuestions(sessionId)] };
+  }));
 
   // The last `count` entries of a conversation, for a first look at a long one:
   // all of it would take seconds to decrypt and lay out on a phone. `earlier`
   // says how many messages are left out, `before` where the entries start (for
   // read-session-before); `cursor` follows on as above.
-  ipcMain.handle('read-session-tail', (_event: unknown, sessionId: string, count: number) => {
-    const { conversationTail, getCachedSession, getHarness, readViewerEntriesSince, sideQuestions } = ctx;
-    const row = getCachedSession(sessionId);
-    if (!row) return { error: 'Session not found in cache' };
-    try {
-      const read = readViewerEntriesSince(getHarness(row.runtime), row, 0);
-      const tail = conversationTail(read.entries, count);
-      return { ...tail, entries: [...tail.entries, ...sideQuestions(sessionId)], cursor: read.cursor };
-    } catch (err) {
-      return { error: (err as Error).message };
-    }
-  });
+  ipcMain.handle('read-session-tail', (_event: unknown, sessionId: string, count: number) => readOf(ctx, sessionId, async (row) => {
+    const tail = await ctx.transcripts.tail(row, count);
+    return { ...tail, entries: [...tail.entries, ...ctx.sideQuestions(sessionId)] };
+  }));
 
   // The `count` messages before the place a tail, or an earlier call, started at
   // (its `before`), with the tool calls between them.
-  ipcMain.handle('read-session-before', (_event: unknown, sessionId: string, before: number, count: number) => {
-    const { conversationBefore, getCachedSession, getHarness, readViewerEntriesSince } = ctx;
-    const row = getCachedSession(sessionId);
-    if (!row) return { error: 'Session not found in cache' };
-    try {
-      return conversationBefore(readViewerEntriesSince(getHarness(row.runtime), row, 0).entries, before, count);
-    } catch (err) {
-      return { error: (err as Error).message };
-    }
-  });
+  ipcMain.handle('read-session-before', (_event: unknown, sessionId: string, before: number, count: number) => readOf(ctx, sessionId, (row) => ctx.transcripts.before(row, before, count)));
 
   // Busy, waiting-for-the-user and starting, for every live PTY at once.
   ipcMain.handle('get-session-states', () => ctx.sessionStates(ctx.activeSessions));

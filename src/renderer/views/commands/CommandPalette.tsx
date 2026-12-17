@@ -296,8 +296,8 @@ export function CommandsWindow(): React.ReactElement | null {
       }));
       offs.push(ipc().onTerminalNotification?.((sessionId, _message, kind) => {
         if (sessionId !== win.sessionId) return;
-        if (kind === 'attention') attention.add(sessionId);
-        else if (kind === 'idle') { busy.set(sessionId, false); attention.delete(sessionId); }
+        if (kind === 'attention') attention.add(sessionId); else if (kind === 'idle' || kind === 'answered') attention.delete(sessionId);
+        if (kind === 'idle') busy.set(sessionId, false);
         changed();
       }));
     }

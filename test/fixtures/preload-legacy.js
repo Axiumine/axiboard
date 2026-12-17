@@ -176,7 +176,7 @@ contextBridge.exposeInMainWorld('api', {
   getProjectGitCommitMessage: (id, folderPath) => ipcRenderer.invoke('get-project-git-commit-message', id, folderPath),
   stageProjectGitLines: (id, folderPath, filePath, side, diffId, lines) => ipcRenderer.invoke('stage-project-git-lines', id, folderPath, filePath, side, diffId, lines),
   discardProjectGitFiles: (id, folderPath, paths) => ipcRenderer.invoke('discard-project-git-files', id, folderPath, paths),
-  ignoreProjectGitPaths: (id, folderPath, paths, untrack) => ipcRenderer.invoke('ignore-project-git-paths', id, folderPath, paths, untrack),
+  ignoreProjectGitPaths: (id, folderPath, paths, untrack, folders) => ipcRenderer.invoke('ignore-project-git-paths', id, folderPath, paths, untrack, folders),
   readProjectGitEditFile: (id, folderPath, filePath) => ipcRenderer.invoke('read-project-git-edit-file', id, folderPath, filePath),
   saveProjectGitEditFile: (id, folderPath, filePath, content, version) => ipcRenderer.invoke('save-project-git-edit-file', id, folderPath, filePath, content, version),
   getFolderGitStatus: (folderPath) => ipcRenderer.invoke('get-folder-git-status', folderPath),
@@ -244,7 +244,7 @@ contextBridge.exposeInMainWorld('api', {
   saveActionsArtifact: (id, folderPath, opts) => ipcRenderer.invoke('save-actions-artifact', id, folderPath, opts),
   saveActionsLog: (id, folderPath, opts) => ipcRenderer.invoke('save-actions-log', id, folderPath, opts),
   listEnvFiles: (folderPath) => ipcRenderer.invoke('list-env-files', folderPath),
-  saveProjectBrief: (id, content) => ipcRenderer.invoke('save-project-brief', id, content),
+  saveProjectBrief: (id, content, read) => ipcRenderer.invoke('save-project-brief', id, content, read),
   createProjectFile: (id, name, content) => ipcRenderer.invoke('create-project-file', id, name, content),
   projectEnvFiles: (id) => ipcRenderer.invoke('project-env-files', id),
   createProjectEnvFile: (id, folderPath) => ipcRenderer.invoke('create-project-env-file', id, folderPath),
@@ -337,6 +337,7 @@ contextBridge.exposeInMainWorld('api', {
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
   openPath: (target) => ipcRenderer.invoke('open-path', target),
   revealFile: (filePath) => ipcRenderer.invoke('reveal-file', filePath),
+  reportPageError: (entry) => ipcRenderer.send('page-error', entry),
   writeClipboard: (text) => ipcRenderer.invoke('clipboard-write-text', text),
   // A pull request's page on GitHub in a window of its own (main.js openWebWindow).
   openWebWindow: (url, title) => ipcRenderer.invoke('open-web-window', url, title),
@@ -533,13 +534,14 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('untitled-close-asked', handler);
     return () => ipcRenderer.removeListener('untitled-close-asked', handler);
   },
+  acknowledgeUntitledClose: () => ipcRenderer.send('ack-untitled-close'),
   answerUntitledClose: (goes) => ipcRenderer.send('answer-untitled-close', goes),
   onPlaceFolderAsked: (callback) => {
     const handler = (_event, id) => callback(id);
     ipcRenderer.on('place-folder-asked', handler);
     return () => ipcRenderer.removeListener('place-folder-asked', handler);
   },
-  answerPlaceFolder: (id, folder) => ipcRenderer.send('answer-place-folder', id, folder),
+  answerPlaceFolder: (id, folder, place) => ipcRenderer.send('answer-place-folder', id, folder, place),
   getInstallers: () => ipcRenderer.invoke('get-installers'),
   saveInstaller: (id, fields) => ipcRenderer.invoke('save-installer', id, fields),
   deleteInstaller: (id) => ipcRenderer.invoke('delete-installer', id),

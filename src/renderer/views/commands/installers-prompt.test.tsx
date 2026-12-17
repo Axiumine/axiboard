@@ -79,8 +79,8 @@ test('a wrong change is refused with the reason', () => {
   expect(errorOf({ scope: 'moon' })).toMatch(/scope/);
   expect(errorOf({ engine: 'gpt' })).toMatch(/engine/);
   for (const timeoutMin of [1, 61, 2.5, '15', Number.NaN]) expect(errorOf({ timeoutMin })).toBe('The time limit is a whole number of minutes, from 2 to 60.');
-  expect(errorOf({ template: 'Install it' })).toMatch(/\{\{url\}\}/);
-  expect(errorOf({ template: 5 })).toMatch(/\{\{url\}\}/);
+  expect(errorOf({ template: 'Install it' })).toMatch(/\{\{url}}/);
+  expect(errorOf({ template: 5 })).toMatch(/\{\{url}}/);
   expect(errorOf({ template: `{{url}}${'a'.repeat(MAX_TEMPLATE)}` })).toMatch(/longer/);
   expect(errorOf({ other: 1 })).toMatch(/other/);
   for (const wrong of [null, 'confirm', [1]]) expect(errorOf(wrong)).not.toBe('');

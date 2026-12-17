@@ -302,7 +302,7 @@ scenario('launch-new-session', () => ({ folders: SESSIONS_ONE(), tree: { project
 
 scenario('launch-new-session-error', () => ({ folders: SESSIONS_ONE(), cfg: { openTerminal: () => ({ ok: false, error: 'spawn failed' }) } }), async (page, add) => {
   await page.call((/** @type {any} */ w) => w.launchNewSession({ projectPath: '/work/alpha' }));
-  add('openTerminal refused: the error in the terminal, the entry closed, no showSession', [...SHOWN, LIST]);
+  add('openTerminal refused: the error in the terminal, the entry closed, and the terminal shown', [...SHOWN, LIST]);
 });
 
 scenario('dismiss-pending-session', () => ({ folders: SESSIONS_ONE() }), async (page, add) => {

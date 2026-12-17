@@ -5,11 +5,12 @@
 // Moved from main.js unchanged. createProjectWindows is made where main.js had
 // the windows, and adds its sink there; main.js's state is read through `get`
 // when a window opens.
+import { logLoad } from './page-load';
 
 interface ProjectWindow {
   isDestroyed(): boolean;
   webContents: { send(channel: string, ...args: unknown[]): void };
-  loadFile(file: string, options: { query: Record<string, string> }): unknown;
+  loadFile(file: string, options: { query: Record<string, string> }): PromiseLike<unknown>;
   on(event: 'closed', listener: () => void): unknown;
 }
 
@@ -64,7 +65,7 @@ export function createProjectWindows(addSink: (sink: (channel: string, args: unk
     const spec = tab === 'note' ? NOTE_WINDOW_SPEC : PROJECT_WINDOW_SPEC;
     const win = createPageWindow(kind, spec, { offset: 24 * sameKind, bounds, inactive });
     projectWindows.set(key, win);
-    win.loadFile(appPaths.page('index.html'), { query: { projectWindow: projectId, tab } });
+    logLoad(win.loadFile(appPaths.page('index.html'), { query: { projectWindow: projectId, tab } }), `the ${tab} window of a project`);
     win.on('closed', () => {
       // Under the tab it shows now, which may not be the one it opened on.
       for (const [k, w] of projectWindows) if (w === win) projectWindows.delete(k);

@@ -47,6 +47,7 @@
 // time (a test's world replaces one by assigning its name: testing/page-names).
 import { launchNewSession } from '../../app/shell/open-session';
 import { openRawTerminalSession } from '../dialogs/session-launch';
+import { answerOfStart } from '../../app/shell/answer-of-start';
 import { createElement } from 'react';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { loadProjects } from '../../app/shell/projects';
@@ -291,8 +292,8 @@ export async function reattachHere(id: string): Promise<OpenResult | null | unde
     holdTerminalReplies(entry);
     const s = entry.session;
     const plain = s.type === 'terminal';
-    const result = await window.api.openTerminal(s.sessionId, s.projectPath, plain,
-      plain ? { type: 'terminal', projectId: s.projectId || null, trackId: s.trackId || null } : null) as OpenResult | undefined;
+    const result = await answerOfStart(async () => await window.api.openTerminal(s.sessionId, s.projectPath, plain,
+      plain ? { type: 'terminal', projectId: s.projectId || null, trackId: s.trackId || null } : null) as OpenResult | undefined);
     endTerminalReplay(entry, result);
     if (!result?.ok) {
       const reason = result?.error || 'it could not be reattached';

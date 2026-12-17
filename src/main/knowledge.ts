@@ -182,7 +182,7 @@ interface CbmFound {
 
 /** The app's one session with CBM (cbm-client.ts). */
 interface CbmClient {
-  call(tool: string, args?: Dict, opts?: { timeoutMs?: number }): Promise<unknown>;
+  call(tool: string, args?: Dict, opts?: { timeoutMs?: number; job?: boolean }): Promise<unknown>;
   prompt(name: string, args?: Dict): Promise<unknown>;
   refresh(): CbmFound | null;
   reset(): void;
@@ -1065,7 +1065,7 @@ async function pollJob(folderPath: string, job: Job, repoArgs: Dict): Promise<Jo
       break;
     }
     try {
-      const s = (await client.call('index_repository', { ...repoArgs, status: true })) as JobAnswer | null | undefined;
+      const s = (await client.call('index_repository', { ...repoArgs, status: true }, { job: true })) as JobAnswer | null | undefined;
       const state = s?.state || s?.status;
       errors = 0;
       // An answer without a state CBM uses (a job the daemon lost on a restart) is not progress.

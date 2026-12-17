@@ -14,10 +14,11 @@ export type { RepoSelection };
 
 /**
  * What the choice needs of a repository: its folder, whether it is a git
- * repository (unknown: undefined), and the label the desktop gives it ("project"
- * for the project folder, a repository of its own).
+ * repository (unknown: undefined), the label the desktop gives it ("project"
+ * for the project folder, a repository of its own), and why the desktop could
+ * not read it, when it could not.
  */
-export type RepoRef = { path: string; git?: boolean; label?: string };
+export type RepoRef = { path: string; git?: boolean; label?: string; error?: string };
 
 /**
  * The chip's label, as on the desktop: the label the desktop gives the
@@ -39,11 +40,11 @@ export function historyRepos<T extends RepoRef>(repos: readonly T[]): T[] {
 
 /**
  * The repository to show: the one remembered if it is still among `repos`, else
- * the first git repository, else the first one (the desktop's Changes rule).
- * Null when there is none.
+ * the first git repository the desktop could read, else the first git one, else
+ * the first one (the desktop's Changes rule). Null when there is none.
  */
 export function chooseRepo<T extends RepoRef>(repos: readonly T[], saved: string | undefined): T | null {
-  return repos.find((repo) => repo.path === saved) ?? repos.find((repo) => repo.git) ?? repos[0] ?? null;
+  return repos.find((repo) => repo.path === saved) ?? repos.find((repo) => repo.git && !repo.error) ?? repos.find((repo) => repo.git) ?? repos[0] ?? null;
 }
 
 /**

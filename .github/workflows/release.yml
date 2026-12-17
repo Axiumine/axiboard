@@ -155,6 +155,9 @@ jobs:
           npm ci
           npm run test:coverage
           npm run coverage:lcov
+          # Qodana reads every lcov report under coverage/: the two that were merged would count again, the node suite's
+          # with the comments and the blank lines of each renderer file as code that no test reaches.
+          rm -rf coverage/node coverage/vitest
       # The CA of Infisical's certificate, when it is from the owner's own: the secret holds the certificate (PEM) itself,
       # so no runner needs the file.
       - name: The CA of Infisical's certificate
@@ -178,18 +181,35 @@ jobs:
           secret-name: QODANA_TOKEN
           export-type: env
           include-imports: false
-      - name: The baseline, when there is one
+      # The arguments of the scan: the baseline, when there is one, and the user it runs as. The CLI runs the container as
+      # the runner's user, which cannot write its results where Docker runs without root (one of our runners): there
+      # the container's own root is the runner's user, and any other number is nobody. So a write is tried first, as
+      # scripts/semgrep.mjs does, and only where it is refused (status 1) does the scan run as the container's root. A
+      # probe that did not run (another status) says nothing, and the scan keeps the CLI's own user.
+      - name: The arguments of the scan
         if: steps.token.outputs.present == 'true'
-        id: baseline
+        id: scan
         run: |
+          args=""
           if [ -f .qodana-baseline.sarif.json ]; then
-            echo "args=--baseline,.qodana-baseline.sarif.json" >> "$GITHUB_OUTPUT"
+            args="--baseline .qodana-baseline.sarif.json"
           fi
+          image=$(sed -n 's/^image: *//p' qodana.yaml)
+          docker pull --quiet "$image" > /dev/null || true
+          probe=$(mktemp -d "$RUNNER_TEMP/qodana-probe-XXXXXX")
+          status=0
+          docker run --rm --user "$(id -u):$(id -g)" -v "$probe:/out" --entrypoint sh "$image" -c 'touch /out/probe' || status=$?
+          rm -rf "$probe"
+          if [ "$status" -eq 1 ]; then
+            echo "The container cannot write as the runner's user: the scan runs as the container's root."
+            args="$args --user 0:0"
+          fi
+          echo "args=$args" >> "$GITHUB_OUTPUT"
       - if: steps.token.outputs.present == 'true'
         uses: JetBrains/qodana-action@ebc36052f1e11cb3d0c02c2de950d70d538d9e30 # v2026.3.2
         # QODANA_TOKEN is in the environment since the Infisical step.
         with:
-          args: ${{ steps.baseline.outputs.args }}
+          args: ${{ steps.scan.outputs.args }}
           # A whole-project scan: a release is not a pull request.
           pr-mode: false
           use-annotations: false

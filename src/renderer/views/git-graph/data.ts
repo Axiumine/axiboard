@@ -15,10 +15,10 @@ import { pageDeps } from './page-deps';
 import {
   GG_INITIAL_LOAD, GG_LOAD_MORE, gitGraphAdoptPrimary, gitGraphApi, gitGraphCopySettings, gitGraphIsMulti,
   gitGraphLoadUiPrefs, gitGraphMirrorPrimary, gitGraphPrimaryRepo, gitGraphRepoName, gitGraphRepoTag, gitGraphSelectionKey, gitGraphShownRepos,
-  gitGraphSaveUiPrefs, gitGraphState, gitGraphSyncSlices, gitGraphTabState,
+  gitGraphSaveUiPrefs, gitGraphState, gitGraphSyncSlices, gitGraphTabState, gitGraphTakeSelection, gitGraphWhileShown,
 } from './state';
 import { createElement } from 'react';
-import { GitGraphReadingRepository, gitGraphClearForSelection, gitGraphPaint } from './paint';
+import { GitGraphReadingRepository, gitGraphCatchUp, gitGraphClearForSelection, gitGraphPaint } from './paint';
 import { gitGraphDraw } from './root';
 import { gitGraphIsUncommittedOpen, gitGraphOpenDetails } from './details';
 import { gitGraphBindKeyboard } from './keyboard';
@@ -99,14 +99,14 @@ export function gitGraphLoadRepositories(project: GgProject, state: GgState): Pr
 }
 
 export function gitGraphLoadGraph(project: GgProject, state: GgState, body: GgBody, opts: GgLoadOpts = {}): Promise<void> {
-  const repo = (state.repositories || []).find(r => r.path === state.selectedRepo) || (state.repositories || [])[0];
+  const repo = (state.repositories || []).find(r => r.path === state.selectedRepo) || (state.repositories || []).find(r => !r.error) || (state.repositories || [])[0];
   if (!repo) return Promise.resolve();
   state.selectedRepo = repo.path;
   state.stale = false;
   if (gitGraphIsMulti(state)) return gitGraphLoadMultiGraph(project, state, body, opts);
   if (state.slices && state.slices.size) state.slices.clear();
   const reset = opts.reset !== false;
-  if (reset) state.loadedKey = gitGraphSelectionKey(state);
+  if (reset) gitGraphTakeSelection(state);
   // A quiet reload (the working tree changed under an open graph) keeps the
   // rows on screen until the new ones arrive and reloads as many as were
   // loaded, so the table neither blanks nor jumps.
@@ -170,15 +170,15 @@ export function gitGraphLoadGraph(project: GgProject, state: GgState, body: GgBo
     // Remotes, repository settings and preferences don't change with the
     // working tree; a quiet reload leaves them (and their repaints) alone.
     if (reset && !quiet) {
-      gitGraphApi('getGitGraphRemotes', project.id, repo.path).then((r) => {
+      gitGraphApi('getGitGraphRemotes', project.id, repo.path).then(gitGraphWhileShown(state, repo.path, (r) => {
         state.remotes = (r && r.ok && r.remotes) || [];
         if (body.isConnected && gitGraphStillActive(project)) gitGraphPaint(project, state, body);
-      });
-      gitGraphApi('getGitGraphRepoConfig', project.id, repo.path).then((r) => {
+      }));
+      gitGraphApi('getGitGraphRepoConfig', project.id, repo.path).then(gitGraphWhileShown(state, repo.path, (r) => {
         if (!(r && r.ok)) return;
         pageDeps.gitGraphApplyRepoConfigToState(state, r.config);
         void pageDeps.gitGraphMaybePromptTrust(project, state, body, repo);
-      });
+      }));
       gitGraphApi('getGitGraphGlobalPreferences').then((r) => {
         if (r && r.ok) pageDeps.gitGraphApplyGlobalPrefsToState(state, r.preferences);
       });
@@ -351,7 +351,7 @@ export function gitGraphLoadMultiGraph(project: GgProject, state: GgState, body:
   gitGraphSyncSlices(state, repos);
   const slices = repos.map(r => state.slices.get(r.path)) as GgSlice[];
   const request = ++state.request;
-  if (reset) state.loadedKey = gitGraphSelectionKey(state);
+  if (reset) gitGraphTakeSelection(state);
 
   if (!reset) return gitGraphLoadMoreMulti(project, state, body, slices, request);
 
@@ -534,17 +534,14 @@ export function renderProjectGitGraphTab(project: GgProject, body: GgBody): void
   const repositoriesStale = !!state.repositories && !gitGraphSameStringSet(cachedPaths, freshPaths);
 
   if (state.repositories && !repositoriesStale) {
-    // Another view handed over other repositories (Pull Requests, Worktrees):
-    // what is loaded is of the ones it showed before.
+    // Another view handed over other repositories (Pull Requests, Worktrees): what is loaded is of the ones shown before.
     if (state.loadedKey && state.loadedKey !== gitGraphSelectionKey(state)) {
       gitGraphClearForSelection(state);
       void gitGraphLoadGraph(project, state, body, { reset: true });
       return;
     }
     gitGraphPaint(project, state, body);
-    // Staged or committed meanwhile: what is on screen stays until the new rows arrive.
-    if (state.stale) void gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
-    else if (state.pendingUncommittedRepo) gitGraphOpenPendingUncommitted(project, state, body);
+    gitGraphCatchUp(project, state, body);
     return;
   }
   // A list that was empty had no graph loaded (the project folder just put
@@ -571,7 +568,7 @@ export function renderProjectGitGraphTab(project: GgProject, body: GgBody): void
       gitGraphPaint(project, state, body);
       return;
     }
-    const repo = repositories.find(r => r.path === state.selectedRepo) || repositories[0];
+    const repo = repositories.find(r => r.path === state.selectedRepo) || repositories.find(r => !r.error) || repositories[0];
     // Reading RepoConfig/GlobalPrefs before the very first commit query (rather
     // than only after it, as every later reload still does below) is what
     // makes a stored branch selection/order/mute-rule correct on the tab's

@@ -77,17 +77,18 @@ test('a saved answer goes with its question, and its arrival is told', async (t)
   assert.equal(read('s1')[0].answer, 'Because.');
 });
 
-test('the tail and the later reads of a session carry its side questions', () => {
+test('the tail and the later reads of a session carry its side questions', async () => {
   const handlers = {};
   const aside = { type: 'side-question', uuid: 'btw:1', timestamp: '2026-01-02T10:00:00.000Z', question: 'why?' };
   const message = { type: 'user', message: { content: 'hi' } };
   sessions.register({ handle: (name, fn) => { handlers[name] = fn; }, on: () => {} }, {
     getCachedSession: (id) => (id === 's1' ? { runtime: 'claude' } : null),
-    getHarness: () => ({}),
-    readViewerEntriesSince: () => ({ entries: [message], cursor: 9, reset: false }),
-    conversationTail: (entries) => ({ entries, before: 0, earlier: 0 }),
+    transcripts: {
+      since: async () => ({ entries: [message], cursor: 9, reset: false }),
+      tail: async () => ({ entries: [message], before: 0, earlier: 0, cursor: 9 }),
+    },
     sideQuestions: (id) => (id === 's1' ? [aside] : []),
   });
-  assert.deepEqual(handlers['read-session-tail'](null, 's1', 5), { entries: [message, aside], before: 0, earlier: 0, cursor: 9 });
-  assert.deepEqual(handlers['read-session-entries'](null, 's1', 3), { entries: [message, aside], cursor: 9, reset: false });
+  assert.deepEqual(await handlers['read-session-tail'](null, 's1', 5), { entries: [message, aside], before: 0, earlier: 0, cursor: 9 });
+  assert.deepEqual(await handlers['read-session-entries'](null, 's1', 3), { entries: [message, aside], cursor: 9, reset: false });
 });

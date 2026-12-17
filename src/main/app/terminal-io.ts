@@ -5,6 +5,8 @@
 // the lines typed into a running session. Moved from main.js unchanged;
 // main.js's state is read through `get` when they run.
 
+import { resizePty, writePty } from './pty-guard';
+
 interface IoSession {
   exited?: boolean;
   realSessionId?: string | null;
@@ -34,7 +36,7 @@ export function createRemoteTerminals(get: () => RemoteTerminalsDeps) {
    */
   function resizeForRemote(session: IoSession, cols: number, rows: number): void {
     const { terminalFanout } = get();
-    try { session.pty.resize(cols, rows); } catch {}
+    resizePty(session, cols, rows);
     terminalFanout.resized(session, cols, rows);
   }
 
@@ -60,7 +62,7 @@ export function createTypeIntoSession(get: () => TypeIntoSessionDeps) {
     const { activeSessions } = get();
     for (const [key, session] of activeSessions) {
       if (!session.exited && (session.realSessionId || key) === id) {
-        session.pty.write(data);
+        writePty(session, data);
         return;
       }
     }

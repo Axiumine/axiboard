@@ -105,26 +105,23 @@ function stubExecLayer() {
   return { calls, restore: () => { cp.execFile = originalExecFile; cp.spawn = originalSpawn; } };
 }
 
-/** Delays the *delivery* of the result of the first bare `rev-parse HEAD` call by delayMs (the
- * real command still runs immediately, so it still captures the old HEAD value) — opening a
- * deterministic window for a real, concurrent write to land between dropCommit's tip-case HEAD
- * check and its own, un-delayed re-check immediately before resetting. */
-function stubDelayFirstRevParseHead(delayMs) {
+/** Holds the *delivery* of the first bare `rev-parse HEAD` result until `deliver()` (the command runs at once and captures
+ * the old HEAD; `read` resolves when it has), for a real, concurrent write to land before dropCommit's own re-check. */
+function holdFirstRevParseHead() {
   const original = cp.execFile;
-  let delayed = false;
+  const { promise: read, resolve: wasRead } = Promise.withResolvers();
+  const { promise: delivered, resolve: deliver } = Promise.withResolvers();
+  let held = false;
   cp.execFile = (...callArgs) => {
-    const args = callArgs[1];
-    if (!delayed && Array.isArray(args) && args[0] === 'rev-parse' && args[1] === 'HEAD') {
-      delayed = true;
-      const realCallback = callArgs[callArgs.length - 1];
-      const patchedArgs = callArgs.slice(0, -1).concat((err, stdout, stderr) => {
-        setTimeout(() => realCallback(err, stdout, stderr), delayMs);
-      });
-      return original(...patchedArgs);
+    const [, args] = callArgs;
+    if (!held && Array.isArray(args) && args[0] === 'rev-parse' && args[1] === 'HEAD') {
+      held = true;
+      const realCallback = callArgs.pop();
+      callArgs.push((...result) => { wasRead(); void delivered.then(() => realCallback(...result)); });
     }
     return original(...callArgs);
   };
-  return () => { cp.execFile = original; };
+  return { read, deliver, restore: () => { cp.execFile = original; } };
 }
 
 test('a malformed input is rejected before any git process is spawned', async () => {
@@ -482,20 +479,22 @@ test('dropCommit\'s tip case re-verifies HEAD immediately before resetting, catc
       return git.run(['rev-parse', 'HEAD'], repo);
     })();
 
-    const unstub = stubDelayFirstRevParseHead(300);
+    const head = holdFirstRevParseHead();
     let dropPromise;
     try {
-      // "second" was HEAD when the menu was opened; delaying dropCommit's
-      // first internal HEAD check gives this test a real window to land a
-      // concurrent commit before dropCommit's own, un-delayed re-check runs.
+      // "second" was HEAD when the menu was opened; holding the answer of
+      // dropCommit's first internal HEAD check lets this test land a
+      // concurrent commit before dropCommit's own re-check runs.
       dropPromise = run('dropCommit', repo, { commit: second });
-      await new Promise(resolve => setTimeout(resolve, 60));
+      await head.read;
       fs.writeFileSync(path.join(repo, 'c.txt'), 'c\n');
       await git.run(['add', 'c.txt'], repo);
       await git.run(['commit', '-q', '-m', 'concurrent'], repo);
+      head.deliver();
       await assert.rejects(dropPromise, /repository has changed/);
     } finally {
-      unstub();
+      head.deliver();
+      head.restore();
       await dropPromise.catch(() => {});
     }
     assert.equal(await git.run(['log', '-1', '--pretty=%s'], repo), 'concurrent', 'nothing was reset — the concurrent commit is still HEAD');

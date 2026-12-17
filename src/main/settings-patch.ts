@@ -6,6 +6,7 @@
 // and tells every window and phone what changed.
 
 import path from 'path';
+import { inTurns } from './file-lookup';
 
 type SettingsObject = Record<string, unknown>;
 type CheckedPatch = { ok: true; patch: SettingsObject } | { ok: false; error: string };
@@ -37,27 +38,62 @@ const FOLDER_PREFIX = 'project:';
 const isFolderKey = (key: unknown): key is string => typeof key === 'string' && key.startsWith(FOLDER_PREFIX) && path.isAbsolute(key.slice(FOLDER_PREFIX.length));
 const isObject = (value: unknown): value is SettingsObject => !!value && typeof value === 'object' && !Array.isArray(value);
 
+/** The global settings a patch makes: the saved ones with the patch over them, and the CLIs that were switched off before. */
+function mergeGlobal(current: SettingsObject, checked: SettingsObject, launchable: () => string[]): { written: SettingsObject; before: Set<string> } {
+  const patch = { ...checked };
+  const before = new Set((current.disabledHarnesses as string[] | undefined) || []);
+  if (patch.disabledHarnesses) patch.disabledHarnesses = keepOneHarnessOn(patch.disabledHarnesses as string[], before, launchable());
+  if (patch.editorPrefs) patch.editorPrefs = { ...(isObject(current.editorPrefs) ? current.editorPrefs : {}), ...patch.editorPrefs };
+  return { written: { ...current, ...patch }, before };
+}
+
 interface SettingsPatcherDeps {
   getSetting: (key: string) => unknown;
   setSetting: (key: string, value: SettingsObject) => unknown;
   harnessIds: () => string[];
   launchableHarnessIds: () => string[];
-  shellProfileIds: () => string[];
+  shellProfileIds: () => Promise<string[]> | string[];
   onHarnessesChanged: () => unknown;
   onLanguageServers: (on: boolean) => unknown;
   emit: (channel: string, ...args: unknown[]) => unknown;
+  /**
+   * Runs `fn` as one transaction of the database. The saved settings are read
+   * and written under it: the indexing worker saves them too, and a write it
+   * commits between the two would otherwise be lost.
+   */
+  withTransaction: <T>(fn: () => T) => T;
   log?: { error: (...args: unknown[]) => unknown };
+}
+
+type SaveDeps = Pick<SettingsPatcherDeps, 'setSetting' | 'harnessIds' | 'launchableHarnessIds' | 'shellProfileIds' | 'withTransaction'>;
+
+/**
+ * Checks a global patch and, when it holds, saves it over the `stored` settings. The shells, which may be waited for,
+ * matter only to a patch that names one.
+ */
+async function saveGlobal(rawPatch: unknown, { setSetting, harnessIds, launchableHarnessIds, shellProfileIds, withTransaction }: SaveDeps, stored: () => SettingsObject) {
+  const shells = isObject(rawPatch) && 'shellProfile' in rawPatch ? await shellProfileIds() : [];
+  const checked = SettingsModel.validateGlobalPatch(rawPatch, { harnessIds: harnessIds(), shellProfileIds: shells });
+  if (!checked.ok) return checked;
+  const merged = withTransaction(() => {
+    const made = mergeGlobal(stored(), checked.patch, launchableHarnessIds);
+    setSetting('global', made.written);
+    return made;
+  });
+  return { ok: true as const, patch: checked.patch, ...merged };
 }
 
 /**
  * `harnessIds`, `launchableHarnessIds` and `shellProfileIds` are functions
- * (the computer's CLIs and shells are read when a patch arrives).
+ * (the computer's CLIs and shells are read when a patch arrives; the shells may
+ * be waited for). Global patches are saved one at a time, in the order they
+ * came.
  * `onHarnessesChanged` runs when the set of switched-off CLIs changed,
  * `onLanguageServers(on)` when a patch carries `languageServers`. A side
  * effect that fails is logged (`log.error`): the value is saved by then, so it
  * is still announced and reported as saved.
  */
-function createSettingsPatcher({ getSetting, setSetting, harnessIds, launchableHarnessIds, shellProfileIds, onHarnessesChanged, onLanguageServers, emit, log = console }: SettingsPatcherDeps): { patch: (key: unknown, rawPatch: unknown) => Promise<PatchResult> } {
+function createSettingsPatcher({ getSetting, setSetting, harnessIds, launchableHarnessIds, shellProfileIds, onHarnessesChanged, onLanguageServers, emit, withTransaction, log = console }: SettingsPatcherDeps): { patch: (key: unknown, rawPatch: unknown) => Promise<PatchResult> } {
   const stored = (key: string): SettingsObject => {
     const value = getSetting(key);
     return isObject(value) ? value : {};
@@ -67,24 +103,19 @@ function createSettingsPatcher({ getSetting, setSetting, harnessIds, launchableH
     try { await run(); } catch (err) { log.error(`[settings] ${name}`, err); }
   }
 
+  // One that waits for the shells is not overtaken by one that came after it.
+  const inTurn = inTurns();
+
   async function patchGlobal(rawPatch: unknown): Promise<PatchResult> {
-    const checked = SettingsModel.validateGlobalPatch(rawPatch, { harnessIds: harnessIds(), shellProfileIds: shellProfileIds() });
-    if (!checked.ok) return checked;
-    const patch = { ...checked.patch };
-    const current = stored('global');
-    const before = new Set((current.disabledHarnesses as string[] | undefined) || []);
-    if (patch.disabledHarnesses) patch.disabledHarnesses = keepOneHarnessOn(patch.disabledHarnesses as string[], before, launchableHarnessIds());
-    if (patch.editorPrefs) patch.editorPrefs = { ...(isObject(current.editorPrefs) ? current.editorPrefs : {}), ...patch.editorPrefs };
-
-    const written = { ...current, ...patch };
-    setSetting('global', written);
-
+    const saved = await inTurn(() => saveGlobal(rawPatch, { setSetting, harnessIds, launchableHarnessIds, shellProfileIds, withTransaction }, () => stored('global')));
+    if (!saved.ok) return saved;
+    const { written, before, patch: changes } = saved;
     const after = new Set((written.disabledHarnesses as string[] | undefined) || []);
     if (before.size !== after.size || [...before].some(id => !after.has(id))) await sideEffect('CLIs', onHarnessesChanged);
-    if ('languageServers' in patch) await sideEffect('language servers', () => onLanguageServers(patch.languageServers as boolean));
+    if ('languageServers' in changes) await sideEffect('language servers', () => onLanguageServers(changes.languageServers as boolean));
     // Read again: another patch may have been saved while an effect ran.
     const settings = stored('global');
-    emit('global-settings-changed', { settings, changed: Object.keys(checked.patch) });
+    emit('global-settings-changed', { settings, changed: Object.keys(changes) });
     return { ok: true, settings };
   }
 

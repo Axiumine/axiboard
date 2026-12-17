@@ -6483,6 +6483,7 @@ button.cm-status-item:disabled { cursor: default; }
 }
 
 .git-summary { padding: 14px 16px; }
+.git-folded-note { margin: 8px 10px; }
 
 .git-summary-top,
 .git-summary-meta {
@@ -10946,3 +10947,7 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 #wt-tabs { display: flex; }
 .wt-repo.is-colored .wt-repo-name { color: var(--repo-color); }
 .wt-repo.is-colored .wt-repo-toggle svg { color: var(--repo-color); }
+
+/* A view that failed to draw (app/IslandBoundary.tsx): what happened, and the button that draws it again. */
+.island-error { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; color: var(--axc-plain-c8c8da); font-size: 12px; }
+.island-error p { margin: 0; }

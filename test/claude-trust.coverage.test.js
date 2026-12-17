@@ -164,3 +164,38 @@ test('a lock that cannot be removed after the write does not undo the write', as
   assert.deepEqual(await recordTrust([folder], { file }), { ok: true, keys: [folder] });
   assert.equal(read().projects[folder].hasTrustDialogAccepted, true);
 });
+
+test('a rename that is refused takes the temporary copy of the config with it, and the config stays as it was', async (t) => {
+  const { temp, dir, file, write, read } = fixture(t);
+  const folder = dir('work');
+  write({ projects: {} });
+  stub(t, fs, 'renameSync', () => (from) => { throw Object.assign(new Error(`EPERM: operation not permitted, rename '${from}'`), { code: 'EPERM' }); });
+  const result = await recordTrust([folder], { file });
+  assert.match(result.error, /EPERM/);
+  assert.deepEqual(fs.readdirSync(temp).filter(name => name.includes('.tmp')), []);
+  assert.deepEqual(read(), { projects: {} });
+});
+
+test('a write that fails halfway takes what it wrote with it', async (t) => {
+  const { temp, dir, file, write } = fixture(t);
+  const folder = dir('work');
+  write({ projects: {} });
+  stub(t, fs, 'writeFileSync', (original) => (target, ...rest) => {
+    original(target, ...rest);
+    if (String(target).endsWith('.tmp')) throw Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' });
+  });
+  assert.match((await recordTrust([folder], { file })).error, /ENOSPC/);
+  assert.deepEqual(fs.readdirSync(temp).filter(name => name.includes('.tmp')), []);
+});
+
+test('a copy that cannot be removed does not hide why the write failed', async (t) => {
+  const { dir, file, write } = fixture(t);
+  const folder = dir('work');
+  write({ projects: {} });
+  stub(t, fs, 'renameSync', () => () => { throw new Error('rename refused'); });
+  stub(t, fs, 'rmSync', (original) => (target, ...rest) => {
+    if (String(target).endsWith('.tmp')) throw new Error('remove refused');
+    return original(target, ...rest);
+  });
+  assert.deepEqual(await recordTrust([folder], { file }), { error: 'rename refused' });
+});

@@ -13,10 +13,11 @@ const h = require('./boot');
 const db = () => require(h.src('db.ts'));
 const state = { rows: new Map(), tree: { projects: [] }, projectsList: [] };
 const stubs = {
-  'db.getCachedSession': (id) => state.rows.get(id) ?? h.real('db').getCachedSession(id),
+  'db.getCachedSessionInfo': (id) => state.rows.get(id) ?? h.real('db').getCachedSessionInfo(id),
   'projects.buildProjectTree': () => state.tree,
   'session-cache.buildProjectsFromCache': () => state.projectsList,
-  'transcript-reader.readViewerEntriesSince': () => ({ entries: state.entries || [] }),
+  // The transcript worker is not started: what it would read at the end of the transcript is `state.entries`.
+  'transcript-reads.createTranscriptReads': () => ({ lastMessages: async (row, count, fold) => fold(state.entries || [], count) }),
 };
 const fresh = (extra = {}, more = {}) => h.bootMain({ before: () => db().setSetting('global', {}), stubs: { ...stubs, ...extra }, ...more });
 const sessionsOf = (ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
@@ -36,6 +37,39 @@ test('the control core reads the sessions of a project, its tracks too, and whet
   assert.equal(projects.hasSessions('/with'), true);
   assert.equal(projects.hasSessions('/terminals'), false);
   assert.equal(projects.hasSessions('/nowhere'), false);
+});
+
+test('what the tools read of the app is what its window shows, asked of the same handlers', async () => {
+  const ctx = await fresh();
+  const { app } = control(ctx);
+  assert.deepEqual([app.unread(), app.alerts(), app.runningTasks(), app.notifications(), app.schedules()], [[], [], [], [], []]);
+  const { createSchedule, deleteSchedule } = require(h.src('projects.ts'));
+  const { schedule: { id } } = createSchedule({ name: 'Nightly', cwd: __dirname, prompt: 'Check it', every: 'day', enabled: false });
+  assert.deepEqual(app.schedules().map(({ name, paused }) => [name, paused]), [['Nightly', 'off']], 'and why it does not run');
+  deleteSchedule(id);
+  assert.deepEqual(app.findText({ query: 'nothing here', limit: 5 }), []);
+  assert.deepEqual(app.findText({ query: 'nor here', limit: 5 }), []);
+  assert.ok(Math.abs(app.now() - Date.now()) < 5000);
+  // The window in front is asked of its page, which does not answer here: after its second, nothing is in front.
+  const place = app.place();
+  await ctx.fire(1000);
+  assert.equal(await place, null);
+  const harnesses = await app.ask('get-harnesses');
+  assert.ok(harnesses.some(({ id }) => id === 'claude'));
+});
+
+test('what the user has in front is asked of the main window, and a window that does not answer has nothing', async () => {
+  const ctx = await fresh();
+  const { app } = control(ctx);
+  const { webContents } = ctx.windows.find((win) => win.loaded.some((file) => String(file).endsWith('index.html')));
+  const asked = () => webContents.sent.filter(([channel]) => channel === 'place-folder-asked').map(([, id]) => id);
+  const place = app.place();
+  ctx.handler('answer-place-folder').fn({ sender: webContents }, asked().at(-1), '/p', { view: 'settings' });
+  assert.deepEqual(await place, { view: 'settings' });
+  const unanswered = app.place();
+  assert.equal(asked().length, 2);
+  await ctx.fire(1000);
+  assert.equal(await unanswered, null);
 });
 
 test('the last messages of a session are read from its transcript, none before it has one', async () => {

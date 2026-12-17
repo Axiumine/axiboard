@@ -28,6 +28,7 @@ import type { TableRow, TableStep } from './CompareTable';
 import { CompareDiffColumns, CompareView, gitGraphSetCompareSummary } from './CompareView';
 import { gitGraphDrawComparePopup, gitGraphUndrawComparePopup } from './ComparePopup';
 import { gitGraphDraw, gitGraphNotify, gitGraphUndraw } from '../root';
+import { holdFileViewer, releaseFileViewersIn } from '../file-viewers';
 import { editor, editorGlobal } from '../../../editor/factories';
 import { pageDeps } from '../page-deps';
 import { pageApi } from '../shared/page-api';
@@ -362,7 +363,7 @@ export function gitGraphRenderCompareDiffs(host: HTMLElement, spec: CompareSpec,
       }
       // The viewer is CodeMirror's: it fills the (now empty) body itself.
       gitGraphDraw(content, null, { keep: true });
-      if (editorGlobal('createUnifiedMergeViewer')) editor.createUnifiedMergeViewer(content, result.oldContent || '', result.newContent || '', row.path, { readOnly: true });
+      if (editorGlobal('createUnifiedMergeViewer')) holdFileViewer(content, editor.createUnifiedMergeViewer(content, result.oldContent || '', result.newContent || '', row.path, { readOnly: true }));
     });
   });
 }
@@ -385,6 +386,7 @@ export function gitGraphCloseComparePopup(): void {
   if (!overlay) return;
   overlay.ggStopKey?.();
   const panel = overlay.querySelector<HTMLElement>('.gg-cmp-popup');
+  releaseFileViewersIn(overlay);
   gitGraphUndraw(panel);
   gitGraphUndrawComparePopup(overlay);
 }

@@ -21,6 +21,7 @@ import type { ReactNode } from 'react';
 import { isMounted, mountIsland, unmountIsland } from '../../app/mount';
 import type { GgProject, GgState } from './types';
 import { overlayTarget } from '../../ui/overlay-target';
+import { releaseFileViewersIn, releaseGoneFileViewers } from './file-viewers';
 
 let generation = 0;
 
@@ -117,6 +118,9 @@ function releaseRoots(container: Element, keep: boolean): void {
     // A draw that keeps its elements keeps the roots drawn into them.
     if (other !== container && ((!keep && container.contains(other)) || !other.isConnected)) gitGraphUndraw(other);
   }
+  // The same for the viewers of the editor in them: destroyed, they let go of their listeners on window.
+  if (!keep) releaseFileViewersIn(container);
+  releaseGoneFileViewers();
 }
 
 /** Lets the root of `container` go (its content goes with it). */

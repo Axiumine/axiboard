@@ -14,13 +14,14 @@ import * as CatalogModel from '../../../../shared/src/command-catalog-model';
 import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
 import { CategoryFilter } from './CategoryFilter';
+import { InstallDialog } from './InstallDialog';
 import { InstallerForm } from './InstallerForm';
 import { AS_COMMAND, isUnderWay } from './installers-controller';
 import type { InstallersController } from './installers-controller';
 import type { CommandPaletteController, Confirm, Palette } from './controller';
 
 const ORIGINS: Record<InstallerOrigin, string> = { default: 'Default', changed: 'Changed', own: 'Yours' };
-const CONFIRM: Record<Confirm['action'], string> = { run: 'Run', insert: 'Insert', background: 'Run in background', delete: 'Delete' };
+const CONFIRM: Partial<Record<Confirm['action'], string>> = { insert: 'Insert', delete: 'Delete' };
 
 /** How a run stands: what its row says, with its colour, and what its details say. */
 const RUNS: Record<InstallerRun['status'], { badge?: string; tone?: string; words: string }> = {
@@ -77,7 +78,9 @@ function LastRun({ run, onStop }: Readonly<{ run: InstallerRun; onStop: () => vo
   );
 }
 
-function Question({ confirm, act }: Readonly<{ confirm: Confirm; act: (action: string) => void }>): React.ReactElement {
+/** In place of the buttons, or in a dialog when it says what to expect. */
+function Question({ name, confirm, act }: Readonly<{ name: string; confirm: Confirm; act: (action: string) => void }>): React.ReactElement {
+  if (confirm.expect) return <InstallDialog name={name} confirm={confirm} act={act} />;
   return (
     <div className="cmdp-confirm">
       <span>{confirm.question}</span>
@@ -137,7 +140,7 @@ function Details({ entry, palette, controller }: Readonly<{ entry: Installer; pa
       {notice ? <div className="cmdp-notice">{notice}</div> : null}
       {installers.error ? <div className="cmdp-notice" role="alert">{installers.error}</div> : null}
       <div className="cmdp-dock">
-        {palette.confirm?.id === entry.id ? <Question confirm={palette.confirm} act={act} /> : <Actions run={run} palette={palette} controller={controller} act={act} />}
+        {palette.confirm?.id === entry.id ? <Question name={name} confirm={palette.confirm} act={act} /> : <Actions run={run} palette={palette} controller={controller} act={act} />}
       </div>
     </>
   );

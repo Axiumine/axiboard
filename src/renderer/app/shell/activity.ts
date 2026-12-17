@@ -173,6 +173,11 @@ export function clearNotifications(sessionId: string): void {
   // Opening a session is not an event: the row stays where it is so the
   // list does not reshuffle under the pointer.
   clearUnread(sessionId);
+  clearAttention(sessionId);
+}
+
+/** The session waits for the user no more. */
+export function clearAttention(sessionId: string): void {
   attentionSessions.delete(sessionId);
   forEachSessionItem(sessionId, item => item.classList.remove('needs-attention'));
   projectHelpers().updateProjectStatusDots();

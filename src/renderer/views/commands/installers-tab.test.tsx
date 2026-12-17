@@ -104,6 +104,8 @@ const rows = () => screen.queryAllByRole('option').map(row => row.querySelector(
 const inside = (selector: string) => within(document.querySelector<HTMLElement>(selector) ?? document.createElement('div'));
 const details = () => inside('.cmdp-details');
 const confirm = (name: string) => inside('.cmdp-confirm').getByRole('button', { name });
+const dialog = () => document.querySelector('.cmdp-ask');
+const answer = (name: string) => inside('.cmdp-ask').getByRole('button', { name });
 /** What was typed in the session first, and where. */
 const typed = () => ({ session: sent.at(0)?.[0], text: sent.at(0)?.[1] ?? '' });
 const button = (name: string | RegExp) => details().getByRole('button', { name });
@@ -157,8 +159,8 @@ test('Run asks first, then types the prompt and presses Enter', async () => {
   const user = await openTab();
   await user.click(button('Run'));
   expect(sent).toEqual([]);
-  expect(details().getByText(/follows the steps of https:\/\/github.com\/obra\/superpowers/)).toBeInTheDocument();
-  await user.click(confirm('Run'));
+  expect(dialog()).toHaveTextContent(/Install superpowers in this session\?.*Claude Code follows the steps of https:\/\/github.com\/obra\/superpowers.*in the terminal/);
+  await user.click(answer('Run'));
   expect(sent).toHaveLength(1);
   await vi.waitFor(() => { expect(sent[1]).toEqual(['s1', '\r']); });
 });
@@ -178,9 +180,10 @@ test('the keys choose, insert and run, as in the other tabs', async () => {
   await user.keyboard('{ArrowUp}{ArrowUp}');
   expect(screen.getByRole('option', { selected: true })).toHaveTextContent('tool');
   await user.keyboard('{Control>}{Enter}{/Control}');
-  expect(document.querySelector('.cmdp-confirm')).not.toBeNull();
+  expect(dialog()).not.toBeNull();
   await user.keyboard('{Escape}');
-  expect(document.querySelector('.cmdp-confirm')).toBeNull();
+  expect(dialog()).toBeNull();
+  expect(screen.getByPlaceholderText('Search installers')).toHaveFocus();
   await user.keyboard('{Tab}');
   expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Commands');
   await user.keyboard('{Shift>}{Tab}{/Shift}{Enter}');
@@ -205,10 +208,9 @@ test('while the CLI works Run waits, and while it asks something Insert asks too
 test('Run in background says what it does and where, then runs out of sight', async () => {
   const user = await openTab();
   await user.click(button('Run in background'));
-  const question = document.querySelector('.cmdp-confirm');
-  for (const said of ['Claude Code', '/work/shop', 'https://github.com/obra/superpowers', 'every permission']) expect(question).toHaveTextContent(said);
+  for (const said of ['Claude Code', '/work/shop', 'https://github.com/obra/superpowers', 'every permission', 'Within 15 minutes a notification']) expect(dialog()).toHaveTextContent(said);
   expect(api.runInstaller).not.toHaveBeenCalled();
-  await user.click(confirm('Run in background'));
+  await user.click(answer('Run in background'));
   expect(api.runInstaller).toHaveBeenCalledWith('d1', { sessionId: 's1', cli: 'claude' });
   expect(sent).toEqual([]);
   expect(details().getByRole('status')).toHaveTextContent('Waiting for another install to end.');
@@ -220,9 +222,10 @@ test('the question can be refused, and names the CLI chosen in Settings', async 
   session = { sessionId: 's1', runtime: 'claude' };
   const user = await openTab();
   await user.click(button('Run in background'));
-  expect(document.querySelector('.cmdp-confirm')).toHaveTextContent(/Codex.*in this session's folder/);
-  await user.click(button('Cancel'));
-  expect(document.querySelector('.cmdp-confirm')).toBeNull();
+  expect(dialog()).toHaveTextContent(/Codex.*in this session's folder/);
+  await user.click(answer('Cancel'));
+  expect(dialog()).toBeNull();
+  expect(document.querySelector('.cmdp'), 'a click in the dialog is not one outside the palette').not.toBeNull();
   expect(api.runInstaller).not.toHaveBeenCalled();
 });
 
@@ -268,7 +271,7 @@ test('a plain terminal has no agent to ask: the prompt is copied, or the chosen 
   expect(details().queryByRole('button', { name: 'Insert' })).toBeNull();
   expect(details().queryByRole('button', { name: 'Run' })).toBeNull();
   await user.keyboard('{Control>}{Enter}{/Control}');
-  expect(document.querySelector('.cmdp-confirm')).toBeNull();
+  expect(dialog()).toBeNull();
   await user.click(button('Copy prompt'));
   expect(api.writeClipboard).toHaveBeenCalledWith(expect.stringContaining('Install superpowers for the coding agent of this session (Claude Code).\n\nLink:'));
   expect(button('Copied')).toBeInTheDocument();
@@ -276,7 +279,7 @@ test('a plain terminal has no agent to ask: the prompt is copied, or the chosen 
   await user.click(screen.getByRole('button', { name: 'Codex' }));
   await user.click(screen.getByRole('tab', { name: 'Installers' }));
   await user.click(button('Run in background'));
-  await user.click(confirm('Run in background'));
+  await user.click(answer('Run in background'));
   expect(api.runInstaller).toHaveBeenCalledWith('d1', { sessionId: 's1', cli: 'codex' });
   expect(sent).toEqual([]);
 });
@@ -441,6 +444,8 @@ test('an entry is deleted after a question, which says how the app\'s own come b
   await pick(user, 'tool');
   await user.click(button('Delete tool'));
   expect(document.querySelector('.cmdp-confirm')).not.toHaveTextContent('brings it back');
+  await user.click(button('Cancel'));
+  expect(api.deleteInstaller).toHaveBeenCalledTimes(1);
 });
 
 test('an empty list says how to fill it', async () => {
@@ -481,12 +486,6 @@ test('nothing is asked of a palette that closed meanwhile', async () => {
   expect(state.installers).toHaveLength(4);
   expect(sent).toEqual([]);
   expect(document.querySelector('.cmdp')).toBeNull();
-});
-
-test('a confirmation with no question asked does nothing', async () => {
-  await openTab();
-  await act(() => controller.installers.act('confirm'));
-  expect([sent, api.runInstaller.mock.calls]).toEqual([[], []]);
 });
 
 test('the session the palette was opened for gets the prompt, also when it is not in front any more', async () => {

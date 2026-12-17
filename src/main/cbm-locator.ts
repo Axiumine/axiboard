@@ -21,6 +21,7 @@ import os from 'node:os';
 import path from 'node:path';
 import * as jsonc from 'jsonc-parser';
 import { findBinary } from './find-binary';
+import { createCbmLocate as createKeptLocate } from './cbm-locate';
 
 type Version = [number, number, number];
 type ReadFile = (file: string, encoding: 'utf8') => string;
@@ -238,6 +239,11 @@ function locateCbm({
   return old;
 }
 
+/** locateCbm, answered from what was kept while the files it looks at are the same (cbm-locate.ts). */
+function createCbmLocate(options: Omit<Parameters<typeof createKeptLocate>[0], 'locator'> = {}) {
+  return createKeptLocate({ locator: { locateCbm, registeredServer, claudeConfigPath }, ...options });
+}
+
 // --- Downloading ---
 
 const OS_NAMES: Record<string, string> = { darwin: 'darwin', linux: 'linux', win32: 'windows' };
@@ -381,6 +387,7 @@ const api = {
   checksumFor,
   latestCbm,
   downloadCbm,
+  createCbmLocate,
 };
 
 module.exports = api;

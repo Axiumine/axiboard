@@ -122,6 +122,7 @@ export const panelPage = {
   editorProjectRoot: vi.fn<(filePath: string) => { root: string } | null>(() => null),
   editorRelativePath: vi.fn((root: string | null | undefined, filePath: string): string | null => (root && filePath.startsWith(`${root}/`) ? filePath.slice(root.length + 1) : null)),
   flashButtonText: vi.fn(),
+  flushViewerDrafts: vi.fn(() => true),
   projectTreeReveal: vi.fn<(tab: unknown) => (() => void) | null>(() => null),
   createMergeViewer: vi.fn<(parent: HTMLElement, old: string, next: string, path: string) => FakeDiff>((parent, _old, next) => diffView(parent, next, true)),
   createUnifiedMergeViewer: vi.fn<(parent: HTMLElement, old: string, next: string, path: string) => FakeDiff>((parent, _old, next) => diffView(parent, next, false)),

@@ -4,7 +4,7 @@
 // list of projects, or nowhere in particular.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { app, openSessions, sessionMap, setProjectWindowInfo, setSessionWindowInfo } from '../shell/state';
-import { currentFolder, currentPlace } from './current-place';
+import { currentFolder, currentPlace, placeInFront } from './current-place';
 
 const world = vi.hoisted(() => ({ selected: null as null | { id: string; root: string }, tab: 'overview' }));
 vi.mock('../../views/projects/helpers-island', () => ({
@@ -109,4 +109,24 @@ test('a session\'s window is in its session, a project\'s in its project', () =>
   expect(currentPlace()).toEqual({ kind: 'project', project: P1, tab: 'plan' });
   world.selected = null;
   expect(currentPlace()).toBeNull();
+});
+
+test('what is in front, in words for who asks: a session, a project and its tab, or the page that covers them', () => {
+  app.activeSessionId = 's1';
+  expect(placeInFront()).toEqual({ view: 'session', sessionId: 's1' });
+  app.activeTab = 'projects';
+  expect(placeInFront()).toEqual({ view: 'projects' });
+  Object.assign(world, { selected: P1, tab: 'plan' });
+  expect(placeInFront()).toEqual({ view: 'project', projectId: 'p1', tab: 'plan' });
+  show('process-viewer', true);
+  expect(placeInFront()).toEqual({ view: 'task-manager' });
+  show('settings-viewer', true);
+  expect(placeInFront()).toEqual({ view: 'settings' });
+  show('settings-viewer', false);
+  show('process-viewer', false);
+  app.activeSessionId = null;
+  for (const [tab, view] of [['memory', 'files'], ['stats', 'stats'], ['sessions', 'sessions']] as const) {
+    app.activeTab = tab;
+    expect(placeInFront()).toEqual({ view });
+  }
 });

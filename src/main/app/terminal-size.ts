@@ -6,6 +6,8 @@
 // where main.js registered the handlers, and main.js's state is read through
 // `get` when a window asks.
 
+import { resizePty } from './pty-guard';
+
 interface IpcEvent {
   sender?: unknown;
 }
@@ -42,7 +44,7 @@ export function register(ipcMain: { on(channel: string, listener: (...args: neve
       // accumulating prompt redraws that pollute reattach replay
       if (session.isPlainTerminal) session._suppressBuffer = true;
 
-      session.pty.resize(cols, rows);
+      resizePty(session, cols, rows);
 
       if (session.isPlainTerminal) {
         setTimeout(() => { session._suppressBuffer = false; }, 200);
@@ -52,12 +54,8 @@ export function register(ipcMain: { on(channel: string, listener: (...args: neve
       if (session.firstResize && !session.isPlainTerminal) {
         session.firstResize = false;
         setTimeout(() => {
-          try {
-            session.pty.resize(cols + 1, rows);
-            setTimeout(() => {
-              try { session.pty.resize(cols, rows); } catch {}
-            }, 50);
-          } catch {}
+          if (!resizePty(session, cols + 1, rows)) return;
+          setTimeout(() => { resizePty(session, cols, rows); }, 50);
         }, 50);
       }
     }

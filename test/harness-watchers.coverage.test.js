@@ -34,7 +34,10 @@ function setup(harnesses, over = {}) {
     availableHarnesses: () => harnesses,
     harnessEnabled: (id) => !(over.disabled || []).includes(id),
     getHarnessForFolder: (folder) => over.harnessForFolder || harnesses.find((h) => h.folderPrefix && folder.startsWith(h.folderPrefix)),
-    hasPendingLaunches: () => !!over.pending,
+    hasPendingLaunches: () => {
+      if (over.pendingThrows) { throw new Error('pending broke'); }
+      return !!over.pending;
+    },
     resolvePendingLaunches: (...args) => calls.resolve.push(args),
     pendingLaunchTags: () => ['tag'],
     sessionCache: {
@@ -47,7 +50,11 @@ function setup(harnesses, over = {}) {
       calls.refresh.push(folder);
       if (over.refreshThrows) throw new Error('refresh failed');
     },
-    refreshHarnessTitles: () => { calls.titles.push(1); return !!over.titlesChanged; },
+    refreshHarnessTitles: () => {
+      calls.titles.push(1);
+      if (over.titlesThrow) { throw new Error('titles broke'); }
+      return !!over.titlesChanged;
+    },
     notifyRendererProjectsChanged: (scope) => calls.notify.push(scope),
     opencodeTools: { checkMoves: () => { calls.checkMoves++; } },
     log: { info: (...a) => log.info.push(a.join(' ')), error: (...a) => log.error.push(a.join(' ')) },
@@ -245,4 +252,22 @@ test('stopping closes every watcher, a pending database pass first, and ignores 
   failing.watchers.startHarnessWatchers();
   failing.watchers.stopHarnessWatchers();
   assert.equal(failing.watched[0].closed, 1);
+});
+
+test('a pass that throws, in a timer, is logged and does not escape', () => {
+  const tree = setup([codex()], { pendingThrows: true });
+  tree.watchers.startHarnessWatchers();
+  tree.watched[0].listener('change', '2026/09/09/a.jsonl');
+  tree.timers[0].fn();
+  assert.deepEqual(tree.log.error, ['[harness-watch] the pass over codex failed Error: pending broke']);
+  const database = setup([opencode()], { pendingThrows: true });
+  database.watchers.startHarnessWatchers();
+  database.watched[0].listener('change', 'db.sqlite');
+  database.timers[0].fn();
+  assert.deepEqual(database.log.error, ['[harness-watch] the pass over opencode failed Error: pending broke']);
+  const titles = setup([codex({ titleIndexPath: () => '/codex/titles.jsonl', readSessionTitles: () => ({}) })], { titlesThrow: true });
+  titles.watchers.startHarnessWatchers();
+  titles.watched[1].listener('change', 'titles.jsonl');
+  titles.timers[0].fn();
+  assert.deepEqual(titles.log.error, ['[harness-watch] the titles of codex failed Error: titles broke']);
 });

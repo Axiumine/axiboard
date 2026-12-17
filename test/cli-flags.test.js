@@ -72,8 +72,11 @@ test('does nothing without a flag', () => {
   assert.deepStrictEqual(app.exits, []);
 });
 
-test('main.js answers the flags before it loads any other module', () => {
+test('the entry answers the flags before the data folder, the single-instance lock and main.ts', () => {
+  const entry = fs.readFileSync(srcPaths.file('src/main/app/entry.ts'), 'utf8');
+  const calls = ['answerCliFlags(proc.argv', 'applyDataDir(app)', 'app.requestSingleInstanceLock()', 'loadMain()'].map((call) => entry.indexOf(call, entry.indexOf('export function runEntry')));
+  assert.ok(calls.every((at) => at > 0), 'each call is in runEntry');
+  assert.deepStrictEqual([...calls].sort((a, b) => a - b), calls);
   const main = fs.readFileSync(srcPaths.file('main.ts'), 'utf8');
-  const requires = [...main.matchAll(/require\('([^']+)'\)/g)].map((m) => m[1]);
-  assert.deepStrictEqual(requires.slice(0, 2), ['electron', './cli-flags']);
+  assert.ok(!main.includes('answerCliFlags'), 'main.ts is only loaded when the app is to start');
 });

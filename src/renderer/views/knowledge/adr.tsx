@@ -5,7 +5,7 @@
 // CBM beside its graph (not in the repository), read as Markdown and edited in the app's editor
 // (the app's createCodeEditor, made once in a slot React never fills) or in a textarea.
 import { memo, useRef, useState } from 'react';
-import type { MouseEvent } from 'react';
+import type { MouseEvent, RefObject } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { AdrOutline } from '../../../../shared/src/knowledge-model';
 import { editorGlobal } from '../../editor/factories';
@@ -13,7 +13,7 @@ import { pageDomPurify, pageMarked } from '../../app/page-vendors';
 import { escapeHtml } from '../../ui/utils';
 import { pathBasename } from '../worktrees/worktrees-list';
 import { KnIcon, KnNotice } from './components';
-import { knErrorText, useFullRedraw, useOnceAfterDraw, viewConnected } from './explore-common';
+import { knErrorText, useFullRedraw, useOnceAfterDraw, useWhileDrawn, viewConnected } from './explore-common';
 import type { KnowledgeViewProps } from './registry';
 import { knCall, knNumber, knToastError, knViewData } from './state';
 import type { KnProject, KnResult, KnTabState } from './state';
@@ -82,9 +82,38 @@ export function knMarkdownHtml(text: unknown): string {
 /** The members of the app's editor this view calls (a CodeMirror view). */
 interface KnEditor {
   focus(): void;
+  destroy(): void;
 }
 
 type CodeEditorFn = (host: HTMLElement, options: { doc: string; language: string; wrap: boolean; onChange: () => void }) => KnEditor;
+
+/** What the record's editor is made in and found from: its slot or the textarea that stands in for it, and the tab's host. */
+interface AdrEditorParts {
+  slot: RefObject<HTMLDivElement | null>;
+  area: RefObject<HTMLTextAreaElement | null>;
+  hostRef: KnowledgeViewProps['hostRef'];
+  editable: CodeEditorFn | null;
+}
+
+/** The record's editor: made when the page is on screen, destroyed with it (a view left alone keeps its listeners on window). */
+function useAdrEditor({ slot, area, hostRef, editable }: Readonly<AdrEditorParts>, d: AdrView, changed: () => void): void {
+  useWhileDrawn(() => {
+    const host = slot.current;
+    if (!editable || !host) { area.current?.focus(); return undefined; }
+    // The app's editor, in Markdown: find and replace, go to a heading, the rest.
+    const getText = editorGlobal('cmGetText') as unknown as ((editor: KnEditor) => string) | null;
+    const editor = editable(host, { doc: d.draft, language: 'markdown', wrap: true, onChange: () => { d.draft = getText ? getText(editor) : ''; changed(); } });
+    // Cmd/Ctrl+S saves, as the Save button.
+    const onKeySave = (e: Event): void => {
+      e.stopPropagation();
+      const button = hostRef.current?.querySelector<HTMLButtonElement>('[data-kn-act="save"]');
+      if (button && !button.disabled) button.click();
+    };
+    host.addEventListener('cm-save', onKeySave);
+    editor.focus();
+    return () => { host.removeEventListener('cm-save', onKeySave); editor.destroy(); };
+  });
+}
 
 /** The record being written: the editor (or a textarea), its size against the limit, Cancel and Save. */
 function AdrEdit({ project, folder, d, hostRef, full }: { project: KnProject; folder: string; d: AdrView; hostRef: KnowledgeViewProps['hostRef']; full: (sync?: boolean) => void }) {
@@ -110,21 +139,7 @@ function AdrEdit({ project, folder, d, hostRef, full }: { project: KnProject; fo
   };
 
   // The editor is made once, when the page is drawn (not by an update of it).
-  useOnceAfterDraw(() => {
-    if (init.editable && slot.current) {
-      // The app's editor, in Markdown: find and replace, go to a heading, the rest.
-      const host = slot.current;
-      const getText = editorGlobal('cmGetText') as unknown as ((editor: KnEditor) => string) | null;
-      const editor = init.editable(host, { doc: d.draft, language: 'markdown', wrap: true, onChange: () => { d.draft = getText ? getText(editor) : ''; changed(); } });
-      // Cmd/Ctrl+S saves, as the Save button.
-      host.addEventListener('cm-save', (e) => {
-        e.stopPropagation();
-        const button = hostRef.current?.querySelector<HTMLButtonElement>('[data-kn-act="save"]');
-        if (button && !button.disabled) button.click();
-      });
-      editor.focus();
-    } else area.current?.focus();
-  });
+  useAdrEditor({ slot, area, hostRef, editable: init.editable }, d, changed);
 
   return (
     <div className="kn-adr-edit">

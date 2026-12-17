@@ -16,7 +16,7 @@ let closeAsked: () => void;
 const openSearch = vi.fn();
 const api = {
   platform: 'darwin',
-  saveUntitledFile: vi.fn(), setUntitledDirty: vi.fn(), answerUntitledClose: vi.fn(), confirmUnsavedChanges: vi.fn(), writeClipboard: vi.fn(),
+  saveUntitledFile: vi.fn(), setUntitledDirty: vi.fn(), answerUntitledClose: vi.fn(), acknowledgeUntitledClose: vi.fn(), confirmUnsavedChanges: vi.fn(), writeClipboard: vi.fn(),
   onUntitledCloseAsked: (callback: () => void) => { closeAsked = callback; return () => {}; },
   readFileForPanel: vi.fn(), getFileChangeBase: vi.fn(() => Promise.resolve({ base: null })), watchFile: vi.fn(), unwatchFile: vi.fn(), onFileChanged: vi.fn(), onDraftChanged: vi.fn(),
   getDraft: vi.fn(() => null), setDraft: vi.fn(() => ({ ok: true })), removeDraft: vi.fn(), getLanguageServers: vi.fn(() => Promise.resolve({})),
@@ -179,8 +179,17 @@ test.each([
   closeAsked();
   await settle();
   expect(api.confirmUnsavedChanges).toHaveBeenCalledWith('Untitled-1');
+  expect(api.acknowledgeUntitledClose).toHaveBeenCalledTimes(1);
   expect(api.answerUntitledClose.mock.calls).toEqual(answers);
   expect(api.saveUntitledFile).toHaveBeenCalledTimes(saved ? 1 : 0);
   // The window is going: it does not become the file's editor first.
   expect(shown()).toBe(untitled);
+});
+
+test('the page says it got the question before the user has answered it', () => {
+  write('text');
+  api.confirmUnsavedChanges.mockReturnValue(new Promise(() => {}));
+  closeAsked();
+  expect(api.acknowledgeUntitledClose).toHaveBeenCalledTimes(1);
+  expect(api.answerUntitledClose).not.toHaveBeenCalled();
 });

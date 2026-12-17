@@ -316,7 +316,10 @@ test('a phone can discard changes and add paths to .gitignore, with or without l
   assert.match((await api.call('discard-project-git-files', ['p1', '/r', 'a.js'])).error, /Wrong parameter 3/);
   assert.match((await api.call('ignore-project-git-paths', ['p1', '/r', null, false])).error, /Wrong parameter 3/);
   assert.match((await api.call('ignore-project-git-paths', ['p1', '/r', ['dist'], 'yes'])).error, /Wrong parameter 4/);
-  assert.equal(calls.length, 3);
+  // The folders a newer phone asked about; an older one sends none.
+  assert.ok((await api.call('ignore-project-git-paths', ['p1', '/r', ['dist/'], false, ['dist/']])).result.ok);
+  assert.match((await api.call('ignore-project-git-paths', ['p1', '/r', ['dist/'], false, true])).error, /Wrong parameter 5/);
+  assert.equal(calls.length, 4);
 });
 
 test('a phone can read a changed file to edit and save it, against its version', async () => {
@@ -398,7 +401,7 @@ test("the Sessions tab's search in messages and previews take only what the wind
 });
 
 test("the agent files and the Files tab's files are local methods with checked parameters", async () => {
-  // Local: main touches the files off the main thread first (a macOS folder prompt must not freeze the app).
+  // Local: a phone's pins are checked, its list does not reindex, and a file is opened off the main thread first.
   const names = ['get-memories', 'read-listed-file', 'save-listed-file', 'set-file-pinned', 'get-opened-files', 'remove-opened-file'];
   const calls = [];
   const api = createRemoteApi({ getHandler: () => null, localMethods: Object.fromEntries(names.map(n => [n, (client, ...args) => { calls.push([n, ...args]); return { ok: true }; }])) });

@@ -72,7 +72,14 @@ test('the working tree of an attached repository: stage and unstage, the message
   const changed = await projects.saveProjectGitEditFile(id, repo, 'a.txt', 'again\n', 'a version that is not the one on disk');
   assert.equal(changed.code, 'CHANGED');
 
-  const ignored = await projects.ignoreProjectGitPaths(id, repo, ['b.log'], false);
+  // A row that stood for a whole folder is not taken without saying so: the refusal is the answer, not an ok.
+  fs.mkdirSync(path.join(repo, 'made'));
+  fs.writeFileSync(path.join(repo, 'made', 'f'), 'f\n');
+  const refused = await projects.ignoreProjectGitPaths(id, repo, ['made/'], {});
+  assert.deepEqual([refused.ok, refused.code], [false, 'FOLDER']);
+  assert.equal((await projects.ignoreProjectGitPaths(id, repo, ['made/'], { folders: ['made/'] })).ok, true);
+
+  const ignored = await projects.ignoreProjectGitPaths(id, repo, ['b.log'], {});
   assert.equal(ignored.ok, true);
   assert.match(fs.readFileSync(path.join(repo, '.gitignore'), 'utf8'), /b\.log/);
 

@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What the tools that look at Axiboard itself take from the app, and what its
+// handlers answer, as far as it is read there.
+import type { UserNotification } from '../../../shared/src/notifications-model';
+import type { SessionAlert } from '../session-alerts';
+import type { TextHit, TextQuery } from './session-text-index';
+
+/** What the main window has in front (src/renderer/app/nav/current-place.ts). */
+export interface PlaceInFront { view: string; sessionId?: string | null; projectId?: string | null; tab?: string | null }
+
+/** A scheduled task as projects.ts lists it, and why it does not run now. */
+export interface ScheduleInfo {
+  id: string;
+  name: string;
+  projectId: string | null;
+  trackId: string | null;
+  cwd: string | null;
+  prompt: string;
+  every: string;
+  atHour: number | null;
+  atMinute: number | null;
+  weekday: number | null;
+  cron: string | null;
+  cli: string | null;
+  sessionConfig: Record<string, unknown>;
+  sourceFile: string | null;
+  lastRunAt: string | null;
+  paused: string | null;
+}
+
+/** What the app gives (app/session-control-wiring.ts). */
+export interface ManageSources {
+  /** The app's own handler of a channel, as a window calls it. */
+  ask: (channel: string, ...args: unknown[]) => unknown;
+  /** The sessions that finished and were not looked at. */
+  unread: () => string[];
+  alerts: () => SessionAlert[];
+  place: () => Promise<PlaceInFront | null>;
+  runningTasks: () => { projectPath: string; label: string }[];
+  schedules: () => ScheduleInfo[];
+  /** The unread ones, newest first. */
+  notifications: () => UserNotification[];
+  findText: (query: TextQuery) => TextHit[];
+  now: () => number;
+}
+
+/** get-process-usage's answer (main.ts measureProcessUsage). */
+export interface ProcessUsage {
+  totalMemBytes: number;
+  usedMemBytes: number;
+  axiboard: { rssBytes: number };
+  owners: { kind: string; id?: string; label?: string; projectPath?: string | null; rssBytes: number; cpu?: number | null }[];
+}
+
+/** get-usage's and get-codex-usage's answer (claude-auth.ts, codex-auth.ts). */
+export interface PlanUsage {
+  limits?: { label: string; percent: number; reset?: string | null }[];
+  _rateLimited?: boolean;
+  retryAfterSeconds?: number;
+  _error?: boolean;
+  message?: string;
+}

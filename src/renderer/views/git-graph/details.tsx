@@ -30,7 +30,7 @@ import {
   gitGraphFileStatusGlyph, gitGraphFormatFullDate, gitGraphIcon,
   gitGraphPlainHash, gitGraphRenderMarkdownInline, gitGraphRepoKey, gitGraphSignatureBadgeHtml, gitGraphSplitKey,
 } from './render';
-import { gitGraphPlaceFileView, gitGraphOpenFileIn, gitGraphOpenFileWindow, gitGraphExpandOpenFile, gitGraphCloseOpenFile, gitGraphCloseDiffHost, type GgOpenFile } from './file-view';
+import { dropKeptFileView, gitGraphPlaceFileView, gitGraphOpenFileIn, gitGraphOpenFileWindow, gitGraphExpandOpenFile, gitGraphCloseOpenFile, gitGraphCloseDiffHost, type GgOpenFile } from './file-view';
 import { GitChangesEmbedded } from '../git-changes/GitChangesView';
 
 /** escapeHtml(x) of the legacy: nothing for null and undefined, else the text of x. */
@@ -665,7 +665,7 @@ function GgDiffStat({ file }: { file: GgFileChange }): ReactElement | null {
  * The listeners are the components' own handlers (useGgDraw), not wired here.
  */
 export function gitGraphDetailsDrawn(_project: GgProject, state: GgState, _body: GgBody, container: HTMLElement): void {
-  if (!gitGraphOpenFileFor(state)) { state.keptFileView = null; return; }
+  if (!gitGraphOpenFileFor(state)) { dropKeptFileView(state); return; }
   gitGraphPlaceFileView(container, state);
 }
 

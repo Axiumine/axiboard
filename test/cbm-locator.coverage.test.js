@@ -105,7 +105,7 @@ function serving(version, assetName, archive, sums) {
 
 /** A runFile that plays tar (writes the binary, or a folder in its place, or nothing), --version, and install. */
 function playing({ exe = 'codebase-memory-mcp', unpack = 'file', version = 'codebase-memory-mcp 0.12.1\n', install = true, calls = [] } = {}) {
-  const runFile = async (file, args) => {
+  return async (file, args) => {
     calls.push([file, ...args]);
     if (args[0] === '-xf') {
       if (unpack === 'file') fs.writeFileSync(path.join(args[3], exe), '#!/bin/sh\n');
@@ -114,7 +114,6 @@ function playing({ exe = 'codebase-memory-mcp', unpack = 'file', version = 'code
     else if (args[0] === 'install' && install) fs.writeFileSync(path.join(args.find((a) => a.startsWith('--dir=')).slice(6), exe), '#!/bin/sh\n');
     return { stdout: '', stderr: '' };
   };
-  return runFile;
 }
 
 const download = (options) => cbm.downloadCbm({ version: '0.12.1', platform: 'linux', arch: 'x64', installDir: path.join(tmp(), 'bin'), tmpRoot: tmp(), ...options });

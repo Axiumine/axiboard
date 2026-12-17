@@ -16,7 +16,7 @@ import type { ChangeTarget } from '../../../../shared/src/git-change-actions';
 import { GICONS, PICONS, htmlNodes } from './changes-html';
 import {
   GIT_SIDES, buildGitChangeTree, gitCodeClass, gitDiffKey, gitDiffNote, gitDiffSideLabel, gitEditKey,
-  gitRepoName, gitSelectedItem, gitSelectionKey, gitSideCode, gitSideItems, gitSideLists, gitSyncText, gitTreeRows, gitWarnings, pathBasename,
+  gitRepoName, gitSelectedItem, gitSelectionKey, gitSideCode, gitSideItems, gitSideLists, gitSyncText, gitTreeRows, gitWarnings,
 } from './changes-model';
 import type { DiffEntry, EditSession, GitChange, GitRepo, GitTabState, Item, Side } from './changes-model';
 import {
@@ -30,6 +30,8 @@ import { listenOnBothWindows } from '../sidebar/owner-document';
 import { useIpcEvent } from '../../state/useIpcEvent';
 import { gitDiffLines } from '../git-workspace/workspace';
 import { pageDeps } from './page-deps';
+import { FoldedNote, FolderPane, canDiscardRow, entryNoun, isFolderEntry, rowParts } from './folder-entry';
+import { UnusableRepository } from './repo-unusable';
 
 export { gitChangesRefreshAfterCommit } from './changes-store';
 
@@ -69,11 +71,9 @@ interface FileRowProps {
 function FileRow({ store, repo, side, change, selected, tree, depth = 0, name: treeName }: FileRowProps): React.ReactElement {
   const state = tabState(store.project.id);
   const key = gitSelectionKey(side, change.path);
-  const renamed = change.oldPath ? `${change.oldPath} → ${change.path}` : change.path;
   const code = gitSideCode(change, side);
   const codeClass = gitCodeClass(code);
-  const name = treeName || pathBasename(change.path) || change.path;
-  const dir = change.path.includes('/') ? change.path.slice(0, change.path.lastIndexOf('/')) : '';
+  const { folder, name, shown, dir, title } = rowParts(change, side, treeName);
   const editing = state.editors.has(gitEditKey(repo, change.path));
   const select = (): void => {
     state.selectedFiles.set(repo.path, key);
@@ -81,12 +81,12 @@ function FileRow({ store, repo, side, change, selected, tree, depth = 0, name: t
     requestDiff(store, state, repo, { side, change });
     store.emit();
   };
-  const discard = side === 'unstaged' && gitCanDiscard()
+  const discard = side === 'unstaged' && gitCanDiscard() && canDiscardRow(repo, change.path)
     ? <button type="button" className="git-row-act" data-act="discard" title="Discard Changes" aria-label={`Discard changes in ${name}`}>{ico(GICONS.discard(13))}</button> : null;
   const stage = side === 'staged'
     ? <button type="button" className="git-row-act" data-act="unstage" title="Unstage Changes" aria-label={`Unstage ${name}`}>{ico(GICONS.minus(13))}</button>
     : <button type="button" className="git-row-act" data-act="stage" title={side === 'merge' ? 'Stage (Mark as Resolved)' : 'Stage Changes'} aria-label={`Stage ${name}`}>{ico(GICONS.plus(13))}</button>;
-  const icon = ico(fileIcon(name));
+  const icon = ico(folder ? fileIcon(folder, { dir: true, open: false }) : fileIcon(name));
   const pencil = editing ? <span className="git-file-editing" title="In edit mode">{ico(GICONS.edit(11))}</span> : null;
   const className = `git-file-row${tree ? ' tree' : ''}${selected ? ' selected' : ''}${editing ? ' is-editing' : ''}`;
   return (
@@ -96,7 +96,7 @@ function FileRow({ store, repo, side, change, selected, tree, depth = 0, name: t
       role="treeitem"
       data-key={key}
       style={tree ? ({ '--depth': String(depth) } as React.CSSProperties) : undefined}
-      title={`${renamed}\n${gitDiffSideLabel(side, change)}`}
+      title={title}
       onClick={(event) => {
         const act = closestAct(event);
         if (act) {
@@ -120,9 +120,9 @@ function FileRow({ store, repo, side, change, selected, tree, depth = 0, name: t
     >
       <span className={`git-file-code ${codeClass}`}>{code}</span>
       {icon}
-      <span className="git-file-path mono">{tree ? treeName || change.path : name}</span>
+      <span className="git-file-path mono">{tree ? shown : name}</span>
       {pencil}
-      {tree ? null : <span className="git-file-dir">{dir}</span>}
+      {tree && !folder ? null : <span className="git-file-dir">{dir}</span>}
       {rowActs(<>{discard}{stage}</>)}
     </div>
   );
@@ -259,7 +259,7 @@ function DiffHead({ store, repo, item, cached, pickable, picked, edit }: {
       </span>
     );
   } else if (gitCanStage()) {
-    const fileLabel = side === 'merge' ? 'Mark as Resolved' : `${verb} File`;
+    const fileLabel = side === 'merge' ? 'Mark as Resolved' : `${verb} ${entryNoun(change.path)}`;
     const n = picked.size;
     actions = (
       <span className="git-diff-actions">
@@ -414,7 +414,7 @@ function DiffPane({ store, repo, item }: { store: GitTabStore; repo: GitRepo; it
   const key = gitDiffKey(repo, side, change.path);
   const cached = state.diffs.get(key);
   const stale = store.staleNote ? <div className="git-diff-note is-warning">{store.staleNote}</div> : null;
-  if (!cached) return pane(<>{stale}<div className="git-diff-empty">Loading diff…</div></>);
+  if (!cached) return pane(isFolderEntry(change.path) ? <FolderPane head={<DiffHead store={store} repo={repo} item={item} cached={null} pickable={false} picked={new Set()} edit={null} />} /> : <>{stale}<div className="git-diff-empty">Loading diff…</div></>);
   if (cached.error) return pane(<>{stale}<div className="git-diff-empty">{cached.error}</div></>);
   const parsed = cached.parsed as DiffModel.ParsedDiff;
   const pickable = DiffModel.canPickLines(parsed) && !cached.truncated;
@@ -650,6 +650,7 @@ function ChangesSection({ store, repo }: { store: GitTabStore; repo: GitRepo }):
           <span className="git-section-meta">{changed ? `${changed} file${changed === 1 ? '' : 's'}` : 'Working tree clean'}</span>
         </span>
       </div>
+      <FoldedNote repo={repo} />
       {changed ? (
         <div className="git-changes">
           <ChangesList store={store} repo={repo} selected={selected} />
@@ -667,16 +668,9 @@ function Repositories({ store }: { store: GitTabStore }): React.ReactElement {
   if (!repo) {
     return <div className="git-empty-state"><div className="git-empty-title">No folders attached</div><div>Git information will appear here when this project has an attached repository.</div></div>;
   }
-  if (!repo.git && store.embedded) {
-    return <div className="git-empty-state"><div className="git-empty-title">Not a Git repository</div><div>{repo.path}</div></div>;
-  }
-  if (!repo.git) {
-    return (
-      <div className="git-tab-shell">
-        <RepoHeader store={store} repositories={repositories} repo={repo} readOnly />
-        <div className="git-empty-state"><div className="git-empty-title">Not a Git repository</div><div>{repo.path}</div></div>
-      </div>
-    );
+  if (!repo.git || repo.error) {
+    const header = store.embedded ? null : <RepoHeader store={store} repositories={repositories} repo={repo} readOnly />;
+    return <UnusableRepository repo={repo} header={header} reading={store.refreshing > 0} onRetry={() => { void refreshRepositories(store); }} />;
   }
   if (store.embedded) {
     // In the History: the branch, the commits and the repository are already there.

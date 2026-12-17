@@ -184,3 +184,62 @@ test('after a month the file goes and its notification says so; what was never s
   assert.deepEqual(h.store.seenBy('tablet').get(id).files, [{ ...sent, gone: true }]);
   assert.equal(h.files.find(sent.id, 'tablet'), null);
 });
+
+/** Makes `fs.rmSync` refuse the files named in `held`, as a program that holds them open does on Windows. */
+function hold(t, held) {
+  const rmSync = fs.rmSync;
+  fs.rmSync = (target, ...rest) => {
+    if (held.has(path.basename(String(target)))) throw Object.assign(new Error(`EBUSY: resource busy or locked, unlink '${target}'`), { code: 'EBUSY' });
+    return rmSync(target, ...rest);
+  };
+  t.after(() => { fs.rmSync = rmSync; });
+}
+
+test('a file that is held open does not stop the sweep: it is told, kept, and removed by the next one', (t) => {
+  const warnings = [];
+  const h = setup(t, { log: { warn: (...args) => warnings.push(args.join(' ')) } });
+  const waiting = h.bring('phone', 'waiting');
+  const sentHeld = h.bring('phone', 'held');
+  const sentFree = h.bring('phone', 'free');
+  h.files.send([sentHeld.id, sentFree.id], 'phone', 's1');
+  h.name('tablet', 's1');
+  const holding = new Set([waiting.id, sentHeld.id]);
+  hold(t, holding);
+  h.clock.now = 1000 + KEEP_MS;
+  assert.doesNotThrow(() => h.files.expire());
+  assert.deepEqual(h.onDisk(), [waiting.id, sentHeld.id].sort(), 'the one that could go went');
+  assert.equal(warnings.length, 2);
+  assert.ok(warnings.some((line) => line.includes(waiting.id) && line.includes('EBUSY')), 'it says which file, and why');
+  assert.ok(h.files.find(sentHeld.id, 'tablet'), 'not marked gone, so that the next sweep sees it');
+  assert.equal(h.files.find(sentFree.id, 'tablet'), null, 'the other is marked gone');
+
+  holding.clear();
+  h.files.expire();
+  assert.deepEqual(h.onDisk(), []);
+  assert.equal(h.files.find(sentHeld.id, 'tablet'), null);
+  assert.equal(warnings.length, 2, 'nothing more to say');
+});
+
+test('a file that cannot be dropped keeps its record while the others are dropped', (t) => {
+  const warnings = [];
+  const h = setup(t, { log: { warn: (...args) => warnings.push(args.join(' ')) } });
+  const held = h.bring('phone', 'held');
+  const free = h.bring('phone', 'free');
+  hold(t, new Set([held.id]));
+  h.files.drop([held.id, free.id]);
+  assert.deepEqual(h.onDisk(), [held.id]);
+  assert.equal(warnings.length, 1);
+  assert.ok(h.files.send([held.id], 'phone', 's1'), 'its record is still there');
+});
+
+test('with no logger given, what cannot be removed is told on the console', (t) => {
+  const h = setup(t);
+  const held = h.bring('phone', 'held');
+  hold(t, new Set([held.id]));
+  const told = [];
+  const warn = console.warn;
+  console.warn = (...args) => told.push(args.join(' '));
+  t.after(() => { console.warn = warn; });
+  h.files.drop([held.id]);
+  assert.equal(told.length, 1);
+});

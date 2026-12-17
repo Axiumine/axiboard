@@ -9,11 +9,16 @@ const path = require('node:path');
 const { createLaunchHelpers, createGuardRules } = require(srcPaths.file('src/main/app/open-terminal-launch.ts'));
 
 test('a launched session cannot start while herdr-core is reconnecting', () => {
-  const reconnecting = createLaunchHelpers(() => ({ hcEngine: { isConnected: () => false } }));
+  const asked = [];
+  const reconnecting = createLaunchHelpers(() => ({ hcEngine: { isConnected: () => false, reconnectIfLost: () => asked.push('reconnect') } }));
   assert.match(reconnecting.launchedSessionError({ launch: { by: 's1' } }), /reconnecting to herdr-core/);
+  assert.deepEqual(asked, ['reconnect'], 'a connection that is lost, with no tries left, gets new ones');
   assert.equal(reconnecting.launchedSessionError({}), null, 'the user\'s own session is not held');
   assert.equal(reconnecting.launchedSessionError(null), null);
-  assert.equal(createLaunchHelpers(() => ({ hcEngine: { isConnected: () => true } })).launchedSessionError({ launch: {} }), null);
+  assert.equal(asked.length, 1);
+  const connected = createLaunchHelpers(() => ({ hcEngine: { isConnected: () => true, reconnectIfLost: () => asked.push('never') } }));
+  assert.equal(connected.launchedSessionError({ launch: {} }), null);
+  assert.equal(asked.length, 1, 'a connection that is there is left alone');
   assert.equal(createLaunchHelpers(() => ({ hcEngine: null })).launchedSessionError({ launch: {} }), null, 'no engine to wait for');
 });
 

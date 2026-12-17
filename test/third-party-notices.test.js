@@ -203,6 +203,14 @@ test('the build writes the notices, the SBOM and the packages they cover', (t) =
   assert.equal(JSON.parse(fs.readFileSync(path.join(outDir, 'sbom.cdx.json'), 'utf8')).components.length, 2);
 });
 
+test('an app that was never bundled has no metafiles, and its scripts stop the notices', (t) => {
+  const { appDir, outDir } = builtApp(t);
+  fs.rmSync(path.join(outDir, 'meta'), { recursive: true });
+  fs.mkdirSync(path.join(appDir, 'out'), { recursive: true });
+  fs.writeFileSync(path.join(appDir, 'out', 'index.js'), '');
+  assert.throws(() => buildNotices({ appDir, outDir, extra: noExtra, programs: [] }), /out\/index\.js: no metafile says what is inside/);
+});
+
 test('a bundle without a metafile stops the build, and leaves no older notices behind', (t) => {
   const { appDir, outDir } = builtApp(t);
   buildNotices({ appDir, outDir, extra: noExtra, programs: [] });

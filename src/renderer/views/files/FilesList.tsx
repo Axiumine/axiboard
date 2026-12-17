@@ -242,6 +242,13 @@ function FileIcon({ file, agent, helpers }: { file: FileEntry; agent: boolean; h
   return <span className="memory-file-icon" dangerouslySetInnerHTML={{ __html: helpers.fileIconHtml(file.filename as string) }} />;
 }
 
+/** A row's meta line: why the file is not there, else its date. */
+function metaText(file: FileEntry, helpers: FilesListHelpers): string {
+  if (file.unreachable) return 'Cannot be reached now';
+  if (file.exists === false) return 'File not found';
+  return file.modified ? helpers.formatDate(new Date(file.modified)) : '';
+}
+
 /** A row of the tab, as the agent files' rows have always looked. */
 function Row({ row, groupKey, index, selected, active, helpers, actions }: RowProps): ReactElement {
   const { file, kind } = row;
@@ -250,7 +257,7 @@ function Row({ row, groupKey, index, selected, active, helpers, actions }: RowPr
   const drag = pinned && pins ? pinnedDrag(`${groupKey}\t${index}`, file.filePath, actions.fileDrag(pins)) : null;
   const dragState = useMarks(`${groupKey}\t${index}`);
   const className = classes('session-item', 'memory-item', pinned && 'is-pinned', missing && 'is-missing', selected && 'is-selected', active && 'active', ...markClasses(dragState));
-  const meta = row.meta ?? (missing ? 'File not found' : (file.modified ? helpers.formatDate(new Date(file.modified)) : ''));
+  const meta = row.meta ?? metaText(file, helpers);
   return (
     <div
       className={className}

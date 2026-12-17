@@ -112,14 +112,14 @@ test('movePinnedProject moves within the pinned projects and clamps at both ends
   assert.deepEqual(movePinnedProject(state, 'x', 0).pinnedProjects, ['a', 'b', 'c']);
 });
 
-test('changes to the files keep the pinned projects', () => {
+test('changes to the files keep the pinned projects', async () => {
   let state = setProjectPinned(null, '-demo-app', true);
   state = addOpened(state, [A, B], T1);
   state = setPinned(state, A, true);
   state = movePinned(state, A, 0);
   state = removeOpened(state, B);
   assert.deepEqual(state.pinnedProjects, ['-demo-app']);
-  assert.deepEqual(describeOpenedFiles(state).pinnedProjects, ['-demo-app']);
+  assert.deepEqual((await describeOpenedFiles(() => state)).pinnedProjects, ['-demo-app']);
 });
 
 test('displayFolder shows the home folder as ~', () => {
@@ -130,34 +130,47 @@ test('displayFolder shows the home folder as ~', () => {
   assert.equal(displayFolder(A, ''), path.dirname(A));
 });
 
-test('describeFile says whether the file is still there', () => {
+test('describeFile says whether the file is still there', async () => {
   const mtime = new Date('2026-02-01T00:00:00.000Z');
-  const statSync = (p) => {
+  const stat = async (p) => {
     if (p === A) return { isFile: () => true, mtime };
     throw Object.assign(new Error('missing'), { code: 'ENOENT' });
   };
-  assert.deepEqual(describeFile(A, { statSync }), {
+  assert.deepEqual(await describeFile(A, { stat }), {
     filePath: A, filename: 'a.md', displayPath: path.dirname(A), modified: mtime.toISOString(), exists: true,
   });
-  assert.equal(describeFile(B, { statSync }).exists, false);
-  assert.equal(describeFile(B, { statSync }).modified, null);
+  assert.equal((await describeFile(B, { stat })).exists, false);
+  assert.equal((await describeFile(B, { stat })).modified, null);
 });
 
-test('describeOpenedFiles describes the opened and the pinned files', () => {
-  const statSync = () => ({ isFile: () => true, mtime: T2 });
+test('describeOpenedFiles describes the opened and the pinned files', async () => {
+  const stat = async () => ({ isFile: () => true, mtime: T2 });
   const state = setPinned(addOpened(null, [A], T1), C, true);
-  const described = describeOpenedFiles(state, { statSync });
+  const described = await describeOpenedFiles(() => state, { stat });
   assert.deepEqual(described.opened.map(f => [f.filename, f.openedAt, f.exists]), [['a.md', T1.toISOString(), true]]);
   assert.deepEqual(described.pinned.map(f => f.filename), ['c.png']);
 });
 
-test('checkDroppedPaths keeps the files and turns the rest away', () => {
+test('describeOpenedFiles looks a file up once, whether it is opened, pinned or both', async () => {
+  const asked = [];
+  const stat = async (filePath) => { asked.push(filePath); return { isFile: () => true, mtime: T2 }; };
+  const state = setPinned(setPinned(addOpened(null, [A, B], T1), A, true), C, true);
+  const described = await describeOpenedFiles(() => state, { stat });
+  assert.deepEqual(asked.sort(), [A, B, C].sort());
+  assert.deepEqual(described.pinned.map(f => f.filename), ['a.md', 'c.png']);
+  assert.deepEqual(described.opened.map(f => f.filename).sort(), ['a.md', 'b.ts']);
+  assert.notEqual(described.pinned[0], described.opened.find(f => f.filePath === A), 'each row is its own object');
+  assert.equal(described.opened.find(f => f.filePath === A).openedAt, T1.toISOString());
+  assert.equal('openedAt' in described.pinned[0], false);
+});
+
+test('checkDroppedPaths keeps the files and turns the rest away', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-opened-'));
   try {
     const file = path.join(dir, 'note.txt');
     fs.writeFileSync(file, 'hello');
     const missing = path.join(dir, 'gone.txt');
-    const { files, rejected } = checkDroppedPaths([file, dir, missing, 'relative.txt', file]);
+    const { files, rejected } = await checkDroppedPaths([file, dir, missing, 'relative.txt', file]);
     assert.deepEqual(files, [file]);
     assert.deepEqual(rejected.map(r => r.reason), ['Folders cannot be opened', 'File not found', 'Not an absolute path']);
   } finally {
@@ -178,4 +191,34 @@ test('existingFilePath accepts only an absolute path to a file that is there', (
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('the answer is of the lists as they are once the files are looked up, never of older ones', async () => {
+  let state = setPinned(addOpened(null, [A], T1), A, true);
+  const stat = async (filePath) => {
+    // A change made while the first file is looked up.
+    if (filePath === A) state = setPinned(addOpened(state, [B], T2), A, false);
+    return { isFile: () => true, mtime: T2 };
+  };
+  const described = await describeOpenedFiles(() => state, { stat });
+  assert.deepEqual(described.opened.map(f => [f.filename, f.exists]), [['b.ts', true], ['a.md', true]]);
+  assert.deepEqual(described.pinned, []);
+});
+
+test('a dropped path that does not answer is turned away as one that cannot be reached', async () => {
+  const stat = async () => { throw Object.assign(new Error('The file cannot be reached'), { code: 'ETIMEDOUT' }); };
+  assert.deepEqual(await checkDroppedPaths([A], { stat }), { files: [], rejected: [{ filePath: A, reason: 'The file cannot be reached' }] });
+});
+
+test('drops are answered in the order they came, also when a later one is quicker', async () => {
+  let release;
+  const slow = () => new Promise((resolve) => { release = () => resolve({ isFile: () => true }); });
+  const answered = [];
+  const first = checkDroppedPaths([A], { stat: slow }).then(() => answered.push('first'));
+  const second = checkDroppedPaths([B], { stat: async () => ({ isFile: () => true }) }).then(() => answered.push('second'));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(answered, []);
+  release();
+  await Promise.all([first, second]);
+  assert.deepEqual(answered, ['first', 'second']);
 });

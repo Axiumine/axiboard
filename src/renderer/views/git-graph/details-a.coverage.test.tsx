@@ -20,6 +20,7 @@ vi.mock('./menu-ctx', () => ({ gitGraphOpenContextMenu: mocks.openContextMenu })
 vi.mock('./file-view', () => ({
   gitGraphPlaceFileView: mocks.placeFileView, gitGraphOpenFileIn: mocks.openFileIn, gitGraphOpenFileWindow: vi.fn(), gitGraphExpandOpenFile: vi.fn(),
   gitGraphCloseOpenFile: vi.fn(), gitGraphCloseDiffHost: vi.fn(),
+  dropKeptFileView: (state: { keptFileView: unknown }) => { state.keptFileView = null; },
 }));
 vi.mock('../git-changes/GitChangesView', () => ({ GitChangesEmbedded: () => null }));
 vi.mock('./state', async (original) => ({ ...(await original<object>()), gitGraphApi: mocks.api }));

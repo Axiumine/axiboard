@@ -34,7 +34,7 @@ export interface SettingsDeps {
   effectiveSettings(projectPath: unknown): unknown;
   getHarness(id: string): HarnessInfo | null | undefined;
   getSetting(key: string): unknown;
-  getShellProfiles(): Array<{ id: string; name: string }>;
+  shellProfileChoices(settings: unknown, again?: boolean): Promise<Array<{ id: string; name: string }>>;
   harnessSetChanged(): void;
   keepOneHarnessOn(disabled: string[], before: Set<string> | null, launchable: string[]): string[];
   launchableHarnessIds(): string[];
@@ -65,11 +65,11 @@ export function register(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
 
   // The global settings as a phone shows them: the values in force, and the
   // options its fields need (only what a phone reads, no folder listings).
-  ipcMain.handle('get-global-settings', () => ({
+  ipcMain.handle('get-global-settings', async () => ({
     values: ctx.SettingsModel.effectiveGlobalValues(ctx.getSetting('global') || {}, ctx.SETTING_DEFAULTS),
     options: {
       harnesses: ctx.allHarnesses().filter(h => h.buildLaunchArgs).map(h => ({ id: h.id, label: h.label, enabled: !ctx.disabledHarnessIds().has(h.id) })),
-      shellProfiles: ctx.getShellProfiles().map(p => ({ id: p.id, name: p.name })),
+      shellProfiles: (await ctx.shellProfileChoices(ctx.getSetting('global'))).map(p => ({ id: p.id, name: p.name })),
       terminalEngine: ctx.terminalEngineStatus,
       templatesDir: ctx.projects.templatesRoot() || null,
     },
@@ -125,12 +125,8 @@ export function register(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
   // efforts in session and schedule settings.
   ipcMain.handle('get-codex-models', () => ctx.getHarness('codex')?.readModelCatalog?.() || []);
 
-  ipcMain.handle('get-shell-profiles', () => {
-    const { getShellProfiles } = ctx;
-    // main.js set an undeclared name here, which makes a global of it (shell-profiles.ts keeps its own).
-    (globalThis as { _shellProfiles?: unknown })._shellProfiles = null; // refresh on each request
-    return getShellProfiles();
-  });
+  // The list is made again here without stopping the app (wsl.exe is slow); what the app reads at once is kept from it.
+  ipcMain.handle('get-shell-profiles', () => ctx.shellProfileChoices(ctx.getSetting('global'), true));
 
   ipcMain.handle('get-effective-settings', (_event: unknown, projectPath: unknown) => ctx.effectiveSettings(projectPath));
 }

@@ -75,7 +75,7 @@ It writes `dist/Axiboard-Test-1.4.2-test.1-amd64.deb`. Test packages are never r
 
 ```
 src/main      main process (index.ts boots it; app-paths.ts finds every page, preload, worker and the agents' guard in out/)
-src/workers   worker threads (index-sessions, read-transcripts, scan-projects, search-files)
+src/workers   worker threads (index-sessions, read-conversation, read-transcripts, scan-projects, search-files)
 src/preload   the preload of every window: window.api
 src/common    modules main and the renderer both load (ipc/, project-icon, schedule-time...)
 src/renderer  the UI: <page>.html, islands/ (one entry per page), app/ (shell, nav, keymap, mount.tsx),

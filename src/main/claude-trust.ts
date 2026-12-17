@@ -227,8 +227,14 @@ async function changeProjects(file: string, change: (projects: Projects) => stri
     config.projects = projects;
     const mode = fs.statSync(target).mode & 0o777;
     const tmp = `${target}.axiboard-${process.pid}-${Date.now()}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(config, null, 2), { mode });
-    fs.renameSync(tmp, target);
+    try {
+      fs.writeFileSync(tmp, JSON.stringify(config, null, 2), { mode });
+      fs.renameSync(tmp, target);
+    } catch (err) {
+      // A full disk or a refused rename must not leave a copy of the whole config in the home folder.
+      try { fs.rmSync(tmp, { force: true }); } catch { /* the write's own error is the one to report */ }
+      throw err;
+    }
     return { ok: true, keys };
   });
 }

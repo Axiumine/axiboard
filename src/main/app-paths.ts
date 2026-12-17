@@ -60,7 +60,7 @@ export const page = own.page;
 /** The preload script of every window. */
 export const preload = own.preload;
 
-/** The entry file of a worker thread (index-sessions, read-transcripts, scan-projects, search-files). */
+/** The entry file of a worker thread (index-sessions, read-conversation, read-transcripts, scan-projects, search-files). */
 export const worker = own.worker;
 
 /**

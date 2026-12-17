@@ -253,6 +253,53 @@ describe('a file of the project browser', () => {
   });
 });
 
+describe('the state of a session when it is closed', () => {
+  test('goes with its tabs and its slot, and the session in front shows nothing of it', async () => {
+    ready();
+    await panel.openFileInPanel('s1', '/p/a.ts');
+    const state = panel.getSessionState('s1');
+    const tabs = tabsOf(0);
+    panel.forgetFilePanelState('s1');
+    expect(panel.filePanelState.has('s1')).toBe(false);
+    expect(tabs.destroy).toHaveBeenCalledOnce();
+    expect(state.editors).toBe(tabs);
+  });
+
+  test('takes its diff view with it, and leaves the other sessions as they are', () => {
+    ready();
+    panel.openDiffTab('s1', 'd1', DIFF);
+    const tab = panel.getSessionState('s1').currentTab;
+    if (tab?.type !== 'diff') throw new Error('no diff');
+    const view = must(tab.editorView);
+    const other = panel.getSessionState('s2');
+    panel.forgetFilePanelState('s1');
+    expect(view.destroy).toHaveBeenCalledOnce();
+    expect(panel.filePanelState.has('s1')).toBe(false);
+    expect(panel.filePanelState.get('s2')).toBe(other);
+  });
+
+  test('stays while text typed in a tab could not be written to its draft, and a session with no state is no matter', async () => {
+    ready();
+    await panel.openFileInPanel('s1', '/p/a.ts');
+    panelPage.flushViewerDrafts.mockReturnValueOnce(false);
+    panel.forgetFilePanelState('s1');
+    expect(panel.filePanelState.has('s1')).toBe(true);
+    expect(tabsOf(0).destroy).not.toHaveBeenCalled();
+    panel.forgetFilePanelState('s1');
+    expect(panel.filePanelState.has('s1')).toBe(false);
+    panelPage.flushViewerDrafts.mockClear();
+    panel.forgetFilePanelState('nobody');
+    expect(panelPage.flushViewerDrafts).not.toHaveBeenCalled();
+  });
+
+  test('a state with no tabs goes as well', () => {
+    ready();
+    panel.getSessionState('s3');
+    panel.forgetFilePanelState('s3');
+    expect(panel.filePanelState.has('s3')).toBe(false);
+  });
+});
+
 describe('the state of a session when its id changes', () => {
   test('moves to the new id with its tabs, and a state the new id had is dropped with its tabs', async () => {
     ready();

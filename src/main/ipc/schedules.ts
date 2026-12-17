@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Scheduled tasks: the list, a schedule made, changed or deleted, and what a
-// schedule would start. The tick that fires them is main.js's
-// startScheduleTicker. Moved from main.js unchanged; register() is called where
+// schedule would start. The tick that fires them is app/schedule-clock.ts.
+// Moved from main.js unchanged; register() is called where
 // main.js registered the handlers, and main.js's state is read through `get`
 // when a page asks.
 

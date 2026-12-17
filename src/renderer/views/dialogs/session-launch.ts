@@ -8,6 +8,7 @@
 // called, because the project and session windows replace them there.
 // openRawTerminalSession is this module's: a chain those windows wrap.
 import * as SessionConfig from '../../../../shared/src/session-config';
+import { answerOfStart, sayStartFailed } from '../../app/shell/answer-of-start';
 import { launchNewSession } from '../../app/shell/open-session';
 import { pollActiveSessions } from '../../app/shell/running';
 import { refreshSidebar } from '../../app/shell/sidebar-controls';
@@ -15,6 +16,7 @@ import { app, openSessions, pendingSessions, sessionMap } from '../../app/shell/
 import { createTerminalEntry, persistTerminalSession, showSession } from '../../terminal/terminal-manager';
 import { encodeProjectPath, harnessLabel } from '../../ui/utils';
 import { endTerminalReplay } from '../session-window/session-window';
+import { reportError } from '../../app/report-error';
 import { projectHelpers } from '../projects/helpers-island';
 
 /** A folder (or one of its tracks) a session starts in. */
@@ -45,6 +47,8 @@ interface TerminalEntry {
 interface OpenTerminalResult {
   ok?: boolean;
   error?: string;
+  /** Set here, not by main: the terminal was closed, or left this window, while it started. */
+  gone?: boolean;
 }
 
 interface ProjectEntry {
@@ -89,25 +93,63 @@ export async function forkSession(session: LaunchSession, project: LaunchProject
 
 export type OpenRawTerminalSessionFn = (session: LaunchSession, options?: { show?: boolean }) => Promise<OpenTerminalResult>;
 
-/** Start or reattach a raw terminal without routing it through a CLI harness. */
-async function openRawTerminalSessionNow(session: LaunchSession, { show = true }: { show?: boolean } = {}): Promise<OpenTerminalResult> {
+// The starts main has not answered yet, by the terminal each was made for.
+const rawStarts = new WeakMap<TerminalEntry, Promise<OpenTerminalResult>>();
+
+const CLOSED_WHILE_STARTING = 'The terminal was closed while it started.';
+
+/**
+ * The terminal was taken away before main answered: nothing is saved or shown of it. One the user closed has its
+ * row gone too, with no way back to it, so a shell that came up for it is stopped. One that only left this window
+ * (another window took the session) keeps its shell.
+ */
+function startOfGoneTerminal(sessionId: string, result: OpenTerminalResult): OpenTerminalResult {
+  if (!result.ok) return { ...result, gone: true };
+  if (!sessionMap().has(sessionId)) {
+    void Promise.resolve(window.api.stopSession(sessionId)).catch((error: unknown) => reportError('step', error, 'stop the closed terminal'));
+  }
+  return { ok: false, error: CLOSED_WHILE_STARTING, gone: true };
+}
+
+/** Asks main for the shell of `entry`, and says in the terminal when it did not start. */
+async function startRawTerminal(session: LaunchSession, entry: TerminalEntry): Promise<OpenTerminalResult> {
   const { sessionId, projectPath } = session;
-  const entry = (openSessions.get(sessionId) as TerminalEntry | undefined)
-    || createTerminalEntry(session as Parameters<typeof createTerminalEntry>[0]) as unknown as TerminalEntry;
-  const result = (await window.api.openTerminal(sessionId, projectPath, true, {
+  // createTerminalEntry puts it in openSessions: one that is no longer there later was taken away meanwhile.
+  const held = openSessions.get(sessionId) as unknown === entry;
+  // A failed terminal started again is live from now: a click shows it instead of making another one.
+  if (entry.closed) entry.closed = false;
+  const result = await answerOfStart(async () => (await window.api.openTerminal(sessionId, projectPath, true, {
     type: 'terminal',
     projectId: session.projectId || null,
     trackId: session.trackId || null,
-  })) as OpenTerminalResult;
+  })) as OpenTerminalResult);
   endTerminalReplay(entry as Parameters<typeof endTerminalReplay>[0], result);
+  if (held && openSessions.get(sessionId) as unknown !== entry) return startOfGoneTerminal(sessionId, result);
   if (!result.ok) {
-    entry.terminal.write(`\r\nError: ${result.error}\r\n`);
-    entry.closed = true;
+    sayStartFailed(entry, result);
+    // A pending row is counted as running until its terminal is closed: draw it again.
+    if (pendingSessions.has(sessionId)) refreshSidebar();
     return result;
   }
   entry.closed = false;
   persistTerminalSession(session);
-  if (show) showSession(sessionId);
+  return result;
+}
+
+/** Start or reattach a raw terminal without routing it through a CLI harness. */
+async function openRawTerminalSessionNow(session: LaunchSession, { show = true }: { show?: boolean } = {}): Promise<OpenTerminalResult> {
+  const { sessionId } = session;
+  const entry = (openSessions.get(sessionId) as TerminalEntry | undefined)
+    || createTerminalEntry(session as Parameters<typeof createTerminalEntry>[0]) as unknown as TerminalEntry;
+  // A call that comes while this terminal starts waits for that start: it is not started twice.
+  let start = rawStarts.get(entry);
+  if (!start) {
+    start = startRawTerminal(session, entry).finally(() => rawStarts.delete(entry));
+    rawStarts.set(entry, start);
+  }
+  const result = await start;
+  // A start that failed is shown too: the reason is read where the user looks.
+  if (show && !result.gone) showSession(sessionId);
   return result;
 }
 

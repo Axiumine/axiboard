@@ -15,11 +15,11 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { GgProject, GgSlice, GgState } from './types';
 import {
-  gitGraphAdoptPrimary, gitGraphCopySettings, gitGraphIsMulti, gitGraphRepoName, gitGraphSaveUiPrefs, gitGraphSelection,
-  gitGraphShownRepos,
+  gitGraphAdoptPrimary, gitGraphApi, gitGraphCopySettings, gitGraphForgetRepository, gitGraphIsMulti, gitGraphRepoName, gitGraphSaveUiPrefs,
+  gitGraphSelection, gitGraphShownRepos,
 } from './state';
 import { pageDeps } from './page-deps';
-import { gitGraphLoadGraph, gitGraphReloadSlice } from './data';
+import { gitGraphLoadGraph, gitGraphOpenPendingUncommitted, gitGraphReloadSlice, gitGraphStillActive } from './data';
 import { GgFindWidget, gitGraphFindDrawn } from './find';
 import {
   GgDetailsBody, gitGraphDetailsDrawn, gitGraphIsUncommittedOpen, gitGraphMaybeAutoCenterDetails, gitGraphRenderDetailsPanel,
@@ -33,6 +33,7 @@ import {
   gitGraphDraw, gitGraphHoldHost, gitGraphHostStyle, gitGraphHostStyleOf, gitGraphUndraw, useGgDraw, useGitGraphTopic,
 } from './root';
 import { RepoTabs } from '../worktrees/RepoTabs';
+import { dropKeptFileView } from './file-viewers';
 import type { RepoTabRepo } from '../worktrees/repo-tabs';
 
 type GgBody = HTMLElement;
@@ -191,7 +192,7 @@ export function gitGraphPaint(project: GgProject, state: GgState, body: GgBody, 
   const multi = shown.length > 1;
   const repo = (multi ? shown.find(r => r.path === state.selectedRepo) : null) || repos.find(r => r.path === state.selectedRepo) || repos[0];
   state.selectedRepo = repo.path;
-  const tabs = <GitGraphHistoryTabs project={project} state={state} />;
+  const tabs = <><GitGraphHistoryTabs project={project} state={state} /><GitGraphUnread state={state} /></>;
 
   if (!multi && repo.git === false) {
     draw(<GitGraphTabShell>{tabs}<GitGraphNotRepo path={repo.path} /></GitGraphTabShell>);
@@ -259,7 +260,7 @@ export function gitGraphPaint(project: GgProject, state: GgState, body: GgBody, 
     if (inline) { gitGraphDetailsDrawn(project, state, body, inline); gitGraphMaybeAutoCenterDetails(state, inline); }
   }
   // A viewer kept for a panel that is no longer drawn is let go.
-  state.keptFileView = null;
+  dropKeptFileView(state);
   if (state.settingsOpen) pageDeps.gitGraphRenderSettingsDrawer(project, state, body);
 }
 
@@ -353,7 +354,7 @@ export function gitGraphClearForSelection(state: GgState): void {
   state.compareHash = null;
   state.detailsData = null;
   state.openFile = null;
-  state.keptFileView = null;
+  dropKeptFileView(state);
   state.codeReview = null;
   state.lastViewedFilePath = null;
   state.checkedHashes.clear();
@@ -362,6 +363,8 @@ export function gitGraphClearForSelection(state: GgState): void {
   state.rows = [];
   state.layout = [];
   state.stagedCount = 0;
+  // A record still being read is of what was shown: its answer is dropped.
+  state.detailsRequest += 1;
 }
 
 /** Applies a change to the repositories shown (mutate() changes the state's selection, true when it did) and loads again. */
@@ -379,13 +382,59 @@ export function gitGraphChangeSelection(project: GgProject, state: GgState, body
     state.checkedHashes.clear();
   }
   if (state.selectedRepo !== before) {
-    // Another repository's staged files are not known until it is read.
-    state.stagedCount = 0;
+    // Nothing of the former primary stays; what its slice holds of the new one comes in.
+    gitGraphForgetRepository(state);
     gitGraphAdoptPrimary(state);
   }
   gitGraphSaveUiPrefs(project.id, state);
   void gitGraphLoadGraph(project, state, body, { reset: true });
   return true;
+}
+
+/** Try again: the repositories are read anew (each entry in its place, so the tabs stay), then the graph shown. */
+export async function gitGraphRetryUnread(project: GgProject, state: GgState, body: GgBody): Promise<void> {
+  if (state.unreadBusy) return;
+  state.unreadBusy = true;
+  gitGraphPaint(project, state, body, { preserveScroll: true });
+  const result = await gitGraphApi('getProjectGitInfo', project.id).catch(() => null);
+  state.unreadBusy = false;
+  const fresh = new Map(((result?.ok && result.repositories) || []).map(repo => [repo.path, repo]));
+  state.repositories = (state.repositories || []).map(repo => fresh.get(repo.path) || repo);
+  if (!body.isConnected || !gitGraphStillActive(project)) return;
+  gitGraphPaint(project, state, body, { preserveScroll: true });
+  await gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
+}
+
+/** The History is on screen again, drawn as it was left: what may have changed meanwhile is read. */
+export function gitGraphCatchUp(project: GgProject, state: GgState, body: GgBody): void {
+  // A repository that was not read may answer by now.
+  if (state.repositories?.some(repo => repo.error)) void gitGraphRetryUnread(project, state, body);
+  // Staged or committed meanwhile: what is on screen stays until the new rows arrive.
+  else if (state.stale) void gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
+  else if (state.pendingUncommittedRepo) gitGraphOpenPendingUncommitted(project, state, body);
+}
+
+/**
+ * The repositories shown whose branch and changes the desktop could not read
+ * (`error` of getProjectGitInfo): why, and a way to read again. What git log
+ * still gives of them is drawn below.
+ */
+export function GitGraphUnread({ state }: Readonly<{ state: GgState }>) {
+  const ctx = useGgDraw();
+  const unread = gitGraphShownRepos(state).filter(repo => repo.error);
+  if (!unread.length) return null;
+  const reading = !!state.unreadBusy;
+  const retry = ctx ? () => { void gitGraphRetryUnread(ctx.project, ctx.state, ctx.body); } : undefined;
+  return (
+    <div className="gg-slice-errors gg-unread">
+      {unread.map(repo => (
+        <div key={repo.path} className="gg-slice-error">
+          <span className="gg-slice-error-text" title={repo.error}><strong>{gitGraphRepoName(state, repo.path)}</strong>{` could not be read: ${repo.error}`}</span>
+          <button type="button" className="ws-btn" disabled={reading} onClick={retry}>{reading ? 'Reading…' : 'Try again'}</button>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 /** A repository that could not be read, over the table that shows the others: one line each, with Retry. */

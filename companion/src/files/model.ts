@@ -58,11 +58,11 @@ export type FolderChip = { path: string; name: string; branch?: string; kind: 'f
  * and its branch. The branch is the one git reports now (`repos`, the Git
  * tab's repositories) and falls back to the one the project stored.
  */
-export function folderChips(project: Pick<Project, 'folders'>, repos?: readonly { path: string; branch?: string }[]): FolderChip[] {
+export function folderChips(project: Pick<Project, 'folders'>, repos?: readonly { path: string; branch?: string; error?: string }[]): FolderChip[] {
   const chips: FolderChip[] = [];
   for (const folder of project.folders || []) {
     if (!folder?.path || chips.some((chip) => chip.path === folder.path)) continue;
-    const live = repos?.find((repo) => repo.path === folder.path)?.branch;
+    const live = repos?.find((repo) => repo.path === folder.path && !repo.error)?.branch;
     chips.push({ path: folder.path, ...folderParts(folder.path, live || folder.branch), kind: folder.mode === 'worktree' ? 'worktree' : 'folder' });
   }
   return chips;

@@ -6,6 +6,7 @@
 // through `get` when a window opens.
 
 import type { BrowserWindow, Screen, Shell } from 'electron';
+import { logLoad } from './page-load';
 
 /** What a kind of page window is. */
 export interface PageWindowSpec {
@@ -88,7 +89,7 @@ export function createPageWindows(get: () => PageWindowsDeps) {
     }
     const win = createPageWindow(kind, spec, { bounds, inactive });
     toolWindows.set(kind, win);
-    void win.loadFile(appPaths.page(spec.page));
+    logLoad(win.loadFile(appPaths.page(spec.page)), `the ${kind} window`);
     win.on('closed', () => {
       if (toolWindows.get(kind) === win) toolWindows.delete(kind);
       rememberOpenWindows();

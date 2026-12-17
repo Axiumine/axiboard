@@ -15,7 +15,7 @@ const db = () => require(h.src('db.ts'));
 const state = { rows: new Map(), harness: null };
 const fakeHarness = { id: 'fake', readEntriesSince: (row, offset) => ({ entries: [{ from: row.sessionId, offset }] }) };
 const stubs = {
-  'db.getCachedSession': (id) => state.rows.get(id) ?? h.real('db').getCachedSession(id),
+  'db.getCachedSessionInfo': (id) => state.rows.get(id) ?? h.real('db').getCachedSessionInfo(id),
   'harnesses/index.getHarness': (runtime) => (runtime === 'fake' ? fakeHarness : h.real('harnesses/index').getHarness(runtime)),
 };
 const fresh = (extra = {}) => h.bootMain({ before: () => db().setSetting('global', {}), stubs: { ...stubs, ...extra } });
@@ -193,19 +193,4 @@ test('the command catalog knows a session by its live state, its cached row or t
   accounts.forget(other);
   sessions.clear();
   state.rows.clear();
-});
-
-test('a session transcript is read through its harness, or line by line from its file', async () => {
-  const ctx = await fresh();
-  const { readSessionViewerEntries } = ctx.first('register', 'ipc/sessions').args[1];
-  assert.deepEqual(readSessionViewerEntries({ runtime: 'fake', sessionId: 's9' }), [{ from: 's9', offset: 0 }]);
-  const folder = '-tmp-transcripts';
-  const dir = path.join(os.homedir(), '.claude', 'projects', folder);
-  fs.mkdirSync(dir, { recursive: true });
-  const user = { type: 'user', uuid: 'u1', timestamp: '2026-01-01T00:00:00Z', message: { role: 'user', content: 'hello there' } };
-  fs.writeFileSync(path.join(dir, 'read-1.jsonl'), `${JSON.stringify(user)}\n\n{broken json\n`);
-  const entries = readSessionViewerEntries({ runtime: 'claude', sessionId: 'read-1', folder });
-  assert.ok(Array.isArray(entries));
-  assert.ok(entries.length >= 1);
-  assert.throws(() => readSessionViewerEntries({ runtime: 'claude', sessionId: 'absent', folder }), /ENOENT/);
 });

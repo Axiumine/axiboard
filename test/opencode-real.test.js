@@ -347,9 +347,9 @@ async function startService(world) {
 
 /** The status records a TUI wrote, as the app reads them (cli-state.js, harnesses/opencode.js). */
 function recordsIn(text) {
-  const { takeStatusRecords } = require(srcPaths.file('cli-state'));
+  const { oscSequences } = require(srcPaths.file('cli-state'));
   const opencodeHarness = require(srcPaths.file('harnesses')).getHarness('opencode');
-  return takeStatusRecords(text).reports.map(payload => opencodeHarness.parseStatusReport(payload)).filter(Boolean);
+  return oscSequences(text).filter(({ code }) => code === '7501').map(({ payload }) => opencodeHarness.parseStatusReport(payload)).filter(Boolean);
 }
 
 /**

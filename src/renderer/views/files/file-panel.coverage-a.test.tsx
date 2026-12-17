@@ -327,11 +327,19 @@ describe('closing and saving a diff', () => {
     expect(panelPage.flashButtonText).toHaveBeenCalledWith(q('.fp-save-btn'), 'Saved!');
   });
 
-  test('a save that failed says nothing; in the inline view the one view is saved', async () => {
+  test('a save that failed says so and why, whether the host answers it or throws; in the inline view the one view is saved', async () => {
     ready();
     panel.openDiffTab('s1', 'd1', DIFF);
     api.saveFileForPanel.mockResolvedValueOnce({ ok: false, error: 'No space' });
     await panel.handleDiffSave();
+    expect(alertOnTarget).toHaveBeenLastCalledWith('No space');
+    api.saveFileForPanel.mockResolvedValueOnce({ ok: false });
+    await panel.handleDiffSave();
+    expect(alertOnTarget).toHaveBeenLastCalledWith('Could not save the file.');
+    api.saveFileForPanel.mockRejectedValueOnce(new Error('Disk gone'));
+    await panel.handleDiffSave();
+    expect(alertOnTarget).toHaveBeenLastCalledWith('Disk gone');
+    expect(alertOnTarget).toHaveBeenCalledTimes(3);
     expect(panelPage.flashButtonText).not.toHaveBeenCalled();
     fireEvent.click(q('.fp-toolbar-btn'));
     panelPage.diffEditorText.mockReturnValueOnce('inline text');

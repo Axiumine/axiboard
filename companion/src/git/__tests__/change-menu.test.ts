@@ -25,6 +25,15 @@ describe('changeMenu', () => {
       .toEqual(['Stage Changes', 'Discard Changes…', 'Add to .gitignore', 'Add to .gitignore and Remove from Git…']);
   });
 
+  it('names a row that stands for a whole folder', () => {
+    const folder = [change('build/', '??')];
+    const section = stagingSections(folder).find((item) => item.key === 'changes')!;
+    expect(labels(changeMenu(section, { path: 'build/', dir: false }, folder, can))).toEqual(['Stage Changes', 'Discard Changes…', 'Add Folder to .gitignore']);
+    // With the short list the computer refuses to discard it, so it is not offered; a file still is.
+    expect(labels(changeMenu(section, { path: 'build/', dir: false }, folder, { ...can, folded: true }))).toEqual(['Stage Changes', 'Add Folder to .gitignore']);
+    expect(labels(changeMenu(sections.changes, { path: 'src/new.txt', dir: false }, all, { ...can, folded: true }))).toContain('Discard Changes…');
+  });
+
   it('has no Discard in Staged Changes and nothing but staging on a conflict', () => {
     expect(labels(changeMenu(sections.staged, { path: 'b.js', dir: false }, all, can))).toEqual(['Unstage Changes', 'Add to .gitignore and Remove from Git…']);
     expect(labels(changeMenu(sections.merge, { path: 'c.txt', dir: false }, all, can))).toEqual(['Stage (Mark as Resolved)']);

@@ -3,7 +3,7 @@
 // How what a CLI reports moves a live session's busy and attention flags.
 //
 // One place for every source: the terminal title (OSC 0/2), progress reports
-// (OSC 9;4) and status records (OpenCode's OSC 7501). Each returns whether
+// (OSC 9;4) and status records (OSC 7501: OpenCode's and Claude's). Each returns whether
 // something changed, or the events to send, and main.js sends them.
 
 /** The flags of a live session that what a CLI reports moves. */
@@ -12,24 +12,30 @@ export interface CliStateSession {
   _oscIdle?: boolean;
   _needsAttention?: boolean;
   _statusAttention?: boolean;
+  /** Its own status record says that it works (OpenCode's). */
+  _recordBusy?: boolean;
 }
 
-/** A status record: what a CLI reports of its own state. */
+/**
+ * A status record: what a CLI reports of its own state. With `own`, it is this session's though it has no id, and says
+ * only whether the CLI waits for the user: any state but 'attention' is that it does not.
+ */
 export interface StatusReport {
   state?: 'busy' | 'attention' | 'idle' | string;
   message?: string;
   id?: string;
+  own?: boolean;
 }
 
 /** An event to send for a session: [channel, ...args]. */
 export type StatusEvent = [string, ...unknown[]];
 
-/** The CLI started working. Clears a pending attention: the user answered. */
+/** The CLI started working. Clears a pending attention: the user answered, unless its status record still asks. */
 export function markBusy(session: CliStateSession): boolean {
   if (session._cliBusy) return false;
   session._cliBusy = true;
   session._oscIdle = false;
-  session._needsAttention = false;
+  session._needsAttention = !!session._statusAttention;
   return true;
 }
 
@@ -50,62 +56,63 @@ export function markIdle(session: CliStateSession): boolean {
  */
 export function applyStatusReport(session: CliStateSession, report: StatusReport): StatusEvent[] {
   const events: StatusEvent[] = [];
-  if (report.state === 'attention') {
-    if (!session._statusAttention) {
-      session._statusAttention = true;
-      session._needsAttention = true;
-      events.push(['terminal-notification', report.message || 'Needs your input', 'attention']);
-    }
-  } else {
-    session._statusAttention = false;
+  const wasAsking = !!session._statusAttention;
+  session._statusAttention = report.state === 'attention';
+  if (session._statusAttention && !wasAsking) {
+    session._needsAttention = true;
+    events.push(['terminal-notification', report.message || 'Needs your input', 'attention']);
   }
-  if (report.state === 'busy') {
-    if (markBusy(session)) events.push(['cli-busy-state', true]);
-  } else if (markIdle(session)) {
-    events.push(['cli-busy-state', false]);
+  // Answered, or dropped with Escape, after which nothing else may come: the mark goes wherever it is shown.
+  if (wasAsking && !session._statusAttention) {
+    session._needsAttention = false;
+    events.push(['terminal-notification', '', 'answered']);
   }
+  if (report.own) return events;
+  session._recordBusy = report.state === 'busy';
+  if (session._recordBusy ? markBusy(session) : markIdle(session)) events.push(['cli-busy-state', session._recordBusy]);
   return events;
 }
 
 /**
- * Does a status record (OpenCode's OSC 7501) say what this session does? A
- * record with an id is that session's: only `ownId`'s counts, and none while
+ * Does a status record (OSC 7501) say what this session does? Claude's does
+ * (`own`). Of OpenCode's, a record with an id is that session's: only `ownId`'s counts, and none while
  * the id is not known. The TUI's own record, with no id, sums up every session
  * it has open, so its work or its question may be another session's; only its
  * idle counts, since then nothing is pending at all.
  */
 export function isOwnStatusReport(report: StatusReport, ownId?: string | null): boolean {
+  if (report.own) return true;
   if (report.id) return !!ownId && report.id === ownId;
   return report.state === 'idle';
 }
 
-const STATUS_OPEN = '\x1b]7501;';
-const STATUS_RECORD_RE = /\x1b]7501;([^\x07\x1b]*)(?:\x07|\x1b\\)/g;
-// A record is at most a few hundred bytes (title 192, message 2048): an
-// unterminated start longer than this is not one, and is dropped.
-const MAX_STATUS_CARRY = 4096;
+// A title or a progress report is short; what is longer (a clipboard's text, an image) is read by nothing here.
+const MAX_ESCAPE_CARRY = 4096;
+
+/** The last OSC of some output, when its end is not there; another ESC than the one its end may begin with breaks it off, and it is never finished. */
+function openOsc(text: string): string {
+  const start = text.lastIndexOf('\x1b]');
+  if (start === -1 || text.includes('\x07', start)) return '';
+  const next = text.indexOf('\x1b', start + 1);
+  return next === -1 || next === text.length - 1 ? text.slice(start) : '';
+}
 
 /**
- * The complete OSC 7501 payloads in some terminal output, and what to keep
- * for the next chunk: an unterminated record, or the start of one ("\x1b]75").
+ * The escape sequence that some terminal output ends in the middle of, to be read with the next chunk; '' when there is
+ * none. A terminal hands its output over in pieces of 4 KB or less, cut anywhere, and what says that a turn ended is
+ * written once.
  */
-export function takeStatusRecords(text: string): { reports: string[]; rest: string } {
-  const reports: string[] = [];
-  let end = 0;
-  for (const m of text.matchAll(STATUS_RECORD_RE)) {
-    reports.push(m[1]);
-    end = m.index + m[0].length;
-  }
-  const tail = text.slice(end);
-  let rest = '';
-  const open = tail.lastIndexOf(STATUS_OPEN);
-  if (open !== -1) {
-    rest = tail.slice(open);
-  } else {
-    // The chunk may end inside the opening bytes themselves.
-    for (let n = Math.min(STATUS_OPEN.length - 1, tail.length); n > 0; n--) {
-      if (STATUS_OPEN.startsWith(tail.slice(-n))) { rest = tail.slice(-n); break; }
-    }
-  }
-  return { reports, rest: rest.length > MAX_STATUS_CARRY ? '' : rest };
+export function unfinishedEscape(text: string): string {
+  const osc = openOsc(text);
+  if (osc) return osc.length > MAX_ESCAPE_CARRY ? '' : osc;
+  const last = text.lastIndexOf('\x1b');
+  const tail = last === -1 ? '' : text.slice(last);
+  return tail === '\x1b' || (tail.startsWith('\x1b[') && /^[\d;?]{0,32}$/.test(tail.slice(2))) ? tail : '';
+}
+
+const OSC_RE = /\x1b](\d+);([^\x07\x1b]*)(?:\x07|\x1b\\)/g;
+
+/** The complete OSC sequences in some terminal output, in the order they were written. */
+export function oscSequences(text: string): { code: string; payload: string }[] {
+  return Array.from(text.matchAll(OSC_RE), ([, code = '', payload = '']) => ({ code, payload }));
 }

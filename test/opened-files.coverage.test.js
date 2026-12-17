@@ -48,13 +48,13 @@ test('unpinning what is not pinned changes nothing', () => {
   assert.deepEqual(setPinned(state, A, false).pinned, []);
 });
 
-test('dropped paths: a list is needed, an empty entry is named empty, and what is neither a file nor a folder is not a file', () => {
-  assert.deepEqual(checkDroppedPaths('nope'), { files: [], rejected: [] });
-  assert.deepEqual(checkDroppedPaths([undefined, 0]), { files: [], rejected: [{ filePath: '', reason: 'Not an absolute path' }, { filePath: '', reason: 'Not an absolute path' }] });
+test('dropped paths: a list is needed, an empty entry is named empty, and what is neither a file nor a folder is not a file', async () => {
+  assert.deepEqual(await checkDroppedPaths('nope'), { files: [], rejected: [] });
+  assert.deepEqual(await checkDroppedPaths([undefined, 0]), { files: [], rejected: [{ filePath: '', reason: 'Not an absolute path' }, { filePath: '', reason: 'Not an absolute path' }] });
   const neither = { isFile: () => false, isDirectory: () => false };
   const folder = { isFile: () => false, isDirectory: () => true };
-  const statSync = (filePath) => (filePath === A ? neither : folder);
-  assert.deepEqual(checkDroppedPaths([A, B], { statSync }).rejected, [
+  const stat = async (filePath) => (filePath === A ? neither : folder);
+  assert.deepEqual((await checkDroppedPaths([A, B], { stat })).rejected, [
     { filePath: A, reason: 'Not a file' },
     { filePath: B, reason: 'Folders cannot be opened' },
   ]);

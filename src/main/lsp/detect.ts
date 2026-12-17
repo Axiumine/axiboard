@@ -23,7 +23,11 @@ export type ExecFileFn = (
 export interface DetectOptions { run?: ExecFileFn }
 
 export const MAX_FILES = 20000;
+export const MAX_DIRS = 5000;
 const MAX_DEPTH = 8;
+const MAX_WALK_MS = 3000;
+// Folders read between two turns of the event loop.
+const DIRS_PER_SLICE = 50;
 export const SKIP_DIRS = new Set([
   '.git', 'node_modules', 'vendor', 'dist', 'build', 'out', 'target', '.venv', 'venv', '__pycache__',
   'Pods', '.next', '.nuxt', '.gradle', '.idea', '.vscode', 'bin', 'obj', '.dart_tool', '_build', 'deps', '.terraform',
@@ -41,23 +45,34 @@ export function gitFiles(folder: string, { run = childProcess.execFile as ExecFi
   });
 }
 
-/** Up to MAX_FILES files under `folder`, MAX_DEPTH deep, without the folders in SKIP_DIRS. */
-export function walkFiles(folder: string): string[] {
+function readEntries(dir: string): fs.Dirent[] {
+  try { return fs.readdirSync(dir, { withFileTypes: true }); } catch { return []; }
+}
+
+const walkable = (name: string): boolean => !SKIP_DIRS.has(name) && !name.startsWith('.');
+
+/**
+ * Up to MAX_FILES files under `folder`, MAX_DEPTH deep, without the folders in SKIP_DIRS. It reads at most
+ * MAX_DIRS folders in MAX_WALK_MS, and lets the app run between slices of them.
+ */
+export async function walkFiles(folder: string, { now = Date.now }: { now?: () => number } = {}): Promise<string[]> {
   const files: string[] = [];
-  const visit = (dir: string, depth: number): void => {
-    if (files.length >= MAX_FILES || depth > MAX_DEPTH) return;
-    let entries: fs.Dirent[];
-    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
-    for (const entry of entries) {
+  const started = now();
+  let dirs = 0;
+  const spent = (): boolean => files.length >= MAX_FILES || dirs >= MAX_DIRS || now() - started > MAX_WALK_MS;
+  const visit = async (dir: string, depth: number): Promise<void> => {
+    if (depth > MAX_DEPTH || spent()) return;
+    if (++dirs % DIRS_PER_SLICE === 0) await new Promise<void>(resolve => setImmediate(resolve));
+    for (const entry of readEntries(dir)) {
       if (files.length >= MAX_FILES) return;
       if (entry.isDirectory()) {
-        if (!SKIP_DIRS.has(entry.name) && !entry.name.startsWith('.')) visit(path.join(dir, entry.name), depth + 1);
+        if (walkable(entry.name)) await visit(path.join(dir, entry.name), depth + 1);
       } else if (entry.isFile()) {
         files.push(path.relative(folder, path.join(dir, entry.name)));
       }
     }
   };
-  visit(folder, 0);
+  await visit(folder, 0);
   return files;
 }
 
@@ -83,7 +98,7 @@ export async function detectLanguages(folder: string, options: DetectOptions = {
   } catch {
     return {};
   }
-  const files = (await gitFiles(folder, options)) || walkFiles(folder);
+  const files = (await gitFiles(folder, options)) || (await walkFiles(folder));
   return countLanguages(files);
 }
 

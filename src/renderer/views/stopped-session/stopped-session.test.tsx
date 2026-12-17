@@ -214,11 +214,11 @@ describe('resumeStoppedSession', () => {
     expect(m.openSession).not.toHaveBeenCalled();
   });
 
-  test('opens the session with the options, and forgets it was shown by its messages', async () => {
+  test('opens the session with the options, saying a failure itself, and forgets it was shown by its messages', async () => {
     const session = stopped();
     await showStoppedSession(session);
     await resumeStoppedSession(session, { model: 'x' });
-    expect(m.openSession).toHaveBeenCalledWith(session, { model: 'x' });
+    expect(m.openSession).toHaveBeenCalledWith(session, { model: 'x' }, { showFailure: false });
     expect(stoppedSessionShown('s1')).toBe(false);
     expect(text('stopped-error')).toBe('');
   });

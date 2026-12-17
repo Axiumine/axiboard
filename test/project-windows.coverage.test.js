@@ -2,12 +2,18 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // src/main/app/project-windows.ts: a project's tab in a window of its own, over a fake page window.
 const srcPaths = require('../testing/paths');
-const { test } = require('node:test');
+const { test, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
-const W = require(srcPaths.file('src/main/app/project-windows.ts'));
 
-function setup() {
+// The log the windows' loads report to, in place of electron-log's file: loaded fresh with it.
+const logFile = require.resolve('electron-log');
+const warnings = [];
+require.cache[logFile] = { id: logFile, filename: logFile, loaded: true, children: [], paths: [], exports: { warn: (...args) => warnings.push(args) } };
+const W = require(srcPaths.file('src/main/app/project-windows.ts'));
+afterEach(() => { warnings.length = 0; });
+
+function setup({ loadFails = null } = {}) {
   const sinks = [];
   const created = [];
   const calls = { forward: [], remembered: 0 };
@@ -16,7 +22,7 @@ function setup() {
     Object.assign(win, {
       kind, spec, options, sent: [], destroyed: false, loaded: null,
       isDestroyed() { return win.destroyed; },
-      loadFile(file, opts) { win.loaded = [file, opts.query]; },
+      loadFile(file, opts) { win.loaded = [file, opts.query]; return loadFails ? Promise.reject(loadFails) : Promise.resolve(); },
       webContents: { send: (...args) => win.sent.push(args) },
     });
     created.push(win);
@@ -88,4 +94,12 @@ test('the events of a project page reach the project windows that are still ther
   s.sink('terminal-data', ['x']);
   assert.deepEqual(s.created[0].sent, [['projects-changed', 'all']]);
   assert.deepEqual(s.created[1].sent, []);
+});
+
+test('a page that does not load is logged with the name of the window, not left as an unhandled rejection', async () => {
+  const failure = new Error('ERR_FILE_NOT_FOUND');
+  const s = setup({ loadFails: failure });
+  s.openProjectWindow('p1', 'git');
+  await new Promise((resolve) => { setImmediate(resolve); });
+  assert.deepEqual(warnings, [['[window] the git window of a project did not load', failure]]);
 });

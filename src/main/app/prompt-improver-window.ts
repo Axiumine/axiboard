@@ -8,6 +8,7 @@
 // through `get` when it is used.
 
 import type { BrowserWindow } from 'electron';
+import { logLoad } from './page-load';
 import type { PageWindowSpec } from './page-windows';
 
 interface PromptImproverWindows {
@@ -50,7 +51,7 @@ export function createPromptImproverWindow(
     openWindow: ({ token, title }) => {
       const { createPageWindow, appPaths } = get();
       const win = createPageWindow('prompt-improver', { ...PROMPT_IMPROVER_WINDOW_SPEC, title: title ? `Improve prompt · ${title}` : PROMPT_IMPROVER_WINDOW_SPEC.title });
-      void win.loadFile(appPaths.page('prompt-improver.html'), { query: { token } });
+      logLoad(win.loadFile(appPaths.page('prompt-improver.html'), { query: { token } }), 'the prompt improver window');
       return win;
     },
     bringForward,

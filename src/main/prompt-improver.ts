@@ -23,6 +23,7 @@ import crypto from 'crypto';
 import * as R from './prompt-improver-runners';
 import type { RunSpec, Parsed } from './prompt-improver-runners';
 import { shellArgs, quoteArgvForShell, envSourcePrefix, isPosixShell } from './shell-profiles';
+import { endTree } from './kill-tree';
 
 /** The settings as the shared model normalizes them (only what is read here). */
 interface ImproverSettings {
@@ -127,6 +128,7 @@ export type ImproveResult =
 
 const MAX_OUTPUT = 4 * 1024 * 1024;
 const KILL_AFTER_MS = 2000;
+const SETTLE_AFTER_MS = 2000;
 const CLEANUP_TIMEOUT_MS = 20000;
 
 // Claude's command wrappers and reminders.
@@ -196,21 +198,13 @@ function runThroughShell(spec: ShellRun, deps: { spawn?: Spawn; platform?: strin
     let timedOut = false;
     let cancelled = false;
     let done = false;
-    let killTimer: ReturnType<typeof setTimeout> | null = null;
+    let ending: { cancel: () => void } | null = null;
     const kill = (why: 'timeout' | 'cancel'): void => {
       if (done) return;
       if (why === 'timeout') timedOut = true;
       else cancelled = true;
-      const signal = (sig: NodeJS.Signals): void => {
-        try {
-          if (platform !== 'win32' && child.pid) process.kill(-child.pid, sig);
-          else child.kill(sig);
-        } catch {
-          try { child.kill(sig); } catch { /* gone */ }
-        }
-      };
-      signal('SIGTERM');
-      killTimer = setTimeout(() => signal('SIGKILL'), KILL_AFTER_MS);
+      // The whole tree: the CLI is not the shell. A tree that keeps its pipes after SIGKILL does not keep the run.
+      if (!ending) ending = endTree(child, { platform, spawn, graceMs: KILL_AFTER_MS, settleMs: SETTLE_AFTER_MS, onGiveUp: () => finish(-1) });
     };
     const timer = (timeoutMs as number) > 0 ? setTimeout(() => kill('timeout'), timeoutMs) : null;
     if (onKill) onKill(() => kill('cancel'));
@@ -221,7 +215,7 @@ function runThroughShell(spec: ShellRun, deps: { spawn?: Spawn; platform?: strin
       if (done) return;
       done = true;
       if (timer) clearTimeout(timer);
-      if (killTimer) clearTimeout(killTimer);
+      ending?.cancel();
       resolve({ code, stdout, stderr, timedOut, cancelled });
     };
     child.on('error', (err: Error) => { stderr += `\n${err.message}`; finish(-1); });

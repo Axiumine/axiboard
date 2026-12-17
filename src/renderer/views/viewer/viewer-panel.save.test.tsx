@@ -123,7 +123,7 @@ describe('a save that did not happen', () => {
 });
 
 /** A panel whose file was read with a version; `onSave` is what the host does. */
-function readWith(onSave: PanelOptions['onSave'], version = 'v1', text = 'disk'): ViewerPanel {
+function readWith(onSave: NonNullable<PanelOptions['onSave']>, version = 'v1', text = 'disk'): ViewerPanel {
   const panel = makePanel({ onSave });
   panel.open('a.txt', '/repo/a.txt', text, { version });
   return panel;

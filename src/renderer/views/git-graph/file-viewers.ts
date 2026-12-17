@@ -16,7 +16,8 @@ const held = new Map<Element, Viewer>();
 const parked = new Set<Element>();
 
 /** Remember `viewer`, which fills `slot`; the one that was there is destroyed. Gives `viewer` back. */
-export function holdFileViewer<T>(slot: Element, viewer: T): T {
+export function holdFileViewer<T>(slot: Element | null | undefined, viewer: T): T {
+  if (!slot) return viewer;
   releaseFileViewer(slot);
   if (viewer && typeof viewer === 'object') held.set(slot, viewer);
   return viewer;

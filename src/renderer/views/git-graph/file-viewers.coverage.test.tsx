@@ -40,6 +40,9 @@ test('what the editor does not give back is not held, and a viewer that cannot b
   expect(holdFileViewer(el, 'text')).toBe('text');
   const bare = {};
   holdFileViewer(el, bare);
+  const noSlot = viewer();
+  expect(holdFileViewer(undefined, noSlot)).toBe(noSlot);
+  expect(holdFileViewer(null, noSlot)).toBe(noSlot);
   expect(() => { releaseFileViewer(el); }).not.toThrow();
 });
 

@@ -42,7 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The History says when a repository could not be read, with Try again, and choosing another repository no longer leaves the former one's commits and menus on screen.
 - The Git tab no longer adds a whole folder to .gitignore from a row that looked like a file: with too many untracked files to list, it says that each new folder is one entry, and asks before ignoring one, on the computer and on the phone. Such a row no longer opens with an error, and offers only what works on a folder.
 - The opened and pinned files of the Files tab and the unsaved drafts are looked up in the background, so a slow or disconnected drive no longer freezes the app.
-- A plain terminal that could not start says why and starts again on a click, a second click does not start it twice, and one closed while it starts no longer comes back or leaves its shell running.
+- A session or terminal that cannot start comes on screen with the reason, is no longer shown as running, and starts again on a click. A second click does not start a plain terminal twice, and one closed while it starts no longer comes back or leaves its shell running.
 
 ## [1.16.1] - 2026-12-17
 

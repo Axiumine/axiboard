@@ -20,6 +20,14 @@
 // it is made when the log is first shown, kept in taskLogViews while it is on screen,
 // and taken down when the log is left; main keeps the output it shows again.
 import { createElement } from 'react';
+import { Terminal } from '@xterm/xterm';
+import { FitAddon } from '@xterm/addon-fit';
+import { UnicodeGraphemesAddon } from '@xterm/addon-unicode-graphemes';
+import { WebLinksAddon } from '@xterm/addon-web-links';
+import { terminalContrast, terminalTheme } from '../../terminal/terminal-themes';
+import { createTerminalZoomAddon, terminalFontSize, terminalInitialRows } from '../../terminal/terminal-zoom';
+import { platformIsMac } from '../../terminal/terminal-manager';
+import { pageGpu } from '../../terminal/terminal-gpu';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { closeOnMenu } from '../../ui/context-menu';
 import { placeOverlay } from '../../ui/overlay-target';
@@ -32,14 +40,14 @@ import { hideViewerPanels } from '../plans/controller';
 import { projectHelpers } from '../projects/helpers-island';
 import { onTaskLogShown } from '../project-page/routing';
 import { updateProjectTaskIndicators } from '../projects/list-rows';
-import { createTaskLogView, disposeTaskLog, fitTaskLog, taskLogViews, taskViewKey, writeTaskOutput } from './task-log-view';
+import { disposeTaskLog, fitTaskLog, gpuId, keepTaskLog, taskLogViews, taskViewKey, writeTaskOutput } from './task-log-view';
 import type { TaskLogEntry } from './task-log-view';
 import { TaskPopoverBody } from './TaskPopover';
 import type { PopoverActions } from './TaskPopover';
 import { runningTaskCount, taskStateText } from './model';
 import type { ProjectTask, TaskListing, TaskProject, TaskRun } from './model';
 
-export { createTaskLogView, fitTaskLog, taskLogViews, taskViewKey } from './task-log-view';
+export { fitTaskLog, taskLogViews, taskViewKey } from './task-log-view';
 export { runningTaskCount, taskStateText } from './model';
 export type { ProjectTask, TaskListing, TaskProject, TaskRun } from './model';
 
@@ -219,6 +227,48 @@ export function dismissTaskPopover(event: Event): void {
     return;
   }
   closeTaskPopover();
+}
+
+export function createTaskLogView(projectPath: string, label: string): TaskLogEntry {
+  const key = taskViewKey(projectPath, label);
+  const existing = taskLogViews.get(key);
+  if (existing) return existing;
+
+  const container = document.createElement('div');
+  container.className = 'terminal-container task-log-container';
+  el('terminalsEl').appendChild(container);
+  const terminal = new Terminal({
+    fontSize: terminalFontSize(),
+    rows: terminalInitialRows(),
+    fontFamily: "'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace",
+    theme: terminalTheme(),
+    minimumContrastRatio: terminalContrast(),
+    cursorBlink: false,
+    scrollback: 10000,
+    convertEol: true,
+    allowProposedApi: true,
+    macOptionClickForcesSelection: true,
+  });
+  const fitAddon = new FitAddon();
+  terminal.loadAddon(fitAddon);
+  terminal.loadAddon(new WebLinksAddon((_event, url) => { void window.api.openExternal(url); }));
+  terminal.loadAddon(new UnicodeGraphemesAddon());
+  terminal.unicode.activeVersion = '15';
+  terminal.open(container);
+  container.style.backgroundColor = terminalTheme().background as string;
+  // WebGL only while the log is on screen and within the page's budget (after terminal.open(): it needs the attached DOM).
+  pageGpu()?.register(gpuId(key), terminal, container);
+
+  terminal.onData(data => window.api.sendTaskInput(projectPath, label, data));
+  terminal.onResize(({ cols, rows }) => window.api.resizeTask(projectPath, label, cols, rows));
+  const isMac = platformIsMac(); // what the page global isMac was
+  const entry: TaskLogEntry = {
+    key, projectPath, label, terminal, fitAddon, element: container,
+    loading: false, outputMirror: '', queued: [],
+  };
+  keepTaskLog(entry);
+  terminal.loadAddon(createTerminalZoomAddon(entry, { mac: isMac }));
+  return entry;
 }
 
 export function updateTaskHeader(run: TaskRun | null | undefined): void {

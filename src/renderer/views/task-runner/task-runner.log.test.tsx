@@ -43,7 +43,7 @@ vi.mock('../../terminal/terminal-zoom', () => ({
   terminalInitialRows: () => 24,
   createTerminalZoomAddon: (entry: unknown, options: unknown) => { h.zoom.push([entry, options]); return { activate() {}, dispose() {} }; },
 }));
-vi.mock('../../terminal/platform', () => ({ platformIsMac: () => true }));
+vi.mock('../../terminal/terminal-manager', () => ({ platformIsMac: () => true }));
 vi.mock('../../terminal/terminal-gpu', () => ({ pageGpu: () => (h.gpu.present ? h.gpu : undefined) }));
 vi.mock('../../app/shell/core', () => ({ setActiveSession: vi.fn() }));
 vi.mock('../../app/shell/sidebar-controls', () => ({ refreshSidebar: vi.fn() }));
@@ -138,6 +138,13 @@ describe('createTaskLogView', () => {
     expect(api.sendTaskInput).toHaveBeenCalledWith('/p', 'dev', 'ls\r');
     got(terminal.resized)({ cols: 100, rows: 40 });
     expect(api.resizeTask).toHaveBeenCalledWith('/p', 'dev', 100, 40);
+  });
+
+  it('has no WebGL of its own: a page without a budget draws without', () => {
+    h.gpu.present = false;
+    createTaskLogView('/p', 'plain');
+    expect(h.gpu.register).not.toHaveBeenCalled();
+    expect(lastTerminal().addons).toHaveLength(4);
   });
 });
 

@@ -36,7 +36,7 @@ export interface CliRunDeps {
   };
   resolveShell(profileId: string): { path: string; args?: string[] };
   /** The transcript worker: the entries at the end of a session's transcript. */
-  transcripts: { recent(row: SessionRow, messages: number): Promise<{ entries: unknown[] }> };
+  transcripts: { recent(row: SessionRow, messages: number): Promise<{ entries: unknown[]; complete: boolean }> };
 }
 
 /** What a CLI run out of sight for a session needs. */
@@ -50,8 +50,8 @@ export interface CliRunContext {
   version: string;
   /** The session's commands, skills and MCP servers; none for a plain terminal. */
   entries: unknown[];
-  /** Reads the session's transcript, when it has one. */
-  readEntries: (() => Promise<unknown[]>) | undefined;
+  /** Reads the end of the session's transcript, as much of it as holds that many turns, when it has one. */
+  readEntries: ((turns: number) => Promise<unknown[]>) | undefined;
   launch: { shell: string; extraArgs: string[]; envFiles: string[]; accountPrefix: string };
   env: Record<string, string>;
 }

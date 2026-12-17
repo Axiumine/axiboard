@@ -3,7 +3,7 @@
 // The window's own save of a file (save-file-for-panel): any path, unlike a phone's.
 import type * as FsModule from 'fs';
 import type * as PathModule from 'path';
-import { saveProjectFile } from './remote-files';
+import { saveText } from './versioned-save';
 
 export interface PanelSaveOptions {
   /** Unsaved text kept for a file that is gone is written back, into a folder still there. */
@@ -18,9 +18,9 @@ interface PanelSaveDeps {
 }
 
 /**
- * With an `expectedVersion` the save is a phone's (saveProjectFile): it writes only when the file still has
- * the bytes that were read, and otherwise answers CHANGED with the version now on disk, writing nothing.
- * A panel that sends none writes what it has.
+ * With an `expectedVersion` the save writes only when the file still has the bytes that were read, and
+ * otherwise answers CHANGED with the version now on disk, writing nothing; the text has no size limit, as a
+ * plain write has none. A panel that sends no version writes what it has.
  */
 export function savePanelFile({ path, fs }: PanelSaveDeps, filePath: string, content: string, options: PanelSaveOptions | null | undefined): object {
   try {
@@ -32,7 +32,7 @@ export function savePanelFile({ path, fs }: PanelSaveDeps, filePath: string, con
     if (there && typeof options?.expectedVersion === 'string') {
       // Through a symbolic link to the file it points at, as a plain write does.
       const real = fs.realpathSync(resolved);
-      return saveProjectFile(path.dirname(real), path.basename(real), content, options.expectedVersion);
+      return saveText(real, content, options.expectedVersion);
     }
     fs.writeFileSync(resolved, content, 'utf8');
     return { ok: true };

@@ -111,3 +111,75 @@ test('a rename that fails removes the piece, and a piece that cannot be removed 
   for (const piece of fs.readdirSync(dir).filter((name) => name !== 'brief.md')) realRm.call(fs, path.join(dir, piece));
   assert.equal(fs.readFileSync(file, 'utf8'), 'old\n');
 });
+
+const busy = (code) => Object.assign(new Error(`${code}: resource busy or locked`), { code });
+
+test('a rename that fails while another program has the file is tried again after a short wait, and the file is whole', (t) => {
+  const dir = folder(t);
+  const file = path.join(dir, 'brief.md');
+  fs.writeFileSync(file, 'old\n');
+  const warned = t.mock.method(console, 'warn', () => {});
+  const real = fs.renameSync;
+  let tries = 0;
+  const rename = t.mock.method(fs, 'renameSync', (from, to) => {
+    tries += 1;
+    if (tries <= 2) throw busy(tries === 1 ? 'EPERM' : 'EBUSY');
+    return real.call(fs, from, to);
+  });
+  writeFileThrough(file, 'new\n');
+  assert.equal(rename.mock.callCount(), 3);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'new\n');
+  assert.deepEqual(names(dir), ['brief.md']);
+  assert.equal(warned.mock.callCount(), 0, 'a file that was freed in time is nothing to tell');
+});
+
+test('a file that stays in use is written where it is, with its mode, within a second, and no piece stays beside it', (t) => {
+  const dir = folder(t);
+  const file = path.join(dir, 'brief.md');
+  fs.writeFileSync(file, 'old\n');
+  if (process.platform !== 'win32') fs.chmodSync(file, 0o640);
+  const warned = t.mock.method(console, 'warn', () => {});
+  const rename = t.mock.method(fs, 'renameSync', () => { throw busy('EACCES'); });
+  const started = Date.now();
+  writeFileThrough(file, 'new\n');
+  assert.ok(Date.now() - started < 1000, 'the callers wait for the write: it is a fraction of a second');
+  assert.equal(rename.mock.callCount(), 6, 'the first try and five more');
+  assert.equal(fs.readFileSync(file, 'utf8'), 'new\n');
+  assert.deepEqual(names(dir), ['brief.md']);
+  if (process.platform !== 'win32') assert.equal(fs.statSync(file).mode & 0o777, 0o640);
+  assert.equal(warned.mock.callCount(), 1);
+  assert.match(String(warned.mock.calls[0].arguments[0]), /could not replace .*brief\.md by a new file \(EACCES\): written where it is/);
+});
+
+test('a file that is in use and cannot be written where it is either gives that error, and leaves no piece', (t) => {
+  const dir = folder(t);
+  const file = path.join(dir, 'brief.md');
+  fs.writeFileSync(file, 'old\n');
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(fs, 'renameSync', () => { throw busy('EPERM'); });
+  const real = fs.writeFileSync;
+  t.mock.method(fs, 'writeFileSync', (target, ...rest) => {
+    if (target === file) throw busy('EBUSY');
+    return real.call(fs, target, ...rest);
+  });
+  assert.throws(() => writeFileThrough(file, 'new\n'), { code: 'EBUSY' });
+  t.mock.restoreAll();
+  assert.deepEqual(names(dir), ['brief.md']);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'old\n');
+});
+
+test('a folder where the new file cannot be made, though the old one can be written, gets the text where it is', (t) => {
+  const dir = folder(t);
+  const file = path.join(dir, 'brief.md');
+  fs.writeFileSync(file, 'old\n');
+  t.mock.method(console, 'warn', () => {});
+  const real = fs.writeFileSync;
+  t.mock.method(fs, 'writeFileSync', (target, ...rest) => {
+    if (String(target).endsWith('.tmp')) throw busy('EACCES');
+    return real.call(fs, target, ...rest);
+  });
+  writeFileThrough(file, 'new\n');
+  t.mock.restoreAll();
+  assert.equal(fs.readFileSync(file, 'utf8'), 'new\n');
+  assert.deepEqual(names(dir), ['brief.md']);
+});

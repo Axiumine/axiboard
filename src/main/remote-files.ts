@@ -7,7 +7,6 @@
 // window's file browser (project-files.js); the window's own save
 // (save-file-for-panel) writes any path and stays off the phone.
 
-import crypto from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -22,6 +21,7 @@ import { FinishedUploads, UPLOAD_ID, UPLOAD_INTERRUPTED, dropPart, moveIntoPlace
 import * as projectSearch from './project-search';
 import type { ProjectEntry } from './project-files';
 import { resolveProjectEntry, isViewableFile, previewType, readProjectFile, listProjectDirectory, MAX_PREVIEW_BYTES } from './project-files';
+import { saveText } from './versioned-save';
 
 /** An Error from fs, which may carry a Node error code. */
 type CodedError = Error & { code?: string };
@@ -103,7 +103,7 @@ interface PhoneClient {
 
 /** The files a phone may reach, each action answering { ok, ... } or { ok: false, error }. */
 export interface PhoneFiles {
-  list(projectPath: string, relativePath: string): Failure | { ok: true; entries: ProjectEntry[] };
+  list(projectPath: string, relativePath: string): Promise<Failure | { ok: true; entries: ProjectEntry[] }>;
   read(projectPath: string, relativePath: string): Failure | ({ ok: true } & object);
   chunk(projectPath: string, relativePath: string, offset?: number): Failure | { ok: true; size: number; modified: number; base64: string };
   save(projectPath: string, relativePath: string, content: string, expectedVersion?: string): Failure | { ok: true; version: string };
@@ -225,13 +225,12 @@ export function createFolder(dir: unknown, name: unknown): { ok: true; path: str
   }
 }
 
-const sha1 = (data: string | Buffer): string => crypto.createHash('sha1').update(data).digest('hex');
-
 /**
  * Replace the text of a file that already exists inside the project. With
  * `expectedVersion` (the sha1 the phone got when it read the file) the save
  * happens only if the file still has those bytes; otherwise nothing is
- * written and the answer says CHANGED, with the version now on disk.
+ * written and the answer says CHANGED, with the version now on disk. The
+ * phone's texts are limited to what it can show (the window's are not).
  */
 export function saveProjectFile(projectPath: string, relativePath: string, content: unknown, expectedVersion?: unknown): { ok: true; version: string } | Failure {
   try {
@@ -245,12 +244,7 @@ export function saveProjectFile(projectPath: string, relativePath: string, conte
     const stat = fs.statSync(resolved);
     if (!stat.isFile()) return { ok: false, error: 'This is not a file' };
     if (!isViewableFile(resolved, stat) || !['text', 'html'].includes(previewType(resolved))) return { ok: false, error: 'This is not a text file' };
-    if (typeof expectedVersion === 'string') {
-      const current = sha1(fs.readFileSync(resolved));
-      if (current !== expectedVersion) return { ok: false, code: 'CHANGED', error: 'The file changed on the computer', version: current };
-    }
-    fs.writeFileSync(resolved, content, 'utf8');
-    return { ok: true, version: sha1(Buffer.from(content, 'utf8')) };
+    return saveText(resolved, content, typeof expectedVersion === 'string' ? expectedVersion : undefined);
   } catch (err) {
     return { ok: false, error: errorMessage(err) };
   }
@@ -393,9 +387,9 @@ export function createPhoneFiles({ roots, readRoots = () => [], shell, uploadsDi
   }
 
   return {
-    list(projectPath, relativePath) {
+    async list(projectPath, relativePath) {
       if (!known(projectPath)) return refused;
-      try { return { ok: true, entries: listProjectDirectory(projectPath, relativePath) }; } catch (err) { return { ok: false, error: errorMessage(err) }; }
+      try { return { ok: true, entries: await listProjectDirectory(projectPath, relativePath) }; } catch (err) { return { ok: false, error: errorMessage(err) }; }
     },
     read: (projectPath, relativePath) => (readable(projectPath) ? readProjectFileForPhone(projectPath, relativePath) : refused),
     /** Any file, not only one the phone can show: a piece of it, to download. */

@@ -139,9 +139,9 @@ test('the last piece of the hundred uploads kept is answered again, and an older
 
 // --- listing and locating ---
 
-test('a folder that is not there cannot be listed', (t) => {
+test('a folder that is not there cannot be listed', async (t) => {
   const { dir, phone } = phoneFor(t);
-  const answer = phone.list(dir, 'missing');
+  const answer = await phone.list(dir, 'missing');
   assert.equal(answer.ok, false);
   assert.equal(typeof answer.error, 'string');
 });

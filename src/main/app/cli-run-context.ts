@@ -7,12 +7,14 @@
 // Moved from main.ts, whose state is read through `get` when it is asked for.
 import { homedir } from 'node:os';
 import { basename } from 'node:path';
+import { turnsFromEntries } from '../prompt-improver';
 import type { CliRunContext, CliRunDeps } from './cli-run-context-types';
 
 type Catalog = ReturnType<CliRunDeps['commandCatalog']['forSession']>;
+type SessionRowOf = NonNullable<ReturnType<CliRunDeps['getCachedSession']>>;
 
-/** The messages at the end of the transcript the prompt improver may read; its recent turns are at most 20, each of one or more of them. */
-const RECENT_MESSAGES = 100;
+/** How many messages at the end of the transcript the prompt improver reads first; its turns may be made of more of them, and it asks for twice as many again. */
+const FIRST_MESSAGES = 100;
 
 const reason = (err: unknown): string => (err as Error).message;
 
@@ -64,6 +66,18 @@ function recordOf(deps: CliRunDeps, sessionId: string) {
   return { row: deps.getCachedSession(id), projectId };
 }
 
+/**
+ * The entries at the end of a session's transcript that hold `turns` turns of the conversation: an agent that works alone
+ * can fill a hundred messages with one turn, and the turns before it, with the user's words, are further back. The first
+ * of the turns read may be cut at its start, so one more than wanted is looked for; the whole transcript is the last word.
+ */
+async function recentEntries(deps: CliRunDeps, row: SessionRowOf, turns: number): Promise<unknown[]> {
+  for (let messages = FIRST_MESSAGES; ; messages *= 2) {
+    const { entries, complete } = await deps.transcripts.recent(row, messages);
+    if (complete || turnsFromEntries(entries, turns + 1).length > turns) return entries;
+  }
+}
+
 function createCliRunContext(get: () => CliRunDeps) {
   /** `hint` is the caller's idea of the session's CLI, for one main does not know yet. */
   return async function contextOf(sessionId: string, hint: string | null): Promise<CliRunContext> {
@@ -79,7 +93,7 @@ function createCliRunContext(get: () => CliRunDeps) {
       projectPath,
       project: basename(projectPath),
       ...commandsOf(deps, context),
-      readEntries: row ? async () => (await deps.transcripts.recent(row, RECENT_MESSAGES)).entries : undefined,
+      readEntries: row ? (turns) => recentEntries(deps, row, turns) : undefined,
       launch: { shell: shell.path, extraArgs: shell.args, envFiles: files, accountPrefix: accountPrefix(deps, shell.path, sessionId, projectId) },
       env: { ...deps.cleanPtyEnv, ...Object.fromEntries(Object.entries(variables).filter(([name]) => !deps.isTokenVar(name))) } as Record<string, string>,
     };

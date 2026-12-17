@@ -66,3 +66,41 @@ test('a folder that cannot be taken away is told to onError, and the error of th
   t.mock.restoreAll();
   assert.equal(fs.existsSync(dir), true);
 });
+
+test('a way with nothing above it, as a drive that is not there, ends at its top: the loop stops and mkdir gives its error', (t) => {
+  const top = path.parse(os.tmpdir()).root;
+  const looked = [];
+  // Nothing exists, not even the top; either way of asking says so, and a walk that does not stop is cut.
+  const look = (at) => {
+    looked.push(at);
+    if (looked.length > 100) throw new Error('the walk up never ends');
+  };
+  t.mock.method(fs, 'existsSync', (at) => { look(at); return false; });
+  t.mock.method(fs, 'lstatSync', (at) => { look(at); throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' }); });
+  t.mock.method(fs, 'mkdirSync', () => { throw Object.assign(new Error('ENOENT: no such drive'), { code: 'ENOENT' }); });
+  const removed = [];
+  t.mock.method(fs, 'rmSync', (at) => removed.push(at));
+  assert.throws(() => makeFolder(path.join(top, 'gone', 'project'), () => {}, never), { code: 'ENOENT' });
+  assert.equal(looked.at(-1), path.join(top, 'gone'), 'it looked up to the top and no further');
+  assert.deepEqual(removed, [path.join(top, 'gone')], 'the top itself is never taken away');
+});
+
+test('a link that leads nowhere is there: it is not made again, and what the user made is not taken away', { skip: process.platform === 'win32' }, (t) => {
+  const base = folder(t);
+  const link = path.join(base, 'link');
+  fs.symlinkSync(path.join(base, 'nowhere'), link);
+  assert.throws(() => makeFolder(link, () => {}, never), Error);
+  assert.equal(fs.readlinkSync(link), path.join(base, 'nowhere'));
+  assert.throws(() => makeFolder(path.join(link, 'deeper'), () => {}, never), Error);
+  assert.equal(fs.readlinkSync(link), path.join(base, 'nowhere'));
+});
+
+test('a folder that cannot be looked at is there too, and an error other than a missing name makes nothing missing', (t) => {
+  const base = folder(t);
+  const dir = path.join(base, 'project');
+  t.mock.method(fs, 'lstatSync', () => { throw Object.assign(new Error('EACCES'), { code: 'EACCES' }); });
+  const removed = [];
+  t.mock.method(fs, 'rmSync', (at) => removed.push(at));
+  assert.throws(() => makeFolder(dir, () => { throw new Error('no'); }, never), { message: 'no' });
+  assert.deepEqual(removed, []);
+});

@@ -190,6 +190,26 @@ test('a replace is given a deadline and a gate, and it is not ended while a writ
   assert.equal(replaceGate.beginWrite(workerData.gate), false, 'it writes nothing more');
 });
 
+test('a write that does not end is waited for ten seconds more, and then the worker is ended with the counts and a word on the last file', async (t) => {
+  const made = fakeWorkers(t);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let answer = null;
+  const running = search.replace(here, { query: 'a', replace: 'b' }).then((result) => { answer = result; });
+  const { workerData } = made[0].options;
+  replaceGate.endWrite(workerData.gate, 0);
+  assert.equal(replaceGate.beginWrite(workerData.gate), true);
+  t.mock.timers.tick(65_000);
+  // A tick runs a timer once: each of the polls of 50 ms is its own.
+  for (let poll = 0; poll < 199; poll += 1) t.mock.timers.tick(50);
+  await Promise.resolve();
+  assert.equal(made[0].terminated, 0, 'still inside the ten seconds');
+  assert.equal(answer, null);
+  t.mock.timers.tick(50);
+  assert.equal(made[0].terminated, 1, 'the worker is ended though its write did not');
+  await running;
+  assert.deepEqual(answer, { ok: true, replaced: 0, files: 0, skipped: [], timedOut: true, lastFileUnsure: true });
+});
+
 test('a replace whose worker answers keeps the answer, and its timer is cleared', async (t) => {
   const made = fakeWorkers(t);
   t.mock.timers.enable({ apis: ['setTimeout'] });

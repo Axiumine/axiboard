@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
+import { mapLimit } from './disk-usage';
 import { createPreviewAssetUrl } from './preview-assets';
 
 /** The Electron shell calls the file actions use. */
@@ -37,6 +38,8 @@ interface PreviewOptions {
   withVersion?: boolean;
 }
 
+const fsp = fs.promises;
+
 export const MAX_PREVIEW_BYTES = 2 * 1024 * 1024;
 export const MAX_MEDIA_PREVIEW_BYTES = 32 * 1024 * 1024;
 const IMAGE_MIME_TYPES: Record<string, string> = {
@@ -45,7 +48,7 @@ const IMAGE_MIME_TYPES: Record<string, string> = {
   '.bmp': 'image/bmp', '.ico': 'image/x-icon', '.avif': 'image/avif',
 };
 
-const sha1Hex = (bytes: Buffer): string => crypto.createHash('sha1').update(bytes).digest('hex');
+export const sha1Hex = (bytes: Buffer): string => crypto.createHash('sha1').update(bytes).digest('hex');
 
 export function previewType(filePath: string): PreviewType {
   const ext = path.extname(filePath).toLowerCase();
@@ -96,46 +99,73 @@ export function resolveProjectEntry(projectPath: string, relativePath: string = 
   return { root, resolved };
 }
 
-export function isViewableFile(filePath: string, stat: fs.Stats): boolean {
+/** How many bytes at the start of a text file are looked at for a NUL, which a text does not have. */
+const SAMPLE_BYTES = 8192;
+
+/** How many entries of a folder are looked at at once. */
+const LIST_AT_ONCE = 8;
+
+/** What the name and the stat say of whether a file can be previewed: true or false, or null when its first bytes must be read to know. */
+function viewableBy(filePath: string, stat: fs.Stats): boolean | null {
   if (!stat.isFile() || stat.size > previewLimit(filePath)) return false;
   if (['image', 'pdf', 'pptx'].includes(previewType(filePath))) return true;
   if (BINARY_EXTENSIONS.has(path.extname(filePath).toLowerCase())) return false;
-  if (!stat.size) return true;
+  return stat.size ? null : true;
+}
 
-  const sampleSize = Math.min(stat.size, 8192);
-  const sample = Buffer.allocUnsafe(sampleSize);
+export function isViewableFile(filePath: string, stat: fs.Stats): boolean {
+  const known = viewableBy(filePath, stat);
+  if (known !== null) return known;
+  const sample = Buffer.allocUnsafe(Math.min(stat.size, SAMPLE_BYTES));
   const fd = fs.openSync(filePath, 'r');
   try {
-    fs.readSync(fd, sample, 0, sampleSize, 0);
+    fs.readSync(fd, sample, 0, sample.length, 0);
   } finally {
     fs.closeSync(fd);
   }
   return !sample.includes(0);
 }
 
-export function listProjectDirectory(projectPath: string, relativePath: string = ''): ProjectEntry[] {
+/** isViewableFile without stopping the app while the start of the file is read. */
+async function isViewableFileAsync(filePath: string, stat: fs.Stats): Promise<boolean> {
+  const known = viewableBy(filePath, stat);
+  if (known !== null) return known;
+  const sample = Buffer.allocUnsafe(Math.min(stat.size, SAMPLE_BYTES));
+  const handle = await fsp.open(filePath, 'r');
+  try {
+    await handle.read(sample, 0, sample.length, 0);
+  } finally {
+    await handle.close();
+  }
+  return !sample.includes(0);
+}
+
+async function entryOf(root: string, resolved: string, dirent: fs.Dirent): Promise<ProjectEntry> {
+  const absolutePath = path.join(resolved, dirent.name);
+  const stat = await fsp.lstat(absolutePath);
+  const type: ProjectEntry['type'] = stat.isDirectory() ? 'directory' : stat.isFile() ? 'file' : 'other';
+  let viewable = false;
+  if (type === 'file') {
+    try { viewable = await isViewableFileAsync(absolutePath, stat); } catch { /* a file that cannot be read is not one to preview */ }
+  }
+  return {
+    name: dirent.name,
+    relativePath: path.relative(root, absolutePath),
+    type,
+    size: stat.size,
+    viewable,
+    previewType: viewable ? previewType(absolutePath) : null,
+  };
+}
+
+/** The entries of a folder, folders first, then by name; a few are looked at at once, and the app keeps answering meanwhile. */
+export async function listProjectDirectory(projectPath: string, relativePath: string = ''): Promise<ProjectEntry[]> {
   const { root, resolved } = resolveProjectEntry(projectPath, relativePath);
-  const directoryStat = fs.lstatSync(resolved);
+  const directoryStat = await fsp.lstat(resolved);
   if (!directoryStat.isDirectory()) throw new Error('Path is not a directory');
 
-  return fs.readdirSync(resolved, { withFileTypes: true }).map(dirent => {
-    const absolutePath = path.join(resolved, dirent.name);
-    const stat = fs.lstatSync(absolutePath);
-    const entryRelativePath = path.relative(root, absolutePath);
-    const type: ProjectEntry['type'] = stat.isDirectory() ? 'directory' : stat.isFile() ? 'file' : 'other';
-    let viewable = false;
-    if (type === 'file') {
-      try { viewable = isViewableFile(absolutePath, stat); } catch {}
-    }
-    return {
-      name: dirent.name,
-      relativePath: entryRelativePath,
-      type,
-      size: stat.size,
-      viewable,
-      previewType: viewable ? previewType(absolutePath) : null,
-    };
-  }).sort((a, b) => {
+  const dirents = await fsp.readdir(resolved, { withFileTypes: true });
+  return (await mapLimit(dirents, LIST_AT_ONCE, (dirent) => entryOf(root, resolved, dirent))).sort((a, b) => {
     if (a.type === 'directory' && b.type !== 'directory') return -1;
     if (a.type !== 'directory' && b.type === 'directory') return 1;
     return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });

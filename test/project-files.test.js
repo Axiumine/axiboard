@@ -204,8 +204,11 @@ test('an entry that cannot be looked at stops the listing with its error, and a 
   t.mock.restoreAll();
   const lstat = fs.promises.lstat;
   t.mock.method(fs.promises, 'lstat', async (file, ...rest) => {
-    if (String(file).endsWith('b.txt')) throw Object.assign(new Error('ENOENT: gone'), { code: 'ENOENT' });
+    if (String(file).endsWith('b.txt')) throw Object.assign(new Error(code), { code });
     return lstat.call(fs.promises, file, ...rest);
   });
-  await assert.rejects(listProjectDirectory(root), { code: 'ENOENT' });
+  let code = 'EACCES';
+  await assert.rejects(listProjectDirectory(root), { code: 'EACCES' });
+  code = 'ENOENT';
+  assert.deepEqual((await listProjectDirectory(root)).map(entry => entry.name), ['a.txt'], 'one that went away since the folder was read is left out');
 });

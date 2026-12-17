@@ -140,9 +140,14 @@ async function isViewableFileAsync(filePath: string, stat: fs.Stats): Promise<bo
   return !sample.includes(0);
 }
 
-async function entryOf(root: string, resolved: string, dirent: fs.Dirent): Promise<ProjectEntry> {
+/** One entry of a folder, or null when it went away since the folder was read, as a program's temporary files do. */
+async function entryOf(root: string, resolved: string, dirent: fs.Dirent): Promise<ProjectEntry | null> {
   const absolutePath = path.join(resolved, dirent.name);
-  const stat = await fsp.lstat(absolutePath);
+  const stat = await fsp.lstat(absolutePath).catch((err: unknown) => {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw err;
+  });
+  if (!stat) return null;
   const type: ProjectEntry['type'] = stat.isDirectory() ? 'directory' : stat.isFile() ? 'file' : 'other';
   let viewable = false;
   if (type === 'file') {
@@ -165,7 +170,8 @@ export async function listProjectDirectory(projectPath: string, relativePath: st
   if (!directoryStat.isDirectory()) throw new Error('Path is not a directory');
 
   const dirents = await fsp.readdir(resolved, { withFileTypes: true });
-  return (await mapLimit(dirents, LIST_AT_ONCE, (dirent) => entryOf(root, resolved, dirent))).sort((a, b) => {
+  const entries = await mapLimit(dirents, LIST_AT_ONCE, (dirent) => entryOf(root, resolved, dirent));
+  return entries.filter((entry) => entry !== null).sort((a, b) => {
     if (a.type === 'directory' && b.type !== 'directory') return -1;
     if (a.type !== 'directory' && b.type === 'directory') return 1;
     return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });

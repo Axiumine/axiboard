@@ -11,17 +11,16 @@
 
 import crypto from 'crypto';
 import http from 'http';
-import type { AddressInfo } from 'net';
 import type { NetworkInterfaceInfo } from 'os';
-import { WebSocketServer } from 'ws';
-import type { WebSocket } from 'ws';
+import type { Duplex } from 'stream';
 import { PROTOCOL_VERSION, toBase64, encodeUtf8 } from '../../shared/src/remote-protocol';
+import { createListener } from './remote-listener';
+import type { Socket } from './remote-listener';
 import type { createRemoteApi } from './remote-api';
 import type { createRemoteAuth, KeyPair, RemoteDevice } from './remote-auth';
 
 export const WS_PATH = '/remote';
 const HANDSHAKE_TIMEOUT_MS = 10_000;
-const HEARTBEAT_MS = 30_000;
 const MAX_FRAME_BYTES = 16 * 1024 * 1024;
 // projects-changed fires several times a minute per running session; a phone
 // gets it at most this often.
@@ -74,8 +73,6 @@ export interface RemoteStatus {
   error: string | null;
   clients: { id: string; name: string }[];
 }
-
-type Socket = WebSocket & { isAlive?: boolean };
 
 interface Client {
   ws: Socket;
@@ -155,15 +152,6 @@ export function admits({ remoteAddress, given, key }: { remoteAddress?: string; 
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-/** Ends the connections that did not answer the last ping, and pings the others. */
-function beat(sockets: Iterable<Socket>): void {
-  for (const ws of sockets) {
-    if (!ws.isAlive) { ws.terminate(); continue; }
-    ws.isAlive = false;
-    try { ws.ping(); } catch {}
-  }
-}
-
 export function createRemoteServer({ protocol, auth, api, log, appVersion, desktopName, accessKey = () => null, routes = () => ({}), onStatus = () => {}, onClientClosed = () => {} }: {
   protocol: RemoteProtocol;
   auth: ReturnType<typeof createRemoteAuth>;
@@ -176,9 +164,6 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
   onStatus?: (status: RemoteStatus) => void;
   onClientClosed?: (handle: ClientHandle) => void;
 }) {
-  let httpServer: http.Server | null = null;
-  let wss: WebSocketServer | null = null;
-  let heartbeat: ReturnType<typeof setInterval> | null = null;
   let state: { running: boolean; port: number | null; error: string | null } = { running: false, port: null, error: null };
   const clients = new Set<Client>(); // { ws, channel, device, lastProjectsChangedAt, pendingProjectsReason, projectsTimer }
 
@@ -285,73 +270,52 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
     ws.on('error', (err) => log.warn(`[remote] ${remote}: ${err.message}`));
   }
 
+  /** Whether an upgrade request may become a WebSocket: the socket's path, and the access key when there is one. */
+  function admit(req: http.IncomingMessage, socket: Duplex): boolean {
+    const url = new URL(req.url as string, 'http://x');
+    if (url.pathname !== WS_PATH) { socket.destroy(); return false; }
+    if (!admits({ remoteAddress: req.socket.remoteAddress, given: url.searchParams.get('k'), key: accessKey() })) {
+      log.warn(`[remote] ${req.socket.remoteAddress}: no access key`);
+      socket.destroy();
+      return false;
+    }
+    return true;
+  }
+
+  /**
+   * The sockets and the server they belong to (remote-listener.ts). It hands
+   * an upgrade to `admit`, and a WebSocket it accepted to handleConnection.
+   */
+  const listener = createListener({ log, maxPayload: MAX_FRAME_BYTES, admit, onConnection: handleConnection });
+
   /** Start listening on every interface. Resolves with the status. */
-  function start(port: number): Promise<RemoteStatus> {
-    if (state.running) return Promise.resolve(status());
-    return new Promise((resolve) => {
-      httpServer = http.createServer((req, res) => {
-        res.writeHead(404, { 'Content-Type': 'text/plain' });
-        res.end('Not found\n');
-      });
-      wss = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME_BYTES });
-      wss.on('connection', handleConnection);
-      httpServer.on('upgrade', (req, socket, head) => {
-        const url = new URL(req.url as string, 'http://x');
-        if (url.pathname !== WS_PATH) { socket.destroy(); return; }
-        if (!admits({ remoteAddress: req.socket.remoteAddress, given: url.searchParams.get('k'), key: accessKey() })) {
-          log.warn(`[remote] ${req.socket.remoteAddress}: no access key`);
-          socket.destroy();
-          return;
-        }
-        wss!.handleUpgrade(req, socket, head, (ws) => wss!.emit('connection', ws, req));
-      });
-      httpServer.once('error', (err: NodeJS.ErrnoException) => {
-        const error = err.code === 'EADDRINUSE' ? `Port ${port} is already in use` : err.message;
-        // Retried every few seconds while the port is busy: say it once.
-        if (state.error !== error) log.error(`[remote] could not listen on ${port}: ${err.message}`);
-        state = { running: false, port, error };
-        httpServer = null;
-        wss = null;
-        reportStatus();
-        resolve(status());
-      });
-      httpServer.listen(port, '0.0.0.0', () => {
-        state = { running: true, port: (httpServer!.address() as AddressInfo).port, error: null };
-        heartbeat = setInterval(() => { beat(wss!.clients as Set<Socket>); }, HEARTBEAT_MS);
-        log.info(`[remote] listening on port ${state.port}`);
-        reportStatus();
-        resolve(status());
-      });
-    });
+  async function start(port: number): Promise<RemoteStatus> {
+    if (state.running) return status();
+    const started = await listener.start(port);
+    if ('error' in started) {
+      // Retried every few seconds while the port is busy: say it once.
+      if (state.error !== started.error) log.error(`[remote] could not listen on ${port}: ${started.error}`);
+      state = { running: false, port, error: started.error };
+    } else {
+      state = { running: true, port: started.port, error: null };
+      log.info(`[remote] listening on port ${started.port}`);
+    }
+    reportStatus();
+    return status();
   }
 
   /** Stop listening and disconnect every phone. */
-  function stop(): Promise<RemoteStatus> {
-    if (!httpServer) {
-      state = { running: false, port: null, error: null };
-      reportStatus();
-      return Promise.resolve(status());
-    }
-    clearInterval(heartbeat as ReturnType<typeof setInterval>);
-    heartbeat = null;
+  async function stop(): Promise<RemoteStatus> {
     for (const client of [...clients]) closeClient(client, CLOSE.SHUTDOWN, 'Remote access turned off');
     for (const client of clients) {
       try { onClientClosed(client.handle); } catch (err) { log.error('[remote] cleanup on stop failed', err); }
     }
     clients.clear();
-    for (const ws of wss!.clients) { try { ws.terminate(); } catch {} }
-    const closing = httpServer;
-    httpServer = null;
-    wss = null;
-    return new Promise((resolve) => {
-      closing.close(() => {
-        state = { running: false, port: null, error: null };
-        log.info('[remote] stopped');
-        reportStatus();
-        resolve(status());
-      });
-      closing.closeAllConnections?.();
-    });
+    const wasListening = await listener.stop();
+    state = { running: false, port: null, error: null };
+    if (wasListening) log.info('[remote] stopped');
+    reportStatus();
+    return status();
   }
 
   /** Disconnect a device's open connections, after it is revoked. */

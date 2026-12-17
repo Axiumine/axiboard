@@ -118,7 +118,7 @@ export function discoverShellProfiles(wslList = ''): ShellProfile[] {
 
 const isWslProfile = (profile: ShellProfile): boolean => profile.id.startsWith('wsl:');
 
-// wsl.exe has answered once: the distributions of the kept list are those of the computer.
+// wsl.exe has answered once, if only that it has none to list: the distributions of the kept list are those of the computer.
 let _wslAnswered = false;
 
 /**
@@ -130,9 +130,12 @@ export async function discoverShellProfilesAsync(known: readonly ShellProfile[] 
   const list = await new Promise<string | null>((resolve) => {
     // From System32, not from the PATH: nothing a folder of the PATH holds may stand in for it.
     const wsl = path.join(process.env.SystemRoot || 'C:\\WINDOWS', 'System32', 'wsl.exe');
-    childProcess.execFile(wsl, ['--list', '--quiet'], { timeout: 5000, encoding: 'utf8', windowsHide: true }, (err, stdout) => resolve(err ? null : stdout));
+    childProcess.execFile(wsl, ['--list', '--quiet'], { timeout: 5000, encoding: 'utf8', windowsHide: true }, (err, stdout) => {
+      // An exit code is an answer (no WSL, no distribution); a wsl.exe that did not start or was stopped for its time gave none.
+      _wslAnswered ||= !err || typeof err.code === 'number';
+      resolve(err ? null : stdout);
+    });
   });
-  _wslAnswered ||= list !== null;
   const profiles = discoverShellProfiles(list ?? '');
   return list === null ? profiles.concat(known.filter(isWslProfile)) : profiles;
 }

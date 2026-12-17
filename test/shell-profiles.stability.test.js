@@ -238,6 +238,17 @@ test('until wsl.exe has answered, the choices of a phone ask it again', async (t
   assert.deepEqual(ids(await phone), ['cmd', 'wsl:Ubuntu']);
 });
 
+test('a wsl.exe that ends with an error has answered: the choices of a phone do not ask it every time', async (t) => {
+  fakeFiles(t, [CMD]);
+  const wsl = heldWsl(t);
+  const shells = load('win32');
+  const first = shells.refreshShellProfiles();
+  wsl.asked.at(-1)(Object.assign(new Error('Command failed'), { code: 1 }));
+  await first;
+  assert.deepEqual(ids(await shells.shellProfileChoices(null)), ['cmd']);
+  assert.equal(wsl.asked.length, 1, 'no WSL on this computer, and it was said once');
+});
+
 test('the WSL shell the global settings name is among the choices, listed or not, and once', async (t) => {
   fakeFiles(t, [CMD]);
   const wsl = heldWsl(t);

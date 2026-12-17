@@ -66,7 +66,7 @@ const READ_COMMANDS = new Set([
   'cat-file', 'check-ignore', 'check-ref-format',
 ]);
 // Of those, the reads that go through a history or a tree and can take minutes on a large one.
-const LONG_READ_COMMANDS = new Set(['log', 'status', 'diff', 'show', 'blame', 'cat-file']);
+const LONG_READ_COMMANDS = new Set(['log', 'status', 'ls-files', 'diff', 'show', 'blame', 'cat-file']);
 // The commands that read or write by what follows them.
 const READ_BY_ARGUMENTS = new Map<string, (rest: string[]) => boolean>([
   ['worktree', rest => rest[0] === 'list'],

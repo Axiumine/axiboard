@@ -101,7 +101,7 @@ test('a git that fails after the limit was reached is not heard twice', skipWind
 test('the limit of a quick read is a minute, and run, runRaw and runCapture reject with the error when it is over', skipWindows, async () => {
   fakeGit('exec sleep 30');
   mock.timers.enable({ apis: ['setTimeout'] });
-  for (const call of [() => exec.run(['rev-parse', 'HEAD'], tmp()), () => exec.runRaw(['ls-files'], tmp()), () => exec.runCapture(['rev-list', 'HEAD'], tmp())]) {
+  for (const call of [() => exec.run(['rev-parse', 'HEAD'], tmp()), () => exec.runRaw(['for-each-ref'], tmp()), () => exec.runCapture(['rev-list', 'HEAD'], tmp())]) {
     const pending = call();
     const caught = assert.rejects(pending, error => error.code === 'ETIMEDOUT' && /^git [\w-]+ did not answer within 60 s$/.test(error.message));
     mock.timers.tick(exec.GIT_READ_TIMEOUT_MS - 1);
@@ -114,7 +114,7 @@ test('the limit of a quick read is a minute, and run, runRaw and runCapture reje
 test('a read that goes through a history or a tree has five minutes, which a log --follow, a status and a big diff can need', skipWindows, async () => {
   fakeGit('exec sleep 30');
   mock.timers.enable({ apis: ['setTimeout'] });
-  const reads = [['log', '--follow', '--', 'a'], ['status', '--porcelain'], ['diff', 'HEAD'], ['show', 'HEAD'], ['blame', 'a'], ['cat-file', '-p', 'HEAD:a'], ['-C', '.', '--no-optional-locks', 'log']];
+  const reads = [['log', '--follow', '--', 'a'], ['status', '--porcelain'], ['ls-files', '--others'], ['diff', 'HEAD'], ['show', 'HEAD'], ['blame', 'a'], ['cat-file', '-p', 'HEAD:a'], ['-C', '.', '--no-optional-locks', 'log']];
   for (const args of reads) {
     let heard = null;
     exec.execGit(args, tmp(), err => { heard = err; });

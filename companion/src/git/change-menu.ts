@@ -6,14 +6,17 @@
 
 import { discardTargets, ignoreOptions, inTarget, type ChangeTarget } from '@axiboard/shared/git-change-actions';
 
-import type { Change } from './model';
+import { isFolderEntry, type Change } from './model';
 import type { Section } from './staging';
 
 export type ChangeMenuAction = 'stage' | 'unstage' | 'discard' | 'ignore' | 'untrack';
 export type ChangeMenuEntry = { action: ChangeMenuAction; label: string; destructive?: boolean };
 
-/** What the computer can do: staging, discarding, editing .gitignore. */
-export type ChangeMenuCan = { stage: boolean; discard: boolean; ignore: boolean };
+/**
+ * What the computer can do: staging, discarding, editing .gitignore. `folded`: its list is the short one, where it does
+ * not discard a folder's row whole.
+ */
+export type ChangeMenuCan = { stage: boolean; discard: boolean; ignore: boolean; folded?: boolean };
 
 /** The changes of `section` a row stands for: the file itself, or what a folder holds. */
 export function sectionChangesIn(section: Section, target: ChangeTarget): Change[] {
@@ -27,13 +30,12 @@ export function changeMenu(section: Section, target: ChangeTarget, all: Change[]
       ? { action: 'stage', label: section.key === 'merge' ? 'Stage (Mark as Resolved)' : 'Stage Changes' }
       : { action: 'unstage', label: 'Unstage Changes' });
   }
-  if (section.key === 'changes' && can.discard && discardTargets(all, target).length) {
+  if (section.key === 'changes' && can.discard && !(can.folded && isFolderEntry(target.path)) && discardTargets(all, target).length) {
     entries.push({ action: 'discard', label: 'Discard Changes…', destructive: true });
   }
   if (can.ignore && section.key !== 'merge') {
     const options = ignoreOptions(all, target);
-    // A path ending in "/" is a row that stands for a whole folder.
-    if (options.ignore) entries.push({ action: 'ignore', label: target.path.endsWith('/') ? 'Add Folder to .gitignore' : 'Add to .gitignore' });
+    if (options.ignore) entries.push({ action: 'ignore', label: isFolderEntry(target.path) ? 'Add Folder to .gitignore' : 'Add to .gitignore' });
     if (options.untrack) entries.push({ action: 'untrack', label: 'Add to .gitignore and Remove from Git…', destructive: true });
   }
   return entries;

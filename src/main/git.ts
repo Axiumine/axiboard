@@ -2,24 +2,18 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // git.js — the few git commands Axiboard runs itself, for project worktrees.
 //
-// Every call goes through execFile with an argv array and no shell, so a path
-// or branch name can never be read as shell syntax. Errors carry git's stderr
-// as their message. Nothing here is used unless a project attaches a folder
-// "on a branch", opens the Git tab, or manages worktrees in the Worktrees tab.
+// Every call goes through git-exec.ts: execFile with an argv array and no
+// shell, so a path or branch name can never be read as shell syntax. Errors
+// carry git's stderr as their message. Nothing here is used unless a project
+// attaches a folder "on a branch", opens the Git tab, or manages worktrees in
+// the Worktrees tab.
 
-import cp from 'child_process';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-
-const MAX_BUFFER = 4 * 1024 * 1024;
-
-/** An error from a git command: git's stderr is the message. */
-interface GitError extends Error {
-  code?: string | number | null;
-  stderr?: string;
-  stdout?: string;
-}
+import { didNotAnswer, execGit, readStatus, run, runCapture, runRaw, runWithInput } from './git-exec';
+import type { GitError } from './git-exec';
+import { untrackedLineCounts } from './git-untracked-stats';
 
 /** What one entry of `git status --porcelain=v1 -z` says about a path. */
 type ChangeStatus = 'modified' | 'conflicted' | 'untracked' | 'renamed' | 'deleted' | 'added';
@@ -37,79 +31,29 @@ type DiffSide = 'unstaged' | 'staged';
 
 const errorMessage = (err: unknown): string => String((err as { message?: unknown } | null | undefined)?.message || '');
 
-// Every git call: never hang on a credential prompt, never take the index
-// lock just to refresh stat data (a status here must not collide with the
-// user's own git add), and messages in English, since some errors are
-// recognised by their text.
-function gitEnv(): NodeJS.ProcessEnv {
-  return { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C' };
-}
 const MAX_DIFF_LENGTH = 256 * 1024;
-const MAX_UNTRACKED_STAT_BYTES = 2 * 1024 * 1024;
 
-/** Run git; `done` hears how it ended. */
-function execGit(args: string[], cwd: string | undefined, done: (err: cp.ExecFileException | null, stdout: string, stderr: string) => void): void {
-  cp.execFile('git', args, { cwd, maxBuffer: MAX_BUFFER, env: gitEnv() }, done);
-}
+/** `git status` as the Git tab reads it: every untracked file by name. */
+const STATUS_ARGS: string[] = ['status', '--porcelain=v1', '-z', '--untracked-files=all'];
 
-/** What a git command that failed rejects with: git's own words, and its exit code and error output. */
-function gitError(args: string[], err: cp.ExecFileException, stderr: string): GitError {
-  const error: GitError = new Error(String(stderr || err.message).trim() || `git ${args[0]} failed`);
-  error.code = err.code;
-  error.stderr = String(stderr || '');
-  return error;
-}
-
-function run(args: string[], cwd?: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    execGit(args, cwd, (err, stdout, stderr) => {
-      if (err) {
-        reject(gitError(args, err, stderr));
-        return;
-      }
-      resolve(String(stdout).trim());
-    });
-  });
-}
-
-/** Run git without trimming its output. Some machine-readable formats use NULs. */
-function runRaw(args: string[], cwd: string | undefined, { allowExitCodes = [] }: { allowExitCodes?: (string | number)[] } = {}): Promise<string> {
-  return new Promise((resolve, reject) => {
-    execGit(args, cwd, (err, stdout, stderr) => {
-      if (!err || allowExitCodes.includes(err.code as string | number)) {
-        resolve(String(stdout));
-        return;
-      }
-      const error = gitError(args, err, stderr);
-      error.stdout = String(stdout || '');
-      reject(error);
-    });
-  });
-}
-
-/** Run git and keep both streams: a few commands report on stderr even when they succeed. */
-function runCapture(args: string[], cwd: string): Promise<{ stdout: string; stderr: string }> {
-  return new Promise((resolve, reject) => {
-    execGit(args, cwd, (err, stdout, stderr) => {
-      if (err) {
-        reject(gitError(args, err, stderr));
-        return;
-      }
-      resolve({ stdout: String(stdout), stderr: String(stderr) });
-    });
-  });
-}
-
+/** The output of git, or `fallback` when git says no. A git that did not answer in time is not a no: it rejects. */
 async function runOr(args: string[], cwd: string, fallback = ''): Promise<string> {
-  try { return await runRaw(args, cwd); } catch { return fallback; }
+  try { return await runRaw(args, cwd); } catch (err) {
+    if (didNotAnswer(err)) throw err;
+    return fallback;
+  }
 }
 
 async function version(): Promise<string | null> {
   try { return await run(['--version']); } catch { return null; }
 }
 
-async function isGitRepo(dir: string): Promise<boolean> {
-  try { return (await run(['rev-parse', '--is-inside-work-tree'], dir)) === 'true'; } catch { return false; }
+/** With `strict`, a git that did not answer in time rejects instead of saying "no". */
+async function isGitRepo(dir: string, { strict = false }: { strict?: boolean } = {}): Promise<boolean> {
+  try { return (await run(['rev-parse', '--is-inside-work-tree'], dir)) === 'true'; } catch (err) {
+    if (strict && didNotAnswer(err)) throw err;
+    return false;
+  }
 }
 
 /** Top-level directory of the checkout that contains dir. Rejects outside a repo. */
@@ -504,24 +448,6 @@ function parseShortStat(output: unknown): ShortStat {
   return { insertions, deletions };
 }
 
-function countUntrackedInsertions(dir: string, changes: PorcelainChange[]): number {
-  let insertions = 0;
-  for (const change of changes) {
-    if (change.status !== 'untracked') continue;
-    const absolute = path.resolve(dir, change.path);
-    const relative = path.relative(dir, absolute);
-    if (relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) continue;
-    try {
-      const stat = fs.statSync(absolute);
-      if (!stat.isFile() || stat.size > MAX_UNTRACKED_STAT_BYTES) continue;
-      const content = fs.readFileSync(absolute);
-      if (content.includes(0)) continue;
-      if (content.length) insertions += content.toString('utf8').split('\n').length - (content.at(-1) === 10 ? 1 : 0);
-    } catch {}
-  }
-  return insertions;
-}
-
 interface Commit { hash: string; shortHash: string; author: string; date: string; subject: string }
 
 function parseCommits(output: unknown): Commit[] {
@@ -563,12 +489,12 @@ interface GitSnapshot {
 }
 
 async function snapshot(dir: string, { commitLimit = 20 }: { commitLimit?: number } = {}): Promise<GitSnapshot | { git: false }> {
-  if (!await isGitRepo(dir)) return { git: false };
+  if (!await isGitRepo(dir, { strict: true })) return { git: false };
 
   const [branchName, head, porcelain, counts, logOutput, statOutput, gitDirOutput] = await Promise.all([
     runOr(['rev-parse', '--abbrev-ref', 'HEAD'], dir),
     runOr(['rev-parse', '--short', 'HEAD'], dir),
-    runRaw(['status', '--porcelain=v1', '-z', '--untracked-files=all'], dir),
+    readStatus(runRaw, STATUS_ARGS, dir),
     runOr(['rev-list', '--left-right', '--count', '@{upstream}...HEAD'], dir, ''),
     runOr(['log', `-${Math.max(1, Math.min(100, Number(commitLimit) || 20))}`, '--date=iso-strict', '--pretty=format:%H%x00%h%x00%an%x00%aI%x00%s%x1e'], dir, ''),
     runOr(['diff', '--no-color', '--shortstat', 'HEAD', '--'], dir, ''),
@@ -580,7 +506,8 @@ async function snapshot(dir: string, { commitLimit = 20 }: { commitLimit?: numbe
   const ahead = counts ? Number(aheadRaw) : null;
   const behind = counts ? Number(behindRaw) : null;
   const stats = parseShortStat(statOutput);
-  stats.insertions += countUntrackedInsertions(dir, changes);
+  const untracked = changes.filter(change => change.status === 'untracked').map(change => change.path);
+  for (const lines of (await untrackedLineCounts(dir, untracked)).values()) stats.insertions += lines;
   const gitDir = gitDirOutput ? path.resolve(dir, gitDirOutput.trim()) : null;
   const detached = branchName.trim() === 'HEAD';
 
@@ -612,8 +539,7 @@ function safeRelativePath(dir: string, filePath: string): { absolute: string; re
 /** Return a read-only unified diff for one currently changed file. */
 async function fileDiff(dir: string, filePath: string): Promise<{ path: string; diff: string; truncated: boolean }> {
   const { absolute, relative } = safeRelativePath(dir, filePath);
-  const changes = parsePorcelain(await runRaw(['status', '--porcelain=v1', '-z', '--untracked-files=all'], dir));
-  const change = changes.find(item => item.path === relative || item.path === filePath);
+  const change = (await workingChanges(dir)).find(item => item.path === relative || item.path === filePath);
   if (!change) throw new Error('File is not currently changed');
 
   let diff: string;
@@ -658,27 +584,6 @@ interface ChangeActions {
 const diffModel = require('../../shared/src/git-diff-model') as DiffModel;
 const changeActions = require('../../shared/src/git-change-actions') as ChangeActions;
 
-/** Run git with `input` on its standard input. */
-function runWithInput(args: string[], cwd: string, input: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const child = cp.spawn('git', args, { cwd, env: gitEnv() });
-    let stdout = '';
-    let stderr = '';
-    child.stdout.on('data', (d) => { stdout += d; });
-    child.stderr.on('data', (d) => { stderr += d; });
-    child.on('error', reject);
-    child.on('close', (code) => {
-      if (code === 0) { resolve(stdout); return; }
-      const error: GitError = new Error(String(stderr).trim() || `git ${args[0]} failed`);
-      error.code = code;
-      error.stderr = stderr;
-      reject(error);
-    });
-    child.stdin.on('error', () => {});
-    child.stdin.end(input);
-  });
-}
-
 /** The top of the checkout that holds dir, and a repository path checked to stay inside it. */
 function stagingTarget(dir: string): Promise<{ top: string }>;
 function stagingTarget(dir: string, filePath: string): Promise<{ top: string; relative: string }>;
@@ -711,8 +616,7 @@ interface SideDiff { path: string; side: DiffSide; diff: string; truncated: bool
 async function sideDiff(dir: string, filePath: string, side: DiffSide): Promise<SideDiff> {
   if (side !== 'unstaged' && side !== 'staged') throw new Error('Unknown side of the diff');
   const { top, relative } = await stagingTarget(dir, filePath);
-  const changes = parsePorcelain(await runRaw(['status', '--porcelain=v1', '-z', '--untracked-files=all'], top));
-  const change = changes.find(item => item.path === relative);
+  const change = (await workingChanges(top)).find(item => item.path === relative);
   if (!change) throw new Error('File is not currently changed');
   let diff: string;
   if (side === 'unstaged' && change.status === 'untracked') {
@@ -796,7 +700,7 @@ async function stageLines(dir: string, filePath: string, side: DiffSide, expecte
 // "a*.txt" never takes "ab.txt" with it.
 
 async function workingChanges(top: string): Promise<PorcelainChange[]> {
-  return parsePorcelain(await runRaw(['status', '--porcelain=v1', '-z', '--untracked-files=all'], top));
+  return parsePorcelain(await readStatus(runRaw, STATUS_ARGS, top));
 }
 
 /** Remove the folders between `abs` and `top` that are now empty, nearest first. */
@@ -973,7 +877,7 @@ async function ignorePaths(dir: string, paths: string[], { untrack = false }: { 
  */
 function isIgnored(dir: string, name: string): Promise<boolean | null> {
   return new Promise(resolve => {
-    cp.execFile('git', ['check-ignore', '-q', '--', name], { cwd: dir, env: gitEnv() }, err => {
+    execGit(['check-ignore', '-q', '--', name], dir, err => {
       if (!err) resolve(true);
       else resolve(err.code === 1 ? false : null);
     });

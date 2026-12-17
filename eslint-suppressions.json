@@ -1854,9 +1854,6 @@
     },
     "sonarjs/cognitive-complexity": {
       "count": 2
-    },
-    "sonarjs/no-os-command-from-path": {
-      "count": 1
     }
   },
   "src/main/file-timeline.ts": {
@@ -2028,7 +2025,7 @@
   },
   "src/main/git-graph-service.ts": {
     "@typescript-eslint/no-base-to-string": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/no-dynamic-delete": {
       "count": 1
@@ -2075,9 +2072,6 @@
     "no-empty": {
       "count": 5
     },
-    "prefer-const": {
-      "count": 1
-    },
     "security/detect-unsafe-regex": {
       "count": 1
     },
@@ -2111,13 +2105,10 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 17
-    },
-    "@typescript-eslint/restrict-plus-operands": {
-      "count": 2
+      "count": 9
     },
     "complexity": {
-      "count": 10
+      "count": 9
     },
     "max-lines": {
       "count": 1
@@ -2126,19 +2117,16 @@
       "count": 1
     },
     "no-empty": {
-      "count": 5
+      "count": 4
     },
     "preserve-caught-error": {
       "count": 2
     },
     "sonarjs/cognitive-complexity": {
-      "count": 4
+      "count": 3
     },
     "sonarjs/hashing": {
       "count": 2
-    },
-    "sonarjs/no-os-command-from-path": {
-      "count": 3
     },
     "sonarjs/prefer-regexp-exec": {
       "count": 4

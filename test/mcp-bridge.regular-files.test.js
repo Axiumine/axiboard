@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The files a Claude CLI asks the IDE to open or to show a diff of (src/main/mcp-bridge.ts, src/main/ide-file.ts): only
-// a regular file of the size the viewer takes is read on the main thread; a FIFO, a folder or a huge file is refused to
-// the CLI, with the reason, and a file that is not there is still a new one.
+// a regular file that is not huge is read (more than the 2 MB of the viewers: a CLI asks for the diff of any file it
+// edited), and not on the main thread; a FIFO, a folder or a huge file is refused to the CLI, with the reason, and a file
+// that is not there is still a new one.
 const srcPaths = require('../testing/paths');
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -21,7 +22,7 @@ const dataDir = path.join(home, 'data');
 
 const { addSink } = require(srcPaths.file('broadcast'));
 const { createIdeBridge } = require(srcPaths.file('ide-bridge-server'));
-const { MAX_PREVIEW_BYTES } = require(srcPaths.file('project-files'));
+const MB = 1024 * 1024;
 const bridge = require(srcPaths.file('mcp-bridge'));
 
 const log = { info() {}, debug() {}, warn() {}, error() {} };
@@ -83,9 +84,11 @@ function makeFifo(name) {
 test('a file that is not a regular file, or is too big, is refused to the CLI, for a file and for a diff, and nothing is shown', async (t) => {
   const claude = await connect(await bridge.startMcpServer('s-files', [home], log));
   events.length = 0;
+  // A file of hundreds of MB, as a hole in the disk: its size is what counts.
   const big = path.join(home, 'big.log');
-  fs.writeFileSync(big, Buffer.alloc(MAX_PREVIEW_BYTES + 1, 97));
-  const refusals = [[big, `${big} is too large to show: over 2 MB`]];
+  fs.writeFileSync(big, '');
+  fs.truncateSync(big, 32 * MB + 1);
+  const refusals = [[big, `${big} is too large to show: over 32 MB`]];
   // Windows cannot open a folder, and has no FIFO: they fail there as a file that cannot be opened.
   if (process.platform !== 'win32') refusals.push([home, `${home} is not a regular file`], [makeFifo('pipe'), `${path.join(home, 'pipe')} is not a regular file`]);
   for (const [file, message] of refusals) {
@@ -99,16 +102,26 @@ test('a file that is not a regular file, or is too big, is refused to the CLI, f
   t.after(() => bridge.shutdownMcpServer('s-files'));
 });
 
-test('a file of exactly the size the viewer takes, and a file that is not there, are read as before', async (t) => {
+test('a file above the 2 MB of the viewers, up to the limit of the bridge, is read for a file and for a diff, and a file that is not there is a new one', async (t) => {
   const claude = await connect(await bridge.startMcpServer('s-fine', [home], log));
   events.length = 0;
+  const logFile = path.join(home, 'build.log');
+  fs.writeFileSync(logFile, 'a'.repeat(3 * MB));
+  assert.equal((await claude.call('openFile', { filePath: logFile })).result.content[0].text, 'ok');
+  assert.equal(events.at(-1)[2].content.length, 3 * MB);
   const edge = path.join(home, 'edge.txt');
-  fs.writeFileSync(edge, 'a'.repeat(MAX_PREVIEW_BYTES));
+  fs.writeFileSync(edge, '');
+  fs.truncateSync(edge, 32 * MB);
   assert.equal((await claude.call('openFile', { filePath: edge })).result.content[0].text, 'ok');
-  assert.equal(events.at(-1)[2].content.length, MAX_PREVIEW_BYTES);
+  assert.equal(events.at(-1)[2].content.length, 32 * MB);
+  events.length = 0;
+  claude.call('openDiff', diffArgs(logFile));
+  await until(() => events.some(([channel]) => channel === 'mcp-open-diff'));
+  assert.equal(events.at(-1)[3].oldContent.length, 3 * MB);
   const fresh = path.join(home, 'new-file.txt');
   claude.call('openDiff', diffArgs(fresh));
-  await until(() => events.some(([channel]) => channel === 'mcp-open-diff'));
+  await until(() => events.filter(([channel]) => channel === 'mcp-open-diff').length === 2);
   assert.equal(events.at(-1)[3].oldContent, '', 'a file that is not there is a new one');
+  events.length = 0;
   t.after(() => bridge.shutdownMcpServer('s-fine'));
 });

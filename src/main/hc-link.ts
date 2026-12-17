@@ -142,7 +142,7 @@ export class HcLink {
   }
 
   /** Is the link closed? A method, so that a check made again after a wait is not taken for one that cannot change. */
-  private isClosing(): boolean { return this.ending; }
+  isClosing(): boolean { return this.ending; }
 
   /** A new connection. One that fails is ended, with its process: nothing of it is kept. */
   async connect(): Promise<void> {

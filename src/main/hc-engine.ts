@@ -17,6 +17,7 @@ import { StringDecoder } from 'string_decoder';
 import { answerError, unreadableAnswer } from './hc-answers';
 import type { ExitInfoIn, HcMessage } from './hc-answers';
 import { HcLink, attachAgain, openCore } from './hc-link';
+import { RUN_LABEL, startTerminal } from './hc-start';
 import type { Dialing, HcTiming } from './hc-link';
 
 // session-mcp-config is typed by another worker: only what this file uses of it.
@@ -703,7 +704,7 @@ export async function createHcEngine({ binary, env, log = console, connect, timi
   const link: HcLink = new HcLink({
     open: connect || (() => openCore(binary as string, env, log)),
     dial,
-    // A terminal not attached yet is left out: its first attach waits for this to end.
+    // A terminal not attached yet is left out: its first attach waits for this to end (one whose first attach was cut is in, hc-start.ts).
     reattach: () => attachAgain([...live.values()].filter(pty => pty._wasAttached), link.wire, log),
     // hc is gone for good: whatever it ran is out of reach.
     lost: () => { for (const pty of [...live.values()]) pty._finish({ lost: true }); },
@@ -734,28 +735,22 @@ export async function createHcEngine({ binary, env, log = console, connect, timi
       labels?: Record<string, unknown>;
       privateToken?: string;
     } = {}): HcPty {
-      const allLabels: Record<string, string> = { app: APP_LABEL, ...Object.fromEntries(Object.entries(labels).filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => [k, String(v)])) };
+      // Each run has a label of its own: a run that is cut is looked for by it (hc-start.ts).
+      const allLabels: Record<string, string> = { app: APP_LABEL, ...Object.fromEntries(Object.entries(labels).filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => [k, String(v)])), [RUN_LABEL]: crypto.randomUUID() };
       const pty = new HcPty(engine, { cols, rows, labels: allLabels, log });
       const ownTokens = tokensIn(termEnv);
       if (privateToken) ownTokens.push(privateToken);
       for (const token of ownTokens) tokens.add(token); // before anything is sent
-      (async () => {
-        // Labels added right after spawn (e.g. by relabel) go out with the run.
-        await Promise.resolve();
-        const run = await engine._call<{ address: string; pid?: number }>('terminal.run', {
-          argv: [file, ...(args || [])], cwd, env: termEnv, size: { cols, rows },
-          labels: { ...pty.labels }, no_parent: true, rm: true,
-        });
-        pty.address = run.address;
-        pty.pid = run.pid || null;
-        launched.set(run.address, ownTokens.length ? allLabels.tokenHash : null);
-        live.set(run.address, pty);
-        if (pty._killWhenStarted) { void pty.kill(); }
-        await pty._attach({ history: 0 });
-      })().catch((err: HcError) => {
-        const shown = ownTokens.length ? startError(err, clean) : err;
-        log.error?.('[hc] could not start a terminal', shown);
-        pty._failStart(shown);
+      void startTerminal({
+        pty, app: APP_LABEL, call: engine._call, closing: () => link.isClosing(), log,
+        params: () => ({ argv: [file, ...(args || [])], cwd, env: termEnv, size: { cols, rows }, labels: { ...pty.labels }, no_parent: true, rm: true }),
+        started: (run) => {
+          pty.address = run.address;
+          pty.pid = run.pid || null;
+          launched.set(run.address, ownTokens.length ? allLabels.tokenHash : null);
+          live.set(run.address, pty);
+        },
+        show: err => (ownTokens.length ? startError(err, clean) : err),
       });
       return pty;
     },

@@ -156,7 +156,8 @@ function repository(t) {
 async function hook(name, context) {
   const { main } = await load();
   let text = '';
-  const status = await main([name], (chunk) => (text += chunk), context);
+  // Whoever runs the tests may have the variable of the hook in their shell: only a test that gives it has it.
+  const status = await main([name], (chunk) => (text += chunk), { env: {}, ...context });
   return { status, text: text.replace(/\(\d+\.\ds\)/g, '(Ns)').replace(/in \d+\.\ds/, 'in Ns') };
 }
 
@@ -266,6 +267,41 @@ test('pre-push runs the static checks and no test, with git\'s refs on the stand
   assert.equal(read(root, 'refs.log'), refs);
   assert.deepEqual(callsOf(root, 'secretlint'), ['--maskSecrets tracked.txt']);
   assert.deepEqual(callsOf(root, 'eslint'), ['. --max-warnings 0 --concurrency auto --cache --cache-location node_modules/.cache/eslint/']);
+});
+
+test('pre-push with AXIBOARD_SKIP_SLOW_CHECKS=1 says it leaves ESLint and the tests out, and runs the other checks', async (t) => {
+  const { root, stubs } = repository(t);
+  const { status, text } = await hook('pre-push', { root, refs: () => '', env: { AXIBOARD_SKIP_SLOW_CHECKS: '1' } });
+  assert.equal(status, 0, text);
+  assert.equal(
+    text,
+    [
+      'pre-push: AXIBOARD_SKIP_SLOW_CHECKS=1, so ESLint and the tests with coverage are left out. The release runs them, and npm run check does now.',
+      'ok   typecheck (Ns)',
+      'ok   check-strict-types.ts (Ns)',
+      'ok   check-knip.ts (Ns)',
+      'ok   dependency-cruiser (Ns)',
+      'ok   check-code-caps.ts (Ns)',
+      'ok   secrets (Ns)',
+      'ok   check-companion.ts (Ns)',
+      'pre-push: all checks passed in Ns\n',
+    ].join('\n'),
+  );
+  assert.deepEqual(callsOf(root, 'eslint'), []);
+  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent typecheck']);
+  assert.equal(read(root, 'refs.log'), '--no-lint');
+});
+
+test('only 1 leaves the slow checks out of pre-push, and check runs them whatever the variable says', async (t) => {
+  for (const value of ['', '0', 'false']) {
+    const { root } = repository(t);
+    const { text } = await hook('pre-push', { root, refs: () => '', env: { AXIBOARD_SKIP_SLOW_CHECKS: value } });
+    assert.ok(text.includes('ok   eslint (Ns)\n') && text.includes('ok   tests with coverage (Ns)\n'), `"${value}": ${text}`);
+  }
+  const { root } = repository(t);
+  const { text } = await hook('check', { root, env: { AXIBOARD_SKIP_SLOW_CHECKS: '1' } });
+  assert.ok(text.includes('ok   eslint (Ns)\n') && text.includes('ok   tests with coverage (Ns)\n') && !text.includes('AXIBOARD_SKIP_SLOW_CHECKS'), text);
+  assert.equal(read(root, 'refs.log'), '--all');
 });
 
 test('check runs the static checks, then the tests with coverage and the coverage gate, and reads no refs', async (t) => {

@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   resolveDefaults: vi.fn(),
   projectForSession: vi.fn(),
   placeTileSplit: vi.fn(),
+  layouts: vi.fn((): unknown[] => []),
   windowItems: vi.fn((): unknown[] => []),
 }));
 
@@ -24,6 +25,7 @@ vi.mock('../tiles/tile-view', () => ({
   TILE_ICONS: { split: (size: number) => `split:${size}`, splitRight: (size: number) => `right:${size}`, splitDown: (size: number) => `down:${size}` },
   placeTileSplit: mocks.placeTileSplit,
   tileState: { scope: 'main' },
+  tileStore: () => ({ all: mocks.layouts }),
 }));
 
 import { openSessions, sessionMap } from '../../app/shell/state';
@@ -363,4 +365,10 @@ describe('the split menus', () => {
     await clickOf(chooseTerminal('Split'))();
     expect(warn).toHaveBeenCalledTimes(1);
   });
+});
+
+test("the layouts of this window's page are the ones of its scope, not a session window's", () => {
+  const [page, away] = [{ id: 'L1', scope: 'main' }, { id: 'W1', scope: 'window:w1' }];
+  mocks.layouts.mockReturnValue([page, away]);
+  expect(split.splitLayouts()).toEqual([page]);
 });

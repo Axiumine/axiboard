@@ -36,6 +36,8 @@ export interface RemoteDevice {
   publicKey: string;
   pairedAt: number;
   lastSeenAt: number | null;
+  /** Its app knows what another device sends it (send-model.ts). */
+  takesSent?: boolean;
 }
 
 interface Pairing {
@@ -127,8 +129,8 @@ export function createRemoteAuth({ nacl, getSetting, setSetting, now = () => Dat
     return { ok: true, device };
   }
 
-  function touchDevice(id: string): void {
-    setSetting('remoteDevices', devices().map(d => (d.id === id ? { ...d, lastSeenAt: now() } : d)));
+  function changeDevice(id: string, change: Partial<RemoteDevice>): void {
+    setSetting('remoteDevices', devices().map(d => (d.id === id ? { ...d, ...change } : d)));
   }
 
   /** Forget a device. It cannot connect again until it is paired again. */
@@ -145,5 +147,5 @@ export function createRemoteAuth({ nacl, getSetting, setSetting, now = () => Dat
     return devices().map(({ id, name, pairedAt, lastSeenAt }) => ({ id, name, pairedAt, lastSeenAt }));
   }
 
-  return { identity, accessKey, findDevice, startPairing, cancelPairing, pairingOpen, completePairing, touchDevice, revokeDevice, listDevices };
+  return { identity, accessKey, devices, findDevice, startPairing, cancelPairing, pairingOpen, completePairing, changeDevice, touchDevice: (id: string) => changeDevice(id, { lastSeenAt: now() }), revokeDevice, listDevices };
 }

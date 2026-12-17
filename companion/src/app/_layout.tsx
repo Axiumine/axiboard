@@ -15,6 +15,7 @@ import { useThemeChange } from '@/app-theme/restart';
 import { AttentionToast } from '@/components/AttentionToast';
 import { DownloadBar } from '@/components/files/DownloadBar';
 import { NoteFloating } from '@/components/notes/NoteFloating';
+import { NotificationDialogs } from '@/components/notifications/NotificationDialogs';
 import { PhotoEditor } from '@/components/photos/PhotoEditor';
 import { SyncBar } from '@/components/SyncBar';
 import { useDownload } from '@/files/download';
@@ -131,6 +132,8 @@ export default function RootLayout() {
         <SyncBar />
         {/* Over every screen, and kept through navigation. */}
         <NoteFloating />
+        {/* Send, and what another device sent: from the Notifications tab, the bell or a system notification. */}
+        <NotificationDialogs />
         {/* A photo on its way to a session, cropped and drawn on first. */}
         <PhotoEditor />
       </QueryClientProvider>

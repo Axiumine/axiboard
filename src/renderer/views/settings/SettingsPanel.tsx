@@ -22,8 +22,7 @@ import { shortProjectPath } from '../../ui/utils';
 import { reopenCoveredOverview } from '../overview/overview';
 import { hideProjectChrome } from '../project-page/routing';
 import { withReveal } from '../sidebar/reveal';
-
-const AXIBOARD_REPOSITORY_URL = 'https://github.com/Axiumine/axiboard';
+import { REPOSITORY_URL } from '../../../common/repository';
 
 type PanelApi = {
   getSetting(key: string): Promise<Settings | null>;
@@ -115,12 +114,12 @@ export class SettingsController {
     this.body.replaceChildren();
     this.root = createRoot(this.body);
     flushSync(() => {
-      this.root!.render(<SettingsForm key={token} data={data} repositoryUrl={AXIBOARD_REPOSITORY_URL} stores={stores} fields={fields} />);
+      this.root!.render(<SettingsForm key={token} data={data} repositoryUrl={REPOSITORY_URL} stores={stores} fields={fields} />);
     });
     this.cleanup = bindPanel({
       body: this.body, data, settingsKey, projectPath, shortName, stores, fields,
       superseded, changes: this.changes, knowledgeChanges: this.knowledgeChanges,
-      close: this.closeSettingsViewer, openLicenses: this.licenses.open, repositoryUrl: AXIBOARD_REPOSITORY_URL,
+      close: this.closeSettingsViewer, openLicenses: this.licenses.open, repositoryUrl: REPOSITORY_URL,
     });
   };
 

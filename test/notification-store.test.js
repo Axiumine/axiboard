@@ -157,3 +157,43 @@ test('a second store on the same database finds what the first kept', () => {
   new NotificationStore(db).add(alert('a'));
   assert.equal(new NotificationStore(db).counts().unread, 1);
 });
+
+const sent = (target, extra = {}) => ({ sessionId: '', kind: 'sent', title: 'From Phone', body: 'Hi', session: 'From Phone', project: null, target, shareId: 's1', at: 1000, ...extra });
+
+test('what was sent to a device is in its boxes alone', () => {
+  const store = setup();
+  const shared = store.add(agent('a', { at: 500 }));
+  const [here, there] = [store.add(sent('desktop')), store.add(sent('phone'))];
+  const [phone, others] = [store.seenBy('phone'), store.seenBy(null)];
+  assert.deepEqual([ids(store, 'unread'), ids(phone, 'unread'), ids(others, 'unread')], [[here, shared], [there, shared], [shared]]);
+  assert.deepEqual([store.counts().unread, phone.counts().unread, others.counts().unread], [2, 2, 1]);
+  assert.deepEqual([store.get(there), others.get(here)], [null, null]);
+  assert.deepEqual(store.get(here).files, [], 'a store without files says none');
+  const one = { unread: 1, read: 0, archived: 0 };
+  assert.deepEqual(store.ownCounts(), { desktop: one, phone: one });
+});
+
+test('each device moves and deletes its own, and what all of them show', () => {
+  const store = setup();
+  const shared = store.add(agent('a', { at: 500 }));
+  const [here, there] = [store.add(sent('desktop')), store.add(sent('phone'))];
+  const phone = store.seenBy('phone');
+  assert.equal(phone.move([shared, here, there], 'unread', 'read', 2000), 2);
+  assert.deepEqual([store.counts(), phone.counts()], [{ unread: 1, read: 1, archived: 0 }, { unread: 0, read: 2, archived: 0 }]);
+  assert.equal(phone.remove([here, there], 'read'), 1);
+  assert.equal(store.seenBy(null).moveAll('unread', 'read', 9000, 2000), 0, 'it is the computer\'s');
+  assert.equal(store.seenBy(null).removeAll('unread', 9000), 0);
+  assert.equal(store.moveAll('unread', 'read', 9000, 2000), 1);
+  assert.equal(store.removeAll('read', 9000), 2);
+});
+
+test('a database from before Send gets its columns, once', () => {
+  const db = memoryDatabase();
+  const before = new NotificationStore(db);
+  before.add(agent('a'));
+  db.exec('ALTER TABLE notifications DROP COLUMN target; ALTER TABLE notifications DROP COLUMN shareId;');
+  const store = new NotificationStore(db);
+  assert.equal(store.counts().unread, 1);
+  store.add(sent('phone'));
+  assert.equal(new NotificationStore(db).seenBy('phone').counts().unread, 2);
+});

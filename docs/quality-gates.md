@@ -1,10 +1,12 @@
 # Quality gates
 
-Where each check runs, and why there. Two people work on `main`, and neither waits for a machine to merge: the hooks run what takes **about a minute** on a laptop, a pull request of ours waits for nothing, and **every check and test runs when a version is tagged** (`vX.Y.Z`). The tag's builds start at once, beside the checks, and can be tried as soon as they are made (the artifacts of the run); the draft release, the only thing that can be published, is made when all the checks pass.
+Where each check runs, and why there. Two people work on `main`, and neither waits for a machine to merge: the hooks run what takes **about a minute** on a laptop, a pull request of ours waits for nothing, and **every check and test runs when a version is tagged** (`vX.Y.Z`). The checks run one after the other and the first that fails stops the release there: no later check starts, and nothing is built ([The order of a release](#the-order-of-a-release)).
 
 So `main` can hold something a gate will stop. `npm run check` (the static checks and the tests) and the **Integration suite** workflow, started by hand from the Actions tab (the same, with coverage, type coverage and the npm audit, as CI measures them), say it before the tag. When a gate stops a release, the fix goes into `main` and the next version is tagged: a tag never moves.
 
 The release never trusts the hooks: a hook can be skipped (`git push --no-verify` exists, even if AGENTS.md forbids it), so every check a hook runs is run again for the tag.
+
+ESLint on the whole tree and the tests with coverage can load a computer for minutes, more so with several pushes at once. With `AXIBOARD_SKIP_SLOW_CHECKS=1` in the environment the pre-push hook leaves them out (the lint of `companion/` and the coverage gate too), says so, and runs its other checks. The staged files were linted at each commit, and the release runs everything whatever the variable says: a test that breaks is then found at the tag, or by `npm run check`. It is the only way to skip a check of a hook: `--no-verify` stays forbidden.
 
 ## The pipeline
 
@@ -20,7 +22,7 @@ The release never trusts the hooks: a hook can be skipped (`git push --no-verify
 | pre-push | the Node of `engines.node` (Node 24) | `scripts/hooks.ts`, `scripts/check-node.mjs` | stops before any check |
 | pre-push | typecheck | `tsc` over every tsconfig | zero errors |
 | pre-push | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` | `scripts/check-strict-types.ts` | ratchet, `.strict-types-baseline.json` |
-| pre-push | lint of the whole tree | ESLint | zero findings outside `eslint-suppressions.json` |
+| pre-push, unless `AXIBOARD_SKIP_SLOW_CHECKS=1` | lint of the whole tree | ESLint | zero findings outside `eslint-suppressions.json` |
 | pre-push | unused files, exports, types, dependencies | Knip via `scripts/check-knip.ts` | ratchet, `.knip-baseline.json` |
 | pre-push | unused locals, private members and imports | `noUnusedLocals` in `tsconfig.base.json` (typecheck), and ESLint `no-unused-vars` | none: no new one |
 | pre-push | import rules and cycles | dependency-cruiser (`.dependency-cruiser.cjs`) | zero new, `.dependency-cruiser-known-violations.json` |
@@ -44,6 +46,25 @@ The release never trusts the hooks: a hook can be skipped (`git push --no-verify
 A pull request from outside is a fork's or Dependabot's: it runs the suites of the apps it reaches (`.github/actions/scope`).
 
 `companion/` (Axiboard Mobile and Axiboard Remote) joined the repository after these gates. The caps, the strict options, Knip, dependency-cruiser, the coverage, Semgrep and Qodana do not hold it yet; secrets, licence headers, CodeQL and the dependency review do, as for the rest.
+
+## The order of a release
+
+`release.yml` is a chain: each job needs the one before it, so a failure skips everything that follows. The times are those of v1.16.1.
+
+| Step | Job | Time |
+|---|---|---|
+| 1 | `tag`: the tag is on `main` and is the version the files carry | seconds |
+| 2 | `qodana` | 16 min |
+| 3 | `dependency-review` | seconds |
+| 4 | `semgrep` | seconds |
+| 5 | `codeql` | 3 min |
+| 6 | `companion` | 2 min |
+| 7 | `check` | 10 min |
+| 8 | `mutation` | 2 h 6 min |
+| 9 | the builds, side by side, with the end-to-end tests of the Linux app | 18 min |
+| 10 | the draft release | |
+
+Qodana is first because it is the strictest gate, mutation testing last because it is the longest. Side by side, the gates would go on for hours after one had failed. A new gate goes in the chain, before `mutation`. When a job failed for a reason that is not in the code (a runner, the network), **Re-run failed jobs** starts again from it and keeps the ones that passed.
 
 ## Ratchets: 100% as the target, never less than today
 
@@ -94,7 +115,7 @@ Snapshot testing needs no new tool: vitest's `toMatchSnapshot` and `toMatchInlin
 
 ## Qodana
 
-- **The token.** `npm run qodana` reads `QODANA_TOKEN` from Infisical first, then from the repository's `.env`, then from the environment. Infisical is used when its settings are present (in the shell or in `.env`), and the token is read in the folder `/main` of the Axiboard project there (`INFISICAL_SECRET_PATH` names another): when they are present but the token cannot be had, the scan stops with the cause rather than falling back. `scripts/qodana-token.mjs` has the details. The release workflow reads it from Infisical too, never from a GitHub secret: the Qodana job logs in with GitHub's OIDC token as an Infisical machine identity (OIDC Auth, issuer `https://token.actions.githubusercontent.com`, subject `repo:Axiumine/axiboard:ref:refs/tags/v*`, audience `https://github.com/Axiumine`, read access to the Axiboard project), named by the repository variables `INFISICAL_URL`, `INFISICAL_IDENTITY_ID`, `INFISICAL_PROJECT_ID` and `INFISICAL_ENVIRONMENT` (and `INFISICAL_CA_CERTS`, the address of a CA file on the runner, when Infisical's certificate is from an own CA). While they are not all set, the scan is left out with a warning (in the run and in its summary) and the release goes on, held by the other gates.
+- **The token.** `npm run qodana` reads `QODANA_TOKEN` from Infisical first, then from the repository's `.env`, then from the environment. Infisical is used when its settings are present (in the shell or in `.env`), and the token is read in the folder `/main` of the Axiboard project there (`INFISICAL_SECRET_PATH` names another): when they are present but the token cannot be had, the scan stops with the cause rather than falling back. `scripts/qodana-token.mjs` has the details. The release workflow reads it from Infisical too, from the root folder `/` of the environment `INFISICAL_ENVIRONMENT` names, never from a GitHub secret: the Qodana job logs in with GitHub's OIDC token as an Infisical machine identity (OIDC Auth, issuer `https://token.actions.githubusercontent.com`, subject `repo:Axiumine@286713559/axiboard@1491868530:ref:refs/tags/v*`, GitHub's immutable form with the ids of the owner and of the repository, audience `https://github.com/Axiumine`, read access to the Axiboard project), named by the secret `INFISICAL_URL` and the variables `INFISICAL_IDENTITY_ID`, `INFISICAL_PROJECT_ID` and `INFISICAL_ENVIRONMENT` (and the secret `INFISICAL_CA_CERTS`, the CA certificate itself in PEM, when Infisical's certificate is from an own CA), of the organisation or of the repository. Every self-hosted runner the job can land on must reach Infisical. While they are not all set, the scan is left out with a warning (in the run and in its summary) and the release goes on, held by the other gates.
 - **The CLI.** A local run needs Docker and the Qodana CLI of the same release as the image in `qodana.yaml` (2026.3); an older CLI refuses the image.
 - **Zero and 100%.** `failureConditions` holds every severity at 0 (`any`, `critical`, `high`, `moderate`, `low`, `info`) and `testCoverageThresholds` at 100 (`total`, and `fresh` where Qodana runs in pull-request mode). Nothing is tolerated: the first scan (2026-12-15) found 1,474 problems, and they were fixed or left out in `qodana.yaml` with a reason each.
 - **The empty baseline.** `.qodana-baseline.sarif.json` is a report with no results, and the release job and `npm run qodana` both pass it as `--baseline`. That is what keeps every finding NEW: without a baseline of its own, Qodana uses the one of the project in Qodana Cloud, which tolerates whatever that report held. Never put findings in it.

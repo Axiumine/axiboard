@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import { ConnectionError, pairWithDesktop, RemoteClient, type ConnectionStatus, type RequestOptions, type RouteName } from '@/remote/client';
 import type { Params, RemoteMethod, Result } from '@axiboard/shared/remote/contract';
 import type { DesktopEvent } from '@axiboard/shared/remote/events';
+import { countsFor } from '@axiboard/shared/notifications-model';
 import { queryClient } from '@/remote/query';
 import type { PairingPayload } from '@/remote/pairing';
 import { notificationsChanged } from '@/notifications/cache';
@@ -239,7 +240,7 @@ export const useConnection = create<ConnectionStore>((set, get) => {
         }
         if (event === 'notifications-changed') {
           // Read, archived, deleted or come, on the computer or on any phone.
-          notificationsChanged(args[0]);
+          notificationsChanged(countsFor(args[0], args[1], get().desktop?.deviceId));
           return;
         }
         if (event === 'command-catalog-updated') {

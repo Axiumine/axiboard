@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The types of notification-center.ts, which stays CommonJS for main.ts to
-// require (an export there would make esbuild treat it as an ES module).
-import type Database from 'better-sqlite3';
-import type { NotificationBox, NotificationChange, NotificationCounts, NotificationKind, NotificationPage, UserNotification } from '../../shared/src/notifications-model';
-import type { IpcMainLike } from './ipc/handler-types';
+// The types of notification-center.ts, for what uses it and for what it uses.
+import type { NotificationBox, NotificationChange, NotificationCounts, NotificationKind, NotificationPage, OwnCounts, SentFile, UserNotification } from '../../shared/src/notifications-model';
 import type { SaidAlert } from './session-alerts';
 
 /** A notification to add: raised `at`. */
@@ -16,14 +13,33 @@ export interface NewNotification {
   session: string;
   project: string | null;
   diffId?: string;
+  /** The one device it is for (send-model.ts); every device shows one without. */
+  target?: string;
+  /** What was sent, the same for each device that got it: its files are found by it. */
+  shareId?: string;
   at: number;
+}
+
+/** The files that came with what was sent (sent-files.ts), as the notifications that name them need them. */
+export interface SentFilesLike {
+  ofShare(shareId: string): SentFile[];
+  /** Files no notification names any more go. */
+  clean(): void;
+  /** Files too old go. */
+  expire(): void;
 }
 
 /** Where a page starts: after this notification, in the order of the list. */
 export type PageStart = Pick<UserNotification, 'lastAt' | 'id'>;
 
-/** The notifications of an open database (notification-center.ts says what each does). */
+/**
+ * The notifications of an open database (notification-center.ts says what each
+ * does), as one device sees them: those every device shows, and its own.
+ */
 export interface NotificationStoreLike {
+  seenBy(device: string | null): NotificationStoreLike;
+  ownCounts(): OwnCounts;
+  removeDevice(device: string): void;
   get(id: number): UserNotification | null;
   counts(): NotificationCounts;
   page(box: NotificationBox, before?: PageStart | null): NotificationPage;
@@ -44,6 +60,15 @@ export interface SentNotification {
   kind: Extract<NotificationKind, 'agent' | 'message'>;
   title: string;
   body: string;
+}
+
+/** What one device sent to others (sent-center.ts). */
+export interface ReceivedNotification {
+  title: string;
+  body: string;
+  /** Its words in the system's notification. */
+  summary: string;
+  shareId: string;
 }
 
 /** The settings the centre follows (settings-model.ts). */
@@ -68,6 +93,8 @@ export interface NotificationCenterDeps {
   alerts: { standing: () => string[]; read: (sessionId: string) => void };
   /** Brings the session in front; false when Axiboard has it no more. */
   openSession: (sessionId: string) => boolean;
+  /** Brings the notification center's own window in front. */
+  openList: () => void;
   now?: () => number;
 }
 
@@ -75,20 +102,15 @@ export interface NotificationCenterDeps {
 export interface NotificationCenterLike {
   record(alert: SaidAlert): void;
   send(sessionId: string, sent: SentNotification): { id: number } | { error: string };
+  receive(devices: readonly string[], received: ReceivedNotification): Map<string, UserNotification>;
   open(id: number): { opened: boolean };
-  page(box: NotificationBox, before?: PageStart | null): NotificationPage;
-  move(ids: readonly number[], to: NotificationBox): NotificationChange;
-  moveAll(from: NotificationBox, to: NotificationBox, upTo: number): NotificationChange;
-  remove(ids: readonly number[]): NotificationChange;
-  removeAll(box: NotificationBox, upTo: number): NotificationChange;
+  page(box: NotificationBox, before?: PageStart | null, device?: string | null): NotificationPage;
+  move(ids: readonly number[], to: NotificationBox, device?: string | null): NotificationChange;
+  moveAll(from: NotificationBox, to: NotificationBox, upTo: number, device?: string | null): NotificationChange;
+  remove(ids: readonly number[], device?: string | null): NotificationChange;
+  removeAll(box: NotificationBox, upTo: number, device?: string | null): NotificationChange;
   seen(sessionId: string): void;
   unreadSessions(): string[];
   sweep(): void;
   hear(channel: string, args: unknown[]): void;
-}
-
-export interface NotificationCenterModule {
-  NotificationStore: new (db: Database.Database) => NotificationStoreLike;
-  NotificationCenter: new (deps: NotificationCenterDeps) => NotificationCenterLike;
-  registerNotifications: (ipcMain: IpcMainLike, get: () => NotificationCenterLike) => void;
 }

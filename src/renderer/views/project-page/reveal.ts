@@ -3,6 +3,10 @@
 // Show a track's sessions, or a session, in the sidebar's drawers (legacy projects-view.js: the end
 // of the track cards, showTrackInDrawer ... trackGroupIndex).
 import { PANE_GROUP_LIMIT } from '../projects/drawers-model';
+import { foldSplit } from '../projects/split-folds';
+import { listShows } from '../projects/split-groups';
+import type { SplitGroup } from '../projects/split-groups';
+import type { PSession } from '../projects/types';
 import { call, state } from './shell-page';
 import { own } from './shell-calls';
 import { asSession, ui } from './shell-state';
@@ -28,11 +32,18 @@ export function showTrackInDrawer(project: ShellProject, key: string): void {
   (head || drawer)?.scrollIntoView({ block: 'nearest' });
 }
 
+/** Opens what hides a session's row in the list that has it: the "+ N more" of list `key` when the session is past `limit`, and the folded group of its page. */
+function uncover(list: { sessions: PSession[]; splits?: SplitGroup[] }, sessionId: string, limit: number, key: string): void {
+  if (!listShows(list, limit, s => call.sessionEventTime(s), sessionId)) ui().expandedLists[key] = true;
+  const page = list.splits?.find(split => split.sessions.some(s => s.sessionId === sessionId));
+  if (page) foldSplit(page.id, false);
+}
+
 /**
  * Open the drawer that holds a session and bring its row into sight: when the
  * app starts again on the session that was open, the sidebar shows it at a
  * glance instead of only marking its project. A long group's "+ N more" opens
- * too when the session is past it; outside every project, the "No project"
+ * too when the session is past it, and so does the folded group of its page; outside every project, the "No project"
  * drawer and the session's folder open.
  */
 export function revealSessionInProjects(sessionId: string): boolean {
@@ -46,15 +57,13 @@ export function revealSessionInProjects(sessionId: string): boolean {
     const mode = call.paneGroupMode(project);
     const limit = mode === 'track' ? state.visibleSessionCount() : PANE_GROUP_LIMIT;
     const group = call.groupSessions(project, mode).find(g => g.sessions.some(s => s.sessionId === sessionId));
-    const index = group ? group.sessions.findIndex(s => s.sessionId === sessionId) : -1;
-    if (group && !group.unlimited && index >= limit) ui().expandedLists[`${project.id}:${mode}:${group.key}`] = true;
+    if (group) uncover(group, sessionId, group.unlimited ? Infinity : limit, `${project.id}:${mode}:${group.key}`);
   } else {
     ui().otherOpen = true;
     const projectPath = session.projectPath as string | undefined;
     if (projectPath) ui().otherFolders[projectPath] = true;
     const folder = call.sessionsWithoutProject().find(g => g.folder.projectPath === projectPath);
-    const index = folder ? folder.sessions.findIndex(s => s.sessionId === sessionId) : -1;
-    if (index >= state.visibleSessionCount()) ui().expandedLists[`other:${projectPath}`] = true;
+    if (folder?.sessions.some(s => s.sessionId === sessionId)) uncover(folder, sessionId, state.visibleSessionCount(), `other:${projectPath}`);
   }
   call.saveProjectsUi();
   call.renderProjectList();

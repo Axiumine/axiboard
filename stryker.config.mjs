@@ -42,6 +42,7 @@ export default {
     'src/renderer/views/plans/**/*.{ts,tsx}',
     'src/renderer/views/session-config-form/**/*.{ts,tsx}',
     'src/renderer/views/donate/**/*.{ts,tsx}',
+    'src/renderer/views/star/**/*.{ts,tsx}',
     'src/renderer/views/dialogs/**/*.{ts,tsx}',
     'src/renderer/views/transcript/**/*.{ts,tsx}',
     '!src/renderer/**/*.test.{ts,tsx}',

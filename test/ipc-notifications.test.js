@@ -8,7 +8,7 @@ const paths = require('../testing/paths');
 
 const { registerNotifications } = require(paths.file('notification-center'));
 const { createRemoteApi } = require(paths.file('remote-api'));
-require(paths.file('remote-notifications'));
+const { phoneNotifications } = require(paths.file('remote-notifications'));
 
 function setup() {
   const calls = [];
@@ -16,7 +16,8 @@ function setup() {
   const centre = new Proxy({}, { get: (_, name) => (...args) => { calls.push([name, ...args]); return { did: name }; } });
   registerNotifications({ handle: (channel, fn) => { handlers[channel] = fn; } }, () => centre);
   const ask = (channel, ...args) => handlers[channel](null, ...args);
-  const remote = createRemoteApi({ getHandler: channel => (handlers[channel] ? { fn: handlers[channel] } : null) });
+  const localMethods = phoneNotifications({ center: () => centre, takesSent: id => calls.push(['takesSent', id]) });
+  const remote = createRemoteApi({ getHandler: channel => (handlers[channel] ? { fn: handlers[channel] } : null), localMethods });
   return { calls, ask, remote, handlers };
 }
 
@@ -48,21 +49,29 @@ test('a wrong box is refused, and what is no id or no place is left out', () => 
   assert.deepEqual(calls, [['move', [1], 'read'], ['remove', []], ['page', 'read', null]]);
 });
 
-test('a phone asks through the same handlers, each parameter checked', async () => {
+test('a phone asks for itself, each parameter checked', async () => {
   const { remote, calls } = setup();
-  assert.deepEqual(await remote.call('get-notifications', ['unread']), { result: { did: 'page' } });
-  await remote.call('get-notifications', ['unread', { lastAt: 5, id: 2 }]);
-  await remote.call('move-notifications', [[1], 'read']);
-  await remote.call('move-all-notifications', ['unread', 'read', 10]);
-  await remote.call('delete-notifications', [[1]]);
-  await remote.call('delete-all-notifications', ['read', 10]);
-  assert.equal(calls.length, 6);
+  const client = { device: { id: 'p1' } };
+  const call = (method, ...params) => remote.call(method, params, client);
+  assert.deepEqual(await call('get-notifications', 'unread'), { result: { did: 'page' } });
+  await call('get-notifications', 'unread', { lastAt: 5, id: 2 }, true);
+  await call('move-notifications', [1], 'read');
+  await call('move-all-notifications', 'unread', 'read', 10);
+  await call('delete-notifications', [1]);
+  await call('delete-all-notifications', 'read', 10, true);
+  const asked = [
+    ['page', 'unread', undefined, null], ['page', 'unread', { lastAt: 5, id: 2 }, 'p1'], ['move', [1], 'read', 'p1'], ['moveAll', 'unread', 'read', 10, null],
+    ['remove', [1], 'p1'], ['removeAll', 'read', 10, 'p1'],
+  ];
+  assert.deepEqual(calls, [asked[0], ['takesSent', 'p1'], ...asked.slice(1)]);
   for (const [method, params] of [
     ['get-notifications', ['trash']], ['get-notifications', ['read', { lastAt: 5 }]], ['get-notifications', ['read', 'x']],
     ['move-notifications', [['1'], 'read']], ['move-notifications', [Array.from({ length: 501 }, () => 1), 'read']], ['move-notifications', [[1], 'x']],
     ['move-all-notifications', ['read', 'read', -1]], ['delete-all-notifications', ['read', 'now']],
-  ]) assert.match((await remote.call(method, params)).error, /^Wrong parameter/, `${method} ${JSON.stringify(params).slice(0, 60)}`);
-  assert.match((await remote.call('open-notification', [1])).error, /Not available/, 'it opens a session on the computer');
-  assert.equal(calls.length, 6);
+  ]) assert.match((await call(method, ...params)).error, /^Wrong parameter/, `${method} ${JSON.stringify(params).slice(0, 60)}`);
+  assert.match((await call('open-notification', 1)).error, /Not available/, 'it opens a session on the computer');
+  assert.equal(calls.length, 7);
   assert.equal(remote.forwardsEvent('notifications-changed'), true);
+  await call('get-notifications', 'unread', null, true);
+  assert.deepEqual(calls.slice(7), [['page', 'unread', null, 'p1']], 'said once');
 });

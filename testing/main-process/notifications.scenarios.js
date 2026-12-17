@@ -86,3 +86,17 @@ test('the notification centre finds its window, its sessions\' projects and what
   const page = await ctx.invoke('get-notifications', 'unread');
   assert.deepEqual(page.items.filter((item) => item.sessionId === 'agent-session').map((item) => item.title), ['Done']);
 });
+
+test('Send reads the phones and the downloads folder from main, and the list of notifications opens in a window of its own', async () => {
+  const ctx = await h.bootMain({ before: () => db().setSetting('global', {}) });
+  const options = ctx.first('createNotifications').args[1];
+  const { auth, server } = options.remote();
+  assert.deepEqual(auth.devices(), []);
+  assert.deepEqual(server.status().clients, []);
+  assert.equal(options.downloads(), ctx.electron.app.getPath('downloads'));
+  const { windows } = ctx.first('createAlertCentre').args[0];
+  const before = ctx.windows.length;
+  windows.openNotifications();
+  assert.equal(ctx.windows.length, before + 1);
+  assert.equal(windows.ofNotifications(), ctx.windows.at(-1));
+});

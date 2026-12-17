@@ -11,6 +11,7 @@
  "mcp-close-tab",
  "mcp-diff-resolved",
  "mcp-open-diff",
+ "notification-sent",
  "notifications-changed",
  "process-exited",
  "project-plan-changed",

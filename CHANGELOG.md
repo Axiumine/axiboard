@@ -7,11 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.16.1] - 2026-12-17
+
+### Fixed
+
+- Settings are as wide as the page, with a sixteenth of it left empty on each side: the last tab no longer falls on a second row.
+
 ## [1.16.0] - 2026-12-16
 
 ### Added
 
 - Axiboard Mobile, the companion app for Android and iOS, and Axiboard Remote, the same app for another Windows, macOS or Linux computer, are in this repository, in `companion/`. Every release has their files beside the desktop app's: an APK for Android, and the installers of Axiboard Remote. They are not in the app stores yet.
+- Send, in the notification center: a text and files, up to 500 MB each, from the computer to your phones and the computers with Axiboard Remote, from one of them to the computer, or from one to the others. Write, drop or choose the files (on a phone, pick files, photos and videos) and tick who gets it. It arrives as a notification on each, read on one and still to read on the others; its files are saved where you want them, and wait on the computer for who is offline. A device whose app is older is shown as one to update.
+- In the sidebar, the sessions and terminals split in one page are a group, under the name of the one at the top left of the page; when that one leaves, the next gives the name. A new session beside another no longer goes to the top of the project's list by itself. The group folds, and a click on its name shows the page.
+- Updates from inside the app, at the end of Settings › Application: Axiboard says when there is a new version, downloads it when you press Download and installs it when you press Restart. This one is still installed by hand, as the versions before it cannot update themselves.
 
 ### Changed
 
@@ -19,6 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Mobile and Axiboard Remote are under the GNU General Public License, version 3, as Axiboard is.
 - The Contributor License Agreement, now version 1.1, names the three apps.
 - For who builds Axiboard: a release is built only when the tests cover every line, branch and function of every file (`npm run coverage:strict`), and a change may not add an unused local or private member (`noUnusedLocals`). The tests now cover all of it, and code that nothing could reach was removed; what the app does is unchanged.
+- The Mac app is signed with a certificate of Axiboard's own, the same for every version. After this update macOS may ask once more for the Keychain password and the app's permissions, then no longer at each version.
+- The box under the projects list asks for a star on GitHub, no longer for a donation. It stays away when the GitHub account in use, gh's or the one Git keeps for github.com, has already starred the repository. The donation box is only at the end of Settings › Application.
+
+### Fixed
+
+- Git › History: every change in the Branches dropdown shows in the graph at once. A branch or tag taken out loses its label, also where another branch keeps its commits in sight, and so do the remote branches with Show Remote off. Deselect All on the branches empties the graph, where the release tags used to bring the whole history back; tags picked one by one still show what they reach. Ticks made quickly one after the other are no longer lost, and a branch deleted since it was selected no longer leaves the graph empty.
 
 ## [1.15.0] - 2026-12-16
 

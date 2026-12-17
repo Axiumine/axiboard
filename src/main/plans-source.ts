@@ -153,3 +153,14 @@ export function linkPlans(plans: Plan[] | null | undefined, slugSessions: (SlugS
     };
   });
 }
+
+/**
+ * Where a plan a phone asks for is. One from before the Claude accounts looks
+ * for every plan in ~/.claude/plans: a plan that is not there is looked for in
+ * `dirs`, the accounts' plans folders. Any other path stays as it is.
+ */
+export function planPathForPhone(filePath: string, dirs: readonly string[]): string {
+  const name = /^~\/\.claude\/plans\/([^/\\]+\.md)$/.exec(filePath)?.[1];
+  if (!name) return filePath;
+  return dirs.map(dir => path.join(dir, name)).find(file => fs.existsSync(file)) ?? filePath;
+}

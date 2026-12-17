@@ -9,6 +9,7 @@
 // `get` when a page asks.
 
 import type { BrowserWindow, Dialog, Shell, WebContents } from 'electron';
+import { githubStar } from '../github-star';
 import type { IpcMainLike, Wrappers } from './handler-types';
 
 type Method = (...args: unknown[]) => unknown;
@@ -58,6 +59,8 @@ interface LogOptions {
 }
 
 export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappers, get: () => GithubDeps): void {
+  // Whether the account in use has starred Axiboard's own repository (github-star.ts).
+  ipcMain.handle('get-github-star', () => githubStar());
   ipcMain.handle('get-pull-requests', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequests(id, String(folderPath || ''), opts || {})));
   ipcMain.handle('get-pull-requests-page', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestsPage(id, String(folderPath || ''), opts || {})));
   ipcMain.handle('get-pull-request-files', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestFiles(id, String(folderPath || ''), opts || {})));
@@ -93,8 +96,14 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
   ipcMain.handle('get-actions-deployments', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsDeployments(id, String(folderPath || ''), opts || {})));
   // Every change to GitHub Actions (actions-edits.js).
   ipcMain.handle('edit-actions', guarded((id: unknown, folderPath: unknown, params: unknown) => get().projects.editProjectActions(id, String(folderPath || ''), params || {})));
-  // The downloads: like Create Archive, the destination comes only from the
-  // system's own dialog shown here, never from the renderer.
+  registerDownloads(ipcMain, guardedEvent, get);
+}
+
+/**
+ * The downloads: like Create Archive, the destination comes only from the
+ * system's own dialog shown here, never from the renderer.
+ */
+function registerDownloads(ipcMain: IpcMainLike, guardedEvent: Wrappers['guardedEvent'], get: () => GithubDeps): void {
   ipcMain.handle('save-actions-artifact', guardedEvent(async (event: IpcEvent, id: unknown, folderPath: unknown, opts: ArtifactOptions = {}) => {
     const { dialog, BrowserWindow, mainWindow, projects, shell } = get();
     const picked = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender) || mainWindow, {

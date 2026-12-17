@@ -418,7 +418,7 @@ printf '%s\\0' "$@"
       protocol: { handle: quiet }, PREVIEW_SCHEME: 'preview', handlePreviewAssetRequest: quiet,
       webPage: { setupWebPages: quiet }, electronSession: {}, shell: {}, clipboard: {}, Menu: {},
       buildMenu: quiet, openLaunchFiles: quiet, initializeHiddenProjectTimestamps: quiet, startHarnessWatchers: quiet, scanSchedules: () => [],
-      startScheduleTicker: quiet, remoteAccessSettings: () => ({ enabled: false }), searchFtsRecreated: false, autoUpdater: null,
+      startScheduleTicker: quiet, remoteAccessSettings: () => ({ enabled: false }), searchFtsRecreated: false, appUpdates: { start: quiet }, stopsWithTheApp: session => !session.exited && !session.pty?.detach,
       unsavedClose: { mayQuit: () => true, hold: quiet }, appIsQuitting: false,
       remoteTunnels: { stop: quiet }, remoteServer: { stop() { app.hooks.quitting?.(); } }, cbmClient: { stop: quiet }, lspManager: { stopAll: quiet },
       taskManager: { shutdown: quiet }, installerRunner: { stopAll: quiet }, sessionsReady: Promise.resolve(),

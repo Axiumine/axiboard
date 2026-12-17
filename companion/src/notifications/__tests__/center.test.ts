@@ -4,7 +4,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import type { UserNotification } from '@axiboard/shared/notifications-model';
 
-import { alertOf, missedSent, placeOf, sentId, sentOf } from '../center';
+import { alertOf, missedSent, placeOf, readSent, readShown, sentId, sentOf } from '../center';
 
 const item = (id: number, extra: Partial<UserNotification> = {}): UserNotification => ({
   id, sessionId: 's1', kind: 'agent', title: 'Tests pass', body: 'All 120', session: 'Fix the build', project: null, count: 1, box: 'unread', createdAt: id, lastAt: id, ...extra,
@@ -42,5 +42,26 @@ describe('a tap on a notification', () => {
     expect(placeOf({ sessionId: 's1', diffId: 'd1' }, waiting)).toEqual({ pathname: '/ide-diff', params: { diffId: 'd1' } });
     expect(placeOf({ sessionId: 's1', diffId: 'd2' }, waiting)).toEqual({ pathname: '/session/[id]', params: { id: 's1' } });
     expect(placeOf({ sessionId: 's1' }, waiting)).toEqual({ pathname: '/session/[id]', params: { id: 's1' } });
+  });
+});
+
+describe('what another device sent, on the phone', () => {
+  const sent = item(7, { sessionId: '', kind: 'sent', title: 'From Studio', body: 'Look at\nthis', session: 'From Studio', files: [{ id: 'f1', name: 'a.pdf', size: 5 }] });
+
+  it('is told with its words and its files, and carries all of it', () => {
+    expect(alertOf(sent)).toEqual({ sessionId: '', kind: 'attention', title: 'From Studio', body: 'Look at this · a.pdf', at: 7, notificationId: 7, sent });
+    expect(alertOf({ ...sent, files: undefined }).body).toBe('Look at this');
+    expect(missedSent([sent], 5).missed).toEqual([alertOf(sent)]);
+  });
+
+  it('is found again in the system notification that was shown for it', () => {
+    expect(readShown({ ...alertOf(sent) })).toEqual(alertOf(sent));
+    expect(readShown({ sessionId: 's1', kind: 'finished', title: 'Fix', body: 'Finished' })).toEqual({ sessionId: 's1', kind: 'finished', title: 'Fix', body: 'Finished' });
+    expect([readShown(null), readShown({ sent: 'x' })]).toEqual([null, null]);
+  });
+
+  it('is nothing else', () => {
+    expect(readSent(sent)).toBe(sent);
+    for (const other of [null, 'sent', item(7), { ...sent, id: '7' }, { ...sent, title: 1 }, { ...sent, body: null }, { ...sent, files: 'a.pdf' }]) expect(readSent(other)).toBeNull();
   });
 });

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Axiboard Mobile",
     "slug": "axiboard-mobile",
-    "version": "1.16.0",
+    "version": "1.16.1",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "axiboard",
@@ -108,7 +108,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Axiboard Mobile lets you attach photos to a session; they are saved on your computer.",
+          "photosPermission": "Axiboard Mobile lets you attach photos to a session, and send photos and videos to your other devices; they are saved on your computer.",
           "cameraPermission": "Axiboard Mobile uses the camera to scan the pairing code shown on your computer and to take photos you attach to a session.",
           "microphonePermission": false
         }

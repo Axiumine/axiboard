@@ -43,8 +43,7 @@ function world(over = {}) {
     claudeAccounts: accounts,
     claudeAccountPrefix: (shell, dir) => `PREFIX(${shell},${dir}) `,
     app: { getVersion: () => '1.2.3' },
-    autoUpdater: null,
-    unsavedClose: { thenInstall: async (install) => { log.asked = (log.asked ?? 0) + 1; if (log.settled !== false) install(); } },
+    appUpdates: { state: { mode: 'auto', phase: 'idle' }, check: async () => 'checking', download: async () => 'downloading', install: async () => 'installing' },
     BrowserWindow: { fromWebContents: () => null },
     CLAUDE_DIR: claudeDir,
     cleanPtyEnv: { PATH: '/bin' },
@@ -300,34 +299,16 @@ test('the opened files are read and indexed, dropped paths are checked, and a pa
   assert.deepEqual(w.invoke('move-pinned-files-project', 'k', 3), { saved: { state: true, projectMoved: ['k', 3] }, options: undefined });
 });
 
-test('the version, the licence documents and the updater', () => {
+test('the version, the licence documents and the updates', async () => {
   const w = world();
   assert.equal(w.invoke('get-app-version'), '1.2.3');
   assert.deepEqual(w.invoke('license-documents-list'), ['l']);
   assert.equal(w.invoke('license-documents-read', 'mit'), 'read mit');
   assert.equal(w.invoke('license-documents-open', 'mit'), 'open mit');
-  assert.deepEqual(w.invoke('updater-check'), { available: false, dev: true });
-  assert.equal(w.invoke('updater-download'), undefined);
-  assert.equal(w.invoke('updater-install'), undefined);
-  const calls = [];
-  const live = world({ autoUpdater: { checkForUpdates: () => 'checking', downloadUpdate: () => 'downloading', quitAndInstall: () => calls.push('install') } });
-  assert.equal(live.invoke('updater-check'), 'checking');
-  assert.equal(live.invoke('updater-download'), 'downloading');
-  live.invoke('updater-install');
-  assert.deepEqual(calls, ['install']);
-  assert.equal(live.log.asked, 1);
-});
-
-test('an update is installed only once the untitled files are settled', () => {
-  const calls = [];
-  const live = world({ autoUpdater: { checkForUpdates: () => 'checking', downloadUpdate: () => 'downloading', quitAndInstall: () => calls.push('install') } });
-  live.log.settled = false;
-  live.invoke('updater-install');
-  assert.deepEqual(calls, []);
-  assert.equal(live.log.asked, 1);
-  const idle = world();
-  idle.invoke('updater-install');
-  assert.equal(idle.log.asked, undefined);
+  assert.deepEqual(w.invoke('updater-state'), { mode: 'auto', phase: 'idle' });
+  assert.equal(await w.invoke('updater-check'), 'checking');
+  assert.equal(await w.invoke('updater-download'), 'downloading');
+  assert.equal(await w.invoke('updater-install'), 'installing');
 });
 
 test('the memories: global files per account, project files from the folder, the project and .claude, sorted, hidden projects left out', () => {

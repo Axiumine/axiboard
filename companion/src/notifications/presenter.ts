@@ -4,8 +4,8 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import { sentId, sentOf } from './center';
-import { notificationId, readAlert, sessionOfNotification, type SessionAlert } from './model';
+import { sentId, sentOf, type CenterAlert } from './center';
+import { notificationId, readAlert, sessionOfNotification } from './model';
 
 // The system's side of the notifications (expo-notifications): local ones
 // only, posted by the app itself. Nothing goes through a push service.
@@ -30,7 +30,7 @@ export async function notificationsAllowed(ask: boolean): Promise<boolean> {
   return permission.granted;
 }
 
-export async function present(alert: SessionAlert): Promise<void> {
+export async function present(alert: CenterAlert): Promise<void> {
   await Notifications.scheduleNotificationAsync({
     identifier: alert.notificationId === undefined ? notificationId(alert.sessionId) : sentId(alert.notificationId),
     content: { title: alert.title, body: alert.body, data: { ...alert } },
@@ -47,7 +47,7 @@ export async function dismissSent(id: number): Promise<void> {
   await Notifications.dismissNotificationAsync(sentId(id));
 }
 
-/** What agents sent that is still in the system's list, by its number in the computer's notification center. */
+/** What agents and devices sent that is still in the system's list, by its number in the computer's notification center. */
 export async function shownSent(): Promise<number[]> {
   const shown = await Notifications.getPresentedNotificationsAsync();
   return shown.map(({ request }) => sentOf(request.identifier)).filter((id): id is number => id !== null);

@@ -194,7 +194,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     projects: { importLegacySchedules: () => 0, resolveScheduleContext: nothing, isInside: nothing, buildProjectTree: nothing, planTools: () => ({}), migrateAllPlans: nothing },
     setTimeout: () => ({ unref: nothing }),
     remoteAccessSettings: () => ({ enabled: false }), startRemoteAccess: nothing, searchFtsRecreated: false,
-    populateCacheViaWorker: nothing, autoUpdater: null, BrowserWindow: {},
+    populateCacheViaWorker: nothing, appUpdates: { start: nothing }, stopsWithTheApp: session => !session.exited && !session.pty?.detach, BrowserWindow: {},
 
     // Before it quits
     unsavedClose: { mayQuit: event => !unkept.length || app.closeAnyway || (event.preventDefault(), false) },
@@ -344,9 +344,9 @@ test('on another port, every hash is deleted and then the port is saved, before 
   assert.deepEqual(await app.callWith(token), [200, 's1']);
   assert.deepEqual(await app.callWith(old[0]), [401, null]);
   assert.deepEqual(app.errors, []);
-
-  // The new port is the saved one now.
+  // The new port is the saved one now. Wait a turn: fetch must see the old server's connections close first.
   app.quit();
+  await soon();
   const next = await loadApp(t, { store }).launch();
   assert.deepEqual(next.steps.slice(2), [['start', port]]);
   assert.deepEqual(await next.callWith(token), [200, 's1']);

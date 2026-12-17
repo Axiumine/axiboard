@@ -127,4 +127,23 @@ describe('the phone\'s notifications', () => {
     await settle();
     expect(jest.mocked(presenter.dismissSent).mock.calls).toEqual([[6], [7]]);
   });
+
+  it('what another device sent is shown at once, and is taken back when it is read', async () => {
+    const present = jest.mocked(presenter.present);
+    const sent = { id: 9, sessionId: '', kind: 'sent', title: 'From Studio', body: 'Look', session: 'From Studio', lastAt: 9 };
+    mockRequest.mockImplementation(async (method) => (method === 'get-notifications' ? { items: [] } : []));
+    change({ desktop: { deviceId: 'd', name: 'Studio' } });
+    change({ status: { state: 'online', hello: { methods: ['get-session-alerts', 'get-notifications', 'send-notification'] } } });
+    await settle();
+    present.mockClear();
+    mockHear('notification-sent', [sent]);
+    mockHear('notification-sent', ['not one']);
+    expect(present.mock.calls.map(([one]) => [one.title, one.body, one.notificationId, one.sent])).toEqual([['From Studio', 'Look', 9, sent]]);
+    expect(mockPrefs.lastNotification).toEqual({ d: 9 });
+    jest.mocked(presenter.dismissSent).mockClear();
+    jest.mocked(presenter.shownSent).mockResolvedValue([9]);
+    mockHear('notifications-changed', [{ unread: 0, read: 0, archived: 0 }]);
+    await settle();
+    expect(jest.mocked(presenter.dismissSent).mock.calls).toEqual([[9]]);
+  });
 });

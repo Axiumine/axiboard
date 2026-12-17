@@ -27,6 +27,8 @@ Modules the desktop app and the phone app both use, written once here in TypeScr
 - `terminal-links`: the file paths in a terminal's lines (xterm's buffer), which the desktop's terminal turns into links and the phone's terminal opens with a tap.
 - `settings-model`: the catalog of the app's settings and the checks of every save. It needs `session-config` and `app-themes`.
 - `app-themes`, `app-theme-data`: the app themes (below).
+- `notifications-model`: the notification center's boxes, what can be done in each, and its words.
+- `send-model`: Send, from one device to others (its limits, who can receive, its words). It needs `notifications-model`.
 - `earlier-messages`: the button that loads a conversation's earlier messages (how many it offers, and which number a press held and slid up is on).
 
 Each one is an ES module with named exports, all in one `export { … };` statement at its end (in the order of the

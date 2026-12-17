@@ -4,8 +4,8 @@
 // strip: its tail points at the bell, it is as wide as the sidebar and as tall
 // as its list, down to the sidebar's bottom at most, where the list scrolls. A
 // click anywhere else, the bell, its X, Escape or a session opened from it
-// close it. Its button opens the center in a window of its own instead, which
-// stays. With the sidebar in its own window, the bubble is in that window.
+// close it, and so does Send, whose dialog is beside it. Its button opens the
+// center in a window of its own instead, which stays. With the sidebar in its own window, the bubble is in that window.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
 import { createPortal } from 'react-dom';
@@ -15,6 +15,7 @@ import { Icon } from '../../ui/Icon';
 import { ICONS, PICONS } from '../../ui/icons';
 import { listenOnBothWindows } from '../sidebar/page-lookups';
 import { NotificationCenter } from './NotificationCenter';
+import { SendButton } from './NotificationDialogs';
 import { NotificationsStore } from './store';
 
 /** Between the bubble and the sidebar's edges, and how tall its tail is. */
@@ -88,6 +89,7 @@ function Bubble({ bell, onClose }: Readonly<{ bell: HTMLElement; onClose: () => 
       <div className="notif-sheet">
         <div className="notif-head">
           <h3 className="notif-heading">Notifications</h3>
+          <SendButton onOpened={onClose} />
           <button type="button" className="tool-window-btn" title="Open in a window of its own" aria-label="Open Notifications in a window of its own" onClick={popOut}><Icon svg={ICONS.popOut(14)} /></button>
           <button type="button" className="tool-window-btn" title="Close" aria-label="Close" onClick={onClose}><Icon svg={PICONS.x(14)} /></button>
         </div>

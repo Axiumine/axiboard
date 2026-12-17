@@ -77,7 +77,8 @@ export function previousRelease(root, runProgram) {
 /** The arguments of `semgrep`; with a `baseline`, a run that fails (--error) on what is new since it. */
 export function semgrepArguments({ baseline, jsonOutput, target }) {
   const rulesets = RULESETS.flatMap((ruleset) => ['--config', ruleset]);
-  const args = ['scan', ...rulesets, '--metrics', 'off', '--disable-version-check', '--quiet', '--json-output', jsonOutput];
+  // Not --quiet: it hides why a scan stopped (exit status 2, no result), and the log of a runner is all there is to read.
+  const args = ['scan', ...rulesets, '--metrics', 'off', '--disable-version-check', '--json-output', jsonOutput];
 
   if (baseline !== undefined) args.push('--error', '--baseline-commit', baseline);
   return [...args, target];
@@ -91,10 +92,25 @@ export function outsideGitDir(root, runProgram) {
   return answer.status === 0 && !dir.startsWith(root + sep) ? dir : undefined;
 }
 
+/** `--user`: this computer's user, so that what the container writes is that user's. None on Windows, which has no numbers. */
+function userArguments() {
+  return process.getuid === undefined ? [] : ['--user', `${process.getuid()}:${process.getgid()}`];
+}
+
+/**
+ * Whether the container, as this computer's user, can write in a folder of that user. It cannot where Docker runs without
+ * root (one of our runners): there the container's own root is that user, and any other number is nobody. Only the
+ * refusal itself counts (status 1): a probe that did not run says nothing.
+ */
+export function writesAsUser(out, runProgram) {
+  const probe = ['sh', '-c', 'touch /out/probe && rm /out/probe'];
+  return runProgram('docker', ['run', '--rm', ...userArguments(), '-v', `${out}:/out`, IMAGE, ...probe]).status !== 1;
+}
+
 /** The arguments of `docker run` for `semgrep`: the repository at /src, the results folder at /out. */
-export function dockerArguments({ root, out, gitDir, semgrep }) {
+export function dockerArguments({ root, out, gitDir, semgrep, asUser = true }) {
   const mounts = ['-v', `${root}:/src`, '-v', `${out}:/out`, ...(gitDir === undefined ? [] : ['-v', `${gitDir}:${gitDir}`])];
-  const user = process.getuid === undefined ? [] : ['--user', `${process.getuid()}:${process.getgid()}`];
+  const user = asUser ? userArguments() : [];
   // The mounted folders belong to another user than the container's, which git refuses unless it is told they are safe.
   const git = ['GIT_CONFIG_COUNT=1', 'GIT_CONFIG_KEY_0=safe.directory', 'GIT_CONFIG_VALUE_0=*'];
   const env = ['HOME=/tmp', 'SEMGREP_SEND_METRICS=off', ...git].flatMap((setting) => ['-e', setting]);
@@ -131,7 +147,10 @@ function execute({ plan, root, out, deps }) {
 
   const semgrep = semgrepArguments({ baseline, jsonOutput: '/out/result.json', target: '.' });
   const gitDir = outsideGitDir(root, deps.run);
-  return deps.scan('docker', dockerArguments({ root, out, gitDir, semgrep }), plan.report);
+  // Fetched first, with no time limit: the probe has one. Without a network, the image that is there will do.
+  deps.scan('docker', ['pull', '--quiet', IMAGE], true);
+  const asUser = writesAsUser(out, deps.run);
+  return deps.scan('docker', dockerArguments({ root, out, gitDir, semgrep, asUser }), plan.report);
 }
 
 function fail(message) {

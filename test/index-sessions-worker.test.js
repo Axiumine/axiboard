@@ -99,16 +99,22 @@ test('the indexing worker says it is alive while it waits, so that the indexer c
       const appPaths = require(${JSON.stringify(srcPaths.file('src/main/app-paths'))});
       const root = path.join(process.env.AXIBOARD_DATA_DIR, 'projects');
       const worker = new Worker(appPaths.worker('index-sessions'), { workerData: { projectsDir: root, heartbeatMs: 10 } });
-      const quiet = new Worker(appPaths.worker('index-sessions'), { workerData: { projectsDir: root } });
-      const seen = [];
-      quiet.on('message', (message) => seen.push(message));
-      worker.on('message', async (message) => {
-        assert.deepEqual(message, { type: 'alive' });
-        assert.deepEqual(seen, [], 'one with the usual interval has said nothing yet');
-        await Promise.all([worker.terminate(), quiet.terminate()]);
-        console.log('ALL ASSERTIONS RAN');
+      const fail = (err) => { console.error(err); process.exit(1); };
+      worker.once('error', fail);
+      // The second starts once the first has spoken: two at once would both create the new database, which the app never does.
+      worker.once('message', (first) => {
+        assert.deepEqual(first, { type: 'alive' });
+        const seen = [];
+        const quiet = new Worker(appPaths.worker('index-sessions'), { workerData: { projectsDir: root } });
+        quiet.on('message', (message) => seen.push(message));
+        quiet.once('error', fail);
+        quiet.once('online', () => worker.once('message', async (message) => {
+          assert.deepEqual(message, { type: 'alive' });
+          assert.deepEqual(seen, [], 'one with the usual interval has said nothing yet');
+          await Promise.all([worker.terminate(), quiet.terminate()]);
+          console.log('ALL ASSERTIONS RAN');
+        }));
       });
-      worker.once('error', (err) => { console.error(err); process.exit(1); });
     `], { cwd: path.join(__dirname, '..'),
       env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dataDir },
       encoding: 'utf8', timeout: 60000 });

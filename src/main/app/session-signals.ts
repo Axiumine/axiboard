@@ -5,7 +5,7 @@
 // was written: a question asked after some work, in the same piece of output,
 // is asked still.
 
-import { oscSequences, type CliStateSession, type StatusEvent, type StatusReport } from '../cli-state';
+import { oscSequences, type CliStateSession, type LiveStatus, type StatusEvent, type StatusReport } from '../cli-state';
 
 export interface SignalHarness {
   parseStatusReport?(payload: string): StatusReport | null;
@@ -13,6 +13,8 @@ export interface SignalHarness {
   parseTitleState(title: string): string | null;
   titleFromTerminal?(title: string): string | null;
   classifyNotification(message: string, title?: string): string | null;
+  /** What the CLI says of the session outside its terminal (the registry of Claude's sessions), or null. */
+  liveStatus?(account: string | undefined, sessionId: string): LiveStatus | null;
 }
 
 export interface SignalSession extends CliStateSession {
@@ -22,6 +24,12 @@ export interface SignalSession extends CliStateSession {
   _titleBusy?: boolean;
   _cliTitle?: string;
   _titleAttention?: boolean;
+  /** A status record has been read: the CLI says what it does there, and nothing else is looked at. */
+  _recordsHeard?: boolean;
+  _liveLook?: ReturnType<typeof setTimeout>;
+  exited?: boolean;
+  /** The Claude account it runs with (claude-accounts.ts). */
+  claudeAccount?: string;
 }
 
 export interface SignalDeps {
@@ -45,7 +53,10 @@ export interface Heard {
 }
 
 /** It works, or it stopped: told once. */
-function setBusy({ id, session, deps }: Heard, source: string, busy: boolean): void {
+function setBusy(heard: Heard, source: string, busy: boolean): void {
+  const { id, session, deps } = heard;
+  // A question that the registry raised (look) ends with the answer, which is followed by work.
+  if (busy && !session._recordsHeard && session._statusAttention) ended(heard);
   if (!(busy ? deps.markBusy(session) : deps.markIdle(session))) return;
   deps.log.debug(`[${source}] session=${id} → ${busy ? 'BUSY' : 'IDLE'}`);
   deps.emit('cli-busy-state', id, busy);
@@ -63,15 +74,77 @@ function idInCli({ opencode, pendingLaunch }: SignalSession, id: string): string
  * one its launch chose, for a new one), and the summary's idle
  * (isOwnStatusReport). Claude's: whether it waits for the user.
  */
-function readRecord({ id, session, harness, deps }: Heard, payload: string): void {
+function readRecord(heard: Heard, payload: string): void {
+  const { id, session, harness, deps } = heard;
   if (!harness) return;
   const report = harness.parseStatusReport?.(payload);
   if (!report || !deps.isOwnStatusReport(report, harness.statusId(idInCli(session, id)))) return;
+  session._recordsHeard = true;
   deps.log.debug(`[OSC 7501] session=${id} state=${report.state} wasBusy=${!!session._cliBusy}`);
+  tell(heard, report, 'OSC 7501');
+}
+
+/** A status report applied to the session, and what it changes told. */
+function tell({ id, session, deps }: Heard, report: StatusReport, source: string): void {
   for (const [channel, ...args] of deps.applyStatusReport(session, report)) {
-    if (args[1] === 'attention') deps.log.info(`[OSC 7501] session=${id} → ATTENTION "${String(args[0])}"`);
+    if (args[1] === 'attention') deps.log.info(`[${source}] session=${id} → ATTENTION "${String(args[0])}"`);
     deps.emit(channel, id, ...args);
   }
+}
+
+// The registry is written a little before the title, or a little after it: a title that says idle is looked at again
+// once, soon, when the registry still says that the CLI works.
+const SETTLE_MS = 250;
+// A question waits for the user, and when it ends (an answer, or Escape) the terminal says nothing: looked at while it waits.
+const WATCH_MS = 1000;
+
+const asking = (session: SignalSession): boolean => !!(session._statusAttention || session._needsAttention);
+
+/** What asked for the user is over: answered, or dropped. */
+function ended(heard: Heard): void {
+  const { id, session, deps } = heard;
+  if (session._statusAttention) {
+    tell(heard, { state: 'other', own: true }, 'registry');
+    return;
+  }
+  session._needsAttention = false;
+  deps.emit('terminal-notification', id, '', 'answered');
+}
+
+/**
+ * The CLI's own registry, for a session that gets no status records (its terminal did not answer their query, or too
+ * late). A question has no sign in the terminal but an idle title, and a notice with the question's text, as a finished
+ * turn has: the registry says that the CLI waits, and the question is raised as a record would raise it. Attention
+ * ends, answered or dropped with Escape (nothing is written then), when the registry says that the CLI does not wait
+ * any more. A permission and a plan, which the registry does not tell from each other, are left to their notice, which
+ * says what for. With `settle`, a registry that still says busy is looked at once more: it may be written after the title.
+ */
+function look(heard: Heard, settle = false): void {
+  const { id, session, harness } = heard;
+  if (session.exited || session._recordsHeard) return;
+  const live = harness?.liveStatus?.(session.claudeAccount, session.realSessionId || id);
+  if (live) follow(heard, live, settle);
+}
+
+/** What the registry says, acted on. */
+function follow(heard: Heard, live: LiveStatus, settle: boolean): void {
+  const { session } = heard;
+  if (!live.waiting) {
+    if (asking(session)) ended(heard);
+    else if (live.busy && settle) later(heard, SETTLE_MS);
+    return;
+  }
+  if (live.asks && !asking(session)) tell(heard, { state: 'attention', own: true }, 'registry');
+  if (asking(session)) later(heard, WATCH_MS);
+}
+
+/** Looks at the registry again in `ms`. */
+function later(heard: Heard, ms: number): void {
+  const { id, session } = heard;
+  clearTimeout(session._liveLook);
+  // Under the id it has then: a branch or a fork may have given it another.
+  session._liveLook = setTimeout(() => look({ ...heard, id: session.realSessionId || id }), ms);
+  session._liveLook.unref();
 }
 
 /** The CLI's own title for the session: what it is called until its transcript is indexed (session-cache.js), so the lists follow it. */
@@ -116,6 +189,8 @@ function readTitle(heard: Heard, payload: string): void {
   deps.log.debug(`[OSC 0] session=${id} state=${state || 'none'} wasBusy=${!!session._cliBusy}`);
   if (!state) return;
   titleAsks(heard, title, state);
+  // The end of the work, before it is told: it may be a question.
+  if (state === 'idle' && session._cliBusy) look(heard, true);
   setBusy(heard, 'OSC 0', state === 'busy');
 }
 
@@ -143,7 +218,12 @@ function readProgress(heard: Heard, payload: string): void {
 function readNotice(heard: Heard, payload: string): void {
   const { id, session, harness, deps } = heard;
   // What a status record has said already (it waits for the user) is not said twice.
-  const kind = harness && !session._statusAttention ? harness.classifyNotification(payload, session._cliTitle) : null;
+  let kind = harness && !session._statusAttention ? harness.classifyNotification(payload, session._cliTitle) : null;
+  // The notice of a question is its text, as one of a finished turn is: the registry says which it is.
+  if (kind === 'idle') {
+    look(heard);
+    if (session._statusAttention) kind = null;
+  }
   deps.log.info(`[OSC 9] session=${id} kind=${kind || 'none'} message="${payload}"`);
   // Remembered for get-session-states, until the CLI is busy again.
   if (kind === 'attention') session._needsAttention = true;
@@ -151,6 +231,8 @@ function readNotice(heard: Heard, payload: string): void {
   // The windows take an idle notice for the end of the turn, and so do the squad's messages and the waits; but a notice
   // has no id, and one of a TUI with several sessions does not end the work that this one's own record says goes on.
   if (kind === 'idle' && !session._recordBusy) setBusy(heard, 'OSC 9', false);
+  // Looked at while it waits: Escape drops it, and nothing else says so.
+  if (kind === 'attention') look(heard);
 }
 
 const READERS = new Map<string, (heard: Heard, payload: string) => void>([

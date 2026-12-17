@@ -4,10 +4,16 @@
 //
 // Busy or idle comes from two signals: the mark in front of the title, and the progress report (OSC 9;4), which every
 // harness shares (wire-session-pty.ts). Since 2.1.352 a terminal that says it reads status records (OSC 7501), as
-// herdr-core does, gets titles without a mark, and the records tell what the user is asked for.
+// herdr-core does, gets titles without a mark, and the records tell what the user is asked for. A terminal that does
+// not answer in time keeps the marks, and then a question says nothing in the terminal but an idle title: Claude's
+// own registry of the sessions that run (liveStatus) says that it waits.
 
+import { readdirSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { decodeField, statusFields } from './status-record';
-import type { StatusReport } from '../cli-state';
+import { DEFAULT_ACCOUNT } from '../claude-accounts';
+import type { LiveStatus, StatusReport } from '../cli-state';
 
 const textOf = (said: unknown): string => (typeof said === 'string' ? said : '');
 
@@ -87,4 +93,68 @@ export function parseStatusReport(payload: unknown): StatusReport | null {
 /** Claude's own record has no id. */
 export function statusId(): null {
   return null;
+}
+
+/** The folder of a Claude account (claude-accounts.ts): its id is the folder, 'default' is ~/.claude; one that is not known yet is the app's own. */
+function configDirOf(account: string | undefined): string {
+  if (account && account !== DEFAULT_ACCOUNT) return account;
+  return (!account && process.env.CLAUDE_CONFIG_DIR) || join(homedir(), '.claude');
+}
+
+/** The registry's file of each session read so far, so that the folder is not searched at every look. */
+const registryFiles = new Map<string, string>();
+
+interface RegistryEntry {
+  sessionId?: unknown;
+  status?: unknown;
+  waitingFor?: unknown;
+  updatedAt?: unknown;
+}
+
+/** One file of the registry, or null when it is not there, is half written, or is another session's. */
+function readEntry(file: string, sessionId: string): RegistryEntry | null {
+  try {
+    const entry = JSON.parse(readFileSync(file, 'utf8')) as RegistryEntry | null;
+    return entry?.sessionId === sessionId && typeof entry.status === 'string' ? entry : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The file of a session: the one that was updated last, when a process that ended badly left another with its id. */
+function findEntry(dir: string, sessionId: string): { file: string; entry: RegistryEntry } | null {
+  let found: { file: string; entry: RegistryEntry } | null = null;
+  const stamp = (entry: RegistryEntry): number => (typeof entry.updatedAt === 'number' ? entry.updatedAt : 0);
+  try {
+    for (const name of readdirSync(dir)) {
+      const file = join(dir, name);
+      const entry = name.endsWith('.json') ? readEntry(file, sessionId) : null;
+      if (entry && (!found || stamp(entry) > stamp(found.entry))) found = { file, entry };
+    }
+  } catch { /* no registry: Claude Code is older, or has not run */ }
+  return found;
+}
+
+/**
+ * What Claude Code says of one of its sessions in its own registry (`sessions/<pid>.json` in the account's folder; its
+ * `status` and `waitingFor` are what `claude agents --json` documents): whether it works, and whether it waits for the
+ * user. It does not go through the
+ * terminal, so it is there when the terminal did not answer the query of the status records, and it is written when the
+ * state changes: before the title, or a few milliseconds after it. "input needed" is a question of Claude's or of an MCP
+ * server's (AskUserQuestion); the approval of a permission or of a plan is "permission prompt", which the notice tells.
+ * Null when there is no file for the session.
+ */
+export function liveStatus(account: string | undefined, sessionId: string): LiveStatus | null {
+  const dir = join(configDirOf(account), 'sessions');
+  const key = `${dir}\0${sessionId}`;
+  const known = registryFiles.get(key);
+  let entry = known ? readEntry(known, sessionId) : null;
+  if (!entry) {
+    const found = findEntry(dir, sessionId);
+    if (found) registryFiles.set(key, found.file);
+    else registryFiles.delete(key);
+    entry = found?.entry ?? null;
+  }
+  if (!entry) return null;
+  return { busy: entry.status === 'busy', waiting: entry.status === 'waiting', asks: entry.status === 'waiting' && entry.waitingFor === 'input needed' };
 }

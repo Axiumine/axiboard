@@ -58,10 +58,10 @@ export function FoldedNote({ repo }: Readonly<{ repo: GitRepo }>): React.ReactEl
  */
 export async function ignoreAsking(
   ignore: (...folders: string[][]) => Promise<unknown>,
-  confirm: (question: ChangeActions.Question) => Promise<boolean>,
+  agree: (question: ChangeActions.Question) => Promise<boolean>,
 ): Promise<unknown> {
   const first = (await ignore()) as { code?: string; folders?: ChangeActions.IgnoredFolder[] } | undefined;
   if (first?.code !== 'FOLDER' || !first.folders) return first;
-  if (!(await confirm(ChangeActions.ignoreFolderQuestion(first.folders)))) return { ok: true };
+  if (!(await agree(ChangeActions.ignoreFolderQuestion(first.folders)))) return { ok: true };
   return ignore(first.folders.map(folder => folder.path));
 }

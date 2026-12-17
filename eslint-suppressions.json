@@ -3456,14 +3456,11 @@
     "complexity": {
       "count": 2
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "security/detect-non-literal-regexp": {
       "count": 2
     },
     "sonarjs/cognitive-complexity": {
-      "count": 3
+      "count": 2
     },
     "sonarjs/no-alphabetical-sort": {
       "count": 2
@@ -9744,7 +9741,7 @@
       "count": 3
     },
     "sonarjs/no-nested-template-literals": {
-      "count": 2
+      "count": 1
     }
   },
   "src/renderer/views/project-flows/flows-dialogs.tsx": {

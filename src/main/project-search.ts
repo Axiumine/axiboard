@@ -18,6 +18,9 @@ import path from 'path';
 import { execFileSync } from 'child_process';
 import * as textSearchModule from '../../shared/src/text-search';
 import type { Worker as WorkerThread } from 'worker_threads';
+import { writeFileThrough } from './atomic-write';
+import { beginWrite, changesOf, createGate, endWrite, requestStop } from './replace-gate';
+import type { ReplaceGate } from './replace-gate';
 
 /** What this module uses of the search helpers the window shares (shared/src/text-search.ts). */
 interface TextSearchApi {
@@ -76,6 +79,8 @@ export interface ReplaceSuccess {
   replaced: number;
   files: number;
   skipped: Array<{ path: string; reason: string }>;
+  /** It stopped before the end, out of time: the files and matches above are what it changed. */
+  timedOut?: true;
 }
 
 export type SearchResult = SearchSuccess | SearchFailure;
@@ -118,6 +123,8 @@ interface WorkerJob {
   root: string;
   options: RawSearchOptions;
   deadline?: number;
+  /** For a replace: the memory it shares with this thread, so that it is not ended in the middle of a write. */
+  gate?: ReplaceGate;
 }
 
 export const MAX_FILE_BYTES = 2 * 1024 * 1024;
@@ -262,94 +269,173 @@ function fileInside(root: string, rel: unknown): string {
   return absolute;
 }
 
+/** What a replace holds across its files: the options, the answer being made, and the memory shared with the thread that may end it. */
+interface ReplaceRun {
+  options: SearchOptions;
+  replace: string;
+  regex: RegExp;
+  sticky: RegExp;
+  gate: ReplaceGate;
+  out: ReplaceSuccess;
+}
+
+/** What a replace is given besides the folder and the options: when to stop, and the memory shared with the thread that may end it. */
+interface ReplaceBudget {
+  deadline?: number;
+  gate?: ReplaceGate;
+}
+
+/** A file's new text, ready to be written. */
+interface ReplacedFile {
+  absolute: string;
+  rel: string;
+  next: string;
+  count: number;
+}
+
+/** The piece at `index` of a file, with its ending. */
+const pieceAt = (pieces: string[], index: number): string => pieces.slice(index, index + 1).join('');
+
+/** The line at `index` of a file's pieces, without its ending. */
+function lineAt(pieces: string[], index: number): string {
+  return pieceAt(pieces, index).replace(/\r?\n$/, '');
+}
+
+/** The line and column a match of the search names, or null when the file has no such line. */
+function placeOf(pieces: string[], match: ReplaceMatch): { index: number; column: number } | null {
+  const index = Number(match?.line) - 1;
+  const column = Number(match?.column);
+  return Number.isInteger(index) && index >= 0 && index < pieces.length && Number.isInteger(column) ? { index, column } : null;
+}
+
+/** The edit for a match the search found, or null when the line no longer has it there. */
+function editForMatch(pieces: string[], match: ReplaceMatch, run: ReplaceRun): (ReplaceEdit & { index: number }) | null {
+  const place = placeOf(pieces, match);
+  if (!place) return null;
+  run.sticky.lastIndex = place.column;
+  const m = run.sticky.exec(lineAt(pieces, place.index));
+  if (!m || m[0] !== match.text || m[0].length === 0) return null;
+  const value = run.options.isRegex ? textSearch.expandReplacement(run.replace, m) : run.replace;
+  return { index: place.index, column: place.column, length: m[0].length, value: run.options.preserveCase ? textSearch.preserveCase(m[0], value) : value };
+}
+
+/**
+ * The edits to make in the lines of a file, by line index: the matches given
+ * for it (each checked against the line as it is now), or every match of the
+ * query when none are given. `stale` counts the given matches that moved.
+ */
+function planEdits(pieces: string[], target: ReplaceTarget, run: ReplaceRun): { edits: Map<number, ReplaceEdit[]>; stale: number } {
+  const edits = new Map<number, ReplaceEdit[]>();
+  const add = (index: number, edit: ReplaceEdit) => {
+    const list = edits.get(index);
+    if (list) list.push(edit); else edits.set(index, [edit]);
+  };
+  let stale = 0;
+  if (Array.isArray(target.matches)) {
+    for (const match of target.matches as ReplaceMatch[]) {
+      const edit = editForMatch(pieces, match, run);
+      if (edit) add(edit.index, edit); else stale += 1;
+    }
+    return { edits, stale };
+  }
+  for (let index = 0; index < pieces.length; index += 1) {
+    const line = lineAt(pieces, index);
+    for (const m of textSearch.matchesInLine(run.regex, line, MAX_MATCHES_PER_LINE)) {
+      add(index, { column: m.column, length: m.length, value: textSearch.replacementFor(run.options, m.text, run.replace, { line, column: m.column }) });
+    }
+  }
+  return { edits, stale };
+}
+
+/** Make the edits in the pieces of a file, from the end of each line so earlier columns stay right (overlapping ones are dropped); how many were made. */
+function applyEdits(pieces: string[], edits: Map<number, ReplaceEdit[]>): number {
+  let count = 0;
+  for (const [index, list] of edits) {
+    let line = lineAt(pieces, index);
+    const ending = pieceAt(pieces, index).slice(line.length);
+    list.sort((a, b) => b.column - a.column);
+    let limit = Infinity;
+    for (const edit of list) {
+      if (edit.column + edit.length > limit) continue;
+      line = line.slice(0, edit.column) + edit.value + line.slice(edit.column + edit.length);
+      limit = edit.column;
+      count += 1;
+    }
+    pieces[index] = line + ending;
+  }
+  return count;
+}
+
+/** Write a file's new text, taking the gate for the write; false when the thread that started the replace asked it to stop. */
+function writeReplaced({ absolute, rel, next, count }: ReplacedFile, run: ReplaceRun): boolean {
+  if (!beginWrite(run.gate)) return false;
+  let written = 0;
+  try {
+    writeFileThrough(absolute, next);
+    written = count;
+    run.out.replaced += count;
+    run.out.files += 1;
+  } catch (err) {
+    run.out.skipped.push({ path: rel, reason: errorMessage(err) });
+  }
+  endWrite(run.gate, written);
+  return true;
+}
+
+/** Replace in one file of the list; false when it was asked to stop before writing it. */
+function replaceInFile(root: string, target: ReplaceTarget, run: ReplaceRun): boolean {
+  const raw = target?.path;
+  const rel = String(raw);
+  const { skipped } = run.out;
+  let absolute: string;
+  try { absolute = fileInside(root, raw); } catch (err) { skipped.push({ path: rel, reason: errorMessage(err) }); return true; }
+  const read = readText(absolute);
+  if (!read) { skipped.push({ path: rel, reason: 'Not a text file, too big, or gone' }); return true; }
+  if (!Buffer.from(read.text, 'utf8').equals(read.buffer)) { skipped.push({ path: rel, reason: 'Not UTF-8 text' }); return true; }
+  // Lines with their endings, so the file keeps its own (\n or \r\n).
+  const pieces = read.text.split(/(?<=\n)/);
+  const { edits, stale } = planEdits(pieces, target, run);
+  if (stale) skipped.push({ path: rel, reason: `${stale} match${stale === 1 ? '' : 'es'} changed since the search` });
+  if (!edits.size) return true;
+  const count = applyEdits(pieces, edits);
+  const next = pieces.join('');
+  return next === read.text || writeReplaced({ absolute, rel, next, count }, run);
+}
+
 /**
  * Replace in the listed files: the matches given for a file (each checked
  * against the file as it is now; one that changed is left alone), or every
- * match of the query in a file listed without matches. Returns { ok,
- * replaced, files, skipped: [{ path, reason }] }.
+ * match of the query in a file listed without matches. Each file is written
+ * whole, and the loop looks at the deadline between two files: past it, it
+ * stops and says so (`timedOut`) with what it has changed. Returns { ok,
+ * replaced, files, skipped: [{ path, reason }], timedOut? }.
  */
-export function replaceInRoot(root: string, rawOptions: RawSearchOptions | undefined): ReplaceResult {
+export function replaceInRoot(root: string, rawOptions: RawSearchOptions | undefined, { deadline = Infinity, gate = createGate() }: ReplaceBudget = {}): ReplaceResult {
   const options = normalizeOptions(rawOptions);
-  const replace = typeof rawOptions?.replace === 'string' ? rawOptions.replace : '';
   let regex: RegExp;
   try { regex = textSearch.buildSearchRegExp(options); } catch (err) { return { ok: false, error: errorMessage(err) }; }
-  const sticky = new RegExp(regex.source, regex.flags.replace('g', '') + 'y');
+  const out: ReplaceSuccess = { ok: true, replaced: 0, files: 0, skipped: [] };
+  const replace = typeof rawOptions?.replace === 'string' ? rawOptions.replace : '';
+  const run: ReplaceRun = { options, replace, regex, sticky: new RegExp(regex.source, regex.flags.replace('g', '') + 'y'), gate, out };
   const targets: ReplaceTarget[] = Array.isArray(rawOptions?.files) ? rawOptions.files : [];
-  let replaced = 0;
-  let changedFiles = 0;
-  const skipped: Array<{ path: string; reason: string }> = [];
   for (const target of targets) {
-    const rel = target?.path;
-    let absolute: string;
-    try { absolute = fileInside(root, rel); } catch (err) { skipped.push({ path: String(rel), reason: errorMessage(err) }); continue; }
-    const read = readText(absolute);
-    if (!read) { skipped.push({ path: rel as string, reason: 'Not a text file, too big, or gone' }); continue; }
-    if (!Buffer.from(read.text, 'utf8').equals(read.buffer)) { skipped.push({ path: rel as string, reason: 'Not UTF-8 text' }); continue; }
-    // Lines with their endings, so the file keeps its own (\n or \r\n).
-    const pieces = read.text.split(/(?<=\n)/);
-    const edits = new Map<number, ReplaceEdit[]>(); // line index → [{ column, length, value }]
-    const add = (index: number, column: number, length: number, value: string) => {
-      if (!edits.has(index)) edits.set(index, []);
-      (edits.get(index) as ReplaceEdit[]).push({ column, length, value });
-    };
-    const content = (index: number): string => pieces.slice(index, index + 1).join('').replace(/\r?\n$/, '');
-    let stale = 0;
-    if (Array.isArray(target.matches)) {
-      for (const match of target.matches as ReplaceMatch[]) {
-        const index = Number(match?.line) - 1;
-        const column = Number(match?.column);
-        if (!Number.isInteger(index) || index < 0 || index >= pieces.length || !Number.isInteger(column)) { stale += 1; continue; }
-        const line = content(index);
-        sticky.lastIndex = column;
-        const m = sticky.exec(line);
-        if (!m || m[0] !== match.text || m[0].length === 0) { stale += 1; continue; }
-        const value = options.isRegex ? textSearch.expandReplacement(replace, m) : replace;
-        add(index, column, m[0].length, options.preserveCase ? textSearch.preserveCase(m[0], value) : value);
-      }
-    } else {
-      for (let index = 0; index < pieces.length; index += 1) {
-        const line = content(index);
-        for (const m of textSearch.matchesInLine(regex, line, MAX_MATCHES_PER_LINE)) {
-          add(index, m.column, m.length, textSearch.replacementFor(options, m.text, replace, { line, column: m.column }));
-        }
-      }
-    }
-    if (stale) skipped.push({ path: rel as string, reason: `${stale} match${stale === 1 ? '' : 'es'} changed since the search` });
-    if (!edits.size) continue;
-    let count = 0;
-    for (const [index, list] of edits) {
-      const piece = pieces[index];
-      const ending = piece.slice(content(index).length);
-      let line = content(index);
-      // From the end, so earlier columns stay right; overlapping ones are dropped.
-      list.sort((a, b) => b.column - a.column);
-      let limit = Infinity;
-      for (const edit of list) {
-        if (edit.column + edit.length > limit) continue;
-        line = line.slice(0, edit.column) + edit.value + line.slice(edit.column + edit.length);
-        limit = edit.column;
-        count += 1;
-      }
-      pieces[index] = line + ending;
-    }
-    const next = pieces.join('');
-    if (next === read.text) continue;
-    try {
-      fs.writeFileSync(absolute, next, 'utf8');
-    } catch (err) {
-      skipped.push({ path: rel as string, reason: errorMessage(err) });
-      continue;
-    }
-    replaced += count;
-    changedFiles += 1;
+    if (Date.now() > deadline || !replaceInFile(root, target, run)) { out.timedOut = true; break; }
   }
-  return { ok: true, replaced, files: changedFiles, skipped };
+  return out;
 }
 
 // --- In a worker ---
 
 const running = new Map<string, { worker: WorkerThread; resolve: (result: SearchResult) => void }>(); // caller key → { worker, resolve }
 const SEARCH_TIMEOUT_MS = 60 * 1000;
+// How long a worker that is still writing a file is given before it is asked again.
+const WRITE_WAIT_MS = 50;
+
+/** What a replace answers when it was ended: the files and matches it had changed. */
+function endedReplace(gate: ReplaceGate): ReplaceSuccess {
+  const { files, matches } = changesOf(gate);
+  return { ok: true, replaced: matches, files, skipped: [], timedOut: true };
+}
 
 function runInWorker(key: string | null, job: WorkerJob): Promise<SearchResult | ReplaceResult> {
   const { Worker } = require('worker_threads') as typeof import('worker_threads');
@@ -360,6 +446,7 @@ function runInWorker(key: string | null, job: WorkerJob): Promise<SearchResult |
   }
   return new Promise((resolve) => {
     let settled = false;
+    let timer: ReturnType<typeof setTimeout>;
     const finish = (result: SearchResult | ReplaceResult) => {
       if (settled) return;
       settled = true;
@@ -368,7 +455,13 @@ function runInWorker(key: string | null, job: WorkerJob): Promise<SearchResult |
       resolve(result);
     };
     const worker = new Worker((require('./app-paths') as typeof import('./app-paths')).worker('search-files'), { workerData: job });
-    const timer = setTimeout(() => { finish({ ok: false, error: 'The search took too long' }); void worker.terminate(); }, SEARCH_TIMEOUT_MS + 5000);
+    const giveUp = () => {
+      // A replace is never ended in the middle of a write: it is asked to stop, and the write under way is waited for.
+      if (job.gate && !requestStop(job.gate)) { timer = setTimeout(giveUp, WRITE_WAIT_MS); return; }
+      finish(job.gate ? endedReplace(job.gate) : { ok: false, error: 'The search took too long' });
+      void worker.terminate();
+    };
+    timer = setTimeout(giveUp, SEARCH_TIMEOUT_MS + 5000);
     if (key) running.set(key, { worker, resolve: finish });
     worker.once('message', (result: SearchResult | ReplaceResult) => { finish(result); void worker.terminate(); });
     worker.once('error', (err: Error) => finish({ ok: false, error: err.message }));
@@ -389,5 +482,5 @@ export function search(root: string, options: RawSearchOptions, { caller = 'wind
 
 export function replace(root: string, options: RawSearchOptions): Promise<SearchResult | ReplaceResult> {
   if (!checkedRoot(root)) return Promise.resolve({ ok: false, error: 'Folder not found' });
-  return runInWorker(null, { type: 'replace', root, options });
+  return runInWorker(null, { type: 'replace', root, options, deadline: Date.now() + SEARCH_TIMEOUT_MS, gate: createGate() });
 }

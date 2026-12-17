@@ -10,7 +10,18 @@ import * as ChangeActions from '../../../../shared/src/git-change-actions';
 import { gitDiffSideLabel, pathBasename } from './changes-model';
 import type { GitChange, GitRepo, Side } from './changes-model';
 
-const isFolderEntry = (path: string): boolean => path.endsWith('/');
+export const isFolderEntry = (path: string): boolean => path.endsWith('/');
+
+/** What a row's Stage button is about. */
+export const entryNoun = (path: string): 'Folder' | 'File' => (isFolderEntry(path) ? 'Folder' : 'File');
+
+/** Whether a row can offer Discard: with the short list the computer does not take a folder whole. */
+export const canDiscardRow = (repo: GitRepo, path: string): boolean => !(repo.untrackedFolded && isFolderEntry(path));
+
+/** The diff pane of a folder's row: its header, and what the row is. */
+export function FolderPane({ head }: Readonly<{ head: React.ReactNode }>): React.ReactElement {
+  return <>{head}<div className="git-diff-empty">A folder, listed as one entry: there is no diff of it.</div></>;
+}
 
 /** The menu's entry for .gitignore: a row that stands for a whole folder says so, and with a short list a question follows. */
 export function ignoreLabel(repo: GitRepo, path: string): string {

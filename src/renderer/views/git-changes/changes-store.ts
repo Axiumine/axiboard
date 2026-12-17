@@ -15,7 +15,7 @@ import {
 import type { DiffEntry, EditSession, GitChange, GitRepo, GitTabState, Item } from './changes-model';
 import { gitDropEditDraft, gitDropEditSession, gitEditDirty } from './edit-mode';
 import type { GitEditSession } from './edit-mode';
-import { ignoreAsking, ignoreLabel } from './folder-entry';
+import { canDiscardRow, ignoreAsking, ignoreLabel, isFolderEntry } from './folder-entry';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { editorGlobal } from '../../editor/factories';
 import { gitTabState } from '../git-workspace/workspace';
@@ -122,7 +122,8 @@ export function currentRepo(state: GitTabState): GitRepo | null {
 
 /** Read a diff of `item` unless it is already held; the pane draws what state.diffs has. */
 export function requestDiff(store: GitTabStore, state: GitTabState, repo: GitRepo, item: Item | null): void {
-  if (!item) return;
+  // A folder's row has no diff to read.
+  if (!item || isFolderEntry(item.change.path)) return;
   const { side, change } = item;
   if (state.editors.get(gitEditKey(repo, change.path))) return;
   const project = store.project;
@@ -334,7 +335,7 @@ export function rowMenuItems(store: GitTabStore, repo: GitRepo, side: 'merge' | 
       onClick: () => { void gitStageFiles(store, repo, inside, stage); },
     });
   }
-  if (side === 'unstaged' && gitCanDiscard() && ChangeActions.discardTargets(repo.changes, target).length) {
+  if (side === 'unstaged' && gitCanDiscard() && canDiscardRow(repo, target.path) && ChangeActions.discardTargets(repo.changes, target).length) {
     items.push({ label: 'Discard Changes…', icon: icons.discard, danger: true, onClick: () => { void gitDiscard(store, repo, target); } });
   }
   const options = gitCanIgnore() && side !== 'merge' ? ChangeActions.ignoreOptions(repo.changes, target) : { ignore: false, untrack: false };

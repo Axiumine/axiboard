@@ -7,12 +7,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  buffers: new Map<string, { chunks: string[]; syncDepth: number; rafId: number; timerId: number | ReturnType<typeof setTimeout> }>(),
   cards: new Map<string, unknown>(),
   intentional: { value: false },
   loaded: { resolve: null as null | (() => void) },
   fns: {
-    flushTerminalBuffer: vi.fn(), scheduleFlush: vi.fn(), destroySession: vi.fn(), rekeyTerminalHistory: vi.fn(),
+    receiveTerminalOutput: vi.fn(), moveTerminalOutput: vi.fn(), destroySession: vi.fn(), rekeyTerminalHistory: vi.fn(),
     rekeyFilePanelState: vi.fn(), setActiveSession: vi.fn(), pollActiveSessions: vi.fn(), refreshSidebar: vi.fn(),
     loadProjects: vi.fn(() => Promise.resolve()),
     rekeyProjectSessionState: vi.fn(), removeSessionFromTrees: vi.fn(), updateProjectStatusDots: vi.fn(),
@@ -31,10 +30,9 @@ vi.mock('./running', () => ({ pollActiveSessions: mocks.fns.pollActiveSessions }
 vi.mock('./sidebar-controls', () => ({ refreshSidebar: mocks.fns.refreshSidebar }));
 vi.mock('./projects', () => ({ loadProjects: mocks.fns.loadProjects }));
 vi.mock('../../terminal/terminal-manager', () => ({
-  ESC_SYNC_START: '<sync-start>', ESC_SYNC_END: '<sync-end>', SYNC_BUFFER_TIMEOUT: 100,
-  destroySession: mocks.fns.destroySession, flushTerminalBuffer: mocks.fns.flushTerminalBuffer, rekeyTerminalHistory: mocks.fns.rekeyTerminalHistory,
-  scheduleFlush: mocks.fns.scheduleFlush, terminalWriteBuffers: mocks.buffers, wasIntentionalExit: () => mocks.intentional.value,
+  destroySession: mocks.fns.destroySession, rekeyTerminalHistory: mocks.fns.rekeyTerminalHistory, wasIntentionalExit: () => mocks.intentional.value,
 }));
+vi.mock('../../terminal/terminal-output', () => ({ receiveTerminalOutput: mocks.fns.receiveTerminalOutput, moveTerminalOutput: mocks.fns.moveTerminalOutput }));
 vi.mock('../../views/files/file-panel', () => ({ rekeyFilePanelState: mocks.fns.rekeyFilePanelState }));
 vi.mock('../../views/grid/grid-view', () => ({ gridCards: () => mocks.cards }));
 vi.mock('../../views/projects/helpers-island', () => ({
@@ -69,7 +67,6 @@ beforeEach(() => {
   vi.useFakeTimers();
   page();
   callbacks.clear();
-  mocks.buffers.clear();
   mocks.cards.clear();
   mocks.intentional.value = false;
   for (const fn of Object.values(mocks.fns)) fn.mockClear();
@@ -99,39 +96,9 @@ afterEach(() => {
 });
 
 describe('terminal output', () => {
-  const open = (id: string) => openSessions.set(id, { session: { sessionId: id }, terminal: terminal() } as never);
-
-  test('output of a session that is not open is dropped; the first chunk of an open one makes its buffer and is flushed on the next frame', () => {
-    fire('onTerminalData', 'nothing', 'data');
-    expect(mocks.buffers.size).toBe(0);
-    open('s1');
+  test('what main sends goes to the output of its terminal, which decides how it is written (terminal-output.ts)', () => {
     fire('onTerminalData', 's1', 'hello');
-    const buffer = mocks.buffers.get('s1');
-    expect(buffer?.chunks).toEqual(['hello']);
-    expect(mocks.fns.scheduleFlush).toHaveBeenCalledWith('s1', buffer);
-    fire('onTerminalData', 's1', ' world');
-    expect(mocks.buffers.get('s1')).toBe(buffer);
-    expect(buffer?.chunks).toEqual(['hello', ' world']);
-  });
-
-  test('inside a synchronized update it keeps buffering, with a timer so nothing is held for ever, and flushes when the update ends', () => {
-    open('s1');
-    fire('onTerminalData', 's1', 'a<sync-start>b');
-    const buffer = mocks.buffers.get('s1');
-    expect(buffer?.syncDepth).toBe(1);
-    expect(mocks.fns.scheduleFlush).not.toHaveBeenCalled();
-    const timer = buffer?.timerId;
-    expect(timer).toBeTruthy();
-    fire('onTerminalData', 's1', 'more');
-    expect(buffer?.timerId).toBe(timer);
-    vi.advanceTimersByTime(100);
-    expect(mocks.fns.flushTerminalBuffer).toHaveBeenCalledWith('s1');
-    fire('onTerminalData', 's1', 'end<sync-end>');
-    expect(buffer?.syncDepth).toBe(0);
-    expect(buffer?.timerId).toBe(0);
-    expect(mocks.fns.scheduleFlush).toHaveBeenCalledWith('s1', buffer);
-    fire('onTerminalData', 's1', '<sync-end>');
-    expect(buffer?.syncDepth).toBe(0);
+    expect(mocks.fns.receiveTerminalOutput).toHaveBeenCalledWith('s1', 'hello');
   });
 });
 
@@ -147,7 +114,7 @@ describe('a session that gets its real id', () => {
     fire('onSessionDetected', 'temp', 'real-id');
     expect(opened.session.sessionId).toBe('real-id');
     expect(mocks.fns.setActiveSession).toHaveBeenCalledWith('real-id');
-    for (const fn of [mocks.fns.rekeySessionActivity, mocks.fns.rekeyTerminalHistory, mocks.fns.rekeyProjectSessionState, mocks.fns.rekeyFilePanelState]) {
+    for (const fn of [mocks.fns.rekeySessionActivity, mocks.fns.rekeyTerminalHistory, mocks.fns.moveTerminalOutput, mocks.fns.rekeyProjectSessionState, mocks.fns.rekeyFilePanelState]) {
       expect(fn).toHaveBeenCalledWith('temp', 'real-id');
     }
     expect(openSessions.has('temp')).toBe(false);
@@ -188,6 +155,7 @@ describe('a session that forks', () => {
     app.activeSessionId = 'old-fork';
     fire('onSessionForked', 'old-fork', 'real-id');
     expect(mocks.fns.setActiveSession).toHaveBeenCalledWith('real-id');
+    expect(mocks.fns.moveTerminalOutput).toHaveBeenCalledWith('old-fork', 'real-id');
     expect(openSessions.get('real-id')).toBe(opened);
     expect(pendingSessions.get('real-id')).toMatchObject({ sessionId: 'real-id' });
     expect(sessionMap().get('real-id')).toBe(opened.session);

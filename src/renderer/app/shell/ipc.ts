@@ -19,7 +19,8 @@ import { bumpSessionEvent, clearNotifications, clearUnread, isSessionSeen, markU
 import { setActiveSession } from './core';
 import { pollActiveSessions } from './running';
 import { refreshSidebar } from './sidebar-controls';
-import { ESC_SYNC_END, ESC_SYNC_START, SYNC_BUFFER_TIMEOUT, destroySession, flushTerminalBuffer, rekeyTerminalHistory, scheduleFlush, terminalWriteBuffers, wasIntentionalExit } from '../../terminal/terminal-manager';
+import { destroySession, rekeyTerminalHistory, wasIntentionalExit } from '../../terminal/terminal-manager';
+import { moveTerminalOutput, receiveTerminalOutput } from '../../terminal/terminal-output';
 import { rekeyFilePanelState } from '../../views/files/file-panel';
 import { loadProjects } from './projects';
 import { gridCards } from '../../views/grid/grid-view';
@@ -47,37 +48,7 @@ export const globals = {};
 export function startIpc(): void {
   // --- IPC listeners from main process ---
 
-  window.api.onTerminalData((sessionIdArg, dataArg) => {
-    const sessionId = sessionIdArg as string;
-    const data = dataArg as string;
-    const entry = openSessions.get(sessionId);
-    if (entry) {
-      let buf = terminalWriteBuffers.get(sessionId);
-      if (!buf) {
-        buf = { chunks: [], syncDepth: 0, rafId: 0, timerId: 0 };
-        terminalWriteBuffers.set(sessionId, buf);
-      }
-      buf.chunks.push(data);
-
-      // Track sync start/end nesting
-      if (data.includes(ESC_SYNC_START)) buf.syncDepth++;
-      if (data.includes(ESC_SYNC_END)) buf.syncDepth = Math.max(0, buf.syncDepth - 1);
-
-      if (buf.syncDepth > 0) {
-        // Inside a synchronized update — keep buffering.
-        // Set a safety timeout so we never hold data forever.
-        cancelAnimationFrame(buf.rafId);
-        if (!buf.timerId) {
-          buf.timerId = setTimeout(() => flushTerminalBuffer(sessionId), SYNC_BUFFER_TIMEOUT);
-        }
-      } else {
-        // Not in a sync block (or sync just ended) — flush on next frame.
-        clearTimeout(buf.timerId);
-        buf.timerId = 0;
-        scheduleFlush(sessionId, buf);
-      }
-    }
-  });
+  window.api.onTerminalData((sessionId, data) => receiveTerminalOutput(sessionId as string, data as string));
 
   window.api.onSessionDetected((tempIdArg, realIdArg) => {
     const tempId = tempIdArg as string;
@@ -89,6 +60,7 @@ export function startIpc(): void {
     if (app.activeSessionId === tempId) setActiveSession(realId);
     rekeySessionActivity(tempId, realId);
     rekeyTerminalHistory(tempId, realId);
+    moveTerminalOutput(tempId, realId);
     projectHelpers().rekeyProjectSessionState(tempId, realId);
 
     // Re-key in openSessions
@@ -133,6 +105,7 @@ export function startIpc(): void {
     if (app.activeSessionId === oldId) setActiveSession(newId);
     rekeySessionActivity(oldId, newId);
     rekeyTerminalHistory(oldId, newId);
+    moveTerminalOutput(oldId, newId);
     projectHelpers().rekeyProjectSessionState(oldId, newId);
 
     openSessions.delete(oldId);

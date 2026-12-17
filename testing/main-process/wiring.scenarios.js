@@ -87,11 +87,9 @@ test('the code graph client is told where to look, what environment to use and w
   assert.equal(options.cwd(), os.homedir());
   assert.deepEqual(options.clientInfo, { name: 'axiboard', version: '9.9.9' });
   assert.equal(typeof options.env().PATH, 'string');
-  const asked = [];
-  ctx.stubs['cbm-locator.locateCbm'] = (query) => { asked.push(query); return { path: '/opt/cbm/bin' }; };
-  assert.deepEqual(options.locate(), { path: '/opt/cbm/bin' });
-  assert.deepEqual(asked, [{ configured: require(h.src('knowledge.ts')).globalSettings().binaryPath }]);
-  delete ctx.stubs['cbm-locator.locateCbm'];
+  // Where the binary is looked for follows the program path chosen in the app's settings, each time it is asked.
+  assert.equal(ctx.fakes.cbm.locateOptions.configured(), require(h.src('knowledge.ts')).globalSettings().binaryPath);
+  assert.deepEqual(options.locate({ fresh: true }), { path: '/opt/cbm/bin' });
 });
 
 test('the Node Knowledge tab follows the git graph, the brief and the OpenCode service', async () => {

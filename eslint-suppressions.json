@@ -1411,7 +1411,7 @@
       "count": 1
     },
     "@typescript-eslint/unbound-method": {
-      "count": 14
+      "count": 13
     },
     "complexity": {
       "count": 1
@@ -2124,7 +2124,7 @@
   },
   "src/main/harnesses/claude.ts": {
     "@typescript-eslint/no-base-to-string": {
-      "count": 9
+      "count": 6
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
@@ -2326,7 +2326,7 @@
   },
   "src/main/harnesses/opencode.ts": {
     "@typescript-eslint/no-base-to-string": {
-      "count": 4
+      "count": 3
     },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
@@ -2350,7 +2350,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 4
+      "count": 3
     },
     "max-lines": {
       "count": 1

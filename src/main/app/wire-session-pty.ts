@@ -6,6 +6,7 @@
 // main.js's state is read through `get` when they run: `data` on each chunk,
 // `exit` when the PTY ends, `sessions` when an id is checked.
 
+import { statusRecords, unfinishedEscape } from '../cli-state';
 import { attempt } from './steps';
 
 interface StatusReport {
@@ -29,7 +30,9 @@ interface WiredSession {
   realSessionId?: string | null;
   exited?: boolean;
   activity?: { feedData(data: string): boolean | null } | null;
-  _statusCarry?: string;
+  /** The escape sequence the last chunk ended in the middle of. */
+  _escapeCarry?: string;
+  _statusAttention?: boolean;
   opencode?: { openCodeId: string } | null;
   pendingLaunch?: { tag?: string | null } | null;
   _cliBusy?: boolean;
@@ -75,6 +78,18 @@ function guardListeners(pty: WiredSession['pty'], logOf: () => Log): WiredSessio
     onData: listener => pty.onData(guarded(logOf, 'reading its output', listener)),
     onExit: listener => pty.onExit(guarded(logOf, 'ending its session', listener)),
   };
+}
+
+/** Whether the alternate screen is on, from the marks in some output. */
+function trackAltScreen(session: WiredSession, text: string, say: (now: 'ON' | 'OFF') => void): void {
+  if (text.includes('\x1b[?1049h') || text.includes('\x1b[?47h')) {
+    session.altScreen = true;
+    say('ON');
+  }
+  if (text.includes('\x1b[?1049l') || text.includes('\x1b[?47l')) {
+    session.altScreen = false;
+    say('OFF');
+  }
 }
 
 /** What an ended session needs to be told that it is over. */
@@ -127,7 +142,6 @@ function sessionEnded({ sessionId, session, exit, deps, log, isAnothers }: Ended
 
 export interface WireDataDeps {
   sendTerminalBusy(session: WiredSession, sessionId: string, busy: boolean): void;
-  takeStatusRecords(text: string): { reports: string[]; rest: string };
   isOwnStatusReport(report: StatusReport, ownId: unknown): boolean;
   applyStatusReport(session: WiredSession, report: StatusReport): Iterable<[string, ...unknown[]]>;
   log: Log;
@@ -168,7 +182,7 @@ export function createWireSessionPty(get: WireSessionPtyDeps) {
     const ptyProcess = guardListeners(session.pty, () => get.data().log);
     ptyProcess.onData((data: string) => {
       const {
-        sendTerminalBusy, takeStatusRecords, isOwnStatusReport, applyStatusReport, log, emit, getCachedSession,
+        sendTerminalBusy, isOwnStatusReport, applyStatusReport, log, emit, getCachedSession,
         notifyRendererProjectsChanged, markBusy, markIdle, progressBusyState, MAX_BUFFER_SIZE, terminalFanout,
       } = get.data();
       const currentId = session.realSessionId || sessionId;
@@ -176,10 +190,15 @@ export function createWireSessionPty(get: WireSessionPtyDeps) {
       // not those of the session that has its id now.
       if (isAnothersId(currentId, session)) return;
 
+      // What is said once (a title, the end of a run) may be cut by the end of a chunk: its start is read again with the
+      // rest, only here, never sent twice to the terminal.
+      const text = (session._escapeCarry ?? '') + data;
+      session._escapeCarry = unfinishedEscape(text);
+
       // Prompt marks for a plain terminal. Cheap on every chunk: the parse
       // returns immediately unless the chunk actually contains an OSC 133.
       if (session.activity) {
-        const busy = session.activity.feedData(data);
+        const busy = session.activity.feedData(text);
         if (busy !== null) sendTerminalBusy(session, currentId, busy);
       }
 
@@ -187,15 +206,10 @@ export function createWireSessionPty(get: WireSessionPtyDeps) {
       // its tabs share the folder's, and one with no id that sums them up. Only
       // this session's own records say what it does, under the id OpenCode has
       // for it (the one its launch chose, for a new one), and the summary's idle
-      // (isOwnStatusReport). A record is sent only when it changes, so one cut
-      // by a chunk boundary would never come again: the unfinished end of a
-      // chunk is kept and read with the next one (only here, never sent twice to
-      // the terminal).
-      if (harness?.parseStatusReport && (session._statusCarry || data.includes('\x1b'))) {
-        const { reports, rest } = takeStatusRecords((session._statusCarry || '') + data);
-        session._statusCarry = rest;
+      // (isOwnStatusReport). Claude's: whether it waits for the user.
+      if (harness?.parseStatusReport) {
         const ownId = session.opencode ? session.opencode.openCodeId : (session.pendingLaunch?.tag || currentId);
-        for (const payload of reports) {
+        for (const payload of statusRecords(text)) {
           const report = harness.parseStatusReport(payload);
           if (!report || !isOwnStatusReport(report, harness.statusId(ownId))) continue;
           log.debug(`[OSC 7501] session=${currentId} state=${report.state} wasBusy=${!!session._cliBusy}`);
@@ -207,8 +221,8 @@ export function createWireSessionPty(get: WireSessionPtyDeps) {
       }
 
       // Parse OSC sequences (title changes, progress, notifications, etc.)
-      if (data.includes('\x1b]')) {
-        const oscMatches = data.matchAll(/\x1b](\d+);([^\x07\x1b]*)(?:\x07|\x1b\\)/g);
+      if (text.includes('\x1b]')) {
+        const oscMatches = text.matchAll(/\x1b](\d+);([^\x07\x1b]*)(?:\x07|\x1b\\)/g);
         for (const m of oscMatches) {
           const code = m[1];
           const payload = m[2].slice(0, 120);
@@ -220,8 +234,9 @@ export function createWireSessionPty(get: WireSessionPtyDeps) {
             // it is blocked on the user.
             const titleState = harness.parseTitleState(payload);
             // Remembered for the OSC 9;4 handler below, which trusts the title
-            // over a progress report from any process in the PTY.
-            if (titleState) session._titleBusy = titleState === 'busy';
+            // over a progress report from any process in the PTY. A title without a mark says nothing: Claude leaves the
+            // marks out once the terminal has said that it reads status records, which can be after its first busy title.
+            session._titleBusy = titleState === 'busy';
             // The CLI's own title for the session: what it is called until its
             // transcript is indexed (session-cache.js), so the lists follow it.
             if (typeof harness.titleFromTerminal === 'function') {
@@ -260,7 +275,7 @@ export function createWireSessionPty(get: WireSessionPtyDeps) {
           }
         }
         // Parse iTerm2 OSC 9 sequences (terminated by BEL \x07 or ST \x1b\\)
-        const osc9Matches = data.matchAll(/\x1b]9;([^\x07\x1b]*)(?:\x07|\x1b\\)/g);
+        const osc9Matches = text.matchAll(/\x1b]9;([^\x07\x1b]*)(?:\x07|\x1b\\)/g);
         for (const osc9 of osc9Matches) {
           const payload = osc9[1];
           // OSC 9;4 progress: 4;0; = clear/done, 4;1;N = running at N%, 4;2;N = error, 4;3; = indeterminate
@@ -285,31 +300,25 @@ export function createWireSessionPty(get: WireSessionPtyDeps) {
             // decides what its own wording means — codex says "Approval
             // requested: …" where Claude says "needs your permission…" — so the
             // renderer is handed a kind rather than re-deriving one from text.
-            const kind = harness ? harness.classifyNotification(payload) : null;
+            // What a status record has said already (it waits for the user) is not said twice.
+            const kind = harness && !session._statusAttention ? harness.classifyNotification(payload) : null;
             log.info(`[OSC 9] session=${currentId} kind=${kind || 'none'} message="${payload}"`);
             // Remembered for get-session-states, until the CLI is busy again.
             if (kind === 'attention') session._needsAttention = true;
             emit('terminal-notification', currentId, payload, kind);
+            // The windows take an idle notice for the end of the turn, and so do the squad's messages and the waits.
+            if (kind === 'idle' && markIdle(session)) emit('cli-busy-state', currentId, false);
           }
         }
       }
 
       // Standalone BEL (not part of an OSC sequence)
-      if (data.includes('\x07') && !data.includes('\x1b]')) {
+      if (text.includes('\x07') && !text.includes('\x1b]')) {
         log.info(`[BEL] session=${currentId}`);
       }
 
       // Track alternate screen mode (only if data contains the marker)
-      if (data.includes('\x1b[?')) {
-        if (data.includes('\x1b[?1049h') || data.includes('\x1b[?47h')) {
-          session.altScreen = true;
-          log.info(`[altscreen] session=${currentId} ON`);
-        }
-        if (data.includes('\x1b[?1049l') || data.includes('\x1b[?47l')) {
-          session.altScreen = false;
-          log.info(`[altscreen] session=${currentId} OFF`);
-        }
-      }
+      if (text.includes('\x1b[?')) trackAltScreen(session, text, now => log.info(`[altscreen] session=${currentId} ${now}`));
 
       // Buffer output (skip resize-triggered redraws for plain terminals)
       if (!session._suppressBuffer) {

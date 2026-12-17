@@ -71,9 +71,32 @@ test('a report that needs attention without words asks for input in its own', ()
 });
 
 test('status records are taken out of the output, and a start that never ends is carried only while it can still be a record', () => {
-  const { takeStatusRecords } = require(srcPaths.file('cli-state'));
-  assert.deepEqual(takeStatusRecords('a\x1b]7501;busy\x07b\x1b]7501;idle\x1b\\c'), { reports: ['busy', 'idle'], rest: '' });
-  assert.deepEqual(takeStatusRecords('out\x1b]7501;bus'), { reports: [], rest: '\x1b]7501;bus' });
-  assert.deepEqual(takeStatusRecords('out\x1b]75'), { reports: [], rest: '\x1b]75' });
-  assert.deepEqual(takeStatusRecords(`\x1b]7501;${'x'.repeat(5000)}`), { reports: [], rest: '' });
+  const { statusRecords, unfinishedEscape } = require(srcPaths.file('cli-state'));
+  assert.deepEqual(statusRecords('a\x1b]7501;busy\x07b\x1b]7501;idle\x1b\\c'), ['busy', 'idle']);
+  assert.deepEqual(statusRecords('out\x1b]7501;bus'), []);
+  for (const start of ['\x1b', '\x1b]', '\x1b]75', '\x1b]7501;bus', '\x1b]0;a title\x1b', '\x1b[', '\x1b[?10']) {
+    assert.equal(unfinishedEscape(`\x1b]0;whole\x07out${start}`), start, JSON.stringify(start));
+  }
+  for (const whole of ['', 'plain', '\x1b]0;whole\x07', '\x1b]0;whole\x1b\\', '\x1b[?1049h', '\x1b[0mred', `\x1b]52;c;${'x'.repeat(5000)}`]) {
+    assert.equal(unfinishedEscape(whole), '', JSON.stringify(whole.slice(0, 20)));
+  }
+});
+
+test('a question the CLI drops, with no work after it, ends the attention and says so', () => {
+  const session = {};
+  applyStatusReport(session, { state: 'attention' });
+  assert.deepEqual(applyStatusReport(session, { state: 'idle' }), [['cli-busy-state', false]]);
+  assert.equal(session._needsAttention, false);
+  assert.deepEqual(applyStatusReport(session, { state: 'idle' }), [], 'said once');
+});
+
+test("a session's own record moves only the attention: busy and idle are told elsewhere", () => {
+  const session = { _cliBusy: true };
+  const own = (state) => applyStatusReport(session, { state, own: true });
+  assert.deepEqual(own('other'), []);
+  assert.deepEqual(own('attention'), [['terminal-notification', 'Needs your input', 'attention']]);
+  assert.equal(session._cliBusy, true, 'a question answered at once does not end the turn');
+  assert.deepEqual(own('other'), [['cli-busy-state', true]], 'answered: the alert goes');
+  assert.deepEqual([session._cliBusy, session._needsAttention], [true, false]);
+  assert.equal(require(srcPaths.file('cli-state')).isOwnStatusReport({ state: 'attention', own: true }, null), true);
 });

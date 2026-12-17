@@ -22,6 +22,7 @@ function wire(harnessId, more = {}) {
     progressBusyState: require(srcPaths.file('harnesses')).progressBusyState,
     emit: (channel, ...args) => { if (channel !== 'terminal-data') events.push([channel, ...args]); },
     log: quiet,
+    sendTerminalBusy() {},
     getCachedSession: () => null,
     notifyRendererProjectsChanged() {},
     terminalFanout: { feed() {} },
@@ -163,4 +164,87 @@ test('OpenCode: a record in one chunk is not read twice with the next one', () =
   feed(osc7501('state=idle:app=opencode') + osc7501('state=working:id=ses_a:app=opencode').slice(0, 9));
   feed(osc7501('state=working:id=ses_a:app=opencode').slice(9));
   assert.deepEqual(events, [['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false], ['cli-busy-state', 's1', true]]);
+});
+
+// What Claude Code 2.1.352 writes, as recorded. It asks the terminal whether it reads status records; once herdr-core has
+// said so, its titles have no mark any more. With a prompt at the launch, one busy title may be out by then.
+const START = ['\x1b]0;Claude Code\x07\x1b]9;4;0;\x07', '\x1b]0;✳ Claude Code\x07\x1b]7501;?\x1b\\'];
+const LATE_ANSWER = [...START, `${osc7501('state=working:app=claude-code')}\x1b]0;◐ Claude Code\x07\x1b]9;4;3;\x07`, '\x1b]0;Claude Code\x07'];
+const TURN_ENDS = `${osc7501('state=done:app=claude-code')}\x1b]9;4;0;\x07`;
+const busyEvents = events => events.filter(([channel]) => channel === 'cli-busy-state').map(([, , busy]) => busy);
+
+test('Claude: a busy title written before the titles lose their mark does not keep the session working', () => {
+  const { feed, events, session } = wire('claude');
+  for (const chunk of [...LATE_ANSWER, '\x1b]0;Ready reply\x07', TURN_ENDS]) feed(chunk);
+  assert.deepEqual(busyEvents(events), [true, false]);
+  feed('\x1b]9;4;3;\x07');
+  feed(TURN_ENDS);
+  assert.deepEqual(busyEvents(events), [true, false, true, false], 'the next turns too');
+  assert.equal(session._cliBusy, false);
+});
+
+test('Claude: the end of a turn is read wherever a chunk cuts it', () => {
+  for (const end of ['\x1b]0;✳ Fix the form\x07\x1b]9;4;0;\x07', '\x1b]0;✳ Fix the form\x1b\\\x1b]9;4;0;\x1b\\', TURN_ENDS]) {
+    for (let cut = 0; cut <= end.length; cut++) {
+      const { feed, events } = wire('claude');
+      feed(end === TURN_ENDS ? '\x1b]9;4;3;\x07' : '\x1b]0;◐ Fix the form\x07\x1b]9;4;3;\x07');
+      feed(`text${end.slice(0, cut)}`);
+      feed(`${end.slice(cut)}text`);
+      assert.deepEqual(busyEvents(events), [true, false], `${JSON.stringify(end)} cut at ${cut}`);
+    }
+  }
+});
+
+test('Claude: a question is announced once, at once, and ends when it is answered or dropped', () => {
+  const ask = osc7501(`state=blocked:app=claude-code:kind=question:msg=${b64('answer: Red or blue?')}`);
+  const { feed, events, session } = wire('claude');
+  feed('\x1b]9;4;3;\x07');
+  feed(ask);
+  feed('\x1b]9;4;0;\x07');
+  feed('\x1b]9;Claude Code · Colours: Red or blue?\x07');
+  assert.deepEqual(events.splice(0), [
+    ['cli-busy-state', 's1', true],
+    ['terminal-notification', 's1', 'answer: Red or blue?', 'attention'],
+    ['cli-busy-state', 's1', false],
+    ['terminal-notification', 's1', 'Claude Code · Colours: Red or blue?', null],
+  ]);
+  assert.equal(session._needsAttention, true);
+  feed(osc7501('state=working:app=claude-code'));
+  assert.equal(session._needsAttention, false);
+  feed('\x1b]9;4;3;\x07');
+  feed(ask);
+  feed('\x1b]9;4;0;\x07');
+  events.splice(0);
+  feed(osc7501('state=idle:app=claude-code')); // Escape
+  assert.deepEqual(events, [['cli-busy-state', 's1', false]], 'whoever waits for the session is told');
+  assert.equal(session._needsAttention, false);
+});
+
+test('Claude: a background command that outlives the turn does not keep the session working', () => {
+  const { feed, events } = wire('claude');
+  feed(`${osc7501('state=working:app=claude-code')}\x1b]9;4;3;\x07`);
+  feed(osc7501(`state=working:app=claude-code:id=b1hhv6a15:title=${b64('Sleep 60 seconds')}`));
+  feed(osc7501(`state=working:app=claude-code:msg=${b64('1 shell still running')}`) + '\x1b]9;4;0;\x07');
+  assert.deepEqual(events, [['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false]]);
+});
+
+test('Claude: its notice that the turn is over ends the working state, whatever was missed, and the words of the conversation ask nothing', () => {
+  for (const notice of ['Claude is waiting for your input', 'Claude Code · Release: The release needs your approval.']) {
+    const { feed, events, session } = wire('claude');
+    feed('\x1b]0;◐ Release\x07');
+    feed(`\x1b]9;${notice}\x07`);
+    assert.deepEqual(events, [
+      ['cli-busy-state', 's1', true], ['terminal-notification', 's1', notice, 'idle'], ['cli-busy-state', 's1', false],
+    ]);
+    assert.ok(!session._needsAttention);
+  }
+});
+
+test('a plain terminal: a prompt mark cut in two still ends its command', () => {
+  const { createTerminalActivity } = require(srcPaths.file('terminal-activity'));
+  const { feed, session } = wire('claude', { activity: createTerminalActivity({ minBusyMs: 0 }) });
+  feed('\x1b]133;C\x07');
+  feed('done\x1b]133');
+  feed(';D;0\x07');
+  assert.equal(session.activity.state().busy, false);
 });

@@ -23,11 +23,6 @@ function wire({ session: extra = {}, harness = undefined, over = {}, sessions = 
   };
   const context = {
     sendTerminalBusy: (...args) => calls.busy.push(args.slice(1)),
-    takeStatusRecords: (text) => {
-      const parts = text.split('|');
-      const rest = parts.pop();
-      return { reports: parts.map((part) => part.replace('\x1b', '')).filter(Boolean), rest };
-    },
     isOwnStatusReport: (report) => report.own !== false,
     applyStatusReport: (s, report) => report.channels || [],
     log: { debug: (...a) => logs.push(a.join(' ')), info: (...a) => logs.push(a.join(' ')) },
@@ -99,7 +94,8 @@ test('the title of a CLI sets its busy state, and a blocked session raises atten
   s.feed(osc(0, TITLES.busy));
   assert.equal(s.session._titleAttention, false, 'a title that says something else clears the latch');
   s.feed(osc(0, TITLES.none));
-  assert.equal(s.session._titleBusy, true, 'a title that means nothing leaves what it was');
+  assert.equal(s.session._titleBusy, false, 'a title that means nothing no longer says that the CLI works');
+  assert.equal(s.session._cliBusy, true, 'nor that it stopped');
   s.feed(osc(4, 'not a title'));
   const settled = wire();
   settled.feed(osc(0, TITLES.idle) + osc(0, TITLES.busy) + osc(0, TITLES.busy) + osc(0, TITLES.idle));
@@ -142,7 +138,10 @@ test('the alternate screen is tracked in both directions, by either escape', () 
   assert.equal(s.session.altScreen, false);
   s.feed('\x1b[?25h');
   assert.equal(s.session.altScreen, false, 'another private mode is not the screen');
-  assert.equal(s.logs.filter((l) => l.includes('[altscreen]')).length, 4);
+  s.feed('text\x1b[?10');
+  s.feed('49h');
+  assert.equal(s.session.altScreen, true, 'a mark cut in two is read whole');
+  assert.equal(s.logs.filter((l) => l.includes('[altscreen]')).length, 5);
 });
 
 test('the replay buffer keeps the newest output within its size, and a window resize leaves it alone', () => {
@@ -194,20 +193,18 @@ test('status records: carried over a chunk, kept to one CLI, and announced as th
   const s = wire({ harness, session: { opencode: { openCodeId: 'ses_1' } } });
   s.feed('plain text with no escape');
   assert.deepEqual(s.events, []);
-  s.feed('\x1bR1|Rforeign|Rnone|\x1b');
+  s.feed(`${osc(7501, 'R1')}${osc(7501, 'Rforeign')}${osc(7501, 'Rnone')}\x1b]75`);
   assert.deepEqual(s.events, [['cli-busy-state', 's1', true], ['terminal-notification', 's1', 'Needs input', 'attention']]);
-  assert.equal(s.session._statusCarry, '\x1b', 'the unfinished end of the chunk is kept');
   assert.equal(s.logs.some((l) => l.includes('ATTENTION "Needs input"')), true);
-  s.feed('R2|');
+  s.feed('01;R2\x07');
   assert.equal(s.events.length, 4, 'the carried end is read with the next chunk, though it has no escape of its own');
-  assert.equal(s.session._statusCarry, '');
 });
 
 test('status records name the session by its launch tag, else by its own id', () => {
   const seen = [];
   const harness = defaultHarness({ parseStatusReport: () => ({ state: 'idle' }), statusId: (id) => { seen.push(id); return id; } });
-  wire({ harness, session: { pendingLaunch: { tag: 'tag-1' } } }).feed('\x1bR1|');
-  wire({ harness, session: { pendingLaunch: {} } }).feed('\x1bR1|');
+  wire({ harness, session: { pendingLaunch: { tag: 'tag-1' } } }).feed(osc(7501, 'R1'));
+  wire({ harness, session: { pendingLaunch: {} } }).feed(osc(7501, 'R1'));
   assert.deepEqual(seen, ['tag-1', 's1']);
 });
 

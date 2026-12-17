@@ -54,6 +54,20 @@ test('what the tools read of the app is what its window shows, asked of the same
   assert.ok(harnesses.some(({ id }) => id === 'claude'));
 });
 
+test('what the user has in front is asked of the main window, and a window that does not answer has nothing', async () => {
+  const ctx = await fresh();
+  const { app } = control(ctx);
+  const { webContents } = ctx.windows.find((win) => win.loaded.some((file) => String(file).endsWith('index.html')));
+  const asked = () => webContents.sent.filter(([channel]) => channel === 'place-folder-asked').map(([, id]) => id);
+  const place = app.place();
+  ctx.handler('answer-place-folder').fn({ sender: webContents }, asked().at(-1), '/p', { view: 'settings' });
+  assert.deepEqual(await place, { view: 'settings' });
+  const unanswered = app.place();
+  assert.equal(asked().length, 2);
+  await ctx.fire(1000);
+  assert.equal(await unanswered, null);
+});
+
 test('the last messages of a session are read from its transcript, none before it has one', async () => {
   const ctx = await fresh();
   const { readTail } = control(ctx);

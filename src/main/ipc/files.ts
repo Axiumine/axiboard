@@ -56,8 +56,8 @@ export interface FilesDeps {
   }): Promise<Done>;
   FileSelection: { trashQuestion(entries: unknown, options: { platform: string }): TrashQuestion };
   createProjectEntry(projectPath: unknown, folderRelative: unknown, name: unknown, kind: unknown): Done;
-  duplicateProjectEntry(projectPath: unknown, relativePath: unknown): Done;
-  pasteProjectEntry(sourcePath: unknown, sourceRelative: unknown, targetPath: unknown, targetRelative: unknown, mode: unknown): Done;
+  duplicateProjectEntry(projectPath: unknown, relativePath: unknown): Promise<Done>;
+  pasteProjectEntry(sourcePath: unknown, sourceRelative: unknown, targetPath: unknown, targetRelative: unknown, mode: unknown): Promise<Done>;
   fileTimeline: {
     getFileTimeline(projectPath: unknown, relativePath: unknown): Done;
     getFileTimelineDiff(projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown, oldPath: unknown): Done;
@@ -182,9 +182,9 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
   };
   ipcMain.handle('create-project-entry', explorerAction((projectPath: unknown, folderRelative: unknown, name: unknown, kind: unknown) => get().createProjectEntry(projectPath, folderRelative, name, kind)));
   ipcMain.handle('duplicate-project-entry', explorerAction((projectPath: unknown, relativePath: unknown) => get().duplicateProjectEntry(projectPath, relativePath)));
-  ipcMain.handle('paste-project-entry', explorerAction((sourcePath: unknown, sourceRelative: unknown, targetPath: unknown, targetRelative: unknown, mode: unknown) => {
+  ipcMain.handle('paste-project-entry', explorerAction(async (sourcePath: unknown, sourceRelative: unknown, targetPath: unknown, targetRelative: unknown, mode: unknown) => {
     const { pasteProjectEntry, drafts } = get();
-    const result = pasteProjectEntry(sourcePath, sourceRelative, targetPath, targetRelative, mode);
+    const result = await pasteProjectEntry(sourcePath, sourceRelative, targetPath, targetRelative, mode);
     drafts.follow(result);
     return result;
   }));

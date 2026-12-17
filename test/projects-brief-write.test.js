@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// src/main/projects.ts: the brief is written whole, and through a link.
+const srcPaths = require('../testing/paths');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { makeFakeDb } = require('../testing/projects-fixture');
+
+const projects = require(srcPaths.file('projects'));
+
+/** The module started on an in-memory database, with a log that keeps what it is told. */
+function start(t, { projectsRoot } = {}) {
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-projects-writes-')));
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  const root = projectsRoot ? projectsRoot(base) : base;
+  const db = makeFakeDb({ global: { projectsRoot: root } });
+  const errors = [];
+  projects.init({
+    db, log: { info() {}, error: (...args) => errors.push(args.map(String).join(' ')) }, buildProjectsFromCache: () => [],
+    notifyRendererProjectsChanged() {}, iconsDir: path.join(base, '.project-icons'),
+  });
+  return { base, root, db, errors };
+}
+const names = (dir) => fs.readdirSync(dir).sort();
+const posix = { skip: process.platform === 'win32' };
+
+test('the brief is saved in both files, whole, and nothing is left beside them', async (t) => {
+  const { root } = start(t);
+  const { project } = await projects.createProject({ name: 'Brief' });
+  const saved = await projects.saveBrief(project.id, 'My rules');
+  assert.equal(saved.ok, true);
+  for (const file of ['CLAUDE.md', 'AGENTS.md']) assert.match(fs.readFileSync(path.join(project.root, file), 'utf8'), /My rules/);
+  assert.deepEqual(names(project.root).filter((name) => /\.tmp$/.test(name)), []);
+  assert.equal(project.root.startsWith(root), true);
+});
+
+test('the brief is written through a link, which stays a link, and the file keeps its mode', posix, async (t) => {
+  start(t);
+  const { project } = await projects.createProject({ name: 'Linked' });
+  fs.rmSync(path.join(project.root, 'CLAUDE.md'));
+  fs.symlinkSync('AGENTS.md', path.join(project.root, 'CLAUDE.md'));
+  fs.chmodSync(path.join(project.root, 'AGENTS.md'), 0o640);
+  const saved = await projects.saveBrief(project.id, 'Shared text');
+  assert.equal(saved.ok, true);
+  assert.equal(fs.lstatSync(path.join(project.root, 'CLAUDE.md')).isSymbolicLink(), true);
+  assert.equal(fs.lstatSync(path.join(project.root, 'AGENTS.md')).isSymbolicLink(), false);
+  assert.match(fs.readFileSync(path.join(project.root, 'AGENTS.md'), 'utf8'), /Shared text/);
+  assert.equal(fs.statSync(path.join(project.root, 'AGENTS.md')).mode & 0o777, 0o640);
+});
+
+test('a brief that cannot be written whole leaves the old one as it was', posix, async (t) => {
+  start(t);
+  const { project } = await projects.createProject({ name: 'Full disk' });
+  const before = fs.readFileSync(path.join(project.root, 'CLAUDE.md'), 'utf8');
+  const write = fs.writeFileSync;
+  t.mock.method(fs, 'writeFileSync', (file, data, ...rest) => {
+    if (String(file).includes('CLAUDE.md')) { write.call(fs, file, String(data).slice(0, 4), ...rest); throw Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' }); }
+    return write.call(fs, file, data, ...rest);
+  });
+  const saved = await projects.saveBrief(project.id, 'New rules');
+  assert.match(saved.error, /^Could not write the brief: ENOSPC/);
+  t.mock.restoreAll();
+  assert.equal(fs.readFileSync(path.join(project.root, 'CLAUDE.md'), 'utf8'), before);
+  assert.deepEqual(names(project.root).filter((name) => /\.tmp$/.test(name)), []);
+});
+
+test('the managed block put back in a brief is written through a link too', posix, async (t) => {
+  start(t);
+  const { project } = await projects.createProject({ name: 'Synced' });
+  fs.rmSync(path.join(project.root, 'CLAUDE.md'));
+  fs.symlinkSync('AGENTS.md', path.join(project.root, 'CLAUDE.md'));
+  fs.writeFileSync(path.join(project.root, 'AGENTS.md'), 'Only my own text\n');
+  await projects.syncProjectBrief(project.id);
+  assert.equal(fs.lstatSync(path.join(project.root, 'CLAUDE.md')).isSymbolicLink(), true);
+  assert.match(fs.readFileSync(path.join(project.root, 'AGENTS.md'), 'utf8'), /axiboard:managed/);
+});

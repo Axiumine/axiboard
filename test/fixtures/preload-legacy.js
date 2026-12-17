@@ -533,6 +533,7 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('untitled-close-asked', handler);
     return () => ipcRenderer.removeListener('untitled-close-asked', handler);
   },
+  acknowledgeUntitledClose: () => ipcRenderer.send('ack-untitled-close'),
   answerUntitledClose: (goes) => ipcRenderer.send('answer-untitled-close', goes),
   onPlaceFolderAsked: (callback) => {
     const handler = (_event, id) => callback(id);

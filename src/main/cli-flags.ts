@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The flags the app answers in a terminal without opening a window: -h/--help
-// and -v/--version. main.js asks this before anything else, so it touches no
+// and -v/--version. app/entry.ts asks this before anything else, so it touches no
 // database, log or single-instance lock, and answers while the app is running
 // too.
 //

@@ -47,7 +47,6 @@ interface SidebarWebContents {
   setWindowOpenHandler(handler: (details: { url: string }) => { action: 'deny' }): void;
   on(event: 'will-navigate', listener: (event: PreventableEvent) => void): void;
   on(event: 'before-input-event', listener: (event: PreventableEvent, input: SidebarInput) => void): void;
-  setBackgroundThrottling(allowed: boolean): void;
   send(channel: string, ...args: unknown[]): void;
 }
 
@@ -67,6 +66,8 @@ interface SidebarWindowOptions {
   openExternal: (url: string) => void;
   title: () => string;
   icon: unknown;
+  /** The owner of the main window's background throttling (app/main-page.ts). */
+  throttle: { hold(reason: string, on: boolean): void };
 }
 
 /** The ipcMain of Electron, as far as register needs it. */
@@ -81,7 +82,7 @@ interface SidebarIpcMain {
  * its own).
  */
 export function createSidebarWindow({
-  getMainWindow, isQuitting, savedBounds, keepBounds, saveSettings, bringForward, openExternal, title, icon,
+  getMainWindow, isQuitting, savedBounds, keepBounds, saveSettings, bringForward, openExternal, title, icon, throttle,
 }: SidebarWindowOptions) {
   let sidebar: SidebarBrowserWindow | null = null;
   // Set while this side closes the window itself.
@@ -137,7 +138,7 @@ export function createSidebarWindow({
     });
     keepBounds(win, KIND);
     // The sidebar's page is the main window's: it must keep running while that one is minimised.
-    live(getMainWindow())?.webContents.setBackgroundThrottling(false);
+    throttle.hold('sidebar', true);
     win.on('close', (event) => {
       const main = live(getMainWindow());
       if (closing || isQuitting() || !main) return;
@@ -147,7 +148,7 @@ export function createSidebarWindow({
     win.on('closed', () => {
       if (sidebar !== win) return;
       sidebar = null;
-      live(getMainWindow())?.webContents.setBackgroundThrottling(true);
+      throttle.hold('sidebar', false);
     });
   }
 

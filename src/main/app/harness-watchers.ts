@@ -8,6 +8,7 @@
 // event and when a pass runs.
 
 import type * as PathModule from 'path';
+import { attempt } from './steps';
 
 interface Closable {
   close(): void;
@@ -103,7 +104,7 @@ export function createHarnessWatchers(get: () => HarnessWatchersDeps) {
       const watcher = fs.watch(dir, (_eventType, filename) => {
         const { setTimeout } = get();
         if (filename && !names.has(String(filename))) return;
-        if (!timer) timer = setTimeout(flush, 1000);
+        if (!timer) timer = setTimeout(() => { attempt(get().log, 'harness-watch', `the pass over ${h.id}`, flush); }, 1000);
       });
       watcher.on('error', (err) => log.error(`[harness-watch] ${h.id}:`, err.message));
       harnessWatchers.push(watcher);
@@ -160,7 +161,7 @@ export function createHarnessWatchers(get: () => HarnessWatchersDeps) {
           if (parts.length < 4 || !parts[parts.length - 1].endsWith('.jsonl')) return;
           pendingFolders.add(h.folderPrefix + parts.slice(0, 3).join('/'));
           if (debounceTimer) clearTimeout(debounceTimer);
-          debounceTimer = setTimeout(flush, 500);
+          debounceTimer = setTimeout(() => { attempt(get().log, 'harness-watch', `the pass over ${h.id}`, flush); }, 500);
         });
         watcher.on('error', (err) => log.error(`[harness-watch] ${h.id}:`, err.message));
         harnessWatchers.push(watcher);
@@ -184,9 +185,9 @@ export function createHarnessWatchers(get: () => HarnessWatchersDeps) {
             if (filename && String(filename) !== indexName) return;
             if (titleTimer) clearTimeout(titleTimer);
             titleTimer = setTimeout(() => {
-              const { refreshHarnessTitles, notifyRendererProjectsChanged } = get();
+              const { refreshHarnessTitles, notifyRendererProjectsChanged, log } = get();
               titleTimer = null;
-              if (refreshHarnessTitles(h)) notifyRendererProjectsChanged('sessions');
+              attempt(log, 'harness-watch', `the titles of ${h.id}`, () => { if (refreshHarnessTitles(h)) notifyRendererProjectsChanged('sessions'); });
             }, 300);
           });
           titleWatcher.on('error', (err) => log.error(`[harness-title-watch] ${h.id}:`, err.message));

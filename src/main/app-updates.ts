@@ -121,9 +121,21 @@ export class AppUpdates {
     if (this.state.phase !== 'ready' || !await this.agreed()) return;
     await this.deps.settle(() => {
       this.tell({ ...this.state, phase: 'installing' });
-      // Without the installer's questions, then open again.
-      this.deps.updater?.quitAndInstall(true, true);
+      try {
+        // Without the installer's questions, then open again.
+        this.deps.updater?.quitAndInstall(true, true);
+      } catch (err) {
+        // The app stays as it is: say why, not "installing" for good.
+        const message = err instanceof Error ? err.message : String(err);
+        this.deps.log.error('[updater]', message);
+        this.tell({ ...this.state, phase: 'failed', problem: updateProblem(message) });
+      }
     });
+  }
+
+  /** The quit that the install started did not go on (unsaved text kept the app open): the update waits to be installed again. */
+  installStopped(): void {
+    if (this.state.phase === 'installing') this.tell({ ...this.state, phase: 'ready' });
   }
 
   private async agreed(): Promise<boolean> {

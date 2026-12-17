@@ -49,13 +49,13 @@ function makeWindow(world, page) {
   return win;
 }
 
-function setup(t, { places = {}, pick = null } = {}) {
+function setup(t, { places = {}, pick = null, defaultAck = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-untitled-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const projectsRoot = path.join(dir, 'projects');
   fs.mkdirSync(projectsRoot);
   const handlers = new Map();
-  const world = { dir, projectsRoot, windows: [], dialogs: [], pick, call: (channel, page, ...args) => handlers.get(channel)({ sender: page }, ...args) };
+  const world = { dir, projectsRoot, windows: [], dialogs: [], boxes: [], box: null, pick, call: (channel, page, ...args) => handlers.get(channel)({ sender: page }, ...args) };
   const ipcMain = { handle: (channel, run) => handlers.set(channel, run), on: (channel, run) => handlers.set(channel, run) };
   const createPageWindow = (kind, spec, { offset }) => {
     const win = Object.assign(makeWindow(world, makePage(world)), { kind, spec, offset });
@@ -71,8 +71,17 @@ function setup(t, { places = {}, pick = null } = {}) {
     files, mainWindow: () => world.main,
     isPlace: page => page === world.session.webContents,
     isFor: (id, { key, metaKey }, page) => id === 'new-untitled-file' && key === 'N' && metaKey && page !== world.recording,
-    projectsRoot: () => projectsRoot, ...(Object.keys(places).length ? {} : { askMs: 20 }),
-    dialog: { showSaveDialog: async (win, options) => { world.dialogs.push([win, options]); return world.pick ? { canceled: false, filePath: world.pick } : { canceled: true }; } },
+    projectsRoot: () => projectsRoot, ...(defaultAck ? {} : { ackMs: 20 }), ...(Object.keys(places).length ? {} : { askMs: 20 }),
+    dialog: {
+      showSaveDialog: async (win, options) => { world.dialogs.push([win, options]); return world.pick ? { canceled: false, filePath: world.pick } : { canceled: true }; },
+      // The box stays open until a test answers it, or its signal goes (as the real one does).
+      showMessageBox: (win, options) => new Promise((resolve) => {
+        const box = { win, options, answer: response => resolve({ response }), open: true };
+        world.boxes.push(box);
+        world.box = box;
+        options.signal.addEventListener('abort', () => { box.open = false; resolve({ response: options.cancelId }); });
+      }),
+    },
   });
   world.press = (page, over = {}) => {
     let taken = false;
@@ -267,4 +276,95 @@ test('saved from the question, the window closes', async (t) => {
   world.call('answer-untitled-close', win.webContents, true);
   await soon();
   assert.equal(win.gone, true);
+});
+
+const later = ms => new Promise(resolve => { setTimeout(resolve, ms); });
+
+test('a page that says it got the question is waited for as long as the user takes', async (t) => {
+  const world = setup(t);
+  const win = world.open();
+  world.call('set-untitled-dirty', win.webContents, true);
+  assert.equal(win.close(), true);
+  world.call('ack-untitled-close', win.webContents);
+  await later(120);
+  assert.equal(world.boxes.length, 0, 'no box: the page is asking the user');
+  assert.equal(win.gone, false);
+  world.call('answer-untitled-close', win.webContents, true);
+  await soon();
+  assert.equal(win.gone, true);
+});
+
+test('a page that does not say it got the question: the user is asked, and Close Anyway closes the window', async (t) => {
+  const world = setup(t);
+  const win = world.open();
+  world.call('set-untitled-dirty', win.webContents, true);
+  const settled = world.untitled.settle();
+  await later(60);
+  assert.equal(world.boxes.length, 1);
+  const { options } = world.box;
+  assert.equal(world.box.win, win);
+  assert.equal(options.message, 'Untitled-1 is not answering');
+  assert.deepEqual(options.buttons, ['Wait', 'Close Anyway']);
+  assert.match(options.detail, /text is lost/);
+  world.box.answer(1);
+  assert.equal(await settled, true);
+  assert.equal(win.gone, true);
+});
+
+test('Wait keeps waiting, the question comes back after a while, and the page\'s own word ends it', async (t) => {
+  const world = setup(t);
+  const win = world.open();
+  world.call('set-untitled-dirty', win.webContents, true);
+  win.close();
+  await later(60);
+  world.box.answer(0);
+  await later(80);
+  assert.equal(world.boxes.length, 1, 'not at once');
+  assert.equal(win.gone, false);
+  await later(200);
+  assert.equal(world.boxes.length, 2, 'asked again');
+  world.call('ack-untitled-close', win.webContents);
+  await soon();
+  assert.equal(world.box.open, false, 'the box goes when the page answers');
+  await later(250);
+  assert.equal(world.boxes.length, 2);
+  world.call('answer-untitled-close', win.webContents, false);
+  await soon();
+  assert.equal(win.gone, false);
+});
+
+test('a window that closes while the user is asked takes the question with it', async (t) => {
+  const world = setup(t);
+  const win = world.open();
+  world.call('set-untitled-dirty', win.webContents, true);
+  const settled = world.untitled.settle();
+  await later(60);
+  win.destroy();
+  assert.equal(await settled, true);
+  assert.equal(world.box.open, false);
+  const other = world.open();
+  world.call('set-untitled-dirty', other.webContents, true);
+  other.close();
+  other.gone = true;
+  await later(60);
+  assert.equal(world.boxes.length, 1, 'a window that is gone is not asked about');
+  world.call('answer-untitled-close', other.webContents, false);
+  await soon();
+});
+
+test('a page has three seconds to say it got the question', async (t) => {
+  const world = setup(t, { defaultAck: true });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const win = world.open();
+  world.call('set-untitled-dirty', win.webContents, true);
+  win.close();
+  t.mock.timers.tick(2999);
+  await soon();
+  assert.equal(world.boxes.length, 0);
+  t.mock.timers.tick(1);
+  await soon();
+  assert.equal(world.boxes.length, 1);
+  world.call('ack-untitled-close', win.webContents);
+  await soon();
+  assert.equal(world.box.open, false);
 });

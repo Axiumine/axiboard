@@ -342,6 +342,7 @@
   "handle worktree-repair",
   "handle worktree-run-post-create",
   "handle worktree-unlock",
+  "on ack-untitled-close",
   "on answer-place-folder",
   "on answer-untitled-close",
   "on close-terminal",

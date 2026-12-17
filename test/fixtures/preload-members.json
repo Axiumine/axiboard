@@ -1,4 +1,5 @@
 {
+  "acknowledgeUntitledClose": "function",
   "addClaudeFolder": "function",
   "addOpenedFiles": "function",
   "addProject": "function",

@@ -6,6 +6,7 @@
 // `get` when a page asks.
 
 import type { BrowserWindow } from 'electron';
+import { logLoad } from './page-load';
 import type { PageWindowSpec } from './page-windows';
 
 export interface WebWindowDeps {
@@ -38,7 +39,7 @@ export function createWebWindow(ipcMain: { handle(channel: string, listener: (..
     const name = String(title || '').replace(/\s+/g, ' ').trim().slice(0, 200) || WEB_WINDOW_SPEC.title;
     const win = createPageWindow('web-page', { ...WEB_WINDOW_SPEC, title: name }, { offset: 24 * webWindows.size });
     webWindows.set(win, url);
-    void win.loadFile(appPaths.page('web-window.html'), { query: { url, title: name } });
+    logLoad(win.loadFile(appPaths.page('web-window.html'), { query: { url, title: name } }), 'the web page window');
     win.on('closed', () => webWindows.delete(win));
     return true;
   }

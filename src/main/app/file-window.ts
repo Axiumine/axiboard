@@ -6,6 +6,7 @@
 // reads main.js's state through `get` when a page asks.
 
 import type { BrowserWindow } from 'electron';
+import { logLoad } from './page-load';
 import type * as PathModule from 'path';
 import type { PageWindowSpec } from './page-windows';
 
@@ -54,7 +55,7 @@ export function createFileWindow(
   function openWindow(title: string, query: Record<string, string>): BrowserWindow {
     const win = get().createPageWindow('file', { ...FILE_WINDOW_SPEC, title }, { offset: 24 * viewerFileWindows.size });
     viewerFileWindows.add(win);
-    void win.loadFile(get().appPaths.page('file-window.html'), { query });
+    logLoad(win.loadFile(get().appPaths.page('file-window.html'), { query }), `the file window ${title}`);
     win.on('closed', () => { viewerFileWindows.delete(win); fileOf.delete(win); });
     return win;
   }

@@ -20,7 +20,7 @@ import { scanLines } from '../jsonl-scan';
 import { claudeFolderPath } from '../claude-accounts';
 import { encodeProjectPath } from '../encode-project-path';
 import { emptyMessageWindows, pushMessageWindow, messageWindowColumns, parseMessageWindows } from '../message-windows';
-import { parseTitleState, titleFromTerminal, classifyNotification, parseStatusReport, statusId } from './claude-signals';
+import { parseTitleState, titleFromTerminal, classifyNotification, parseStatusReport, statusId, liveStatus } from './claude-signals';
 import type { Harness, LaunchArgsInput, PendingLaunch, SessionRow } from './types';
 
 /** One block of a message's content array. */
@@ -511,7 +511,7 @@ const harness = {
   deriveProjectPath,
   readSessionFile, toViewerEntries,
   needsIdDetection, readLaunchSignals, matchesLaunch,
-  parseTitleState, titleFromTerminal, classifyNotification, parseStatusReport, statusId,
+  parseTitleState, titleFromTerminal, classifyNotification, parseStatusReport, statusId, liveStatus,
   buildLaunchArgs,
 };
 

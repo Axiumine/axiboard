@@ -191,30 +191,6 @@
         {
           "method": "resizeTerminal",
           "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
             "a1",
             100,
             30
@@ -340,7 +316,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "attached: Cmd+Arrows and Cmd+Shift+[ ] move the selection of the overview (nothing maximized)",
@@ -425,7 +401,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "attached: Cmd+Alt+Arrows (the dock's keys: no session is docked)",
@@ -456,7 +432,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "attached: Cmd+Arrows in a text field stay there, in a terminal's own textarea they move the selection (Cmd+Shift+] shows the next session from any field, which leaves the overview)",
@@ -648,7 +624,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 17
     },
     {
       "step": "attached: Escape with nothing maximized",
@@ -674,39 +650,15 @@
         {
           "method": "resizeTerminal",
           "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
             "a1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
             100,
             30
           ]
@@ -850,7 +802,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 6
+      "pendingTimers": 7
     },
     {
       "step": "attached: a1 maximized; the same arrows are swallowed by the overview (cancelled, nothing moves)",
@@ -986,7 +938,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "attached: Escape from a text field, a terminal's textarea, a terminal and the sidebar search box does not restore the card",
@@ -1017,7 +969,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "attached: Escape from the body restores the card",
@@ -1070,7 +1022,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 8
+      "pendingTimers": 9
     }
   ]
 }

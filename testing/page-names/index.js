@@ -49,7 +49,9 @@ function publishersOf(source, baseDir) {
   }
   /** @type {{ name: string, mirror: string }[]} */
   const out = [];
-  for (const m of source.matchAll(/^([A-Za-z_$][\w$]*)\(\);/gm)) {
+  // An install is a line of its own, or the body of a step (app/step.ts) of its own: `step('installX', () => { installX(); });`.
+  const calls = source.replace(/^step\('[^']*', \(\) => \{ /gm, '');
+  for (const m of calls.matchAll(/^([A-Za-z_$][\w$]*)\(\);/gm)) {
     const rel = from.get(m[1]);
     const mirror = rel ? mirrorOf(rel) : null;
     if (mirror && exportsName(mirror, m[1])) out.push({ name: m[1], mirror });

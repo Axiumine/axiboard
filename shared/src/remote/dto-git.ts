@@ -60,8 +60,12 @@ export type SideDiff = { ok?: boolean; diff?: string; truncated?: boolean; diffI
 /** A file the computer could not move to the Trash, and why. */
 export type DiscardFailure = { path: string; error: string };
 
-/** What discard-project-git-files answers. */
-export type DiscardResult = { ok?: boolean; error?: string; failed?: DiscardFailure[] };
+/**
+ * What discard-project-git-files answers. `left` (newer desktops): the new folders, shown as one entry each because
+ * there are too many new files to list, that a Discard leaves as they are. An older phone that asks for one gets the
+ * rest discarded and ignores `left`.
+ */
+export type DiscardResult = { ok?: boolean; error?: string; failed?: DiscardFailure[]; left?: string[] };
 
 /**
  * What ignore-project-git-paths answers. `code` 'FOLDER' (newer desktops):

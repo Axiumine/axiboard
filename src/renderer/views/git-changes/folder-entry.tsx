@@ -15,8 +15,14 @@ export const isFolderEntry = (path: string): boolean => path.endsWith('/');
 /** What a row's Stage button is about. */
 export const entryNoun = (path: string): 'Folder' | 'File' => (isFolderEntry(path) ? 'Folder' : 'File');
 
-/** Whether a row can offer Discard: with the short list the computer does not take a folder whole. */
+/** Whether a file's row can offer Discard: with the short list a new folder shown as one entry is left as it is. */
 export const canDiscardRow = (repo: GitRepo, path: string): boolean => !(repo.untrackedFolded && isFolderEntry(path));
+
+/** Whether a Discard of `target` (null: all) would discard something: with the short list a new folder shown as one entry is left as it is. */
+export const canDiscardTarget = (repo: GitRepo, target: ChangeActions.ChangeTarget | null): boolean => ChangeActions.discardTargets(repo.changes, target, repo.untrackedFolded).length > 0;
+
+/** Whether a folder's row offers Discard on `side` (`can`: the computer can): only a short list can hold a folder that a Discard leaves, so only then are its changes read. */
+export const canDiscardFolder = (repo: GitRepo, side: Side, can: boolean, target: ChangeActions.ChangeTarget): boolean => side === 'unstaged' && can && (!repo.untrackedFolded || canDiscardTarget(repo, target));
 
 /** The diff pane of a folder's row: its header, and what the row is. */
 export function FolderPane({ head }: Readonly<{ head: React.ReactNode }>): React.ReactElement {

@@ -22,6 +22,9 @@ let calls: unknown[][];
 /** The paths a diff was asked for, and what was staged. */
 let diffs: unknown[];
 let staged: unknown[];
+/** What was asked to be discarded, and what the computer answers to it. */
+let discarded: unknown[];
+let discardAnswer: unknown;
 
 const untracked = (path: string): GitChange => ({ path, status: 'untracked', indexStatus: '?', worktreeStatus: '?' });
 const CHANGES = [untracked('build/'), untracked('src/new/'), untracked('note.txt')];
@@ -29,12 +32,14 @@ const FOLDERS = [{ path: 'build/', files: 3 }];
 const REFUSED = { ok: false, code: 'FOLDER', error: 'it is a whole folder', folders: FOLDERS };
 
 /** The tab of a repository whose list is the short one, unless `short` is false; ignoring a folder is refused until it names it. */
-async function mount(short = true) {
+async function mount(short = true, changes: GitChange[] = CHANGES) {
   calls = [];
   diffs = [];
   staged = [];
+  discarded = [];
+  discardAnswer = { ok: true };
   const repo: GitRepo & { untrackedFolded?: boolean } = {
-    path: '/work/shop', git: true, branch: 'main', ahead: 0, behind: 0, commits: [], stats: { insertions: 0, deletions: 0 }, changes: CHANGES,
+    path: '/work/shop', git: true, branch: 'main', ahead: 0, behind: 0, commits: [], stats: { insertions: 0, deletions: 0 }, changes,
     ...(short ? { untrackedFolded: true } : {}),
   };
   Object.assign(window, { api: {
@@ -43,7 +48,7 @@ async function mount(short = true) {
     stageProjectGitFiles: (...args: unknown[]) => { staged.push(args[2]); return Promise.resolve({ ok: true }); },
     // The editor is there: a file's diff offers Edit.
     readProjectGitEditFile: () => Promise.resolve({ ok: false }),
-    discardProjectGitFiles: () => Promise.resolve({ ok: true }),
+    discardProjectGitFiles: (...args: unknown[]) => { discarded.push(args[2]); return Promise.resolve(discardAnswer); },
     ignoreProjectGitPaths: (...args: unknown[]) => { calls.push(args.slice(2)); return Promise.resolve(args.length > 4 ? { ok: true } : REFUSED); },
   } });
   const body = document.createElement('div');
@@ -175,4 +180,57 @@ test('Discard is offered for a folder row only where the computer takes the fold
   expect(discards(short, 'note.txt')).toEqual([true, true]);
   // A repository inside this one, in the whole list: it goes to the Trash as a whole.
   expect(discards(await mount(false), 'build/')).toEqual([true, true]);
+});
+
+const modified = (path: string): GitChange => ({ path, status: 'modified', indexStatus: ' ', worktreeStatus: 'M' });
+const folderRowOf = (body: HTMLElement, name: string): HTMLElement => (
+  [...body.querySelectorAll<HTMLElement>('.git-folder-row')].find(row => row.dataset.key === `unstaged/${name}`) as HTMLElement
+);
+const MIXED = [modified('a/x.txt'), untracked('a/newdir/'), untracked('only/new/')];
+const LEFT_TWO = '2 folders with too many new files to list are left as they are.';
+
+test('with the short list a folder row and Discard All still discard what they can name, and the question and the result say what is left', async () => {
+  const body = await mount(true, MIXED);
+  const row = folderRowOf(body, 'a');
+  expect(row.querySelector('[data-act="discard"]')).not.toBeNull();
+  expect(body.querySelector('[data-act="discard-all"]')).not.toBeNull();
+  expect(discards(body, 'a/newdir/')).toEqual([false, false]);
+
+  fireEvent.click(row.querySelector('[data-act="discard"]') as HTMLElement);
+  await tick();
+  expect(confirm.mock.calls[0]?.[0]).toEqual({
+    title: 'Discard the changes in 1 file in “a”?',
+    detail: '1 file goes back to the last staged or committed version; this cannot be undone. 1 folder with too many new files to list is left as it is.',
+    confirm: 'Discard 1 File',
+  });
+  expect(discarded).toEqual([['a/x.txt']]);
+  expect(alerts.alertOnTarget).toHaveBeenLastCalledWith('1 folder with too many new files to list is left as it is.');
+
+  confirm.mockClear();
+  discarded.length = 0;
+  fireEvent.click(body.querySelector('[data-act="discard-all"]') as HTMLElement);
+  await tick();
+  expect(confirm.mock.calls[0]?.[0].detail).toBe(`It goes back to its last staged or committed version. This cannot be undone. ${LEFT_TWO}`);
+  expect(discarded).toEqual([['a/x.txt']]);
+  expect(alerts.alertOnTarget).toHaveBeenLastCalledWith(LEFT_TWO);
+});
+
+test('the result tells what was left together with what could not go to the Trash', async () => {
+  const body = await mount(true, MIXED);
+  discardAnswer = { ok: true, failed: [{ path: 'a/x.txt', error: 'busy' }] };
+  fireEvent.click(body.querySelector('[data-act="discard-all"]') as HTMLElement);
+  await tick();
+  expect(alerts.alertOnTarget).toHaveBeenLastCalledWith(`These could not be moved to the Trash:\na/x.txt: busy\n${LEFT_TWO}`);
+});
+
+test('with the short list nothing is offered to discard where only folders shown as one entry are, and a whole list still takes them', async () => {
+  const body = await mount(true, [untracked('only/new/'), untracked('build/')]);
+  expect(folderRowOf(body, 'only').querySelector('[data-act="discard"]')).toBeNull();
+  expect(body.querySelector('[data-act="discard-all"]')).toBeNull();
+  fireEvent.contextMenu(folderRowOf(body, 'only'));
+  expect((showContextMenu.mock.lastCall?.[0] as { label?: string }[]).some(item => item.label === 'Discard Changes…')).toBe(false);
+
+  const whole = await mount(false, [untracked('only/new/')]);
+  expect(folderRowOf(whole, 'only').querySelector('[data-act="discard"]')).not.toBeNull();
+  expect(whole.querySelector('[data-act="discard-all"]')).not.toBeNull();
 });

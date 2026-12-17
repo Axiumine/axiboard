@@ -42,9 +42,32 @@ function hasWorktreeChange(change: PorcelainChange): boolean {
   return !!change.worktreeStatus && change.worktreeStatus !== ' ';
 }
 
-/** The changes a Discard of `target` (null: all) reaches: the "Changes" side only. */
-function discardTargets<T extends PorcelainChange>(changes: T[] | null | undefined, target: ChangeTarget | null): T[] {
+/** The "Changes" side of `target` (null: all): what a Discard may reach. */
+function discardReach<T extends PorcelainChange>(changes: T[] | null | undefined, target: ChangeTarget | null): T[] {
   return (changes || []).filter(change => hasWorktreeChange(change) && inTarget(change.path, target));
+}
+
+/**
+ * A new folder shown as one entry, its path ending in "/", in a list that is `folded`: its files are not named, and
+ * some may be ones Git ignores, so a Discard does not take it whole.
+ */
+const isLeftFolder = (change: PorcelainChange, folded: boolean | undefined): boolean => !!folded && isUntracked(change) && change.path.endsWith('/');
+
+/** The changes a Discard of `target` (null: all) reaches: the "Changes" side only, less the folders a `folded` list cannot name the files of. */
+function discardTargets<T extends PorcelainChange>(changes: T[] | null | undefined, target: ChangeTarget | null, folded?: boolean): T[] {
+  return discardReach(changes, target).filter(change => !isLeftFolder(change, folded));
+}
+
+/** The folders a Discard of `target` leaves as they are, because the list is `folded`. */
+function discardLeft<T extends PorcelainChange>(changes: T[] | null | undefined, target: ChangeTarget | null, folded?: boolean): T[] {
+  return discardReach(changes, target).filter(change => isLeftFolder(change, folded));
+}
+
+/** What a Discard says about the folders it leaves, in plain words. */
+function leftNote(count: number): string {
+  return count === 1
+    ? '1 folder with too many new files to list is left as it is.'
+    : `${count} folders with too many new files to list are left as they are.`;
 }
 
 /**
@@ -84,25 +107,27 @@ function ignorePattern(path: string, isDir: boolean): string {
 
 /**
  * The question before a Discard: `targets` from discardTargets(), `name` the
- * folder's name for a folder row (none for one file or for everything).
+ * folder's name for a folder row (none for one file or for everything), `left`
+ * how many folders (discardLeft()) it leaves as they are.
  */
-function discardQuestion(targets: PorcelainChange[] | null | undefined, name?: string | null, { trash = 'Trash' }: { trash?: string } = {}): Question {
+function discardQuestion(targets: PorcelainChange[] | null | undefined, name?: string | null, { trash = 'Trash', left = 0 }: { trash?: string; left?: number } = {}): Question {
   const list = targets || [];
   const fresh = list.filter(isUntracked).length;
   const tracked = list.length - fresh;
   const only = list.length === 1 && !name ? list[0] : undefined;
+  const note = left ? [leftNote(left)] : [];
   if (only) {
     const file = baseName(only.path);
     if (fresh) {
       return {
         title: `Move “${file}” to the ${trash}?`,
-        detail: `It is not tracked by Git, so discarding it moves it to the ${trash}.`,
+        detail: [`It is not tracked by Git, so discarding it moves it to the ${trash}.`, ...note].join(' '),
         confirm: `Move to ${trash}`,
       };
     }
     return {
       title: `Discard the changes in “${file}”?`,
-      detail: 'It goes back to its last staged or committed version. This cannot be undone.',
+      detail: ['It goes back to its last staged or committed version. This cannot be undone.', ...note].join(' '),
       confirm: 'Discard Changes',
     };
   }
@@ -111,8 +136,27 @@ function discardQuestion(targets: PorcelainChange[] | null | undefined, name?: s
   if (fresh) parts.push(`${plural(fresh, 'untracked file')} ${fresh === 1 ? 'goes' : 'go'} to the ${trash}.`);
   return {
     title: `Discard the changes in ${plural(list.length, 'file')}${name ? ` in “${name}”` : ''}?`,
-    detail: parts.join(' '),
+    detail: [...parts, ...note].join(' '),
     confirm: `Discard ${plural(list.length, 'File')}`,
+  };
+}
+
+/** What a Discard of `target` (null: all) does and asks, as the desktop's window and the phone run it. */
+type DiscardPlan = { paths: string[]; left: number; question: Question };
+
+/**
+ * The paths a Discard sends, the number of folders it leaves as they are, and the question to ask first; null when
+ * it would discard nothing. `folded`: the list of changes is the short one (the folder-entry rule of discardTargets()).
+ */
+function discardPlan(changes: PorcelainChange[] | null | undefined, target: ChangeTarget | null, folded?: boolean, trash = 'Trash'): DiscardPlan | null {
+  const targets = discardTargets(changes, target, folded);
+  if (!targets.length) return null;
+  const left = discardLeft(changes, target, folded).length;
+  return {
+    // The files the question counted, not whatever the folder holds by the time main runs.
+    paths: targets.map(change => change.path),
+    left,
+    question: discardQuestion(targets, target?.dir ? baseName(target.path) : null, { trash, left }),
   };
 }
 
@@ -175,10 +219,13 @@ function editNote(change: PorcelainChange | null | undefined): string {
   return 'Marked is what differs from the staged copy. Saved edits are left to stage.';
 }
 
-export type { PorcelainChange, ChangeTarget, Question, IgnoredFolder };
+export type { PorcelainChange, ChangeTarget, Question, IgnoredFolder, DiscardPlan };
 
 export {
   discardTargets,
+  discardLeft,
+  discardPlan,
+  leftNote,
   ignoreOptions,
   ignorePattern,
   discardQuestion,

@@ -2092,7 +2092,7 @@
       "count": 2
     },
     "sonarjs/cognitive-complexity": {
-      "count": 3
+      "count": 2
     },
     "sonarjs/hashing": {
       "count": 2
@@ -7401,7 +7401,7 @@
   },
   "src/renderer/views/git-changes/changes-store.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 12
+      "count": 10
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 2

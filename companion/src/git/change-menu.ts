@@ -13,8 +13,8 @@ export type ChangeMenuAction = 'stage' | 'unstage' | 'discard' | 'ignore' | 'unt
 export type ChangeMenuEntry = { action: ChangeMenuAction; label: string; destructive?: boolean };
 
 /**
- * What the computer can do: staging, discarding, editing .gitignore. `folded`: its list is the short one, where it does
- * not discard a folder's row whole.
+ * What the computer can do: staging, discarding, editing .gitignore. `folded`: its list is the short one, where a
+ * Discard leaves a new folder shown as one row as it is.
  */
 export type ChangeMenuCan = { stage: boolean; discard: boolean; ignore: boolean; folded?: boolean };
 
@@ -30,7 +30,7 @@ export function changeMenu(section: Section, target: ChangeTarget, all: Change[]
       ? { action: 'stage', label: section.key === 'merge' ? 'Stage (Mark as Resolved)' : 'Stage Changes' }
       : { action: 'unstage', label: 'Unstage Changes' });
   }
-  if (section.key === 'changes' && can.discard && !(can.folded && isFolderEntry(target.path)) && discardTargets(all, target).length) {
+  if (section.key === 'changes' && can.discard && discardTargets(all, target, can.folded).length) {
     entries.push({ action: 'discard', label: 'Discard Changes…', destructive: true });
   }
   if (can.ignore && section.key !== 'merge') {

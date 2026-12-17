@@ -122,10 +122,18 @@ test('the TypeScript source answers as its classic copy does', () => {
   const same = (name, ...args) => assert.deepEqual(JSON.parse(JSON.stringify(source[name](...args))), JSON.parse(JSON.stringify(actions[name](...args))), name);
   for (const target of [null, { path: 'src', dir: true }, { path: 'src/', dir: true }, { path: 'src/a.js', dir: false }, { path: 'src', dir: false }, { path: '.gitignore', dir: false }, { path: 'src/a.js' }]) {
     same('discardTargets', changes, target);
+    same('discardTargets', [...changes, change('src/sub/', '??')], target, true);
+    same('discardLeft', [...changes, change('src/sub/', '??')], target, true);
     same('ignoreOptions', changes, target);
     for (const item of changes) same('inTarget', item.path, target);
   }
   same('discardTargets', null, null);
+  same('discardLeft', null, null);
+  same('discardPlan', changes, null, true);
+  same('discardPlan', [change('build/', '??')], null, true);
+  same('leftNote', 1);
+  same('leftNote', 2);
+  same('discardQuestion', [changes[0]], null, { left: 1 });
   same('ignoreOptions', null, { path: 'src', dir: true });
   for (const [path, dir] of [['a/b.txt', false], ['build/', true], ['a\\b.txt', false], ['a/*[x]?.log', false], ['tail  ', false]]) same('ignorePattern', path, dir);
   for (const list of [[changes[0]], [changes[2]], [changes[0], changes[1], changes[2]], [changes[0], changes[2]], []]) {

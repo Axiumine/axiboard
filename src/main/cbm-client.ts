@@ -51,7 +51,7 @@ interface Logger {
 }
 
 interface CbmClientOptions {
-  locate: () => FoundBinary | null;
+  locate: (options?: { fresh: boolean }) => FoundBinary | null;
   env?: () => NodeJS.ProcessEnv;
   cwd?: string | (() => string | undefined) | undefined;
   spawnImpl?: SpawnImpl;
@@ -186,7 +186,7 @@ function createCbmClient({
   /** The binary, found again at most every locateTtlMs (reset() and a start look again). */
   function find({ fresh = false }: { fresh?: boolean } = {}): FoundBinary | null {
     if (!fresh && located && now() - located.at < locateTtlMs) return located.found;
-    const found = locate();
+    const found = locate({ fresh });
     located = { at: now(), found };
     return found;
   }
@@ -345,7 +345,6 @@ function createCbmClient({
 
   /** A session that answers nothing, not even a ping, is ended: the next call starts a new one, and it counts as a crash. */
   function endHung(proc: CbmProcess): void {
-    if (child !== proc) return;
     crashed();
     lastError = 'codebase-memory-mcp stopped answering';
     log.warn?.(`[cbm] ${lastError}`);
@@ -374,8 +373,8 @@ function createCbmClient({
    * Look for the binary again; when it changed (an update, a download), the
    * running session stops and the next call starts the new one.
    */
-  function refresh(): FoundBinary | null {
-    const found = find();
+  function refresh({ fresh = false }: { fresh?: boolean } = {}): FoundBinary | null {
+    const found = find({ fresh });
     if (child && (!found || found.path !== binary?.path || found.version !== binary?.version)) {
       // The calls on the old session would only wait for their time-out.
       failPending(new CbmError('codebase-memory-mcp changed; ask again', 'cbm-restarting'));
@@ -392,7 +391,7 @@ function createCbmClient({
     crashes = [];
     lastError = null;
     located = null;
-    refresh();
+    refresh({ fresh: true });
   }
 
   function stop(): void {

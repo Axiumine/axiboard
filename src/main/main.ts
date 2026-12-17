@@ -692,7 +692,7 @@ const cbmLocator = require('./cbm-locator') as CbmLocatorModule;
 const { createCbmClient } = require('./cbm-client') as CbmClientModule;
 const knowledge = require('./knowledge') as KnowledgeModule;
 const cbmClient = createCbmClient({
-  locate: () => cbmLocator.locateCbm({ configured: knowledge.globalSettings().binaryPath }),
+  locate: cbmLocator.createCbmLocate({ configured: () => knowledge.globalSettings().binaryPath }),
   env: () => buildPtyEnv(process.env),
   // CBM indexes the folder an MCP session starts in (auto_index). The app's own
   // session starts in the home folder, which CBM never indexes, so no graph of

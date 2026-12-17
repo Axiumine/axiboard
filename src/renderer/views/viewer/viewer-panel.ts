@@ -71,6 +71,7 @@ import { alertOnTarget } from '../../ui/overlay-target';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 import { registerKeys } from '../../app/keymap/keymap';
 import { createZoomWheelListener } from '../../terminal/terminal-zoom';
+import { saveViewerPanel } from './viewer-save';
 
 // ── Types of what this file talks to ────────────────────────────────
 
@@ -756,14 +757,7 @@ export class ViewerPanel {
 
     // Set wrap default based on file type
     this.wrapMode = isMd;
-    this.toolbar.setWrapMode(this.wrapMode);
-    if (this.editorView && this.editorView._wrapCompartment) {
-      this.editorView.dispatch({
-        effects: this.editorView._wrapCompartment.reconfigure(
-          this.wrapMode ? pageEditor()!.CMEditorView!.lineWrapping : []
-        ),
-      });
-    }
+    this._applyWrap();
 
     // Re-apply preview preference
     if (wantPreview) {
@@ -1361,59 +1355,22 @@ export class ViewerPanel {
   _toggleWrap(): void {
     if (!this.editorView || !this.editorView._wrapCompartment) return;
     this.wrapMode = !this.wrapMode;
+    this._applyWrap();
+  }
+
+  /** Line wrapping as `wrapMode` says, in the editor and on the toolbar. */
+  _applyWrap(): void {
+    this.toolbar.setWrapMode(this.wrapMode);
+    if (!this.editorView || !this.editorView._wrapCompartment) return;
     this.editorView.dispatch({
       effects: this.editorView._wrapCompartment.reconfigure(
         this.wrapMode ? pageEditor()!.CMEditorView!.lineWrapping : []
       ),
     });
-    this.toolbar.setWrapMode(this.wrapMode);
   }
 
   async _save({ quiet = false }: { quiet?: boolean } = {}): Promise<void> {
-    if (!this.opts.onSave || !this.filePath || this._isMedia()) return;
-    clearTimer(this._autosaveTimer);
-    this._saving = true;
-    const content = this.getContent();
-    const filePath = this.filePath;
-    const version = this._openVersion;
-    const kept = this._draftStored;
-    try {
-      const result = await (this._missing
-        ? this.opts.onSave(filePath, content, { create: true })
-        : this.opts.onSave(filePath, content));
-      if (result && result.ok !== false) {
-        if (this.filePath === filePath) {
-          // A host that opened other text while saving (the project's brief) set what is saved.
-          if (version === this._openVersion && typeof this._savedContent === 'string') {
-            this._savedContent = content;
-            this._missing = false;
-            this._hideNotice();
-          }
-          this._base = this._savedContent;
-          this._savedMarkBase = this._savedContent;
-          // What was on disk has been replaced: the question about it is answered.
-          this._hideConflict();
-        }
-        this._updateDirty();
-        this._settleDraft(filePath, kept);
-        if (this.filePath === filePath) void this._refreshChangeBase();
-        // An autosave says nothing: the button flashing every few seconds would only distract.
-        if (!quiet) this.toolbar.flashSave();
-      }
-    } finally {
-      setTimeout(() => { this._saving = false; }, 500);
-    }
-  }
-
-  /** After a save: nothing is kept for what is on disk; text typed meanwhile stays kept. */
-  _settleDraft(filePath: string, kept: boolean): void {
-    if (this.filePath !== filePath) {
-      if (kept) api().removeDraft?.(filePath);
-      return;
-    }
-    if (kept) this._draftStored = true;
-    this._draftContent = null;
-    this._flushDraft();
+    await saveViewerPanel(this, quiet);
   }
 
   // Opens the file as saved on disk; unsaved edits stay in this editor.

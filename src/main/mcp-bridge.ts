@@ -178,19 +178,24 @@ async function handleToolCall(entry: ServerEntry, callId: number, toolName: stri
   }
 }
 
+/** Whether a diff for this call is already shown: the bridge passes one that waits again when it reconnects, and it is shown once. */
+function isShown(entry: ServerEntry, callId: number): boolean {
+  return [...entry.pendingDiffs.values()].some((pending) => pending.callId === callId);
+}
+
 async function handleOpenDiff(entry: ServerEntry, callId: number, args: ToolArgs): Promise<void> {
-  // The bridge passes a diff that waits again when it reconnects: it is shown once.
-  for (const pending of entry.pendingDiffs.values()) if (pending.callId === callId) return;
+  if (isShown(entry, callId)) return;
 
   const { old_file_path, new_file_contents, tab_name } = args;
 
   // Read the current file from disk
-  const oldContent = readForIde(
+  const oldContent = await readForIde(
     old_file_path as string,
     () => log.debug(`[mcp] Could not read ${old_file_path} — treating as new file`),
     (message) => sendError(entry, callId, -32602, message),
   );
-  if (oldContent === null) return;
+  // The same call may have come again while the file was read.
+  if (oldContent === null || isShown(entry, callId)) return;
 
   const diffId = crypto.randomUUID();
   const data = {
@@ -236,7 +241,7 @@ async function handleOpenDiff(entry: ServerEntry, callId: number, args: ToolArgs
 async function handleOpenFile(entry: ServerEntry, callId: number, args: ToolArgs): Promise<void> {
   const { filePath, preview, startText, endText } = args;
 
-  const content = readForIde(
+  const content = await readForIde(
     filePath as string,
     (err) => log.debug(`[mcp] Could not read ${filePath}: ${err.message}`),
     (message) => sendError(entry, callId, -32602, message),

@@ -1,24 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The files a Claude CLI asks the IDE to show (mcp-bridge.ts): openFile and
-// openDiff name a path, and Axiboard reads it on the main thread. Only a
-// regular file of the size the viewer takes is read: a FIFO or a device waits
-// for a writer or never ends, and a huge file takes the app's time and memory.
+// openDiff name a path, and Axiboard reads it. Only a regular file that is not
+// huge is read: a FIFO or a device waits for a writer or never ends, and a file
+// of hundreds of MB takes the app's memory. The limit is far above the 2 MB of
+// the viewers (project-files.ts): a CLI asks for the diff of any text file it
+// edited, and a log or a bundle of several MB is one. The read is asynchronous,
+// so a file on a drive that does not answer waits on a thread of the pool and
+// not on the main one.
 
 import fs from 'fs';
-import { MAX_PREVIEW_BYTES } from './project-files';
 
-/** The text of the file, or why it will not be shown. Throws what the system says when the file cannot be opened. */
-function readRegular(filePath: string): { content: string } | { refused: string } {
+const MAX_IDE_FILE_BYTES = 32 * 1024 * 1024;
+
+/** The text of the file, or why it will not be shown. Rejects with what the system says when the file cannot be opened. */
+async function readRegular(filePath: string): Promise<{ content: string } | { refused: string }> {
   // Opening a FIFO waits for a writer, unless it is opened without blocking.
-  const fd = fs.openSync(filePath, fs.constants.O_RDONLY | fs.constants.O_NONBLOCK);
+  const file = await fs.promises.open(filePath, fs.constants.O_RDONLY | fs.constants.O_NONBLOCK);
   try {
-    const stat = fs.fstatSync(fd);
+    const stat = await file.stat();
     if (!stat.isFile()) return { refused: `${filePath} is not a regular file` };
-    if (stat.size > MAX_PREVIEW_BYTES) return { refused: `${filePath} is too large to show: over ${MAX_PREVIEW_BYTES / (1024 * 1024)} MB` };
-    return { content: fs.readFileSync(fd, 'utf8') };
+    if (stat.size > MAX_IDE_FILE_BYTES) return { refused: `${filePath} is too large to show: over ${MAX_IDE_FILE_BYTES / (1024 * 1024)} MB` };
+    return { content: await file.readFile('utf8') };
   } finally {
-    fs.closeSync(fd);
+    await file.close();
   }
 }
 
@@ -27,10 +32,10 @@ function readRegular(filePath: string): { content: string } | { refused: string 
  * permission) is taken as empty, as a new file is, and `unreadable` hears why. One that is not a regular file, or is
  * too big, is refused: `refuse` hears why, to tell the CLI, and the answer is null.
  */
-export function readForIde(filePath: string, unreadable: (err: Error) => void, refuse: (message: string) => void): string | null {
-  let read: ReturnType<typeof readRegular> = { content: '' };
+export async function readForIde(filePath: string, unreadable: (err: Error) => void, refuse: (message: string) => void): Promise<string | null> {
+  let read: Awaited<ReturnType<typeof readRegular>> = { content: '' };
   try {
-    read = readRegular(filePath);
+    read = await readRegular(filePath);
   } catch (err) {
     unreadable(err as Error);
   }

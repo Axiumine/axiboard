@@ -27,7 +27,8 @@
               },
               null,
               {
-                "focus": false
+                "focus": false,
+                "relayId": "launch-1"
               }
             ]
           ]
@@ -151,7 +152,8 @@
               },
               null,
               {
-                "focus": false
+                "focus": false,
+                "relayId": "launch-2"
               }
             ]
           ]

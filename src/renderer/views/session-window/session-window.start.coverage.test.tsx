@@ -46,6 +46,7 @@ vi.mock('../tiles/tile-view', () => ({
 
 import * as sw from './session-window';
 import { app, openSessions, sessionMap } from '../../app/shell/state';
+import { callArg, must } from '../../../../testing/must';
 
 type Fn = ReturnType<typeof vi.fn>;
 interface Api { [name: string]: Fn }
@@ -210,14 +211,18 @@ test('a relay already taken away when its time comes is left alone', async () =>
 
 test('launching here is relayed to main and shown here unless asked not to', async () => {
   const relay = vi.spyOn(sw.sessionWindowPage.calls, 'relayToMainWindow').mockResolvedValue('new');
+  // Each launch carries a token of its own, which main hands back when its start fails.
+  const token = expect.stringMatching(/^launch-\d+$/) as unknown as string;
   expect(await sw.launchFromSessionWindow({ id: 'p' }, { a: 1 }, { extra: true })).toBe('new');
-  expect(relay).toHaveBeenCalledWith('launchNewSession', [{ id: 'p' }, { a: 1 }, { extra: true, focus: false }]);
+  expect(relay).toHaveBeenCalledWith('launchNewSession', [{ id: 'p' }, { a: 1 }, { extra: true, focus: false, relayId: token }], null, token);
   expect(stubs.showSession).toHaveBeenCalledWith('new');
   stubs.showSession.mockClear();
   expect(await sw.launchFromSessionWindow({ id: 'p' }, null, { focus: false })).toBe('new');
-  expect(relay).toHaveBeenLastCalledWith('launchNewSession', [{ id: 'p' }, null, { focus: false }]);
+  expect(relay).toHaveBeenLastCalledWith('launchNewSession', [{ id: 'p' }, null, { focus: false, relayId: token }], null, token);
   expect(await sw.launchFromSessionWindow({ id: 'p' }, undefined)).toBe('new');
-  expect(relay).toHaveBeenLastCalledWith('launchNewSession', [{ id: 'p' }, null, { focus: false }]);
+  expect(relay).toHaveBeenLastCalledWith('launchNewSession', [{ id: 'p' }, null, { focus: false, relayId: token }], null, token);
+  const tokens = relay.mock.calls.map(call => call[3]);
+  expect(new Set(tokens).size).toBe(tokens.length);
   relay.mockResolvedValue(null);
   stubs.showSession.mockClear();
   expect(await sw.launchFromSessionWindow({ id: 'p' }, null)).toBeUndefined();
@@ -252,36 +257,50 @@ test('a terminal that runs, or is being adopted, is reattached here; a new one i
 
 test('a start the main window could not do ends the one that waits for it at once, and says why', async () => {
   w.api = { sessionWindowRun: vi.fn().mockResolvedValue(true) };
-  const launch = sw.relayToMainWindow('launchNewSession', []);
+  const first = sw.relayToMainWindow('launchNewSession', [], null, 'launch-a');
   const terminal = sw.relayToMainWindow('openRawTerminalSession', [], 't1');
-  void sw.relayToMainWindow('launchNewSession', []);
+  const second = sw.relayToMainWindow('launchNewSession', [], null, 'launch-b');
   // A terminal is known by its id: only its own start ends.
   sw.relayedStartFailed('t1', 'no shell');
   expect(await terminal).toBeNull();
   expect(stubs.startFailedElsewhere).toHaveBeenLastCalledWith('t1', 'no shell');
   expect(sw.sessionWindowRelays).toHaveLength(2);
-  // A session has none yet: the first start that waits for one ends, the way adopting one finds it.
-  sw.relayedStartFailed(null, 'claude not found');
-  expect(await launch).toBeNull();
-  expect(stubs.startFailedElsewhere).toHaveBeenLastCalledWith(null, 'claude not found');
+  // A launch is known by its token: the one that failed ends, not the one that was asked for before it.
+  sw.relayedStartFailed('launch-b', 'claude not found');
+  expect(await second).toBeNull();
+  expect(stubs.startFailedElsewhere).toHaveBeenLastCalledWith('launch-b', 'claude not found');
+  expect(sw.sessionWindowRelays.map(relay => relay.token)).toEqual(['launch-a']);
+  // A notice that names no start ends none: the reason is shown, and every start goes on waiting.
+  sw.relayedStartFailed(null, 'no name');
+  expect(stubs.startFailedElsewhere).toHaveBeenLastCalledWith(null, 'no name');
   expect(sw.sessionWindowRelays).toHaveLength(1);
   // Nothing needs to have been waiting (it gave up): the reason is still shown, and the later one is left alone.
   sw.relayedStartFailed('gone', 'late');
   expect(stubs.startFailedElsewhere).toHaveBeenLastCalledWith('gone', 'late');
   expect(sw.sessionWindowRelays).toHaveLength(1);
+  // The one that did not fail is handed its session as ever.
+  must(sw.sessionWindowRelays[0]).settle('new');
+  expect(await first).toBe('new');
 });
 
 test('a launch or a terminal that fails in the main window answers at once, not after the relay time', async () => {
-  w.api = { sessionWindowRun: vi.fn().mockResolvedValue(true) };
-  const launching = sw.launchFromSessionWindow({ id: 'p' }, null, { focus: true });
+  const run = vi.fn().mockResolvedValue(true);
+  w.api = { sessionWindowRun: run };
+  const slow = sw.launchFromSessionWindow({ id: 'p' }, null, { focus: true });
+  const failing = sw.launchFromSessionWindow({ id: 'q' }, null, { focus: true });
   const terminal = sw.terminalFromSessionWindow(vi.fn())({ sessionId: 't1' });
   await vi.advanceTimersByTimeAsync(0);
+  // The second start fails while the first is still starting: the first is not told it failed.
+  const token = (callArg(run, 1, 1) as unknown[])[2] as { relayId: string };
+  sw.relayedStartFailed(token.relayId, 'claude not found');
+  await expect(failing).resolves.toBeUndefined();
   sw.relayedStartFailed('t1', 'no shell');
-  sw.relayedStartFailed(null, 'claude not found');
-  await expect(launching).resolves.toBeUndefined();
   await expect(terminal).resolves.toEqual({ ok: false, error: 'The main window did not start the terminal.' });
   expect(stubs.showSession).not.toHaveBeenCalled();
-  expect(sw.sessionWindowRelays).toHaveLength(0);
+  expect(sw.sessionWindowRelays).toHaveLength(1);
+  must(sw.sessionWindowRelays[0]).settle('new');
+  await expect(slow).resolves.toBe('new');
+  expect(stubs.showSession).toHaveBeenCalledWith('new');
 });
 
 function settleSpy(id: string | null) {
@@ -442,10 +461,10 @@ test('installing in a session window: the listeners of the window\'s own api and
   handlers.onMoveSessionToWindow('m');
   await vi.waitFor(() => expect(warn).toHaveBeenCalledWith('[session window] Could not adopt the session', 'm', expect.any(Error)));
 
-  const waiting = sw.relayToMainWindow('launchNewSession', []);
-  handlers.onRelayedStartFailed(null, 'no claude');
+  const waiting = sw.relayToMainWindow('launchNewSession', [], null, 'launch-x');
+  handlers.onRelayedStartFailed('launch-x', 'no claude');
   expect(await waiting).toBeNull();
-  expect(stubs.startFailedElsewhere).toHaveBeenCalledWith(null, 'no claude');
+  expect(stubs.startFailedElsewhere).toHaveBeenCalledWith('launch-x', 'no claude');
 
   handlers.onSessionOwnerChanged('m', 'terminal', true);
   expect(openSessions.get('m')?.shadow).toBeUndefined();

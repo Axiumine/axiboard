@@ -95,6 +95,7 @@ interface SessionState {
 
 interface Relay {
   id: string | null;
+  token?: string | null;
   timer: ReturnType<typeof setTimeout> | 0;
   settle: (value: string | null) => void;
 }
@@ -235,10 +236,11 @@ export function currentSessionId(id: string): string {
 
 // A start the main window was asked for and never handed over.
 export const SESSION_WINDOW_RELAY_MS = 20000;
-// Starts relayed to the main window, oldest first: { id (a terminal's, known up front) or null, settle(id or null) }.
+// Starts relayed to the main window, oldest first: { id (a terminal's, known up front) or null, token (a launch's, see launchFromSessionWindow), settle(id or null) }.
 export const sessionWindowRelays: Relay[] = [];
 // Ids being adopted: their showSession is left to whoever asked for them.
 export const sessionWindowQuiet = new Set<string>();
+let launchesRelayed = 0; // each launch relayed carries a token (relayId) of its own, which main hands back when its start fails
 
 /**
  * A session as this window can open it: what the lists know, else main's own
@@ -328,10 +330,11 @@ export function installSessionWindowChrome(): void {
 }
 
 /** A start asked of the main window: the id of the session it hands over, once adopted here, or null. */
-export function relayToMainWindow(name: string, args: unknown[], id: string | null = null): Promise<string | null> {
+export function relayToMainWindow(name: string, args: unknown[], id: string | null = null, token: string | null = null): Promise<string | null> {
   return new Promise(resolve => {
     const relay: Relay = {
       id,
+      token,
       timer: 0,
       settle: value => {
         const at = sessionWindowRelays.indexOf(relay);
@@ -366,7 +369,8 @@ export async function launchFromSessionWindow(
   sessionOptions: unknown,
   { focus = true, ...rest }: { focus?: boolean } & Record<string, unknown> = {},
 ): Promise<string | undefined> {
-  const id = await calls.relayToMainWindow('launchNewSession', [project, sessionOptions || null, { ...rest, focus: false }]);
+  const token = `launch-${++launchesRelayed}`;
+  const id = await calls.relayToMainWindow('launchNewSession', [project, sessionOptions || null, { ...rest, focus: false, relayId: token }], null, token);
   if (id && focus) showSessionNow(id);
   return id || undefined;
 }
@@ -415,10 +419,10 @@ export async function adoptMovedSession(movedId: string): Promise<void> {
   else if (adopted && app.activeSessionId) placeTileSplit(app.activeSessionId, id);
 }
 
-/** relayed-start-failed: the main window could not start what this window asked for. The start that waits for it ends at once, and the reason is shown. */
-export function relayedStartFailed(sessionId: string | null, error: string): void {
-  startFailedElsewhere(sessionId, error);
-  sessionWindowRelays.find(relay => (sessionId ? relay.id === sessionId : !relay.id))?.settle(null);
+/** relayed-start-failed: what this window asked of the main window did not start. The start with that terminal id or token ends at once, the others go on waiting; the reason is shown. */
+export function relayedStartFailed(startId: string | null, error: string): void {
+  startFailedElsewhere(startId, error);
+  sessionWindowRelays.find(relay => !!startId && (relay.id === startId || relay.token === startId))?.settle(null);
 }
 
 /** Another window took a session shown here (the main window opened it): it leaves this window. */
@@ -487,7 +491,7 @@ export function installSessionWindow(): void {
   document.addEventListener('DOMContentLoaded', () => onSessionWindowPageReady(), { once: true });
   window.api.onMoveSessionToWindow(id => calls.adoptMovedSession(id as string)
     .catch(err => console.warn('[session window] Could not adopt the session', id, err)));
-  window.api.onRelayedStartFailed((id, error) => relayedStartFailed(id as string | null, error as string));
+  window.api.onRelayedStartFailed((startId, error) => relayedStartFailed(startId as string | null, error as string));
   window.api.onSessionOwnerChanged((id, _kind, mine) => { if (!mine) calls.leaveSessionWindow(id as string); });
   // One of its sessions ended: once the shell (ipc.ts) has dealt with it, a window left with none closes.
   window.api.onProcessExited(id => {

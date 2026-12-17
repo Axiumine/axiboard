@@ -60,6 +60,18 @@ describe('a terminal a project window started in the main window, which could no
     // The row stays, to be opened again (the main window starts it again); only its running dot and Stop button go.
     expect(pendingSessions.has(id)).toBe(true);
   });
+
+  it('stops being drawn as running with no alert of its own when the main window came forward showing the failure', async () => {
+    const relay = vi.spyOn(launchCalls, 'openRawTerminalSession').mockResolvedValue(true as never);
+    await launchTerminalSession({ projectPath: '/work', projectId: 'p1' });
+    const id = must([...pendingSessions.keys()][0]);
+    // What the main window tells that window for a terminal it showed (init.ts runForProjectWindow): no reason.
+    doubles.relayedStartFailed.mockImplementation((_window: unknown, startId: string | null, error: string) => { startFailedElsewhere(startId, error); return Promise.resolve(true); });
+    tellTerminalFailed(7, { sessionId: id }, { ok: false, error: 'no shell' }, true);
+    expect(relay).toHaveBeenCalledWith(expect.objectContaining({ sessionId: id }), { show: true });
+    expect(isSessionRunning(id)).toBe(false);
+    expect(doubles.alertOnTarget).not.toHaveBeenCalled();
+  });
 });
 
 describe('startFailedElsewhere', () => {
@@ -76,6 +88,14 @@ describe('startFailedElsewhere', () => {
     startFailedElsewhere(null, 'claude not found');
     expect(doubles.refreshSidebar).not.toHaveBeenCalled();
     expect(doubles.alertOnTarget.mock.calls).toEqual([['no shell'], ['claude not found']]);
+  });
+
+  it('stops the row and shows no alert when the main window shows the reason itself (no reason is given)', () => {
+    pendingSessions.set('t1', { session, projectPath: '/work' });
+    startFailedElsewhere('t1', '');
+    expect(pendingSessions.get('t1')).toMatchObject({ exited: true });
+    expect(doubles.refreshSidebar).toHaveBeenCalledTimes(1);
+    expect(doubles.alertOnTarget).not.toHaveBeenCalled();
   });
 });
 
@@ -98,6 +118,13 @@ describe('tellTerminalFailed', () => {
   it('tells the window about a terminal that did not start, with its session and the reason main gave', () => {
     tellTerminalFailed(7, session, { ok: false, error: 'no shell' });
     expect(doubles.relayedStartFailed).toHaveBeenCalledWith(7, 't1', 'no shell');
+  });
+
+  it('tells the window no reason when the terminal is shown with its failure in the window that ran it', () => {
+    tellTerminalFailed(7, session, { ok: false, error: 'no shell' }, true);
+    tellTerminalFailed(7, session, { ok: false }, true);
+    tellTerminalFailed(7, session, { ok: true }, true);
+    expect(doubles.relayedStartFailed.mock.calls).toEqual([[7, 't1', ''], [7, 't1', '']]);
   });
 
   it('says it did not start when main gave no reason, or the terminal has no session to name', () => {

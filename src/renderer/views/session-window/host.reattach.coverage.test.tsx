@@ -269,9 +269,11 @@ test('a start asked for by a session window: the session starts here unseen and 
   stubs.launchNewSession.mockResolvedValue('new-id');
   const made = entry('new-id');
   stubs.launchNewSession.mockImplementation(() => { openSessions.set('new-id', made as never); return Promise.resolve('new-id'); });
-  await host.runForSessionWindow('launchNewSession', [{ id: 'p' }, { runtime: 'claude' }, { focus: true, extra: 1 }], 'win1');
+  await host.runForSessionWindow('launchNewSession', [{ id: 'p' }, { runtime: 'claude' }, { focus: true, extra: 1, relayId: 'launch-1' }], 'win1');
   expect(stubs.launchNewSession.mock.calls[0]?.slice(0, 2)).toEqual([{ id: 'p' }, { runtime: 'claude' }]);
+  // The token of the start is for the window that sent it: the start itself is not given it.
   expect(callArg(stubs.launchNewSession, 0, 2)).toMatchObject({ focus: false, extra: 1 });
+  expect(callArg(stubs.launchNewSession, 0, 2)).not.toHaveProperty('relayId');
   expect((callArg(stubs.launchNewSession, 0, 2) as { onFailed: unknown }).onFailed).toBeTypeOf('function');
   expect(made.unfitted).toBe(true);
   expect(api().moveSessionToWindow).toHaveBeenCalledWith('cur:new-id', 'win1');
@@ -283,18 +285,23 @@ test('a start asked for by a session window: the session starts here unseen and 
   expect((callArg(stubs.launchNewSession, 0, 2) as { onFailed: unknown }).onFailed).toBeTypeOf('function');
 });
 
-test('a start that fails here is told to the window that asked for it, with its reason, and moves nothing', async () => {
+test('a start that fails here is told to the window that asked for it, by its token, with its reason, and moves nothing', async () => {
   stubs.launchNewSession.mockImplementation((_project, _options, { onFailed }: { onFailed(error: string): void }) => {
     onFailed('claude not found');
     return Promise.resolve(undefined);
   });
-  await host.runForSessionWindow('launchNewSession', [{ id: 'p' }], 'win1');
+  await host.runForSessionWindow('launchNewSession', [{ id: 'p' }, null, { relayId: 'launch-2' }], 'win1');
   expect(stubs.tellStartFailed).toHaveBeenCalledTimes(1);
-  expect(stubs.tellStartFailed).toHaveBeenCalledWith('win1', null, 'claude not found');
+  expect(stubs.tellStartFailed).toHaveBeenCalledWith('win1', 'launch-2', 'claude not found');
   expect(api().moveSessionToWindow).not.toHaveBeenCalled();
+  // One that sent no token (or a bad one) names none: the window still hears why.
+  await host.runForSessionWindow('launchNewSession', [{ id: 'p' }, null, { relayId: 7 }], 'win1');
+  await host.runForSessionWindow('launchNewSession', [{ id: 'p' }], 'win1');
+  expect(stubs.tellStartFailed.mock.calls.slice(1)).toEqual([['win1', null, 'claude not found'], ['win1', null, 'claude not found']]);
+  stubs.tellStartFailed.mockClear();
   stubs.launchNewSession.mockResolvedValue('new-id');
   await host.runForSessionWindow('launchNewSession', [{ id: 'p' }], 'win1');
-  expect(stubs.tellStartFailed).toHaveBeenCalledTimes(1);
+  expect(stubs.tellStartFailed).not.toHaveBeenCalled();
 });
 
 test('a start that gives no session, or a bad one, moves nothing', async () => {

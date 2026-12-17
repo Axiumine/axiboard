@@ -52,15 +52,16 @@ function askerById(ctx: WindowsDeps, windowId: unknown) {
 
 /**
  * A start the main window ran for a project window or a session window, and could not do: that window hears why at
- * once (the id of the session it asked for, or null, and the reason). Only the main window may say it.
+ * once (the id of the start, which is a terminal's session id or the token of a launch, or null, and the reason).
+ * Only the main window may say it.
  */
-function tellStartFailed(ctx: WindowsDeps, event: IpcMainInvokeEvent, windowId: unknown, failure: { sessionId: unknown; error: unknown }): boolean {
+function tellStartFailed(ctx: WindowsDeps, event: IpcMainInvokeEvent, windowId: unknown, failure: { startId: unknown; error: unknown }): boolean {
   const { mainWindow } = ctx;
   if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return false;
   const asker = askerById(ctx, windowId);
   if (!asker) return false;
-  const { sessionId, error } = failure;
-  asker.send('relayed-start-failed', typeof sessionId === 'string' && sessionId ? sessionId : null, typeof error === 'string' ? error : '');
+  const { startId, error } = failure;
+  asker.send('relayed-start-failed', typeof startId === 'string' && startId ? startId : null, typeof error === 'string' ? error : '');
   return true;
 }
 
@@ -105,7 +106,7 @@ export function register(ipcMain: IpcMainLike, ctx: WindowsDeps): void {
 
   ipcMain.handle('project-window-run', (event: IpcMainInvokeEvent, name: unknown, args: unknown) => runInMainWindow(ctx, event, name, args));
 
-  ipcMain.handle('relayed-start-failed', (event: IpcMainInvokeEvent, windowId: unknown, sessionId: unknown, error: unknown) => tellStartFailed(ctx, event, windowId, { sessionId, error }));
+  ipcMain.handle('relayed-start-failed', (event: IpcMainInvokeEvent, windowId: unknown, startId: unknown, error: unknown) => tellStartFailed(ctx, event, windowId, { startId, error }));
 
   ipcMain.handle('get-window-on-top', (event: IpcMainInvokeEvent) => !!ctx.BrowserWindow.fromWebContents(event.sender)?.isAlwaysOnTop());
 

@@ -112,7 +112,8 @@ let projectsChangedTimer: ReturnType<typeof setTimeout> | null = null;
 
 /**
  * What a project window asks this window to do: one of the openers, by name, with its arguments. A raw terminal
- * that does not start is told to that window at once, which draws its row as running until then.
+ * that does not start is told to that window at once, which draws its row as running until then. A terminal that was
+ * to be shown (the default) is shown with its failure here, where this window came forward: that window hears no reason.
  */
 function runForProjectWindow(name: unknown, args: unknown, windowId: unknown): void {
   const run = ({
@@ -127,7 +128,8 @@ function runForProjectWindow(name: unknown, args: unknown, windowId: unknown): v
   const started: unknown = run(...list);
   if (name !== 'openRawTerminalSession') return;
   const session = list[0] as { sessionId?: string } | undefined;
-  void Promise.resolve(started).then(result => tellTerminalFailed(windowId, session, result as Parameters<typeof tellTerminalFailed>[2]));
+  const shownHere = (list[1] as { show?: unknown } | null | undefined)?.show !== false;
+  void Promise.resolve(started).then(result => tellTerminalFailed(windowId, session, result as Parameters<typeof tellTerminalFailed>[2], shownHere));
 }
 
 /**

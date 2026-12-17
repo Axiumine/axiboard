@@ -329,16 +329,30 @@ describe('the sessions other windows and the system ask this one to open', () =>
     const session = { sessionId: 't1', projectPath: '/work' };
     const failed = { ok: false, error: 'no shell' };
     mocks.fns.openRawTerminalSession.mockResolvedValueOnce(failed);
-    fire('onProjectWindowRun', 'openRawTerminalSession', [session, { show: true }], 42);
+    fire('onProjectWindowRun', 'openRawTerminalSession', [session, { show: false }], 42);
     expect(mocks.fns.tellTerminalFailed).not.toHaveBeenCalled();
     await flush();
     expect(mocks.fns.tellTerminalFailed).toHaveBeenCalledTimes(1);
-    expect(mocks.fns.tellTerminalFailed).toHaveBeenCalledWith(42, session, failed);
+    expect(mocks.fns.tellTerminalFailed).toHaveBeenCalledWith(42, session, failed, false);
     // The answer is whatever the start gave, and the one who tells decides whether it failed.
     mocks.fns.openRawTerminalSession.mockReturnValueOnce({ ok: true });
-    fire('onProjectWindowRun', 'openRawTerminalSession', [session], 43);
+    fire('onProjectWindowRun', 'openRawTerminalSession', [session, { show: false }], 43);
     await flush();
-    expect(mocks.fns.tellTerminalFailed).toHaveBeenLastCalledWith(43, session, { ok: true });
+    expect(mocks.fns.tellTerminalFailed).toHaveBeenLastCalledWith(43, session, { ok: true }, false);
+  });
+
+  test('a terminal that is shown here, which it is unless the project window said not to, shows its failure here: that window is told no reason', async () => {
+    startInit();
+    const session = { sessionId: 't1', projectPath: '/work' };
+    const failed = { ok: false, error: 'no shell' };
+    // What the project window gave: show true, no options, or options that are none.
+    for (const [index, args] of [[session, { show: true }], [session], [session, null], [session, {}]].entries()) {
+      mocks.fns.openRawTerminalSession.mockResolvedValueOnce(failed);
+      fire('onProjectWindowRun', 'openRawTerminalSession', args, 50 + index);
+      await flush();
+      expect(mocks.fns.tellTerminalFailed).toHaveBeenLastCalledWith(50 + index, session, failed, true);
+    }
+    expect(mocks.fns.tellTerminalFailed).toHaveBeenCalledTimes(4);
   });
 
   test('the other openers, and what is not an opener, tell no window anything', async () => {

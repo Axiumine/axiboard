@@ -9,12 +9,19 @@
 // size and time of change). When that file has changed, the old answer is
 // given at once and the new one is read in the background, one at a time.
 // The first look, and one that must be fresh (a start, a download, Restart),
-// reads what changed on the spot, as the locator always did.
+// reads what changed on the spot, as the locator always did. A program that
+// did not run is not an answer to keep: it can be a time-out, or a disk that
+// was busy for a moment, and CBM would be "not installed" until the app quits.
+// A fresh look runs it again, and a look from what was kept asks again in the
+// background after a short while.
 
 import childProcess from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import { promisify } from 'node:util';
+
+// A program that did not run is run again, by a look from what was kept, after this long.
+const FAILED_RETRY_MS = 30_000;
 
 interface Found { path: string; source: string; version: string; ok: boolean }
 interface Registered { name: string | undefined; command: string; args: string[] }
@@ -43,10 +50,11 @@ interface Deps {
   execAsync: ExecAsync;
   readSync: ReadSync;
   readAsync: ReadAsync;
+  now: () => number;
 }
 
-/** `asked` is the signature a new read was asked for. */
-interface Version { sig: string; output: Output; asked?: string }
+/** `at` is when it was read; `asked` is the signature a new read was asked for. */
+interface Version { sig: string; output: Output; at: number; asked?: string }
 interface Agents { sig: string; server: Registered | null; asked?: string }
 
 /** The answers kept, what is to be read again and the one job that reads it. */
@@ -84,7 +92,7 @@ class Kept {
         this.#staleBinaries.delete(bin);
         const sig = this.#signature(bin);
         const output = await execAsync(bin, ['--version'], { encoding: 'utf8', timeout: 10_000 }).then(({ stdout }) => stdout, () => null);
-        this.#versions.set(bin, { sig, output });
+        this.#versions.set(bin, { sig, output, at: this.#deps.now() });
       }
       if (this.#staleConfig) {
         this.#staleConfig = false;
@@ -96,12 +104,18 @@ class Kept {
     }
   }
 
-  /** `<binary> --version` as locateCbm runs it: kept while the binary is the same, else read at once (fresh) or soon. */
+  /** Whether what was kept of a binary is to be read again: the file changed, or the program did not run and a while has passed. */
+  #due(kept: Version, sig: string): boolean {
+    if (kept.asked === sig) return false;
+    return kept.sig !== sig || (kept.output === null && this.#deps.now() - kept.at >= FAILED_RETRY_MS);
+  }
+
+  /** `<binary> --version` as locateCbm runs it: kept while the binary is the same and ran, else read at once (fresh) or soon. */
   version(fresh: boolean, bin: string, args: string[], options: childProcess.ExecFileSyncOptions): string | Buffer {
     const sig = this.#signature(bin);
     const kept = this.#versions.get(bin);
-    if (kept && (kept.sig === sig || !fresh)) {
-      if (kept.sig !== sig && kept.asked !== sig) {
+    if (kept && !(fresh && (kept.sig !== sig || kept.output === null))) {
+      if (this.#due(kept, sig)) {
         kept.asked = sig;
         this.#staleBinaries.add(bin);
         this.#later();
@@ -109,8 +123,8 @@ class Kept {
       return this.#output(bin, kept.output);
     }
     let output: Output = null;
-    try { output = this.#deps.execSync(bin, args, options); } catch { /* kept as a program that did not run */ }
-    this.#versions.set(bin, { sig, output });
+    try { output = this.#deps.execSync(bin, args, options); } catch { /* kept as a program that did not run, until it is asked again */ }
+    this.#versions.set(bin, { sig, output, at: this.#deps.now() });
     return this.#output(bin, output);
   }
 
@@ -150,6 +164,7 @@ export function createCbmLocate(options: Partial<Deps> & { locator: Locator }): 
     execAsync: promisify(childProcess.execFile),
     readSync: fs.readFileSync,
     readAsync: fs.promises.readFile,
+    now: Date.now,
     ...options,
   };
   const kept = new Kept(deps);

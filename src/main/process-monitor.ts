@@ -17,6 +17,8 @@ import type { ExecFileOptions } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { readDisks } from './process-disks';
+import type { DfRow, Disk } from './process-disks';
 
 /** One process of a snapshot. rssBytes is its memory (footprint on macOS once read). */
 export interface ProcessInfo {
@@ -35,21 +37,6 @@ export interface TreeProcess extends ProcessInfo {
 }
 
 export type ProcessTable = Map<number, ProcessInfo>;
-
-export interface DfRow {
-  filesystem: string;
-  totalBytes: number;
-  freeBytes: number;
-  mount: string;
-}
-
-export interface Disk {
-  name: string;
-  mount: string;
-  totalBytes: number;
-  freeBytes: number;
-  primary: boolean;
-}
 
 export interface TreeSummary {
   rssBytes: number;
@@ -88,6 +75,7 @@ export interface Usage<O extends { pid?: number | null }> {
 }
 
 export type KillResult = { ok: true } | { ok: false; error: string };
+export type StopResult = { ok: true; terminated: number; killed: number } | { ok: false; error: string };
 
 // A footprint is read again once it is this old; reading it costs far more than `ps`.
 const FOOTPRINT_MAX_AGE_MS = 5000;
@@ -501,42 +489,9 @@ function createProcessMonitor(options: ProcessMonitorOptions = {}) {
     };
   }
 
-  /**
-   * Free space on the computer's disks, the one Axiboard and its projects
-   * live on marked primary and listed first. macOS: the startup disk and every
-   * disk the Finder shows; Windows: every local and removable drive; Linux:
-   * the filesystems that hold `paths` (home, projects, the app). Disks only
-   * local ones, so a network share that stopped answering cannot hang it.
-   */
-  async function disks({ paths = [], home = os.homedir() }: { paths?: string[]; home?: string } = {}): Promise<Disk[]> {
-    let list: Disk[] = [];
-    try {
-      if (platform === 'darwin') {
-        const [df, mount] = await Promise.all([exec('df', ['-kPl'], { env }), exec('mount', [], { env })]);
-        let rootName = 'Macintosh HD';
-        try {
-          for (const entry of await fs.promises.readdir('/Volumes')) {
-            if (await fs.promises.readlink(`/Volumes/${entry}`).catch(() => null) === '/') rootName = entry;
-          }
-        } catch {}
-        list = macDisks(parseDf(df), parseMountFlags(mount), rootName);
-      } else if (platform === 'win32') {
-        const script = 'Get-CimInstance Win32_LogicalDisk | Where-Object { $_.DriveType -eq 2 -or $_.DriveType -eq 3 } | ForEach-Object { "$($_.DeviceID)`t$($_.VolumeName)`t$($_.Size)`t$($_.FreeSpace)" }';
-        list = parseWindowsDisks(await exec('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script]), path.win32.parse(home).root.slice(0, 2));
-      } else {
-        const wanted = [home, ...paths].filter(Boolean);
-        let stdout: string;
-        try { stdout = await exec('df', ['-kP', '--', ...wanted], { env }); } catch (err) { stdout = (err as ExecError | null)?.stdout || ''; }
-        const rows = parseDf(stdout);
-        const seen = new Set<string>();
-        rows.forEach((row, i) => {
-          if (seen.has(row.mount)) return;
-          seen.add(row.mount);
-          list.push({ name: row.mount, mount: row.mount, totalBytes: row.totalBytes, freeBytes: row.freeBytes, primary: i === 0 });
-        });
-      }
-    } catch {}
-    return list.sort((a, b) => Number(b.primary) - Number(a.primary));
+  /** Free space on the computer's disks (process-disks.ts). */
+  function disks(options?: { paths?: string[]; home?: string }): Promise<Disk[]> {
+    return readDisks({ platform, exec, env, parseDf, parseMountFlags, macDisks, parseWindowsDisks }, options);
   }
 
   /** The owners alone, measured as usage() measures them. */
@@ -594,13 +549,27 @@ function createProcessMonitor(options: ProcessMonitorOptions = {}) {
    * still there after `graceMs` gets SIGTERM, and after `termMs` more SIGKILL.
    * A survivor must still carry its name, so a reused pid is never hit.
    */
-  async function stopTree(rootPid: number, stop: () => unknown, { graceMs = 2500, termMs = 1500 }: { graceMs?: number; termMs?: number } = {}): Promise<{ ok: true; terminated: number; killed: number }> {
-    const tree = collectTree(await snapshot(), rootPid);
+  async function stopTree(rootPid: number, stop: () => unknown, { graceMs = 2500, termMs = 1500 }: { graceMs?: number; termMs?: number } = {}): Promise<StopResult> {
+    let tree: TreeProcess[];
+    try {
+      tree = collectTree(await snapshot(), rootPid);
+    } catch (err) {
+      // Without the table of processes only the owner's own stop can be done; the window is told the rest was not.
+      await stop();
+      return { ok: false, error: `Stopped it, but could not list what it started: ${(err as Error).message}` };
+    }
     await stop();
     if (!tree.length) return { ok: true, terminated: 0, killed: 0 };
+    const unchecked: string[] = [];
     const survivors = async () => {
-      const now = await snapshot();
-      return tree.filter(proc => now.get(proc.pid)?.name === proc.name);
+      try {
+        const now = await snapshot();
+        return tree.filter(proc => now.get(proc.pid)?.name === proc.name);
+      } catch (err) {
+        // Nothing says which of them are the same processes now: the root, which the user asked to stop, is all that is signalled.
+        unchecked.push((err as Error).message);
+        return tree.filter(proc => proc.pid === rootPid);
+      }
     };
     await sleep(graceMs);
     let left = await survivors();
@@ -610,6 +579,7 @@ function createProcessMonitor(options: ProcessMonitorOptions = {}) {
     await sleep(termMs);
     left = await survivors();
     for (const proc of killOrder(left)) { try { kill(proc.pid, 'SIGKILL'); } catch {} }
+    if (unchecked.length) return { ok: false, error: `Stopped it, but could not check what was left of it: ${unchecked[0]}` };
     return { ok: true, terminated, killed: left.length };
   }
 

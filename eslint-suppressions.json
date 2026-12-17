@@ -2754,7 +2754,7 @@
       "count": 1
     },
     "@typescript-eslint/require-await": {
-      "count": 3
+      "count": 2
     },
     "@typescript-eslint/unbound-method": {
       "count": 6
@@ -3382,9 +3382,6 @@
     "complexity": {
       "count": 5
     },
-    "max-depth": {
-      "count": 1
-    },
     "max-lines": {
       "count": 1
     },
@@ -3392,7 +3389,7 @@
       "count": 1
     },
     "no-empty": {
-      "count": 6
+      "count": 4
     },
     "security/detect-non-literal-regexp": {
       "count": 3

@@ -168,6 +168,23 @@ test('a diff the bridge passes again while its file is still being read is shown
   bridge.shutdownMcpServer('s-slow');
 });
 
+test('a diff whose session ends while its file is read is not shown: nobody could answer it', async (t) => {
+  events.length = 0;
+  const file = path.join(home, 'ending.txt');
+  fs.writeFileSync(file, 'old\n');
+  const claude = await connect(await bridge.startMcpServer('s-ending', [home], log));
+  const { open } = fs.promises;
+  const held = [];
+  t.mock.method(fs.promises, 'open', (name, ...rest) => (name === file ? new Promise((resolve) => held.push(() => resolve(open(name, ...rest)))) : open(name, ...rest)));
+  void claude.call('openDiff', { old_file_path: file, new_file_path: file, new_file_contents: 'new\n', tab_name: 'ending' });
+  await until(() => held.length === 1);
+  bridge.shutdownMcpServer('s-ending');
+  held[0]();
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal(events.some(([channel]) => channel === 'mcp-open-diff'), false);
+  assert.equal(bridge.listPendingDiffs().length, 0);
+});
+
 test('a diff the bridge passes twice is shown once; a CLI of a server this process let go of is not an error', async () => {
   events.length = 0;
   const file = path.join(home, 'twice.txt');

@@ -194,8 +194,8 @@ async function handleOpenDiff(entry: ServerEntry, callId: number, args: ToolArgs
     () => log.debug(`[mcp] Could not read ${old_file_path} — treating as new file`),
     (message) => sendError(entry, callId, -32602, message),
   );
-  // The same call may have come again while the file was read.
-  if (oldContent === null || isShown(entry, callId)) return;
+  // The same call may have come again while the file was read, or the session may have ended: nobody could answer its diff.
+  if (oldContent === null || isShown(entry, callId) || servers.get(entry.key) !== entry) return;
 
   const diffId = crypto.randomUUID();
   const data = {

@@ -23,7 +23,7 @@ function setup(t, { error } = {}) {
   const state = { sessionId: 'alone', type: 'cli', runtime: 'claude', projectPath: '/demo', exited: false };
   const control = createSessionControl({
     db: {
-      getMeta: id => rows.get(id), getCachedSession: () => null, setSessionLaunch: (id, link) => { rows.set(id, link); },
+      getMeta: id => rows.get(id), getCachedSessionInfo: () => null, setSessionLaunch: (id, link) => { rows.set(id, link); },
       squadMembers: () => [{ sessionId: 'alone', squadName: 'lead' }],
     },
     projects: { listProjects: () => [], listProjectFolders: () => [], listTracks: () => [] },

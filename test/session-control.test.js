@@ -199,7 +199,7 @@ function createApp({ settings = {}, folders = {}, projectRows = PROJECTS, genUi 
     launcher: { launch: (...args) => app.launch(...args) },
     db: {
       getMeta: id => (rows.has(id) ? { ...rows.get(id) } : null),
-      getCachedSession: id => cached.get(id) || null,
+      getCachedSessionInfo: id => cached.get(id) || null,
       setSessionLaunch(id, { launchedBy, squadId, squadName } = {}) {
         const link = { launchedBy: launchedBy || null, squadId: squadId || null, squadName: squadName || null };
         app.saved.push([id, link]);

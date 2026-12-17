@@ -1122,10 +1122,15 @@ async function isShallowRepo(dir: string): Promise<boolean> {
 }
 
 /** The repo's root commit hash(es) — a cheap repo-identity signal (a path can be reused by a
- * different repo across a worktree remove/add cycle). Degrades to [] on an unborn HEAD. */
+ * different repo across a worktree remove/add cycle). [] on an unborn HEAD, which has none;
+ * any other failure rejects, for a git that cannot answer does not say the repo has no root. */
 async function rootCommitHashes(dir: string): Promise<string[]> {
-  const output = await runOr(['--no-optional-locks', 'rev-list', '--max-parents=0', 'HEAD'], dir, '');
-  return String(output).split(/\s+/).filter(Boolean);
+  // An unborn HEAD is the one failure with exit code 1 and no words (--quiet).
+  try { await run(['--no-optional-locks', 'rev-parse', '--verify', '--quiet', 'HEAD^{commit}'], dir); } catch (err) {
+    if ((err as GitError).code === 1) return [];
+    throw err;
+  }
+  return (await runRaw(['--no-optional-locks', 'rev-list', '--max-parents=0', 'HEAD'], dir)).split(/\s+/).filter(Boolean);
 }
 
 /**

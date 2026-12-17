@@ -754,7 +754,13 @@ function sameHashSet(a: string[] | null | undefined, b: string[] | null | undefi
 async function getStoredRepoConfigBase(dir: string): Promise<GraphRepoConfig> {
   const stored = store().getSetting(repoConfigKey(dir)) as Partial<GraphRepoConfig> | null | undefined;
   let rootHashes: string[];
-  try { rootHashes = await git.rootCommitHashes(dir); } catch { rootHashes = []; }
+  try { rootHashes = await git.rootCommitHashes(dir); } catch (err) {
+    // A git that gave no answer is not a repository with no commits: what is
+    // stored stays as it is, and nothing is written, for the repository that
+    // holds this path is not known.
+    log.info?.('[git-graph] root commits unreadable', (err as Error).message);
+    return { ...DEFAULT_REPO_CONFIG, ...stored };
+  }
 
   if (!stored || !sameHashSet(stored.rootCommitHashes, rootHashes)) {
     // No stored config yet, or a different repository now occupies this path

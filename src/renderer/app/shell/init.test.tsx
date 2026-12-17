@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
     showProjectWindow: vi.fn(), startSessionWindow: vi.fn(() => Promise.resolve()), setActiveSession: vi.fn(), saveExpandedSlugs: vi.fn(),
     restoreActiveTaskView: vi.fn(() => Promise.resolve()), showGridView: vi.fn(), onAppRestored: vi.fn(), revealSessionInProjects: vi.fn(),
     refreshSidebar: vi.fn(), loadProjects: vi.fn(() => Promise.resolve()), restorePersistedTerminalProcesses: vi.fn(() => Promise.resolve()),
-    showSession: vi.fn(), selectSession: vi.fn(() => Promise.resolve()), openRawTerminalSession: vi.fn(), loadFiles: vi.fn(() => Promise.resolve()),
+    showSession: vi.fn(), selectSession: vi.fn(() => Promise.resolve()), openRawTerminalSession: vi.fn(), tellTerminalFailed: vi.fn(), loadFiles: vi.fn(() => Promise.resolve()),
     launchNewSession: vi.fn(), openSession: vi.fn(), rememberedTab: vi.fn(() => 'sessions'),
   },
 }));
@@ -30,7 +30,7 @@ vi.mock('./sidebar-controls', () => ({ refreshSidebar: mocks.fns.refreshSidebar 
 vi.mock('./projects', () => ({ loadProjects: mocks.fns.loadProjects, restorePersistedTerminalProcesses: mocks.fns.restorePersistedTerminalProcesses }));
 vi.mock('../../terminal/terminal-manager', () => ({ showSession: mocks.fns.showSession }));
 vi.mock('../../views/stopped-session/stopped-session', () => ({ selectSession: mocks.fns.selectSession }));
-vi.mock('../../views/dialogs/session-launch', () => ({ openRawTerminalSession: mocks.fns.openRawTerminalSession }));
+vi.mock('../../views/dialogs/session-launch', () => ({ openRawTerminalSession: mocks.fns.openRawTerminalSession, tellTerminalFailed: mocks.fns.tellTerminalFailed }));
 vi.mock('../../views/files/files-view', () => ({ loadFiles: mocks.fns.loadFiles }));
 vi.mock('./open-session', () => ({ launchNewSession: mocks.fns.launchNewSession, openSession: mocks.fns.openSession }));
 vi.mock('../page-vendors', () => ({ pageEditor: () => (mocks.editor.value ? { cmEditorPrefs: { sync: mocks.editorSync } } : null) }));
@@ -322,6 +322,46 @@ describe('the sessions other windows and the system ask this one to open', () =>
     fire('onProjectWindowRun', 'openSession', 'not a list');
     fire('onProjectWindowRun', 'unknown', []);
     expect(mocks.fns.openSession).toHaveBeenCalledTimes(1);
+  });
+
+  test('a raw terminal a project window asked for is told to that window when it does not start, with the answer of the start', async () => {
+    startInit();
+    const session = { sessionId: 't1', projectPath: '/work' };
+    const failed = { ok: false, error: 'no shell' };
+    mocks.fns.openRawTerminalSession.mockResolvedValueOnce(failed);
+    fire('onProjectWindowRun', 'openRawTerminalSession', [session, { show: false }], 42);
+    expect(mocks.fns.tellTerminalFailed).not.toHaveBeenCalled();
+    await flush();
+    expect(mocks.fns.tellTerminalFailed).toHaveBeenCalledTimes(1);
+    expect(mocks.fns.tellTerminalFailed).toHaveBeenCalledWith(42, session, failed, false);
+    // The answer is whatever the start gave, and the one who tells decides whether it failed.
+    mocks.fns.openRawTerminalSession.mockReturnValueOnce({ ok: true });
+    fire('onProjectWindowRun', 'openRawTerminalSession', [session, { show: false }], 43);
+    await flush();
+    expect(mocks.fns.tellTerminalFailed).toHaveBeenLastCalledWith(43, session, { ok: true }, false);
+  });
+
+  test('a terminal that is shown here, which it is unless the project window said not to, shows its failure here: that window is told no reason', async () => {
+    startInit();
+    const session = { sessionId: 't1', projectPath: '/work' };
+    const failed = { ok: false, error: 'no shell' };
+    // What the project window gave: show true, no options, or options that are none.
+    for (const [index, args] of [[session, { show: true }], [session], [session, null], [session, {}]].entries()) {
+      mocks.fns.openRawTerminalSession.mockResolvedValueOnce(failed);
+      fire('onProjectWindowRun', 'openRawTerminalSession', args, 50 + index);
+      await flush();
+      expect(mocks.fns.tellTerminalFailed).toHaveBeenLastCalledWith(50 + index, session, failed, true);
+    }
+    expect(mocks.fns.tellTerminalFailed).toHaveBeenCalledTimes(4);
+  });
+
+  test('the other openers, and what is not an opener, tell no window anything', async () => {
+    startInit();
+    fire('onProjectWindowRun', 'launchNewSession', [{ projectPath: '/work' }, {}], 42);
+    fire('onProjectWindowRun', 'openSession', ['s1'], 42);
+    fire('onProjectWindowRun', 'unknown', [], 42);
+    await flush();
+    expect(mocks.fns.tellTerminalFailed).not.toHaveBeenCalled();
   });
 
   test('a notification that was clicked selects the session, or shows it when it is only open', () => {

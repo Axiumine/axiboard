@@ -1374,7 +1374,7 @@ require('./ipc/windows').register(ipcMain, {
   get openProjectWindow() { return openProjectWindow; }, get openToolWindow() { return openToolWindow; },
   get PROJECT_WINDOW_RUN() { return PROJECT_WINDOW_RUN; }, get PROJECT_WINDOW_TABS() { return PROJECT_WINDOW_TABS; },
   get projectWindows() { return projectWindows; }, get rememberOpenWindows() { return rememberOpenWindows; },
-  get sessionWindows() { return sessionWindows; }, get windowPin() { return windowPin; },
+  get sessionWindows() { return sessionWindows; }, get webContents() { return webContents; }, get windowPin() { return windowPin; },
 });
 
 // The Task Manager window's actions on sessions and tasks (ipc/task-manager.ts).

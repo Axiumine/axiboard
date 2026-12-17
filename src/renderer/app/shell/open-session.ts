@@ -57,18 +57,28 @@ interface OpenTerminalResult {
   ideLost?: unknown;
 }
 
+/** How a start is run: shown or not (`focus`), and told why when it did not happen (`onFailed`: the window that asked for it, from another window, hears it). */
+interface LaunchNewSessionOptions {
+  focus?: boolean;
+  onFailed?: (error: string) => void;
+}
+
 /** launchNewSession's signature, for its wrappers. */
 export type LaunchNewSessionFn = (
   project: LaunchProject,
   sessionOptions?: Rec | null,
-  options?: { focus?: boolean },
+  options?: LaunchNewSessionOptions,
 ) => Promise<string | undefined>;
 
-/** A start that failed: said in its terminal, drawn as not running, and shown when asked for while the terminal is still the session's. */
-function startFailed(sessionId: string, entry: StartedTerminal, result: OpenTerminalResult, show: boolean): void {
+/** What a failed start says when main gave no reason. */
+const START_FAILED = 'The session did not start.';
+
+/** A start that failed: said in its terminal, drawn as not running, shown when asked for while the terminal is still the session's, and told to the one who asked for it from another window. */
+function startFailed(sessionId: string, entry: StartedTerminal, result: OpenTerminalResult, { show, onFailed }: { show: boolean; onFailed: LaunchNewSessionOptions['onFailed'] }): void {
   sayStartFailed(entry, result);
   if (pendingSessions.has(sessionId)) refreshSidebar();
   if (show && openSessions.get(sessionId) as unknown === entry) showSession(sessionId);
+  onFailed?.(result.error || START_FAILED);
 }
 
 /** Puts a pending session in the cached project data, so that it appears in the sidebar immediately. */
@@ -89,7 +99,7 @@ function injectPending(session: AppSession, folder: string): void {
 async function launchNewSessionNow(
   project: LaunchProject,
   sessionOptions?: Rec | null,
-  { focus = true }: { focus?: boolean } = {},
+  { focus = true, onFailed }: LaunchNewSessionOptions = {},
 ): Promise<string | undefined> {
   // A temporary id. Claude is told to use it (--session-id); codex cannot be,
   // so main watches for its transcript and sends session-detected with the real
@@ -142,7 +152,7 @@ async function launchNewSessionNow(
   // Open terminal in main process with session options
   const result = await answerOfStart(async () => (await window.api.openTerminal(sessionId, projectPath, true, asked)) as OpenTerminalResult);
   if (!result.ok) {
-    startFailed(sessionId, entry, result, focus);
+    startFailed(sessionId, entry, result, { show: focus, onFailed });
     return;
   }
   // The session started. (The row object, not its id: the real id of a codex session may have re-keyed it.)
@@ -163,7 +173,7 @@ async function launchNewSessionNow(
 const launchNewSessionChain = replaceable<LaunchNewSessionFn>((...args) => withReveal('launchNewSession', launchNewSessionNow)(...args));
 
 /** Start a new session (through its wrappers: wrapLaunchNewSession). */
-export function launchNewSession(project: LaunchProject, sessionOptions?: Rec | null, options?: { focus?: boolean }): Promise<string | undefined> {
+export function launchNewSession(project: LaunchProject, sessionOptions?: Rec | null, options?: LaunchNewSessionOptions): Promise<string | undefined> {
   return launchNewSessionChain.call(project, sessionOptions, options);
 }
 
@@ -336,7 +346,7 @@ async function openSessionNow(session: AppSession, customOptions?: Rec | null, h
   const result = await answerOfStart(() => openTerminalOf(session, launch, customOptions));
   endTerminalReplay(entry, result);
   if (!result.ok) {
-    startFailed(sessionId, entry, result, how?.showFailure !== false);
+    startFailed(sessionId, entry, result, { show: how?.showFailure !== false, onFailed: undefined });
     return result;
   }
   setSessionMcpActive(sessionId, !!result.mcpActive);

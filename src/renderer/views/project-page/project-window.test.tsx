@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   wrapShowSession: vi.fn(),
   wrapSelectSession: vi.fn(),
   wrapOpenRawTerminalSession: vi.fn(),
+  startFailedElsewhere: vi.fn(),
   ui: { selectedProjectId: null as string | null },
 }));
 
@@ -23,7 +24,7 @@ vi.mock('./shell-calls', () => ({ own: bags.own }));
 vi.mock('../../app/shell/open-session', () => ({ wrapOpenSession: mocks.wrapOpenSession, wrapLaunchNewSession: mocks.wrapLaunchNewSession }));
 vi.mock('../../terminal/terminal-manager', () => ({ wrapShowSession: mocks.wrapShowSession }));
 vi.mock('../stopped-session/stopped-session', () => ({ wrapSelectSession: mocks.wrapSelectSession }));
-vi.mock('../dialogs/session-launch', () => ({ wrapOpenRawTerminalSession: mocks.wrapOpenRawTerminalSession }));
+vi.mock('../dialogs/session-launch', () => ({ wrapOpenRawTerminalSession: mocks.wrapOpenRawTerminalSession, startFailedElsewhere: mocks.startFailedElsewhere }));
 vi.mock('../projects/helpers-island', () => ({ projectsUi: () => mocks.ui }));
 
 import { app } from '../../app/shell/state';
@@ -37,7 +38,7 @@ import type { ShellProject } from './shell-state';
 
 const { call, maybe, own } = bags;
 const project = { id: 'p1' } as unknown as ShellProject;
-const api = { runInMainWindow: vi.fn(), switchProjectWindowTab: vi.fn(), openProjectWindow: vi.fn() };
+const api = { runInMainWindow: vi.fn(), onRelayedStartFailed: vi.fn(), switchProjectWindowTab: vi.fn(), openProjectWindow: vi.fn() };
 const win = window as unknown as { api: typeof api };
 const json = (value: unknown): string => encodeURIComponent(JSON.stringify(value));
 
@@ -128,6 +129,23 @@ describe('installProjectWindow', () => {
       expect(relay(1, 'two')).toBe(`${name} done`);
       expect(api.runInMainWindow).toHaveBeenLastCalledWith(name, [1, 'two']);
     }
+  });
+});
+
+describe('a start the main window could not do for a project window', () => {
+  test('is heard at once: the row of its terminal stops running and the reason is shown (the main window says it)', () => {
+    history.replaceState(null, '', '/?projectWindow=p1&tab=plan');
+    installProjectWindow();
+    expect(api.onRelayedStartFailed).toHaveBeenCalledTimes(1);
+    const heard = must(api.onRelayedStartFailed.mock.calls[0])[0] as (sessionId: unknown, error: unknown) => void;
+    expect(mocks.startFailedElsewhere).not.toHaveBeenCalled();
+    heard('t1', 'no shell');
+    expect(mocks.startFailedElsewhere).toHaveBeenCalledWith('t1', 'no shell');
+  });
+
+  test('is not listened for in the main window, which ran the start itself', () => {
+    installProjectWindow();
+    expect(api.onRelayedStartFailed).not.toHaveBeenCalled();
   });
 });
 

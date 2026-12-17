@@ -382,7 +382,7 @@ export const API_TABLE = {
   acknowledgeUntitledClose: { kind: 'send', channel: 'ack-untitled-close', args: [] },
   answerUntitledClose: { kind: 'send', channel: 'answer-untitled-close', args: ['goes'] },
   onPlaceFolderAsked: { kind: 'on', channel: 'place-folder-asked', args: ['id'] },
-  answerPlaceFolder: { kind: 'send', channel: 'answer-place-folder', args: ['id', 'folder'] },
+  answerPlaceFolder: { kind: 'send', channel: 'answer-place-folder', args: ['id', 'folder', 'place'] },
   improvePrompt: { kind: 'invoke', channel: 'improve-prompt', args: ['sessionId', 'prompt', 'options'] },
   cancelPromptImprovement: { kind: 'invoke', channel: 'cancel-prompt-improvement', args: ['sessionId'] },
   getPromptImproverSettings: { kind: 'invoke', channel: 'get-prompt-improver-settings', args: [] },

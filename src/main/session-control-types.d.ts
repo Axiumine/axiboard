@@ -15,6 +15,10 @@ export interface SessionMeta {
   launchedBy?: string | null;
   projectId?: string | null;
   trackId?: string | null;
+  starred?: number | null;
+  archived?: number | null;
+  /** The scheduled task that started it. */
+  scheduleId?: string | null;
 }
 
 /** The session-states.js entry of a live session, as this module reads it. */
@@ -38,6 +42,10 @@ export interface SessionRow {
   firstPrompt?: string | null;
   runtime?: string | null;
   projectPath?: string | null;
+  trackId?: string | null;
+  starred?: number | null;
+  archived?: number | boolean | null;
+  modified?: string | number | Date | null;
 }
 
 export interface CachedSession {
@@ -46,14 +54,13 @@ export interface CachedSession {
   firstPrompt?: string | null;
   runtime?: string | null;
   projectPath?: string | null;
+  modified?: string | number | Date | null;
 }
 
 /** A row of projects.listProjectSessions. */
 export interface ProjectSessionRow extends SessionRow {
   projectId?: string | null;
-  archived?: boolean;
   type?: string;
-  modified?: string | number | Date | null;
 }
 
 export interface Project {
@@ -68,6 +75,7 @@ export interface Track {
   id: string;
   name: string;
   cwd?: string | null;
+  status?: string | null;
 }
 
 export interface ProjectFolder {

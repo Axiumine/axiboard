@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The fonts and the accent colours the settings offer (settings-model.ts).
+// The fonts, the accent colours and how far sessions may read, as the settings offer them (settings-model.ts).
 
 interface FieldChoice { value: string | null; label: string; desc?: string }
 interface AccentPreset { color: string; label: string }
@@ -35,6 +35,13 @@ const ACCENT_PRESETS: readonly AccentPreset[] = [
   { color: '#b07cff', label: 'Violet' },
 ];
 
+// What a session may read of other sessions, from its own squad to all of them.
+const SESSION_READ_CHOICES: FieldChoice[] = [
+  { value: 'squad', label: 'Their squad' },
+  { value: 'project', label: 'Their project' },
+  { value: 'all', label: 'Every project' },
+];
+
 export type { FieldChoice, AccentPreset };
 
-export { UI_FONT_CHOICES, CODE_FONT_CHOICES, ACCENT_DEFAULT, ACCENT_PRESETS };
+export { UI_FONT_CHOICES, CODE_FONT_CHOICES, ACCENT_DEFAULT, ACCENT_PRESETS, SESSION_READ_CHOICES };

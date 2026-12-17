@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Sessions can look at Axiboard itself, through two new tools. `read_axiboard` tells what you have in front, how each project is, which sessions wait for you, the unread notifications, memory and CPU, how much of your plans is used, the CLIs and the scheduled tasks; `search_sessions` finds past sessions by the words in their titles and messages.
+- Settings › Agents: What sessions can read of other sessions. By default a session reads only what was said in its squad, as before; you can let it read its project, or every project.
+- The tools sessions had tell more: `list_sessions` when each session was last active, its track, and whether it is unread, starred or archived, 50 at a time; `list_projects` and `list_sessions` the archived ones when asked; `read_session` goes further back; `read_plan` gives the index of every project at once.
+
 ### Changed
 
 - A file that changed on disk since you opened it is no longer overwritten when you save: the viewer asks first (Reload, Keep Mine, Compare), and an autosave never writes over newer text. This holds for the project's CLAUDE.md and AGENTS.md too.

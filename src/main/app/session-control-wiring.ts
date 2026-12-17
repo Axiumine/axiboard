@@ -14,18 +14,23 @@
 import { randomUUID } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
-import type { App } from 'electron';
+import type { App, BrowserWindow } from 'electron';
 import type { Harness } from '../harnesses/types';
+import type { NotificationPage } from '../../../shared/src/notifications-model';
 import type { ControlDeps, DbModule } from '../main-types';
+import type { ManageSources } from '../manage/manage-types';
+import { createSessionTextIndex } from '../manage/session-text-index';
 import { newMessageId } from '../opencode-sessions';
 import type { createOpencodeTools } from '../opencode-tools';
 import { lastMessages, type createSessionControl, type SessionControl } from '../session-control';
 import type { createMcpHttpServer, createRpcHandler } from '../session-control-mcp';
 import type { ControlTokens, createControlTokens } from '../session-control-tokens';
+import type { SessionAlert } from '../session-alerts';
 import type { sessionStates } from '../session-states';
 import type { createSquadDelivery } from '../squad-delivery';
 import type { createSquadStore, SquadStore } from '../squad-store';
 import { WorktreeSettings } from '../worktree-settings';
+import type { PlaceAsker } from './place-asker';
 import { SessionToolsServer, type SessionToolsServerDeps } from './session-tools-server';
 import { createTypeIntoSession } from './terminal-io';
 
@@ -56,8 +61,13 @@ export interface SessionControlWiringDeps extends Omit<SessionToolsServerDeps, '
   settingsFor: ControlDeps['settingsFor'];
   getHarness: (runtime: string | null | undefined) => Harness;
   isCliEnabled: ControlDeps['isCliEnabled'];
-  /** The Stop button's own handler (ipc/sessions.ts). */
-  stopSession: ControlDeps['stopSession'];
+  /** The app's own handler of a channel, as a window calls it (ipc-registry.ts). */
+  ask: (channel: string, ...args: unknown[]) => unknown;
+  taskManager: { listProcesses(): { projectPath: string; label: string }[] };
+  places: Pick<PlaceAsker, 'inFront'>;
+  mainWindow: () => BrowserWindow | null;
+  notices: () => { ready: string[] };
+  alerts: () => SessionAlert[];
   notify: ControlDeps['notify'];
   createWorktree: (projectId: string, spec: Record<string, unknown>) => unknown;
   buildProjectsFromCache: (showArchived: boolean) => { projectPath: string; sessions: { type?: string }[] }[];
@@ -119,7 +129,7 @@ export class SessionControlWiring {
   }
 
   private controlDeps(): ControlDeps {
-    const { activeSessions, db, isCliEnabled, launcher, log, notify, projects, sessionStates: statesOf, stopSession } = this.deps;
+    const { activeSessions, db, isCliEnabled, launcher, log, notify, projects, sessionStates: statesOf } = this.deps;
     return {
       launcher: launcher as ControlDeps['launcher'],
       db,
@@ -129,13 +139,14 @@ export class SessionControlWiring {
         listTracks: id => db.listTracks(id),
         resolveScheduleContext: projects.resolveScheduleContext as unknown as ControlDeps['projects']['resolveScheduleContext'],
         isInside: projects.isInside,
-        listProjectSessions: id => this.projectSessionRows(id),
+        listProjectSessions: (id, archived) => this.projectSessionRows(id, archived),
         hasSessions: folder => this.folderHasSessions(folder),
       },
       liveStates: () => statesOf(activeSessions) as ReturnType<ControlDeps['liveStates']>,
       liveState: id => this.liveStateOf(id) as ReturnType<ControlDeps['liveState']>,
       readTail: (id, count) => this.readLastMessages(id, count),
-      stopSession,
+      // The Stop button's own (ipc/sessions.ts).
+      stopSession: id => Promise.resolve(this.deps.ask('stop-session', id) as ReturnType<ControlDeps['stopSession']>),
       // What OpenCode's service says a session does, for the waits, and the stop there of
       // one whose terminal has closed (opencode-tools.ts).
       agentState: id => this.opencode.state(id),
@@ -149,6 +160,26 @@ export class SessionControlWiring {
       carryClaudeAnswers: (from, to) => this.carryClaudeAnswers(from, to),
       // read_plan and update_plan: the projects' plans in the database (plan-store.ts).
       plans: projects.planTools(),
+      app: this.sources(),
+    };
+  }
+
+  /** What the tools that look at Axiboard itself read of it (manage/). */
+  private sources(): ManageSources {
+    const { alerts, ask, db, mainWindow, notices, places, projects, taskManager } = this.deps;
+    let find: ReturnType<typeof createSessionTextIndex> | null = null;
+    return {
+      ask, alerts,
+      unread: () => notices().ready,
+      place: () => places.inFront(mainWindow()),
+      now: () => Date.now(),
+      runningTasks: () => taskManager.listProcesses(),
+      schedules: () => projects.listSchedules().map(schedule => ({ ...schedule, paused: projects.schedulePausedReason(schedule as unknown as Parameters<typeof projects.schedulePausedReason>[0]) })),
+      notifications: () => (ask('get-notifications', 'unread') as NotificationPage).items,
+      findText(query) {
+        find ??= createSessionTextIndex(db.database);
+        return find(query);
+      },
     };
   }
 
@@ -176,8 +207,8 @@ export class SessionControlWiring {
   }
 
   /** The sessions the Sessions tab shows in a project, its tracks' too. */
-  private projectSessionRows(projectId: string): ReturnType<ControlDeps['projects']['listProjectSessions']> {
-    const node = this.deps.projects.buildProjectTree(false).projects.find(project => project.id === projectId);
+  private projectSessionRows(projectId: string, archived = false): ReturnType<ControlDeps['projects']['listProjectSessions']> {
+    const node = this.deps.projects.buildProjectTree(archived).projects.find(project => project.id === projectId);
     const rows = node ? [...node.sessions, ...node.tracks.flatMap(track => track.sessions)] : [];
     return rows as unknown as ReturnType<ControlDeps['projects']['listProjectSessions']>;
   }

@@ -227,7 +227,7 @@ function createApp({ settings = {}, folders = {}, projectRows = PROJECTS, genUi 
     settingsFor: folder => ({ ...SETTINGS, ...settings, ...folders[folder] }),
     isCliEnabled: cli => !app.clisOff.has(cli),
     newId: () => `squad-${++ids}`,
-    log: { error: (...args) => app.errors.push(args) },
+    app: { unread: () => [], runningTasks: () => [], findText: () => [] }, log: { error: (...args) => app.errors.push(args) },
     setTimer: (fn) => { const timer = {}; timers.set(timer, fn); return timer; },
     clearTimer: (timer) => { timers.delete(timer); },
     squads: createSquadStore({ dir: app.squadsDir, now: () => MESSAGE_AT }),
@@ -263,7 +263,7 @@ async function settled(promise) {
 
 const NOT_OPEN = 'This session is not open in Axiboard. Open it there to use these tools.';
 const TURNED_OFF = 'Starting sessions is turned off for this folder.';
-const NOT_IN_SQUAD = 'That session is not in your squad.';
+const NOT_IN_SQUAD = 'That session is not in your squad.'; const NOT_READABLE = `${NOT_IN_SQUAD} The user decides what sessions can read in Settings › Agents.`;
 const NOT_YOURS = 'You can only stop sessions you started, or that they started.';
 const OPENCODE_MODEL = 'Axiboard could not set the model for this OpenCode session, so it was not started.';
 const FAILED = 'Axiboard could not complete this call.';
@@ -1404,7 +1404,7 @@ test('scope: read_session and wait_for_sessions need a session of the squad, or 
   for (const id of ['lead', 'child', 'grandchild', 'sibling']) assert.deepEqual(await read('child', id), { ok: true, value: [] });
   assert.deepEqual(await read('loose', 'loose'), { ok: true, value: [] });
   for (const [caller, id] of [['lead', 'stranger'], ['lead', 'loose'], ['lead', 'nothing'], ['loose', 'loose-2'], ['loose', 'lead']]) {
-    assert.deepEqual(await read(caller, id), { ok: false, error: NOT_IN_SQUAD }, `${caller} ${id}`);
+    assert.deepEqual(await read(caller, id), { ok: false, error: NOT_READABLE }, `${caller} ${id}`);
     assert.deepEqual(await app.call(caller, 'wait_for_sessions', { sessionIds: [caller, id] }), { ok: false, error: NOT_IN_SQUAD });
   }
   assert.equal(app.timers.size, 0, 'every session is checked before any wait');
@@ -1606,10 +1606,10 @@ test('wait_for_sessions: an old id that is live again is the session that has it
   app.move('child', 'child-2');
   app.open('child');
   assert.equal((await app.call('lead', 'wait_for_sessions', { sessionIds: ['child'] })).error, NOT_IN_SQUAD);
-  assert.equal((await app.call('lead', 'read_session', { sessionId: 'child' })).error, NOT_IN_SQUAD);
+  assert.equal((await app.call('lead', 'read_session', { sessionId: 'child' })).error, NOT_READABLE);
   assert.equal((await app.call('lead', 'stop_session', { sessionId: 'child' })).error, NOT_IN_SQUAD);
   app.exit('child');
-  assert.equal((await app.call('lead', 'read_session', { sessionId: 'child' })).error, NOT_IN_SQUAD, 'also once it is closed');
+  assert.equal((await app.call('lead', 'read_session', { sessionId: 'child' })).error, NOT_READABLE, 'also once it is closed');
 });
 
 test('a wait stops when its signal is aborted', async () => {
@@ -1659,14 +1659,14 @@ test('list_sessions: the squad, with its ended sessions', async () => {
   app.member('stranger', 'stranger', 'lead-9', {}, 'another-squad');
   const none = { status: null, claims: [] };
   const expected = [
-    { sessionId: 'lead', name: 'lead', title: 'My work', cli: 'claude', projectId: 'p1', projectName: 'App', folder: '/Users/demo/app', launchedBy: null, state: 'working', ...none },
+    { sessionId: 'lead', name: 'lead', title: 'My work', cli: 'claude', projectId: 'p1', projectName: 'App', folder: '/Users/demo/app', launchedBy: null, state: 'working', track: 'Web', ...none },
     { sessionId: 'child', name: 'dev', title: null, cli: 'codex', projectId: 'p2', projectName: 'other', folder: '/Users/demo/other', launchedBy: 'lead', state: 'starting', ...none },
     { sessionId: 'ended', name: 'reviewer', title: 'Review it', cli: 'opencode', projectId: 'p3', projectName: 'third', folder: '/Users/demo/third', launchedBy: 'child', state: 'closed', ...none },
     { sessionId: 'blank', name: 'blank', title: null, cli: null, projectId: null, projectName: null, folder: null, launchedBy: 'lead', state: 'closed', ...none },
     { sessionId: 'early', name: 'early', title: 'Early', cli: 'claude', projectId: 'p1', projectName: 'App', folder: '/Users/demo/app', launchedBy: 'lead', state: 'closed', ...none },
   ];
-  assert.deepEqual(await app.call('lead', 'list_sessions'), { ok: true, value: expected });
-  assert.deepEqual(await app.call('child', 'list_sessions', { scope: 'squad' }), { ok: true, value: expected }, 'the same for every member');
+  const seenBy = id => expected.map(row => (row.sessionId === id ? { ...row, you: true } : row));
+  for (const id of ['lead', 'child']) assert.deepEqual(await app.call(id, 'list_sessions', { scope: 'squad' }), { ok: true, value: seenBy(id) }, 'the same for every member, each marked');
 });
 
 test('list_sessions: a session without a squad sees only itself', async () => {
@@ -1702,7 +1702,7 @@ test('list_sessions: the project\'s rows, the running ones first and then the mo
   ]);
   assert.deepEqual(value[1], {
     sessionId: 'runs', name: 'dev', title: 'Named', cli: 'codex', projectId: 'p1', projectName: 'App',
-    folder: '/Users/demo/app', launchedBy: 'lead', state: 'waiting',
+    folder: '/Users/demo/app', launchedBy: 'lead', state: 'waiting', modified: '2026-01-02T00:00:00.000Z',
   });
   assert.deepEqual(app.projectSessions.p1.map(r => r.sessionId), before, 'the rows given are not reordered');
 });
@@ -1934,7 +1934,7 @@ test('tools() are the tools of session-control-tools.js, and each one can be cal
   };
   args.show_ui = { title: 'Pick', ui: 'root = Stack([t])\nt = TextContent("Hi")' };
   args.notify_user = { title: 'Tests pass' };
-  args.update_plan = { changes: [{ op: 'add_todo', text: 'Later' }] };
+  args.update_plan = { changes: [{ op: 'add_todo', text: 'Later' }] }; args.search_sessions = { query: 'parser' };
   for (const { name } of TOOLS) assert.equal((await app.call('lead', name, args[name])).ok, true, name);
 });
 

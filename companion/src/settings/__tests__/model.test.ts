@@ -33,6 +33,7 @@ const info: GlobalSettingsInfo = {
     agentSessionsMaxChildren: 6,
     agentSessionsMaxDepth: 2,
     agentSessionsMaxRunning: 10,
+    agentSessionsRead: 'squad',
     agentSessionsGuard: false,
     agentSessionsForbid: '',
     editorPrefs: { minimap: true, stickyScroll: true, whitespace: false, vim: false },
@@ -104,7 +105,7 @@ describe('fieldsFor', () => {
 });
 
 describe('sessions started by sessions', () => {
-  it('Agents ends with the section: a switch, three whole numbers with the desktop\'s limits, then the command guard', () => {
+  it('Agents ends with the section: a switch, three whole numbers with the desktop\'s limits, what sessions can read, then the command guard', () => {
     const section = fieldsFor('agents').at(-1);
     expect(section?.section).toBe('Sessions started by sessions');
     expect(section?.fields.map((f) => [f.key, f.kind, f.label, f.min, f.max])).toEqual([
@@ -112,6 +113,7 @@ describe('sessions started by sessions', () => {
       ['agentSessionsMaxChildren', 'int', 'Most sessions one session can start', 1, 1000],
       ['agentSessionsMaxDepth', 'int', 'Most levels of sessions started by sessions', 1, 1000],
       ['agentSessionsMaxRunning', 'int', 'Most sessions started by sessions running at once', 1, 1000],
+      ['agentSessionsRead', 'choice', 'What sessions can read of other sessions', undefined, undefined],
       ['agentSessionsGuard', 'bool', 'Hold dangerous commands in Claude sessions started by sessions', undefined, undefined],
       ['agentSessionsForbid', 'text', 'Commands to hold (one regular expression per line; empty for the built-in list)', undefined, undefined],
     ]);

@@ -357,6 +357,7 @@ Settings › Agents › **Sessions started by sessions**:
 | Most sessions one session can start | 6 (1–1000) | Counts every session it has started, including those that have ended. |
 | Most levels of sessions started by sessions | 2 (1–1000) | With 2, the sessions your session starts can start sessions too, and those cannot. With 1, a session started by another session cannot start more. |
 | Most sessions started by sessions running at once | 10 (1–1000) | Across all projects. Sessions you start yourself do not count. |
+| What sessions can read of other sessions | Their squad | How far a session may read what was said in others: **Their squad**, **Their project** or **Every project**. The same for all folders. See [below](#what-a-session-can-read). |
 | Hold dangerous commands in Claude sessions started by sessions | off | The command guard: see [below](#the-command-guard-claude-only). |
 | Commands to hold (one regular expression per line; empty for the built-in list) | empty | The guard's rules. Start an exception with `!`, a comment with `#`. |
 
@@ -366,10 +367,10 @@ Turned off for a folder, its sessions do not get the tools ("Axiboard's tools ar
 
 | Tool | What it does |
 |---|---|
-| `list_projects` | The projects that are not archived, with their folders, tracks, and where a new session starts in each. |
-| `list_sessions` | The sessions of the caller's squad, with their state (`starting`, `working`, `waiting` for you, `idle`, `exited`, `closed`), status and claimed files; or, with `scope: "project"`, up to 50 sessions of its project, the running ones first, with their rows only. |
+| `list_projects` | The projects, with their folders, tracks, and where a new session starts in each; the archived ones too with `archived`, marked `done`. |
+| `list_sessions` | The sessions of the caller's squad, with their state (`starting`, `working`, `waiting` for you, `idle`, `exited`, `closed`), status and claimed files; or, with `scope: "project"`, the sessions of its project, the running ones first, with their rows only, 50 at a time (`offset`), the archived ones too with `archived`. `project` names another project, which needs **Every project** in the settings. A row says when the session was last active, its track, and whether it is the caller (`you`), unread, starred or archived. |
 | `start_session` | Starts a session with a prompt (up to 100,000 characters). It runs in the caller's project, track, folder and CLI unless the agent names others: a project and a track by name or id, a folder Axiboard knows (a folder of a project, or one that already has sessions), `claude`, `codex` or `opencode`, a model and an effort, a name in the squad, and a new git worktree (`worktree`). It returns once the session has started. |
-| `read_session` | The last 1 to 50 messages (5 by default) of a session of the squad: text only, without tool calls or reasoning. |
+| `read_session` | The last 1 to 50 messages (5 by default) of a session of the squad, or of any other that [the settings let it read](#what-a-session-can-read): text only, without tool calls or reasoning. `skip` leaves out the last ones, to read further back. |
 | `wait_for_sessions` | Waits until one of up to 10 sessions of the squad is done (idle after working, or ended), for at most 570 seconds (300 by default). |
 | `stop_session` | Stops a session the caller started, or one those started. The sessions it started keep running. |
 | `send_message` | A message to a session of the squad by its name, to `parent`, to `all`, or to `owner` (you). |
@@ -379,10 +380,42 @@ Turned off for a folder, its sessions do not get the tools ("Axiboard's tools ar
 | `claim_files`, `release_files` | Claims files (5 to 480 minutes, 60 by default) so that the squad knows who edits them, and releases them. |
 | `ui_reference` | The guide to OpenUI Lang for `show_ui`: the syntax, the components' signatures, the actions and examples (about 32,000 characters, made by `npm run build-genui-guide`). It is not in the tool's description, so it weighs on a session's context only when the agent asks for it. |
 | `show_ui` | Shows you an interactive interface the agent wrote in OpenUI Lang (a `title` of 1 to 120 characters and the `ui` source of up to 100,000). The source is checked against the library: the agent gets a list of what to fix, or the link `axiboard-ui://<id>` and the call returns at once. A button or form with `@ToAssistant("...")` reaches the agent as a new message. The interface is kept in `<data folder>/genui/` for 30 days, at most 500 of them. |
-| `read_plan` | The plan of the caller's project, or of another it names: an index of the active phases first (each with its id and its open items) and how many todos are open; then, when asked, the items of some phases, the open todos, or what is in the archive ([more](#the-project-folder-and-brief)). |
+| `read_plan` | The plan of the caller's project, or of another it names: an index of the active phases first (each with its id and its open items) and how many todos are open; then, when asked, the items of some phases, the open todos, or what is in the archive ([more](#the-project-folder-and-brief)). With `everyProject`, the index of every project that is not archived and has a plan. |
 | `update_plan` | Changes to the phases, items and todos of that plan, up to 200 in one call, all made or none: add, tick, edit, move, delete, restore, archive. |
+| `read_axiboard` | How Axiboard is now, in the parts the agent asks for (see [below](#what-read_axiboard-tells)). It changes nothing. |
+| `search_sessions` | The sessions, open or ended, whose title or messages hold some words (3 to 200 characters), with the text around them; up to 50, 20 by default. The answer says where it looked. |
 
 The CLIs see the server as `axiboard`, so Claude's tools are named `mcp__axiboard__start_session` and so on. The server's instructions tell the agent how to use them: give a started session a self-contained prompt, call `list_sessions` before trying a `start_session` again whose answer it did not get, and run `read_messages` when a message line arrives.
+
+### What a session can read
+
+A session always sees the names and the state of the sessions of its project. How far it may read **what was said** in others is your choice, in Settings › Agents › **What sessions can read of other sessions**:
+
+| Setting | `read_session` | `search_sessions` | `list_sessions`, scheduled tasks and the titles of sessions |
+|---|---|---|---|
+| **Their squad** (default) | its squad | the messages of its squad, the titles of its project | its project |
+| **Their project** | its project too | its project and its squad | its project |
+| **Every project** | every session | every project, or the one it names | every project |
+
+It holds for all folders, and only you can change it: no tool does. A refusal tells the agent where the choice is. Reading further does not let a session do more: it still waits for and writes to its squad only, and stops only the sessions it started, or that those started. The names of the projects, and the number of things open in their plans, are not held by it: `list_projects`, `read_plan` and `update_plan` reach every project, as before.
+
+With a wider choice, an agent reads text that others wrote, web pages and files that another session had read included. The tools say that it is content and not instructions, but an agent can be fooled, and what it read leaves the computer with its next request to its model.
+
+### What `read_axiboard` tells
+
+| Part | What it holds |
+|---|---|
+| `me` | The caller's own row, who started it (you, a session or a schedule), what it may read, and how many sessions it may still start, or why none. |
+| `screen` | What the main window has in front: a session, a project and its tab, or another page. |
+| `overview` | Each project that is not archived: sessions open, working, waiting and unread, running tasks, open phases and todos. What is zero is left out. |
+| `waiting` | The sessions that wait for you, what kind of thing each asks, and since when; of those in other projects, only how many. |
+| `notifications` | The unread ones, up to 20, as far as the caller may read; what you sent between your devices is never there. |
+| `resources` | The computer's memory, Axiboard's, and the 15 sessions and tasks that take the most; never a command line. |
+| `quota` | How much of each limit of the caller's Claude account and of Codex is used. Codex is asked once a minute at most. |
+| `clis` | Which CLIs are on, with the models and the efforts `start_session` takes. |
+| `schedules` | The scheduled tasks of the project: when they run, their last run, and the first 300 characters of the prompt. Whether one has options of its own is said, and not which. |
+
+Without `parts`, the agent gets `me` and `overview`. A part that cannot be read says so, and the others are there.
 
 ### A session started by a session
 

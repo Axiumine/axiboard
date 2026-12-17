@@ -175,7 +175,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     ...require(srcPaths.file('squad-store')), ...require(srcPaths.file('squad-delivery')), newMessageId: require(srcPaths.file('opencode-sessions')).newMessageId,
     lastMessages: nothing, sessionLauncher: {}, dbModule: db, sessionStates: () => [], activeSessions: new Map(),
     buildProjectsFromCache: () => [], getCachedSession: nothing, readViewerEntriesSince: nothing, getHarness: nothing,
-    getHandler: nothing, effectiveSettings: nothing, disabledHarnessIds: () => new Set(),
+    getHandler: nothing, places: {}, effectiveSettings: nothing, disabledHarnessIds: () => new Set(),
 
     // When Electron is ready
     protocol: { handle: nothing }, PREVIEW_SCHEME: 'preview', handlePreviewAssetRequest: nothing,
@@ -677,7 +677,7 @@ async function startWholeApp(root, home) {
     sendTerminalBusy: () => { throw new ReferenceError('sendTerminalBusy is not defined'); },
     app: { getVersion: () => '1.2.3', getPath: () => path.join(home, 'user-data') },
     ...db, dbModule: db, projects, buildProjectsFromCache,
-    ...broadcast, getHandler: registry.getHandler,
+    ...broadcast, getHandler: registry.getHandler, places: {}, taskManager: {}, sessionNotices: { snapshot: () => ({ ready: [] }) },
     ...load('resolve-effective-settings'), ...load('cli-state'), ...load('session-launch'), ...load('session-states'),
     ...load('transcript-reader'), transcripts, ...load('remote-launch'), ...load('encode-project-path'),
     ...load('jsonl-scan'), ...load('session-control-tokens'), ...load('session-control-mcp'), ...load('session-control'),
@@ -828,7 +828,7 @@ function onWholeApp(body) {
 
 test('the core gets the app\'s own functions', () => {
   onWholeApp(`
-    assert.deepEqual(Object.keys(deps).sort(), ['agentState', 'carryClaudeAnswers', 'createWorktree', 'db', 'hasTools', 'isCliEnabled', 'launcher',
+    assert.deepEqual(Object.keys(deps).sort(), ['agentState', 'app', 'carryClaudeAnswers', 'createWorktree', 'db', 'hasTools', 'isCliEnabled', 'launcher',
       'liveState', 'liveStates', 'log', 'newId', 'notify', 'plans', 'projects', 'readTail', 'settingsFor', 'squads', 'stopEnded', 'stopSession', 'wake']);
     // read_plan and update_plan: projects.js's plan tools.
     assert.deepEqual(Object.keys(deps.plans).sort(), ['applyOps', 'read']);

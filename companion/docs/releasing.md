@@ -20,13 +20,13 @@ Axiboard, Axiboard Mobile and Axiboard Remote carry one version, and one tag rel
 git tag v1.2.3 && git push origin v1.2.3
 ```
 
-The **Release** workflow (`../.github/workflows/release.yml`) checks that the tag is the version every file carries, and stops before any build when it is not. It builds at once, beside the desktop app, an APK for arm64, signed with the key in the repository's secrets, and Axiboard Remote for macOS and Windows (on a Mac) and for Linux (on Linux).
+The **Release** workflow (`../.github/workflows/release.yml`) checks that the tag is the version every file carries, and stops there when it is not. When every gate has passed it builds, beside the desktop app, an APK for arm64, signed with the key in the repository's secrets, and Axiboard Remote for macOS and Windows (on a Mac) and for Linux (on Linux).
 
-The tests, the typecheck and the lint of this app run beside the builds, with the gates of the desktop app (`../docs/quality-gates.md`), and hold none of them: a build can be downloaded from the run's artifacts as soon as it is made. When the builds have finished **and every gate passes**, one **draft** GitHub release holds the files of Axiboard, Axiboard Mobile and Axiboard Remote. Publishing it is up to you, on GitHub. When a build or a gate fails, no release is made: fix it on `main` and tag the next version.
+The tests, the typecheck and the lint of this app run before the builds, in the chain of gates of the desktop app (`../docs/quality-gates.md`): the first that fails stops everything after it, and nothing is built. When the builds have finished, one **draft** GitHub release holds the files of Axiboard, Axiboard Mobile and Axiboard Remote. Publishing it is up to you, on GitHub. When a build or a gate fails, no release is made: fix it on `main` and tag the next version.
 
 There is no iOS build: without a paid Apple Developer account there is nothing to sign it with. [From your computer, to the stores](#from-your-computer-to-the-stores) makes one when there is, and [An IPA to sign yourself](#an-ipa-to-sign-yourself) one for your own iPhone.
 
-From the Actions tab, **Release** also runs on a branch: it builds without a release, and the builds stay as workflow artifacts. The APK is made on `main` only: the signing key is for `main` and the `v*` tags.
+From the Actions tab, **Release** also runs on a branch: it goes through the same gates and builds without a release, and the builds stay as workflow artifacts. The APK is made on `main` only: the signing key is for `main` and the `v*` tags.
 
 The APK is made as [An APK from your computer](#an-apk-from-your-computer) makes it: `expo prebuild` and Gradle, no EAS and no Expo account. Its version code is the number of commits, so a newer APK installs over an older one, and over one built on your computer from an older commit.
 

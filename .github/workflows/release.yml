@@ -23,16 +23,22 @@ name: Release
 #
 # The tag must be the version the apps already carry (scripts/version.mjs, seven files): the
 # release is the commit that numbers them, so a tag that does not match stops
-# before any build. The builds start at once, beside the gates, and wait for
-# none: they can be downloaded from the run (its artifacts) and tried as soon
-# as they are made. Every check and test runs here, and only here
-# (docs/quality-gates.md): the draft release, which is what can be published,
-# is made only when all of them pass. It stays a draft until it is published
-# on GitHub. Local builds are untouched: they are made by hand, when wanted
+# before anything else. Every check and test runs here, and only here
+# (docs/quality-gates.md).
+#
+# The jobs run one after the other, and one that fails stops all that follow:
+#
+#   tag > qodana > dependency-review > semgrep > codeql > companion > check > mutation > the builds > draft release
+#
+# Qodana is the strictest gate, so it goes first; mutation testing takes about
+# two hours, so it is the last. Each job needs the one before it: put a new gate
+# in the chain, never beside it. Only the builds run side by side, when every
+# gate has passed. The draft release stays a draft until it is published on
+# GitHub. Local builds are untouched: they are made by hand, when wanted
 # (npm run build:mac, build:win, build:linux).
 #
-# Run from the Actions tab, it builds the branch it is given and keeps the
-# builds as workflow artifacts, without a release.
+# Run from the Actions tab, it takes the branch it is given through the same
+# gates and keeps the builds as workflow artifacts, without a release.
 
 on:
   push:
@@ -48,10 +54,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  version:
-    name: version
-    # GitHub-hosted on purpose: the builds wait for this job alone, and our runners can be busy for hours with the
-    # gates of a release (mutation testing). It reads the files that carry the version and the tag, and installs nothing.
+  # First because it takes seconds: a wrong tag is found here, not after hours of gates.
+  tag:
+    name: tag and version
+    # GitHub-hosted on purpose: our runners can be busy for hours, and a wrong tag is to be known at once. It reads the
+    # files that carry the version and the tag, and installs nothing.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -91,81 +98,7 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-  # The gates (docs/quality-gates.md): this job and the next ones. None holds a build; all hold the release.
-  check:
-    name: checks and tests
-    # Our private runners: the tests run on Linux. It runs for a tag from a maintainer or by hand, never for a fork.
-    runs-on: [self-hosted, Linux, X64]
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # The static checks, actionlint, the tests with coverage, type coverage. It installs Node 24 on the runner,
-      # which carries none, and runs npm ci: the install fetches Electron and rebuilds better-sqlite3 for it (the
-      # database tests run under Electron as Node).
-      - uses: ./.github/actions/checks
-
-      # A release is of code whose every file is at 100% of its lines, branches and functions: no baseline,
-      # whatever .coverage-baseline.json still lists (scripts/check-coverage.ts --strict). It reads the
-      # reports the tests above wrote in coverage/.
-      - name: Coverage, every file at 100% (strict)
-        run: npm run coverage:strict
-
-      - name: Known vulnerabilities in what the app ships
-        run: npm audit --omit=dev --audit-level=high
-      - name: Registry signatures and provenance of the installed packages
-        run: npm audit signatures
-
-  companion:
-    name: checks and tests (companion)
-    # Our private runners, as the checks of the desktop app.
-    runs-on: [self-hosted, Linux, X64]
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/companion-checks
-
-  codeql:
-    name: codeql
-    uses: ./.github/workflows/codeql.yml
-    permissions:
-      contents: read
-      actions: read
-      security-events: write
-
-  dependency-review:
-    name: dependency-review
-    uses: ./.github/workflows/dependency-review.yml
-    permissions:
-      contents: read
-
-  # Semgrep (scripts/semgrep.mjs): the registry rulesets p/typescript, p/javascript, p/react, p/nodejsscan and
-  # p/secrets, on what changed since the previous release tag (it needs the tags and the history). A finding that is
-  # new fails; one that is not a problem is accepted in the code with `// nosemgrep: <rule id> -- why`.
-  semgrep:
-    name: semgrep
-    # Our private runners: they pull the semgrep/semgrep image, pinned by digest in scripts/semgrep.mjs.
-    runs-on: [self-hosted, Linux, X64]
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          check-latest: true
-      - name: Semgrep, against the previous release
-        run: node scripts/semgrep.mjs --docker --output "$RUNNER_TEMP/semgrep.json"
-      - name: Keep the result
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: semgrep-result
-          path: ${{ runner.temp }}/semgrep.json
-          if-no-files-found: ignore
-          retention-days: 30
+  # The gates (docs/quality-gates.md): this job and the next ones, each after the one before it.
 
   # Qodana (qodana.yaml: the jetbrains/qodana-js image pinned by digest, the profile, the exclusions, the bootstrap
   # and the failure conditions). Its token, QODANA_TOKEN, is in Infisical only, at the root (/) of the Axiboard
@@ -176,6 +109,7 @@ jobs:
   # is empty on purpose, so nothing is tolerated (docs/quality-gates.md).
   qodana:
     name: qodana
+    needs: tag
     # Our private runners: the linter runs in Docker, and Infisical is on our network. Never GitHub-hosted: the token
     # is in the job.
     runs-on: [self-hosted, Linux, X64]
@@ -265,11 +199,92 @@ jobs:
           # The SARIF and the HTML report stay with the run.
           upload-result: true
 
+  dependency-review:
+    name: dependency-review
+    needs: qodana
+    uses: ./.github/workflows/dependency-review.yml
+    permissions:
+      contents: read
+
+  # Semgrep (scripts/semgrep.mjs): the registry rulesets p/typescript, p/javascript, p/react, p/nodejsscan and
+  # p/secrets, on what changed since the previous release tag (it needs the tags and the history). A finding that is
+  # new fails; one that is not a problem is accepted in the code with `// nosemgrep: <rule id> -- why`.
+  semgrep:
+    name: semgrep
+    needs: dependency-review
+    # Our private runners: they pull the semgrep/semgrep image, pinned by digest in scripts/semgrep.mjs.
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          check-latest: true
+      - name: Semgrep, against the previous release
+        run: node scripts/semgrep.mjs --docker --output "$RUNNER_TEMP/semgrep.json"
+      - name: Keep the result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: semgrep-result
+          path: ${{ runner.temp }}/semgrep.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  codeql:
+    name: codeql
+    needs: semgrep
+    uses: ./.github/workflows/codeql.yml
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+
+  companion:
+    name: checks and tests (companion)
+    needs: codeql
+    # Our private runners, as the checks of the desktop app.
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/companion-checks
+
+  check:
+    name: checks and tests
+    needs: companion
+    # Our private runners: the tests run on Linux. It runs for a tag from a maintainer or by hand, never for a fork.
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The static checks, actionlint, the tests with coverage, type coverage. It installs Node 24 on the runner,
+      # which carries none, and runs npm ci: the install fetches Electron and rebuilds better-sqlite3 for it (the
+      # database tests run under Electron as Node).
+      - uses: ./.github/actions/checks
+
+      # A release is of code whose every file is at 100% of its lines, branches and functions: no baseline,
+      # whatever .coverage-baseline.json still lists (scripts/check-coverage.ts --strict). It reads the
+      # reports the tests above wrote in coverage/.
+      - name: Coverage, every file at 100% (strict)
+        run: npm run coverage:strict
+
+      - name: Known vulnerabilities in what the app ships
+        run: npm audit --omit=dev --audit-level=high
+      - name: Registry signatures and provenance of the installed packages
+        run: npm audit signatures
+
   # Mutation testing of the renderer (stryker.config.mjs: its scope, its thresholds). The incremental file is kept in
   # the Actions cache, but a tag reads only its own and main's: a release from a tag runs cold, about two hours for the
   # 16,000 mutants of v1.10.0 (the first one was stopped at 120 minutes, at 97%).
   mutation:
     name: mutation
+    needs: check
     # Our private runners: about two hours of CPU on a cold run.
     runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 240
@@ -309,9 +324,9 @@ jobs:
 
   desktop:
     name: ${{ matrix.name }}
-    needs: version
+    needs: [tag, mutation]
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         include:
           - name: macOS
@@ -535,7 +550,7 @@ jobs:
       # What the app of this system is made of (scripts/third-party-notices.js).
       - name: SBOM
         env:
-          VERSION: ${{ needs.version.outputs.version }}
+          VERSION: ${{ needs.tag.outputs.version }}
         run: cp build/licenses/sbom.cdx.json "dist/Axiboard-$VERSION-$RUNNER_OS.cdx.json"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -577,7 +592,7 @@ jobs:
 
   companion-android:
     name: Axiboard Mobile (Android)
-    needs: version
+    needs: [tag, mutation]
     # GitHub-hosted on purpose: our runners carry no Android SDK, and the signing key never lands on a machine that
     # other jobs use.
     runs-on: ubuntu-latest
@@ -635,7 +650,7 @@ jobs:
 
       - name: Build
         env:
-          VERSION: ${{ needs.version.outputs.version }}
+          VERSION: ${{ needs.tag.outputs.version }}
         run: |
           export JAVA_HOME_17="$JAVA_HOME"
           bash scripts/build-apk.sh "$VERSION"
@@ -648,9 +663,9 @@ jobs:
 
   companion-remote:
     name: Axiboard Remote (${{ matrix.name }})
-    needs: version
+    needs: [tag, mutation]
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         include:
           # Windows' installer too: on Linux electron-builder needs wine for it.
@@ -713,7 +728,7 @@ jobs:
   release:
     name: draft release
     # Every gate of a release, and the builds: a draft release is made only when all of them pass.
-    needs: [version, check, companion, codeql, dependency-review, semgrep, qodana, mutation, desktop, companion-android, companion-remote]
+    needs: [tag, qodana, dependency-review, semgrep, codeql, companion, check, mutation, desktop, companion-android, companion-remote]
     if: github.ref_type == 'tag'
     # GitHub-hosted on purpose: this job runs once per release and cannot be tried
     # without a tag (a v* tag cannot be deleted or moved), so it keeps the runner it
@@ -749,7 +764,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-          VERSION: ${{ needs.version.outputs.version }}
+          VERSION: ${{ needs.tag.outputs.version }}
           REPO: ${{ github.repository }}
         run: |
           cat > notes.md <<NOTES

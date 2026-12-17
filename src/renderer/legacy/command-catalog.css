@@ -133,6 +133,11 @@ body.commands-window { margin: 0; background: var(--axc-plain-1b1b26); overflow:
 /* The buttons, or the question before one, stay in view under a long description. */
 .cmdp-dock { position: sticky; bottom: -12px; margin: auto -14px -12px; padding: 8px 14px 12px; background: var(--axc-plain-1b1b26); }
 .cmdp-dock .cmdp-actions { padding-top: 0; }
+/* What Run and Run in background ask first (InstallDialog.tsx): above the palette, also in the window that has no Git sheet. */
+.add-project-overlay:has(> .cmdp-ask) { z-index: 10040; }
+.cmdp-ask .gg-dialog-body { display: flex; flex-direction: column; gap: 12px; font-size: 13px; line-height: 1.5; color: var(--axc-plain-c8c8dc); }
+.cmdp-ask strong { font-size: 11px; color: var(--axc-plain-7a7a90); }
+.cmdp-ask p { margin: 2px 0 0; overflow-wrap: anywhere; }
 /* How the last install in the background stands, or ended. */
 .cmdp-run { border: 1px solid var(--axc-border-ffffff12); border-radius: 6px; padding: 8px; line-height: 1.45; }
 .cmdp-run-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }

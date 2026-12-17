@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A file that changed on disk since you opened it is no longer overwritten when you save: the viewer asks first (Reload, Keep Mine, Compare), and an autosave never writes over newer text. This holds for the project's CLAUDE.md and AGENTS.md too.
 - A text file that is not UTF-8 is no longer saved from the viewer, which turned its accented letters into other characters.
 - Remote access limits what a connection may cost before it has signed in: its size, how long it waits, and how many wait at once.
+- Installers: Run and Run in background ask in a dialog, which says what is about to happen and what to expect. For the background, that is within how many minutes a notification tells how it went, from the time limit in Settings › Installers.
 
 ### Fixed
 

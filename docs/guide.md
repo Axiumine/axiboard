@@ -93,7 +93,7 @@ The optional settings (model, effort, allowed tools, additional system prompt, p
 The last tab of a session's **Commands** (Cmd/Ctrl+Shift+K) is a list of tools an agent can install: skills, plugins, frameworks. Each has a link, a description and a category; the box beside the tabs narrows the list to one category or several. With an entry selected:
 
 - **Insert** types the install prompt in the session and does not send it: change it first if you like. **Run** sends it too. In a plain terminal there is no agent to ask, so the prompt is copied instead. While the CLI shows a question in place of its prompt ("Update now", "Trust this folder?"), Insert asks first and Run does not go, as what is typed would answer it; from the Commands window of its own, which does not see the terminal, look at it yourself.
-- **Run in background** gives the prompt to the session's CLI, in the session's folder, once and out of sight, and leaves no session behind. Nobody can answer it, so **it has every permission from the start** (`--dangerously-skip-permissions` for Claude Code, and the same for Codex and OpenCode) while it follows the steps of somebody else's page: do it only for a link you trust. The prompt tells the agent to run only the documented steps and to stop where it would need `sudo`, a password, or to overwrite something, but that is a request, not a lock. One install runs at a time; **Cancel** stops it, and so does quitting Axiboard. How it ended, in the agent's words, stays under the entry and goes to the notification center.
+- **Run in background** gives the prompt to the session's CLI, in the session's folder, once and out of sight, and leaves no session behind. Nobody can answer it, so **it has every permission from the start** (`--dangerously-skip-permissions` for Claude Code, and the same for Codex and OpenCode) while it follows the steps of somebody else's page: do it only for a link you trust. The prompt tells the agent to run only the documented steps and to stop where it would need `sudo`, a password, or to overwrite something, but that is a request, not a lock. One install runs at a time; **Cancel** stops it, and so does quitting Axiboard. How it ended, in the agent's words, stays under the entry and goes to the notification center, within the time limit below.
 - **Open link** opens the page in your browser.
 
 **+** adds an entry of your own: a link (`https://` only), a description, and a category from the list or a new one. The pencil and the bin change and delete any entry, also the ones the app brings.
@@ -102,7 +102,7 @@ Settings › Installers:
 
 | Setting | Default | What it does |
 |---|---|---|
-| Ask before running | on | Run and Run in background ask first. |
+| Ask before running | on | Run and Run in background ask first, in a dialog that says what is about to happen and what to expect: for the background, within how many minutes the notification comes. |
 | Where to install | As the project recommends | What the prompt asks: where the tool's docs recommend, for you in every project, or only in this project. |
 | CLI for installs in the background | The session's CLI | Who installs, and for which CLI. |
 | Time limit | 15 minutes (2–60) | When an install in the background is stopped. |

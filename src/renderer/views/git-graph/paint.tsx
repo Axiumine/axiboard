@@ -19,7 +19,7 @@ import {
   gitGraphSelection, gitGraphShownRepos,
 } from './state';
 import { pageDeps } from './page-deps';
-import { gitGraphLoadGraph, gitGraphReloadSlice, gitGraphStillActive } from './data';
+import { gitGraphLoadGraph, gitGraphOpenPendingUncommitted, gitGraphReloadSlice, gitGraphStillActive } from './data';
 import { GgFindWidget, gitGraphFindDrawn } from './find';
 import {
   GgDetailsBody, gitGraphDetailsDrawn, gitGraphIsUncommittedOpen, gitGraphMaybeAutoCenterDetails, gitGraphRenderDetailsPanel,
@@ -403,6 +403,15 @@ export async function gitGraphRetryUnread(project: GgProject, state: GgState, bo
   if (!body.isConnected || !gitGraphStillActive(project)) return;
   gitGraphPaint(project, state, body, { preserveScroll: true });
   await gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
+}
+
+/** The History is on screen again, drawn as it was left: what may have changed meanwhile is read. */
+export function gitGraphCatchUp(project: GgProject, state: GgState, body: GgBody): void {
+  // A repository that was not read may answer by now.
+  if (state.repositories?.some(repo => repo.error)) void gitGraphRetryUnread(project, state, body);
+  // Staged or committed meanwhile: what is on screen stays until the new rows arrive.
+  else if (state.stale) void gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
+  else if (state.pendingUncommittedRepo) gitGraphOpenPendingUncommitted(project, state, body);
 }
 
 /**

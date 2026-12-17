@@ -88,6 +88,22 @@ test('a repository that was not read says why over its graph, which is still sho
   expect(body.querySelector('.gg-table-wrap')?.textContent).toContain('first');
 });
 
+test('the History shown again reads a repository that was not read once more, and the line goes when it answers', async () => {
+  const answers = [UNREAD, UNREAD, DRIVE];
+  setApi({ info: () => ({ ok: true, repositories: [answers.shift()] }), graph: () => graph('first') });
+  const { body, project } = await open();
+  project.folders = [{ path: DRIVE.path }];
+  renderProjectGitGraphTab(project, body);
+  await flush();
+  expect(banner(body)).toEqual([`drive could not be read: ${WHY}`]);
+  renderProjectGitGraphTab(project, body);
+  await flush();
+  expect(banner(body)).toEqual([]);
+  renderProjectGitGraphTab(project, body);
+  await flush();
+  expect(asked.filter(what => what === 'info')).toHaveLength(3);
+});
+
 test('a repository that was read has no such line', async () => {
   setApi({ info: repositories(SHOP), graph: () => graph('first') });
   const { body } = await open();

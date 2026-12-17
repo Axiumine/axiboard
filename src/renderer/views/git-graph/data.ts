@@ -18,7 +18,7 @@ import {
   gitGraphSaveUiPrefs, gitGraphState, gitGraphSyncSlices, gitGraphTabState, gitGraphTakeSelection, gitGraphWhileShown,
 } from './state';
 import { createElement } from 'react';
-import { GitGraphReadingRepository, gitGraphClearForSelection, gitGraphPaint } from './paint';
+import { GitGraphReadingRepository, gitGraphCatchUp, gitGraphClearForSelection, gitGraphPaint } from './paint';
 import { gitGraphDraw } from './root';
 import { gitGraphIsUncommittedOpen, gitGraphOpenDetails } from './details';
 import { gitGraphBindKeyboard } from './keyboard';
@@ -534,17 +534,14 @@ export function renderProjectGitGraphTab(project: GgProject, body: GgBody): void
   const repositoriesStale = !!state.repositories && !gitGraphSameStringSet(cachedPaths, freshPaths);
 
   if (state.repositories && !repositoriesStale) {
-    // Another view handed over other repositories (Pull Requests, Worktrees):
-    // what is loaded is of the ones it showed before.
+    // Another view handed over other repositories (Pull Requests, Worktrees): what is loaded is of the ones shown before.
     if (state.loadedKey && state.loadedKey !== gitGraphSelectionKey(state)) {
       gitGraphClearForSelection(state);
       void gitGraphLoadGraph(project, state, body, { reset: true });
       return;
     }
     gitGraphPaint(project, state, body);
-    // Staged or committed meanwhile: what is on screen stays until the new rows arrive.
-    if (state.stale) void gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
-    else if (state.pendingUncommittedRepo) gitGraphOpenPendingUncommitted(project, state, body);
+    gitGraphCatchUp(project, state, body);
     return;
   }
   // A list that was empty had no graph loaded (the project folder just put

@@ -323,3 +323,84 @@ test('a file in a window of its own is drawn loading, then with its viewer, or i
   await late;
   expect(slot.isConnected).toBe(false);
 });
+
+/** Viewers that can be destroyed, as the editor's own are, in the order they were made. */
+function destroyableViewers(): { destroy: ReturnType<typeof vi.fn> }[] {
+  const made: { destroy: ReturnType<typeof vi.fn> }[] = [];
+  editor.createUnifiedMergeViewer = vi.fn(() => {
+    const viewer = { destroy: vi.fn() };
+    made.push(viewer);
+    return viewer;
+  });
+  return made;
+}
+const destroyed = (made: { destroy: ReturnType<typeof vi.fn> }[]): number[] => made.map(viewer => viewer.destroy.mock.calls.length);
+
+test('a viewer is destroyed, not just dropped, when its slot shows another file, loads or is gone', () => {
+  const made = destroyableViewers();
+  const slot = document.body.appendChild(document.createElement('div'));
+  gitGraphMountFileView(slot, fileOf());
+  gitGraphMountFileView(slot, fileOf({ key: 'other' }));
+  expect(destroyed(made)).toEqual([1, 0]);
+  gitGraphMountFileView(slot, fileOf({ loading: true }));
+  expect(destroyed(made)).toEqual([1, 1]);
+  const elsewhere = document.body.appendChild(document.createElement('div'));
+  gitGraphMountFileView(elsewhere, fileOf());
+  elsewhere.remove();
+  gitGraphMountFileView(slot, fileOf());
+  expect(destroyed(made)).toEqual([1, 1, 1, 0]);
+});
+
+test('a viewer kept out of the panel stays while it is out and goes back with it, then goes with its slot', () => {
+  const made = destroyableViewers();
+  const file = fileOf();
+  const state = stateOf({ detailsData: single(), openFile: file });
+  const first = panel(file, false);
+  document.body.append(first.root);
+  gitGraphMountFileView(first.slot, file);
+  gitGraphKeepFileView(first.root, state);
+  const elsewhere = document.body.appendChild(document.createElement('div'));
+  gitGraphMountFileView(elsewhere, fileOf({ key: 'z' }));
+  expect(destroyed(made)).toEqual([0, 0]);
+  const fresh = panel(null, false);
+  document.body.append(fresh.root);
+  gitGraphPlaceFileView(fresh.root, state);
+  expect([fresh.root.querySelector('#gg-inline-diff-body'), destroyed(made)]).toEqual([first.slot, [0, 0]]);
+  fresh.root.remove();
+  gitGraphMountFileView(elsewhere, fileOf({ key: 'y' }));
+  expect(destroyed(made)).toEqual([1, 1, 0]);
+});
+
+test('a viewer kept out of the panel is destroyed when the panel shows no file, or another one', () => {
+  const made = destroyableViewers();
+  const file = fileOf();
+  const keep = (): GgState => {
+    const state = stateOf({ detailsData: single(), openFile: file });
+    const old = panel(file, false);
+    document.body.append(old.root);
+    gitGraphMountFileView(old.slot, file);
+    gitGraphKeepFileView(old.root, state);
+    return state;
+  };
+  gitGraphPlaceFileView(document.createElement('div'), keep());
+  expect(destroyed(made)).toEqual([1]);
+  const other = keep();
+  other.openFile = fileOf({ key: 'next' }) as unknown as Record<string, unknown>;
+  const fresh = panel(null, false);
+  document.body.append(fresh.root);
+  gitGraphPlaceFileView(fresh.root, other);
+  expect(destroyed(made)).toEqual([1, 1, 0]);
+  const closed = keep();
+  gitGraphCloseOpenFile(project, closed, document.createElement('div'));
+  expect(destroyed(made)).toEqual([1, 1, 0, 1]);
+});
+
+test('Expand puts a new viewer over the last, and closing the overlay destroys it', () => {
+  const made = destroyableViewers();
+  const state = stateOf({ detailsData: single(), openFile: fileOf() });
+  gitGraphExpandOpenFile(state);
+  gitGraphExpandOpenFile(state);
+  expect(destroyed(made)).toEqual([1, 0]);
+  gitGraphCloseDiffHost();
+  expect(destroyed(made)).toEqual([1, 1]);
+});

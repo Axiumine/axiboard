@@ -295,6 +295,8 @@ export function createDriver(env: GoldenEnv, variant: ProjectVariant, answers: A
         editor.onChange?.();
       },
       focus() { effects.push('editor.focus'); },
+      // The page destroys the editor with the view; the stand-in's element goes with the view's own markup.
+      destroy() { delete (host as unknown as { fakeEditor?: FakeEditor }).fakeEditor; },
     };
     (host as unknown as { fakeEditor: FakeEditor }).fakeEditor = editor;
     return editor;

@@ -23,6 +23,7 @@ vi.mock('./menu-ctx', () => ({ gitGraphOpenContextMenu: mocks.openContextMenu })
 vi.mock('./file-view', () => ({
   gitGraphPlaceFileView: mocks.placeFileView, gitGraphOpenFileIn: mocks.openFileIn, gitGraphOpenFileWindow: mocks.openWindow, gitGraphExpandOpenFile: mocks.expand,
   gitGraphCloseOpenFile: mocks.closeFile, gitGraphCloseDiffHost: mocks.closeHost,
+  dropKeptFileView: (state: { keptFileView: unknown }) => { state.keptFileView = null; },
 }));
 vi.mock('../git-changes/GitChangesView', async () => {
   const { createElement } = await import('react');

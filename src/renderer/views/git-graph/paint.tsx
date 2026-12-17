@@ -33,6 +33,7 @@ import {
   gitGraphDraw, gitGraphHoldHost, gitGraphHostStyle, gitGraphHostStyleOf, gitGraphUndraw, useGgDraw, useGitGraphTopic,
 } from './root';
 import { RepoTabs } from '../worktrees/RepoTabs';
+import { dropKeptFileView } from './file-viewers';
 import type { RepoTabRepo } from '../worktrees/repo-tabs';
 
 type GgBody = HTMLElement;
@@ -259,7 +260,7 @@ export function gitGraphPaint(project: GgProject, state: GgState, body: GgBody, 
     if (inline) { gitGraphDetailsDrawn(project, state, body, inline); gitGraphMaybeAutoCenterDetails(state, inline); }
   }
   // A viewer kept for a panel that is no longer drawn is let go.
-  state.keptFileView = null;
+  dropKeptFileView(state);
   if (state.settingsOpen) pageDeps.gitGraphRenderSettingsDrawer(project, state, body);
 }
 
@@ -353,7 +354,7 @@ export function gitGraphClearForSelection(state: GgState): void {
   state.compareHash = null;
   state.detailsData = null;
   state.openFile = null;
-  state.keptFileView = null;
+  dropKeptFileView(state);
   state.codeReview = null;
   state.lastViewedFilePath = null;
   state.checkedHashes.clear();

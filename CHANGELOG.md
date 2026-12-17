@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A session that works in a worktree made by `start_session` starts others with the settings of the folder that worktree came from, as it started itself. It gave them the global settings, which could allow more than that folder does.
 - Remote access: a malformed request from a computer on the network no longer raises an error in the app, a server that ran out of file handles for a moment can be turned off and on again, and a phone that stops reading no longer slows the app. A port that is busy is tried again until it is free, and a tunnel program that cannot start says why and is started again.
 - An error that nobody caught no longer shows a raw error box or stops the start: it is written to the app's log. A window whose page crashes loads again by itself (three times in five minutes, then it asks), and one that stops answering offers Wait or Reload.
 - A view that fails to draw shows a short message with a Draw it again button instead of leaving the window blank, and a part of the app that fails to start no longer takes the ones after it with it.

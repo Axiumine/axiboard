@@ -168,8 +168,7 @@ function settingsRig(over = {}) {
     effectiveSettings: (projectPath) => ({ effectiveFor: projectPath }),
     getHarness: (id) => ({ codex: { readModelCatalog: () => [{ id: 'm' }] }, claude: {} })[id] || null,
     getSetting: (key) => settings[key],
-    getShellProfiles: () => [{ id: 'sh', name: 'Shell', extra: 1 }],
-    refreshShellProfiles: async () => [{ id: 'sh', name: 'Shell', extra: 1, fresh: true }],
+    shellProfileChoices: async (settings, again) => [{ id: 'sh', name: 'Shell', extra: 1, again, saved: settings?.theme ?? null }],
     harnessSetChanged: () => log.push('harnessSetChanged'),
     keepOneHarnessOn: (list, before, launchable) => { log.push(['keep', list, before && [...before], launchable]); return list.length > 1 ? list.slice(1) : list; },
     launchableHarnessIds: () => ['claude', 'codex'],
@@ -207,9 +206,9 @@ test('get-setting, patch-setting and set-global-settings read and patch through 
   assert.equal(log[0][1], '[settings]');
 });
 
-test('get-global-settings gives the values in force and the options a phone needs', () => {
+test('get-global-settings gives the values in force and the options a phone needs', async () => {
   const { rec } = settingsRig();
-  assert.deepEqual(rec.invoke('get-global-settings'), {
+  assert.deepEqual(await rec.invoke('get-global-settings'), {
     values: { theme: 'dark' },
     options: {
       harnesses: [{ id: 'claude', label: 'Claude', enabled: true }, { id: 'codex', label: 'Codex', enabled: true }],
@@ -219,7 +218,7 @@ test('get-global-settings gives the values in force and the options a phone need
     },
   });
   const bare = settingsRig({ getSetting: () => null, projects: { templatesRoot: () => '' } });
-  const answer = bare.rec.invoke('get-global-settings');
+  const answer = await bare.rec.invoke('get-global-settings');
   assert.deepEqual(answer.values, { theme: 'light' });
   assert.equal(answer.options.templatesDir, null);
 });
@@ -270,7 +269,7 @@ test('get-codex-models reads the catalog of Codex, or an empty list without one'
 
 test('get-shell-profiles makes the profiles again, in the background, and answers them', async () => {
   const { rec } = settingsRig();
-  assert.deepEqual(await rec.invoke('get-shell-profiles'), [{ id: 'sh', name: 'Shell', extra: 1, fresh: true }]);
+  assert.deepEqual(await rec.invoke('get-shell-profiles'), [{ id: 'sh', name: 'Shell', extra: 1, again: true, saved: 'dark' }]);
 });
 
 test('get-effective-settings asks for the settings of a project', () => {

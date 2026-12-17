@@ -112,7 +112,7 @@ const { shouldStartFresh, shouldBlockArchivedSession, findOpenSession } = requir
 const { createTerminalActivity } = require('./terminal-activity') as typeof import('./terminal-activity');
 
 // Shell profiles → shell-profiles.js
-const { getShellProfiles, refreshShellProfiles, resolveShell, isWslShell, windowsToWslPath, shellArgs, quoteArgvForShell, envSourcePrefix, claudeAccountPrefix, claudeConversationPrefix, loopbackProxyPrefix } = require('./shell-profiles') as typeof import('./shell-profiles');
+const { shellProfileChoices, shellProfileIdChoices, resolveShell, isWslShell, windowsToWslPath, shellArgs, quoteArgvForShell, envSourcePrefix, claudeAccountPrefix, claudeConversationPrefix, loopbackProxyPrefix } = require('./shell-profiles') as typeof import('./shell-profiles');
 const { scanSchedules } = require('./schedule-runner') as ScheduleRunnerModule;
 const shellEnv = require('./shell-env') as typeof import('./shell-env');
 const { encodeProjectPath } = require('./encode-project-path') as typeof import('./encode-project-path');
@@ -939,7 +939,7 @@ const messageWindows = require('./message-windows') as typeof import('./message-
 require('./ipc/settings').register(ipcMain, {
   get allHarnesses() { return allHarnesses; }, get deleteSetting() { return deleteSetting; },
   get disabledHarnessIds() { return disabledHarnessIds; }, get effectiveSettings() { return effectiveSettings; },
-  get getHarness() { return getHarness; }, get getSetting() { return getSetting; }, get getShellProfiles() { return getShellProfiles; }, get refreshShellProfiles() { return refreshShellProfiles; },
+  get getHarness() { return getHarness; }, get getSetting() { return getSetting; }, get shellProfileChoices() { return shellProfileChoices; },
   get harnessSetChanged() { return harnessSetChanged; }, get keepOneHarnessOn() { return keepOneHarnessOn; },
   get launchableHarnessIds() { return launchableHarnessIds; }, get log() { return log; }, get opencodeTools() { return opencodeTools; },
   get projects() { return projects; }, get setSetting() { return setSetting; }, get SETTING_DEFAULTS() { return SETTING_DEFAULTS; },
@@ -975,7 +975,7 @@ const settingsPatcher = createSettingsPatcher({
   },
   harnessIds: launchableHarnessIds,
   launchableHarnessIds,
-  shellProfileIds: () => getShellProfiles().map(p => p.id),
+  shellProfileIds: () => shellProfileIdChoices(getSetting('global')),
   onHarnessesChanged: harnessSetChanged,
   // Off: every server stops; every window hears it (its editors let their servers go, or ask again when on).
   onLanguageServers: async (on) => {

@@ -4349,19 +4349,10 @@
     "@typescript-eslint/no-base-to-string": {
       "count": 1
     },
-    "@typescript-eslint/no-require-imports": {
-      "count": 1
-    },
     "complexity": {
       "count": 4
     },
     "max-lines-per-function": {
-      "count": 1
-    },
-    "no-empty": {
-      "count": 1
-    },
-    "security/detect-child-process": {
       "count": 1
     },
     "sonarjs/cognitive-complexity": {

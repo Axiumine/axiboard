@@ -144,7 +144,7 @@ test('the settings patch saves through main, tells OpenCode, and rewrites the gu
   assert.deepEqual(db().getSetting('global'), { permissionMode: 'default' });
   assert.deepEqual(options.harnessIds(), options.launchableHarnessIds());
   assert.ok(options.launchableHarnessIds().includes('claude'));
-  assert.ok(options.shellProfileIds().length > 0);
+  assert.ok((await options.shellProfileIds()).length > 0);
   // The global settings are read and written in one transaction of the database: a write that fails in it is rolled back.
   assert.equal(options.withTransaction(() => 'inside'), 'inside');
   assert.throws(() => options.withTransaction(() => {

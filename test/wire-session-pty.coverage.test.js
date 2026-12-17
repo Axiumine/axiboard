@@ -118,6 +118,14 @@ test('a CLI that names its own session is followed until the cache knows the ses
   assert.equal(noTitles.session._cliTitle, undefined);
 });
 
+test('in a plain terminal a title and a status record say nothing, a progress report and a notice do', () => {
+  const s = wire({ harness: null });
+  s.feed(osc(0, TITLES.busy) + osc(7501, 'state=working'));
+  assert.deepEqual(s.events, []);
+  s.feed(osc(9, '4;1;50') + osc(9, 'needs your permission'));
+  assert.deepEqual(s.events, [['cli-busy-state', 's1', true], ['terminal-notification', 's1', 'needs your permission', null]]);
+});
+
 test('a bell outside an escape sequence is logged, and one inside is not', () => {
   const s = wire();
   s.feed('ding\x07');

@@ -64,8 +64,9 @@ function idInCli({ opencode, pendingLaunch }: SignalSession, id: string): string
  * (isOwnStatusReport). Claude's: whether it waits for the user.
  */
 function readRecord({ id, session, harness, deps }: Heard, payload: string): void {
-  const report = harness?.parseStatusReport?.(payload);
-  if (!report || !deps.isOwnStatusReport(report, harness?.statusId(idInCli(session, id)))) return;
+  if (!harness) return;
+  const report = harness.parseStatusReport?.(payload);
+  if (!report || !deps.isOwnStatusReport(report, harness.statusId(idInCli(session, id)))) return;
   deps.log.debug(`[OSC 7501] session=${id} state=${report.state} wasBusy=${!!session._cliBusy}`);
   for (const [channel, ...args] of deps.applyStatusReport(session, report)) {
     if (args[1] === 'attention') deps.log.info(`[OSC 7501] session=${id} → ATTENTION "${String(args[0])}"`);

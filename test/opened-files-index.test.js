@@ -52,12 +52,18 @@ test('text and HTML files go in the index; images, binaries, folders and missing
 test('a list given while one is being read is the one written', async () => {
   const first = write('first.md', 'one');
   const second = write('second.md', 'two');
-  const { index, written } = setup();
+  const real = createFileLookup();
+  const reading = Promise.withResolvers();
+  const given = Promise.withResolvers();
+  const lookup = { ...real, stat: async (filePath) => { reading.resolve(); await given.promise; return real.stat(filePath); } };
+  const { index, written } = setup({ lookup });
   const running = index(stateOf(first));
+  await reading.promise;
   const again = index(stateOf(second));
   assert.equal(again, running);
+  given.resolve();
   await running;
-  assert.deepEqual(written.filter((w) => w.entries).map((w) => w.entries.map((e) => e.id)), [[second]]);
+  assert.deepEqual(written.filter((w) => w.entries).map((w) => w.entries.map((e) => e.id)), [[second]], 'the first is not written');
   // Done: the next list starts a run of its own.
   await index(stateOf(first));
   assert.deepEqual(written.at(-1).entries.map((e) => e.id), [first]);

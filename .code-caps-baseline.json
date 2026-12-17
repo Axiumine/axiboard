@@ -568,7 +568,7 @@
     "test/chat-model.test.js::file::-": 681,
     "test/db-schema-reconcile.test.js::file::-": 915,
     "test/editor-tabs.test.js::file::-": 705,
-    "test/git-actions.test.js::file::-": 1111,
+    "test/git-actions.test.js::file::-": 1110,
     "test/git-graph-dialogs.test.js::file::-": 1193,
     "test/git-graph-service.test.js::file::-": 727,
     "test/grid-view-golden.test.js::file::-": 574,

@@ -12351,9 +12351,6 @@
     "max-params": {
       "count": 1
     },
-    "no-empty": {
-      "count": 2
-    },
     "sonarjs/cognitive-complexity": {
       "count": 1
     }

@@ -10,7 +10,7 @@
 // keychain of the build, but picks from it only certificates that the computer trusts: this one is picked here. Without
 // CSC_LINK the app is signed ad hoc, as any build made from the source: it runs, and does not replace itself.
 import { execFileSync } from 'node:child_process';
-import { signAsync } from '@electron/osx-sign';
+import { sign as signBundle } from '@electron/osx-sign';
 
 /**
  * The SHA-1 fingerprint of the certificate, in the identity of every release: macOS refuses to update an installed app to
@@ -21,10 +21,10 @@ export const CERTIFICATE = '1508338FE055DB3C4808007CBB3C5ABFC7D4F72D';
 /**
  * @param {import('@electron/osx-sign').SignOptions} options what electron-builder would sign with
  * @param {unknown} [_packager]
- * @param {{ run?: (file: string, args: string[]) => string | Buffer, signApp?: typeof signAsync }} [tools]
+ * @param {{ run?: (file: string, args: string[]) => string | Buffer, signApp?: typeof signBundle }} [tools]
  * @returns {Promise<void>}
  */
-export async function sign(options, _packager, { run = execFileSync, signApp = signAsync } = {}) {
+export async function sign(options, _packager, { run = execFileSync, signApp = signBundle } = {}) {
   const { keychain } = options;
   if (keychain && !String(run('/usr/bin/security', ['find-identity', '-p', 'codesigning', keychain])).includes(CERTIFICATE)) {
     throw new Error(`CSC_LINK does not hold Axiboard's certificate (SHA-1 ${CERTIFICATE}): no installed app could be updated to this build.`);

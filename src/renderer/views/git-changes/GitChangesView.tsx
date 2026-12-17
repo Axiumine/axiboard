@@ -31,6 +31,7 @@ import { useIpcEvent } from '../../state/useIpcEvent';
 import { gitDiffLines } from '../git-workspace/workspace';
 import { pageDeps } from './page-deps';
 import { FoldedNote, rowParts } from './folder-entry';
+import { UnusableRepository } from './repo-unusable';
 
 export { gitChangesRefreshAfterCommit } from './changes-store';
 
@@ -667,16 +668,9 @@ function Repositories({ store }: { store: GitTabStore }): React.ReactElement {
   if (!repo) {
     return <div className="git-empty-state"><div className="git-empty-title">No folders attached</div><div>Git information will appear here when this project has an attached repository.</div></div>;
   }
-  if (!repo.git && store.embedded) {
-    return <div className="git-empty-state"><div className="git-empty-title">Not a Git repository</div><div>{repo.path}</div></div>;
-  }
-  if (!repo.git) {
-    return (
-      <div className="git-tab-shell">
-        <RepoHeader store={store} repositories={repositories} repo={repo} readOnly />
-        <div className="git-empty-state"><div className="git-empty-title">Not a Git repository</div><div>{repo.path}</div></div>
-      </div>
-    );
+  if (!repo.git || repo.error) {
+    const header = store.embedded ? null : <RepoHeader store={store} repositories={repositories} repo={repo} readOnly />;
+    return <UnusableRepository repo={repo} header={header} reading={store.refreshing > 0} onRetry={() => { void refreshRepositories(store); }} />;
   }
   if (store.embedded) {
     // In the History: the branch, the commits and the repository are already there.

@@ -8,6 +8,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'rea
 
 import { CommitSheet } from '@/components/git/CommitSheet';
 import { FileIcon } from '@/components/files/FileIcon';
+import { UnreadRepository } from '@/components/git/UnreadRepository';
 import { Sheet } from '@/components/Sheet';
 import { expectedBranch } from '@/git/commit';
 import { changeMenu, sectionChangesIn, type ChangeMenuAction } from '@/git/change-menu';
@@ -183,7 +184,9 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
   return (
     <View style={embedded ? styles.embedded : styles.repo}>
       {embedded ? null : <Text style={styles.repoName}>{shortProjectPath(repo.path)}</Text>}
-      {!repo.git ? <Text style={styles.meta}>Not a git repository.</Text> : (
+      {repo.error ? <UnreadRepository projectId={projectId} folder={repo.path} error={repo.error} /> : null}
+      {!repo.git ? <Text style={styles.meta}>Not a git repository.</Text> : null}
+      {repo.git && !repo.error ? (
         <>
           <Text style={styles.meta}>
             {[repo.detached ? `detached at ${repo.head?.slice(0, 7)}` : repo.branch, sync, repo.operation ? `${repo.operation} in progress` : null,
@@ -283,7 +286,7 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
             </>
           )}
         </>
-      )}
+      ) : null}
     </View>
   );
 }

@@ -110,11 +110,12 @@ function liveStores(projectId: string): GitTabStore[] {
 
 export const existingStore = (body: HTMLElement): GitTabStore | undefined => stores.get(body);
 
-/** The repository the tab shows: the selected one, else the first Git one, else the first. */
+/** The repository the tab shows: the selected one, else the first Git one that was read, else the first Git one, else the first. */
 export function currentRepo(state: GitTabState): GitRepo | null {
   const repositories = state.repositories || [];
   if (!repositories.length) return null;
-  return repositories.find(item => item.path === state.selectedRepo) || repositories.find(item => item.git) || repositories[0];
+  return repositories.find(item => item.path === state.selectedRepo)
+    || repositories.find(item => item.git && !item.error) || repositories.find(item => item.git) || repositories[0];
 }
 
 // --- What a paint decides (the non-DOM half of paintGitRepository / paintGitChanges / paintGitDiff) ---

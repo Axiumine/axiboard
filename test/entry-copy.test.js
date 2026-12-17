@@ -27,6 +27,15 @@ function tree(dir, files) {
 }
 const names = (dir) => fs.readdirSync(dir).sort();
 const gone = (t) => t.mock.method(console, 'error', () => {});
+// Someone makes something at the target while the copy runs: `make` is called when the copy looks at `from`, as a name taken after it was checked free.
+function takenOnTheWay(t, from, make) {
+  const lstat = fs.promises.lstat;
+  t.mock.method(fs.promises, 'lstat', async (at, ...rest) => {
+    const stat = await lstat.call(fs.promises, at, ...rest);
+    if (at === from) make();
+    return stat;
+  });
+}
 
 test('a file, a link and a folder are copied whole, the folder with its mode', posix, async (t) => {
   const dir = folder(t);
@@ -47,42 +56,36 @@ test('a name that is taken is never written over, and what is there stays', asyn
   tree(dir, { 'src/a.txt': 'new', 'taken/old.txt': 'old', 'file.txt': 'new', 'file taken.txt': 'old' });
   await assert.rejects(copyEntry(path.join(dir, 'src'), path.join(dir, 'taken')), { code: 'EEXIST' });
   assert.deepEqual(names(path.join(dir, 'taken')), ['old.txt']);
-  await assert.rejects(copyEntry(path.join(dir, 'file.txt'), path.join(dir, 'file taken.txt')), { code: 'ERR_FS_CP_EEXIST' });
+  await assert.rejects(copyEntry(path.join(dir, 'file.txt'), path.join(dir, 'file taken.txt')), { code: 'EEXIST' });
   assert.equal(fs.readFileSync(path.join(dir, 'file taken.txt'), 'utf8'), 'old');
 });
 
 test('a folder copy that fails half way removes what it made, and only that', async (t) => {
   const dir = folder(t);
-  tree(dir, { 'src/a.txt': 'a', 'src/b.txt': 'b', 'src/c.txt': 'c', 'other/keep.txt': 'mine' });
-  const cp = fs.promises.cp;
+  tree(dir, { 'src/a.txt': 'a', 'src/deep/b.txt': 'b', 'src/c.txt': 'c', 'other/keep.txt': 'mine' });
+  const copyFile = fs.promises.copyFile;
   let copied = 0;
-  t.mock.method(fs.promises, 'cp', async (from, to, ...rest) => {
-    await cp.call(fs.promises, from, to, ...rest);
-    copied += 1;
+  t.mock.method(fs.promises, 'copyFile', async (from, to, ...rest) => {
     if (copied === 2) throw Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' });
+    await copyFile.call(fs.promises, from, to, ...rest);
+    copied += 1;
   });
   await assert.rejects(copyEntry(path.join(dir, 'src'), path.join(dir, 'src copy')), { code: 'ENOSPC' });
+  assert.equal(copied, 2, 'the copy had gone as far as the second file');
   assert.deepEqual(names(dir), ['other', 'src']);
-  assert.deepEqual(names(path.join(dir, 'src')), ['a.txt', 'b.txt', 'c.txt']);
+  assert.deepEqual(names(path.join(dir, 'src')), ['a.txt', 'c.txt', 'deep']);
   assert.deepEqual(names(path.join(dir, 'other')), ['keep.txt']);
 });
 
-test('a file copy that fails leaves no piece of the file; one whose name was taken meanwhile leaves that file alone', async (t) => {
+test('a file copy that fails leaves nothing of it; one whose name was taken meanwhile leaves that file alone', async (t) => {
   const dir = folder(t);
   tree(dir, { 'big.bin': 'content' });
-  const cp = fs.promises.cp;
-  t.mock.method(fs.promises, 'cp', async (from, to) => {
-    fs.writeFileSync(to, 'con');
-    throw Object.assign(new Error('EIO: i/o error'), { code: 'EIO' });
-  });
+  t.mock.method(fs.promises, 'copyFile', async () => { throw Object.assign(new Error('EIO: i/o error'), { code: 'EIO' }); });
   await assert.rejects(copyEntry(path.join(dir, 'big.bin'), path.join(dir, 'big copy.bin')), { code: 'EIO' });
   assert.deepEqual(names(dir), ['big.bin']);
   t.mock.restoreAll();
-  t.mock.method(fs.promises, 'cp', async (from, to, ...rest) => {
-    fs.writeFileSync(to, 'someone else');
-    return cp.call(fs.promises, from, to, ...rest);
-  });
-  await assert.rejects(copyEntry(path.join(dir, 'big.bin'), path.join(dir, 'big copy.bin')), { code: 'ERR_FS_CP_EEXIST' });
+  takenOnTheWay(t, path.join(dir, 'big.bin'), () => fs.writeFileSync(path.join(dir, 'big copy.bin'), 'someone else'));
+  await assert.rejects(copyEntry(path.join(dir, 'big.bin'), path.join(dir, 'big copy.bin')), { code: 'EEXIST' });
   assert.equal(fs.readFileSync(path.join(dir, 'big copy.bin'), 'utf8'), 'someone else');
 });
 
@@ -91,8 +94,8 @@ test('what a failed copy made that cannot be removed is told, and the error of t
   tree(dir, { 'src/a.txt': 'a' });
   const told = [];
   t.mock.method(console, 'error', (...args) => told.push(args.map(String).join(' ')));
-  t.mock.method(fs.promises, 'cp', async () => { throw Object.assign(new Error('ENOSPC'), { code: 'ENOSPC' }); });
-  t.mock.method(fs.promises, 'rm', async () => { throw new Error('EBUSY'); });
+  t.mock.method(fs.promises, 'copyFile', async () => { throw Object.assign(new Error('ENOSPC'), { code: 'ENOSPC' }); });
+  t.mock.method(fs.promises, 'rmdir', async () => { throw new Error('EBUSY'); });
   await assert.rejects(copyEntry(path.join(dir, 'src'), path.join(dir, 'src copy')), { code: 'ENOSPC' });
   assert.equal(told.length, 1);
   assert.match(told[0], /could not remove what a copy that failed had made: .*src copy.*EBUSY/);
@@ -108,12 +111,12 @@ test('a move is a rename; across volumes it is a copy and then the removal of th
   await moveEntry(path.join(dir, 'src'), path.join(dir, 'across'));
   assert.deepEqual(names(dir), ['across', 'moved.txt']);
   assert.equal(fs.readFileSync(path.join(dir, 'across', 'b.txt'), 'utf8'), 'b');
-  const cp = fs.promises.cp;
+  const copyFile = fs.promises.copyFile;
   let copied = 0;
-  t.mock.method(fs.promises, 'cp', async (from, to, ...rest) => {
+  t.mock.method(fs.promises, 'copyFile', async (from, to, ...rest) => {
     copied += 1;
     if (copied === 2) throw Object.assign(new Error('ENOSPC'), { code: 'ENOSPC' });
-    return cp.call(fs.promises, from, to, ...rest);
+    return copyFile.call(fs.promises, from, to, ...rest);
   });
   await assert.rejects(moveEntry(path.join(dir, 'across'), path.join(dir, 'again')), { code: 'ENOSPC' });
   assert.deepEqual(names(dir), ['across', 'moved.txt'], 'the original stays, and nothing of the copy');
@@ -169,4 +172,82 @@ test('the app keeps answering while a big folder is copied: the loop of the thre
   } finally { clearInterval(timer); }
   assert.equal(fs.readdirSync(path.join(dir, 'big copy')).length, 300);
   assert.ok(ticks > 2, `the loop ran ${ticks} times during the copy`);
+});
+
+test('a file whose target became a folder meanwhile is not copied, and the folder of the user, with what is in it, stays', async (t) => {
+  const dir = folder(t);
+  gone(t);
+  tree(dir, { 'note.txt': 'note' });
+  const target = path.join(dir, 'note copy.txt');
+  takenOnTheWay(t, path.join(dir, 'note.txt'), () => { fs.mkdirSync(target); fs.writeFileSync(path.join(target, 'mine.txt'), 'mine'); });
+  await assert.rejects(copyEntry(path.join(dir, 'note.txt'), target), { code: 'EEXIST' });
+  assert.equal(fs.readFileSync(path.join(target, 'mine.txt'), 'utf8'), 'mine');
+});
+
+test('a link, and a folder, whose target someone took meanwhile are not written over either', posix, async (t) => {
+  const dir = folder(t);
+  tree(dir, { 'one.txt': 'one', 'src/a.txt': 'a' });
+  fs.symlinkSync('one.txt', path.join(dir, 'link.txt'));
+  fs.symlinkSync(path.join(dir, 'nowhere'), path.join(dir, 'dangling'));
+  await assert.rejects(copyEntry(path.join(dir, 'link.txt'), path.join(dir, 'dangling')), { code: 'EEXIST' });
+  await assert.rejects(copyEntry(path.join(dir, 'src'), path.join(dir, 'dangling')), { code: 'EEXIST' });
+  assert.equal(fs.readlinkSync(path.join(dir, 'dangling')), path.join(dir, 'nowhere'));
+});
+
+test('a name that someone takes inside the folder being copied stays, with what the copy had made there removed', async (t) => {
+  const dir = folder(t);
+  const told = [];
+  t.mock.method(console, 'error', (...args) => told.push(args.map(String).join(' ')));
+  tree(dir, { 'src/a.txt': 'a', 'src/b.txt': 'b' });
+  const target = path.join(dir, 'src copy');
+  takenOnTheWay(t, path.join(dir, 'src', 'b.txt'), () => fs.writeFileSync(path.join(target, 'b.txt'), 'mine'));
+  await assert.rejects(copyEntry(path.join(dir, 'src'), target), { code: 'EEXIST' });
+  assert.deepEqual(names(target), ['b.txt'], 'a.txt, which the copy made, is gone; the file of the user is not');
+  assert.equal(fs.readFileSync(path.join(target, 'b.txt'), 'utf8'), 'mine');
+  assert.equal(told.length, 1, 'the folder that is not empty is told');
+  assert.match(told[0], /could not remove what a copy that failed had made: .*src copy/);
+});
+
+test('a move across volumes whose target someone took meanwhile stops: the original is whole and what is at the target is not touched', async (t) => {
+  const dir = folder(t);
+  gone(t);
+  tree(dir, { 'src/a.txt': 'a', 'src/deep/b.txt': 'b', 'one.txt': 'one' });
+  t.mock.method(fs.promises, 'rename', async () => { throw Object.assign(new Error('EXDEV'), { code: 'EXDEV' }); });
+  const target = path.join(dir, 'one moved.txt');
+  takenOnTheWay(t, path.join(dir, 'one.txt'), () => { fs.mkdirSync(target); fs.writeFileSync(path.join(target, 'mine.txt'), 'mine'); });
+  await assert.rejects(moveEntry(path.join(dir, 'one.txt'), target), { code: 'EEXIST' });
+  assert.equal(fs.readFileSync(path.join(dir, 'one.txt'), 'utf8'), 'one');
+  assert.equal(fs.readFileSync(path.join(target, 'mine.txt'), 'utf8'), 'mine');
+  fs.mkdirSync(path.join(dir, 'there'));
+  fs.writeFileSync(path.join(dir, 'there', 'mine.txt'), 'mine');
+  await assert.rejects(moveEntry(path.join(dir, 'src'), path.join(dir, 'there')), { code: 'EEXIST' });
+  assert.deepEqual(names(path.join(dir, 'there')), ['mine.txt']);
+  assert.deepEqual(names(path.join(dir, 'src')), ['a.txt', 'deep']);
+});
+
+test('what is neither a file, a folder nor a link is not copied, and the error says so', async (t) => {
+  const dir = folder(t);
+  gone(t);
+  tree(dir, { 'src/a.txt': 'a', 'src/pipe': '' });
+  const lstat = fs.promises.lstat;
+  const pipe = path.join(dir, 'src', 'pipe');
+  t.mock.method(fs.promises, 'lstat', async (at, ...rest) => (at === pipe ? { isDirectory: () => false, isSymbolicLink: () => false, isFile: () => false } : lstat.call(fs.promises, at, ...rest)));
+  await assert.rejects(copyEntry(path.join(dir, 'src'), path.join(dir, 'src copy')), { code: 'ERR_UNSUPPORTED_ENTRY', message: /pipe: it is not a file, a folder or a link/ });
+  assert.deepEqual(names(dir), ['src']);
+});
+
+test('a folder that cannot be written to is copied with its mode, which it gets once everything is in it', posix, async (t) => {
+  const dir = folder(t);
+  tree(dir, { 'src/ro/a.txt': 'a', 'src/ro/deep/b.txt': 'b', 'src/z.txt': 'z' });
+  fs.chmodSync(path.join(dir, 'src', 'ro', 'deep'), 0o500);
+  fs.chmodSync(path.join(dir, 'src', 'ro'), 0o500);
+  try {
+    await copyEntry(path.join(dir, 'src'), path.join(dir, 'src copy'));
+    assert.equal(fs.statSync(path.join(dir, 'src copy', 'ro')).mode & 0o777, 0o500);
+    assert.equal(fs.statSync(path.join(dir, 'src copy', 'ro', 'deep')).mode & 0o777, 0o500);
+    assert.equal(fs.readFileSync(path.join(dir, 'src copy', 'ro', 'deep', 'b.txt'), 'utf8'), 'b');
+  } finally {
+    // The folders could not be removed by the clean-up of the test while they cannot be written to.
+    for (const at of ['src/ro', 'src/ro/deep', 'src copy/ro', 'src copy/ro/deep']) fs.chmodSync(path.join(dir, at), 0o700);
+  }
 });

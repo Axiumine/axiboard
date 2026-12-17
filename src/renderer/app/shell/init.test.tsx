@@ -272,13 +272,21 @@ describe('a step of the restore that fails', () => {
     expect(mocks.fns.onAppRestored).toHaveBeenCalledTimes(1);
   });
 
-  test('projects that cannot be read are reported, and the restore goes on with what the page has', async () => {
+  test('projects that cannot be read are reported, and what needs them is left alone: the saved front session stays saved, and the Overview is still told', async () => {
+    app.gridViewActive = true;
+    app.activeSessionId = 'front';
     mocks.fns.loadProjects.mockImplementationOnce(() => Promise.reject(new Error('no projects')));
     mocks.fns.onAppRestored.mockImplementationOnce(() => { throw new Error('no overview'); });
     startInit();
     await flush();
     failed('load the projects', 'overview');
-    expect(mocks.fns.restoreActiveTaskView).toHaveBeenCalledTimes(1);
+    expect(mocks.fns.setActiveSession).not.toHaveBeenCalled();
+    expect(app.activeSessionId).toBe('front');
+    expect(mocks.fns.restoreActiveTaskView).not.toHaveBeenCalled();
+    expect(mocks.fns.showGridView).not.toHaveBeenCalled();
+    expect(mocks.fns.selectSession).not.toHaveBeenCalled();
+    expect(mocks.fns.restorePersistedTerminalProcesses).toHaveBeenCalledTimes(1);
+    expect(mocks.fns.onAppRestored).toHaveBeenCalledTimes(1);
   });
 
   test('a project window or a session window that fails to start is reported, and neither restores the main window', async () => {

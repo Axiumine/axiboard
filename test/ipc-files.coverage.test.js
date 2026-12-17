@@ -122,7 +122,9 @@ test('a file read for a panel answers the text, or the error with its code', asy
   assert.deepEqual(await failing.ipc.invoke('read-file-for-panel', '/f'), { ok: false, error: 'gone', code: 'ENOENT' });
   const project = filesWorld({ deps: { readProjectFile: () => { throw Object.assign(new Error('big'), { code: 'E2BIG' }); } } });
   assert.deepEqual(await project.ipc.invoke('read-project-file', '/p', 'a'), { ok: false, error: 'big', code: 'E2BIG' });
-  assert.deepEqual(await filesWorld().ipc.invoke('read-project-file', '/p', 'a'), { ok: true, text: 'file' });
+  const read = filesWorld();
+  assert.deepEqual(await read.ipc.invoke('read-project-file', '/p', 'a'), { ok: true, text: 'file' });
+  assert.deepEqual(read.calls, [['readProjectFile', ['/p', 'a', { withVersion: true }]]], 'with the version that the editor of the file sends back with a save');
 });
 
 test('a project folder is listed, and a failure is answered as an error', async () => {

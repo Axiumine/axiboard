@@ -26,6 +26,8 @@ vi.mock('jsonc-parser', async (importOriginal) => {
 import { JsonReader, lineColumn, parseJsonForReader, renderTree } from './json-reader';
 import type { JsonReaderNode, JsonReaderState } from './json-reader';
 import { nth } from '../../../../testing/test-dom';
+import { createPreviewFind } from '../../editor/find';
+import { areaOf, count, type } from '../../../../testing/editor/find-kit';
 
 afterEach(() => {
   cleanup();
@@ -252,6 +254,24 @@ describe('a container with many children', () => {
     const small = document.createElement('div');
     renderTree(small, parsed('[1, 2]'), { open: null });
     expect([leaves(small), more(small)]).toEqual([2, null]);
+  });
+
+  test('find in the reader says that it searches the items shown, until a page more is drawn', () => {
+    const host = document.createElement('div');
+    const container = document.createElement('div');
+    host.append(container);
+    document.body.append(host);
+    container.scrollBy = vi.fn() as never;
+    renderTree(container, parsed(JSON.stringify(Array.from({ length: 501 }, (_, i) => `item-${i}`))), { open: null });
+    const preview = createPreviewFind(host, container);
+    preview.open({ seed: false, reveal: false });
+    // The last item is not drawn: find cannot reach it, and does not pretend to have looked.
+    type(areaOf(host, '.cm-find-input'), 'item-500');
+    expect(count(host)).toBe('No results in the items shown');
+    fireEvent.click(more(container) as HTMLButtonElement);
+    preview.refresh();
+    expect(count(host)).toBe('1 found');
+    host.remove();
   });
 
   test('does the same with the keys of an object, and a key of one name twice is marked before the second is shown', () => {

@@ -4,9 +4,11 @@
 // that has it open, and a change goes to the windows once the writes settle.
 // A file replaced by a rename (git checkout, `sed -i`, an editor that writes
 // beside the file and renames) leaves the old watch on a file that is gone:
-// it is watched again once the new one is there. register() is called where
-// main.js registered the handlers, and main.js's state is read through `get`
-// when a window asks and when a file changes.
+// it is watched again once the new one is there. A file that is not there yet
+// (git stash and pop, a branch switched and back) is looked for again a few
+// times, then now and then, until it is back or nobody has it open. register()
+// is called where main.js registered the handlers, and main.js's state is read
+// through `get` when a window asks and when a file changes.
 
 import type * as FsModule from 'fs';
 import type * as PathModule from 'path';
@@ -29,12 +31,21 @@ export interface FileWatchDeps {
 interface Followed {
   watcher: Watcher | null;
   users: number;
+  /** The change that is waiting to settle, or the next time to look for a file that is gone. */
   timer: unknown;
   /** A rename came: the watch sits on a file that may be gone. */
   replaced: boolean;
+  /** The file was not there when the writes settled: it is looked for until it is back. */
+  gone: boolean;
+  /** How many times it was looked for since it went. */
+  looked: number;
 }
 
 const SETTLE_MS = 300;
+/** A file that is gone is looked for after each of these times (ms) ... */
+const LOOK_AGAIN_MS = [500, 1000, 2000, 4000];
+/** ... and then every this long (a stat of one path), until it is back or nobody has it open. */
+const LOOKOUT_MS = 5000;
 
 /** The watches: one for every file, however many editors have it open. */
 class FileWatches {
@@ -52,9 +63,9 @@ class FileWatches {
       if (entry.watcher !== watcher) return;
       if (eventType === 'rename') entry.replaced = true;
       else if (eventType !== 'change') return;
-      const { setTimeout, clearTimeout } = this.get();
-      if (entry.timer) clearTimeout(entry.timer);
-      entry.timer = setTimeout(() => this.settle(resolved, entry), SETTLE_MS);
+      const timers = this.get();
+      if (entry.timer) timers.clearTimeout(entry.timer);
+      entry.timer = timers.setTimeout(() => this.settle(resolved, entry), SETTLE_MS);
     });
     watcher.on('error', (err) => {
       this.get().log.error('Watching a file failed', resolved, err.message);
@@ -67,32 +78,63 @@ class FileWatches {
 
   /** The writes have settled: tell the windows, after watching again a file that was replaced. */
   private settle(resolved: string, entry: Followed): void {
-    const { fs, emit, log } = this.get();
+    const deps = this.get();
     entry.timer = null;
     if (entry.replaced) {
       entry.replaced = false;
       entry.watcher?.close();
       entry.watcher = null;
-      // A file that stays gone is not reported: there is nothing in it to show.
-      if (!fs.existsSync(resolved)) return;
-      try {
-        this.attach(resolved, entry);
-      } catch (err) {
-        log.error('Watching a replaced file failed', resolved, (err as Error).message);
+      // A file that is gone is not reported: there is nothing in it to show. It is looked for until it is back.
+      if (!deps.fs.existsSync(resolved)) {
+        entry.gone = true;
+        entry.looked = 0;
+        this.lookLater(resolved, entry);
+        return;
       }
+      this.reattach(resolved, entry);
     }
-    emit('file-changed', resolved);
+    deps.emit('file-changed', resolved);
+  }
+
+  /** Watches a file that was replaced, and logs when it cannot. */
+  private reattach(resolved: string, entry: Followed): void {
+    try {
+      this.attach(resolved, entry);
+    } catch (err) {
+      this.get().log.error('Watching a replaced file failed', resolved, (err as Error).message);
+    }
+  }
+
+  /** Looks for the file that is gone after a time: a short one at first, then a longer one, for as long as somebody has it open. */
+  private lookLater(resolved: string, entry: Followed): void {
+    const wait = LOOK_AGAIN_MS.at(entry.looked) ?? LOOKOUT_MS;
+    entry.timer = this.get().setTimeout(() => this.look(resolved, entry), wait);
+  }
+
+  /** Looks for the file that is gone: when it is back it is watched again and the windows are told. */
+  private look(resolved: string, entry: Followed): void {
+    const deps = this.get();
+    entry.timer = null;
+    if (!deps.fs.existsSync(resolved)) {
+      entry.looked++;
+      this.lookLater(resolved, entry);
+      return;
+    }
+    entry.gone = false;
+    this.reattach(resolved, entry);
+    deps.emit('file-changed', resolved);
   }
 
   watch(resolved: string): { ok: boolean; error?: string } {
     try {
       const entry = this.followed.get(resolved);
       if (entry) {
-        if (!entry.watcher) this.attach(resolved, entry);
+        // A file that is gone is not watched now: it is looked for, and this editor hears it when it is back.
+        if (!entry.watcher && !entry.gone) this.attach(resolved, entry);
         entry.users++;
         return { ok: true };
       }
-      const created: Followed = { watcher: null, users: 1, timer: null, replaced: false };
+      const created: Followed = { watcher: null, users: 1, timer: null, replaced: false, gone: false, looked: 0 };
       this.attach(resolved, created);
       this.followed.set(resolved, created);
       return { ok: true };

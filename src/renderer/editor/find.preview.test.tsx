@@ -58,6 +58,29 @@ describe('what it reads and marks', () => {
     expect(highlights.get('editor-preview-find')?.ranges.map(range => range.toString())).toEqual(['foo two']);
   });
 
+  test('a JSON reader that draws only a page of its items says so after the count, wherever the count is shown', () => {
+    root.insertAdjacentHTML('beforeend', '<div class="json-reader-row json-reader-more"><button type="button">Show 500 more (900 left)</button></div>');
+    const preview = createPreviewFind(host, root);
+    preview.open({ seed: false });
+    expect(count(host)).toBe('');
+    type(find(), 'foo');
+    expect(count(host)).toBe('1 of 3 in the items shown');
+    part(host, '.terminal-search-next').click();
+    expect(count(host)).toBe('2 of 3 in the items shown');
+    type(find(), 'nothing like it');
+    expect(count(host)).toBe('No results in the items shown');
+    part(host, '[data-opt="isRegex"]').click();
+    type(find(), '(');
+    expect(count(host)).toBe('Invalid');
+    type(find(), '');
+    expect(count(host)).toBe('');
+    part(host, '[data-opt="isRegex"]').click();
+    root.querySelector('.json-reader-more')?.remove();
+    preview.refresh();
+    type(find(), 'foo');
+    expect(count(host)).toBe('1 of 3');
+  });
+
   test('goes to a match: marks it as the active one and scrolls it to the middle of the page', () => {
     const preview = createPreviewFind(host, root);
     root.getBoundingClientRect = () => new DOMRect(0, 100, 400, 200);

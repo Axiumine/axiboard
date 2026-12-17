@@ -83,21 +83,25 @@ function restoreActiveSession(): void {
  * The start once the projects are read: a project or session window starts its own page, the main window opens the tab
  * the user was last working in and restores the task view, the raw terminals, the grid and the active session. Each step
  * is on its own: one that fails (a terminal that cannot be opened) is reported (app/step.ts) and the next ones still run,
- * and the Overview is told the restore is over whatever happened, or it would never get ready.
+ * and the Overview is told the restore is over whatever happened, or it would never get ready. When the projects could
+ * not be read, the steps that need them are left out: the task view, the grid and the active session would find nothing
+ * and end what was saved (a session not in the list is taken for one that is gone).
  */
 async function restoreWorkspace(): Promise<void> {
-  await stepAsync('load the projects', () => loadProjects());
+  const loaded = await stepAsync('load the projects', () => loadProjects());
   if (projectWindow()) { step('project window', showProjectWindow); return; }
   if (sessionWindow()) { await stepAsync('session window', startSessionWindow); return; }
   step('last tab', () => {
     const lastTab = rememberedTab();
     if (lastTab !== app.activeTab) queryInPage<HTMLElement>(`.sidebar-tab[data-tab="${lastTab}"]`)?.click();
   });
-  await stepAsync('task view', restoreActiveTaskView);
+  if (loaded) await stepAsync('task view', restoreActiveTaskView);
   await stepAsync('raw terminals', restorePersistedTerminalProcesses);
-  // Restore grid view preference before opening sessions so they enter grid mode
-  step('grid view', () => { if (!activeTaskView() && app.gridViewActive) showGridView(); });
-  step('active session', restoreActiveSession);
+  if (loaded) {
+    // Restore grid view preference before opening sessions so they enter grid mode
+    step('grid view', () => { if (!activeTaskView() && app.gridViewActive) showGridView(); });
+    step('active session', restoreActiveSession);
+  }
   step('overview', onAppRestored);
 }
 

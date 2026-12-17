@@ -38,3 +38,19 @@ describe('throttled', () => {
     expect(run).toHaveBeenCalledTimes(3);
   });
 });
+
+describe('throttled and the system clock', () => {
+  test('a clock that steps back is not a long wait: the time is measured by the monotonic clock', () => {
+    const run = vi.fn();
+    const call = throttled(run, 100);
+    call();
+    vi.advanceTimersByTime(1000);
+    // The user sets the clock back an hour (or a time sync does): 1000 ms have passed all the same.
+    vi.setSystemTime(Date.now() - 3_600_000);
+    call();
+    expect(run).toHaveBeenCalledTimes(2);
+    call();
+    vi.advanceTimersByTime(100);
+    expect(run).toHaveBeenCalledTimes(3);
+  });
+});

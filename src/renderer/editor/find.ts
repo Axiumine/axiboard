@@ -22,7 +22,7 @@ import { StateField, StateEffect, EditorSelection, type ChangeSpec } from '@code
 import * as TextSearchLib from '../../../shared/src/text-search';
 import type { SearchOptions, DocumentMatch } from '../../../shared/src/text-search';
 import { readHistory, pushHistory } from '../ui/find/find-history';
-import { FIND_OPTION_ICONS } from '../ui/find/find-icons';
+import { FIND_ICONS, findBarMarkup } from '../ui/find/find-bar-markup';
 import { rangesOfMatches } from '../ui/find/text-node-ranges';
 
 /** What is searched for in an editor: the regular expression, and the ranges it is limited to (Find in Selection). */
@@ -56,6 +56,8 @@ interface FindTarget {
   focus(): void;
   gotoLine(): void;
   save(): void;
+  /** What the target left out of the search, said after the count (a preview that draws only part of its items). */
+  note?(): string;
 }
 
 /** The options of the bar's buttons. */
@@ -255,6 +257,19 @@ function editorTarget(view: EditorView): FindTarget {
   };
 }
 
+/** The text nodes of a preview that are searched, with where each starts in their text joined; text in scripts, styles and buttons is left out. */
+function searchedText(root: HTMLElement): { nodes: { node: Node; start: number }[]; text: string } {
+  const nodes: { node: Node; start: number }[] = [];
+  let text = '';
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node: Node | null; (node = walker.nextNode());) {
+    if (node.parentElement && node.parentElement.closest('script, style, button')) continue;
+    nodes.push({ node, start: text.length });
+    text += node.nodeValue!;
+  }
+  return { nodes, text };
+}
+
 /**
  * What the bar searches in rendered text (a Markdown or JSON preview): the
  * text nodes under `root`, marked with the CSS Custom Highlight API. Text in
@@ -283,14 +298,7 @@ function domTarget(root: HTMLElement): FindTarget & { clear(): void } {
       matches = [];
       active = -1;
       if (!regex) return;
-      const nodes: { node: Node; start: number }[] = [];
-      let text = '';
-      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-      for (let node: Node | null; (node = walker.nextNode());) {
-        if (node.parentElement && node.parentElement.closest('script, style, button')) continue;
-        nodes.push({ node, start: text.length });
-        text += node.nodeValue!;
-      }
+      const { nodes, text } = searchedText(root);
       matches.push(...rangesOfMatches(nodes, findMatches(text, regex)));
       if (matches.length && typeof Highlight !== 'undefined') {
         CSS.highlights.set('editor-preview-find', new Highlight(...matches.map(m => m.range)));
@@ -314,23 +322,13 @@ function domTarget(root: HTMLElement): FindTarget & { clear(): void } {
     focus() { root.focus({ preventScroll: true }); },
     gotoLine() {},
     save() {},
+    // The JSON reader draws a page of items at a time: the rest are not in the text that is searched.
+    note: () => (root.querySelector('.json-reader-more') ? ' in the items shown' : ''),
     clear,
   };
 }
 
 // ── The bar ─────────────────────────────────────────────────────────
-
-const FIND_ICONS = {
-  chevronRight: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>',
-  chevronDown: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
-  matchCase: FIND_OPTION_ICONS.matchCase,
-  wholeWord: FIND_OPTION_ICONS.wholeWord,
-  regex: FIND_OPTION_ICONS.isRegex,
-  inSelection: '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M1 3h14v1H1zm0 9h14v1H1zM3 6h10v1H3zm0 3h7v1H3z"/><path d="M1 5.5h1v5H1zm13 0h1v5h-1z" opacity=".6"/></svg>',
-  preserveCase: '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M5.6 11.5h-1.2l-.7-2H1.2l-.7 2H-.6L2 3.8h1.1zM3.4 8.4 2.5 5.6l-1 2.8zM7 3.8h2.7c1.6 0 2.4.7 2.4 1.9 0 .8-.4 1.3-1.1 1.6.9.2 1.4.9 1.4 1.8 0 1.5-1 2.4-2.7 2.4H7zm1.1 3.2h1.4c.9 0 1.4-.4 1.4-1.1s-.5-1.1-1.4-1.1H8.1zm0 3.5h1.6c1 0 1.6-.5 1.6-1.3s-.6-1.2-1.6-1.2H8.1z"/><path d="M13 13h3v1h-3z"/></svg>',
-  replaceOne: '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M11.6 2.7 10.5 1.6l.7-.7 2.3 2.3-2.3 2.3-.7-.7 1.1-1.1H9.5a2 2 0 0 0-2 2v.5h-1v-.5a3 3 0 0 1 3-3zM3 9h4v1H3zm6 0h4v5H9zm1 1v3h2v-3zM3 11h4v1H3zm0 2h4v1H3z"/></svg>',
-  replaceAll: '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M11.6 2.7 10.5 1.6l.7-.7 2.3 2.3-2.3 2.3-.7-.7 1.1-1.1H9.5a2 2 0 0 0-2 2v.5h-1v-.5a3 3 0 0 1 3-3zM1 9h6v1H1zm0 2h6v1H1zm0 2h6v1H1zm8-4h6v6H9zm1 1v4h4v-4z"/></svg>',
-};
 
 /** The number of lines of a textarea's text, to size it (at most 5 shown). */
 function sizeToLines(textarea: HTMLTextAreaElement) {
@@ -359,32 +357,7 @@ function createFindBar(parent: HTMLElement, target: FindTarget, { onReplaceInSou
   const bar = document.createElement('div');
   bar.className = 'terminal-search-bar cm-find-bar';
   bar.style.display = 'none';
-  bar.innerHTML = `
-    <button type="button" class="cm-find-toggle" title="Toggle Replace" aria-label="Toggle Replace" aria-expanded="false">${FIND_ICONS.chevronRight}</button>
-    <div class="cm-find-rows">
-      <div class="cm-find-row">
-        <span class="cm-find-box">
-          <textarea rows="1" wrap="off" class="terminal-search-input cm-find-input" placeholder="Find" aria-label="Find" spellcheck="false" title="Find (↑↓ for history, Ctrl+Enter for a new line)"></textarea>
-          <button type="button" class="cm-find-opt" data-opt="matchCase" title="Match Case (${keyHint('⌥⌘C', 'Alt+C')})" aria-pressed="false">${FIND_ICONS.matchCase}</button>
-          <button type="button" class="cm-find-opt" data-opt="wholeWord" title="Match Whole Word (${keyHint('⌥⌘W', 'Alt+W')})" aria-pressed="false">${FIND_ICONS.wholeWord}</button>
-          <button type="button" class="cm-find-opt" data-opt="isRegex" title="Use Regular Expression (${keyHint('⌥⌘R', 'Alt+R')})" aria-pressed="false">${FIND_ICONS.regex}</button>
-        </span>
-        <span class="terminal-search-count" aria-live="polite"></span>
-        <button type="button" class="terminal-search-prev" title="Previous Match (Shift+Enter, ${keyHint('⇧⌘G', 'Shift+F3')})" aria-label="Previous Match">&#x25B2;</button>
-        <button type="button" class="terminal-search-next" title="Next Match (Enter, ${keyHint('⌘G', 'F3')})" aria-label="Next Match">&#x25BC;</button>
-        <button type="button" class="cm-find-opt cm-find-in-selection" data-opt="inSelection" title="Find in Selection (${keyHint('⌥⌘L', 'Alt+L')})" aria-pressed="false">${FIND_ICONS.inSelection}</button>
-        <button type="button" class="terminal-search-close" title="Close (Escape)" aria-label="Close">&times;</button>
-      </div>
-      <div class="cm-find-row cm-replace-row" hidden>
-        <span class="cm-find-box">
-          <textarea rows="1" wrap="off" class="terminal-search-input cm-replace-input" placeholder="Replace" aria-label="Replace" spellcheck="false" title="Replace (↑↓ for history, Ctrl+Enter for a new line)"></textarea>
-          <button type="button" class="cm-find-opt" data-opt="preserveCase" title="Preserve Case (${keyHint('⌥⌘P', 'Alt+P')})" aria-pressed="false">${FIND_ICONS.preserveCase}</button>
-        </span>
-        <button type="button" class="cm-replace-one" title="Replace (Enter)" aria-label="Replace">${FIND_ICONS.replaceOne}</button>
-        <button type="button" class="cm-replace-all" title="Replace All (${keyHint('⌘Enter', 'Ctrl+Alt+Enter')})" aria-label="Replace All">${FIND_ICONS.replaceAll}</button>
-      </div>
-    </div>
-  `;
+  bar.innerHTML = findBarMarkup(keyHint);
   if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
   parent.appendChild(bar);
 
@@ -413,12 +386,17 @@ function createFindBar(parent: HTMLElement, target: FindTarget, { onReplaceInSou
     }
   }
 
-  function countText(list = matches()) {
-    if (!regex) return regex === undefined ? 'Invalid' : '';
+  function countOf(list: DocumentMatch[]) {
     if (!list.length) return 'No results';
     const idx = target.activeIndex(list);
     const total = list.length >= MATCH_LIMIT ? `${MATCH_LIMIT}+` : String(list.length);
     return idx >= 0 ? `${idx + 1} of ${total}` : `${total} found`;
+  }
+
+  /** The count, and what the target did not search. */
+  function countText(list = matches()) {
+    if (!regex) return regex === undefined ? 'Invalid' : '';
+    return countOf(list) + (target.note?.() ?? '');
   }
 
   /** Search again for what is typed, with the options, and say how many there are. */

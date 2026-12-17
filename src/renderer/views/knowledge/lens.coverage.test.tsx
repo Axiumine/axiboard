@@ -99,29 +99,43 @@ describe('the webview', () => {
     await vi.advanceTimersByTimeAsync(0);
   });
 
-  test('a page whose process died or hangs says so over the Lens, with a button that loads it again; the message goes when it answers or loads', () => {
+  test('a page whose process died says so over the Lens, with a button that loads it again; the message goes when it loads; the reason is in the details of the event', () => {
     const { host, webview } = fakeWebview();
-    const crashed = (reason: string) => { const e = new Event('render-process-gone'); Object.assign(e, { reason }); webview.dispatchEvent(e); };
+    const crashed = (reason?: string) => { const e = new Event('render-process-gone'); Object.assign(e, reason === undefined ? {} : { details: { reason, exitCode: 1 } }); webview.dispatchEvent(e); };
     const message = () => host.querySelector('.kn-lens-error');
     crashed('clean-exit');
     expect(message()).toBeNull();
     crashed('crashed');
     expect(message()?.textContent).toBe('The Lens stopped working.Reload');
-    webview.dispatchEvent(new Event('unresponsive'));
-    expect(host.querySelectorAll('.kn-lens-error')).toHaveLength(1);
-    expect(message()?.querySelector('p')?.textContent).toBe('The Lens is not responding.');
-    webview.dispatchEvent(new Event('responsive'));
+    webview.dispatchEvent(new Event('dom-ready'));
     expect(message()).toBeNull();
+    // An event with no details is not a clean exit.
+    crashed();
+    expect(host.querySelectorAll('.kn-lens-error')).toHaveLength(1);
     crashed('oom');
     fireEvent.click(host.querySelector('[data-kn-act="lens-reload"]') as HTMLElement);
     expect(webview.reload).toHaveBeenCalledTimes(1);
     expect(message()).toBeNull();
-    webview.dispatchEvent(new Event('unresponsive'));
-    webview.dispatchEvent(new Event('dom-ready'));
-    expect(message()).toBeNull();
     webview.reload = vi.fn(() => { throw new Error('not attached'); });
     crashed('killed');
     expect(() => { fireEvent.click(host.querySelector('[data-kn-act="lens-reload"]') as HTMLElement); }).not.toThrow();
+  });
+
+  test('the Lens tag has no events for a page that hangs (they are the window\'s): nothing listens for them', () => {
+    const types: string[] = [];
+    const add = EventTarget.prototype.addEventListener;
+    const spy = vi.spyOn(EventTarget.prototype, 'addEventListener').mockImplementation(function (this: EventTarget, type: string, ...rest: unknown[]) {
+      if ((this as Element).localName === 'webview') types.push(type);
+      (add as (...args: unknown[]) => void).call(this, type, ...rest);
+    });
+    try {
+      knLensHost();
+    } finally {
+      spy.mockRestore();
+    }
+    expect(types).toContain('render-process-gone');
+    expect(types).not.toContain('unresponsive');
+    expect(types).not.toContain('responsive');
   });
 
   test('a window resized puts the Lens over its slot again; the host made twice is the same; a reset forgets it all', () => {

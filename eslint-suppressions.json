@@ -1144,11 +1144,6 @@
       "count": 2
     }
   },
-  "src/main/app/file-watch.ts": {
-    "@typescript-eslint/unbound-method": {
-      "count": 3
-    }
-  },
   "src/main/app/file-window.ts": {
     "max-lines-per-function": {
       "count": 1

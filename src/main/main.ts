@@ -470,7 +470,7 @@ sessionCache.init({
   activeSessions,
   log,
   db: {
-    deleteCachedFolder, getCachedByFolder, getCachedSession: dbModule.getCachedSession, upsertCachedSessions, deleteCachedSession,
+    deleteCachedFolder, getCachedByFolder, getCachedSession: id => dbModule.getCachedSession(id), upsertCachedSessions, deleteCachedSession,
     deleteSearchFolder, deleteSearchSession, upsertSearchEntries,
     setFolderMeta, getAllFolderMeta, getAllMeta, getAllCached, getSetting, setSetting, getMeta, setName,
     updateCachedAiTitle, updateSearchTitle,

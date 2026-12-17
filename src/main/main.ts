@@ -1322,7 +1322,7 @@ const unsavedClose = new UnsavedClose({
 // also before the app is ready (the files wait for ready); Windows and Linux on
 // the command line, read at ready and in second-instance below.
 const { createOpenWith, filesFromArgv } = require('./app/open-with') as typeof import('./app/open-with');
-const openWith = createOpenWith(() => ({ openedFiles, readOpenedFilesState, saveOpenedFilesState, openFileWindow, emit, log }));
+const openWith = createOpenWith(() => ({ openedFiles, readOpenedFilesState, saveOpenedFilesState, openFileWindow, emit, log, dialog, mainWindow }));
 app.on('open-file', (event: Electron.Event, filePath: string) => {
   event.preventDefault();
   openWith.open([filePath]);

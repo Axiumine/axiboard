@@ -8,7 +8,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { lookEach, type FileLookup } from './file-lookup';
+import { listsChanged, lookEach, missed, type FileLookup } from './file-lookup';
 
 interface Listed { filePath: string; updatedAt?: string }
 interface DraftIndexDeps {
@@ -16,6 +16,8 @@ interface DraftIndexDeps {
   parse: (text: string) => Listed | null;
   lookup: FileLookup;
 }
+/** Whether a draft's file is there; `unreachable` when it does not answer. */
+interface There { exists: boolean; unreachable?: true }
 
 /** What the index holds: the date of each draft, by its file. */
 interface Kept {
@@ -52,6 +54,10 @@ async function readFolder(dir: string, kept: Kept, parse: DraftIndexDeps['parse'
 }
 
 function createDraftIndex({ dir, parse, lookup }: DraftIndexDeps) {
+  const look = (filePath: string): Promise<There> => lookup.stat(filePath).then(
+    () => ({ exists: true }),
+    (err: unknown) => ({ exists: false, ...missed(err, listsChanged) }),
+  );
   const held: Kept = { dates: new Map(), gone: new Set() };
   const { dates, gone } = held;
   let reading: Promise<void> | null = null;
@@ -72,10 +78,10 @@ function createDraftIndex({ dir, parse, lookup }: DraftIndexDeps) {
       dates.delete(filePath);
     },
     /** The drafts by path, each with whether its file is there. */
-    list: async (): Promise<Array<{ filePath: string; updatedAt: string | undefined; exists: boolean }>> => {
+    list: async (): Promise<Array<{ filePath: string; updatedAt: string | undefined } & There>> => {
       await load();
-      return lookEach(() => [...dates.keys()], filePath => lookup.stat(filePath).then(() => true, () => false), exists => [...dates]
-        .map(([filePath, updatedAt]) => ({ filePath, updatedAt, exists: exists.get(filePath) as boolean }))
+      return lookEach(() => [...dates.keys()], look, there => [...dates]
+        .map(([filePath, updatedAt]) => ({ filePath, updatedAt, ...there.get(filePath) as There }))
         .sort((a, b) => a.filePath.localeCompare(b.filePath)));
     },
   };

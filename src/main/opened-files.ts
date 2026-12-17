@@ -13,7 +13,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { fileLookup, inTurns, lookEach } from './file-lookup';
+import { fileLookup, inTurns, listsChanged, lookEach, missed } from './file-lookup';
 
 interface OpenedEntry { filePath: string; openedAt: string }
 interface OpenedFilesState { opened: OpenedEntry[]; pinned: string[]; pinnedProjects: string[] }
@@ -21,8 +21,10 @@ interface StatLike { isFile(): boolean; isDirectory(): boolean; mtime: Date }
 type StatSync = (filePath: string) => StatLike;
 /** A stat off the main thread, which rejects for a path that is missing or does not answer. */
 type StatFile = (filePath: string) => Promise<StatLike>;
-interface DescribeOptions { home?: string; stat?: StatFile }
-interface DescribedFile { filePath: string; filename: string; displayPath: string; modified: string | null; exists: boolean }
+/** `again`: told once a file refused untried can be looked up, so the lists are read again. */
+interface DescribeOptions { home?: string; stat?: StatFile; again?: () => void }
+/** `unreachable`: it does not answer, which is not to say it is gone (`exists` is false for both). */
+interface DescribedFile { filePath: string; filename: string; displayPath: string; modified: string | null; exists: boolean; unreachable?: true }
 interface DescribedOpenedFiles {
   opened: Array<DescribedFile & { openedAt: string }>;
   pinned: DescribedFile[];
@@ -167,16 +169,19 @@ function displayFolder(filePath: string, home?: string): string {
   return dir;
 }
 
-/** A file as a row of the list shows it, looked up on disk now: one that does not answer is as one that is gone. */
-async function describeFile(filePath: string, { home = '', stat = fileLookup.stat }: DescribeOptions = {}): Promise<DescribedFile> {
+/** A file as a row of the list shows it, looked up on disk now. */
+async function describeFile(filePath: string, { home = '', stat = fileLookup.stat, again = listsChanged }: DescribeOptions = {}): Promise<DescribedFile> {
   let exists = false;
   let modified: string | null = null;
+  let away: { unreachable?: true } = {};
   try {
     const found = await stat(filePath);
     exists = found.isFile();
     modified = found.mtime.toISOString();
-  } catch {}
-  return { filePath, filename: path.basename(filePath), displayPath: displayFolder(filePath, home), modified, exists };
+  } catch (err) {
+    away = missed(err, again);
+  }
+  return { filePath, filename: path.basename(filePath), displayPath: displayFolder(filePath, home), modified, exists, ...away };
 }
 
 /**
@@ -215,7 +220,8 @@ async function droppedPath(filePath: unknown, stat: StatFile): Promise<{ filePat
     if (found.isFile()) return { filePath };
     return { filePath, reason: found.isDirectory() ? 'Folders cannot be opened' : 'Not a file' };
   } catch (err) {
-    const late = (err as NodeJS.ErrnoException).code === 'ETIMEDOUT';
+    // Refused untried or not: the user is told, and drops it again.
+    const late = missed(err).unreachable;
     return { filePath, reason: late ? 'The file cannot be reached' : 'File not found' };
   }
 }
@@ -225,11 +231,14 @@ const dropInTurn = inTurns();
 /**
  * The dropped paths split into the files to open and the rest (folders,
  * missing paths), each with the reason it was left out. Drops are answered in
- * the order they came, also when a later one is quicker to look up.
+ * the order they came, also when a later one is quicker to look up; each is
+ * looked up at once, so one before it that does not answer costs it no more
+ * than that one's own time.
  */
-function checkDroppedPaths(paths: unknown, { stat = fileLookup.stat }: { stat?: StatFile } = {}): Promise<DroppedPaths> {
+function checkDroppedPaths(paths: unknown, { stat = fileLookup.statAsked }: { stat?: StatFile } = {}): Promise<DroppedPaths> {
+  const looking = Promise.all(((Array.isArray(paths) ? paths : []) as unknown[]).map(filePath => droppedPath(filePath, stat)));
   return dropInTurn(async () => {
-    const looked = await Promise.all(((Array.isArray(paths) ? paths : []) as unknown[]).map(filePath => droppedPath(filePath, stat)));
+    const looked = await looking;
     const files: string[] = [];
     const rejected: DroppedPaths['rejected'] = [];
     for (const { filePath, reason } of looked) {

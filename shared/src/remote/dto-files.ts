@@ -28,8 +28,8 @@ export type LocatedFile = Place & { type: 'file' | 'directory'; choices?: Place[
 /** read-project-file. */
 export type ProjectFile = { ok: boolean; error?: string; previewType?: 'text' | 'html' | 'image' | 'pdf' | 'pptx'; content?: string; mimeType?: string; base64?: string; version?: string };
 
-/** A file of the Files tab's lists (get-opened-files): `exists` false for one that is gone. */
-export type ListedFile = { filePath: string; filename: string; displayPath: string; modified: string | null; exists: boolean };
+/** A file of the Files tab's lists (get-opened-files): `exists` false for one that is gone, or that does not answer (`unreachable`). */
+export type ListedFile = { filePath: string; filename: string; displayPath: string; modified: string | null; exists: boolean; unreachable?: boolean };
 
 /** get-opened-files, set-file-pinned, remove-opened-file: the opened files, most recent first, and the pinned files and project groups. */
 export type OpenedFilesAnswer = { opened: (ListedFile & { openedAt: string })[]; pinned: ListedFile[]; pinnedProjects: string[] };

@@ -32,7 +32,7 @@ const opened = () => new Promise((resolve) => setImmediate(resolve));
 
 /** An open-with over fakes: every file exists unless named in `missing`. */
 function setup({ missing = [] } = {}) {
-  const calls = { windows: [], saved: [], emitted: [], warned: [] };
+  const calls = { windows: [], saved: [], emitted: [], warned: [], told: [] };
   let state = openedFiles.normalizeOpenedFiles(null);
   const deps = {
     openedFiles: {
@@ -47,8 +47,10 @@ function setup({ missing = [] } = {}) {
     openFileWindow: (filePath, options) => { calls.windows.push([filePath, options]); return true; },
     emit: (channel) => calls.emitted.push(channel),
     log: { warn: (...args) => calls.warned.push(args) },
+    dialog: { showMessageBox: async (...args) => calls.told.push(args) },
+    mainWindow: null,
   };
-  return { openWith: createOpenWith(() => deps), calls };
+  return { openWith: createOpenWith(() => deps), calls, deps };
 }
 
 test('paths opened before ready wait, then open in order', async () => {
@@ -90,7 +92,7 @@ test('nothing to open does nothing', async () => {
   openWith.ready();
   openWith.open([]);
   await opened();
-  assert.deepEqual(calls, { windows: [], saved: [], emitted: [], warned: [] });
+  assert.deepEqual(calls, { windows: [], saved: [], emitted: [], warned: [], told: [] });
 });
 
 test('a failure while opening is logged, not thrown at what handed the file over', async () => {
@@ -103,4 +105,23 @@ test('a failure while opening is logged, not thrown at what handed the file over
   openWith.open(['/a.md']);
   await opened();
   assert.deepEqual(warned, [['[open-with] no settings']]);
+});
+
+test('what cannot be opened is told to the user, in the main window while there is one', async () => {
+  const { openWith, calls, deps } = setup({ missing: ['/gone.md', '/too.md'] });
+  openWith.ready();
+  openWith.open(['/gone.md']);
+  await opened();
+  deps.mainWindow = { isDestroyed: () => false };
+  openWith.open(['/gone.md', '/too.md', '/a.md']);
+  await opened();
+  deps.mainWindow = { isDestroyed: () => true };
+  openWith.open(['/too.md']);
+  await opened();
+  assert.deepEqual(calls.told, [
+    [{ type: 'warning', message: 'This item could not be opened', detail: '/gone.md\nmissing' }],
+    [{ isDestroyed: calls.told[1][0].isDestroyed }, { type: 'warning', message: 'These items could not be opened', detail: '/gone.md\nmissing\n\n/too.md\nmissing' }],
+    [{ type: 'warning', message: 'This item could not be opened', detail: '/too.md\nmissing' }],
+  ]);
+  assert.equal(calls.windows.length, 1);
 });

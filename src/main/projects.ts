@@ -29,6 +29,7 @@ import { BACKUP_DIR, PLAN_FILES, createPlanMigration, readPlanSteps } from './pl
 import type { PlanFile, PlanMigration } from './plan-migration';
 import type { PlanDb } from './plan-types';
 import { planLineText } from './remote-plan';
+import { ENV_SKIP_DIRS, listEnvFiles } from './env-files';
 // The CommonJS modules this one requires, typed by what it calls on them.
 type Result = Record<string, unknown>;
 type AsyncResult = (...args: unknown[]) => Promise<Result>;
@@ -127,9 +128,6 @@ const BRANCH_NAME_RE = /^(?!-)[A-Za-z0-9._\/-]+$/;
 const SLUG_MAX = 60;
 const FOLDER_MODES = new Set(['in-place', 'worktree']);
 const PROJECT_STATUSES = new Set(['active', 'done']);
-// A .env is a few lines; anything larger under that name is something else.
-const ENV_FILE_MAX_BYTES = 1024 * 1024;
-const ENV_SKIP_DIRS = new Set(['.git', 'node_modules', 'vendor', '.venv', 'venv']);
 
 interface ScheduleTimeApi {
   EVERY_VALUES: Set<unknown>;
@@ -1597,38 +1595,6 @@ async function attachFolder(id: string, spec: FolderSpec | null | undefined) {
 /** A sample file is listed but never picked by default: it is usually tracked already. */
 function isEnvSample(name: string) {
   return /^\.env\.(example|sample|template|dist)$/i.test(path.basename(name));
-}
-
-/**
- * The .env files recursively within a folder: `.env` and `.env.*`, sorted, files
- * only, as relative paths. Hidden directories, dependency folders and symlinks are skipped.
- * Big files are left out — a .env is a few lines, and anything large
- * under that name is something else.
- */
-function listEnvFiles(dir: unknown) {
-  const root = typeof dir === 'string' ? path.resolve(dir.trim()) : '';
-  if (!root || !isDirectory(root)) return [];
-  const names: string[] = [];
-  const pending = [''];
-  while (pending.length) {
-    const relativeDir = pending.pop()!;
-    let entries: fs.Dirent[];
-    try { entries = fs.readdirSync(path.join(root, relativeDir), { withFileTypes: true }); } catch { continue; }
-    for (const entry of entries) {
-      const relativePath = path.join(relativeDir, entry.name);
-      if (entry.isDirectory()) {
-        if (!entry.name.startsWith('.') && !ENV_SKIP_DIRS.has(entry.name)) pending.push(relativePath);
-        continue;
-      }
-      // Do not follow symlinks, including links to directories outside the repo.
-      if (!entry.isFile()) continue;
-      if (entry.name !== '.env' && !entry.name.startsWith('.env.')) continue;
-      try { if (fs.statSync(path.join(root, relativePath)).size > ENV_FILE_MAX_BYTES) continue; } catch { continue; }
-      names.push(relativePath);
-    }
-  }
-  names.sort();
-  return names;
 }
 
 /** The names the dialog ticks for the user: everything but the samples. */

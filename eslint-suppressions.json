@@ -3474,7 +3474,7 @@
       "count": 14
     },
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 9
+      "count": 8
     },
     "@typescript-eslint/no-require-imports": {
       "count": 19
@@ -3513,7 +3513,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 29
+      "count": 28
     },
     "max-lines": {
       "count": 1
@@ -3537,7 +3537,7 @@
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
-      "count": 13
+      "count": 12
     },
     "sonarjs/different-types-comparison": {
       "count": 2
@@ -3546,9 +3546,6 @@
       "count": 1
     },
     "sonarjs/hashing": {
-      "count": 1
-    },
-    "sonarjs/no-alphabetical-sort": {
       "count": 1
     },
     "sonarjs/no-nested-conditional": {

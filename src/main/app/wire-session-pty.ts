@@ -6,6 +6,8 @@
 // main.js's state is read through `get` when they run: `data` on each chunk,
 // `exit` when the PTY ends, `sessions` when an id is checked.
 
+import { attempt } from './steps';
+
 interface StatusReport {
   state?: string;
   [field: string]: unknown;
@@ -75,15 +77,6 @@ function guardListeners(pty: WiredSession['pty'], logOf: () => Log): WiredSessio
   };
 }
 
-/** One step of what follows a session's end. One that fails is logged, and the steps after it still run. */
-function step(log: Log, sessionId: string, what: string, run: () => void): void {
-  try {
-    run();
-  } catch (err) {
-    log.error(`[session] ${what} failed for ${sessionId}`, err);
-  }
-}
-
 /** What an ended session needs to be told that it is over. */
 interface Ended {
   sessionId: string;
@@ -99,11 +92,13 @@ interface Ended {
 function sessionEnded({ sessionId, session, exit, deps, log, isAnothers }: Ended): void {
   const { endSessionTools, closeMcpServer, detachMcpServer, appIsQuitting, activeSessions, emit, knowledge } = deps;
   const { exitCode, signal, lost } = exit;
+  // One step of what follows a session's end: one that fails is logged with the session's id (steps.ts), and the steps after it still run.
+  const step = (what: string, run: () => void): void => attempt(log, 'session', `${what} for ${sessionId}`, run);
   session.exited = true;
   // A `lost` one may still be running in herdr-core, and need them (hc-engine.js).
-  step(log, sessionId, 'ending its tools', () => { if (!lost) endSessionTools(session); });
+  step('ending its tools', () => { if (!lost) endSessionTools(session); });
   // Clean up MCP server. A `lost` one may still run: the bridge keeps its server.
-  step(log, sessionId, 'closing its IDE server', () => { if (lost) detachMcpServer(session.mcpServer); else closeMcpServer(session.mcpServer); });
+  step('closing its IDE server', () => { if (lost) detachMcpServer(session.mcpServer); else closeMcpServer(session.mcpServer); });
   session.mcpServer = null;
 
   const realId = session.realSessionId || sessionId;
@@ -113,7 +108,7 @@ function sessionEnded({ sessionId, session, exit, deps, log, isAnothers }: Ended
   // stop-session flag along rather than making it guess from the code.
   const stopRequested = !!session.stopRequested;
   const sendExit = (id: string) => {
-    if (!isAnothers(id)) step(log, sessionId, 'telling the window', () => emit('process-exited', id, exitCode, signal, stopRequested));
+    if (!isAnothers(id)) step('telling the window', () => emit('process-exited', id, exitCode, signal, stopRequested));
   };
   if (!appIsQuitting) {
     sendExit(realId);
@@ -127,7 +122,7 @@ function sessionEnded({ sessionId, session, exit, deps, log, isAnothers }: Ended
     if (activeSessions.get(id) === session) activeSessions.delete(id);
   }
   // What the session wrote in the project folder (plans, notes) gets into its graph.
-  if (!appIsQuitting && session.projectId) step(log, sessionId, 'its project graph', () => knowledge.sessionEnded(session.projectId as string));
+  if (!appIsQuitting && session.projectId) step('its project graph', () => knowledge.sessionEnded(session.projectId as string));
 }
 
 export interface WireDataDeps {

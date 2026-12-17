@@ -56,9 +56,10 @@ test('the end of a session runs every step of its cleanup, whichever of them fai
   assert.equal(w.session.exited, true);
   assert.equal(w.session.mcpServer, null);
   assert.equal(sessions.size, 0, 'it is forgotten under both of its ids');
-  assert.deepEqual(w.errors.map(text => /failed for s1/.test(text) && text.replace(/ for s1.*/, '')), [
-    '[session] ending its tools failed', '[session] closing its IDE server failed',
-    '[session] telling the window failed', '[session] telling the window failed', '[session] its project graph failed',
+  // The steps are logged as the others of the app are (steps.ts), with the session's id in the name.
+  assert.deepEqual(w.errors.map(text => text.replace(/ Error: .*/, '')), [
+    '[session] ending its tools for s1 failed', '[session] closing its IDE server for s1 failed',
+    '[session] telling the window for s1 failed', '[session] telling the window for s1 failed', '[session] its project graph for s1 failed',
   ]);
 });
 
@@ -67,7 +68,7 @@ test('a session that was lost keeps what it holds even when letting go of its ID
   w.listeners.exit({ exitCode: 1, lost: true });
   assert.equal(w.session.exited, true);
   assert.equal(w.errors.length, 1);
-  assert.match(w.errors[0], /closing its IDE server failed for s1.*bridge/);
+  assert.match(w.errors[0], /closing its IDE server for s1 failed.*bridge/);
 });
 
 test('an end that cannot even read the app state is logged, not thrown', () => {

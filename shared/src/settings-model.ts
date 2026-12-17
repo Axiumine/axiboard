@@ -13,7 +13,7 @@
 // (@axiboard/shared): no DOM, no Node.
 import * as SessionConfig from './session-config';
 import * as AppThemes from './app-themes';
-import { ACCENT_DEFAULT, ACCENT_PRESETS, CODE_FONT_CHOICES, UI_FONT_CHOICES } from './settings-choices';
+import { ACCENT_DEFAULT, ACCENT_PRESETS, CODE_FONT_CHOICES, SESSION_READ_CHOICES, UI_FONT_CHOICES } from './settings-choices';
 import type { AccentPreset, FieldChoice } from './settings-choices';
 
 type TabKey = 'computer' | 'application' | 'notifications' | 'agents' | 'editor' | 'knowledge' | 'improver';
@@ -148,6 +148,8 @@ const FIELDS: readonly SettingField[] = [
     help: 'With 1, a session started by another session cannot start more.', default: 2, folder: false, min: 1, max: 1000 },
   { key: 'agentSessionsMaxRunning', tab: 'agents', section: 'Sessions started by sessions', kind: 'int', label: 'Most sessions started by sessions running at once',
     help: 'Across all projects. Sessions you start yourself do not count.', default: 10, folder: false, min: 1, max: 1000 },
+  { key: 'agentSessionsRead', tab: 'agents', section: 'Sessions started by sessions', kind: 'choice', label: 'What sessions can read of other sessions',
+    help: 'What was said in them, and what their agents tell you. A session always sees the names and the state of those of its project.', default: 'squad', folder: false, choices: SESSION_READ_CHOICES },
   // The command guard (agent-guard.js), off unless turned on: Claude only.
   { key: 'agentSessionsGuard', tab: 'agents', section: 'Sessions started by sessions', kind: 'bool', label: 'Hold dangerous commands in Claude sessions started by sessions',
     help: 'Checks Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.', default: false, folder: false },
@@ -465,7 +467,7 @@ export {
   FIELDS,
   EDITOR_PREFS,
   APP_THEME_CHOICES,
-  UI_FONT_CHOICES,
+  UI_FONT_CHOICES, SESSION_READ_CHOICES,
   CODE_FONT_CHOICES,
   ACCENT_DEFAULT,
   ACCENT_PRESETS,

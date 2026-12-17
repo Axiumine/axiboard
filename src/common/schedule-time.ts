@@ -152,9 +152,9 @@ interface ScheduleTiming {
   function describeCron(cron: unknown): string {
     const preset = presetFromCron(cron);
     if (preset) return describeTiming(preset) + ' (from file)';
-    const parts = String(cron || '').trim().split(/\s+/);
-    if (parts.length === 5 && /^\*\/\d+$/.test(parts[0]) && parts.slice(1).every(p => p === '*')) {
-      return `every ${parts[0]!.slice(2)} minutes (from file)`;
+    const [minute = '', ...others] = String(cron || '').trim().split(/\s+/);
+    if (others.length === 4 && /^\*\/\d+$/.test(minute) && others.every(p => p === '*')) {
+      return `every ${minute.slice(2)} minutes (from file)`;
     }
     return `cron ${String(cron || '').trim()} (from file)`;
   }

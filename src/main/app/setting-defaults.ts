@@ -30,6 +30,8 @@ export const SETTING_DEFAULTS = {
   agentSessionsMaxChildren: 6,
   agentSessionsMaxDepth: 2,
   agentSessionsMaxRunning: 10,
+  // What a session may read of others: its squad, its project or all of them.
+  agentSessionsRead: 'squad',
   // The command guard of the Claude sessions they start (agent-guard.js): off,
   // and its rules empty for the built-in list.
   agentSessionsGuard: false,

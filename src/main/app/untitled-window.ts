@@ -18,7 +18,6 @@ import type { UntitledSaved } from '../../common/ipc/untitled-api';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { UntitledDeps, UntitledWindowsLike } from './untitled-types';
 
-const ASK_MS = 1000;
 /** How long a page has to say it got the question about its text, before the user is asked in its place. */
 const ACK_MS = 3000;
 /** After the user chose to wait, how many times as long until the question comes again. */
@@ -52,54 +51,26 @@ function isFolder(folder: unknown): folder is string {
   try { return typeof folder === 'string' && isAbsolute(folder) && statSync(folder).isDirectory(); } catch { return false; }
 }
 
-/** Where the user is, asked of the pages that know. */
-class FolderAsker {
-  private readonly waiting = new Map<number, (folder: unknown) => void>();
-  private asked = 0;
-  private readonly deps: UntitledDeps;
-
-  constructor(deps: UntitledDeps) {
-    this.deps = deps;
+/** The folder the user is in, asked of the pages that know. */
+async function startFolder({ isPlace, mainWindow, places, projectsRoot }: UntitledDeps, from: WebContents): Promise<string> {
+  const main = mainWindow();
+  const pages = new Set<WebContents>();
+  if (!from.isDestroyed() && isPlace(from)) pages.add(from);
+  if (main && !main.isDestroyed()) pages.add(main.webContents);
+  for (const page of pages) {
+    const { folder } = await places.ask(page);
+    if (isFolder(folder)) return folder;
   }
-
-  answer(id: number, folder: unknown): void {
-    this.waiting.get(id)?.(folder);
-    this.waiting.delete(id);
-  }
-
-  private ask(page: WebContents): Promise<unknown> {
-    this.asked += 1;
-    const id = this.asked;
-    return new Promise((resolve) => {
-      const timer = setTimeout(() => { this.answer(id, null); }, this.deps.askMs ?? ASK_MS);
-      this.waiting.set(id, (folder) => { clearTimeout(timer); resolve(folder); });
-      page.send('place-folder-asked', id);
-    });
-  }
-
-  async startFolder(from: WebContents): Promise<string> {
-    const { isPlace, projectsRoot } = this.deps;
-    const main = this.deps.mainWindow();
-    const pages = new Set<WebContents>();
-    if (!from.isDestroyed() && isPlace(from)) pages.add(from);
-    if (main && !main.isDestroyed()) pages.add(main.webContents);
-    for (const page of pages) {
-      const folder = await this.ask(page);
-      if (isFolder(folder)) return folder;
-    }
-    const root = projectsRoot();
-    return isFolder(root) ? root : homedir();
-  }
+  const root = projectsRoot();
+  return isFolder(root) ? root : homedir();
 }
 
 class UntitledWindows implements UntitledWindowsLike {
   private readonly open = new Map<WebContents, Untitled>();
-  private readonly folders: FolderAsker;
   private readonly deps: UntitledDeps;
 
   constructor(ipcMain: IpcMainLike, deps: UntitledDeps) {
     this.deps = deps;
-    this.folders = new FolderAsker(deps);
     ipcMain.on('set-untitled-dirty', ({ sender }: Asked, dirty: unknown) => {
       const file = this.open.get(sender);
       if (file) file.dirty = dirty === true;
@@ -107,7 +78,6 @@ class UntitledWindows implements UntitledWindowsLike {
     ipcMain.handle('save-untitled-file', ({ sender }: Asked, text: unknown) => this.save(sender, text));
     ipcMain.on('ack-untitled-close', ({ sender }: Asked) => { this.open.get(sender)?.acknowledge?.(); });
     ipcMain.on('answer-untitled-close', ({ sender }: Asked, goes: unknown) => { this.open.get(sender)?.answer?.(goes === true); });
-    ipcMain.on('answer-place-folder', (_event: Asked, id: number, folder: unknown) => { this.folders.answer(id, folder); });
   }
 
   /** The shortcut, in a page that was just made. */
@@ -208,7 +178,7 @@ class UntitledWindows implements UntitledWindowsLike {
   private async save(page: WebContents, text: unknown): Promise<UntitledSaved> {
     const file = this.open.get(page);
     if (!file) return { ok: false, error: 'This window has no untitled file.' };
-    const defaultPath = join(await this.folders.startFolder(file.from), `Untitled-${file.number}.md`);
+    const defaultPath = join(await startFolder(this.deps, file.from), `Untitled-${file.number}.md`);
     const { canceled, filePath } = await this.deps.dialog.showSaveDialog(file.win, { title: 'Save As', defaultPath, properties: ['createDirectory', 'showOverwriteConfirmation'] });
     if (canceled || !filePath) return { canceled: true };
     try { writeFileSync(filePath, String(text), 'utf8'); } catch (err) { return { ok: false, error: (err as Error).message }; }

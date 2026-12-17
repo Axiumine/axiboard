@@ -541,7 +541,7 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('place-folder-asked', handler);
     return () => ipcRenderer.removeListener('place-folder-asked', handler);
   },
-  answerPlaceFolder: (id, folder) => ipcRenderer.send('answer-place-folder', id, folder),
+  answerPlaceFolder: (id, folder, place) => ipcRenderer.send('answer-place-folder', id, folder, place),
   getInstallers: () => ipcRenderer.invoke('get-installers'),
   saveInstaller: (id, fields) => ipcRenderer.invoke('save-installer', id, fields),
   deleteInstaller: (id) => ipcRenderer.invoke('delete-installer', id),

@@ -39,6 +39,21 @@ test('the control core reads the sessions of a project, its tracks too, and whet
   assert.equal(projects.hasSessions('/nowhere'), false);
 });
 
+test('what the tools read of the app is what its window shows, asked of the same handlers', async () => {
+  const ctx = await fresh();
+  const { app } = control(ctx);
+  assert.deepEqual([app.unread(), app.alerts(), app.runningTasks(), app.notifications(), app.schedules()], [[], [], [], [], []]);
+  const { createSchedule, deleteSchedule } = require(h.src('projects.ts'));
+  const { schedule: { id } } = createSchedule({ name: 'Nightly', cwd: __dirname, prompt: 'Check it', every: 'day', enabled: false });
+  assert.deepEqual(app.schedules().map(({ name, paused }) => [name, paused]), [['Nightly', 'off']], 'and why it does not run');
+  deleteSchedule(id);
+  assert.deepEqual(app.findText({ query: 'nothing here', limit: 5 }), []);
+  assert.deepEqual(app.findText({ query: 'nor here', limit: 5 }), []);
+  assert.ok(Math.abs(app.now() - Date.now()) < 5000);
+  const harnesses = await app.ask('get-harnesses');
+  assert.ok(harnesses.some(({ id }) => id === 'claude'));
+});
+
 test('the last messages of a session are read from its transcript, none before it has one', async () => {
   const ctx = await fresh();
   const { readTail } = control(ctx);

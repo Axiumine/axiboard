@@ -13,6 +13,7 @@ const path = require('node:path');
 
 const { UntitledWindows } = require(paths.file('src/main/app/untitled-window.ts'));
 const { createFileWindow } = require(paths.file('src/main/app/file-window.ts'));
+const { PlaceAsker } = require(paths.file('src/main/app/place-asker.ts'));
 
 const soon = () => new Promise(resolve => { setImmediate(resolve); });
 
@@ -71,7 +72,7 @@ function setup(t, { places = {}, pick = null, defaultAck = false } = {}) {
     files, mainWindow: () => world.main,
     isPlace: page => page === world.session.webContents,
     isFor: (id, { key, metaKey }, page) => id === 'new-untitled-file' && key === 'N' && metaKey && page !== world.recording,
-    projectsRoot: () => projectsRoot, ...(defaultAck ? {} : { ackMs: 20 }), ...(Object.keys(places).length ? {} : { askMs: 20 }),
+    projectsRoot: () => projectsRoot, ...(defaultAck ? {} : { ackMs: 20 }), places: new PlaceAsker(ipcMain, Object.keys(places).length ? undefined : 20),
     dialog: {
       showSaveDialog: async (win, options) => { world.dialogs.push([win, options]); return world.pick ? { canceled: false, filePath: world.pick } : { canceled: true }; },
       // The box stays open until a test answers it, or its signal goes (as the real one does).

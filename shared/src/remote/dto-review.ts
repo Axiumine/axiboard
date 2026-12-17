@@ -389,6 +389,8 @@ export interface GlobalSettingsValues {
   agentSessionsMaxChildren: number;
   agentSessionsMaxDepth: number;
   agentSessionsMaxRunning: number;
+  /** Absent from a computer without it. */
+  agentSessionsRead?: 'squad' | 'project' | 'all';
   agentSessionsGuard: boolean;
   /** The guard's rules, one regular expression per line; '' for the built-in list. */
   agentSessionsForbid: string;

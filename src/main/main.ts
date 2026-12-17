@@ -18,11 +18,12 @@ import type { Harness, SessionRow } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
 import { backgroundThrottle, trackPageLoad, WINDOW_OPEN_SCRIPT } from './app/main-page';
 import { logLoad } from './app/page-load';
+import { PlaceAsker } from './app/place-asker';
 import { watchPages } from './app/page-crash';
 import { createScheduleClock } from './app/schedule-clock';
 import { attempt, runStartup, runSteps } from './app/steps';
 type OpenedFilesState = ReturnType<typeof import('./opened-files').normalizeOpenedFiles>;
-import type { CatalogLocalScanner, CbmClientModule, CbmLocatorModule, CommandCatalogOptions, DbModule, ElectronMain, GlobalSettings, HarnessesModule, KnowledgeModule, LauncherDeps, LaunchErrorOptions, ControlDeps, MainSession, ProcessOwner, ProjectSettings, ProjectWindowsDeps, ScheduleRunnerModule, SpawnPtyArgs, SessionIndexerModule, SidebarOptions } from './main-types';
+import type { CatalogLocalScanner, CbmClientModule, CbmLocatorModule, CommandCatalogOptions, DbModule, ElectronMain, GlobalSettings, HarnessesModule, KnowledgeModule, LauncherDeps, LaunchErrorOptions, MainSession, ProcessOwner, ProjectSettings, ProjectWindowsDeps, ScheduleRunnerModule, SpawnPtyArgs, SessionIndexerModule, SidebarOptions } from './main-types';
 
 const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, Notification, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session: electronSession, shell, ShareMenu, webContents } = require('electron') as ElectronMain;
 // Capture every IPC handler as it is registered, so the remote-access server
@@ -1322,12 +1323,13 @@ shortcuts.register(ipcMain);
 // --- A new untitled file, by its shortcut in any page (app/untitled-window.ts), and what is asked before unsaved text is lost (app/unsaved-close.ts) ---
 const { UntitledWindows } = require('./app/untitled-window') as import('./app/untitled-types').UntitledWindowsModule;
 const { UnsavedClose } = require('./app/unsaved-close') as import('./app/untitled-types').UnsavedCloseModule;
+const places = new PlaceAsker(ipcMain);
 /** The window a page is shown in. */
 const windowOfPage = (page: Electron.WebContents) => BrowserWindow.fromWebContents(page);
 const unsavedClose = new UnsavedClose({
   app, dialog, drafts, mainWindow: () => mainWindow, windowOf: windowOfPage, stay: () => { appIsQuitting = false; appUpdates.installStopped(); },
   untitled: new UntitledWindows(ipcMain, {
-    files: viewerWindows, dialog, mainWindow: () => mainWindow, isFor: shortcuts.isFor, projectsRoot: () => projects.projectsRoot(),
+    files: viewerWindows, dialog, places, mainWindow: () => mainWindow, isFor: shortcuts.isFor, projectsRoot: () => projects.projectsRoot(),
     isPlace: page => /^(session$|project-)/.test(String(windowPin.toolWindowKindOf(page))),
   }),
 });
@@ -1606,8 +1608,7 @@ const sessionLauncher = createSessionLauncher({
 });
 
 // --- Axiboard's tools for sessions (app/session-control-wiring.ts) ---
-// What a running session may do to others, and the MCP server through which
-// Claude and Codex ask for it. main.ts's state is read when something happens.
+// What a running session may do to others and see of the app. main.ts's state is read when something happens.
 
 /** Where the sessions' own MCP configs are (session-mcp-config.js). */
 function sessionMcpDir() {
@@ -1623,9 +1624,8 @@ const sessionTools = new (require('./app/session-control-wiring') as typeof impo
   app, log, db: dbModule, projects, activeSessions, sessionStates, launcher: sessionLauncher, emit, addSink, getSetting, setSetting, getHarness, buildProjectsFromCache,
   settingsFor: effectiveSettings, isCliEnabled: cli => !disabledHarnessIds().has(cli), mcpDir: sessionMcpDir,
   sessionsReady: () => sessionsReady, keptSessionIds: () => keptSessionIds, isQuitting: () => appIsQuitting,
-  stopSession: async id => getHandler('stop-session')!.fn(null, id) as Awaited<ReturnType<ControlDeps['stopSession']>>,
-  notify: (id, sent) => userNotifications.send(id, sent),
-  createWorktree: (projectId, spec) => createProjectWorktree(projectId, spec),
+  ask: (channel, ...args) => getHandler(channel)!.fn(null, ...args), taskManager, places, mainWindow: () => mainWindow, notices: () => sessionNotices.snapshot(), alerts: () => sessionAlerts.snapshot(),
+  notify: (id, sent) => userNotifications.send(id, sent), createWorktree: (projectId, spec) => createProjectWorktree(projectId, spec),
   claudeConfigFiles: () => claudeConfigFiles(), copyIncludesDecision: (...args) => claudeTrust.copyIncludesDecision(...args),
   async readMessages(sessionId, count, fold) {
     const row = getCachedSession(sessionId);

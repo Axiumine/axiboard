@@ -1002,11 +1002,8 @@
     "@typescript-eslint/no-base-to-string": {
       "count": 4
     },
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 4
+      "count": 3
     },
     "complexity": {
       "count": 3
@@ -2987,9 +2984,6 @@
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 8
-    },
-    "@typescript-eslint/require-await": {
-      "count": 1
     },
     "@typescript-eslint/unbound-method": {
       "count": 43

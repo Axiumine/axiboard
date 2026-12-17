@@ -53,3 +53,19 @@ export function currentFolder(): string | null {
   if (place?.kind === 'session') return place.session.projectPath ?? null;
   return place?.kind === 'project' ? place.project.root : null;
 }
+
+/** The sidebar's tabs by the names they have on screen, where the two differ. */
+const VIEWS: Record<string, string> = { memory: 'files' };
+
+function viewWithoutPlace(): string {
+  if (shown('settingsViewer')) return 'settings';
+  return shown('processViewer') ? 'task-manager' : VIEWS[app.activeTab] ?? app.activeTab;
+}
+
+/** What the window has in front, for the sessions that ask (read_axiboard). */
+export function placeInFront(): { view: string; sessionId?: string; projectId?: string; tab?: string } {
+  const place = currentPlace();
+  if (place?.kind === 'session') return { view: 'session', sessionId: place.session.sessionId };
+  if (place?.kind === 'project') return { view: 'project', projectId: place.project.id, tab: place.tab };
+  return { view: place ? 'projects' : viewWithoutPlace() };
+}

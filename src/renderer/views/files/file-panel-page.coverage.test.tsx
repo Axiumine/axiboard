@@ -16,6 +16,7 @@ const calls = vi.hoisted(() => ({
   remapFileActionPath: vi.fn<(...args: unknown[]) => string | null | undefined>(),
   remapFileActionRelative: vi.fn<(...args: unknown[]) => string | null | undefined>(),
   flashButtonText: vi.fn<(...args: unknown[]) => void>(),
+  flushViewerDrafts: vi.fn<() => boolean>(),
   applyProjectFileAction: vi.fn(),
   projectTreeReveal: vi.fn<(tab: unknown) => unknown>(),
   gitChangesConfirm: vi.fn(),
@@ -30,7 +31,7 @@ vi.mock('../viewer/file-actions', () => ({
   bindFileEntryMenu: calls.bindFileEntryMenu, openUnsupportedFile: calls.openUnsupportedFile, projectEntryPath: calls.projectEntryPath,
   remapFileActionPath: calls.remapFileActionPath, remapFileActionRelative: calls.remapFileActionRelative,
 }));
-vi.mock('../viewer/viewer-panel', () => ({ ViewerPanel: calls.ViewerPanel }));
+vi.mock('../viewer/viewer-panel', () => ({ ViewerPanel: calls.ViewerPanel, flushViewerDrafts: calls.flushViewerDrafts }));
 vi.mock('../viewer/viewer-toolbar', () => ({ flashButtonText: calls.flashButtonText }));
 vi.mock('../project-files/files-tab', () => ({ applyProjectFileAction: calls.applyProjectFileAction, projectTreeReveal: calls.projectTreeReveal }));
 vi.mock('../git-workspace/workspace', () => ({ gitChangesConfirm: calls.gitChangesConfirm }));
@@ -86,6 +87,8 @@ describe('page: the calls that go out', () => {
     const button = document.createElement('button');
     page.flashButtonText(button, 'Copied');
     expect(calls.flashButtonText).toHaveBeenCalledWith(button, 'Copied');
+    calls.flushViewerDrafts.mockReturnValueOnce(false);
+    expect(page.flushViewerDrafts()).toBe(false);
     const reveal = vi.fn();
     calls.projectTreeReveal.mockReturnValue(reveal);
     expect(page.projectTreeReveal({ path: '/root/a.ts' })).toBe(reveal);

@@ -310,21 +310,19 @@ function editedDiffText(tab: DiffCurrent): string | null {
 export async function handleDiffSave(): Promise<void> {
   const state = currentSessionId ? getSessionState(currentSessionId) : null;
   const tab = state?.currentTab;
-  if (!tab || tab.type !== 'diff' || !tab.editorView || !tab.filePath) return;
-
-  let content: string | null | undefined;
-  if (tab._diffMode === 'inline') {
-    content = page.diffEditorText(tab.editorView);
-  } else if (tab.editorView.b) {
-    content = page.diffEditorText(tab.editorView.b);
-  }
+  if (!tab || tab.type !== 'diff' || !tab.filePath) return;
+  const content = editedDiffText(tab);
   if (content == null) return;
 
-  const result = await api().saveFileForPanel(tab.filePath, content);
-  if (result.ok) {
-    const btn = diffToolbarEl?.querySelector<HTMLElement>('.fp-save-btn');
-    if (btn) page.flashButtonText(btn, 'Saved!');
+  let result: { ok?: boolean; error?: string };
+  try { result = await api().saveFileForPanel(tab.filePath, content); } catch (err) { result = { ok: false, error: (err as Error).message }; }
+  // A save that did not happen says so and why: the edited text stays in the diff.
+  if (!result.ok) {
+    alertOnTarget(result.error || 'Could not save the file.');
+    return;
   }
+  const btn = diffToolbarEl?.querySelector<HTMLElement>('.fp-save-btn');
+  if (btn) page.flashButtonText(btn, 'Saved!');
 }
 
 function handleDiffModeToggle(): void {
@@ -405,10 +403,7 @@ export function rekeyFilePanelState(oldId: string, newId: string): void {
   const state = filePanelState.get(oldId);
   if (state) {
     const replaced = filePanelState.get(newId);
-    if (replaced && replaced !== state) {
-      replaced.editors?.destroy();
-      removeSessionHost(replaced.editorHost);
-    }
+    if (replaced && replaced !== state) disposeState(replaced);
     filePanelState.delete(oldId);
     filePanelState.set(newId, state);
     state.editors?.setStorageKey(fileTabsKey(newId));
@@ -421,6 +416,24 @@ export function rekeyFilePanelState(oldId: string, newId: string): void {
       renderPanel(newId);
     }
   }
+}
+
+/** A state that goes: its diff, its file tabs (what is unsaved in them stays in the drafts) and their slot. */
+function disposeState(state: SessionState): void {
+  destroyCurrentTab(state);
+  state.editors?.destroy();
+  removeSessionHost(state.editorHost);
+}
+
+/**
+ * A session was closed: its panel's state goes with its tabs and diff, which kept them in memory for good. Not while
+ * text typed in a tab could not be written to its draft: that text is not thrown away.
+ */
+export function forgetFilePanelState(sessionId: string): void {
+  const state = filePanelState.get(sessionId);
+  if (!state || !page.flushViewerDrafts()) return;
+  disposeState(state);
+  filePanelState.delete(sessionId);
 }
 
 function sessionIdForState(state: SessionState, fallbackId: string | null): string | null {

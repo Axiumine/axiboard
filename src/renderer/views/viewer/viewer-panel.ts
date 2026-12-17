@@ -350,6 +350,8 @@ export class ViewerPanel {
   declare wrapMode: boolean;
   declare _watchedPath: string | null;
   declare _saving: boolean;
+  /** The notice shown says the last save did not happen. */
+  declare _saveFailed: boolean;
   declare _savedContent: string | null;
   declare _autosaveTimer: Timer | null;
   declare _openedContent: string | null;
@@ -1165,7 +1167,7 @@ export class ViewerPanel {
       this._showNotice(`Axiboard could not keep a copy of your unsaved changes (${result?.error || 'unknown error'}). Save the file.`);
       return false;
     }
-    if (!this._missing) this._hideNotice();
+    if (!this._missing && !this._saveFailed) this._hideNotice();
     this._draftStored = true;
     this._draftContent = content;
     this._shareDraft({ filePath: this.filePath, state: 'dirty', ...draft });
@@ -1220,13 +1222,16 @@ export class ViewerPanel {
     try { this._setEditorText(content); } finally { this._applyingShared = false; }
   }
 
-  _showNotice(text: string): void {
+  /** `failedSave`: the notice says the last save did not happen, which a draft being kept does not take down. */
+  _showNotice(text: string, failedSave = false): void {
+    this._saveFailed = failedSave;
     const { bars } = this._ui;
     // Each bar is put right under the toolbar: the last made is first.
     this._setUi({ bars: bars.includes('notice') ? bars : ['notice', ...bars], noticeText: text, noticeHidden: false });
   }
 
   _hideNotice(): void {
+    this._saveFailed = false;
     if (this._ui.bars.includes('notice')) this._setUi({ noticeHidden: true });
   }
 

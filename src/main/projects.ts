@@ -31,6 +31,7 @@ import type { PlanDb } from './plan-types';
 import { planLineText } from './remote-plan';
 import { writeFileThrough } from './atomic-write';
 import { ENV_SKIP_DIRS, listEnvFiles } from './env-files';
+import { makeFolder } from './made-folder';
 // The CommonJS modules this one requires, typed by what it calls on them.
 type Result = Record<string, unknown>;
 type AsyncResult = (...args: unknown[]) => Promise<Result>;
@@ -1338,6 +1339,17 @@ interface CreateProjectSpec {
   sharedBranch?: unknown;
 }
 
+/** The rows that go with a new project's own: its in-place folders, and the tracks of its template. */
+function insertProjectParts(row: ProjectInput, inPlace: Array<{ path: string }>, template: Template | null): void {
+  inPlace.forEach((f, i) => db.upsertProjectFolder({ projectId: row.id, path: f.path, mode: 'in-place', sortOrder: i }));
+  // A template's tracks start in the project folder and inherit the default CLI
+  // unless the template names one.
+  template?.tracks.forEach((t, i) => db.insertTrack({
+    id: crypto.randomUUID(), projectId: row.id, name: t.name, cwd: null,
+    cli: t.cli && isHarnessId(t.cli) ? t.cli : null, status: 'active', sortOrder: i, created: row.created,
+  }));
+}
+
 async function createProject(spec?: CreateProjectSpec | null) {
   const name = typeof spec?.name === 'string' ? spec.name.trim() : '';
   if (!spec || !name) return { error: 'Project name is required' };
@@ -1368,14 +1380,6 @@ async function createProject(spec?: CreateProjectSpec | null) {
   // are added after the row exists, since their path is only known once the
   // checkout is made.
   const inPlace = folders.filter(f => f.mode === 'in-place');
-  try {
-    fs.mkdirSync(root, { recursive: true });
-    const header = template ? applyTemplate(template, root, { name, slug, root }) : null;
-    writeProjectFiles(root, name, inPlace.map(f => f.path), header);
-  } catch (err) {
-    return { error: `Could not create ${root}: ${errMessage(err)}` };
-  }
-
   const now = new Date().toISOString();
   const row: ProjectInput = {
     id: crypto.randomUUID(), name, slug, root,
@@ -1384,16 +1388,17 @@ async function createProject(spec?: CreateProjectSpec | null) {
     branchName,
     created: now, modified: now,
   };
-  db.insertProject(row);
-  inPlace.forEach((f, i) => db.upsertProjectFolder({ projectId: row.id, path: f.path, mode: 'in-place', sortOrder: i }));
-  // A template's tracks start in the project folder and inherit the default CLI
-  // unless the template names one.
-  if (template) {
-    template.tracks.forEach((t, i) => db.insertTrack({
-      id: crypto.randomUUID(), projectId: row.id, name: t.name, cwd: null,
-      cli: t.cli && isHarnessId(t.cli) ? t.cli : null, status: 'active', sortOrder: i, created: now,
-    }));
+  // The folder and its row are made together: when a write or the row fails, the folder this call made is removed.
+  try {
+    makeFolder(root, () => {
+      const header = template ? applyTemplate(template, root, { name, slug, root }) : null;
+      writeProjectFiles(root, name, inPlace.map(f => f.path), header);
+      db.insertProject(row);
+    }, err => log.error?.(`[projects] could not remove ${root} after a failure`, err));
+  } catch (err) {
+    return { error: `Could not create ${root}: ${errMessage(err)}` };
   }
+  insertProjectParts(row, inPlace, template);
   projectCreated(row.id);
   for (const f of inPlace) folderChanged(row.id, { path: f.path, mode: 'in-place' }, 'attached');
 

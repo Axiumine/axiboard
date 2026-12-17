@@ -152,6 +152,21 @@ export function admits({ remoteAddress, given, key }: { remoteAddress?: string; 
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+/** The path and the access key an upgrade request asks for, or null when its address is not an address ("//", "///"). */
+function upgradeTarget(address: string | undefined): { pathname: string; key: string | null } | null {
+  try {
+    const url = new URL(address as string, 'http://x');
+    return { pathname: url.pathname, key: url.searchParams.get('k') };
+  } catch {
+    return null;
+  }
+}
+
+/** Answer a request that cannot become a socket, and end the connection once the answer is out. */
+function refuse(socket: Duplex, status: string): void {
+  socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`, () => socket.destroy());
+}
+
 export function createRemoteServer({ protocol, auth, api, log, appVersion, desktopName, accessKey = () => null, routes = () => ({}), onStatus = () => {}, onClientClosed = () => {} }: {
   protocol: RemoteProtocol;
   auth: ReturnType<typeof createRemoteAuth>;
@@ -270,15 +285,25 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
     ws.on('error', (err) => log.warn(`[remote] ${remote}: ${err.message}`));
   }
 
-  /** Whether an upgrade request may become a WebSocket: the socket's path, and the access key when there is one. */
+  /** Whether an upgrade request may become a WebSocket: a good address, the socket's path, and the access key when there is one. */
   function admit(req: http.IncomingMessage, socket: Duplex): boolean {
-    const url = new URL(req.url as string, 'http://x');
-    if (url.pathname !== WS_PATH) { socket.destroy(); return false; }
-    if (!admits({ remoteAddress: req.socket.remoteAddress, given: url.searchParams.get('k'), key: accessKey() })) {
-      log.warn(`[remote] ${req.socket.remoteAddress}: no access key`);
+    const from = req.socket.remoteAddress;
+    // Nothing listens to this socket's errors until the WebSocket takes it over, and an error nobody hears ends the app.
+    const onError = (err: Error): void => log.warn(`[remote] ${from}: ${err.message}`);
+    socket.on('error', onError);
+    const target = upgradeTarget(req.url);
+    if (!target) {
+      log.warn(`[remote] ${from}: bad request`);
+      refuse(socket, '400 Bad Request');
+      return false;
+    }
+    if (target.pathname !== WS_PATH) { socket.destroy(); return false; }
+    if (!admits({ remoteAddress: from, given: target.key, key: accessKey() })) {
+      log.warn(`[remote] ${from}: no access key`);
       socket.destroy();
       return false;
     }
+    socket.off('error', onError);
     return true;
   }
 

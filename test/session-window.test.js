@@ -669,7 +669,7 @@ function sessionWindow({ own = 'S1', live = [own], sessions = [own], states = []
     sessionWindowRun: async (name, args) => { log.push(['relay', name, plain(args)]); return name !== 'refused'; },
     getSessionStates: async () => states,
     setSessionWindowViewing: () => {},
-    onMoveSessionToWindow: on('moved'),
+    onMoveSessionToWindow: on('moved'), onRelayedStartFailed: on('startFailed'),
     onSessionOwnerChanged: on('owner'),
     onProcessExited: on('exited'),
     onTerminalReplayed: on('replayed'),

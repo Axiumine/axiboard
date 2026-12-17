@@ -234,6 +234,7 @@
   "handle read-session-tail",
   "handle refresh-stats",
   "handle reindex-graph",
+  "handle relayed-start-failed",
   "handle remote-access-cancel-pairing",
   "handle remote-access-list-devices",
   "handle remote-access-revoke-device",

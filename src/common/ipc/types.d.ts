@@ -70,7 +70,9 @@ export interface WindowApi extends CommandsApi, NotificationsApi, SentApi, Short
   openGitFileWindow(projectId?: unknown, repoPath?: unknown, file?: unknown): Promise<unknown>;
   openGitChangesWindow(projectId?: unknown, repoPath?: unknown): Promise<unknown>;
   runInMainWindow(name?: unknown, args?: unknown): Promise<unknown>;
-  onProjectWindowRun(callback: (name: unknown, args: unknown) => void): Unsubscribe;
+  onProjectWindowRun(callback: (name: unknown, args: unknown, windowId: unknown) => void): Unsubscribe;
+  relayedStartFailed(windowId?: unknown, sessionId?: unknown, error?: unknown): Promise<unknown>;
+  onRelayedStartFailed(callback: (sessionId: unknown, error: unknown) => void): Unsubscribe;
   openSessionWindow(sessionId?: unknown): Promise<unknown>;
   focusSessionWindow(sessionId?: unknown): Promise<unknown>;
   closeSessionWindow(sessionId?: unknown): Promise<unknown>;

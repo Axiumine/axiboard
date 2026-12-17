@@ -206,6 +206,7 @@ A session's page can hold other sessions beside it, in panes, as in tmux. **Spli
 
 - In the main window, the session's card, pane or terminal says "In its own window", with **Bring back** and **Show window**. A session you watch in its window is not marked unread. Improve prompt in the main window does not read the prompt of a session in its own window, whose place there still shows the screen it left with: improve it in its window.
 - Closing the window brings its sessions back to the main window, with the layout they had in it, at the main window's size even when they are not on screen there. A session that ends in its window closes the window when it was the last one.
+- A split or a new terminal made in a session window is started by the main window, which hands it over. When it does not start, the window says why at once, and a terminal's row there is not shown as running; a project's window does the same for a terminal it asks the main window to start.
 - Session windows close with the main window and are not opened again at the next start.
 
 ### IDE emulation and file preview (Claude only)

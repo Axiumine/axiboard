@@ -10,6 +10,7 @@ const stubs = vi.hoisted(() => {
     openSession: vi.fn(),
     wrapLaunchNewSession: vi.fn(),
     wrapOpenRawTerminalSession: vi.fn(),
+    startFailedElsewhere: vi.fn(),
     wrapShowSession: vi.fn(),
     wrapNavigateSession: vi.fn(),
     destroySession: vi.fn(),
@@ -25,7 +26,7 @@ const stubs = vi.hoisted(() => {
 });
 
 vi.mock('../../app/shell/open-session', () => ({ openSession: stubs.openSession, wrapLaunchNewSession: stubs.wrapLaunchNewSession }));
-vi.mock('../dialogs/session-launch', () => ({ wrapOpenRawTerminalSession: stubs.wrapOpenRawTerminalSession }));
+vi.mock('../dialogs/session-launch', () => ({ wrapOpenRawTerminalSession: stubs.wrapOpenRawTerminalSession, startFailedElsewhere: stubs.startFailedElsewhere }));
 vi.mock('../../terminal/terminal-manager', () => ({
   destroySession: stubs.destroySession,
   flushTerminalBuffer: stubs.flushTerminalBuffer,
@@ -249,6 +250,40 @@ test('a terminal that runs, or is being adopted, is reattached here; a new one i
   expect(open).toHaveBeenCalledTimes(4);
 });
 
+test('a start the main window could not do ends the one that waits for it at once, and says why', async () => {
+  w.api = { sessionWindowRun: vi.fn().mockResolvedValue(true) };
+  const launch = sw.relayToMainWindow('launchNewSession', []);
+  const terminal = sw.relayToMainWindow('openRawTerminalSession', [], 't1');
+  void sw.relayToMainWindow('launchNewSession', []);
+  // A terminal is known by its id: only its own start ends.
+  sw.relayedStartFailed('t1', 'no shell');
+  expect(await terminal).toBeNull();
+  expect(stubs.startFailedElsewhere).toHaveBeenLastCalledWith('t1', 'no shell');
+  expect(sw.sessionWindowRelays).toHaveLength(2);
+  // A session has none yet: the first start that waits for one ends, the way adopting one finds it.
+  sw.relayedStartFailed(null, 'claude not found');
+  expect(await launch).toBeNull();
+  expect(stubs.startFailedElsewhere).toHaveBeenLastCalledWith(null, 'claude not found');
+  expect(sw.sessionWindowRelays).toHaveLength(1);
+  // Nothing needs to have been waiting (it gave up): the reason is still shown, and the later one is left alone.
+  sw.relayedStartFailed('gone', 'late');
+  expect(stubs.startFailedElsewhere).toHaveBeenLastCalledWith('gone', 'late');
+  expect(sw.sessionWindowRelays).toHaveLength(1);
+});
+
+test('a launch or a terminal that fails in the main window answers at once, not after the relay time', async () => {
+  w.api = { sessionWindowRun: vi.fn().mockResolvedValue(true) };
+  const launching = sw.launchFromSessionWindow({ id: 'p' }, null, { focus: true });
+  const terminal = sw.terminalFromSessionWindow(vi.fn())({ sessionId: 't1' });
+  await vi.advanceTimersByTimeAsync(0);
+  sw.relayedStartFailed('t1', 'no shell');
+  sw.relayedStartFailed(null, 'claude not found');
+  await expect(launching).resolves.toBeUndefined();
+  await expect(terminal).resolves.toEqual({ ok: false, error: 'The main window did not start the terminal.' });
+  expect(stubs.showSession).not.toHaveBeenCalled();
+  expect(sw.sessionWindowRelays).toHaveLength(0);
+});
+
 function settleSpy(id: string | null) {
   const settle = vi.fn();
   sw.sessionWindowRelays.push({ id, timer: 0, settle });
@@ -380,9 +415,9 @@ test('without the preload\'s api only the body class is made', () => {
 });
 
 test('installing in a session window: the listeners of the window\'s own api and the replacements when the page is ready', async () => {
-  const handlers = {} as Record<'onTerminalReplayed' | 'onMoveSessionToWindow' | 'onSessionOwnerChanged' | 'onProcessExited', (...args: unknown[]) => void>;
+  const handlers = {} as Record<'onTerminalReplayed' | 'onMoveSessionToWindow' | 'onRelayedStartFailed' | 'onSessionOwnerChanged' | 'onProcessExited', (...args: unknown[]) => void>;
   const api: Api = {};
-  for (const name of ['onTerminalReplayed', 'onMoveSessionToWindow', 'onSessionOwnerChanged', 'onProcessExited'] as const) {
+  for (const name of ['onTerminalReplayed', 'onMoveSessionToWindow', 'onRelayedStartFailed', 'onSessionOwnerChanged', 'onProcessExited'] as const) {
     api[name] = vi.fn((cb: (...args: unknown[]) => void) => { handlers[name] = cb; });
   }
   w.api = api;
@@ -406,6 +441,11 @@ test('installing in a session window: the listeners of the window\'s own api and
   stubs.openSession.mockRejectedValue(new Error('no'));
   handlers.onMoveSessionToWindow('m');
   await vi.waitFor(() => expect(warn).toHaveBeenCalledWith('[session window] Could not adopt the session', 'm', expect.any(Error)));
+
+  const waiting = sw.relayToMainWindow('launchNewSession', []);
+  handlers.onRelayedStartFailed(null, 'no claude');
+  expect(await waiting).toBeNull();
+  expect(stubs.startFailedElsewhere).toHaveBeenCalledWith(null, 'no claude');
 
   handlers.onSessionOwnerChanged('m', 'terminal', true);
   expect(openSessions.get('m')?.shadow).toBeUndefined();

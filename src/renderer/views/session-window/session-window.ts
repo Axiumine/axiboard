@@ -55,7 +55,7 @@
 import { app, openSessions, sessionMap } from '../../app/shell/state';
 import { setSessionWindowInfo } from '../../app/shell/window-mode';
 import { openSession, wrapLaunchNewSession } from '../../app/shell/open-session';
-import { wrapOpenRawTerminalSession } from '../dialogs/session-launch';
+import { startFailedElsewhere, wrapOpenRawTerminalSession } from '../dialogs/session-launch';
 import type { LaunchNewSessionFn } from '../../app/shell/open-session';
 import { destroySession, flushTerminalBuffer, persistedTerminalSessions, showSession, wrapShowSession } from '../../terminal/terminal-manager';
 import { wrapNavigateSession } from '../grid/grid-view';
@@ -415,6 +415,12 @@ export async function adoptMovedSession(movedId: string): Promise<void> {
   else if (adopted && app.activeSessionId) placeTileSplit(app.activeSessionId, id);
 }
 
+/** relayed-start-failed: the main window could not start what this window asked for. The start that waits for it ends at once, and the reason is shown. */
+export function relayedStartFailed(sessionId: string | null, error: string): void {
+  startFailedElsewhere(sessionId, error);
+  sessionWindowRelays.find(relay => (sessionId ? relay.id === sessionId : !relay.id))?.settle(null);
+}
+
 /** Another window took a session shown here (the main window opened it): it leaves this window. */
 export function leaveSessionWindow(id: string): void {
   const entry = replayEntries().get(id);
@@ -481,6 +487,7 @@ export function installSessionWindow(): void {
   document.addEventListener('DOMContentLoaded', () => onSessionWindowPageReady(), { once: true });
   window.api.onMoveSessionToWindow(id => calls.adoptMovedSession(id as string)
     .catch(err => console.warn('[session window] Could not adopt the session', id, err)));
+  window.api.onRelayedStartFailed((id, error) => relayedStartFailed(id as string | null, error as string));
   window.api.onSessionOwnerChanged((id, _kind, mine) => { if (!mine) calls.leaveSessionWindow(id as string); });
   // One of its sessions ended: once the shell (ipc.ts) has dealt with it, a window left with none closes.
   window.api.onProcessExited(id => {

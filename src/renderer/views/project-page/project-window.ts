@@ -15,7 +15,7 @@ import { app, el } from '../../app/shell/state';
 import { projectWindow as stateProjectWindow, setProjectWindowInfo } from '../../app/shell/window-mode';
 import { wrapShowSession } from '../../terminal/terminal-manager';
 import { wrapSelectSession } from '../stopped-session/stopped-session';
-import { wrapOpenRawTerminalSession } from '../dialogs/session-launch';
+import { startFailedElsewhere, wrapOpenRawTerminalSession } from '../dialogs/session-launch';
 import { projectsUi } from '../projects/helpers-island';
 import type { ShellProject } from './shell-state';
 
@@ -88,6 +88,8 @@ export function installProjectWindow(): ProjectWindowInfo | null {
   setProjectWindowInfo(info as unknown as Record<string, unknown> | null);
   if (info) {
     document.body.classList.add('project-window');
+    // A raw terminal the main window could not start for this window: its row stops running, and the reason is shown here.
+    window.api.onRelayedStartFailed((sessionId, error) => startFailedElsewhere(sessionId as string | null, error as string));
     // Every script has run by now: their functions are replaced where they are
     // looked up, so every caller reaches the main window.
     document.addEventListener('DOMContentLoaded', () => {

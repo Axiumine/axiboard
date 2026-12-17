@@ -13,6 +13,8 @@ import { launchNewSession } from '../../app/shell/open-session';
 import { pollActiveSessions } from '../../app/shell/running';
 import { refreshSidebar } from '../../app/shell/sidebar-controls';
 import { app, openSessions, pendingSessions, sessionMap } from '../../app/shell/state';
+import type { PendingSession } from '../../app/shell/state';
+import { alertOnTarget } from '../../ui/overlay-target';
 import { createTerminalEntry, persistTerminalSession, showSession } from '../../terminal/terminal-manager';
 import { encodeProjectPath, harnessLabel } from '../../ui/utils';
 import { endTerminalReplay } from '../session-window/session-window';
@@ -215,6 +217,35 @@ export async function launchTerminalSession(project: LaunchProject, { show = tru
   const result = await launchCalls.openRawTerminalSession(session, { show });
   launchCalls.pollActiveSessions();
   return result?.ok ? sessionId : undefined;
+}
+
+/** What a raw terminal that did not start says when main gave no reason. */
+const TERMINAL_FAILED = 'The terminal did not start.';
+
+/**
+ * A start another window ran for this one failed (relayed-start-failed): its pending row is not running (a pending
+ * row counts as running until its terminal is closed, and no terminal is here to close), and the reason is shown
+ * where the user looks.
+ */
+export function startFailedElsewhere(sessionId: string | null, error: string): void {
+  const pending: (PendingSession & { exited?: boolean }) | undefined = sessionId ? pendingSessions.get(sessionId) : undefined;
+  if (pending) {
+    pending.exited = true;
+    refreshSidebar();
+  }
+  alertOnTarget(error);
+}
+
+/** The window that asked this one for a start hears at once that it failed: main hands it the session's id (or null) and the reason. */
+export function tellStartFailed(windowId: unknown, sessionId: string | null, error: string): void {
+  Promise.resolve(window.api.relayedStartFailed(windowId, sessionId, error))
+    .catch((reason: unknown) => reportError('step', reason, 'tell a window that its start failed'));
+}
+
+/** The answer of a raw terminal another window asked this one to start: when it did not start, that window hears why. */
+export function tellTerminalFailed(windowId: unknown, session: { sessionId?: string } | null | undefined, result: OpenTerminalResult | null | undefined): void {
+  if (result?.ok !== false) return;
+  tellStartFailed(windowId, session?.sessionId ?? null, result.error || TERMINAL_FAILED);
 }
 
 export function runtimeLabel(runtime?: string | null): string {

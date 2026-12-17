@@ -123,7 +123,16 @@
         "  </div>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "relayedStartFailed",
+          "args": [
+            "W3",
+            "T3",
+            "The terminal did not start."
+          ]
+        }
+      ],
       "log": [
         "openRawTerminalSession T3 {\"show\":false}"
       ],

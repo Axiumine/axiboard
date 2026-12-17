@@ -67,7 +67,12 @@ contextBridge.exposeInMainWorld('api', {
   openGitChangesWindow: (projectId, repoPath) => ipcRenderer.invoke('open-git-changes-window', projectId, repoPath),
   runInMainWindow: (name, args) => ipcRenderer.invoke('project-window-run', name, args),
   onProjectWindowRun: (callback) => {
-    ipcRenderer.on('project-window-run', (_event, name, args) => callback(name, args));
+    ipcRenderer.on('project-window-run', (_event, name, args, windowId) => callback(name, args, windowId));
+  },
+  // A start the main window ran for this window, and could not do: the window hears why (src/main/ipc/windows.ts).
+  relayedStartFailed: (windowId, sessionId, error) => ipcRenderer.invoke('relayed-start-failed', windowId, sessionId, error),
+  onRelayedStartFailed: (callback) => {
+    ipcRenderer.on('relayed-start-failed', (_event, sessionId, error) => callback(sessionId, error));
   },
   // A session in a window of its own (session-windows.js). ownerKind is 'main',
   // 'window' or 'returning' (its window closed: the main window takes it back);

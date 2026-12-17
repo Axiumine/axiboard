@@ -19,6 +19,7 @@ import * as host from './host';
 import { app, openSessions } from '../../app/shell/state';
 import { setProjectWindowInfo } from '../../app/shell/window-mode';
 import { api, entry, resetHostWorld, stubs, w } from './host.scenarios';
+import { callArg } from '../../../../testing/must';
 
 beforeEach(resetHostWorld);
 
@@ -269,13 +270,31 @@ test('a start asked for by a session window: the session starts here unseen and 
   const made = entry('new-id');
   stubs.launchNewSession.mockImplementation(() => { openSessions.set('new-id', made as never); return Promise.resolve('new-id'); });
   await host.runForSessionWindow('launchNewSession', [{ id: 'p' }, { runtime: 'claude' }, { focus: true, extra: 1 }], 'win1');
-  expect(stubs.launchNewSession).toHaveBeenCalledWith({ id: 'p' }, { runtime: 'claude' }, { focus: false, extra: 1 });
+  expect(stubs.launchNewSession.mock.calls[0]?.slice(0, 2)).toEqual([{ id: 'p' }, { runtime: 'claude' }]);
+  expect(callArg(stubs.launchNewSession, 0, 2)).toMatchObject({ focus: false, extra: 1 });
+  expect((callArg(stubs.launchNewSession, 0, 2) as { onFailed: unknown }).onFailed).toBeTypeOf('function');
   expect(made.unfitted).toBe(true);
   expect(api().moveSessionToWindow).toHaveBeenCalledWith('cur:new-id', 'win1');
 
   stubs.launchNewSession.mockClear();
   await host.runForSessionWindow('launchNewSession', [{ id: 'p' }], 'win1');
-  expect(stubs.launchNewSession).toHaveBeenCalledWith({ id: 'p' }, undefined, { focus: false });
+  expect(stubs.launchNewSession.mock.calls[0]?.slice(0, 2)).toEqual([{ id: 'p' }, undefined]);
+  expect(callArg(stubs.launchNewSession, 0, 2)).toMatchObject({ focus: false });
+  expect((callArg(stubs.launchNewSession, 0, 2) as { onFailed: unknown }).onFailed).toBeTypeOf('function');
+});
+
+test('a start that fails here is told to the window that asked for it, with its reason, and moves nothing', async () => {
+  stubs.launchNewSession.mockImplementation((_project, _options, { onFailed }: { onFailed(error: string): void }) => {
+    onFailed('claude not found');
+    return Promise.resolve(undefined);
+  });
+  await host.runForSessionWindow('launchNewSession', [{ id: 'p' }], 'win1');
+  expect(stubs.tellStartFailed).toHaveBeenCalledTimes(1);
+  expect(stubs.tellStartFailed).toHaveBeenCalledWith('win1', null, 'claude not found');
+  expect(api().moveSessionToWindow).not.toHaveBeenCalled();
+  stubs.launchNewSession.mockResolvedValue('new-id');
+  await host.runForSessionWindow('launchNewSession', [{ id: 'p' }], 'win1');
+  expect(stubs.tellStartFailed).toHaveBeenCalledTimes(1);
 });
 
 test('a start that gives no session, or a bad one, moves nothing', async () => {
@@ -292,12 +311,15 @@ test('a terminal asked for by a session window starts here, joins the lists and 
   stubs.openRawTerminalSession.mockResolvedValue({ ok: true });
   await host.runForSessionWindow('openRawTerminalSession', [{ sessionId: 'raw' }], 'w');
   expect(stubs.openRawTerminalSession).toHaveBeenCalledWith({ sessionId: 'raw' }, { show: false });
+  expect(stubs.tellTerminalFailed).toHaveBeenCalledWith('w', { sessionId: 'raw' }, { ok: true });
   expect(stubs.loadProjects).toHaveBeenCalledTimes(1);
   expect(api().moveSessionToWindow).toHaveBeenCalledWith('cur:raw', 'w');
 
   api().moveSessionToWindow.mockClear();
   stubs.openRawTerminalSession.mockResolvedValue({ ok: false });
   await host.runForSessionWindow('openRawTerminalSession', [{ sessionId: 'raw' }], 'w');
+  // The window that asked hears it did not open (tellTerminalFailed decides from the answer, and says why).
+  expect(stubs.tellTerminalFailed).toHaveBeenLastCalledWith('w', { sessionId: 'raw' }, { ok: false });
   await host.runForSessionWindow('openRawTerminalSession', [null], 'w');
   await host.runForSessionWindow('openRawTerminalSession', [{}], 'w');
   expect(api().moveSessionToWindow).not.toHaveBeenCalled();

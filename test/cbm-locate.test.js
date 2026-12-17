@@ -31,7 +31,12 @@ afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-const wait = (ms = 20) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+let reading = 0; // the reads in the background that have not ended
+/** Waits until nothing is read in the background any more, however slow the computer is. */
+async function settled() {
+  for (let quiet = 0; quiet < 10; quiet = reading ? 0 : quiet + 1) await new Promise((resolve) => setImmediate(resolve));
+}
 let stamp = 1_700_000_000;
 
 /** Writes a file so that it differs from what it was (its size and its time), as an update does. */
@@ -63,9 +68,11 @@ function rig({ configured = (bin) => bin.main, home = root } = {}) {
     execAsync: async (file) => {
       calls.async.push(file);
       running++;
+      reading++;
       state.maxRunning = Math.max(state.maxRunning, running);
       await wait(5);
       running--;
+      reading--;
       if (state.failAsync) throw new Error('spawn EACCES');
       return { stdout: `codebase-memory-mcp ${versions[file]}\n` };
     },
@@ -75,7 +82,9 @@ function rig({ configured = (bin) => bin.main, home = root } = {}) {
     },
     readAsync: async (file, encoding) => {
       calls.async.push(file);
+      reading++;
       await wait(5);
+      reading--;
       if (state.readFails) throw new Error('EACCES');
       return fs.readFileSync(file, encoding);
     },
@@ -103,7 +112,7 @@ test('a binary that changed is answered with the old version at once and the new
   assert.equal(locate().version, '0.13.0');
   assert.equal(locate().version, '0.13.0', 'asked again while it is read: no second read');
   assert.equal(calls.sync.length, 1);
-  await wait();
+  await settled();
   assert.deepEqual(calls.async, [bin.main]);
   assert.equal(locate().version, '0.14.0');
   assert.equal(calls.sync.length, 1);
@@ -128,7 +137,7 @@ test('what is read again, the binaries and the config, is read one at a time', a
   write(bin.other, 'other, updated');
   register(bin.main);
   locate();
-  await wait(60);
+  await settled();
   assert.deepEqual([...calls.async].sort(), [bin.main, bin.other, path.join(root, '.claude.json')].sort());
   assert.equal(state.maxRunning, 1);
 });
@@ -142,6 +151,9 @@ test('a binary that cannot run is no answer to keep: a fresh look runs it again,
   state.failSync = false;
   assert.equal(locate(), null, 'nor does it hear that the program is fine now');
   assert.equal(calls.sync.length, 1);
+  assert.equal(locate({ fresh: true }), null, 'the looks that follow at once do not each wait for it again');
+  assert.equal(calls.sync.length, 1);
+  state.now += 2000;
   assert.equal(locate({ fresh: true }).version, '0.13.0', 'a fresh look runs it again');
   assert.deepEqual(calls.sync, [bin.main, bin.main]);
   assert.equal(locate().version, '0.13.0', 'and what it found is kept');
@@ -155,13 +167,13 @@ test('a look from what was kept asks again for a binary that did not run, after 
   state.failSync = false;
   state.now += 29_999;
   assert.equal(locate(), null);
-  await wait();
+  await settled();
   assert.equal(calls.async.length, 0, 'not yet');
   state.now += 1;
   assert.equal(locate(), null, 'the answer for now is the one it has');
   assert.equal(locate(), null, 'asked again while it is read: no second read');
   assert.equal(calls.sync.length, 1, 'the thread did not run it');
-  await wait();
+  await settled();
   assert.deepEqual(calls.async, [bin.main]);
   assert.equal(locate().version, '0.13.0');
 });
@@ -173,16 +185,16 @@ test('a binary that still cannot run when it is asked again in the background wa
   assert.equal(locate(), null);
   state.now += 30_000;
   locate();
-  await wait();
+  await settled();
   assert.equal(locate(), null);
   state.now += 29_999;
   locate();
-  await wait();
+  await settled();
   assert.equal(calls.async.length, 1);
   state.now += 1;
   state.failAsync = false;
   locate();
-  await wait();
+  await settled();
   assert.deepEqual(calls.async, [bin.main, bin.main]);
   assert.equal(locate().version, '0.13.0');
 });
@@ -194,12 +206,12 @@ test('a binary that changed is asked again whether or not it ran before, and the
   write(bin.main, 'main, repaired');
   state.failSync = false;
   assert.equal(locate(), null, 'the answer for the old file, until the new one is read');
-  await wait();
+  await settled();
   assert.equal(locate().version, '0.13.0');
   write(bin.main, 'main, broken again');
   state.failAsync = true;
   locate();
-  await wait();
+  await settled();
   assert.equal(locate(), null);
   assert.equal(calls.async.length, 2);
 });
@@ -210,7 +222,7 @@ test('the registration of the agents is read again, in the background, when thei
   assert.deepEqual(locate(), { path: bin.main, source: 'agents', version: '0.13.0', ok: true });
   register(bin.other);
   assert.equal(locate().path, bin.main);
-  await wait();
+  await settled();
   assert.equal(calls.reads, 1);
   assert.equal(locate().path, bin.other);
   register(bin.main);
@@ -225,7 +237,7 @@ test('a config that cannot be read in the background is a config that registers 
   register(bin.other);
   state.readFails = true;
   locate();
-  await wait();
+  await settled();
   assert.equal(locate(), null);
 });
 

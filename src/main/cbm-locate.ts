@@ -22,6 +22,8 @@ import { promisify } from 'node:util';
 
 // A program that did not run is run again, by a look from what was kept, after this long.
 const FAILED_RETRY_MS = 30_000;
+/** How long a failure is an answer even for a fresh look: the calls that follow at once would each stop the app for the whole time-out. */
+const FAILED_REST_MS = 2000;
 
 interface Found { path: string; source: string; version: string; ok: boolean }
 interface Registered { name: string | undefined; command: string; args: string[] }
@@ -114,7 +116,8 @@ class Kept {
   version(fresh: boolean, bin: string, args: string[], options: childProcess.ExecFileSyncOptions): string | Buffer {
     const sig = this.#signature(bin);
     const kept = this.#versions.get(bin);
-    if (kept && !(fresh && (kept.sig !== sig || kept.output === null))) {
+    const again = kept && (kept.sig !== sig || (kept.output === null && this.#deps.now() - kept.at >= FAILED_REST_MS));
+    if (kept && !(fresh && again)) {
       if (this.#due(kept, sig)) {
         kept.asked = sig;
         this.#staleBinaries.add(bin);

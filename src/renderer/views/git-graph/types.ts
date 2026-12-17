@@ -114,6 +114,8 @@ export interface GgState {
   /** git init in the project folder running, or what it failed with. */
   projectFolderBusy?: boolean;
   projectFolderError?: string;
+  /** Try again running for a repository that was not read. */
+  unreadBusy?: boolean;
   selectedRepo: string | null;
   selectedRepos: string[];
   slices: Map<string, GgSlice>;

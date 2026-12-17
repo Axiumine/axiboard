@@ -15,7 +15,7 @@ import { pageDeps } from './page-deps';
 import {
   GG_INITIAL_LOAD, GG_LOAD_MORE, gitGraphAdoptPrimary, gitGraphApi, gitGraphCopySettings, gitGraphIsMulti,
   gitGraphLoadUiPrefs, gitGraphMirrorPrimary, gitGraphPrimaryRepo, gitGraphRepoName, gitGraphRepoTag, gitGraphSelectionKey, gitGraphShownRepos,
-  gitGraphSaveUiPrefs, gitGraphState, gitGraphSyncSlices, gitGraphTabState,
+  gitGraphSaveUiPrefs, gitGraphState, gitGraphSyncSlices, gitGraphTabState, gitGraphTakeSelection, gitGraphWhileShown,
 } from './state';
 import { createElement } from 'react';
 import { GitGraphReadingRepository, gitGraphClearForSelection, gitGraphPaint } from './paint';
@@ -106,7 +106,7 @@ export function gitGraphLoadGraph(project: GgProject, state: GgState, body: GgBo
   if (gitGraphIsMulti(state)) return gitGraphLoadMultiGraph(project, state, body, opts);
   if (state.slices && state.slices.size) state.slices.clear();
   const reset = opts.reset !== false;
-  if (reset) state.loadedKey = gitGraphSelectionKey(state);
+  if (reset) gitGraphTakeSelection(state);
   // A quiet reload (the working tree changed under an open graph) keeps the
   // rows on screen until the new ones arrive and reloads as many as were
   // loaded, so the table neither blanks nor jumps.
@@ -170,15 +170,15 @@ export function gitGraphLoadGraph(project: GgProject, state: GgState, body: GgBo
     // Remotes, repository settings and preferences don't change with the
     // working tree; a quiet reload leaves them (and their repaints) alone.
     if (reset && !quiet) {
-      gitGraphApi('getGitGraphRemotes', project.id, repo.path).then((r) => {
+      gitGraphApi('getGitGraphRemotes', project.id, repo.path).then(gitGraphWhileShown(state, repo.path, (r) => {
         state.remotes = (r && r.ok && r.remotes) || [];
         if (body.isConnected && gitGraphStillActive(project)) gitGraphPaint(project, state, body);
-      });
-      gitGraphApi('getGitGraphRepoConfig', project.id, repo.path).then((r) => {
+      }));
+      gitGraphApi('getGitGraphRepoConfig', project.id, repo.path).then(gitGraphWhileShown(state, repo.path, (r) => {
         if (!(r && r.ok)) return;
         pageDeps.gitGraphApplyRepoConfigToState(state, r.config);
         void pageDeps.gitGraphMaybePromptTrust(project, state, body, repo);
-      });
+      }));
       gitGraphApi('getGitGraphGlobalPreferences').then((r) => {
         if (r && r.ok) pageDeps.gitGraphApplyGlobalPrefsToState(state, r.preferences);
       });
@@ -351,7 +351,7 @@ export function gitGraphLoadMultiGraph(project: GgProject, state: GgState, body:
   gitGraphSyncSlices(state, repos);
   const slices = repos.map(r => state.slices.get(r.path)) as GgSlice[];
   const request = ++state.request;
-  if (reset) state.loadedKey = gitGraphSelectionKey(state);
+  if (reset) gitGraphTakeSelection(state);
 
   if (!reset) return gitGraphLoadMoreMulti(project, state, body, slices, request);
 

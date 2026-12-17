@@ -81,6 +81,8 @@ export interface ReplaceSuccess {
   skipped: Array<{ path: string; reason: string }>;
   /** It stopped before the end, out of time: the files and matches above are what it changed. */
   timedOut?: true;
+  /** It was ended while a write did not end, as one to a mount that does not answer: the last file may not have been written. */
+  lastFileUnsure?: true;
 }
 
 export type SearchResult = SearchSuccess | SearchFailure;
@@ -430,11 +432,15 @@ const running = new Map<string, { worker: WorkerThread; resolve: (result: Search
 const SEARCH_TIMEOUT_MS = 60 * 1000;
 // How long a worker that is still writing a file is given before it is asked again.
 const WRITE_WAIT_MS = 50;
+// How long a write that does not end (a mount that does not answer) is waited for, after the time of the replace is out.
+const WRITE_HANG_MS = 10 * 1000;
 
-/** What a replace answers when it was ended: the files and matches it had changed. */
-function endedReplace(gate: ReplaceGate): ReplaceSuccess {
+/** What a replace answers when it was ended: the files and matches it had changed; `hung` when a write was still under way. */
+function endedReplace(gate: ReplaceGate, hung: boolean): ReplaceSuccess {
   const { files, matches } = changesOf(gate);
-  return { ok: true, replaced: matches, files, skipped: [], timedOut: true };
+  const ended: ReplaceSuccess = { ok: true, replaced: matches, files, skipped: [], timedOut: true };
+  if (hung) ended.lastFileUnsure = true;
+  return ended;
 }
 
 function runInWorker(key: string | null, job: WorkerJob): Promise<SearchResult | ReplaceResult> {
@@ -455,10 +461,12 @@ function runInWorker(key: string | null, job: WorkerJob): Promise<SearchResult |
       resolve(result);
     };
     const worker = new Worker((require('./app-paths') as typeof import('./app-paths')).worker('search-files'), { workerData: job });
+    let waits = 0;
     const giveUp = () => {
-      // A replace is never ended in the middle of a write: it is asked to stop, and the write under way is waited for.
-      if (job.gate && !requestStop(job.gate)) { timer = setTimeout(giveUp, WRITE_WAIT_MS); return; }
-      finish(job.gate ? endedReplace(job.gate) : { ok: false, error: 'The search took too long' });
+      // A replace is not ended in the middle of a write: it is asked to stop, and the write under way is waited for, for a while.
+      const writing = !!job.gate && !requestStop(job.gate);
+      if (writing && waits < WRITE_HANG_MS / WRITE_WAIT_MS) { waits += 1; timer = setTimeout(giveUp, WRITE_WAIT_MS); return; }
+      finish(job.gate ? endedReplace(job.gate, writing) : { ok: false, error: 'The search took too long' });
       void worker.terminate();
     };
     timer = setTimeout(giveUp, SEARCH_TIMEOUT_MS + 5000);

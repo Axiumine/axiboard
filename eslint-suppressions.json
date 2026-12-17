@@ -1375,20 +1375,12 @@
       "count": 2
     }
   },
-  "src/main/app/terminal-io.ts": {
-    "no-empty": {
-      "count": 1
-    }
-  },
   "src/main/app/terminal-size.ts": {
     "@typescript-eslint/unbound-method": {
       "count": 1
     },
     "complexity": {
       "count": 1
-    },
-    "no-empty": {
-      "count": 2
     }
   },
   "src/main/app/web-window.ts": {

@@ -11,21 +11,29 @@
 // the person is at the phone, not at the computer. So a phone's request first
 // opens the file on libuv's threads (probeFile): a prompt waits there, the app
 // goes on, and the synchronous code runs once the file is reachable. The paths
-// are resolved off the main thread too, with a time limit (file-lookup.ts).
+// are resolved off the main thread too, with a time limit (file-lookup.ts): a
+// listed file that does not answer is told as that, never as one not listed.
 
 import fs from 'fs';
 import path from 'path';
 import { readProjectFileForPhone, saveProjectFile } from './remote-files';
-import { fileLookup, inTurns } from './file-lookup';
+import { fileLookup, inTurns, missed } from './file-lookup';
 
 type Failure = { ok: false; error: string; code?: string };
 
 const refused: Failure = { ok: false, error: 'Not a file of the Files tab' };
+const notPinnable = 'Only a file of the Files tab can be pinned';
 
-/** The file's real path; null when there is none, or when it does not answer. */
-async function realPath(filePath: unknown): Promise<string | null> {
-  if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) return null;
-  return fileLookup.run(filePath, () => fs.promises.realpath(filePath), { key: `real:${filePath}` }).catch(() => null);
+type Resolved = { real: string } | Failure;
+
+/** The file's real path, or why there is none: none to be had, or it does not answer now. */
+async function realPath(filePath: unknown): Promise<Resolved> {
+  if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) return refused;
+  try {
+    return { real: await fileLookup.run(filePath, () => fs.promises.realpath(filePath), { key: `real:${filePath}` }) };
+  } catch (err) {
+    return missed(err).unreachable ? { ok: false, code: 'ETIMEDOUT', error: 'The file cannot be reached now: try again' } : refused;
+  }
 }
 
 /** Opens and closes the file on libuv's threads: what macOS asks first is answered there. */
@@ -43,13 +51,14 @@ function unreachable(err: unknown): Failure {
   return { ok: false, error: (err as Error)?.message || String(err) };
 }
 
-/** The file's real path when `paths` hold it; null otherwise. */
-async function within(paths: readonly string[], filePath: unknown): Promise<string | null> {
-  const real = await realPath(filePath);
-  if (!real) return null;
+/** The file's real path when `paths` hold it; else why not. That a path does not answer is told only of one listed as asked. */
+async function within(paths: readonly string[], filePath: unknown): Promise<Resolved> {
+  const found = await realPath(filePath);
   // Listed as asked: the other files are not resolved, so one that does not answer is not waited for.
-  if (paths.some(listedPath => listedPath === filePath)) return real;
-  return (await Promise.all(paths.map(realPath))).includes(real) ? real : null;
+  if (paths.some(listedPath => listedPath === filePath)) return found;
+  if (!('real' in found)) return refused;
+  const listed = await Promise.all(paths.map(realPath));
+  return listed.some(other => 'real' in other && other.real === found.real) ? found : refused;
 }
 
 /**
@@ -57,11 +66,12 @@ async function within(paths: readonly string[], filePath: unknown): Promise<stri
  * the check a pin needs (`pinning`, the file to pin). A change's own answer,
  * which is slower, is not waited for by the next one.
  */
-function changesInTurn(canPin: (filePath: string) => Promise<boolean>) {
+function changesInTurn(pinRefusal: (filePath: string) => Promise<string | null>) {
   const turn = inTurns();
   return async (pinning: string | null, apply: () => unknown): Promise<unknown> => {
     const made = await turn(async () => {
-      if (pinning !== null && !(await canPin(pinning))) return { answer: { error: 'Only a file of the Files tab can be pinned' } };
+      const error = pinning === null ? null : await pinRefusal(pinning);
+      if (error !== null) return { answer: { error } };
       return { answer: apply() };
     });
     return made.answer;
@@ -78,25 +88,29 @@ export function createListedFiles({ listed, pinnable = () => [], probe = probeFi
   pinnable?: () => readonly string[];
   probe?: (filePath: string) => Promise<void>;
 }) {
-  const allowed = (filePath: unknown): Promise<string | null> => within(listed(), filePath);
   /** Whether a phone may pin this file: only one the opened or agent files already hold. */
-  const canPin = async (filePath: unknown): Promise<boolean> => !!(await within(pinnable(), filePath));
+  const canPin = async (filePath: unknown): Promise<boolean> => 'real' in await within(pinnable(), filePath);
+  const pinRefusal = async (filePath: string): Promise<string | null> => {
+    const found = await within(pinnable(), filePath);
+    if ('real' in found) return null;
+    return found.code === 'ETIMEDOUT' ? found.error : notPinnable;
+  };
 
   /** The real path once the file can be opened without waiting on the main thread, or why not. */
-  async function reachable(filePath: unknown): Promise<{ real: string } | Failure> {
-    const real = await allowed(filePath);
-    if (!real) return refused;
+  async function reachable(filePath: unknown): Promise<Resolved> {
+    const found = await within(listed(), filePath);
+    if (!('real' in found)) return found;
     try {
-      await probe(real);
+      await probe(found.real);
     } catch (err) {
       return unreachable(err);
     }
-    return { real };
+    return found;
   }
 
   return {
     canPin,
-    change: changesInTurn(canPin),
+    change: changesInTurn(pinRefusal),
     async read(filePath: unknown): Promise<ReturnType<typeof readProjectFileForPhone>> {
       const found = await reachable(filePath);
       if (!('real' in found)) return found;

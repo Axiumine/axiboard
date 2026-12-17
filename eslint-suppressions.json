@@ -3244,9 +3244,6 @@
   "src/main/opened-files.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 1
-    },
-    "no-empty": {
-      "count": 1
     }
   },
   "src/main/plan-migration.ts": {
@@ -7211,7 +7208,7 @@
       "count": 1
     },
     "sonarjs/no-nested-conditional": {
-      "count": 3
+      "count": 2
     },
     "sonarjs/prefer-read-only-props": {
       "count": 6
@@ -7283,9 +7280,6 @@
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 4
-    },
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 2
     },
     "@typescript-eslint/use-unknown-in-catch-callback-variable": {
       "count": 1

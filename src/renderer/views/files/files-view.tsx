@@ -32,13 +32,7 @@ import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { byIdInPage, queryInPage } from '../sidebar/owner-document';
 import { countOpenFiles, followEditorFiles, openFilesSignature } from './open-files';
 import type { OpenEditorFile } from './open-files';
-
-/** A file with unsaved changes (file-drafts.js, main.js list-drafts). */
-interface Draft {
-  filePath: string;
-  updatedAt: number;
-  exists: boolean;
-}
+import { draftsSignature, fileBaseName, lookAgain, unsavedFile, type Draft } from './not-answering';
 
 /** The bits of window.api this file calls whose answers it reads. */
 interface OpenedChange extends OpenedFiles {
@@ -88,8 +82,6 @@ const filterSelect = (): HTMLSelectElement | null => byIdInPage<HTMLSelectElemen
 /** The memory tab of the sidebar. */
 const memoryTab = (): Element | null => queryInPage('.sidebar-tab[data-tab="memory"]');
 
-const fileBaseName = (filePath: string): string => String(filePath || '').split(/[\\/]/).pop() || String(filePath || '');
-
 function isAgentFilePath(filePath: string): boolean {
   const data = cachedMemoryData;
   return [...(data.global?.files ?? []), ...(data.projects ?? []).flatMap(p => p.files)].some(f => f.filePath === filePath);
@@ -102,6 +94,8 @@ const errorMessage = (err: unknown): string => (err instanceof Error ? err.messa
 /** Load both lists and draw the tab. A new visit starts without a search. */
 export async function loadFiles({ keepSearch = false }: { keepSearch?: boolean } = {}): Promise<void> {
   if (!keepSearch) filesMatchIds = null;
+  // A draft's file that did not answer is looked up again too; the tab does not wait for it.
+  if (cachedDrafts.some(draft => draft.unreachable)) void loadDrafts();
   const [memories, opened] = await Promise.all([
     (window.api.getMemories() as Promise<AgentFiles | null>).catch(() => null),
     (window.api.getOpenedFiles() as Promise<OpenedFiles | null>).catch(() => null),
@@ -291,15 +285,8 @@ function showProjectGroupMenu({ key, pinned, shownPinned }: ProjectGroup, positi
 
 /** A file with unsaved changes: opening it shows them, also when the file itself is gone. */
 function unsavedRow(draft: Draft): RowModel {
-  const file: FileEntry = {
-    filePath: draft.filePath, filename: fileBaseName(draft.filePath),
-    displayPath: draft.filePath, modified: draft.updatedAt, exists: true,
-  };
-  return {
-    file,
-    kind: { agent: isAgentFilePath(draft.filePath), opened: false, pinned: isPinnedFilePath(draft.filePath) },
-    ...(draft.exists ? {} : { meta: 'File not found · changes kept' }),
-  };
+  const { filePath } = draft;
+  return { ...unsavedFile(draft), kind: { agent: isAgentFilePath(filePath), opened: false, pinned: isPinnedFilePath(filePath) } };
 }
 
 /** A click on a row: select with Ctrl/Cmd or Shift, else open it (or offer to remove it when it is gone). */
@@ -307,8 +294,15 @@ function clickFileRow({ file, kind }: RowModel, groupKey: string, e: ReactMouseE
   if (e.ctrlKey || e.metaKey || e.shiftKey) { selectFileRow(file.filePath, groupKey, e.shiftKey); return; }
   clearFilesSelection();
   filesSelectionAnchor = file.filePath;
+  if (file.unreachable) { whenReached(file.filePath, row => clickFileRow(row, groupKey, e), groupKey); return; }
   if (file.exists === false) { void offerRemoveMissing(file, { opened: kind.opened, pinned: kind.pinned, listed: kind.listed }); return; }
   void openFileHere(file.filePath);
+}
+
+/** A row that did not answer, looked up again: `then` with it, as it is now, once it answers. */
+function whenReached(filePath: string, then: (row: RowModel) => unknown, groupKey?: string): void {
+  const reload = (): Promise<unknown> => Promise.all([loadFiles({ keepSearch: true }), loadDrafts()]);
+  void lookAgain(filePath, { reload, groups: () => shownGroups }, groupKey).then(row => row && then(row));
 }
 
 function contextFileRow({ file, kind }: RowModel, e: ReactMouseEvent<HTMLElement>): void {
@@ -341,8 +335,7 @@ const filesListActions: FilesListActions = {
 async function loadDrafts(): Promise<void> {
   const drafts = await (window.api.listDrafts() as Promise<Draft[] | null>).catch(() => null);
   if (!Array.isArray(drafts)) return;
-  const paths = (list: Draft[]): string => list.map(d => d.filePath).join('\n');
-  const changed = paths(drafts) !== paths(cachedDrafts);
+  const changed = draftsSignature(drafts) !== draftsSignature(cachedDrafts);
   cachedDrafts = drafts;
   memoryTab()?.classList.toggle('has-unsaved', drafts.length > 0);
   if (changed && page.activeTab() === 'memory') renderFiles(filesMatchIds);
@@ -362,9 +355,12 @@ async function offerRemoveMissing(file: FileEntry, { opened, pinned, listed }: {
 function showFileMenu(file: FileEntry, { opened, pinned, missing, listed, pins }: RowKind & { missing: boolean }, position: MenuPosition): void {
   const revealLabel = window.api.platform === 'darwin' ? 'Reveal in Finder'
     : window.api.platform === 'win32' ? 'Show in Explorer' : 'Show in folder';
+  // One that did not answer is looked up again first: opened as it is, it could hang the app.
+  const gone = missing && !file.unreachable;
+  const opens = (open: (filePath: string) => unknown) => (): unknown => (file.unreachable ? whenReached(file.filePath, () => open(file.filePath)) : open(file.filePath));
   const items: MenuItem[] = [
-    { label: 'Open here', icon: FILES_ICONS.here(14), disabled: missing, onClick: () => openFileHere(file.filePath) },
-    { label: 'Open in new window', icon: page.icons().popOut(14), disabled: missing, onClick: () => openFileInWindow(file.filePath) },
+    { label: 'Open here', icon: FILES_ICONS.here(14), disabled: gone, onClick: opens(openFileHere) },
+    { label: 'Open in new window', icon: page.icons().popOut(14), disabled: gone, onClick: opens(openFileInWindow) },
     { sep: true },
     { label: pinned ? 'Unpin' : 'Pin to the top', icon: page.starIconSvg(!pinned, 14), onClick: () => toggleFilePinned(file.filePath, !pinned) },
   ];

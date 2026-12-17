@@ -43,6 +43,14 @@ describe('isSessionRunning', () => {
     expect(isSessionRunning('dead')).toBe(false);
   });
 
+  test('a pending session whose start failed, its terminal closed, does not', () => {
+    fakeEnv.pendingSessions.set('failed', {});
+    fakeEnv.openSessions.set('failed', { closed: true });
+    expect(isSessionRunning('failed')).toBe(false);
+    fakeEnv.openSessions.set('failed', { closed: false });
+    expect(isSessionRunning('failed')).toBe(true);
+  });
+
   test('any other session does not', () => {
     expect(isSessionRunning('none')).toBe(false);
   });

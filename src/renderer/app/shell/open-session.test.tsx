@@ -99,6 +99,64 @@ afterEach(() => {
   delete (window as unknown as { api?: unknown }).api;
 });
 
+describe('an agent session that fails to start', () => {
+  const failed = { sessionId: 'f1', projectPath: '/p' } as AppSession;
+
+  /** createTerminalEntry as the real one: the entry is the session's from the moment it is made. */
+  function registered() {
+    const entry = entryDouble();
+    doubles.createTerminalEntry.mockImplementation((made: { sessionId: string }) => {
+      openSessions.set(made.sessionId, entry as never);
+      return entry;
+    });
+    return entry;
+  }
+
+  beforeEach(() => {
+    api.openTerminal.mockResolvedValue({ ok: false, error: 'no CLI' });
+    doubles.resolveDefaultSessionOptions.mockResolvedValue({});
+  });
+
+  it('is shown to the one who launched it, with the reason in it, and its row is drawn again', async () => {
+    const entry = registered();
+    expect(await open.launchNewSession({ projectPath: '/p' })).toBeUndefined();
+    const [id] = [...openSessions.keys()];
+    expect(entry.terminal.write).toHaveBeenCalledWith('\r\nError: no CLI\r\n');
+    expect(doubles.showSession.mock.calls).toEqual([[id]]);
+    // Once for the pending row, once more for its start that failed.
+    expect(doubles.refreshSidebar).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not take the screen when it was launched unseen', async () => {
+    registered();
+    await open.launchNewSession({ projectPath: '/p' }, null, { focus: false });
+    expect(doubles.showSession).not.toHaveBeenCalled();
+    expect(doubles.refreshSidebar).toHaveBeenCalledTimes(2);
+  });
+
+  it('is not shown when its row was closed while it started', async () => {
+    registered();
+    api.openTerminal.mockImplementation(() => {
+      openSessions.clear();
+      return Promise.resolve({ ok: false, error: 'no CLI' });
+    });
+    await open.launchNewSession({ projectPath: '/p' });
+    expect(doubles.showSession).not.toHaveBeenCalled();
+  });
+
+  it('is shown when a resume of it fails, but not when the one who asked says the reason itself', async () => {
+    registered();
+    expect(await open.openSession(failed)).toEqual({ ok: false, error: 'no CLI' });
+    expect(doubles.showSession.mock.calls).toEqual([['f1']]);
+    openSessions.clear();
+    doubles.showSession.mockClear();
+    await open.openSession(failed, null, { showFailure: false });
+    expect(doubles.showSession).not.toHaveBeenCalled();
+    // It has no pending row: nothing counted it as running, and there is nothing to draw again.
+    expect(doubles.refreshSidebar).not.toHaveBeenCalled();
+  });
+});
+
 describe('launchNewSession', () => {
   it('shows a pending row at once, opens the terminal and shows the new session', async () => {
     const entry = entryDouble();

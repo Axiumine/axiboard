@@ -9,6 +9,7 @@ import { execFile, spawn } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { createRemoteAccessRun } from './remote-access-run';
 import type { AlertSettings } from './app/session-alert-wiring-types';
 import type { BrowserWindow as BrowserWindowType, MenuItemConstructorOptions, WindowOpenHandlerResponse } from 'electron';
 import type { HcEngine } from './hc-engine';
@@ -1975,34 +1976,17 @@ function remoteAccessStatus(status = remoteServer.status()) {
   return { enabled, port, paired: remoteAuth.listDevices().length, running: status.running, error: status.error, clients: status.clients || [], tunnels: remoteTunnels.status() };
 }
 
-// A port held by another program, or by another copy of the app,
-// frees up when that one quits. While access is switched on, keep trying,
-// so paired phones get back in without anyone touching the switch.
-const REMOTE_RETRY_MS = 5000;
-let remoteRetryTimer: ReturnType<typeof setTimeout> | null = null;
-
-async function startRemoteAccess() {
-  clearTimeout(remoteRetryTimer as NodeJS.Timeout);
-  remoteRetryTimer = null;
-  const started = await remoteServer.start(remoteAccessSettings().port);
-  if (started.running) {
-    remoteTunnels.start();
-  } else if (remoteAccessSettings().enabled && /already in use/.test(started.error || '')) {
-    remoteRetryTimer = setTimeout(() => {
-      if (remoteAccessSettings().enabled && !remoteServer.status().running) startRemoteAccess();
-    }, REMOTE_RETRY_MS);
-    remoteRetryTimer.unref?.();
-  }
-  return started;
-}
+// The server and the tunnels together, with the retry while the port is held
+// by another program (remote-access-run.ts).
+const remoteRun = createRemoteAccessRun({ server: remoteServer, tunnels: remoteTunnels, settings: remoteAccessSettings });
+const startRemoteAccess = remoteRun.start;
 
 async function setRemoteAccessEnabled(enabled: boolean) {
   setSetting('remoteAccess', { ...remoteAccessSettings(), enabled });
   if (enabled) {
     await startRemoteAccess();
   } else {
-    clearTimeout(remoteRetryTimer as NodeJS.Timeout);
-    remoteRetryTimer = null;
+    remoteRun.cancel();
     remoteAuth.cancelPairing();
     remoteTunnels.stop();
     await remoteServer.stop();
@@ -2013,6 +1997,7 @@ async function setRemoteAccessEnabled(enabled: boolean) {
 // Remote access's handlers (ipc/remote.ts).
 require('./ipc/remote').register(ipcMain, () => ({
   remoteAccessStatus, setRemoteAccessEnabled, remoteAccessSettings, setSetting, remoteServer, remoteTunnels, remoteAuth,
+  moveRemoteAccess: remoteRun.moveTo,
   reachableAddresses, os, pairingLink, desktopName, qrcode, emit,
 }));
 

@@ -2987,7 +2987,7 @@
       "count": 1
     },
     "@typescript-eslint/no-floating-promises": {
-      "count": 3
+      "count": 2
     },
     "@typescript-eslint/no-misused-promises": {
       "count": 1
@@ -2999,7 +2999,7 @@
       "count": 189
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 20
+      "count": 19
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 4

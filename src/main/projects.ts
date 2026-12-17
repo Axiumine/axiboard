@@ -3100,13 +3100,13 @@ async function initProjectGit(projectId: string) {
 }
 
 /** Detailed, read-only Git information for the project's repositories (projectGitFolders). */
-async function projectGitInfo(projectId: string) {
+async function projectGitInfo(projectId: string, { patient = false }: { patient?: boolean } = {}) {
   const folders = projectGitFolders(projectId);
   if (folders[0] && folders[0].project) {
     const project = db.getProject(projectId);
     if (project) ensureProjectGitignore(project);
   }
-  const repositories = await readRepositories(folders, { projectLabel: PROJECT_REPO_LABEL, read: git.snapshot });
+  const repositories = await readRepositories(folders, { projectLabel: PROJECT_REPO_LABEL, read: git.snapshot, patient });
   // Whether the project folder is a repository: the History offers git init there when it is not.
   const { path: rootPath, git: rootGit } = projectFolderGit(projectId);
   return { ok: true, repositories, projectFolder: { path: rootPath, git: rootGit } };

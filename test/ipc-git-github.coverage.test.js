@@ -47,7 +47,7 @@ function gitWorld({ choice = { response: 1 }, saved = { canceled: false, filePat
 const GIT_CASES = [
   ['get-project-git-status', [1, { a: 1 }], 'folderGitStatus', [1, { a: 1 }]],
   ['get-project-git-status', [1], 'folderGitStatus', [1, {}]],
-  ['get-project-git-info', [1], 'projectGitInfo', [1]],
+  ['get-project-git-info', [1], 'projectGitInfo', [1, { patient: true }]],
   ['init-project-folder-git', [1], 'initProjectGit', [1]],
   ['get-project-git-diff', [1, '/f', 'a.txt', 'staged'], 'projectGitDiff', [1, '/f', 'a.txt', 'staged']],
   ['stage-project-git-files', [1, '/f', ['a'], 1], 'stageProjectGitFiles', [1, '/f', ['a'], true]],
@@ -111,6 +111,12 @@ for (const [channel, args, method, expected] of GIT_CASES) {
     assert.deepEqual(calls, [[method, expected]]);
   });
 }
+
+test('a phone, whose call has no event, is not made to wait for a slow repository', async () => {
+  const { ipc, calls } = gitWorld();
+  await ipc.handlers.get('get-project-git-info')(null, 1);
+  assert.deepEqual(calls, [['projectGitInfo', [1, { patient: false }]]]);
+});
 
 test('discarding untracked files hands the project a trash that moves them to the system Trash', async () => {
   const { ipc, calls, trashed } = gitWorld();

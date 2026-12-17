@@ -59,7 +59,7 @@ test('a repository that cannot be read has an entry that says why, and the other
 
 const { readRepositories, OVERVIEW_WAIT_MS } = require(srcPaths.file('git-overview'));
 
-const read = (folders, reader, waitMs) => readRepositories(folders, { projectLabel: 'project', read: reader, waitMs });
+const read = (folders, reader, waitMs, patient) => readRepositories(folders, { projectLabel: 'project', read: reader, waitMs, patient });
 const snapshot = (branch) => ({ git: true, branch });
 
 /** A read that ends only when the test says so, and how often it was started. */
@@ -126,4 +126,90 @@ test('a late read that fails is read anew the next time', async () => {
   assert.equal(stalled.started, 2);
   stalled.resolve(snapshot('back'));
   assert.equal((await after)[0].branch, 'back');
+});
+
+/** Reads that each end when the test says so: `ends[n]` is the nth one's. */
+function heldReads() {
+  const ends = [];
+  return { ends, reader: () => new Promise((resolve, reject) => { ends.push({ resolve, reject }); }) };
+}
+
+/** The clock of the reads, moved by hand, and the timers with it. */
+function clock(t) {
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  return async (ms) => { now += ms; t.mock.timers.tick(ms); await new Promise((resolve) => setImmediate(resolve)); };
+}
+
+const SLOW = [{ path: '/slow/large' }];
+const LATE = 'git did not answer within 15 s';
+
+test('a repository that takes longer every time is late once for the window, and is waited for from then on', async (t) => {
+  const after = clock(t);
+  const held = heldReads();
+  const first = read(SLOW, held.reader, undefined, true);
+  await after(15_000);
+  assert.equal((await first)[0].error, LATE);
+  await after(9_000);
+  held.ends[0].resolve(snapshot('first'));
+  await after(60_000);
+
+  for (const branch of ['second', 'third']) {
+    const next = read(SLOW, held.reader, undefined, true);
+    await after(24_000);
+    held.ends.at(-1).resolve(snapshot(branch));
+    assert.equal((await next)[0].branch, branch, 'read anew, and given the time it needs');
+  }
+  assert.equal(held.ends.length, 3);
+
+  // It stops answering: twice its time, once, then the usual wait, and one read for all who ask.
+  const gone = read(SLOW, held.reader, undefined, true);
+  await after(48_000);
+  assert.equal((await gone)[0].error, 'git did not answer within 48 s');
+  const again = read(SLOW, held.reader, undefined, true);
+  await after(15_000);
+  assert.equal((await again)[0].error, LATE);
+  assert.equal(held.ends.length, 4);
+});
+
+test('a phone, which drops what takes longer, has the usual wait for a slow repository, and gets the read under way', async (t) => {
+  const after = clock(t);
+  const held = heldReads();
+  const folders = [{ path: '/slow/phone' }];
+  const window = read(folders, held.reader, 20_000, true);
+  await after(18_000);
+  held.ends[0].resolve(snapshot('known'));
+  await window;
+
+  const phone = read(folders, held.reader);
+  await after(15_000);
+  assert.equal((await phone)[0].error, LATE);
+  const retried = read(folders, held.reader);
+  await after(3_000);
+  held.ends[1].resolve(snapshot('late'));
+  assert.equal((await retried)[0].branch, 'late');
+  assert.equal(held.ends.length, 2, 'the phone did not start a second read');
+});
+
+test('a read that hangs is nobody’s to wait for once a newer one has answered', async (t) => {
+  const after = clock(t);
+  for (const [path, order] of [['/slow/before', 'the newer answers before the other is late'], ['/slow/after', 'the newer answers after']]) {
+    const held = heldReads();
+    const folders = [{ path }];
+    const hangs = read(folders, held.reader);
+    await after(10_000);
+    const newer = read(folders, held.reader);
+    if (path === '/slow/before') held.ends[1].resolve(snapshot('newer'));
+    await after(5_000);
+    assert.equal((await hangs)[0].error, LATE);
+    held.ends[1].resolve(snapshot('newer'));
+    assert.equal((await newer)[0].branch, 'newer');
+    const next = read(folders, held.reader);
+    held.ends[2]?.resolve(snapshot('next'));
+    assert.equal((await next)[0].branch, 'next', order);
+    // The one that hung ends at last, and changes nothing.
+    held.ends[0].resolve(snapshot('old'));
+    await after(0);
+  }
 });

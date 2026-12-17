@@ -8,8 +8,12 @@
 // past that the phone drops the whole answer. Git's own limits (git-exec.ts)
 // are longer and stay: a late read goes on until it ends or one of them ends
 // it, and whoever asks for the same folder meanwhile waits for that read
-// instead of starting a second one. So trying again gets what a large
-// repository takes long to say, and a dead drive does not collect processes.
+// instead of starting a second one, so a dead drive does not collect processes.
+//
+// A large repository may need longer every time. How long its last read took is
+// remembered, and the window, which can wait, then gives it twice that: it is
+// late once, and is read as any other from then on. One that stops answering
+// has OVERVIEW_WAIT_MS again.
 
 /** How long the overview waits for one repository. */
 const OVERVIEW_WAIT_MS = 15_000;
@@ -31,24 +35,64 @@ interface OverviewOptions {
   /** git.ts's snapshot. */
   read: Reader;
   waitMs?: number;
+  /** The one who asks can wait longer than `waitMs` for a repository known to need it: the window, not a phone. */
+  patient?: boolean;
 }
 
-/** The reads that were not over in time, by folder, while they go on. */
-const late = new Map<string, Promise<object>>();
+interface Reading {
+  /** Its place among the reads of its folder. */
+  order: number;
+  answer: Promise<object>;
+}
 
-/** The answer of `read` for `dir`, or a rejection once `waitMs` have passed without one. */
-function answerInTime(dir: string, read: Reader, waitMs: number): Promise<object> {
-  const reading = late.get(dir) ?? read(dir);
+/** What is known of a folder's reads. */
+interface Reads {
+  started: number;
+  /** The order of the latest one that answered. */
+  answered: number;
+  /** How long that one took; 0 while none did, or once the folder was given its time and did not answer. */
+  tookMs: number;
+  /** One that was not over in time, while it goes on. */
+  late: Reading | null;
+}
+
+const readsOf = new Map<string, Reads>();
+
+function readsIn(dir: string): Reads {
+  const reads = readsOf.get(dir) ?? { started: 0, answered: 0, tookMs: 0, late: null };
+  readsOf.set(dir, reads);
+  return reads;
+}
+
+function startReading(reads: Reads, dir: string, read: Reader): Reading {
+  const startedAt = performance.now();
+  const reading: Reading = { order: ++reads.started, answer: read(dir) };
+  reading.answer.then(() => {
+    if (reading.order < reads.answered) return;
+    reads.answered = reading.order;
+    reads.tookMs = performance.now() - startedAt;
+    // The folder answers: an older read that still hangs is nobody's to wait for.
+    if (reads.late && reads.late.order <= reading.order) reads.late = null;
+  }, () => { if (reads.late === reading) reads.late = null; });
+  return reading;
+}
+
+/** The answer of `read` for `dir`, or a rejection once its time has passed without one. */
+function answerInTime(dir: string, { read, waitMs = OVERVIEW_WAIT_MS, patient = false }: OverviewOptions): Promise<object> {
+  const reads = readsIn(dir);
+  const needed = reads.tookMs * 2;
+  const wait = patient ? Math.max(waitMs, needed) : waitMs;
+  // One that answers, if slowly, is read anew for who can wait: a read already under way may be from before a change.
+  const reading = (patient && needed ? null : reads.late) ?? startReading(reads, dir, read);
   let timer: NodeJS.Timeout | undefined;
   const overdue = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => {
-      late.set(dir, reading);
-      reject(new Error(`git did not answer within ${Math.max(1, Math.round(waitMs / 1000))} s`));
-    }, waitMs);
+      if (reading.order > reads.answered) reads.late = reading;
+      if (wait >= needed) reads.tookMs = 0;
+      reject(new Error(`git did not answer within ${Math.max(1, Math.round(wait / 1000))} s`));
+    }, wait);
   });
-  const forget = (): void => { if (late.get(dir) === reading) late.delete(dir); };
-  void reading.then(forget, forget);
-  return Promise.race([reading, overdue]).finally(() => clearTimeout(timer));
+  return Promise.race([reading.answer, overdue]).finally(() => clearTimeout(timer));
 }
 
 /**
@@ -64,13 +108,13 @@ function notRead(err: unknown): object {
 }
 
 /** One entry of `repositories` per folder, in the folders' order. */
-function readRepositories(folders: readonly OverviewFolder[], { projectLabel, read, waitMs = OVERVIEW_WAIT_MS }: OverviewOptions) {
+function readRepositories(folders: readonly OverviewFolder[], options: OverviewOptions) {
   return Promise.all(folders.map(async (folder) => ({
     path: folder.path,
     mode: folder.mode || 'in-place',
     sourcePath: folder.sourcePath || null,
-    ...(folder.project ? { project: true, label: projectLabel } : {}),
-    ...(await answerInTime(folder.path, read, waitMs).catch(notRead)),
+    ...(folder.project ? { project: true, label: options.projectLabel } : {}),
+    ...(await answerInTime(folder.path, options).catch(notRead)),
   })));
 }
 

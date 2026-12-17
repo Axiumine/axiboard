@@ -661,7 +661,7 @@ const renderProjectIcon = require('./project-icon-render').createIconRenderer({ 
 // Scheduled tasks (ipc/schedules.ts). The clock that fires them is app/schedule-clock.ts, started with the app.
 require('./ipc/schedules').register(ipcMain, { guarded }, () => ({ projects }));
 // The Git tab and the Git Graph tab (ipc/git.ts).
-require('./ipc/git').register(ipcMain, { guarded }, () => ({
+require('./ipc/git').register(ipcMain, { guarded, guardedEvent }, () => ({
   projects, repoWebUrl, repoScan, gitGraphService, gitGraphAvatars, shell, dialog, mainWindow, path,
 }));
 // --- IPC: Pull Requests tab (pull-requests.js, through the GitHub CLI) ---

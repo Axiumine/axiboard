@@ -43,9 +43,9 @@ interface ArchiveOptions {
   remote?: unknown;
 }
 
-export function register(ipcMain: IpcMainLike, { guarded }: Pick<Wrappers, 'guarded'>, get: () => GitDeps): void {
+export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappers, get: () => GitDeps): void {
   ipcMain.handle('get-project-git-status', guarded((id: unknown, opts: unknown) => get().projects.folderGitStatus(id, opts || {})));
-  ipcMain.handle('get-project-git-info', guarded((id: unknown) => get().projects.projectGitInfo(id)));
+  ipcMain.handle('get-project-git-info', guardedEvent((event: unknown, id: unknown) => get().projects.projectGitInfo(id, { patient: !!event }))); // a phone (no event) drops what takes over 20 s
   // git init in the project folder, with its .gitignore block (the window only, not the phone).
   ipcMain.handle('init-project-folder-git', guarded((id: unknown) => get().projects.initProjectGit(id)));
   ipcMain.handle('get-project-git-diff', guarded((id: unknown, folderPath: unknown, filePath: unknown, side: unknown) => get().projects.projectGitDiff(id, folderPath, filePath, side)));

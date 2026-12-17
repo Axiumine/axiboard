@@ -118,6 +118,9 @@ export function discoverShellProfiles(wslList = ''): ShellProfile[] {
 
 const isWslProfile = (profile: ShellProfile): boolean => profile.id.startsWith('wsl:');
 
+// wsl.exe has answered once: the distributions of the kept list are those of the computer.
+let _wslAnswered = false;
+
 /**
  * The same profiles without stopping the app for `wsl.exe`, which can take seconds: its list is waited for in the background.
  * A wsl.exe that fails or does not answer says nothing about the distributions: the ones in `known` stay.
@@ -129,6 +132,7 @@ export async function discoverShellProfilesAsync(known: readonly ShellProfile[] 
     const wsl = path.join(process.env.SystemRoot || 'C:\\WINDOWS', 'System32', 'wsl.exe');
     childProcess.execFile(wsl, ['--list', '--quiet'], { timeout: 5000, encoding: 'utf8', windowsHide: true }, (err, stdout) => resolve(err ? null : stdout));
   });
+  _wslAnswered ||= list !== null;
   const profiles = discoverShellProfiles(list ?? '');
   return list === null ? profiles.concat(known.filter(isWslProfile)) : profiles;
 }
@@ -153,10 +157,11 @@ export function refreshShellProfiles(): Promise<ShellProfile[]> {
 
 /**
  * The profiles to choose from, for what can wait for wsl.exe. With `again` they are looked for once more; without it, a
- * listing under way is waited for, else what is known is given. The WSL one the global settings name is among them even
- * when wsl.exe did not list it, so a saved choice is neither refused nor replaced for it.
+ * listing under way is waited for, else what is known is given. Unless told, they are looked for again only on Windows
+ * while wsl.exe has not answered yet. The WSL one the global settings name is among them even when wsl.exe did not list
+ * it, so a saved choice is neither refused nor replaced for it.
  */
-export async function shellProfileChoices(settings: unknown, again: boolean = isWindows): Promise<ShellProfile[]> {
+export async function shellProfileChoices(settings: unknown, again: boolean = isWindows && !_wslAnswered): Promise<ShellProfile[]> {
   const listing = again ? refreshShellProfiles() : _refreshing;
   // A listing that cannot be made is said where it is started as the app loads; here the known shells will do.
   const profiles = (await listing?.catch(() => null)) ?? getShellProfiles();

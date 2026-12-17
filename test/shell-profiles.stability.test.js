@@ -202,10 +202,40 @@ test('the choices of a page wait for wsl.exe, and two asking together start it o
   assert.equal(wsl.asked.length, 1);
   assert.deepEqual(ids(first), ['cmd', 'wsl:Ubuntu']);
   assert.deepEqual(ids(second), ['cmd', 'wsl:Ubuntu']);
-  const later = shells.shellProfileChoices({});
-  assert.equal(wsl.asked.length, 2, 'a page asked later looks again');
+  const later = shells.shellProfileChoices({}, true);
+  assert.equal(wsl.asked.length, 2, 'the settings page, asked later, looks again');
   wsl.answer('Ubuntu\r\nDebian\r\n');
   assert.deepEqual(ids(await later), ['cmd', 'wsl:Ubuntu', 'wsl:Debian']);
+});
+
+test('once wsl.exe has answered, the choices of a phone start no listing of their own, and wait for one under way', async (t) => {
+  fakeFiles(t, [CMD]);
+  const wsl = heldWsl(t);
+  const shells = load('win32');
+  const first = shells.refreshShellProfiles();
+  wsl.answer('Ubuntu\r\n');
+  await first;
+  assert.deepEqual(ids(await shells.shellProfileChoices(null)), ['cmd', 'wsl:Ubuntu']);
+  assert.equal(wsl.asked.length, 1, 'the known list is given, wsl.exe is not asked again');
+  const page = shells.refreshShellProfiles();
+  const phone = shells.shellProfileChoices(null);
+  wsl.answer('Debian\r\n');
+  await page;
+  assert.deepEqual(ids(await phone), ['cmd', 'wsl:Debian'], 'the listing under way was waited for');
+  assert.equal(wsl.asked.length, 2);
+});
+
+test('until wsl.exe has answered, the choices of a phone ask it again', async (t) => {
+  fakeFiles(t, [CMD]);
+  const wsl = heldWsl(t);
+  const shells = load('win32');
+  const first = shells.refreshShellProfiles();
+  wsl.fail();
+  await first;
+  const phone = shells.shellProfileChoices(null);
+  assert.equal(wsl.asked.length, 2, 'a list without an answer of wsl.exe is not known');
+  wsl.answer('Ubuntu\r\n');
+  assert.deepEqual(ids(await phone), ['cmd', 'wsl:Ubuntu']);
 });
 
 test('the WSL shell the global settings name is among the choices, listed or not, and once', async (t) => {
@@ -220,7 +250,7 @@ test('the WSL shell the global settings name is among the choices, listed or not
   wsl.answer('Ubuntu\r\n');
   assert.deepEqual(ids(await listed), ['cmd', 'wsl:Ubuntu']);
   assert.deepEqual(ids(shells.getShellProfiles()), ['cmd', 'wsl:Ubuntu'], 'the saved one is not put in the list that is kept');
-  const other = shells.shellProfileChoices({ shellProfile: 'git-bash' });
+  const other = shells.shellProfileChoices({ shellProfile: 'git-bash' }, true);
   wsl.answer('');
   assert.deepEqual(ids(await other), ['cmd'], 'only a WSL one is known by its id alone');
 });

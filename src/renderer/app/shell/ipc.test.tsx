@@ -42,6 +42,7 @@ vi.mock('../../views/projects/helpers-island', () => ({
   }),
 }));
 
+import { getChatDraft, setChatDraft } from '../../views/chat/chat-drafts';
 import { globals, startIpc } from './ipc';
 import { app, attentionSessions, openSessions, pendingSessions, sessionMap, sessionSubagentState } from './state';
 
@@ -89,6 +90,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  for (const id of ['temp', 'real-id', 'old-fork', 's1']) setChatDraft(id, '');
   vi.useRealTimers();
   for (const set of [attentionSessions]) set.clear();
   for (const map of [openSessions, pendingSessions, sessionMap(), sessionSubagentState] as Map<string, unknown>[]) map.clear();
@@ -111,8 +113,10 @@ describe('a session that gets its real id', () => {
     pendingSessions.set('temp', { session: opened.session, projectPath: '/p' });
     sessionMap().set('temp', opened.session);
     app.activeSessionId = 'temp';
+    setChatDraft('temp', 'typed before the id came');
     fire('onSessionDetected', 'temp', 'real-id');
     expect(opened.session.sessionId).toBe('real-id');
+    expect([getChatDraft('temp'), getChatDraft('real-id')]).toEqual(['', 'typed before the id came']);
     expect(mocks.fns.setActiveSession).toHaveBeenCalledWith('real-id');
     for (const fn of [mocks.fns.rekeySessionActivity, mocks.fns.rekeyTerminalHistory, mocks.fns.moveTerminalOutput, mocks.fns.rekeyProjectSessionState, mocks.fns.rekeyFilePanelState]) {
       expect(fn).toHaveBeenCalledWith('temp', 'real-id');
@@ -153,7 +157,9 @@ describe('a session that forks', () => {
     openSessions.set('old-fork', opened as never);
     pendingSessions.set('old-fork', { session: opened.session, projectPath: '/p' });
     app.activeSessionId = 'old-fork';
+    setChatDraft('old-fork', 'typed before the fork');
     fire('onSessionForked', 'old-fork', 'real-id');
+    expect([getChatDraft('old-fork'), getChatDraft('real-id')]).toEqual(['', 'typed before the fork']);
     expect(mocks.fns.setActiveSession).toHaveBeenCalledWith('real-id');
     expect(mocks.fns.moveTerminalOutput).toHaveBeenCalledWith('old-fork', 'real-id');
     expect(openSessions.get('real-id')).toBe(opened);
@@ -193,7 +199,9 @@ describe('a process that exits', () => {
     const opened = entryFor('s1');
     pendingSessions.set('s1', { session: opened.session, projectPath: '/p' });
     sessionSubagentState.set('s1', true);
+    setChatDraft('s1', 'still wanted');
     fire('onProcessExited', 's1', 2, null, false);
+    expect(getChatDraft('s1')).toBe('still wanted');
     expect(mocks.fns.setSubagentActivity).toHaveBeenCalledWith('s1', false);
     expect(opened.closed).toBe(true);
     expect(opened.terminal.write).toHaveBeenCalledWith(expect.stringContaining('session exited (code 2)'));
@@ -221,10 +229,12 @@ describe('a process that exits', () => {
     const opened = entryFor('s1');
     pendingSessions.set('s1', { session: opened.session, projectPath: '/p' });
     app.activeSessionId = 's1';
+    setChatDraft('s1', 'not sent');
     app.cachedProjects = [{ projectPath: '/p', sessions: [{ sessionId: 's1' }, { sessionId: 's2' }] }] as never;
     app.cachedAllProjects = [{ projectPath: '/p', sessions: [{ sessionId: 's1' }] }] as never;
     fire('onProcessExited', 's1', 0, null, true);
     expect(mocks.fns.destroySession).toHaveBeenCalledWith('s1');
+    expect(getChatDraft('s1')).toBe('');
     expect(mocks.fns.setActiveSession).toHaveBeenCalledWith(null);
     expect((document.getElementById('terminal-header') as HTMLElement).style.display).toBe('none');
     expect((document.getElementById('placeholder') as HTMLElement).style.display).toBe('');

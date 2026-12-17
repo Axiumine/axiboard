@@ -14,9 +14,23 @@ function setup(initial = { global: { sidebarWidth: 340 } }, over = {}) {
   const events = [];
   const logged = [];
   const calls = { harnesses: 0, languageServers: [] };
+  // Where the saved settings are read and written: inside the transaction, or not.
+  const state = { inside: false, transactions: 0, outside: [] };
   const patcher = createSettingsPatcher({
-    getSetting: key => (key in store ? JSON.parse(JSON.stringify(store[key])) : null),
-    setSetting: (key, value) => { writes.push([key, value]); store[key] = JSON.parse(JSON.stringify(value)); },
+    getSetting: key => {
+      if (!state.inside) { state.outside.push(['read', key]); }
+      return key in store ? JSON.parse(JSON.stringify(store[key])) : null;
+    },
+    setSetting: (key, value) => {
+      if (!state.inside) { state.outside.push(['write', key]); }
+      writes.push([key, value]);
+      store[key] = JSON.parse(JSON.stringify(value));
+    },
+    withTransaction: fn => {
+      state.transactions++;
+      state.inside = true;
+      try { return fn(); } finally { state.inside = false; }
+    },
     harnessIds: () => ['claude', 'codex'],
     launchableHarnessIds: () => ['claude', 'codex'],
     shellProfileIds: () => ['zsh'],
@@ -26,7 +40,7 @@ function setup(initial = { global: { sidebarWidth: 340 } }, over = {}) {
     log: { error: (...args) => logged.push(args) },
     ...over,
   });
-  return { patcher, store, writes, events, calls, logged };
+  return { patcher, store, writes, events, calls, logged, state };
 }
 
 test('a valid global patch is merged into the stored object and announced', async () => {
@@ -35,6 +49,13 @@ test('a valid global patch is merged into the stored object and announced', asyn
   assert.deepEqual(result, { ok: true, settings: { sidebarWidth: 340, visibleSessionCount: 8 } });
   assert.deepEqual(store.global, { sidebarWidth: 340, visibleSessionCount: 8 });
   assert.deepEqual(events, [['global-settings-changed', { settings: { sidebarWidth: 340, visibleSessionCount: 8 }, changed: ['visibleSessionCount'] }]]);
+});
+
+test('the saved settings are read and written in one transaction, so a write another thread commits between the two is not lost', async () => {
+  const { patcher, state } = setup();
+  await patcher.patch('global', { visibleSessionCount: 8 });
+  assert.equal(state.transactions, 1);
+  assert.deepEqual(state.outside, [['read', 'global']], 'only the answer, read again after the side effects, is outside it');
 });
 
 test('an invalid patch writes nothing and announces nothing', async () => {

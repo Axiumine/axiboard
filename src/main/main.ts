@@ -974,7 +974,7 @@ const launchableHarnessIds = () => allHarnesses().filter(h => h.buildLaunchArgs)
 
 // The one patch of the settings (settings-patch.js): the panel and a paired phone save through it.
 const settingsPatcher = createSettingsPatcher({
-  getSetting,
+  getSetting, withTransaction: fn => dbModule.withImmediateTransaction(fn),
   // An OpenCode session follows its folder's setting at once (opencode-tools.js).
   setSetting: (key, value) => {
     setSetting(key, value);

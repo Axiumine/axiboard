@@ -18,7 +18,7 @@ afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 /** register() with fakes; `over` replaces any dependency, `settings` is what getSetting answers. */
 function world(over = {}, settings = {}) {
   const ipc = fakeIpc();
-  const log = { calls: [], errors: [], settings: { ...settings } };
+  const log = { calls: [], errors: [], settings: { ...settings }, reads: [], writes: [] };
   const note = (name, answer) => (...args) => { log.calls.push([name, ...args]); return typeof answer === 'function' ? answer(...args) : answer; };
   const record = names => Object.fromEntries(names.map(name => [name, note(name, { from: name })]));
   const ctx = {
@@ -26,14 +26,23 @@ function world(over = {}, settings = {}) {
     BrowserWindow: { fromWebContents: () => null },
     buildProjectsFromCache: note('buildProjectsFromCache', ['built']),
     console: { error: message => log.errors.push(message) },
-    dbModule: { getProject: note('getProject', { root: '/proj/root' }), getTrack: note('getTrack', { projectId: 'p1', name: 'Track' }), setSessionAssignment: note('setSessionAssignment') },
+    dbModule: {
+      getProject: note('getProject', { root: '/proj/root' }), getTrack: note('getTrack', { projectId: 'p1', name: 'Track' }), setSessionAssignment: note('setSessionAssignment'),
+      withImmediateTransaction: (fn) => {
+        log.inside = true;
+        try { return fn(); } finally { log.inside = false; }
+      },
+    },
     deleteCachedFolder: note('deleteCachedFolder'),
     deleteSearchFolder: note('deleteSearchFolder'),
     deleteSetting: note('deleteSetting'),
     dialog: { showOpenDialog: async (win, options) => { log.calls.push(['showOpenDialog', win, options]); return log.picked ?? { canceled: false, filePaths: ['/a', '/b'] }; } },
     encodeProjectPath: p => p.replace(/[/\\]/g, '-'),
     fs,
-    getSetting: key => log.settings[key],
+    getSetting: key => {
+      if (key === 'global') { log.reads.push(log.inside === true); }
+      return log.settings[key];
+    },
     guarded: wrappers.guarded,
     hasPendingLaunches: () => log.pending ?? false,
     isCachePopulated: () => log.populated ?? true,
@@ -59,7 +68,11 @@ function world(over = {}, settings = {}) {
     refreshFolder: note('refreshFolder'),
     renderProjectIcon: note('renderProjectIcon', async (name) => (name === 'bad.png' ? { error: 'not an image' } : { png: 'PNG' })),
     sessionIndexer: { initialComplete: true },
-    setSetting: (key, value) => { log.settings[key] = value; log.calls.push(['setSetting', key, value]); },
+    setSetting: (key, value) => {
+      if (key === 'global') { log.writes.push(log.inside === true); }
+      log.settings[key] = value;
+      log.calls.push(['setSetting', key, value]);
+    },
     sweepPendingLaunches: note('sweepPendingLaunches'),
     trustFolders: note('trustFolders'),
     trustingNewFolders: fn => fn,
@@ -125,6 +138,18 @@ test('a project that was hidden is shown again when it is added; a file or a mis
   fs.writeFileSync(file, 'x');
   assert.deepEqual(await w.ipc.invoke('add-project', file), { error: 'Path is not a directory' });
   assert.match((await w.ipc.invoke('add-project', path.join(dir, 'missing'))).error, /ENOENT/);
+});
+
+test('the hidden projects are read and written in one transaction, so what the indexing worker saves meanwhile is not lost', async () => {
+  const project = path.join(dir, 'hidden-two');
+  fs.mkdirSync(path.join(dir, 'projects', project.replace(/[/\\]/g, '-')), { recursive: true });
+  fs.mkdirSync(project);
+  const adding = world({}, { global: { hiddenProjects: [project] } });
+  await adding.ipc.invoke('add-project', project);
+  assert.deepEqual([adding.log.reads, adding.log.writes], [[true], [true]]);
+  const removing = world({}, { global: { hiddenProjects: [] } });
+  removing.ipc.invoke('remove-project', '/my/project');
+  assert.deepEqual([removing.log.reads, removing.log.writes], [[true], [true]]);
 });
 
 test('removing a project hides it, drops its cache and search entries and its settings; a failure answers the error', () => {

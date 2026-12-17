@@ -2688,7 +2688,7 @@
       "count": 1
     },
     "@typescript-eslint/unbound-method": {
-      "count": 28
+      "count": 25
     },
     "complexity": {
       "count": 1
@@ -4392,9 +4392,6 @@
       "count": 1
     },
     "@typescript-eslint/no-require-imports": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     }
   },

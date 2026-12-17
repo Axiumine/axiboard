@@ -1,6 +1,6 @@
 # Quality gates
 
-Where each check runs, and why there. Two people work on `main`, and neither waits for a machine to merge: the hooks run what takes **about a minute** on a laptop, a pull request of ours waits for nothing, and **every check and test runs when a version is tagged** (`vX.Y.Z`). The tag's builds start at once, beside the checks, and can be tried as soon as they are made (the artifacts of the run); the draft release, the only thing that can be published, is made when all the checks pass.
+Where each check runs, and why there. Two people work on `main`, and neither waits for a machine to merge: the hooks run what takes **about a minute** on a laptop, a pull request of ours waits for nothing, and **every check and test runs when a version is tagged** (`vX.Y.Z`). The checks run one after the other and the first that fails stops the release there: no later check starts, and nothing is built ([The order of a release](#the-order-of-a-release)).
 
 So `main` can hold something a gate will stop. `npm run check` (the static checks and the tests) and the **Integration suite** workflow, started by hand from the Actions tab (the same, with coverage, type coverage and the npm audit, as CI measures them), say it before the tag. When a gate stops a release, the fix goes into `main` and the next version is tagged: a tag never moves.
 
@@ -46,6 +46,25 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 A pull request from outside is a fork's or Dependabot's: it runs the suites of the apps it reaches (`.github/actions/scope`).
 
 `companion/` (Axiboard Mobile and Axiboard Remote) joined the repository after these gates. The caps, the strict options, Knip, dependency-cruiser, the coverage, Semgrep and Qodana do not hold it yet; secrets, licence headers, CodeQL and the dependency review do, as for the rest.
+
+## The order of a release
+
+`release.yml` is a chain: each job needs the one before it, so a failure skips everything that follows. The times are those of v1.16.1.
+
+| Step | Job | Time |
+|---|---|---|
+| 1 | `tag`: the tag is on `main` and is the version the files carry | seconds |
+| 2 | `qodana` | 16 min |
+| 3 | `dependency-review` | seconds |
+| 4 | `semgrep` | seconds |
+| 5 | `codeql` | 3 min |
+| 6 | `companion` | 2 min |
+| 7 | `check` | 10 min |
+| 8 | `mutation` | 2 h 6 min |
+| 9 | the builds, side by side, with the end-to-end tests of the Linux app | 18 min |
+| 10 | the draft release | |
+
+Qodana is first because it is the strictest gate, mutation testing last because it is the longest. Side by side, the gates would go on for hours after one had failed. A new gate goes in the chain, before `mutation`. When a job failed for a reason that is not in the code (a runner, the network), **Re-run failed jobs** starts again from it and keeps the ones that passed.
 
 ## Ratchets: 100% as the target, never less than today
 

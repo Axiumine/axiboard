@@ -350,6 +350,7 @@
   "on draft-set",
   "on front-session",
   "on lsp-send",
+  "on page-error",
   "on prompt-improver-applied",
   "on session-notices",
   "on session-window-viewing",

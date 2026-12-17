@@ -2732,7 +2732,7 @@
   },
   "src/main/ipc/settings.ts": {
     "@typescript-eslint/unbound-method": {
-      "count": 10
+      "count": 9
     },
     "max-lines-per-function": {
       "count": 1

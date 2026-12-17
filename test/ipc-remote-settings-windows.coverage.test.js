@@ -165,6 +165,7 @@ function settingsRig(over = {}) {
     getHarness: (id) => ({ codex: { readModelCatalog: () => [{ id: 'm' }] }, claude: {} })[id] || null,
     getSetting: (key) => settings[key],
     getShellProfiles: () => [{ id: 'sh', name: 'Shell', extra: 1 }],
+    refreshShellProfiles: async () => [{ id: 'sh', name: 'Shell', extra: 1, fresh: true }],
     harnessSetChanged: () => log.push('harnessSetChanged'),
     keepOneHarnessOn: (list, before, launchable) => { log.push(['keep', list, before && [...before], launchable]); return list.length > 1 ? list.slice(1) : list; },
     launchableHarnessIds: () => ['claude', 'codex'],
@@ -263,15 +264,9 @@ test('get-codex-models reads the catalog of Codex, or an empty list without one'
   assert.deepEqual(settingsRig({ getHarness: () => ({ readModelCatalog: () => null }) }).rec.invoke('get-codex-models'), []);
 });
 
-test('get-shell-profiles clears the profile cache of the process, and answers the profiles', () => {
+test('get-shell-profiles makes the profiles again, in the background, and answers them', async () => {
   const { rec } = settingsRig();
-  globalThis._shellProfiles = ['stale'];
-  try {
-    assert.deepEqual(rec.invoke('get-shell-profiles'), [{ id: 'sh', name: 'Shell', extra: 1 }]);
-    assert.equal(globalThis._shellProfiles, null);
-  } finally {
-    delete globalThis._shellProfiles;
-  }
+  assert.deepEqual(await rec.invoke('get-shell-profiles'), [{ id: 'sh', name: 'Shell', extra: 1, fresh: true }]);
 });
 
 test('get-effective-settings asks for the settings of a project', () => {

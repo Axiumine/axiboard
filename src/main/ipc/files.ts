@@ -66,7 +66,7 @@ export interface FilesDeps {
     getFileAtCommit(projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown): Done;
   };
   resolveProjectEntry(root: unknown, relativePath?: string): { root: string; resolved: string };
-  fs: Pick<typeof FsModule, 'realpathSync' | 'statSync' | 'existsSync' | 'writeFileSync'>;
+  fs: Pick<typeof FsModule, 'readFileSync' | 'realpathSync' | 'statSync' | 'existsSync' | 'writeFileSync'>;
   execFile(file: string, args: string[], callback: (err: Error | null, stdout: string, stderr: string) => void): unknown;
   projectSearch: { search(root: string, options: unknown): unknown; replace(root: string, options: unknown): unknown };
   /** read-project-file asks for the file's version too, as read-file-for-panel has it: the editor of a project's file is told when it changed before a save. */

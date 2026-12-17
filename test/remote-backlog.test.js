@@ -77,7 +77,11 @@ function connectPhone(port, auth) {
 }
 
 const closed = (phone) => (phone.closeCode ? Promise.resolve(phone.closeCode) : new Promise((resolve) => { phone.onClose = () => resolve(phone.closeCode); }));
-const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+/** Waits until the phone has heard `count` events, however slow the computer is, and a moment more for one too many. */
+async function heard(phone, count) {
+  for (let i = 0; i < 500 && phone.events.length < count; i++) await new Promise((resolve) => setTimeout(resolve, 10));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+}
 
 test('a phone that is behind is not sent task output, which it can read again, and still hears every other event', async (t) => {
   const waiting = { bytes: 0 };
@@ -90,11 +94,11 @@ test('a phone that is behind is not sent task output, which it can read again, a
   waiting.bytes = 2 * MiB;
   server.eventSink('task-output', ['/p', 'build', 'two']);
   server.eventSink('cli-busy-state', ['s1', true]);
-  await settle();
+  await heard(phone, 2);
   assert.deepEqual(phone.events, [['task-output', '/p', 'build', 'one'], ['cli-busy-state', 's1', true]]);
   waiting.bytes = 0;
   server.eventSink('task-output', ['/p', 'build', 'three']);
-  await settle();
+  await heard(phone, 3);
   assert.deepEqual(phone.events.at(-1), ['task-output', '/p', 'build', 'three']);
 });
 
@@ -114,7 +118,7 @@ test('a phone that is very far behind has its connection ended, once, and connec
   waiting.bytes = 0;
   const again = await connectPhone(port, auth);
   server.sendTo(auth.listDevices().at(-1).id, 'notification-sent', [{ id: 1 }]);
-  await settle();
+  await heard(again, 1);
   assert.deepEqual(again.events, [['notification-sent', { id: 1 }]]);
 });
 

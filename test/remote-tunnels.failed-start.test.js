@@ -63,6 +63,10 @@ function setup(plan) {
 }
 
 const tick = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Waits for something that is tried again after a pause, however slow the computer is. */
+async function until(condition) {
+  for (let i = 0; i < 500 && !condition(); i++) await tick(10);
+}
 /** After what was queued with setImmediate, the error of a process that never started. */
 const afterErrors = () => new Promise((resolve) => setImmediate(() => setImmediate(resolve)));
 const published = (url) => `${JSON.stringify({ lvl: 'info', msg: 'started tunnel', url })}\n`;
@@ -73,7 +77,7 @@ test('a program that cannot start is not running, says why, and is started again
   tunnels.start();
   await afterErrors();
   assert.deepEqual([tunnels.status().ngrok.running, tunnels.status().ngrok.error], [false, 'spawn ngrok ENOENT']);
-  await tick(150);
+  await until(() => children.length >= 4);
   assert.equal(children.length, 4, 'tried again after each failure, then it ran');
   assert.deepEqual(warns, [
     '[tunnel] ngrok could not be started, starting it again in 5 ms',
@@ -90,7 +94,7 @@ test('a spawn that throws, at the start and later from the timer, is told in the
   t.after(() => tunnels.stop());
   assert.doesNotThrow(() => tunnels.start());
   assert.deepEqual([tunnels.status().ngrok.running, tunnels.status().ngrok.error], [false, 'spawn E2BIG']);
-  await tick(100);
+  await until(() => children.length >= 1);
   assert.equal(children.length, 1);
   assert.equal(tunnels.status().ngrok.running, true);
   assert.equal(warns.length, 2);
@@ -102,7 +106,7 @@ test('a process that has no pipes because the system is out of file handles is n
   tunnels.start();
   await afterErrors();
   assert.deepEqual([tunnels.status().ngrok.running, tunnels.status().ngrok.error], [false, 'spawn ngrok EMFILE']);
-  await tick(60);
+  await until(() => children.length >= 2);
   assert.equal(children.length, 2);
   assert.equal(tunnels.status().ngrok.running, true);
 });

@@ -2964,7 +2964,7 @@
       "count": 1
     },
     "@typescript-eslint/no-floating-promises": {
-      "count": 3
+      "count": 2
     },
     "@typescript-eslint/no-misused-promises": {
       "count": 1
@@ -2976,7 +2976,7 @@
       "count": 189
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 20
+      "count": 19
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 4
@@ -3934,16 +3934,13 @@
   },
   "src/main/remote-server.ts": {
     "@typescript-eslint/no-confusing-void-expression": {
-      "count": 7
+      "count": 6
     },
     "@typescript-eslint/no-misused-promises": {
       "count": 1
     },
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 12
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
+      "count": 7
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
@@ -3958,7 +3955,7 @@
       "count": 3
     },
     "no-empty": {
-      "count": 4
+      "count": 2
     },
     "sonarjs/cognitive-complexity": {
       "count": 2

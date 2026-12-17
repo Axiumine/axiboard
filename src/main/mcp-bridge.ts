@@ -20,6 +20,7 @@ import path from 'path';
 import os from 'os';
 import { emit } from './broadcast';
 import { createIdeBridgeClient } from './ide-bridge-client';
+import { readForIde } from './ide-file';
 import type { BridgeServerInfo } from './ide-bridge-protocol';
 
 const IDE_DIR = path.join(os.homedir(), '.claude', 'ide');
@@ -184,12 +185,12 @@ async function handleOpenDiff(entry: ServerEntry, callId: number, args: ToolArgs
   const { old_file_path, new_file_contents, tab_name } = args;
 
   // Read the current file from disk
-  let oldContent = '';
-  try {
-    oldContent = fs.readFileSync(old_file_path as string, 'utf8');
-  } catch {
-    log.debug(`[mcp] Could not read ${old_file_path} — treating as new file`);
-  }
+  const oldContent = readForIde(
+    old_file_path as string,
+    () => log.debug(`[mcp] Could not read ${old_file_path} — treating as new file`),
+    (message) => sendError(entry, callId, -32602, message),
+  );
+  if (oldContent === null) return;
 
   const diffId = crypto.randomUUID();
   const data = {
@@ -235,12 +236,12 @@ async function handleOpenDiff(entry: ServerEntry, callId: number, args: ToolArgs
 async function handleOpenFile(entry: ServerEntry, callId: number, args: ToolArgs): Promise<void> {
   const { filePath, preview, startText, endText } = args;
 
-  let content = '';
-  try {
-    content = fs.readFileSync(filePath as string, 'utf8');
-  } catch (err) {
-    log.debug(`[mcp] Could not read ${filePath}: ${(err as Error).message}`);
-  }
+  const content = readForIde(
+    filePath as string,
+    (err) => log.debug(`[mcp] Could not read ${filePath}: ${err.message}`),
+    (message) => sendError(entry, callId, -32602, message),
+  );
+  if (content === null) return;
 
   emit('mcp-open-file', entry.sessionId, {
     filePath,

@@ -12,7 +12,7 @@ const load = (name) => require(srcPaths.file(name));
 
 // --- remote ---
 
-function remoteRig({ running = true } = {}) {
+function remoteRig({ running = true, moved = { running: true, error: null } } = {}) {
   const rec = recorder();
   const log = [];
   const stored = [];
@@ -23,14 +23,12 @@ function remoteRig({ running = true } = {}) {
     setRemoteAccessEnabled: async (enabled) => ({ enabled }),
     remoteAccessSettings: () => ({ enabled: true, port: 47000 }),
     setSetting: (key, value) => stored.push([key, value]),
+    moveRemoteAccess: async (port) => { log.push(['move', port]); return moved; },
     remoteServer: {
       status: () => ({ running: state.running, port: 47000 }),
-      stop: async () => { log.push('stop'); },
-      start: async (port) => { log.push(['start', port]); },
       disconnectDevice: (id) => log.push(['disconnect', id]),
     },
     remoteTunnels: {
-      portChanged: () => log.push('portChanged'),
       routes: () => ['route'],
       setupCloudflare: async (params) => {
         if (params.fail) throw new Error('cloudflare said no');
@@ -84,7 +82,7 @@ test('remote-access-set-port refuses a port that is not an integer between 1024 
   assert.deepEqual([stored, log], [[], []]);
 });
 
-test('remote-access-set-port stores the port, and restarts the server and the tunnels only when it runs', async () => {
+test('remote-access-set-port stores the port, and moves the server and the tunnels only when it runs', async () => {
   const stopped = remoteRig({ running: false });
   assert.deepEqual(await stopped.rec.invoke('remote-access-set-port', 1024), { status: true });
   assert.deepEqual(stopped.stored, [['remoteAccess', { enabled: true, port: 1024 }]]);
@@ -92,7 +90,13 @@ test('remote-access-set-port stores the port, and restarts the server and the tu
   const live = remoteRig();
   assert.deepEqual(await live.rec.invoke('remote-access-set-port', 65535), { status: true });
   assert.deepEqual(live.stored, [['remoteAccess', { enabled: true, port: 65535 }]]);
-  assert.deepEqual(live.log, ['stop', ['start', 65535], 'portChanged']);
+  assert.deepEqual(live.log, [['move', 65535]]);
+});
+
+test('remote-access-set-port answers the window that asked with the reason when the server does not listen on the new port', async () => {
+  const busy = remoteRig({ moved: { running: false, error: 'Port 2000 is already in use' } });
+  assert.deepEqual(await busy.rec.invoke('remote-access-set-port', 2000), { error: 'Port 2000 is already in use' });
+  assert.deepEqual(busy.stored, [['remoteAccess', { enabled: true, port: 2000 }]], 'the port stays chosen: it is tried again');
 });
 
 test('remote-access-start-pairing needs the server on, and answers a QR code with the pairing link', () => {

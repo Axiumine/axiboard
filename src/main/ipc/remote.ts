@@ -29,14 +29,13 @@ export interface RemoteDeps {
   setRemoteAccessEnabled(enabled: boolean): Promise<unknown>;
   remoteAccessSettings(): object;
   setSetting(key: string, value: object): void;
+  /** Stop the server and listen on another port, the tunnels following it (remote-access-run.ts). */
+  moveRemoteAccess: (port: number) => Promise<{ running: boolean; error: string | null }>;
   remoteServer: {
     status(): ServerStatus;
-    stop(): Promise<unknown>;
-    start(port: number): Promise<unknown>;
     disconnectDevice(id: unknown): void;
   };
   remoteTunnels: {
-    portChanged(): void;
     routes(): unknown;
     setupCloudflare(params: TunnelParams): Promise<unknown>;
     setupNgrok(params: TunnelParams): unknown;
@@ -75,13 +74,13 @@ export function register(ipcMain: IpcMainLike, get: () => RemoteDeps): void {
   ipcMain.handle('remote-access-status', () => get().remoteAccessStatus());
   ipcMain.handle('remote-access-set-enabled', (_event: unknown, enabled: unknown) => get().setRemoteAccessEnabled(!!enabled));
   ipcMain.handle('remote-access-set-port', async (_event: unknown, port: number) => {
-    const { setSetting, remoteAccessSettings, remoteServer, remoteTunnels, remoteAccessStatus } = get();
+    const { setSetting, remoteAccessSettings, remoteServer, moveRemoteAccess, remoteAccessStatus } = get();
     if (!Number.isInteger(port) || port < 1024 || port > 65535) return { error: 'Choose a port between 1024 and 65535' };
     setSetting('remoteAccess', { ...remoteAccessSettings(), port });
     if (remoteServer.status().running) {
-      await remoteServer.stop();
-      await remoteServer.start(port);
-      remoteTunnels.portChanged();
+      const moved = await moveRemoteAccess(port);
+      // The server says why when it does not run; it is tried again while access is on.
+      if (!moved.running) return { error: moved.error as string };
     }
     return remoteAccessStatus();
   });

@@ -17,6 +17,7 @@ import {
 } from './file-management';
 import * as fileTimeline from './file-timeline';
 import { findFilesByName } from './file-name-search';
+import { folderAnswers } from './remote-folder-probe';
 import { FinishedUploads, UPLOAD_ID, UPLOAD_INTERRUPTED, dropPart, moveIntoPlace, partFile, readPiece, writePiece, type ReadPiece } from './file-pieces';
 import * as projectSearch from './project-search';
 import type { ProjectEntry } from './project-files';
@@ -172,14 +173,26 @@ export async function listDrives(access: (dir: string) => Promise<unknown> = (di
 }
 
 /**
- * listFolders for a phone. Windows has no folder above its drives: at the top
- * of one, the others come before its folders, or a phone could never leave it.
+ * What `list` makes of the folder a phone chose, or { error } when that folder does not answer. It is asked off
+ * the main thread first: one that does not answer must not freeze the app (remote-folder-probe.ts). A path that is
+ * not absolute is not asked at all.
+ */
+async function listWhenAnswering(dir: string | undefined, options: { hidden?: boolean }, list: typeof listFolders, answers: (dir: string) => Promise<boolean>): Promise<ReturnType<typeof listFolders>> {
+  const target = dir ?? os.homedir();
+  if (path.isAbsolute(target) && !(await answers(target))) return { error: 'This folder is not answering: is its drive or server connected?' };
+  return list(dir, options);
+}
+
+/**
+ * listFolders for a phone, once the folder has answered off the main thread.
+ * Windows has no folder above its drives: at the top of one, the others come
+ * before its folders, or a phone could never leave it.
  */
 export async function listFoldersForPhone(
   dir?: string, options: { hidden?: boolean } = {},
-  { platform = process.platform, list = listFolders, drives = listDrives }: { platform?: NodeJS.Platform; list?: typeof listFolders; drives?: () => Promise<FolderEntry[]> } = {},
+  { platform = process.platform, list = listFolders, drives = listDrives, answers = folderAnswers }: { platform?: NodeJS.Platform; list?: typeof listFolders; drives?: () => Promise<FolderEntry[]>; answers?: (dir: string) => Promise<boolean> } = {},
 ): Promise<ReturnType<typeof listFolders>> {
-  const listing = list(dir, options);
+  const listing = await listWhenAnswering(dir, options, list, answers);
   if (platform !== 'win32' || 'error' in listing || listing.parent !== null) return listing;
   const here = listing.path.toUpperCase();
   const others = (await drives()).filter((drive) => drive.path.toUpperCase() !== here);

@@ -1168,6 +1168,8 @@ interface WatchState {
   lastAccess: number;
   statusSignature: string | null;
   statusTimer: NodeJS.Timeout | undefined;
+  statusRunning: boolean;
+  statusAsked: number;
   treeWatcher: fs.FSWatcher | null;
 }
 
@@ -1226,18 +1228,35 @@ function watchWorkingTree(dir: string, state: WatchState): void {
   }
 }
 
-async function checkWorkingTree(folderPath: string): Promise<void> {
-  const state = watches.get(folderPath);
-  if (!state) return;
+async function readWorkingTree(folderPath: string, state: WatchState): Promise<void> {
   let signature: string;
   try {
     signature = crypto.createHash('sha1').update(await workingTreeStatus(git, folderPath)).digest('hex');
-  } catch { return; }
+  } catch (err) {
+    log.info?.('[git-graph] working tree status failed', (err as Error).message);
+    return;
+  }
   if (watches.get(folderPath) !== state || signature === state.statusSignature) return;
   const first = state.statusSignature === null;
   state.statusSignature = signature;
   if (first) return; // the baseline, read when the watch starts
   try { send('git-graph-repo-changed', folderPath, { workingTree: true }); } catch {}
+}
+
+// One status at a time per repository: on a slow one the events that come
+// while it runs ask for one more after it, not for one each.
+async function checkWorkingTree(folderPath: string): Promise<void> {
+  const state = watches.get(folderPath);
+  if (!state) return;
+  if (state.statusRunning) { state.statusAsked += 1; return; }
+  state.statusRunning = true;
+  try {
+    let asked: number;
+    do {
+      asked = state.statusAsked;
+      await readWorkingTree(folderPath, state);
+    } while (state.statusAsked !== asked && watches.get(folderPath) === state);
+  } finally { state.statusRunning = false; }
 }
 
 function pollOnce(folderPath: string): void {
@@ -1258,9 +1277,21 @@ function sweepIdleWatches(): void {
   }
 }
 
-export async function ensureRepoWatch(dir: string): Promise<void> {
+/** The watches being started, each with its start: a second ask for the same folder waits for it. */
+const starting = new Map<string, Promise<void>>();
+
+export function ensureRepoWatch(dir: string): Promise<void> {
   const existing = watches.get(dir);
-  if (existing) { existing.lastAccess = Date.now(); return; }
+  if (existing) { existing.lastAccess = Date.now(); return Promise.resolve(); }
+  let start = starting.get(dir);
+  if (!start) {
+    start = startRepoWatch(dir).finally(() => starting.delete(dir));
+    starting.set(dir, start);
+  }
+  return start;
+}
+
+async function startRepoWatch(dir: string): Promise<void> {
   let commonDir: string;
   let gitDir: string | null;
   try {
@@ -1273,7 +1304,7 @@ export async function ensureRepoWatch(dir: string): Promise<void> {
   const real = (p: string): string => { try { return fs.realpathSync(p); } catch { return p; } };
   if (!gitDir || real(gitDir) === real(commonDir)) gitDir = commonDir;
   const timer = setInterval(() => pollOnce(dir), REPO_WATCH_POLL_MS);
-  const state: WatchState = { commonDir, gitDir, fingerprint: null, primed: false, timer, debounceTimer: undefined, lastAccess: Date.now(), statusSignature: null, statusTimer: undefined, treeWatcher: null };
+  const state: WatchState = { commonDir, gitDir, fingerprint: null, primed: false, timer, debounceTimer: undefined, lastAccess: Date.now(), statusSignature: null, statusTimer: undefined, statusRunning: false, statusAsked: 0, treeWatcher: null };
   if (typeof state.timer.unref === 'function') state.timer.unref();
   watches.set(dir, state);
   pollOnce(dir); // establish the baseline fingerprint without firing a spurious change

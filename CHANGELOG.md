@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Windows: looking for the WSL shells never stops the app, and a saved WSL shell works before the list is ready and when wsl.exe fails. When its distribution is gone, a terminal says so instead of opening another shell.
 - Memory: task logs, editors of History and Compare, and the file tabs of closed sessions are let go when they are no longer shown.
 - A repository that fails or does not answer no longer empties the whole Git tab: it says why, with Try again, and the others are shown within 15 seconds, on the phone too.
+- The History says when a repository could not be read, with Try again, and choosing another repository no longer leaves the former one's commits and menus on screen.
 - The Git tab no longer adds a whole folder to .gitignore from a row that looked like a file: with too many untracked files to list, it says that each new folder is one entry, and asks before ignoring one, on the computer and on the phone.
 - The opened and pinned files of the Files tab and the unsaved drafts are looked up in the background, so a slow or disconnected drive no longer freezes the app.
 - A plain terminal that could not start says why and starts again on a click, a second click does not start it twice, and one closed while it starts no longer comes back or leaves its shell running.

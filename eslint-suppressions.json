@@ -2721,7 +2721,7 @@
       "count": 1
     },
     "@typescript-eslint/unbound-method": {
-      "count": 29
+      "count": 11
     },
     "@typescript-eslint/use-unknown-in-catch-callback-variable": {
       "count": 1
@@ -2996,7 +2996,7 @@
       "count": 18
     },
     "@typescript-eslint/no-require-imports": {
-      "count": 189
+      "count": 188
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 20
@@ -3026,7 +3026,7 @@
       "count": 1
     },
     "@typescript-eslint/require-await": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/unbound-method": {
       "count": 46
@@ -3047,7 +3047,7 @@
       "count": 8
     },
     "no-empty": {
-      "count": 11
+      "count": 10
     },
     "prefer-const": {
       "count": 1
@@ -4704,9 +4704,6 @@
   "src/main/transcript-reader.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
-    },
-    "no-empty": {
-      "count": 1
     },
     "security/detect-unsafe-regex": {
       "count": 1

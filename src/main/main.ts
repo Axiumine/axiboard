@@ -15,7 +15,6 @@ import type { HcEngine } from './hc-engine';
 import type { ClientHandle } from './remote-server';
 import type { Harness, SessionRow } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
-import type { TranscriptHarness } from './transcript-reader';
 type OpenedFilesState = ReturnType<typeof import('./opened-files').normalizeOpenedFiles>;
 import type { CatalogLocalScanner, CbmClientModule, CbmLocatorModule, CommandCatalogOptions, DbModule, ElectronMain, GlobalSettings, HarnessesModule, KnowledgeModule, LauncherDeps, LaunchErrorOptions, McpGraphArg, ControlDeps, MainSession, ProcessOwner, SessionMetaRow, ProjectSettings, ProjectWindowsDeps, ScheduleRunnerModule, SessionTools, SpawnPtyArgs, SessionIndexerModule, SidebarOptions } from './main-types';
 
@@ -37,7 +36,7 @@ const webPage = require('./web-page') as typeof import('./web-page');
 const { createRemoteTunnels } = require('./remote-tunnels') as typeof import('./remote-tunnels');
 const { sessionStates } = require('./session-states') as typeof import('./session-states');
 const { subagentsDirFor, subagentsRunning } = require('./subagent-activity') as typeof import('./subagent-activity');
-const { readViewerEntriesSince, conversationTail, conversationBefore } = require('./transcript-reader') as typeof import('./transcript-reader');
+const transcripts = (require('./transcript-reads') as typeof import('./transcript-reads')).createTranscriptReads();
 const { sideQuestionReader } = require('./side-questions') as typeof import('./side-questions');
 const { ANSWERS_FILE_NAME } = require('./side-answers') as typeof import('./side-answers');
 const { createPromptImprover, runThroughShell } = require('./prompt-improver') as typeof import('./prompt-improver');
@@ -137,7 +136,6 @@ const { PREVIEW_SCHEME, PREVIEW_SCHEMES, handlePreviewAssetRequest } = require('
 protocol.registerSchemesAsPrivileged(PREVIEW_SCHEMES);
 const { createTaskManager } = require('./task-manager') as typeof import('./task-manager');
 const { createProcessMonitor } = require('./process-monitor') as typeof import('./process-monitor');
-const { lastAssistantMessage } = require('./session-preview') as typeof import('./session-preview');
 
 
 // --- The app's own updates, from one release to the next (app-updates.ts) ---
@@ -918,20 +916,17 @@ function saveOpenedFilesState(state: OpenedFilesState, { reindex = false }: { re
 // and the session in front. main.js's state is read through these getters when
 // a window or a phone asks.
 require('./ipc/sessions').register(ipcMain, {
-  get activeSessions() { return activeSessions; }, get conversationBefore() { return conversationBefore; },
-  get conversationTail() { return conversationTail; }, get dbModule() { return dbModule; },
+  get activeSessions() { return activeSessions; }, get dbModule() { return dbModule; },
   get frontSessionId() { return frontSessionId; }, set frontSessionId(value) { frontSessionId = value; },
-  get getCachedSession() { return getCachedSession; }, get getHarness() { return getHarness; },
-  get lastAssistantMessage() { return lastAssistantMessage; }, get log() { return log; }, get mainWindow() { return mainWindow; },
+  get getCachedSession() { return getCachedSession; }, get log() { return log; }, get mainWindow() { return mainWindow; },
   get messageWindows() { return messageWindows; }, get notifyRendererProjectsChanged() { return notifyRendererProjectsChanged; },
-  get opencodeTools() { return opencodeTools; }, get readSessionViewerEntries() { return readSessionViewerEntries; },
-  get readViewerEntriesSince() { return readViewerEntriesSince; }, get searchByType() { return searchByType; },
+  get opencodeTools() { return opencodeTools; }, get searchByType() { return searchByType; },
   get sessionAlerts() { return sessionAlerts; }, get sessionLauncher() { return sessionLauncher; },
   get sessionNotices() { return sessionNotices; }, get sessionsReady() { return sessionsReady; },
   get sessionStates() { return sessionStates; }, get setArchived() { return setArchived; }, get setName() { return setName; },
   get sideQuestions() { return sideQuestions; },
   get setPinnedOrder() { return setPinnedOrder; }, get STOP_NOT_CONFIRMED() { return STOP_NOT_CONFIRMED; },
-  get toggleStar() { return toggleStar; }, get updateSearchTitle() { return updateSearchTitle; },
+  get toggleStar() { return toggleStar; }, get transcripts() { return transcripts; }, get updateSearchTitle() { return updateSearchTitle; },
 });
 
 // The overview's search in messages: the ids of the sessions whose first or
@@ -1071,7 +1066,7 @@ require('./ipc/commands').register(ipcMain, () => ({ commandCatalog, harnessEnab
 // `promptImprover` in the global settings (shared's prompt-improver-model).
 const cliRunContext = (require('./app/cli-run-context') as import('./app/cli-run-context-types').CliRunContextModule).createCliRunContext(() => ({
   activeSessions, claudeAccounts, claudeAccountPrefix, cleanPtyEnv, commandCatalog, commandCatalogContext, effectiveShellProfileId, getCachedSession,
-  getHarness, getMeta, isTokenVar, isWslShell, log, ownedSession, projects, readViewerEntriesSince, resolveShell,
+  getMeta, isTokenVar, isWslShell, log, ownedSession, projects, resolveShell, transcripts,
 }));
 const newOpencodeId = () => (getHarness('opencode') as Harness & { newSessionId(): string }).newSessionId();
 const promptImprover = createPromptImprover({
@@ -1400,22 +1395,6 @@ require('./ipc/windows').register(ipcMain, {
 // The Task Manager window's actions on sessions and tasks (ipc/task-manager.ts).
 require('./ipc/task-manager').register(ipcMain, () => ({ isProcessOwner, mainWindow, ownerRootPid, processMonitor, taskManager, ownedSession }));
 
-function readSessionViewerEntries(row: Partial<SessionRow>) {
-  // The harness owns its transcript naming and its on-disk format. Normalize
-  // here so neither transcript consumer needs runtime-specific branches.
-  const harness = getHarness(row.runtime);
-  // A CLI keeping its sessions in a database reads them itself.
-  if (harness.readEntriesSince) return harness.readEntriesSince(row, 0).entries;
-  const jsonlPath = transcriptPath(row) as string;
-  const content = fs.readFileSync(jsonlPath, 'utf-8');
-  const entries: unknown[] = [];
-  for (const line of content.split('\n')) {
-    if (!line.trim()) continue;
-    try { entries.push(JSON.parse(line)); } catch {}
-  }
-  return harness.toViewerEntries(entries);
-}
-
 // --- Remote access: the mobile companion app ---
 // Off until the sidebar switch turns it on (remote-server.js).
 
@@ -1648,8 +1627,8 @@ function folderHasSessions(folder: string) {
 async function readLastMessages(sessionId: string, count: number) {
   const row = getCachedSession(sessionId);
   if (!row) return { messages: [] }; // it has no transcript yet
-  const harness = getHarness(row.runtime);
-  return { messages: lastMessages(readViewerEntriesSince(harness as TranscriptHarness, row, 0).entries as Parameters<typeof lastMessages>[0], count, harness.id) };
+  const { id } = getHarness(row.runtime);
+  return { messages: await transcripts.lastMessages(row, count, (entries, n) => lastMessages(entries as Parameters<typeof lastMessages>[0], n, id)) };
 }
 
 /** A live session as session-states.js shows it, by its current id, or null. */

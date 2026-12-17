@@ -16,7 +16,8 @@ const stubs = {
   'db.getCachedSession': (id) => state.rows.get(id) ?? h.real('db').getCachedSession(id),
   'projects.buildProjectTree': () => state.tree,
   'session-cache.buildProjectsFromCache': () => state.projectsList,
-  'transcript-reader.readViewerEntriesSince': () => ({ entries: state.entries || [] }),
+  // The transcript worker is not started: what it would read at the end of the transcript is `state.entries`.
+  'transcript-reads.createTranscriptReads': () => ({ lastMessages: async (row, count, fold) => fold(state.entries || [], count) }),
 };
 const fresh = (extra = {}, more = {}) => h.bootMain({ before: () => db().setSetting('global', {}), stubs: { ...stubs, ...extra }, ...more });
 const sessionsOf = (ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;

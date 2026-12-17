@@ -16,7 +16,8 @@ const stubs = {
   'db.getCachedSession': (id) => state.rows.get(id) ?? h.real('db').getCachedSession(id),
   'db.getMeta': (id) => state.meta.get(id) ?? h.real('db').getMeta(id),
   'shell-profiles.isWslShell': () => state.wsl,
-  'transcript-reader.readViewerEntriesSince': () => ({ entries: state.entries }),
+  // The transcript worker is not started: what it would read at the end of the transcript is `state.entries`.
+  'transcript-reads.createTranscriptReads': () => ({ recent: async () => ({ entries: state.entries, complete: true }) }),
   'projects.envFilesFor': async (projectId, projectPath) => (state.envError ? failWith('env broke') : [{ projectId, projectPath }]),
   'projects.launchContext': () => (state.launchError ? failWith('launch broke') : state.launch),
   'projects.claudeAccountOf': () => state.account,

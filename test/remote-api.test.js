@@ -316,7 +316,10 @@ test('a phone can discard changes and add paths to .gitignore, with or without l
   assert.match((await api.call('discard-project-git-files', ['p1', '/r', 'a.js'])).error, /Wrong parameter 3/);
   assert.match((await api.call('ignore-project-git-paths', ['p1', '/r', null, false])).error, /Wrong parameter 3/);
   assert.match((await api.call('ignore-project-git-paths', ['p1', '/r', ['dist'], 'yes'])).error, /Wrong parameter 4/);
-  assert.equal(calls.length, 3);
+  // The folders a newer phone asked about; an older one sends none.
+  assert.ok((await api.call('ignore-project-git-paths', ['p1', '/r', ['dist/'], false, ['dist/']])).result.ok);
+  assert.match((await api.call('ignore-project-git-paths', ['p1', '/r', ['dist/'], false, true])).error, /Wrong parameter 5/);
+  assert.equal(calls.length, 4);
 });
 
 test('a phone can read a changed file to edit and save it, against its version', async () => {

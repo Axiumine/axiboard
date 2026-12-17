@@ -316,7 +316,7 @@
     "src/renderer/views/files/note-panel.tsx::function::ensureNotePanel": 67,
     "src/renderer/views/git-changes/GitChangesView.tsx::file::-": 795,
     "src/renderer/views/git-changes/GitChangesView.tsx::function::DiffPane": 102,
-    "src/renderer/views/git-changes/GitChangesView.tsx::function::FileRow": 61,
+    "src/renderer/views/git-changes/GitChangesView.tsx::function::FileRow": 59,
     "src/renderer/views/git-changes/GitChangesView.tsx::function::FolderRow": 54,
     "src/renderer/views/git-changes/GitChangesView.tsx::params::diffMenuItems": 7,
     "src/renderer/views/git-changes/GitChangesView.tsx::params::openRowMenu": 5,

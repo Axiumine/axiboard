@@ -139,3 +139,16 @@ test('the TypeScript source answers as its classic copy does', () => {
   assert.equal(source.inTarget('src/a.js', { path: 'src', dir: true }), true);
   assert.equal(source.inTarget('src', { path: 'src', dir: false }), true);
 });
+
+test('the question before whole folders go into .gitignore names them, and counts the files it knows of', () => {
+  const one = source.ignoreFolderQuestion([{ path: 'build/', files: 1 }]);
+  assert.equal(one.title, 'Ignore the whole folder “build/”?');
+  assert.equal(one.detail, '“build/” is a whole folder: ignoring it hides everything in it (1 file now) and every file put there later.');
+  assert.equal(one.confirm, 'Ignore Folder');
+  assert.equal(source.ignoreFolderQuestion([{ path: 'build/', files: null }]).detail, '“build/” is a whole folder: ignoring it hides everything in it and every file put there later.');
+  const two = source.ignoreFolderQuestion([{ path: 'build/', files: 12 }, { path: 'dist/', files: null }]);
+  assert.equal(two.title, 'Ignore 2 whole folders?');
+  assert.equal(two.detail, '“build/” (12 files now), “dist/” are whole folders: ignoring them hides everything in them and every file put there later.');
+  assert.equal(two.confirm, 'Ignore Folders');
+  assert.match(source.ignoreFolderError([{ path: 'build/', files: 2 }]), /^“build\/” is a whole folder.*Nothing was added to \.gitignore: update the app/);
+});

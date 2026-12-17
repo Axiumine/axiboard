@@ -71,7 +71,9 @@ export function treeRows<T extends { path: string }>(items: T[], options: { coll
       if (!collapsed) visit(child, depth + 1, `${key}/`);
     }
     for (const item of [...node.files].sort((a, b) => byName(a.path, b.path))) {
-      rows.push({ kind: 'file', key: item.path, depth, name: item.path.split('/').pop() || item.path, item });
+      // A path ending in "/" is a folder Git lists as one entry: its name keeps the slash.
+      const last = item.path.split('/').filter(Boolean).pop() || item.path;
+      rows.push({ kind: 'file', key: item.path, depth, name: item.path.endsWith('/') ? `${last}/` : last, item });
     }
   };
   visit(root, 0, '');

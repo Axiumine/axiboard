@@ -3162,9 +3162,9 @@ async function discardProjectGitFiles(projectId: string, folderPath: string, pat
 }
 
 /** Add files and folders to the repository's .gitignore; with `untrack`, take what is tracked out of Git too. */
-async function ignoreProjectGitPaths(projectId: string, folderPath: string, paths: unknown, untrack: unknown) {
+async function ignoreProjectGitPaths(projectId: string, folderPath: string, paths: unknown, how: { untrack?: unknown; folders?: unknown }) {
   const folder = requireGitFolder(projectId, folderPath);
-  return { ok: true, ...(await git.ignorePaths(folder.path, paths, { untrack: !!untrack })) };
+  return { ok: true, ...(await git.ignorePaths(folder.path, paths, { untrack: !!how.untrack, folders: how.folders })) };
 }
 
 /** A changed file's text to edit from the Git tab, with its version and the staged copy it is compared with. */

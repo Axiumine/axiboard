@@ -29,6 +29,7 @@ import { BACKUP_DIR, PLAN_FILES, createPlanMigration, readPlanSteps } from './pl
 import type { PlanFile, PlanMigration } from './plan-migration';
 import type { PlanDb } from './plan-types';
 import { planLineText } from './remote-plan';
+import { writeFileThrough } from './atomic-write';
 import { ENV_SKIP_DIRS, listEnvFiles } from './env-files';
 // The CommonJS modules this one requires, typed by what it calls on them.
 type Result = Record<string, unknown>;
@@ -942,7 +943,7 @@ function syncBriefFile(filePath: string, block: string) {
   };
   let next = text.replace(/<!-- axiboard:managed -->(?:(?!<!-- axiboard:managed -->)[\s\S])*?<!-- \/axiboard:managed -->\r?\n?/g, replacement);
   if (!inserted) next = block.trimEnd() + '\n\n' + next.trimStart();
-  if (next !== text) fs.writeFileSync(filePath, next, 'utf8');
+  if (next !== text) writeFileThrough(filePath, next);
   return true;
 }
 
@@ -1154,7 +1155,7 @@ async function saveBrief(projectId: string, content: unknown) {
   if (typeof content !== 'string') return { error: 'Brief must be text' };
   const text = content.endsWith('\n') || content === '' ? content : content + '\n';
   try {
-    for (const file of BRIEF_FILES) fs.writeFileSync(path.join(project.root, file), text, 'utf8');
+    for (const file of BRIEF_FILES) writeFileThrough(path.join(project.root, file), text);
   } catch (err) {
     return { error: `Could not write the brief: ${errMessage(err)}` };
   }

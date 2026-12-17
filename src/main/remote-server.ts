@@ -14,7 +14,7 @@ import http from 'http';
 import type { NetworkInterfaceInfo } from 'os';
 import type { Duplex } from 'stream';
 import { PROTOCOL_VERSION, KEY_BYTES, toBase64, fromBase64, encodeUtf8 } from '../../shared/src/remote-protocol';
-import { HANDSHAKE_TIMEOUT_MS, createPreAuthGate } from './remote-limits';
+import { HANDSHAKE_TIMEOUT_MS, backlogVerdict, createPreAuthGate } from './remote-limits';
 import { createListener } from './remote-listener';
 import type { Socket } from './remote-listener';
 import type { createRemoteApi } from './remote-api';
@@ -152,6 +152,31 @@ export function admits({ remoteAddress, given, key }: { remoteAddress?: string; 
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+function send(client: Client, message: unknown): void {
+  if (client.ws.readyState !== client.ws.OPEN) return;
+  client.ws.send(client.channel.seal(message));
+}
+
+function closeClient(client: Client, code: number, reason: string): void {
+  clearTimeout(client.projectsTimer as ReturnType<typeof setTimeout>);
+  try { client.ws.close(code, reason); } catch {}
+}
+
+/**
+ * An event for a phone. One that is far behind (remote-limits.ts) is not sent
+ * what it can read again, and past a point its connection ends: it comes back
+ * and reads the state afresh, as after any lost connection.
+ */
+function sendEvent(log: Logger, client: Client, event: string, args: unknown[]): void {
+  if (client.ws.readyState !== client.ws.OPEN) return;
+  const verdict = backlogVerdict(event, client.ws.bufferedAmount);
+  if (verdict === 'send') send(client, { event, args });
+  else if (verdict === 'close') {
+    log.warn(`[remote] "${client.device.name}" is too far behind: ending its connection, it will connect again`);
+    client.ws.terminate();
+  }
+}
+
 /** The path and the access key an upgrade request asks for, or null when its address is not an address ("//", "///"). */
 function upgradeTarget(address: string | undefined): { pathname: string; key: string | null } | null {
   try {
@@ -213,16 +238,6 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
 
   function reportStatus(): void {
     try { onStatus(status()); } catch (err) { log.error('[remote] status listener failed', err); }
-  }
-
-  function send(client: Client, message: unknown): void {
-    if (client.ws.readyState !== client.ws.OPEN) return;
-    client.ws.send(client.channel.seal(message));
-  }
-
-  function closeClient(client: Client, code: number, reason: string): void {
-    clearTimeout(client.projectsTimer as ReturnType<typeof setTimeout>);
-    try { client.ws.close(code, reason); } catch {}
   }
 
   function handleConnection(ws: Socket, req: http.IncomingMessage): void {
@@ -379,7 +394,7 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
 
   /** An event for one device alone, in every connection it has: Axiboard Remote has one for each window. */
   function sendTo(deviceId: string, event: string, args: unknown[]): void {
-    for (const client of clients) if (client.device.id === deviceId) send(client, { event, args });
+    for (const client of clients) if (client.device.id === deviceId) sendEvent(log, client, event, args);
   }
 
   function sendProjectsChanged(client: Client): void {
@@ -387,14 +402,14 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
     client.lastProjectsChangedAt = Date.now();
     const reason = client.pendingProjectsReason;
     client.pendingProjectsReason = null;
-    send(client, { event: 'projects-changed', args: [reason] });
+    sendEvent(log, client, 'projects-changed', [reason]);
   }
 
   /** A broadcast.js destination: forward the events a phone receives. */
   function eventSink(channel: string, args: unknown[]): void {
     if (!api.forwardsEvent(channel)) return;
     for (const client of clients) {
-      if (channel !== 'projects-changed') { send(client, { event: channel, args }); continue; }
+      if (channel !== 'projects-changed') { sendEvent(log, client, channel, args); continue; }
       // A 'project' change outranks a 'sessions' one.
       client.pendingProjectsReason = client.pendingProjectsReason === 'project' || args[0] === 'project' ? 'project' : 'sessions';
       if (client.projectsTimer) continue;

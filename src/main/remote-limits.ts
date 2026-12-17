@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What a connection to the remote-access server may cost before it has shown
-// who it is. Anyone on the network can open one, so until the handshake is
-// done it gets small limits; the limits of a phone that is known (the size of
-// a frame, in remote-server.ts) are not these.
+// who it is, and how far behind a phone that is known may fall. Anyone on the
+// network can open a connection, so until the handshake is done it gets small
+// limits; the limits of a phone that is known (the size of a frame, in
+// remote-server.ts) are not these.
 //
 //   - Time: 10 seconds to finish the handshake. A hello and a proof take two
 //     round trips, a few seconds at the worst on a phone's data link.
@@ -20,6 +21,15 @@
 //     ngrok) brings every phone from the Internet in through this computer's
 //     own address, and only behind the access key: that address is held to the
 //     total alone, or all of a household's phones there would share 16.
+//   - Behind: a phone that does not read leaves what is sent to it in memory,
+//     here, and in the system's buffers. Past 1 MiB waiting, the events that
+//     the phone can ask for again are left out: only 'task-output', which no
+//     screen of the phone builds from the events (the task's log is read again
+//     with get-task-run every two seconds while it is open). Every other event
+//     is a change that the phone would never know it missed, so it is sent
+//     until 16 MiB wait, the most a frame may be: the connection is then ended,
+//     and the phone reconnects and reads everything again. The output of a
+//     terminal has a limit of its own (terminal-fanout.ts).
 
 import type { Duplex } from 'stream';
 
@@ -27,6 +37,9 @@ export const HANDSHAKE_TIMEOUT_MS = 10_000;
 const MAX_BYTES_BEFORE_HANDSHAKE = 8 * 1024;
 const MAX_BEFORE_HANDSHAKE = 64;
 const MAX_BEFORE_HANDSHAKE_PER_ADDRESS = 16;
+const REREAD_ONLY_BEHIND_BYTES = 1024 * 1024;
+const END_BEHIND_BYTES = 16 * 1024 * 1024;
+const EVENTS_READ_AGAIN = new Set(['task-output']);
 
 interface Logger {
   warn(...args: unknown[]): void;
@@ -90,4 +103,10 @@ export function createPreAuthGate({ log, sharedAddress, maxTotal = MAX_BEFORE_HA
   }
 
   return { enter, leave };
+}
+
+/** What to do with an event for a phone that has `waiting` bytes still to receive: send it, leave it out, or end the connection. */
+export function backlogVerdict(event: string, waiting: number): 'send' | 'skip' | 'close' {
+  if (waiting > END_BEHIND_BYTES) return 'close';
+  return waiting > REREAD_ONLY_BEHIND_BYTES && EVENTS_READ_AGAIN.has(event) ? 'skip' : 'send';
 }

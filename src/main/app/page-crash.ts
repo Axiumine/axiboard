@@ -5,7 +5,8 @@
 // events of the app: what happened is logged with its reason and exit code, a
 // window whose page crashed loads it again (at most three times in five minutes,
 // then the user decides), and a window that stops answering offers Wait or Reload
-// until the page answers again, when the question goes by itself.
+// until the page answers again, when the question goes by itself; so it does when
+// the page dies instead, and the crash is then handled as any other.
 //
 // Sessions live in the main process, not in a page: reloading the main window
 // stops nothing, and its renderer picks the running terminals up again (its
@@ -42,8 +43,8 @@ class PageWatch {
   private readonly reloads = new WeakMap<BrowserWindow, number[]>();
   /** The windows with a question open: there is only one at a time for each. */
   private readonly asking = new WeakSet<BrowserWindow>();
-  /** The way to take back the question about a page that does not answer, when it does. */
-  private readonly askers = new WeakMap<WebContents, AbortController>();
+  /** The question about a page that does not answer, with the way to take it back when the page answers or dies. */
+  private readonly askers = new WeakMap<WebContents, { abort: AbortController; win: BrowserWindow }>();
 
   constructor(deps: PageCrashDeps) {
     this.deps = deps;
@@ -80,9 +81,20 @@ class PageWatch {
     }
   }
 
+  /** Takes back the question about a page that did not answer, and frees its window for the next one. */
+  private withdrawHangQuestion(page: WebContents): void {
+    const asker = this.askers.get(page);
+    if (!asker) return;
+    this.askers.delete(page);
+    this.asking.delete(asker.win);
+    asker.abort.abort();
+  }
+
   crashed(page: WebContents, details: RenderProcessGoneDetails): void {
     const { log } = this.deps;
     log.error(`[page] ${describePage(page)} is gone: ${details.reason}, exit code ${details.exitCode}`);
+    // A box about a page that does not answer is moot now, and its window is not "busy": the crash is handled as any other.
+    this.withdrawHangQuestion(page);
     const win = details.reason === 'clean-exit' ? null : this.windowToBringBack(page);
     if (!win) return;
     const at = this.now();
@@ -97,7 +109,7 @@ class PageWatch {
   }
 
   private async askAboutHang(page: WebContents, win: BrowserWindow): Promise<void> {
-    const asker = new AbortController();
+    const asker = { abort: new AbortController(), win };
     this.askers.set(page, asker);
     this.asking.add(win);
     try {
@@ -109,14 +121,23 @@ class PageWatch {
         defaultId: 0,
         cancelId: 0,
         noLink: true,
-        signal: asker.signal,
+        signal: asker.abort.signal,
       });
-      // Its process ends, which is a crash like any other: the page loads again in a new one (crashed, above).
-      if (response === 1 && !page.isDestroyed()) page.forcefullyCrashRenderer();
+      // A question taken back (the page answered or died) has no answer to act on: the crash path has the page.
+      if (response === 1 && this.askers.get(page) === asker) this.reloadAfterHang(page);
     } finally {
-      this.askers.delete(page);
-      this.asking.delete(win);
+      if (this.askers.get(page) === asker) {
+        this.askers.delete(page);
+        this.asking.delete(win);
+      }
     }
+  }
+
+  /** Ends a page's process, which is a crash like any other: the page loads again in a new one (crashed, above). A dead page just loads. */
+  private reloadAfterHang(page: WebContents): void {
+    if (page.isDestroyed()) return;
+    if (page.isCrashed()) page.reload();
+    else page.forcefullyCrashRenderer();
   }
 
   hung(page: WebContents): void {
@@ -128,7 +149,7 @@ class PageWatch {
 
   answers(page: WebContents): void {
     this.deps.log.info(`[page] ${describePage(page)} responds again`);
-    this.askers.get(page)?.abort();
+    this.withdrawHangQuestion(page);
   }
 }
 

@@ -35,7 +35,11 @@ export interface AppProjectTree { projects: Rec[] }
 export interface SortedGroup { projectPath: string; itemIds: string[] }
 /** An open terminal: an openSessions entry (terminal-manager's createTerminalEntry). */
 export type OpenSessionEntry = TerminalEntry;
-export interface PendingSession { session: AppSession; projectPath: string; folder?: string }
+/**
+ * A row for a session that has no transcript yet. `launch` is what main was asked to start it with (its
+ * options, null for none), kept until it has started: a start that failed is made again as that same launch.
+ */
+export interface PendingSession { session: AppSession; projectPath: string; folder?: string; launch?: { options: Rec | null } }
 export interface SearchExcluded { query: string | null; sessions: Set<string>; projects: Set<string> }
 
 /** The shell's reassigned values (the old app.js's lets), with their types. */

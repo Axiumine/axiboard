@@ -59,7 +59,7 @@ function ignoreOptions(changes: PorcelainChange[] | null | undefined, target: Ch
   const inside = (changes || []).filter(change => inTarget(change.path, target) && !isConflicted(change));
   if (!inside.length) return none;
   if (!target.dir) {
-    const untracked = isUntracked(inside[0]);
+    const untracked = inside.some(isUntracked);
     return { ignore: untracked, untrack: !untracked };
   }
   return { ignore: true, untrack: inside.some(change => !isUntracked(change)) };
@@ -90,8 +90,9 @@ function discardQuestion(targets: PorcelainChange[] | null | undefined, name?: s
   const list = targets || [];
   const fresh = list.filter(isUntracked).length;
   const tracked = list.length - fresh;
-  if (list.length === 1 && !name) {
-    const file = baseName(list[0].path);
+  const only = list.length === 1 && !name ? list[0] : undefined;
+  if (only) {
+    const file = baseName(only.path);
     if (fresh) {
       return {
         title: `Move “${file}” to the ${trash}?`,
@@ -126,6 +127,34 @@ function untrackQuestion(name: string, isDir: boolean): Question {
   };
 }
 
+/** A folder shown as one row, and how many files it holds (null: not known). */
+type IgnoredFolder = { path: string; files: number | null };
+
+const counted = (files: number | null): string => (files === null ? '' : ` (${plural(files, 'file')} now)`);
+const quoted = (folder: IgnoredFolder): string => `“${folder.path}”`;
+
+/** What ignoring these whole folders does, in words. */
+function folderReach(folders: IgnoredFolder[]): string {
+  const later = 'and every file put there later.';
+  if (folders.length === 1) return folders.map(folder => `${quoted(folder)} is a whole folder: ignoring it hides everything in it${counted(folder.files)} ${later}`).join('');
+  return `${folders.map(folder => quoted(folder) + counted(folder.files)).join(', ')} are whole folders: ignoring them hides everything in them ${later}`;
+}
+
+/** The question before whole folders go into .gitignore (the FOLDER answer of ignore-project-git-paths). */
+function ignoreFolderQuestion(folders: IgnoredFolder[]): Question {
+  const one = folders.length === 1;
+  return {
+    title: one ? `Ignore the whole folder ${folders.map(quoted).join('')}?` : `Ignore ${folders.length} whole folders?`,
+    detail: folderReach(folders),
+    confirm: one ? 'Ignore Folder' : 'Ignore Folders',
+  };
+}
+
+/** The same as an error, for a phone that cannot ask. */
+function ignoreFolderError(folders: IgnoredFolder[]): string {
+  return `${folderReach(folders)} Nothing was added to .gitignore: update the app to confirm it, or do it in Axiboard on the computer.`;
+}
+
 /**
  * Whether the diff of `change` offers Edit: the file has to be on disk. A
  * deletion has nothing to edit; a file in conflict does, unless both sides
@@ -145,7 +174,7 @@ function editNote(change: PorcelainChange | null | undefined): string {
   return 'Marked is what differs from the staged copy. Saved edits are left to stage.';
 }
 
-export type { PorcelainChange, ChangeTarget, Question };
+export type { PorcelainChange, ChangeTarget, Question, IgnoredFolder };
 
 export {
   discardTargets,
@@ -153,6 +182,8 @@ export {
   ignorePattern,
   discardQuestion,
   untrackQuestion,
+  ignoreFolderQuestion,
+  ignoreFolderError,
   inTarget,
   canEdit,
   editNote,

@@ -127,7 +127,7 @@ export function isViewableFile(filePath: string, stat: fs.Stats): boolean {
 }
 
 /** isViewableFile without stopping the app while the start of the file is read. */
-async function isViewableFileAsync(filePath: string, stat: fs.Stats): Promise<boolean> {
+export async function isViewableFileAsync(filePath: string, stat: fs.Stats): Promise<boolean> {
   const known = viewableBy(filePath, stat);
   if (known !== null) return known;
   const sample = Buffer.allocUnsafe(Math.min(stat.size, SAMPLE_BYTES));

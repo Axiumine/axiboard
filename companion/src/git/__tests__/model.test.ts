@@ -35,6 +35,10 @@ test('changes read as a tree: folders first, each file under its folder', () => 
   expect(util.kind === 'file' && util.item.path).toBe('src/lib/util.ts');
 });
 
+test('a folder listed as one entry keeps its slash, under the folder that holds it', () => {
+  expect(outline(treeRows([{ path: 'build/' }, { path: 'src/new/' }, { path: 'src/a.ts' }]))).toEqual(['src/ (2)', '  a.ts', '  new/', 'build/']);
+});
+
 test('a folder whose only child is a folder shares its row when compact', () => {
   const files = [{ path: 'backend/src/analysis/a.py' }, { path: 'backend/src/analysis/deep/b.py' }, { path: 'backend/src/analysis/deep/c.py' }, { path: 'web/x.ts' }];
   expect(outline(treeRows(files, { compact: true }))).toEqual([

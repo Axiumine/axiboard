@@ -13,12 +13,15 @@
 
 import fs from 'fs';
 import path from 'path';
+import { fileLookup, inTurns, lookEach } from './file-lookup';
 
 interface OpenedEntry { filePath: string; openedAt: string }
 interface OpenedFilesState { opened: OpenedEntry[]; pinned: string[]; pinnedProjects: string[] }
 interface StatLike { isFile(): boolean; isDirectory(): boolean; mtime: Date }
 type StatSync = (filePath: string) => StatLike;
-interface DescribeOptions { home?: string; statSync?: StatSync }
+/** A stat off the main thread, which rejects for a path that is missing or does not answer. */
+type StatFile = (filePath: string) => Promise<StatLike>;
+interface DescribeOptions { home?: string; stat?: StatFile }
 interface DescribedFile { filePath: string; filename: string; displayPath: string; modified: string | null; exists: boolean }
 interface DescribedOpenedFiles {
   opened: Array<DescribedFile & { openedAt: string }>;
@@ -164,33 +167,38 @@ function displayFolder(filePath: string, home?: string): string {
   return dir;
 }
 
-/** A file as a row of the list shows it, looked up on disk now. */
-function describeFile(filePath: string, { home = '', statSync = fs.statSync }: DescribeOptions = {}): DescribedFile {
+/** A file as a row of the list shows it, looked up on disk now: one that does not answer is as one that is gone. */
+async function describeFile(filePath: string, { home = '', stat = fileLookup.stat }: DescribeOptions = {}): Promise<DescribedFile> {
   let exists = false;
   let modified: string | null = null;
   try {
-    const stat = statSync(filePath);
-    exists = stat.isFile();
-    modified = stat.mtime.toISOString();
+    const found = await stat(filePath);
+    exists = found.isFile();
+    modified = found.mtime.toISOString();
   } catch {}
   return { filePath, filename: path.basename(filePath), displayPath: displayFolder(filePath, home), modified, exists };
 }
 
-/** What the renderer gets: every opened and pinned file described. */
-function describeOpenedFiles(state: unknown, options: DescribeOptions = {}): DescribedOpenedFiles {
-  const current = normalizeOpenedFiles(state);
+/**
+ * What the renderer gets: every opened and pinned file described. `read` gives
+ * the stored value, and is asked again once the files are looked up, so the
+ * answer is of the lists as they are when it is given, never of older ones.
+ */
+async function describeOpenedFiles(read: () => unknown, options: DescribeOptions = {}): Promise<DescribedOpenedFiles> {
+  const paths = (): string[] => {
+    const state = normalizeOpenedFiles(read());
+    return [...state.opened.map(entry => entry.filePath), ...state.pinned];
+  };
   // A file that is opened and pinned is looked up on disk once.
-  const looked = new Map<string, DescribedFile>();
-  const describe = (filePath: string): DescribedFile => {
-    const found = looked.get(filePath) ?? describeFile(filePath, options);
-    looked.set(filePath, found);
-    return { ...found };
-  };
-  return {
-    opened: current.opened.map(entry => ({ ...describe(entry.filePath), openedAt: entry.openedAt })),
-    pinned: current.pinned.map(describe),
-    pinnedProjects: current.pinnedProjects,
-  };
+  return lookEach(paths, filePath => describeFile(filePath, options), (looked) => {
+    const current = normalizeOpenedFiles(read());
+    const describe = (filePath: string): DescribedFile => ({ ...(looked.get(filePath) as DescribedFile) });
+    return {
+      opened: current.opened.map(entry => ({ ...describe(entry.filePath), openedAt: entry.openedAt })),
+      pinned: current.pinned.map(describe),
+      pinnedProjects: current.pinnedProjects,
+    };
+  });
 }
 
 /** `filePath` when it is an absolute path to an existing file, else null. */
@@ -199,24 +207,37 @@ function existingFilePath(filePath: unknown, { statSync = fs.statSync }: { statS
   try { return statSync(filePath).isFile() ? filePath : null; } catch { return null; }
 }
 
+/** What a dropped path is: a file to open, or why it is not one. */
+async function droppedPath(filePath: unknown, stat: StatFile): Promise<{ filePath: string; reason?: string }> {
+  if (!isFilePath(filePath)) return { filePath: String(filePath || ''), reason: 'Not an absolute path' };
+  try {
+    const found = await stat(filePath);
+    if (found.isFile()) return { filePath };
+    return { filePath, reason: found.isDirectory() ? 'Folders cannot be opened' : 'Not a file' };
+  } catch (err) {
+    const late = (err as NodeJS.ErrnoException).code === 'ETIMEDOUT';
+    return { filePath, reason: late ? 'The file cannot be reached' : 'File not found' };
+  }
+}
+
+const dropInTurn = inTurns();
+
 /**
  * The dropped paths split into the files to open and the rest (folders,
- * missing paths), each with the reason it was left out.
+ * missing paths), each with the reason it was left out. Drops are answered in
+ * the order they came, also when a later one is quicker to look up.
  */
-function checkDroppedPaths(paths: unknown, { statSync = fs.statSync }: { statSync?: StatSync } = {}): DroppedPaths {
-  const files: string[] = [];
-  const rejected: DroppedPaths['rejected'] = [];
-  for (const filePath of (Array.isArray(paths) ? paths : []) as unknown[]) {
-    if (!isFilePath(filePath)) { rejected.push({ filePath: String(filePath || ''), reason: 'Not an absolute path' }); continue; }
-    try {
-      const stat = statSync(filePath);
-      if (stat.isFile()) { if (!files.includes(filePath)) files.push(filePath); }
-      else rejected.push({ filePath, reason: stat.isDirectory() ? 'Folders cannot be opened' : 'Not a file' });
-    } catch {
-      rejected.push({ filePath, reason: 'File not found' });
+function checkDroppedPaths(paths: unknown, { stat = fileLookup.stat }: { stat?: StatFile } = {}): Promise<DroppedPaths> {
+  return dropInTurn(async () => {
+    const looked = await Promise.all(((Array.isArray(paths) ? paths : []) as unknown[]).map(filePath => droppedPath(filePath, stat)));
+    const files: string[] = [];
+    const rejected: DroppedPaths['rejected'] = [];
+    for (const { filePath, reason } of looked) {
+      if (reason) rejected.push({ filePath, reason });
+      else if (!files.includes(filePath)) files.push(filePath);
     }
-  }
-  return { files, rejected };
+    return { files, rejected };
+  });
 }
 
 export {
@@ -239,4 +260,4 @@ export {
   existingFilePath,
   checkDroppedPaths,
 };
-export type { OpenedEntry, OpenedFilesState, DescribeOptions, DescribedFile, DescribedOpenedFiles, DroppedPaths, StatLike, StatSync };
+export type { OpenedEntry, OpenedFilesState, DescribeOptions, DescribedFile, DescribedOpenedFiles, DroppedPaths, StatLike, StatSync, StatFile };

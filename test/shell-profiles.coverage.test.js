@@ -82,8 +82,7 @@ test('on Windows: cmd, PowerShell 7 and 5, Git Bash, MSYS2 and each WSL distribu
     'C:\\msys64\\usr\\bin\\bash.exe',
   ];
   fakeFiles(t, there);
-  t.mock.method(childProcess, 'execSync', () => 'Ubuntu\0\r\n\0Debian\r\n\r\n');
-  assert.deepEqual(shells.discoverShellProfiles().map((p) => [p.id, p.name, p.args ?? null]), [
+  assert.deepEqual(shells.discoverShellProfiles('Ubuntu\0\r\n\0Debian\r\n\r\n').map((p) => [p.id, p.name, p.args ?? null]), [
     ['cmd', 'Command Prompt', null],
     ['pwsh', 'PowerShell 7', null],
     ['powershell', 'Windows PowerShell', null],
@@ -98,7 +97,6 @@ test('on Windows without any of them, and without WSL, there is no profile; with
   withEnv(t, { COMSPEC: undefined, ProgramFiles: undefined, SystemRoot: undefined, LOCALAPPDATA: undefined });
   const shells = load('win32');
   fakeFiles(t, [require('node:path').join('C:\\Program Files', 'PowerShell', '7', 'pwsh.exe')]);
-  t.mock.method(childProcess, 'execSync', () => { throw new Error('wsl.exe is not installed'); });
   assert.deepEqual(shells.discoverShellProfiles().map((p) => p.id), ['pwsh']);
 });
 

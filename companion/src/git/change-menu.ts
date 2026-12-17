@@ -32,7 +32,8 @@ export function changeMenu(section: Section, target: ChangeTarget, all: Change[]
   }
   if (can.ignore && section.key !== 'merge') {
     const options = ignoreOptions(all, target);
-    if (options.ignore) entries.push({ action: 'ignore', label: 'Add to .gitignore' });
+    // A path ending in "/" is a row that stands for a whole folder.
+    if (options.ignore) entries.push({ action: 'ignore', label: target.path.endsWith('/') ? 'Add Folder to .gitignore' : 'Add to .gitignore' });
     if (options.untrack) entries.push({ action: 'untrack', label: 'Add to .gitignore and Remove from Git…', destructive: true });
   }
   return entries;

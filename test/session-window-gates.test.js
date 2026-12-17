@@ -160,11 +160,11 @@ test('a reattach and a shadow terminal stay quiet through one-line hooks', () =>
   // (The call is made inside answerOfStart, which answers a start that throws as one that failed: the hook still follows it at once.)
   assert.ok(open.includes(`    return (await window.api.openTerminal(sessionId, projectPath, false, resumeOptions)) as OpenTerminalResult;\n  });\n  ${hook}\n`), open);
   // openRawTerminalSession is TypeScript now (views/dialogs/session-launch.ts, a chain the windows wrap over
-  // openRawTerminalSessionNow): the same hook, imported from the session window's module (R23e).
+  // startRawTerminal): the same hook, imported from the session window's module (R23e).
   const launchSource = fs.readFileSync(srcPaths.file('src/renderer/views/dialogs/session-launch.ts'), 'utf8');
-  const raw = body(launchSource, 'async function openRawTerminalSessionNow(');
-  const call = raw.indexOf('  const result = (await window.api.openTerminal(');
-  const after = raw.indexOf('  })) as OpenTerminalResult;\n', call) + '  })) as OpenTerminalResult;\n'.length;
+  const raw = body(launchSource, 'async function startRawTerminal(');
+  const call = raw.indexOf('  const result = await answerOfStart(async () => (await window.api.openTerminal(');
+  const after = raw.indexOf('  })) as OpenTerminalResult);\n', call) + '  })) as OpenTerminalResult);\n'.length;
   assert.ok(call !== -1 && raw.slice(after).startsWith('  endTerminalReplay(entry as Parameters<typeof endTerminalReplay>[0], result);\n'), raw);
 });
 

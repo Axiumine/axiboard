@@ -28,6 +28,8 @@ export interface GitRepo {
   commits: GitCommit[];
   stats: { insertions: number; deletions: number };
   changes: GitChange[];
+  /** Too many untracked files to list: each untracked folder is one change, its path ending in "/". */
+  untrackedFolded?: boolean;
   /** Why the desktop could not read this repository; the fields above are then empty. */
   error?: string;
 }

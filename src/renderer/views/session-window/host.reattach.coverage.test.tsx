@@ -66,6 +66,21 @@ test('a plain terminal reattaches with its kind, project and track', async () =>
   expect(api().openTerminal).toHaveBeenLastCalledWith('t', undefined, true, { type: 'terminal', projectId: null, trackId: null });
 });
 
+test('a reattach that throws says why in the terminal and leaves it closed, as one that fails', async () => {
+  const e = reattachable('a');
+  e.shadow = true;
+  api().openTerminal.mockRejectedValue(new Error('no pty'));
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  await expect(host.reattachHere('a')).resolves.toEqual({ ok: false, error: 'no pty' });
+  expect(e.terminal.write).toHaveBeenCalledWith('\r\nError: no pty\r\n');
+  expect(e.closed).toBe(true);
+  expect(e.shadow).toBe(false);
+  expect(e.reattaching).toBe(false);
+  expect(stubs.endTerminalReplay).toHaveBeenCalledWith(e, { ok: false, error: 'no pty' });
+  expect(consoleError).toHaveBeenCalledTimes(1);
+});
+
 test('what the terminal still had buffered for writing is dropped before the reset', async () => {
   reattachable('a');
   const clear = vi.spyOn(window, 'clearTimeout');
@@ -125,8 +140,8 @@ test('reattaching a session with no terminal, or one being reattached, does noth
   expect(await host.reattachHere('a')).toBeNull();
   expect(api().openTerminal).not.toHaveBeenCalled();
   e.reattaching = false;
-  api().openTerminal.mockRejectedValue(new Error('ipc'));
-  await expect(host.reattachHere('a')).rejects.toThrow('ipc');
+  e.terminal.reset.mockImplementationOnce(() => { throw new Error('disposed'); });
+  await expect(host.reattachHere('a')).rejects.toThrow('disposed');
   expect(e.reattaching).toBe(false);
 });
 

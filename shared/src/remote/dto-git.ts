@@ -37,6 +37,8 @@ export type Repository = {
   behind?: number | null;
   operation?: string | null;
   changes?: Change[];
+  /** Too many untracked files to list: each untracked folder is one entry, its path ending in "/" (newer desktops only). */
+  untrackedFolded?: boolean;
   stats?: { insertions: number; deletions: number };
   commits?: Commit[];
   /** Why the desktop could not read this repository; every other field of its git state is then empty (newer desktops only). */
@@ -61,8 +63,12 @@ export type DiscardFailure = { path: string; error: string };
 /** What discard-project-git-files answers. */
 export type DiscardResult = { ok?: boolean; error?: string; failed?: DiscardFailure[] };
 
-/** What ignore-project-git-paths answers. */
-export type IgnoreResult = { ok?: boolean; error?: string };
+/**
+ * What ignore-project-git-paths answers. `code` 'FOLDER' (newer desktops):
+ * nothing was written, as `folders` are folders shown as one entry each; ask,
+ * then call again with their paths as the last parameter.
+ */
+export type IgnoreResult = { ok?: boolean; error?: string; code?: 'FOLDER'; folders?: { path: string; files: number | null }[] };
 
 /** What read-project-git-edit-file answers. */
 export type ReadEditFileResult = { ok?: boolean; error?: string; content?: string; base?: string; version?: string };

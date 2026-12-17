@@ -243,9 +243,9 @@ allow('replace-in-project-files', [isPath, fields({
 // they are, and pinning or dropping one. Its files are read and saved one by one, only
 // those the lists hold (remote-listed-files.js): their folders stay closed to the phone.
 // get-memories is local: main remembers the agent files it answered with; set-file-pinned too,
-// so a phone cannot add a file of its choosing to the lists by pinning it. All of them are local
-// so main touches the files off its main thread first: a macOS prompt for a guarded folder
-// (Downloads, Documents…) would otherwise freeze the app with nobody at the computer to answer it.
+// so a phone cannot add a file of its choosing to the lists by pinning it; get-opened-files, so
+// it does not reindex. A file is opened off the main thread before it is read or saved: a macOS
+// prompt for a guarded folder (Downloads, Documents…) would otherwise freeze the app.
 allow('get-opened-files', [], { local: true });
 allow('get-memories', [], { local: true });
 allow('set-file-pinned', [isPath, isBool], { local: true }); // main: only a file the lists already hold
@@ -281,7 +281,8 @@ allow('stage-project-git-lines', [isId, isPath, isString(4096), oneOf('unstaged'
 // The Changes list's row menu: discard working-tree changes (null: all of them; untracked files go to
 // the Trash on the computer, after the phone asked), add paths to .gitignore, optionally leaving Git too.
 allow('discard-project-git-files', [isId, isPath, v => v === null || arrayOf(isString(4096), 5000)(v)]);
-allow('ignore-project-git-paths', [isId, isPath, arrayOf(isString(4096), 5000), isBool]);
+// The last one, from a newer phone: the folders it asked about and may ignore whole.
+allow('ignore-project-git-paths', [isId, isPath, arrayOf(isString(4096), 5000), isBool, optional(arrayOf(isString(4096), 5000))]);
 allow('read-project-git-edit-file', [isId, isPath, isString(4096)]);
 allow('save-project-git-edit-file', [isId, isPath, isString(4096), isString(2_000_000), optional(isVersion)]);
 

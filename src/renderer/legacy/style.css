@@ -6483,6 +6483,7 @@ button.cm-status-item:disabled { cursor: default; }
 }
 
 .git-summary { padding: 14px 16px; }
+.git-folded-note { margin: 8px 10px; }
 
 .git-summary-top,
 .git-summary-meta {

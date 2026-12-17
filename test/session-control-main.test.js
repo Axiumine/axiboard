@@ -180,7 +180,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     // When Electron is ready
     protocol: { handle: nothing }, PREVIEW_SCHEME: 'preview', handlePreviewAssetRequest: nothing,
     webPage: { setupWebPages: nothing }, electronSession: {}, shell: {}, clipboard: {}, Menu: {},
-    buildMenu: nothing, openLaunchFiles: nothing, initializeHiddenProjectTimestamps: nothing,
+    buildMenu: nothing, openLaunchFiles: nothing, initializeHiddenProjectTimestamps: nothing, ...require(srcPaths.file('src/main/app/steps.ts')),
     startTerminalEngine() {
       steps.push('engine');
       app.atEngineStart();
@@ -190,8 +190,8 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
       steps.push('window');
       app.atWindow = vm.runInContext('sessionControlReady', context);
     },
-    startProjectsWatcher: nothing, startHarnessWatchers: nothing, scanSchedules: () => [], startScheduleTicker: nothing,
-    projects: { importLegacySchedules: () => 0, resolveScheduleContext: nothing, isInside: nothing, buildProjectTree: nothing, planTools: () => ({}), migrateAllPlans: nothing },
+    startProjectsWatcher: nothing, startHarnessWatchers: nothing, dialog: {}, watchPages: nothing, windowOfPage: nothing, scheduleClock: { start: nothing }, importLegacySchedules: nothing, sweepCodeGraphsLater: nothing, stopSessions: nothing,
+    projects: { resolveScheduleContext: nothing, isInside: nothing, buildProjectTree: nothing, planTools: () => ({}), migrateAllPlans: nothing },
     setTimeout: () => ({ unref: nothing }),
     remoteAccessSettings: () => ({ enabled: false }), startRemoteAccess: nothing, searchFtsRecreated: false,
     populateCacheViaWorker: nothing, appUpdates: { start: nothing }, stopsWithTheApp: session => !session.exited && !session.pty?.detach, BrowserWindow: {},
@@ -207,7 +207,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
   });
   vm.runInContext([
     cut("// --- Axiboard's tools for sessions", 'const remoteAuth = createRemoteAuth('),
-    cut('  app.whenReady().then(() => {', '} // end gotSingleInstanceLock'),
+    cut('function startTerminals() {', 'function importLegacySchedules() {'), cut('app.whenReady().then(() => runStartup(', "app.on('window-all-closed'"),
     cut("app.on('before-quit'", '// Close SQLite after all windows are closed'),
   ].join('\n'), context);
 

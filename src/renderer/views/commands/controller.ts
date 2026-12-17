@@ -49,7 +49,8 @@ const api = (): CatalogApi => (window as unknown as { api: CatalogApi }).api;
 /** The shared catalog model (command-catalog-model.ts), as the phone uses it. */
 const model = (): typeof CatalogModel => CatalogModel;
 
-export type Confirm = { id: string; action: 'run' | 'insert' | 'background' | 'delete'; question: string | null; done?: boolean };
+/** `expect`: what comes of the action. A question that has it opens as a dialog (InstallDialog.tsx), the others in the details. */
+export type Confirm = { id: string; action: 'run' | 'insert' | 'background' | 'delete'; question: string | null; expect?: string; done?: boolean };
 
 export type Palette = {
   sessionId: string;
@@ -257,13 +258,12 @@ export class CommandPaletteController {
     }
   }
 
-  /** A click outside: the palette closes, unless pinned or in a window of its own. */
+  /** A click outside: the palette closes, unless pinned, in a window of its own or asking in a dialog. */
   outside(event: Event | { target: unknown }): void {
     const p = this.palette;
-    if (!p || p.pinned || p.window) return;
-    const anchor = p.anchor || this.button;
+    if (!p || p.pinned || p.window || p.confirm?.expect) return;
     const node = event.target as Node;
-    if ((this.el && this.el.contains(node)) || (anchor && anchor.contains(node))) return;
+    if ([this.el, p.anchor ?? this.button].some(el => el?.contains(node))) return;
     this.close();
   }
 

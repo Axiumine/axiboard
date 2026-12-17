@@ -1818,6 +1818,10 @@
    "kind": "plain",
    "text": "#0d0f0e"
   },
+  "--axc-plain-c8c8da": {
+   "kind": "plain",
+   "text": "#c8c8da"
+  },
   "--axc-border-8989a0": {
    "kind": "border",
    "text": "#8989a0"
@@ -2089,10 +2093,6 @@
   "--axc-plain-15151f": {
    "kind": "plain",
    "text": "#15151f"
-  },
-  "--axc-plain-c8c8da": {
-   "kind": "plain",
-   "text": "#c8c8da"
   },
   "--axc-plain-f08098": {
    "kind": "plain",

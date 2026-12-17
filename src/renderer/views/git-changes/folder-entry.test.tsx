@@ -12,6 +12,8 @@ vi.mock('../../ui/overlay-target', async (original) => ({ ...(await original<obj
 import { renderProjectGitTab } from './GitChangesView';
 import { pageDeps } from './page-deps';
 import type { GitChange, GitRepo } from './changes-model';
+import { canDiscardFolder, discardableFolders } from './folder-entry';
+import * as ChangeActions from '../../../../shared/src/git-change-actions';
 
 const tick = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
 const original = { ...pageDeps };
@@ -233,4 +235,40 @@ test('with the short list nothing is offered to discard where only folders shown
   const whole = await mount(false, [untracked('only/new/')]);
   expect(folderRowOf(whole, 'only').querySelector('[data-act="discard"]')).not.toBeNull();
   expect(whole.querySelector('[data-act="discard-all"]')).not.toBeNull();
+});
+
+test('a short list is read once for all its folder rows, not once per row, and each row still says what a Discard of its folder would do', async () => {
+  const COUNT = 120;
+  let reads = 0;
+  const counted = (path: string): GitChange => Object.defineProperty({ path, indexStatus: ' ', worktreeStatus: 'M' } as GitChange, 'status', {
+    enumerable: true,
+    get: () => { reads++; return 'modified'; },
+  });
+  const changes = [...Array.from({ length: COUNT }, (_, i) => counted(`d${i}/sub/f.txt`)), untracked('d0/new/'), untracked('only/new/')];
+  const body = await mount(true, changes);
+  const rows = [...body.querySelectorAll<HTMLElement>('.git-folder-row')];
+  expect(rows.length).toBeGreaterThan(COUNT);
+  expect(rows.filter(row => !row.querySelector('[data-act="discard"]')).map(row => row.dataset.key)).toEqual(['unstaged/only']);
+  expect(folderRowOf(body, 'only').querySelector('[data-act="discard"]')).toBeNull();
+  // A few dozen reads of each change in all, while a pass per folder row would add COUNT passes (about a thousand reads of each change).
+  expect(reads).toBeLessThan(150 * COUNT);
+});
+
+test('the folders that hold a discardable change are the ones a Discard of a folder reaches', () => {
+  const repo = { untrackedFolded: true, changes: [modified('a/b/x.txt'), modified('top.txt'), untracked('a/c/'), untracked('a/lone.txt'), untracked('only/new/')] } as unknown as GitRepo;
+  const folders = discardableFolders(repo);
+  const target = (path: string) => ({ path, dir: true });
+  for (const path of ['a', 'a/b', 'a/c', 'only', 'only/new', 'none']) {
+    expect(folders?.has(path), path).toBe(ChangeActions.discardTargets(repo.changes, target(path), true).length > 0);
+    expect(canDiscardFolder(repo, 'unstaged', true, target(path)), path).toBe(folders?.has(path));
+  }
+  expect([...(folders ?? [])].sort((x, y) => x.localeCompare(y))).toEqual(['a', 'a/b']);
+  // A whole list takes every folder; Discard is for the Changes side and for a computer that can.
+  expect(discardableFolders({ ...repo, untrackedFolded: false })).toBeNull();
+  const whole = { ...repo, untrackedFolded: false, changes: [...repo.changes] } as GitRepo;
+  expect(canDiscardFolder(whole, 'unstaged', true, target('only'))).toBe(true);
+  expect(canDiscardFolder(repo, 'staged', true, target('a'))).toBe(false);
+  expect(canDiscardFolder(repo, 'unstaged', false, target('a'))).toBe(false);
+  // The list is read once: the same changes give the same answer.
+  expect(discardableFolders(repo)).toBe(folders);
 });

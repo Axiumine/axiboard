@@ -21,8 +21,29 @@ export const canDiscardRow = (repo: GitRepo, path: string): boolean => !(repo.un
 /** Whether a Discard of `target` (null: all) would discard something: with the short list a new folder shown as one entry is left as it is. */
 export const canDiscardTarget = (repo: GitRepo, target: ChangeActions.ChangeTarget | null): boolean => ChangeActions.discardTargets(repo.changes, target, repo.untrackedFolded).length > 0;
 
-/** Whether a folder's row offers Discard on `side` (`can`: the computer can): only a short list can hold a folder that a Discard leaves, so only then are its changes read. */
-export const canDiscardFolder = (repo: GitRepo, side: Side, can: boolean, target: ChangeActions.ChangeTarget): boolean => side === 'unstaged' && can && (!repo.untrackedFolded || canDiscardTarget(repo, target));
+/** discardableFolders() of a list of changes: the list is read once, not once per folder row of every render. */
+const foldersOf = new WeakMap<GitChange[], ReadonlySet<string>>();
+
+/**
+ * The folders of a short list that hold something a Discard reaches: the folder of each change and every folder above
+ * it. A row asks a lookup, not the list; null for a whole list, where every folder does.
+ */
+export function discardableFolders(repo: GitRepo): ReadonlySet<string> | null {
+  if (!repo.untrackedFolded) return null;
+  const known = foldersOf.get(repo.changes);
+  if (known) return known;
+  const folders = new Set<string>();
+  for (const { path } of ChangeActions.discardTargets(repo.changes, null, true)) {
+    for (let at = path.indexOf('/'); at >= 0; at = path.indexOf('/', at + 1)) folders.add(path.slice(0, at));
+  }
+  foldersOf.set(repo.changes, folders);
+  return folders;
+}
+
+/** Whether a folder's row (`target`, a folder) offers Discard on `side` (`can`: the computer can): in a short list only where a Discard would reach something. */
+export function canDiscardFolder(repo: GitRepo, side: Side, can: boolean, target: ChangeActions.ChangeTarget): boolean {
+  return side === 'unstaged' && can && (discardableFolders(repo)?.has(target.path) ?? true);
+}
 
 /** The diff pane of a folder's row: its header, and what the row is. */
 export function FolderPane({ head }: Readonly<{ head: React.ReactNode }>): React.ReactElement {

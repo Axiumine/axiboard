@@ -16,7 +16,7 @@ afterEach(() => {
   else process.env.AXIBOARD_DATA_DIR = realDataDir;
 });
 
-function setup({ lock = true, argv = ['/opt/axiboard'], loadFails = null } = {}) {
+function setup({ lock = true, argv = ['/opt/axiboard'], loadFails = null, app: over = {} } = {}) {
   const steps = [];
   const proc = Object.assign(new EventEmitter(), { argv });
   const app = {
@@ -28,6 +28,7 @@ function setup({ lock = true, argv = ['/opt/axiboard'], loadFails = null } = {})
     quit: () => steps.push(['quit']),
     setPath: (name, value) => steps.push(['setPath', name, value]),
     requestSingleInstanceLock: () => { steps.push(['lock']); return lock; },
+    ...over,
   };
   const boxes = [];
   const logs = [];
@@ -62,6 +63,14 @@ test('--version answers and exits before the lock: it is no second launch', () =
     fs.writeSync = original;
   }
   assert.deepEqual(written, [[1, '1.2.3\n']]);
+});
+
+test('a step that throws before main.ts is a start that failed too: the box says so, and the app does not stay hidden', () => {
+  process.env.AXIBOARD_DATA_DIR = path.join(path.sep, 'tmp', 'axiboard-entry');
+  const { boxes, steps } = setup({ app: { setPath: () => { throw new Error('Failed to set path'); } } });
+  assert.equal(boxes.length, 1);
+  assert.match(boxes[0].join(' '), /Failed to set path/);
+  assert.deepEqual(steps.map(([name]) => name), ['exit']);
 });
 
 test('errors nobody catches are handled from the first step on: logged, and the start goes on', () => {

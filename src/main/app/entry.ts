@@ -22,14 +22,12 @@ export interface EntryDeps {
 
 export function runEntry({ app, dialog, log, process: proc, loadMain }: EntryDeps): void {
   const failStartup = installCrashGuard({ process: proc, app, dialog, log, logFile: () => log.transports.file.getFile().path });
-  if (answerCliFlags(proc.argv, app)) return;
-  applyDataDir(app);
-  if (!app.requestSingleInstanceLock()) {
-    app.quit();
-    return;
-  }
+  // A throw of any step ends the app and says why: left to the handlers, it would go on hidden, with no window.
   try {
-    loadMain();
+    if (answerCliFlags(proc.argv, app)) return;
+    applyDataDir(app);
+    if (app.requestSingleInstanceLock()) loadMain();
+    else app.quit();
   } catch (err) {
     failStartup(err);
   }

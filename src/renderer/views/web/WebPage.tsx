@@ -42,7 +42,7 @@ const api = (): WebApi | undefined => (window as unknown as { api?: WebApi }).ap
 
 /** Electron's <webview>, as far as the page drives it. */
 type WebView = HTMLElement & { canGoBack(): boolean; canGoForward(): boolean; goBack(): void; goForward(): void; reload(): void; stop(): void };
-type WebEvent = Event & { url?: string; isMainFrame?: boolean; title?: string; errorCode?: number; errorDescription?: string; validatedURL?: string; reason?: string };
+type WebEvent = Event & { url?: string; isMainFrame?: boolean; title?: string; errorCode?: number; errorDescription?: string; validatedURL?: string; details?: { reason?: string } };
 
 /** What a page that did not open says. */
 export function webPageErrorText(description?: string): string {
@@ -63,11 +63,10 @@ export function WebPageError({ text, onRetry, onBrowser }: { text: string; onRet
 }
 
 const PAGE_GONE_TEXT = 'The page stopped working.';
-const PAGE_HUNG_TEXT = 'The page is not responding.';
 
 /**
- * What goes wrong in a page that was shown: its load fails, its process dies or it hangs. Each leaves the page blank,
- * so each shows the error, whose Try again loads it once more.
+ * What goes wrong in a page that was shown: its load fails or its process dies. Each leaves the page blank, so each
+ * shows the error, whose Try again loads it once more.
  */
 function watchPageFailures(
   on: (type: string, fn: (e: WebEvent) => void) => void,
@@ -80,10 +79,8 @@ function watchPageFailures(
     if (e.validatedURL) setAddress(e.validatedURL);
     setError(webPageErrorText(e.errorDescription));
   });
-  // A process that ended on its own (clean-exit) leaves nothing wrong.
-  on('render-process-gone', (e) => { if (e.reason !== 'clean-exit') setError(PAGE_GONE_TEXT); });
-  on('unresponsive', () => setError(PAGE_HUNG_TEXT));
-  on('responsive', () => setError(text => (text === PAGE_HUNG_TEXT ? null : text)));
+  // A process that ended on its own (clean-exit) leaves nothing wrong. The reason is in the event's details.
+  on('render-process-gone', (e) => { if (e.details?.reason !== 'clean-exit') setError(PAGE_GONE_TEXT); });
 }
 
 export type WebPageHandle = { view: HTMLElement | null; readonly url: string; focus(): void };

@@ -114,13 +114,11 @@ function knLensSay(host: HTMLElement, webview: KnWebview, text: string): void {
   (box.querySelector('p') as HTMLElement).textContent = text;
 }
 
-/** A Lens page whose process died or hangs says so, and the message goes when it loads or answers again. */
+/** A Lens page whose process died says so, and the message goes when it loads again. */
 function knLensWatch(host: HTMLElement, webview: KnWebview): void {
   const clear = () => host.querySelector('.kn-lens-error')?.remove();
-  // A process that ended on its own (clean-exit) leaves nothing wrong.
-  webview.addEventListener('render-process-gone', (e) => { if ((e as Event & { reason?: string }).reason !== 'clean-exit') knLensSay(host, webview, 'The Lens stopped working.'); });
-  webview.addEventListener('unresponsive', () => knLensSay(host, webview, 'The Lens is not responding.'));
-  webview.addEventListener('responsive', clear);
+  // A process that ended on its own (clean-exit) leaves nothing wrong. The reason is in the event's details.
+  webview.addEventListener('render-process-gone', (e) => { if ((e as Event & { details?: { reason?: string } }).details?.reason !== 'clean-exit') knLensSay(host, webview, 'The Lens stopped working.'); });
   webview.addEventListener('dom-ready', clear);
 }
 

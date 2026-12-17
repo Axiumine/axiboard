@@ -1034,7 +1034,7 @@ function commandCatalogContext(sessionId: string, hint: string | null = null) {
     transcript,
     projectPath: (session && session.projectPath) || (row && row.projectPath) || null,
     addDirs: (session && session.launchAddDirs) || [],
-    ...(account && account !== claudeAccounts.fallback() ? { configDir: claudeAccounts.configDir(String(account)) } : {}),
+    ...(account && account !== claudeAccounts.fallback() ? { configDir: claudeAccounts.configDir(account) } : {}),
   };
 }
 
